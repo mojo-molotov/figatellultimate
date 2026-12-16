@@ -1,9 +1,10 @@
 /**
- * The `figatellultimate` command line: `build`, `check`, `watch`, `dev`, `search`, `migrate` and `add`, dispatched from
- * parsed arguments.
+ * The `figatellultimate` command line: `build`, `check`, `inspect`, `watch`, `dev`, `search`, `migrate` and `add`,
+ * dispatched from parsed arguments.
  *
  * Architecture:
  *     argv ──> parseCli ──> loadConfig ──> runOnce (build, check) ──> report ──> exit code
+ *                                      ├─> inspect: projectMap, from the config alone
  *                                      ├─> watch: createSerializedRunner(runOnce) on every content change
  *                                      ├─> dev: watch, its command started after the first valid run
  *                                      ├─> runSearch: runOnce in production, then built HTML indexed per locale
@@ -53,16 +54,17 @@ import type { Writable } from 'node:stream';
 import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 import type { ReadingMemo } from '@figatellultimate/codegen';
 
-import { addHelp, HELP, parseCli, type Command } from './input/args.js';
-import { loadConfig, type ConfigProblem, type LoadedConfig } from './input/load-config.js';
+import { addHelp, HELP, parseCli, type Command, type ParsedArgs } from './input/args.js';
+import { loadConfig, type LoadedConfig } from './input/load-config.js';
 import type { NextSettings } from './input/next-app.js';
-import { countDiagnostics, fresh, reported, reportLines } from './output/report.js';
+import { countDiagnostics, fresh, problemsOf, reported, reportLines } from './output/report.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
 import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';
+import { mapBlocks, projectMap } from './pipeline/inspect.js';
 import { runMigrate } from './pipeline/migrate.js';
 import { runSearch, type SearchDiagnostic } from './pipeline/search.js';
 import { createSerializedRunner } from './pipeline/serialize.js';
-import { createFancyUi, createPlainUi, type Ui } from './output/ui.js';
+import { createFancyUi, createJsonUi, createPlainUi, type Ui } from './output/ui.js';
 
 /**
  * Where the command line prints, and what tests inject.
@@ -115,7 +117,7 @@ async function withLoadedConfig(
   const loaded = await loadConfig(command.config, cwd, fresh, next);
 
   if (!loaded.ok) {
-    reportConfigProblem(ui, loaded.errors[0]);
+    ui.problem(loaded.errors[0]);
     ui.outro('Invalid configuration');
 
     return EXIT.usage;
@@ -130,12 +132,6 @@ function version(): string {
   return typeof manifest === 'object' && manifest !== null && 'version' in manifest
     ? String(manifest.version)
     : '0.0.0';
-}
-
-function reportConfigProblem(ui: Ui, problem: ConfigProblem): void {
-  ui.error(problem.message);
-
-  if (problem.hint !== undefined) ui.info(`${ui.style.cyan('→')} ${problem.hint}`);
 }
 
 /** What a watch remembers between runs. */
@@ -206,9 +202,10 @@ async function runAndReport(
 
     if (unchanged === total) ui.info(ui.style.dim(`${title}, unchanged since the previous run`));
     else
-      ui.block(
+      ui.problems(
         unchanged === 0 ? title : `${title} (${String(unchanged)} unchanged, not listed again)`,
         reportLines(shown.content, result.directories, ui.style, messages),
+        problemsOf(shown.content, result.directories, messages),
       );
   }
 
@@ -220,7 +217,8 @@ async function runAndReport(
   if (write && result.hasErrors)
     ui.warn('Nothing written: .figatellultimate/ keeps its last valid state (fix the errors above).');
 
-  if (result.writeError !== undefined) ui.error(`Cannot write the generated modules (${result.writeError}).`);
+  if (result.writeError !== undefined)
+    ui.problem({ code: 'write-failed', message: `Cannot write the generated modules (${result.writeError}).` });
 
   if (result.stats !== undefined) {
     const { written, unchanged, removed } = result.stats;
@@ -235,6 +233,17 @@ async function runAndReport(
       `Import the generated modules with #figatellultimate/…: add to package.json "imports": ${JSON.stringify(IMPORTS_MAPPING)}`,
     );
   }
+
+  ui.result(
+    {
+      mode: command.mode,
+      entries: assembly.entries.length,
+      excluded: assembly.excluded.length,
+      ...counts,
+      written: result.stats ?? null,
+    },
+    [],
+  );
 
   return result.hasErrors || result.writeError !== undefined;
 }
@@ -258,6 +267,17 @@ function runCommand(ui: Ui, command: Command, cwd: string, next?: NextSettings):
   );
 }
 
+/** `figatellultimate inspect`: the project's map, from its configuration alone. */
+function runInspectCommand(ui: Ui, command: Command, cwd: string): Promise<number> {
+  return withLoadedConfig(ui, command, cwd, true, async ({ config }) => {
+    const map = projectMap(config, await config.source.directories());
+
+    ui.result({ ...map }, mapBlocks(map));
+
+    return EXIT.ok;
+  });
+}
+
 const SEARCH_ADVICE: Readonly<Record<SearchDiagnostic['code'], string>> = {
   'missing-built-page': 'build the site statically first: every mounted URL prerendered',
   'empty-search-content': "mark the element holding the entry's body with data-pagefind-body",
@@ -273,13 +293,28 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
     const result = await runSearch({ config: loaded.config, directory: loaded.directory, cwd, ...options });
 
     if (result.run.hasErrors) {
+      const { assembly, messageDiagnostics, directories } = result.run;
+      const content = assembly.diagnostics.filter((d) => d.severity === 'error');
+
+      const messages = {
+        diagnostics: messageDiagnostics.filter((d) => d.severity === 'error'),
+        directory: loaded.config.messages?.directory ?? 'messages',
+      };
+
       phase.failed('The content has errors: run figatellultimate check');
+      ui.problems(
+        plural(content.length + messages.diagnostics.length, 'error'),
+        reportLines(content, directories, ui.style, messages),
+        problemsOf(content, directories, messages),
+      );
       ui.outro(ui.style.red('Nothing indexed'));
 
       return EXIT.content;
     }
 
     const locales = Object.entries(result.indexed ?? {});
+
+    ui.result({ out: options.out, locales: result.indexed ?? {}, skipped: result.skipped }, []);
 
     const summary = [
       ...locales.map(([locale, { pages, words }]) => `${locale}: ${String(pages)} pages, ${String(words)} words`),
@@ -288,7 +323,7 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
 
     if (result.diagnostics.length > 0) {
       phase.failed(summary === '' ? 'Nothing indexed' : summary);
-      ui.block(
+      ui.problems(
         result.diagnostics.some((d) => d.code === 'foreign-output')
           ? 'The output folder holds other files'
           : `${plural(result.diagnostics.length, 'page')} cannot be indexed`,
@@ -296,6 +331,14 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
           `${ui.style.red('✗')} ${d.url} ${ui.style.dim(`(${d.file})`)} ${d.code}${d.message === undefined ? '' : `: ${d.message}`}`,
           `  ${ui.style.cyan('→')} ${SEARCH_ADVICE[d.code]}`,
         ]),
+        result.diagnostics.map(({ code, url, file, message }) => ({
+          severity: 'error',
+          code,
+          file,
+          url,
+          message: message ?? `${url} cannot be indexed`,
+          hint: SEARCH_ADVICE[code],
+        })),
       );
       ui.outro(ui.style.red('Done with errors'));
 
@@ -575,7 +618,7 @@ function runWatch(
             if (isStopped()) return;
 
             if (!next.ok) {
-              reportConfigProblem(ui, next.errors[0]);
+              ui.problem(next.errors[0]);
 
               return;
             }
@@ -722,9 +765,24 @@ async function runDev(ui: Ui, command: Command, cwd: string, signal?: AbortSigna
  */
 export async function main(argv: readonly string[], io: MainIo = { stdout: process.stdout }): Promise<number> {
   const fancy = io.fancy ?? (isTTY(io.stdout) && !isCI() && (process.env['NO_COLOR'] ?? '') === '');
-  const ui = fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout);
-  const cwd = io.cwd ?? process.cwd();
   const parsed = parseCli(argv);
+
+  const json = parsed.kind === 'command' ? parsed.command.json : parsed.kind === 'usage-error' && parsed.json;
+
+  if (json !== true) return run(fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout), parsed, io, fancy);
+
+  const { ui, report } = createJsonUi();
+  const exitCode = await run(ui, parsed, io, false);
+  const document = report(parsed.kind === 'command' ? parsed.command.name : null, exitCode);
+
+  io.stdout.write(`${JSON.stringify(document, null, 2)}\n`);
+
+  return exitCode;
+}
+
+/** Runs what the arguments ask for, printing with `ui`. */
+async function run(ui: Ui, parsed: ParsedArgs, io: MainIo, fancy: boolean): Promise<number> {
+  const cwd = io.cwd ?? process.cwd();
 
   try {
     switch (parsed.kind) {
@@ -737,13 +795,16 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
 
         return EXIT.ok;
       case 'usage-error':
-        ui.error(parsed.message);
-
-        if (parsed.suggestions.length > 0)
-          ui.info(`${ui.style.cyan('→')} did you mean ${parsed.suggestions.join(' or ')}?`);
+        ui.problem({
+          code: 'invalid-usage',
+          message: parsed.message,
+          ...(parsed.suggestions.length > 0
+            ? { hint: `did you mean ${parsed.suggestions.join(' or ')}?`, suggestions: parsed.suggestions }
+            : {}),
+        });
 
         // The help itself, after the problem: what the command expects is right there, not one more command away.
-        io.stdout.write(`\n${HELP}\n`);
+        if (!parsed.json) io.stdout.write(`\n${HELP}\n`);
 
         return EXIT.usage;
       case 'command':
@@ -755,6 +816,8 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
             });
           case 'dev':
             return await runDev(ui, parsed.command, cwd, io.signal, io.notify);
+          case 'inspect':
+            return await runInspectCommand(ui, parsed.command, cwd);
           case 'search':
             return await runSearchCommand(ui, parsed.command, cwd);
           case 'migrate':
@@ -769,8 +832,11 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
         }
     }
   } catch (error) {
-    ui.error(`Unexpected failure: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
-    ui.info(`This is a figatellultimate bug, please report it: ${BUG_TRACKER}`);
+    ui.problem({
+      code: 'unexpected-failure',
+      message: `Unexpected failure: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+      hint: `This is a figatellultimate bug, please report it: ${BUG_TRACKER}`,
+    });
 
     return EXIT.unexpected;
   }

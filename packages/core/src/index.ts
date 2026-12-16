@@ -23,6 +23,8 @@
  *     - With an optional locale placed after segments, a segment named like a locale is read as a segment.
  *     - `combine` must receive already-typed results: an inline `ok(x)` passed to it infers its warnings as `unknown`.
  */
+export { DEFAULT_EXTENSIONS } from './paths/parse/context.js';
+export { grammarShape } from './paths/parse/shape.js';
 export { analyze, hasErrors, type Analysis, type AnalyzeInput, type SourceInput } from './paths/analyze.js';
 export { assemble, type Assembly, type AssembleInput, type Entry } from './content/assemble.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';

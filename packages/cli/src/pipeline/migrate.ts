@@ -21,6 +21,7 @@ import * as nodeFs from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 
 import {
+  DEFAULT_EXTENSIONS,
   planMigration,
   type MigrationDiagnostic,
   type MigrationRedirect,
@@ -394,7 +395,11 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
 
     const files = (await fs.readdir(join(directory, ...folder.split('/')))).filter((entry) => entry.file);
 
-    if (!files.some((entry) => (config.extensions ?? ['.mdx']).some((extension) => entry.name.endsWith(extension))))
+    if (
+      !files.some((entry) =>
+        (config.extensions ?? DEFAULT_EXTENSIONS).some((extension) => entry.name.endsWith(extension)),
+      )
+    )
       leftovers.push(...files.map((entry) => `${folder}/${entry.name}`));
   }
 

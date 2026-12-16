@@ -36,9 +36,9 @@ It is all or nothing: when one of its edits cannot apply to a file the user chan
 
 ## How to work in a project
 
-1. **Read before you write.** Open `figatellultimate.config.ts` (the collections and their grammars), `content-collections.ts` (each collection's frontmatter schema) and the messages schema (`messages.schema` in the config). They decide where a file goes and what it must hold.
+1. **Read before you write.** Run `figatellultimate inspect --json` once, at the start of the session: in a fraction of a second, its `result` gives the locales, the naming rule, each collection's folder with the shape of its paths and URLs, the terms each taxonomy accepts, the messages a new folder or term needs, and the components and code tabs a page may use. The frontmatter's schema is not in it: open `content-collections.ts` (each collection's frontmatter schema) and the messages schema (`messages.schema` in the config). They decide where a file goes and what it must hold.
 2. **Change the content or the config**, never `.figatellultimate/`: it is regenerated on every build and not committed.
-3. **Build** with `figatellultimate build`, or `figatellultimate check` to write nothing, at the project's root, and read every diagnostic: each names the file, the cause and the fix, all listed at once. Fix them all, then build again.
+3. **Build** with `figatellultimate build`, or `figatellultimate check` to write nothing, at the project's root, and read every diagnostic: each names the file, the cause and the fix, all listed at once. Fix them all, then build again. With `--json`, the same diagnostics come as data: `problems`, each with its `severity`, `code`, `file`, `message`, `hint` and `suggestions`.
 4. **Typecheck the app** (`tsc --noEmit`): the generated types tell you a page, a locale or a message key is missing.
 
 In development the content rebuilds on every change. With the Next plugin of `@figatellultimate/cli/next`, `next dev` runs the watch and `next build` builds first:

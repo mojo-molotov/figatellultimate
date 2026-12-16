@@ -120,7 +120,7 @@ describe('figatellultimate: help and usage', () => {
     expect(code).toBe(0);
     expect(output).toContain(USAGE);
 
-    for (const command of ['build', 'check', 'watch', 'dev', 'search', 'migrate', 'add'])
+    for (const command of ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add'])
       expect(output).toMatch(`\n  ${command} `);
   });
 
@@ -165,12 +165,26 @@ describe('figatellultimate: help and usage', () => {
     expect(output.indexOf(problem)).toBeLessThan(output.indexOf(USAGE));
   });
 
-  it('a missing config is a usage problem, with what to do', async () => {
+  it('a missing config is a usage problem, with what to do, in JSON too', async () => {
     const { code, output } = await figatellultimate('build', '--config', 'missing.config.ts');
+    const message = 'No config file at missing.config.ts.';
+    const hint = 'create figatellultimate.config.ts, or pass --config <path>';
 
     expect(code).toBe(2);
-    expect(output).toContain('No config file at missing.config.ts.');
-    expect(output).toContain('create figatellultimate.config.ts, or pass --config <path>');
+    expect(output).toContain(message);
+    expect(output).toContain(hint);
+
+    const json = await figatellultimate('build', '--config', 'missing.config.ts', '--json');
+
+    expect(json.code).toBe(2);
+    expect(JSON.parse(json.output)).toEqual({
+      command: 'build',
+      ok: false,
+      exitCode: 2,
+      problems: [{ severity: 'error', code: 'invalid-config', message, hint }],
+      notes: [],
+      result: null,
+    });
   });
 });
 
@@ -198,7 +212,7 @@ describe('figatellultimate: commands', () => {
     expect(second.output).toMatch(/0 written · \d+ unchanged · 0 removed/);
   });
 
-  it('check reports a content error with where, why and how to fix it, exits 1 and writes nothing @allure.label.severity:critical', async () => {
+  it('check reports a content error with where, why and how to fix it, in JSON too, exits 1 and writes nothing @allure.label.severity:critical', async () => {
     await project.create('content/pages/Bad Name.mdx', '---\ntitle: Bad\n---\nBad.\n');
 
     try {
@@ -208,6 +222,35 @@ describe('figatellultimate: commands', () => {
       expect(output).toContain('content/pages/Bad Name.mdx');
       expect(output).toContain('rename it to "bad-name"');
       expect(await project.exists('.figatellultimate/pages/entries/fr/bad-name.js')).toBe(false);
+
+      const json = await figatellultimate('check', '--json');
+
+      expect(json.code).toBe(1);
+      expect(JSON.parse(json.output)).toMatchObject({
+        ok: false,
+        problems: [
+          {
+            severity: 'error',
+            code: 'invalid-name',
+            file: 'content/pages/Bad Name.mdx',
+            hint: 'rename it to "bad-name"',
+            suggestions: ['bad-name'],
+          },
+        ],
+        result: { errors: 1 },
+      });
+
+      // The map comes from the configuration alone: broken content does not keep anyone from reading the rules.
+      const map = await figatellultimate('inspect', '--json');
+
+      expect(map.code).toBe(0);
+      expect(JSON.parse(map.output)).toMatchObject({
+        ok: true,
+        result: {
+          locales: { list: ['fr', 'en'], default: 'fr' },
+          collections: { pages: { directory: 'content/pages', path: '[<locale>/]<path...>/<slug>.mdx' } },
+        },
+      });
     } finally {
       await project.remove('content/pages/Bad Name.mdx');
     }

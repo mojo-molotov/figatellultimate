@@ -12,7 +12,7 @@ import { suggest, type MigrationTarget } from '@figatellultimate/core';
  */
 export type Mode = 'production' | 'development';
 
-const COMMANDS = ['build', 'check', 'watch', 'dev', 'search', 'migrate', 'add'] as const;
+const COMMANDS = ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add'] as const;
 const MIGRATIONS = ['default-locale', 'notation'] as const;
 const NOTATIONS = ['implicit', 'explicit'] as const;
 
@@ -38,6 +38,8 @@ export interface Command {
   readonly unused?: false | undefined;
   /** The commands that compile the content: worker threads (`--workers`), 0 with `--no-workers`; else automatic. */
   readonly workers?: number | undefined;
+  /** `build`, `check`, `inspect` and `search` only: one JSON report instead of text. */
+  readonly json?: true | undefined;
   /** `migrate` only: what to migrate to, and whether to apply the plan. */
   readonly migration?: { readonly target: MigrationTarget; readonly write: boolean } | undefined;
   /** `dev` only: the command it starts once the content is built (`next dev`), its arguments as given. */
@@ -57,6 +59,8 @@ interface UsageError {
   readonly kind: 'usage-error';
   readonly message: string;
   readonly suggestions: readonly string[];
+  /** Whether the arguments ask for JSON, which a program reads even when they are wrong. */
+  readonly json: boolean;
 }
 
 /**
@@ -80,12 +84,16 @@ const OPTIONS = {
   'no-unused': { type: 'boolean' },
   workers: { type: 'string', short: 'w' },
   'no-workers': { type: 'boolean' },
+  json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
 
 /** The commands that compile the content at its full size, again and again: the ones worth choosing threads for. */
 const COMPILING: readonly CommandName[] = ['build', 'check', 'watch', 'dev'];
+
+/** The commands that run once and end on a result: the ones a program can read as one document. */
+const REPORTING: readonly CommandName[] = ['build', 'check', 'inspect', 'search'];
 
 const MODES: readonly Mode[] = ['production', 'development'];
 const DEFAULT_CONFIG = 'figatellultimate.config.ts';
@@ -95,6 +103,7 @@ const usageError = (message: string, suggestions: readonly string[] = []): Usage
   kind: 'usage-error',
   message,
   suggestions,
+  json: false,
 });
 
 const isCommand = (value: string): value is CommandName => COMMANDS.some((name) => name === value);
@@ -108,6 +117,14 @@ const isMode = (value: string): value is Mode => MODES.some((mode) => mode === v
  *   value).
  */
 export function parseCli(argv: readonly string[]): ParsedArgs {
+  const parsed = parse(argv);
+  const terminator = argv.indexOf('--');
+  const json = (terminator === -1 ? argv : argv.slice(0, terminator)).includes('--json');
+
+  return parsed.kind === 'usage-error' ? { ...parsed, json } : parsed;
+}
+
+function parse(argv: readonly string[]): ParsedArgs {
   let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>>;
   // What follows `--` is the command `dev` starts, its options its own: never parsed as figatellultimate's.
   const terminator = argv.indexOf('--');
@@ -153,6 +170,9 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
 
   if (name !== 'build' && name !== 'check' && values['no-unused'] === true)
     return usageError('The --no-unused option only applies to build and check.');
+
+  if (!REPORTING.includes(name) && values.json === true)
+    return usageError('The --json option only applies to build, check, inspect and search.');
 
   if (!COMPILING.includes(name) && (values.workers !== undefined || values['no-workers'] === true))
     return usageError('The --workers and --no-workers options only apply to build, check, watch and dev.');
@@ -211,6 +231,7 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
         name,
         config,
         mode,
+        ...(values.json === true ? { json: true } : {}),
         ...(values['no-unused'] === true ? { unused: false } : {}),
         ...(values.workers === undefined ? {} : { workers: Number(values.workers) }),
         ...(values['no-workers'] === true ? { workers: 0 } : {}),
@@ -230,7 +251,16 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
 
   const localeFolders = values['locale-folders'] === true;
 
-  return { kind: 'command', command: { name, config, mode, search: { sites, out, localeFolders } } };
+  return {
+    kind: 'command',
+    command: {
+      name,
+      config,
+      mode,
+      search: { sites, out, localeFolders },
+      ...(values.json === true ? { json: true } : {}),
+    },
+  };
 }
 
 /** `locale <code>`, feature names, or nothing for a menu: a target, or a usage error. */
@@ -315,6 +345,8 @@ export const HELP: string = `Usage: figatellultimate <command> [options]
 Commands:
   build    Analyze the content and write the generated modules (.figatellultimate/)
   check    Analyze the content without writing anything
+  inspect  Print the project's map from its config, without reading the content: locales, collections with the
+           shape of their paths and URLs, taxonomies with their terms
   watch    Build, then rebuild on every content or config change
   dev      -- <command>: watch, and start the command (e.g. next dev) once the content is built; Ctrl+C stops
            both, and dev exits when the command does, with its exit code
@@ -337,6 +369,8 @@ Options:
   -w, --workers <n>     build, check, watch, dev: the threads compiling the pages. By default, chosen from the cores
                         and the pages left to compile: none for a small site, or when the cache has the pages
       --no-workers      build, check, watch, dev: compile on the main thread only
+      --json            build, check, inspect, search: print one JSON report, the errors of usage and configuration
+                        included, instead of text
       --dry-run         add: list the files it would create and change, write nothing
   -h, --help            Show this help
   -v, --version         Show the version`;

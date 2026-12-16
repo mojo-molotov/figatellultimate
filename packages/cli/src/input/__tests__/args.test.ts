@@ -8,6 +8,13 @@ describe('parseCli', () => {
       ['build'],
       { kind: 'command', command: { name: 'build', config: 'figatellultimate.config.ts', mode: 'production' } },
     ],
+    [
+      ['check', '--json'],
+      {
+        kind: 'command',
+        command: { name: 'check', config: 'figatellultimate.config.ts', mode: 'production', json: true },
+      },
+    ],
     [['check', '-c', 'x.ts'], { kind: 'command', command: { name: 'check', config: 'x.ts', mode: 'production' } }],
     [
       ['watch'],
@@ -165,7 +172,7 @@ describe('parseCli', () => {
   });
 
   it.each([
-    [[], 'Missing command.', ['build', 'check', 'watch', 'dev', 'search', 'migrate', 'add']],
+    [[], 'Missing command.', ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add']],
     [['dev'], 'The dev command needs the command it starts after --, e.g. dev -- next dev.', []],
     [['dev', '--'], 'The dev command needs the command it starts after --, e.g. dev -- next dev.', []],
     [['dev', 'next', 'dev'], 'Unexpected argument "next dev": the command dev starts goes after --.', []],
@@ -214,7 +221,9 @@ describe('parseCli', () => {
     [['build', '--confg', 'x.ts'], 'Unknown or malformed option --confg.', ['--config']],
     [['build', '--config', ' '], 'The --config option needs a path.', []],
   ])('%j is a usage error with suggestions, never a crash', (argv, message, suggestions) => {
-    expect(parseCli(argv)).toEqual({ kind: 'usage-error', message, suggestions });
+    expect(parseCli(argv)).toEqual({ kind: 'usage-error', message, suggestions, json: false });
+    // A program that asked for JSON reads its mistakes in JSON too.
+    expect(parseCli(['--json', ...argv])).toMatchObject({ kind: 'usage-error', json: true });
   });
 
   it('an option missing its value is a usage error too', () => {

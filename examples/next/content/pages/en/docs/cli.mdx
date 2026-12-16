@@ -22,6 +22,7 @@ The commands are for the rest, from checking a pull request to adding a language
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `figatellultimate build`            | Analyzes the content and writes the generated code to the `.figatellultimate/` folder.                                      |
 | `figatellultimate check`            | The same analysis, without writing, for continuous integration.                                                             |
+| `figatellultimate inspect`          | Shows the project’s rules, read from the configuration: languages, collections, taxonomies.                                 |
 | `figatellultimate watch`            | Builds, then rebuilds on every change to the content, the config or the messages.                                           |
 | `figatellultimate dev -- <command>` | Runs `watch`, then the command (`next dev`) once the content is built. Ctrl+C stops both, and `dev` stops with the command. |
 | `figatellultimate search`           | Indexes the built site with Pagefind, one index per language.                                                               |
@@ -159,6 +160,97 @@ If you only want the verdict on the content, `check` runs the same analysis with
 | `3`  | Unexpected failure.                                                      |
 
 A warning lets the pull request through, since it breaks nothing.
+
+## Agents and scripts
+
+### Project map
+
+<Corsicamon who="castagna" size="mini" mood="thinking">
+  Can my agent know the site’s rules before it writes its first post?
+</Corsicamon>
+
+Yes, with one command, to run once at the start of its session:
+
+```sh npm
+npx figatellultimate inspect --json
+```
+
+```sh pnpm
+pnpm figatellultimate inspect --json
+```
+
+```sh yarn
+yarn figatellultimate inspect --json
+```
+
+```sh bun
+bunx figatellultimate inspect --json
+```
+
+It tells where a file goes, the address that file will get and the terms the frontmatter accepts:
+
+```text
+$ figatellultimate inspect --json
+{
+  "locales": { "list": ["fr", "en"], "default": "fr", "notation": "implicit" },
+  "collections": {
+    "blog": {
+      "directory": "content/blog",
+      "path": "<category>/<subcategory>/[<locale>/]<slug>.mdx",
+      "url": "/blog/<category>/<subcategory>/<slug>",
+      "references": { "tags": "tags", "authors": "authors" }
+    }
+  },
+  "taxonomies": { "tags": { "terms": ["accordion", "banjo", "cello"] } }
+}
+```
+
+This excerpt is the document’s `result` field.  
+The command only reads the configuration, so it answers as fast on a large site, even when a post has an error.
+
+### Errors in JSON
+
+With `--json`, `build`, `check` and `search` give their errors in a form a script can sort:
+
+```sh npm
+npx figatellultimate check --json
+```
+
+```sh pnpm
+pnpm figatellultimate check --json
+```
+
+```sh yarn
+yarn figatellultimate check --json
+```
+
+```sh bun
+bunx figatellultimate check --json
+```
+
+```text
+$ figatellultimate check --json
+{
+  "command": "check",
+  "ok": false,
+  "exitCode": 1,
+  "problems": [
+    {
+      "severity": "error",
+      "code": "missing-frontmatter-field",
+      "file": "content/pages/en/archive.mdx",
+      "collection": "pages",
+      "message": "required frontmatter field \"title\" is missing",
+      "hint": "add `title:` to the frontmatter",
+      "data": { "field": "title" },
+      "suggestions": []
+    }
+  ]
+}
+```
+
+The document also holds `notes`, the command’s remarks, and `result`, its summary.  
+A usage or configuration error takes the same form, and the exit codes stay the same.
 
 ## Migrations
 
@@ -336,6 +428,7 @@ The generated code is the same whatever the number.
 | `--no-workers`          | build, check, watch, dev: compiles the pages on a single thread.                                                              |
 | `--write`               | migrate: applies the plan.                                                                                                    |
 | `--dry-run`             | add: lists the files created and changed, without writing them.                                                               |
+| `--json`                | build, check, inspect, search: a single JSON document instead of text.                                                        |
 | `-h`, `--help`          | Shows the help.                                                                                                               |
 | `-v`, `--version`       | Shows the version.                                                                                                            |
 
