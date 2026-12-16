@@ -35,7 +35,9 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
 | `readme-writing` | write a README or a package's `description` |
+| `repo-audit` | audit the repository, whole or one side of it, and write its report |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
+| `single-source` | find what is written twice, choose the one that holds the truth |
 | `test-families` | choose where a test goes, and write it |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
 | `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
