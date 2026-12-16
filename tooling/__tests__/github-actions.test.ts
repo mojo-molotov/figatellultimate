@@ -189,6 +189,14 @@ describe('GitHub Actions', () => {
         /if: github\.event_name == 'pull_request' && github\.event\.pull_request\.user\.login != 'dependabot\[bot\]'/g,
       ),
     ).toHaveLength(2);
+
+    // What they bring is downloaded through Socket's firewall, as for anyone's: before any script, which would install
+    // the packages around it.
+    const scan = /\n {2}scan:\n([\s\S]*?)\n {2}\w+:\n/.exec(ci)?.[1] ?? '';
+    const [first] = /^ +run: .+$/m.exec(scan) ?? [];
+
+    expect(scan).not.toMatch(/^ {4}if:|dependabot\[bot\]/m);
+    expect(first).toContain('test ! -e node_modules && sfw pnpm install --frozen-lockfile');
   });
 
   it("runs Playwright's image pinned by digest, of the repository's playwright release, so that its browsers match", () => {

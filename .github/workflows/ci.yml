@@ -129,15 +129,14 @@ jobs:
           node-version: 26
       # Every package is downloaded, without pnpm's cache, through a proxy that refuses those known as malicious: free,
       # without an account. Dependabot's alerts only know the vulnerable ones. First of the job: `pnpm <script>` installs
-      # what is missing by itself, and the firewall would find nothing left to check.
+      # what is missing by itself, and the firewall would find nothing left to check. Hence the refusal of a node_modules
+      # already there, since the firewall's own report does not say how many packages it saw.
       - name: Install Socket's firewall
         uses: SocketDev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
         with:
           mode: firewall-free
       - name: Download every package through the firewall
-        run: sfw pnpm install --frozen-lockfile
-      - name: Show the firewall's report
-        run: jq -c '[paths(scalars)|map(if type=="number" then 0 else . end)]|unique, keys' "$SFW_JSON_REPORT_PATH"; head -c 3000 "$SFW_JSON_REPORT_PATH"
+        run: test ! -e node_modules && sfw pnpm install --frozen-lockfile
       - name: Read the code with Semgrep
         if: always()
         run: pnpm scan:code
