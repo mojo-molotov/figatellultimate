@@ -20,7 +20,7 @@ Who imports whom, package by package: the [dependency graphs](https://mojo-molot
 
 - [Linux and Windows](https://mojo-molotov.github.io/figatellultimate/ci/)
 - [macOS](https://mojo-molotov.github.io/figatellultimate/macos/)
-- [Real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
+- [Browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
 - [Coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
 
 ### End-to-end and acceptance
