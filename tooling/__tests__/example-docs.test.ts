@@ -15,6 +15,8 @@
  *     - Every command of a package manager is shown for npm, pnpm, Yarn and Bun, as tabs of the same command: npm's is
  *       the reference, the others are derived from it. What `npx` runs is a binary this project or Next.js installs:
  *       any other name would download a stranger's package.
+ *     - What a snippet imports from the reader's own `lib/` is written by a snippet of some page: a created site has
+ *       those modules, a reader adding the library to a project has only the pages.
  *     - No installation names a package that figatellultimate's own bring. The peers they require may be left out: a
  *       reader who adds a package to a Next.js project has them.
  *
@@ -136,6 +138,33 @@ describe("the example's documentation", () => {
 
     expect(unnamed).toEqual([]);
   });
+
+  it.each(pages)(
+    '$path: imports nothing of the reader’s own `lib/` that no page shows how to write',
+    ({ path, text }) => {
+      const codeOf = (page: string): string[] =>
+        [...page.matchAll(/^```\w[^\n]*\n(.*?)^```/gms)].map(([, code]) => code ?? '');
+
+      const language = path.slice(0, path.lastIndexOf('/'));
+
+      const shown = pages
+        .filter((page) => page.path.slice(0, page.path.lastIndexOf('/')) === language)
+        .flatMap((page) => codeOf(page.text));
+
+      const missing = codeOf(text)
+        .flatMap((code) => [...code.matchAll(/^import (?:type )?\{([^}]*)\} from '@\/(lib\/[^']+)';/gm)])
+        .flatMap(([, names = '', file = '']) => names.split(',').map((name) => ({ name: name.trim(), file })))
+        .filter(
+          ({ name, file }) =>
+            !shown.some(
+              (code) =>
+                new RegExp(`^// ${file}\\.tsx?\\b`).test(code) && new RegExp(`^export .*\\b${name}\\b`, 'm').test(code),
+            ),
+        );
+
+      expect(missing).toEqual([]);
+    },
+  );
 
   it.each(pages)('$path: shows every command for the four package managers, in tabs', ({ text }) => {
     // A block of commands may be followed by what it prints, which is no tab.

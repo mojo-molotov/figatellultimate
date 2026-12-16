@@ -112,8 +112,16 @@ An internal link uses the page’s address, and not the file’s path:
 Read [the previous announcement](/en/blog/news/beta) or [its appendix](/en/blog/news/beta#appendix).
 ```
 
-The build checks images, but not links.  
-After renaming a page, search the `content/` folder for its old address.
+When you rename a page, the build reports the links that still lead to its old address:
+
+```text
+$ figatellultimate build
+  content/blog/news/en/launch.mdx
+    ▲ the link to "/en/blog/news/beta" leads to no page of this site  [dead-link]
+      → did you mean "/en/blog/news/beta-2"?
+```
+
+This is a warning: the site still builds. The pages you write yourself in the `app/` folder are recognized, but a link’s anchor (`#appendix`) is not checked.
 
 A link to another site gets `rel="nofollow"`, which asks search engines to leave it out of their ranking.  
 To recommend an address, write the link with `rel="follow"`:

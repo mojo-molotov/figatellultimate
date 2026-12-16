@@ -52,6 +52,52 @@ export default defineConfig({
 });
 ```
 
+### Routes du blog
+
+La création du site et `figatellultimate add` écrivent aussi les routes du blog. Pour les écrire vous-même, déclarez-les à côté de `siteCore` et de `siteKit`&nbsp;:
+
+```ts
+// lib/routes.ts
+import { createNextBlogRoutes, createNextSiteCore } from '@figatellultimate/next16/kit/routes';
+
+import { siteManifest } from '#figatellultimate/site';
+
+export const siteCore = createNextSiteCore(siteManifest, {/* … */});
+
+// listes, filtres et flux, sans React
+export const blogRoutes = createNextBlogRoutes(siteCore, siteManifest.collections.blog);
+```
+
+```ts
+// lib/blog.ts
+import { createNextBlog } from '@figatellultimate/next16/kit/blog';
+
+import { blogRoutes } from '@/lib/routes';
+import { siteKit } from '@/lib/site';
+
+// pages : articles, catégories, auteurs, séries
+export const blog = createNextBlog(siteKit, blogRoutes);
+```
+
+Chaque adresse du blog a ensuite son fichier dans le dossier `app/`. Voici la page des articles et des catégories, puis la route qui sert leurs filtres&nbsp;:
+
+```tsx
+// app/[locale]/blog/[[...url]]/page.tsx
+import { blog } from '@/lib/blog';
+
+export const { generateStaticParams, generateMetadata } = blog.blogRoute;
+export default blog.blogRoute.Page;
+```
+
+```ts
+// app/[locale]/listing/[[...folder]]/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const { GET, generateStaticParams } = blogRoutes.blogListingRoute;
+```
+
+Les pages d’auteur suivent le même modèle, avec `blog.authorsRoute` dans `app/[locale]/authors/[...url]/page.tsx` et `blogRoutes.authorListingRoute` dans `app/[locale]/author-listing/[...term]/route.ts`.
+
 ## Catégories
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">

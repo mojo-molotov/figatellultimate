@@ -82,6 +82,7 @@ Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclu
 - `defineTaxonomy(terms, { messages, pages, content, ordered })`: tags and authors are closed lists; the frontmatter references terms by key and an unknown key is an error suggesting the closest one. A term may carry data (an avatar), message fields (a name), a page (`pages: { base: 'authors', perPage: 10 }`) and a long text (`content`, an unmounted collection keyed by term). A series is an ordered taxonomy (`ordered: 'seriesOrder'`): one series an entry, its place a positive whole number unique per series and language, its term page in reading order; `seriesOf` of `@figatellultimate/site` gives a post's parts and neighbours for `Series` and `Pager` of `@figatellultimate/ui`.
 - `navigation`: the collections in the navbar, their order and depth. A new folder appears by itself, in every language; `exclude` leaves entries out of it (still mounted), for the app to link elsewhere.
 - Images: every local image the content uses must exist in `publicDirectory` (`public`), or the build fails with `missing-image`, naming the file and suggesting the closest one.
+- Links: a link of the text to an address no page of the site has is a `dead-link` warning, the closest page suggested; the app's own routes (`app/`) are recognized, a link's `#fragment` is not checked.
 
 ## Writing content
 
