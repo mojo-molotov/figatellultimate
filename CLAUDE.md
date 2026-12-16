@@ -55,6 +55,16 @@ The skill published for the users of the library, `examples/next/public/skills/u
 5. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
 6. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
 
+### The todolist
+
+Shown in the terminal **only when the user asks for it**, never as a reminder, nor after a push. It is then whole, done tasks included, in the user's language:
+
+- sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
+- a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
+- last, what waits for the user ("J'attends de toi"), or that nothing does.
+
+Keep it up to date between two displays, so that it is right when asked for.
+
 ## Branches
 
 The repository follows **gitflow**; the gitflow skill has the commands.
