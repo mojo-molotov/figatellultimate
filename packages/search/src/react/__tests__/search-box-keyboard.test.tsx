@@ -140,7 +140,7 @@ describe('SearchBox: keyboard', () => {
       collections: ['pages', 'blog'],
       locale: 'fr',
       batch: 6,
-      debounce: 0,
+      throttle: 0,
       load: () =>
         Promise.resolve({
           search: () =>
@@ -217,7 +217,7 @@ describe('SearchBox: keyboard', () => {
       collections: ['pages', 'blog'],
       locale: 'fr',
       batch: 6,
-      debounce: 0,
+      throttle: 0,
       load: () =>
         Promise.resolve({
           search: () =>

@@ -155,7 +155,7 @@ describe('useSearch', () => {
     expect(pending).toHaveLength(1);
   });
 
-  it('searches at once when only the options change, after the quiet time when the term does', () => {
+  it('searches at once when only the options change, and leaves a typed term to the client interval', () => {
     const { search, pending } = controlledSearch();
     let setSort: (sort: 'relevance' | 'title-asc') => void = () => undefined;
     let setTerm: (term: string) => void = () => undefined;

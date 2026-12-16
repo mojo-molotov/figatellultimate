@@ -5,7 +5,7 @@
  *     createSearch({ locale, collections }) ──> Search
  *         query(term, { collections, sort })
  *             trim ──> too short? ──> { status: 'too-short' }
- *               └─ quiet time (unless `immediate`) ──> superseded? ──> null
+ *               └─ throttle (unless `immediate`) ──> superseded? ──> null
  *                    └─ load <base>/<locale>/pagefind.js ──> missing or broken? ──> { status: 'unavailable' }
  *                         └─ pagefind.search(term, { filters, sort }) ──> fragments
  *                              └─ first batch loaded ──> { status: 'done', results, total, more }
@@ -16,8 +16,9 @@
  *     - Results in batches with `more()`: only displayed results are loaded (each one is a request with Pagefind).
  *     - Never throws: a missing or broken bundle, a failing search or a malformed fragment gives `unavailable` or
  *       drops the result; a missing bundle is retried by the next query (it may have been built since).
- *     - A quiet time before searching, a newer query superseding the pending one (`null`): fewer requests while
- *       typing; skipped when only the options change.
+ *     - Typed queries are throttled (`throttleit`): the first one searches at once, later ones at most once per
+ *       interval, and the latest term is included. A debounce waits for a pause, so the first results appear later.
+ *       A change of options alone skips the interval (`immediate`).
  *     - Sorting is Pagefind's, on keys `figatellultimate search` indexes: applied to every result before any is loaded,
  *       so "see more" stays in order.
  *     - An excerpt never starts with the result's title: a page's body usually opens with its heading, already shown.
@@ -27,7 +28,8 @@
  * Invariants, checked by `search.test.ts` with an injected loader, and on real bundles by `browser-bundle.test.ts` of
  * `@figatellultimate/pagefind` and the example's `verify.ts`:
  *     - Never throws; `unavailable` instead.
- *     - Only the latest query searches; a superseded one resolves to `null`.
+ *     - A burst keeps only the latest search; a superseded query resolves to `null`.
+ *     - The first typed query searches at once; the next one waits out the interval.
  *     - Each sort maps to Pagefind's own on the indexed keys; relevance passes none.
  *     - `result.date` is the indexed date, only when it is text.
  *     - `result.anchor` is the best matching heading's id from Pagefind's `sub_results`, when present.
@@ -38,6 +40,7 @@ import {
   PAGEFIND_SCOPE_FILTER,
   PAGEFIND_SORT_KEYS,
 } from '@figatellultimate/core';
+import throttleCalls from 'throttleit';
 
 import { isSafeRelativeUrl } from './safe-url.js';
 
@@ -107,7 +110,7 @@ export interface QueryOptions<C extends string> {
   readonly scopes?: readonly string[] | undefined;
   /** The results' order, applied to all of them by Pagefind before any is loaded; default `'relevance'`. */
   readonly sort?: SearchSort | undefined;
-  /** Search at once, without the quiet time meant for typing: e.g. a new sort, the term unchanged. */
+  /** Search at once, without the interval meant for typing: e.g. a new sort, the term unchanged. */
   readonly immediate?: boolean | undefined;
 }
 
@@ -119,7 +122,7 @@ export interface Search<C extends string> {
    * Searches a term.
    *
    * @param term - What the reader typed; trimmed.
-   * @param options - Collections, sort, and whether to skip the quiet time.
+   * @param options - Collections, sort, and whether to skip the interval.
    * @returns The first batch of results; a `too-short` or `unavailable` page; or `null` when a newer query
    *   superseded this one. Never throws.
    */
@@ -146,8 +149,11 @@ export interface SearchOptions<C extends string> {
   readonly batch?: number | undefined;
   /** Minimum query length, after trimming; default 3. */
   readonly minLength?: number | undefined;
-  /** Quiet time, in ms, before a query searches; a newer query in between supersedes it. Default 300. */
-  readonly debounce?: number | undefined;
+  /**
+   * Minimum gap between typed searches, in ms. The first one runs at once, then at most once per gap, and the latest
+   * term is still searched. Default 300.
+   */
+  readonly throttle?: number | undefined;
   /** Loads `<base>/<locale>/pagefind.js`: replaceable when the bundle lives elsewhere, and in tests. */
   readonly load?: ((url: string) => Promise<unknown>) | undefined;
 }
@@ -395,46 +401,6 @@ const empty = <C extends string>(status: SearchStatus): SearchPage<C> => ({
   more: undefined,
 });
 
-/** Cancellable delay using the platform's timer; no DOM or Node types needed (the package runs anywhere). */
-function delay(ms: number): { readonly promise: Promise<void>; readonly cancel: () => void } {
-  const nativeSetTimeout: unknown = Reflect.get(globalThis, 'setTimeout');
-  const nativeClearTimeout: unknown = Reflect.get(globalThis, 'clearTimeout');
-
-  const setTimer = isFunction(nativeSetTimeout)
-    ? (callback: () => void, wait: number): unknown => nativeSetTimeout.call(globalThis, callback, wait)
-    : undefined;
-
-  const clearTimer = isFunction(nativeClearTimeout)
-    ? (id: unknown): void => void nativeClearTimeout.call(globalThis, id)
-    : undefined;
-
-  if (ms <= 0 || setTimer === undefined) return { promise: Promise.resolve(), cancel: () => undefined };
-
-  let finish: (() => void) | undefined;
-  let timerId: unknown;
-
-  const promise = new Promise<void>((resolve) => {
-    finish = resolve;
-    timerId = setTimer(() => {
-      finish = undefined;
-      resolve();
-    }, ms);
-  });
-
-  return {
-    promise,
-    cancel: () => {
-      if (finish === undefined) return;
-
-      clearTimer?.(timerId);
-      const resolve = finish;
-
-      finish = undefined;
-      resolve();
-    },
-  };
-}
-
 /** Imports a bundle by URL, untouched by bundlers: it exists only after `figatellultimate search`. */
 const importBundle = (url: string): Promise<unknown> =>
   import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ url);
@@ -447,9 +413,9 @@ function check(condition: boolean, message: string): void {
  * A headless search over the Pagefind bundle of one locale.
  *
  * @param options - The locale, the searchable collections, and optionally where the bundles are served, the batch
- *   size, the minimum length, the quiet time and the loader.
+ *   size, the minimum length, the throttle interval and the loader.
  * @returns A search: `query`, `preload` and its minimum length.
- * @throws {TypeError} On invalid options (an empty locale, a batch below 1, a negative minimum length or quiet time):
+ * @throws {TypeError} On invalid options (an empty locale, a batch below 1, a negative minimum length or interval):
  *   an invalid configuration, never a search's outcome.
  *
  * @example
@@ -462,13 +428,13 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
   const base = (options.base ?? '/pagefind').replace(/(?<!\/)\/+$/, '');
   const batch = options.batch ?? 5;
   const minLength = options.minLength ?? 3;
-  const debounce = options.debounce ?? 300;
+  const throttle = options.throttle ?? 300;
   const load = options.load ?? importBundle;
 
   check(typeof locale === 'string' && locale.trim() !== '', 'locale must be a non-empty string');
   check(Number.isInteger(batch) && batch > 0, 'batch must be a positive integer');
   check(Number.isInteger(minLength) && minLength >= 0, 'minLength must be a non-negative integer');
-  check(Number.isFinite(debounce) && debounce >= 0, 'debounce must be a non-negative number');
+  check(Number.isFinite(throttle) && throttle >= 0, 'throttle must be a non-negative number');
   const url = `${base}/${locale}/pagefind.js`;
 
   // Only a loaded bundle is kept: a missing one is retried, it may have been built since (dev).
@@ -538,50 +504,78 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
   };
 
   let generation = 0;
-  let cancelPending: (() => void) | undefined;
+
+  // Each typed query waits on its own promise. The throttled call resolves the one it ran and the older ones it
+  // skipped; a newer query stays pending for the next call.
+  const waiters: { current: number; resolve: (page: SearchPage<C> | null) => void }[] = [];
+
+  const settle = (current: number, page: SearchPage<C> | null): void => {
+    const pending = waiters.splice(0);
+
+    for (const waiter of pending) {
+      if (waiter.current > current) {
+        waiters.push(waiter);
+      } else {
+        waiter.resolve(waiter.current === current ? page : null);
+      }
+    }
+  };
+
+  const searched = async (
+    current: number,
+    trimmed: string,
+    requested: QueryOptions<C> | undefined,
+  ): Promise<SearchPage<C> | null> => {
+    if (current !== generation) return null;
+
+    const module = await pagefind();
+
+    if (current !== generation) return null;
+
+    if (module === undefined) return empty('unavailable');
+
+    let fragments: readonly Fragment[] | undefined;
+
+    try {
+      fragments = fragmentsOf(await module.search(trimmed, searchOptionsOf(requested)));
+    } catch {
+      fragments = undefined;
+    }
+
+    if (current !== generation) return null;
+
+    if (fragments === undefined) return empty('unavailable');
+
+    const page = await pageOf(fragments, [], 0);
+
+    return current === generation ? page : null;
+  };
+
+  // No gap: every query searches on its own. `throttleit` would also run each one, and the promise it returns is the
+  // previous result, which is not this query's page.
+  const schedule =
+    throttle === 0
+      ? undefined
+      : throttleCalls((current: number, trimmed: string, requested: QueryOptions<C> | undefined): void => {
+          void searched(current, trimmed, requested).then((page) => {
+            settle(current, page);
+          });
+        }, throttle);
 
   return {
     minLength,
-    async query(term, query) {
-      cancelPending?.();
-      cancelPending = undefined;
+    async query(term, requested) {
       const current = ++generation;
       const trimmed = term.trim();
 
       if (trimmed.length < minLength) return empty('too-short');
 
-      if (query?.immediate !== true) {
-        const pending = delay(debounce);
+      if (requested?.immediate === true || schedule === undefined) return searched(current, trimmed, requested);
 
-        cancelPending = pending.cancel;
-        await pending.promise;
-
-        if (cancelPending === pending.cancel) cancelPending = undefined;
-      }
-
-      if (current !== generation) return null;
-
-      const module = await pagefind();
-
-      if (current !== generation) return null;
-
-      if (module === undefined) return empty('unavailable');
-
-      let fragments: readonly Fragment[] | undefined;
-
-      try {
-        fragments = fragmentsOf(await module.search(trimmed, searchOptionsOf(query)));
-      } catch {
-        fragments = undefined;
-      }
-
-      if (current !== generation) return null;
-
-      if (fragments === undefined) return empty('unavailable');
-
-      const page = await pageOf(fragments, [], 0);
-
-      return current === generation ? page : null;
+      return new Promise((resolve) => {
+        waiters.push({ current, resolve });
+        schedule(current, trimmed, requested);
+      });
     },
 
     async preload(term, query) {

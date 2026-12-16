@@ -31,7 +31,7 @@ const searchIn = (locale: string) =>
     collections: ['blog', 'pages'],
     locale,
     base: pathToFileURL(out).href,
-    debounce: 0,
+    throttle: 0,
     load: (url) => import(url),
   });
 
@@ -189,7 +189,7 @@ describe('sorted results', () => {
     collections: ['blog', 'pages'],
     locale: 'fr',
     base: pathToFileURL(sortedOut).href,
-    debounce: 0,
+    throttle: 0,
     load: (url) => import(url),
   });
 

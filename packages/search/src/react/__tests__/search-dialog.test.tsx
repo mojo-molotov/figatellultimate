@@ -41,7 +41,7 @@ function renderDialog(options: { labels?: SearchDialogLabels; hotkey?: boolean }
   const search = createSearch<Collection>({
     collections: ['pages', 'blog'],
     locale: 'fr',
-    debounce: 0,
+    throttle: 0,
     load: () => Promise.resolve(pagefind),
   });
 
