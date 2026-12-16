@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit's reviews of the pull requests, by its GitHub app (free for public repositories). Not on Dependabot's: the
+# dependabot skill reads those. `main` is the default branch, always reviewed; `develop` is where the work arrives.
+language: en-US
+reviews:
+  profile: chill
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches: [develop]
+    ignore_usernames: ['dependabot[bot]']
+  path_filters:
+    - '!pnpm-lock.yaml'
+    - '!**/package-lock.json'
+    - '!tooling/conformance/schemas/**'
