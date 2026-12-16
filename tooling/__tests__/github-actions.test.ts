@@ -252,6 +252,15 @@ describe('GitHub Actions', () => {
 
     expect(scan).not.toMatch(/^ {4}if:|dependabot\[bot\]/m);
     expect(first).toContain('test ! -e node_modules && sfw pnpm install --frozen-lockfile');
+
+    // Docker Hub's authenticated pulls need no secret where GitHub provides none; the login is then skipped.
+    expect(scan).toContain('DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}');
+    expect(scan).toContain("if: env.DOCKERHUB_USERNAME != ''");
+    expect(scan).toContain('password: ${{ secrets.DOCKERHUB_TOKEN }}');
+    const login = scan.indexOf('docker/login-action@');
+
+    expect(login).toBeGreaterThan(0);
+    expect(login).toBeLessThan(scan.indexOf('name: Read the code with Semgrep'));
   });
 
   it("runs Playwright's image pinned by digest, of the repository's playwright release, so that its browsers match", () => {
