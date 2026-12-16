@@ -59,8 +59,8 @@ describe('the dependency graphs', () => {
     expect(
       shown.map(([, kind, figures = '']) => [kind, [...figures.matchAll(/src="([^"]+)"/g)].map(([, src]) => src)]),
     ).toEqual([
-      ['plate', ['graphs/workspace.svg']],
-      ['gallery', ['graphs/core.svg', 'graphs/ui.svg']],
+      ['plate', ['files/workspace.svg']],
+      ['gallery', ['files/core.svg', 'files/ui.svg']],
     ]);
     expect(html.match(/ data-interactive-graph/g)).toHaveLength(3);
   });
