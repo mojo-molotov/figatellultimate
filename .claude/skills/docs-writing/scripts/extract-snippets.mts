@@ -28,16 +28,17 @@ const [page, site] = positionals;
 
 if (page === undefined || site === undefined) {
   console.error(
-    'Usage: extract-snippets.mjs <page.mdx> <site folder> [--map app/blog/page.tsx=app/[locale]/x/page.tsx]',
+    'Usage: extract-snippets.mts <page.mdx> <site folder> [--map app/blog/page.tsx=app/[locale]/x/page.tsx]',
   );
   process.exit(2);
 }
 
 const moved = new Map(values.map.map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)]));
-const written = new Set();
+const written = new Set<string>();
 
 /** A module says what it takes or gives; a property or a call shown alone is a part of one. */
-const isWhole = (path, body) => !body.includes('…') && (path.endsWith('.css') || /^(?:import|export) /m.test(body));
+const isWhole = (path: string, body: string): boolean =>
+  !body.includes('…') && (path.endsWith('.css') || /^(?:import|export) /m.test(body));
 
 for (const [, body = ''] of readFileSync(page, 'utf8').matchAll(/^```(?:tsx?|css)[^\n]*\n([\s\S]*?)^```$/gm)) {
   const path = /^(?:\/\/|\/\*) ([\w@[\].()-]+(?:\/[\w@[\].()-]+)*\.(?:tsx?|css))/.exec(body)?.[1];

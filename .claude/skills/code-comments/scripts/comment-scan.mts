@@ -4,7 +4,7 @@
 // adjectives, filler words, em dashes, history and process traces, ids, long sentences, invariants run together with
 // semicolons, and members' JSDoc that only repeat the member's name and type.
 //
-//   node comment-scan.mjs <file-or-folder>... [--summary] [--strict] [--full]
+//   node comment-scan.mts <file-or-folder>... [--summary] [--strict] [--full]
 //
 // Only comment prose is read: `@example` blocks, ASCII diagrams, indented code, lint and compiler directives, inline
 // code and URLs are skipped. TypeScript and JavaScript are parsed with the project's own `typescript` when it has one,
@@ -18,8 +18,10 @@ import { createRequire } from 'node:module';
 import { extname, join, relative } from 'node:path';
 import process from 'node:process';
 
+import type TypeScript from 'typescript';
+
 /** The project's TypeScript, or `undefined` when it has none. */
-const ts = (() => {
+const ts = ((): typeof TypeScript | undefined => {
   try {
     return createRequire(join(process.cwd(), 'package.json'))('typescript');
   } catch {
@@ -28,11 +30,11 @@ const ts = (() => {
 })();
 
 const args = process.argv.slice(2);
-const flag = (name) => args.includes(`--${name}`);
+const flag = (name: string): boolean => args.includes(`--${name}`);
 const targets = args.filter((arg) => !arg.startsWith('--'));
 
 if (targets.length === 0) {
-  console.error('Usage: node comment-scan.mjs <file-or-folder>... [--summary] [--strict] [--full]');
+  console.error('Usage: node comment-scan.mts <file-or-folder>... [--summary] [--strict] [--full]');
   process.exit(2);
 }
 
@@ -49,9 +51,28 @@ const SKIPPED = new Set([
 ]);
 
 /** A whole word or phrase, case ignored. */
-const words = (list) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+const words = (list: readonly string[]): RegExp =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
 
-const RULES = [
+interface Rule {
+  readonly name: string;
+  readonly hint: string;
+}
+
+interface Finding {
+  readonly file: string;
+  readonly line: number;
+  readonly rule: Rule;
+  readonly sentence: string;
+}
+
+/** A line of a comment's prose, with its number in the file. */
+interface ProseLine {
+  readonly line: number;
+  readonly text: string;
+}
+
+const RULES: readonly (Rule & { readonly test: (sentence: string) => boolean })[] = [
   {
     name: 'colon-chain',
     hint: 'two colons or more in one sentence: split it, one fact per sentence',
@@ -160,7 +181,7 @@ const RULES = [
 ];
 
 /** Every source file under the targets. */
-function collect(path) {
+function collect(path: string): string[] {
   if (statSync(path).isDirectory()) {
     return readdirSync(path)
       .filter((name) => !SKIPPED.has(name))
@@ -171,58 +192,70 @@ function collect(path) {
 }
 
 /** Whether a comment line is prose: not a diagram, indented code, a directive or an example. */
-function isProse(line) {
+function isProse(line: string): boolean {
   return !/[─│┌┐└┘├┤┬┴┼╭╮╯╰▶◀]|──>|^\s{3,}\S|^(?:eslint-|prettier-|@ts-|#region|#endregion|c8 |v8 |istanbul )/.test(
     line,
   );
 }
 
+/** The syntax tree of a TypeScript or JavaScript source. */
+function treeOf(compiler: typeof TypeScript, source: string, file: string): TypeScript.SourceFile {
+  const kind = /\.[jt]sx$/.test(file) ? compiler.ScriptKind.TSX : compiler.ScriptKind.TS;
+
+  return compiler.createSourceFile(file, source, compiler.ScriptTarget.Latest, true, kind);
+}
+
+/** A comment, or a run of `//` lines, and where it starts. */
+interface Comment {
+  readonly index: number;
+  readonly text: string;
+}
+
 /**
  * The comments of a TypeScript or JavaScript source, from its syntax tree: each block comment, and each run of `//`
- * lines, as `{ index, 0: text }` like a pattern's match.
+ * lines.
  */
-function parsedComments(source, file) {
-  const kind = /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
-  const ranges = new Map();
-  const visit = (node) => {
+function parsedComments(compiler: typeof TypeScript, source: string, file: string): Comment[] {
+  const tree = treeOf(compiler, source, file);
+  const ranges = new Map<number, TypeScript.CommentRange>();
+  const visit = (node: TypeScript.Node): void => {
     for (const range of [
-      ...(ts.getLeadingCommentRanges(source, node.getFullStart()) ?? []),
-      ...(ts.getTrailingCommentRanges(source, node.getEnd()) ?? []),
+      ...(compiler.getLeadingCommentRanges(source, node.getFullStart()) ?? []),
+      ...(compiler.getTrailingCommentRanges(source, node.getEnd()) ?? []),
     ])
       ranges.set(range.pos, range);
 
-    ts.forEachChild(node, visit);
+    compiler.forEachChild(node, visit);
   };
 
   visit(tree);
-  const runs = [];
+  const runs: { pos: number; end: number; line: boolean }[] = [];
 
   for (const range of [...ranges.values()].sort((a, b) => a.pos - b.pos)) {
     const last = runs.at(-1);
-    const line = range.kind === ts.SyntaxKind.SingleLineCommentTrivia;
+    const line = range.kind === compiler.SyntaxKind.SingleLineCommentTrivia;
 
     if (last?.line && line && /^[ \t]*\r?\n[ \t]*$/.test(source.slice(last.end, range.pos))) last.end = range.end;
     else runs.push({ pos: range.pos, end: range.end, line });
   }
 
-  return runs.map(({ pos, end }) => Object.assign([source.slice(pos, end)], { index: pos }));
+  return runs.map(({ pos, end }) => ({ index: pos, text: source.slice(pos, end) }));
 }
 
 /** The comment blocks of a source, each as its prose lines with their line numbers. */
-function commentsOf(source, file) {
-  const blocks = [];
+function commentsOf(source: string, file: string): ProseLine[][] {
+  const blocks: ProseLine[][] = [];
   const matches =
     ts !== undefined && extname(file) !== '.css'
-      ? parsedComments(source, file)
-      : source.matchAll(/\/\*[\s\S]*?\*\/|(?:^[ \t]*\/\/.*\n?)+/gm);
+      ? parsedComments(ts, source, file)
+      : [...source.matchAll(/\/\*[\s\S]*?\*\/|(?:^[ \t]*\/\/.*\n?)+/gm)].map(({ index, 0: text }) => ({ index, text }));
 
   for (const match of matches) {
     const start = source.slice(0, match.index).split('\n').length;
-    const lines = [];
+    const lines: ProseLine[] = [];
     let inExample = false;
 
-    match[0].split('\n').forEach((raw, offset) => {
+    match.text.split('\n').forEach((raw, offset) => {
       const line = raw.replace(/^\s*(?:\/\*\*?|\*\/|\*(?!\/)|\/\/)\s?/, '').replace(/\*\/\s*$/, '');
 
       if (/^\s*@example\b/.test(line)) inExample = true;
@@ -246,10 +279,10 @@ function commentsOf(source, file) {
  * The sentences of a block, each with the line it starts on; inline code and URLs are blanked out. A bullet, a line
  * ending with a colon (a heading such as "Key design decisions:") and a JSDoc tag each start a new sentence.
  */
-function sentencesOf(lines) {
-  const sentences = [];
+function sentencesOf(lines: readonly ProseLine[]): { line: number; sentence: string }[] {
+  const sentences: { line: number; sentence: string }[] = [];
   let text = '';
-  const starts = [];
+  const starts: { at: number; line: number }[] = [];
 
   for (const { line, text: part } of lines) {
     const breaks = /^(?:[-*]\s|\d+\.\s|@\w)/.test(part);
@@ -270,7 +303,7 @@ function sentencesOf(lines) {
     if (sentence === '') continue;
 
     const at = match.index + match[0].indexOf(sentence);
-    const line = starts.findLast((start) => start.at <= at)?.line ?? lines[0].line;
+    const line = starts.filter((start) => start.at <= at).at(-1)?.line ?? lines[0]?.line ?? 1;
 
     sentences.push({ line, sentence });
   }
@@ -285,7 +318,7 @@ const STOP = new Set(
 );
 
 /** The content words of an identifier, a type or a sentence, lowercased, plurals folded. */
-function contentWords(text) {
+function contentWords(text: string): string[] {
   return (
     text
       .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -300,7 +333,7 @@ function contentWords(text) {
 const SIGNAL =
   /`|\d|e\.g\.|\{@|\b(?:default|absent|sorted|order|first|last|newest|oldest|relative|once|when|until|unless|only|ISO|UTC|URL of|as code|migrated|now)\b/i;
 
-const PARAPHRASE = {
+const PARAPHRASE: Rule = {
   name: 'member-paraphrase',
   hint: 'says no more than the member’s name and type: delete it, or say the unit, default, format or constraint',
 };
@@ -309,16 +342,16 @@ const PARAPHRASE = {
  * The one-sentence JSDoc of properties (of an interface, a type literal or a class) that add at most two words to the
  * member's name and type, with no code, number, default or example: a paraphrase to delete.
  */
-function memberParaphrases(source, file) {
+function memberParaphrases(source: string, file: string): Finding[] {
   if (ts === undefined || extname(file) === '.css') return [];
 
-  const kind = /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
-  const found = [];
-  const visit = (node) => {
-    if ((ts.isPropertySignature(node) || ts.isPropertyDeclaration(node)) && node.name !== undefined) {
-      const doc = ts.getJSDocCommentsAndTags(node).find((part) => ts.isJSDoc(part));
-      const text = doc === undefined ? '' : (ts.getTextOfJSDocComment(doc.comment) ?? '').trim();
+  const compiler = ts;
+  const tree = treeOf(compiler, source, file);
+  const found: Finding[] = [];
+  const visit = (node: TypeScript.Node): void => {
+    if (compiler.isPropertySignature(node) || compiler.isPropertyDeclaration(node)) {
+      const doc = compiler.getJSDocCommentsAndTags(node).find((part) => compiler.isJSDoc(part));
+      const text = doc === undefined ? '' : (compiler.getTextOfJSDocComment(doc.comment) ?? '').trim();
 
       if (
         doc !== undefined &&
@@ -338,7 +371,7 @@ function memberParaphrases(source, file) {
       }
     }
 
-    ts.forEachChild(node, visit);
+    compiler.forEachChild(node, visit);
   };
 
   visit(tree);
@@ -346,7 +379,7 @@ function memberParaphrases(source, file) {
   return found;
 }
 
-const findings = [];
+const findings: Finding[] = [];
 
 for (const file of targets.flatMap(collect)) {
   const source = readFileSync(file, 'utf8');
@@ -363,7 +396,7 @@ for (const file of targets.flatMap(collect)) {
 }
 
 if (flag('summary')) {
-  const counts = new Map();
+  const counts = new Map<string, number>();
 
   for (const { rule } of findings) counts.set(rule.name, (counts.get(rule.name) ?? 0) + 1);
 
@@ -371,13 +404,13 @@ if (flag('summary')) {
     console.log(`${String(count).padStart(5)}  ${name}`);
 
   console.log(
-    `${String(findings.length).padStart(5)}  total, in ${new Set(findings.map(({ file }) => file)).size} files`,
+    `${String(findings.length).padStart(5)}  total, in ${String(new Set(findings.map(({ file }) => file)).size)} files`,
   );
 } else {
   for (const { file, line, rule, sentence } of findings) {
     const excerpt = flag('full') || sentence.length <= 140 ? sentence : `${sentence.slice(0, 137)}...`;
 
-    console.log(`${file}:${line}  ${rule.name}  ${excerpt}\n    ${rule.hint}`);
+    console.log(`${file}:${String(line)}  ${rule.name}  ${excerpt}\n    ${rule.hint}`);
   }
 }
 

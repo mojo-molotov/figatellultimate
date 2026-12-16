@@ -32,7 +32,7 @@ The templates, with this repository's examples, are in `references/templates.md`
 
 **Cognitive funneling.** The broadest and most useful facts first, details later: name, one-line description, a short paragraph, install, usage, then the rest. A reader stops reading as soon as they have decided; the top must be enough to decide.
 
-**One example a reader can run.** Clear, short, real names, the result in a comment when it helps. An example that does not compile is worse than none: it is the line copied first. `scripts/readme-examples.mjs` compiles them.
+**One example a reader can run.** Clear, short, real names, the result in a comment when it helps. An example that does not compile is worse than none: it is the line copied first. `scripts/readme-examples.mts` compiles them.
 
 **The API stays in the code.** No list of every export: it rots at the next rename, and the editor already shows each export's JSDoc. A package with several entries gets an "Entries" table: each import path and what it holds, in a few words. Name the two or three exports a reader starts with; the others they find from there.
 
@@ -50,7 +50,7 @@ The templates, with this repository's examples, are in `references/templates.md`
 
 ```sh
 pnpm vitest run --project tooling tooling/__tests__/readmes.test.ts   # shape, description, entries, names
-node .claude/skills/readme-writing/scripts/readme-examples.mjs        # compile every package README's examples
+node .claude/skills/readme-writing/scripts/readme-examples.mts        # compile every package README's examples
 ```
 
 `tooling/__tests__/readmes.test.ts` (part of `pnpm check`) fails when:
@@ -62,7 +62,7 @@ node .claude/skills/readme-writing/scripts/readme-examples.mjs        # compile 
 - a README names a package, entry, export, generated module or command that does not exist (`namedApi`);
 - a README addresses the reader.
 
-`readme-examples.mjs` compiles the `ts` and `tsx` blocks of each package README against its package. Names the example takes from the reader's project are declared `any`; a module that only exists in a project (`#figatellultimate/*`, `next-intl`) is reported, not failed. Run it after changing a package's API and before a release.
+`readme-examples.mts` compiles the `ts` and `tsx` blocks of each package README against its package. Names the example takes from the reader's project are declared `any`; a module that only exists in a project (`#figatellultimate/*`, `next-intl`) is reported, not failed. Run it after changing a package's API and before a release.
 
 ## Judgment passes
 

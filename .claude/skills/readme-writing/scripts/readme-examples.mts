@@ -2,7 +2,7 @@
 // Compiles the TypeScript examples of package READMEs against their package, so that an example calling a renamed
 // function or passing an option that no longer exists is caught before a reader copies it.
 //
-//   node readme-examples.mjs [packages/<name>/README.md...]      (default: every package README)
+//   node readme-examples.mts [packages/<name>/README.md...]      (default: every package README)
 //
 // The `ts` and `tsx` blocks of a README are joined into one temporary file in its package's `src/`, compiled with the
 // package's `tsconfig.json`, then removed. A name the example takes from the reader's project (`config`, `posts`) is
@@ -25,13 +25,13 @@ const readmes =
         .filter((path) => existsSync(path));
 
 /** The compiler's output for a package, empty when it compiles. */
-function compile(folder) {
+function compile(folder: string): string {
   try {
     execFileSync('pnpm', ['exec', 'tsc', '--noEmit', '-p', join(folder, 'tsconfig.json')], { encoding: 'utf8' });
 
     return '';
   } catch (error) {
-    return String(error.stdout ?? '');
+    return error instanceof Error && 'stdout' in error ? String(error.stdout) : '';
   }
 }
 
@@ -48,8 +48,8 @@ for (const readme of readmes) {
   const imports = lines.filter((line) => line.startsWith('import ')).join('\n');
   const body = lines.filter((line) => !line.startsWith('import ')).join('\n');
   const file = join(folder, 'src', `__readme_check__.${blocks.some((block) => block[1] === 'tsx') ? 'tsx' : 'ts'}`);
-  const declared = new Set();
-  let errors = [];
+  const declared = new Set<string>();
+  let errors: string[] = [];
 
   try {
     for (let round = 0; round < 8; round++) {
@@ -67,7 +67,9 @@ for (const readme of readmes) {
             line,
           );
 
-        return match === null || declared.has(match[1]) ? [] : [match[1]];
+        const name = match?.[1];
+
+        return name === undefined || declared.has(name) ? [] : [name];
       });
 
       if (free.length === 0) break;
@@ -83,14 +85,14 @@ for (const readme of readmes) {
 
   console.log(`${readme}${declared.size > 0 ? `  (from the project: ${[...declared].join(', ')})` : ''}`);
 
-  for (const line of real) console.log(`    ${line.split('\n')[0].replace(/^.*error /, '')}`);
+  for (const line of real) console.log(`    ${(line.split('\n')[0] ?? '').replace(/^.*error /, '')}`);
 
   // What the context explains: an unresolved module, an untyped stylesheet, a callback of a value declared `any`, and
   // `import.meta.dirname` in a package compiled without Node's types. With `next-intl` unresolved, its translator
   // accepts no known key: `missingMessages` is then the one property missing (several would be listed together).
   const untyped = real.some((line) => /TS2307.*'next-intl/.test(line));
 
-  const explained = (line) =>
+  const explained = (line: string): boolean =>
     /TS2307|TS2882|TS18046|on type 'ImportMeta'/.test(line) ||
     (untyped && /TS2769/.test(line) && /Property 'missingMessages' is missing/.test(line));
 

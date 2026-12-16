@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Static checks of packed npm tarballs: what will actually ship.
 //
-//   node check-tarballs.mjs <dir-with-.tgz-files | file.tgz ...> [--json]
+//   node check-tarballs.mts <dir-with-.tgz-files | file.tgz ...> [--json]
 //
 // A directory is searched recursively (changeset pack writes its tarballs to <out-dir>/packages/).
 //
@@ -28,7 +28,7 @@ const asJson = args.includes('--json');
 const inputs = args.filter((arg) => arg !== '--json');
 
 if (inputs.length === 0) {
-  console.error('Usage: node check-tarballs.mjs <dir-with-.tgz | file.tgz ...> [--json]');
+  console.error('Usage: node check-tarballs.mts <dir-with-.tgz | file.tgz ...> [--json]');
   process.exit(2);
 }
 
@@ -36,7 +36,7 @@ const tarballs = inputs.flatMap((input) => {
   const path = resolve(input);
 
   if (statSync(path).isDirectory())
-    return readdirSync(path, { recursive: true })
+    return readdirSync(path, { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.tgz'))
       .map((name) => join(path, name));
 
@@ -54,9 +54,37 @@ const SECRET = /(^|\/)(\.env(\..*)?|\.npmrc|id_rsa[^/]*|[^/]*\.pem)$/;
 const SOURCE_DIRS = /^(src|test|tests|__tests__|spec|fixtures|coverage|\.github)\//;
 const ENTRY_FIELDS = ['main', 'module', 'types', 'typings', 'browser'];
 
-function walk(root) {
-  const out = [];
-  const visit = (dir) => {
+/** What these checks read of a package's manifest, as npm wrote it. */
+interface Manifest {
+  readonly name: string;
+  readonly version: string;
+  readonly private?: boolean;
+  readonly exports?: unknown;
+  readonly bin?: string | Readonly<Record<string, string>>;
+  readonly files?: unknown;
+  readonly repository?: string | { readonly url?: string };
+  readonly [field: string]: unknown;
+}
+
+interface Report {
+  readonly tarball: string;
+  readonly name?: string;
+  readonly version?: string;
+  readonly repository?: string | undefined;
+  readonly files?: number;
+  readonly size?: number;
+  readonly errors: string[];
+  readonly warnings: string[];
+}
+
+interface Target {
+  readonly target: string;
+  readonly path: readonly string[];
+}
+
+function walk(root: string): string[] {
+  const out: string[] = [];
+  const visit = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
 
@@ -71,10 +99,10 @@ function walk(root) {
 }
 
 /** Every string target in an exports/bin/imports value, with the condition path that leads to it. */
-function targets(value, path = []) {
+function targets(value: unknown, path: readonly string[] = []): Target[] {
   if (typeof value === 'string') return [{ target: value, path }];
 
-  if (Array.isArray(value)) return value.flatMap((item) => targets(item, path));
+  if (Array.isArray(value)) return value.flatMap((item: unknown) => targets(item, path));
 
   if (value && typeof value === 'object')
     return Object.entries(value).flatMap(([key, item]) => targets(item, [...path, key]));
@@ -82,7 +110,7 @@ function targets(value, path = []) {
   return [];
 }
 
-function exists(files, target) {
+function exists(files: ReadonlySet<string>, target: string): boolean {
   const clean = target.replace(/^\.\//, '');
 
   if (!clean.includes('*')) return files.has(clean) || files.has(`${clean}.js`) || files.has(`${clean}/index.js`);
@@ -97,10 +125,10 @@ function exists(files, target) {
   return [...files].some((file) => pattern.test(file));
 }
 
-function check(tarball) {
+function check(tarball: string): Report {
   const dir = mkdtempSync(join(tmpdir(), 'check-tarball-'));
-  const errors = [];
-  const warnings = [];
+  const errors: string[] = [];
+  const warnings: string[] = [];
 
   try {
     // Through its input: Git Bash's tar takes the drive of a Windows path (`D:\…`) for a remote host.
@@ -110,7 +138,7 @@ function check(tarball) {
     if (!existsSync(join(root, 'package.json')))
       return { tarball, errors: ['no package/package.json inside'], warnings };
 
-    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    const manifest: Manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
     const list = walk(root);
     const files = new Set(list);
     const size = list.reduce((sum, file) => sum + statSync(join(root, file)).size, 0);
@@ -120,14 +148,17 @@ function check(tarball) {
     for (const field of DEPENDENCY_FIELDS)
       for (const [name, range] of Object.entries(manifest[field] ?? {}))
         if (LOCAL_RANGE.test(String(range)))
-          errors.push(`${field}.${name} is "${range}": a local range left after packing`);
+          errors.push(`${field}.${name} is "${String(range)}": a local range left after packing`);
 
-    for (const field of ENTRY_FIELDS)
-      if (typeof manifest[field] === 'string' && !exists(files, manifest[field]))
-        errors.push(`${field} "${manifest[field]}" is not in the tarball`);
+    for (const field of ENTRY_FIELDS) {
+      const target = manifest[field];
+
+      if (typeof target === 'string' && !exists(files, target))
+        errors.push(`${field} "${target}" is not in the tarball`);
+    }
 
     for (const { target, path } of targets(manifest.exports)) {
-      if (target === null || !target.startsWith('./')) continue;
+      if (!target.startsWith('./')) continue;
 
       if (!exists(files, target)) errors.push(`exports ${path.join(' > ') || '.'} → "${target}" is not in the tarball`);
 
@@ -146,7 +177,7 @@ function check(tarball) {
       if (SECRET.test(file)) errors.push(`${file} looks like a secret`);
 
       if (SOURCE_DIRS.test(file)) {
-        warnings.push(`${file.split('/')[0]}/ is shipped (sources or tests?)`);
+        warnings.push(`${String(file.split('/')[0])}/ is shipped (sources or tests?)`);
 
         break;
       }
@@ -168,7 +199,7 @@ function check(tarball) {
     const maps = list.filter((file) => file.endsWith('.map'));
 
     if (maps.length > 0 && !list.some((file) => /\.(ts|tsx)$/.test(file) && !/\.d\.ts$/.test(file)))
-      warnings.push(`${maps.length} source maps without the sources they point to`);
+      warnings.push(`${String(maps.length)} source maps without the sources they point to`);
 
     if (size > 5 * 1024 * 1024) warnings.push(`${(size / 1024 / 1024).toFixed(1)} MB unpacked`);
 
@@ -188,25 +219,26 @@ function check(tarball) {
 }
 
 const results = tarballs.map(check);
-const repositories = Map.groupBy(
-  results.filter(({ repository }) => repository !== undefined),
-  ({ repository }) => repository,
-);
-const [common] = [...repositories].sort(([, a], [, b]) => b.length - a.length)[0] ?? [];
+const repositories = new Map<string, number>();
+
+for (const { repository } of results)
+  if (repository !== undefined) repositories.set(repository, (repositories.get(repository) ?? 0) + 1);
+
+const [common] = [...repositories].sort(([, a], [, b]) => b - a)[0] ?? [];
 
 if (repositories.size > 1)
   for (const result of results)
     if (result.repository !== undefined && result.repository !== common)
-      result.errors.push(`repository.url is "${result.repository}", when other packages name "${common}"`);
+      result.errors.push(`repository.url is "${result.repository}", when other packages name "${String(common)}"`);
 
 if (asJson) console.log(JSON.stringify(results, null, 2));
 else {
   for (const result of results) {
-    const label = result.name ? `${result.name}@${result.version}` : result.tarball;
+    const label = result.name ? `${result.name}@${String(result.version)}` : result.tarball;
     const status = result.errors.length > 0 ? 'FAIL' : result.warnings.length > 0 ? 'warn' : 'ok';
 
     console.log(
-      `${status.padEnd(4)}  ${label}${result.files ? `  (${result.files} files, ${(result.size / 1024).toFixed(0)} kB)` : ''}`,
+      `${status.padEnd(4)}  ${label}${result.files ? `  (${String(result.files)} files, ${((result.size ?? 0) / 1024).toFixed(0)} kB)` : ''}`,
     );
 
     for (const error of result.errors) console.log(`        error: ${error}`);
@@ -215,7 +247,7 @@ else {
 
   const failed = results.filter((result) => result.errors.length > 0).length;
 
-  console.log(`\n${results.length} tarball(s), ${failed} with errors.`);
+  console.log(`\n${String(results.length)} tarball(s), ${String(failed)} with errors.`);
 }
 
 process.exitCode = results.some((result) => result.errors.length > 0) ? 1 : 0;

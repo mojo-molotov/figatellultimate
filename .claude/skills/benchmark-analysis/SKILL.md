@@ -28,8 +28,8 @@ It takes over 40 minutes and runs on demand only. Read the last one; trigger ano
 1. **Read the report.**
 
    ```sh
-   node .claude/skills/benchmark-analysis/scripts/benchmark-report.mjs
-   node .claude/skills/benchmark-analysis/scripts/benchmark-report.mjs --top 25 --fresh
+   node .claude/skills/benchmark-analysis/scripts/benchmark-report.mts
+   node .claude/skills/benchmark-analysis/scripts/benchmark-report.mts --top 25 --fresh
    ```
 
    Files are kept in `.tmp/benchmarks/`; `--fresh` downloads them again after a new run.
@@ -46,7 +46,7 @@ It takes over 40 minutes and runs on demand only. Read the last one; trigger ano
 5. **Look for what a benchmark cannot see.** Every measured command ends, so a leak in `watch` or `dev` never shows. After `pnpm build`:
 
    ```sh
-   node .claude/skills/benchmark-analysis/scripts/watch-heap.mjs
+   node .claude/skills/benchmark-analysis/scripts/watch-heap.mts
    ```
 
    It edits one post 60 times, prints the heap after each ten, then what is new in memory and what holds it. A flat line is healthy. A steady slope is a leak, and the group whose count follows the number of edits is its cause. Then read the code for the shapes a short run hides: a module-level `Map` without a bound, an `import()` with a changing query (Node never frees a module), a listener or an observer without its cleanup, a promise kept in a queue with its result.

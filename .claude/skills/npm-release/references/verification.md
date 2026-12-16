@@ -12,7 +12,7 @@ Pack with the same package manager the release uses, into a folder outside the r
 
 ## 2. Static checks
 
-- `node <skill>/scripts/check-tarballs.mjs <dir>` — local ranges left, `private`, missing entry targets (`exports`, `main`, `types`, `bin`), secrets, a repository other than the other packages', LICENSE/README, shipped sources/tests, orphan source maps, size. Exit 1 on errors.
+- `node <skill>/scripts/check-tarballs.mts <dir>` — local ranges left, `private`, missing entry targets (`exports`, `main`, `types`, `bin`), secrets, a repository other than the other packages', LICENSE/README, shipped sources/tests, orphan source maps, size. Exit 1 on errors.
 - `publint <tgz>` and `attw <tgz>` (`@arethetypeswrong/cli`; `--profile esm-only` for ESM-only packages, `--profile node16` to ignore the old `node10` resolution) accept a tarball directly — run them on the packed file rather than the folder so they see what npm will.
 - Size budgets if the project cares: `size-limit` or a simple threshold on the checker's `--json` output.
 
@@ -20,10 +20,10 @@ Pack with the same package manager the release uses, into a folder outside the r
 
 Installing tarballs with `npm install ./a.tgz ./b.tgz` is not faithful: a dependency of `b` on `a@1.2.0` is looked up on the real registry (404 for an unreleased package) unless npm happens to dedupe it, and pnpm won't. A throwaway registry resolves them like npm will after the release.
 
-`node <skill>/scripts/local-registry.mjs <dir> [--port 4873] [-- <command>]` starts Verdaccio (`npx verdaccio@7`, Node ≥ 24) with a temporary storage, publishes every tarball found in `<dir>` (recursively) with a throwaway user, and proxies all other packages from npmjs.org. With a command after `--`, it runs it with `npm_config_registry` set, then stops and exits with the command's code — the form for scripts and CI:
+`node <skill>/scripts/local-registry.mts <dir> [--port 4873] [-- <command>]` starts Verdaccio (`npx verdaccio@7`, Node ≥ 24) with a temporary storage, publishes every tarball found in `<dir>` (recursively) with a throwaway user, and proxies all other packages from npmjs.org. With a command after `--`, it runs it with `npm_config_registry` set, then stops and exits with the command's code — the form for scripts and CI:
 
 ```bash
-node <skill>/scripts/local-registry.mjs <dir> -- node <skill>/scripts/smoke-consumer.mjs <dir> --bins
+node <skill>/scripts/local-registry.mts <dir> -- node <skill>/scripts/smoke-consumer.mts <dir> --bins
 ```
 
 Without a command it stays up until interrupted; run it in the background (it is a server), then in a consumer outside the repo:
@@ -39,11 +39,11 @@ npm install <pkg-a> <pkg-b> --registry http://localhost:4873
 
 Not committed anywhere, and the consumer must not live inside the repo (a parent `node_modules` or workspace config would leak in). Stop the registry when done.
 
-Without Verdaccio: `smoke-consumer.mjs <dir> --tarballs` installs the tarball files themselves. Enough for one package or packages that don't depend on each other. For a monorepo it can't tell whether inter-package ranges resolve, and it installs them all together, which hides a neighbor imported without being declared: use the registry.
+Without Verdaccio: `smoke-consumer.mts <dir> --tarballs` installs the tarball files themselves. Enough for one package or packages that don't depend on each other. For a monorepo it can't tell whether inter-package ranges resolve, and it installs them all together, which hides a neighbor imported without being declared: use the registry.
 
 ## 4. Smoke tests in the consumer
 
-`node <skill>/scripts/smoke-consumer.mjs <dir> [--bins] [--with <pkg>]... [--skip <regex>]... [--tarballs] [--keep]` automates the first three below, each package alone in a fresh folder outside the repo. Type errors count only in the tested packages' own files; errors inside third-party declarations (a framework's `.d.ts`) are reported as a number. The consumer proves what no in-repo check can:
+`node <skill>/scripts/smoke-consumer.mts <dir> [--bins] [--with <pkg>]... [--skip <regex>]... [--tarballs] [--keep]` automates the first three below, each package alone in a fresh folder outside the repo. Type errors count only in the tested packages' own files; errors inside third-party declarations (a framework's `.d.ts`) are reported as a number. The consumer proves what no in-repo check can:
 
 - **Runtime**: `node --input-type=module -e "await import('<pkg>'); await import('<pkg>/<subpath>')"` for every public entry (list them from each `exports`). For React/browser entries, import them in a bundler build instead (the example app's build).
 - **Types**: a `check.ts` importing every entry, compiled with `tsc --noEmit` under `moduleResolution: "bundler"` and again under `"node16"` (and `strict`, `verbatimModuleSyntax`), with `skipLibCheck: false` so the shipped `.d.ts` files are checked.

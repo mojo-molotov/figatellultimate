@@ -106,4 +106,4 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - [ ] One centered button, in the first person (« Créer mon premier site »), toward the getting-started page, with no second link beside it.
 - [ ] Nothing urgent, invented or superlative.
 - [ ] The French and English pages say the same things, each in its own idiom.
-- [ ] docs-writing's `scripts/slop-scan.mjs` reports nothing that cannot be justified.
+- [ ] docs-writing's `scripts/slop-scan.mts` reports nothing that cannot be justified.

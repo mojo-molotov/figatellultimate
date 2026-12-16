@@ -37,7 +37,7 @@ jobs:
           set -o pipefail
           mkdir -p "$REPORT_DIR"
           chrome=$(pnpm --filter figatellultimate-example-next exec node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath());')
-          node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --origin "https://figatellultimate.vercel.app" --chrome "$chrome" \
+          node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --origin "https://figatellultimate.vercel.app" --chrome "$chrome" \
             --out "$REPORT_DIR" | tee "$REPORT_DIR/lighthouse-report.md"
       - name: Add the report to the job summary
         if: always()

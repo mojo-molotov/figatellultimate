@@ -66,7 +66,7 @@ describe('the repository’s skills', () => {
   });
 
   it.each(skills)('$name: every file it names exists', ({ name, main, text }) => {
-    const own = [...main.matchAll(/(?<![\w/])((?:references|scripts)\/[\w-]+\.(?:md|mjs))/g)].map(
+    const own = [...main.matchAll(/(?<![\w/])((?:references|scripts)\/[\w-]+\.(?:md|m?[jt]s))/g)].map(
       ([, path]) => path ?? '',
     );
 
