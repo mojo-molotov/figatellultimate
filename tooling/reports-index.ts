@@ -27,7 +27,7 @@
  *       run is its number;
  *       the frequency its shortest word (`push`, `weekly`). No size, no notes, no host: what the reader scans for.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
- *       escaped, in the same look. Structured producer counts take precedence over the legacy status rows.
+ *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole, several are a gallery. Structured producer counts take precedence over the legacy status rows.
  *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
@@ -385,6 +385,17 @@ p { margin: 0.65rem 0; }
 .scroll { margin: 1rem 0 1.5rem; }
 .image-files td { vertical-align: middle; }
 .image-preview { display: block; width: 96px; height: 96px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-soft); background: var(--surface-alt); }
+figure { margin: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); }
+figure a { display: block; flex: 1; padding: 1rem; }
+figure a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+figure:hover { border-color: var(--border); }
+figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
+figcaption { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; align-items: baseline; padding: 0.7rem 1rem; border-top: 1px solid var(--border-soft); background: var(--surface-alt); }
+figcaption span { color: var(--muted); font-size: 0.85rem; }
+.plate, .gallery { margin: 1rem 0 2rem; }
+.plate img { max-height: 80vh; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+.gallery img { height: 15rem; }
 ul {
   margin: 1rem 0 1.5rem;
   padding: 0.95rem 1.25rem 0.95rem 2.25rem;
@@ -634,6 +645,21 @@ const inline = (text: string): string =>
     })
     .join('');
 
+/** An image published with the page, alone on its line: a figure, its text as the caption; one alone takes the page's width, several a gallery. */
+const IMAGE_LINE = /^!\[([^\]]*)\]\(((?![a-z][a-z\d+.-]*:|\/\/)[^)\s]+)\)$/i;
+
+const figure = (line: string): string => {
+  const [, label = '', href = ''] = IMAGE_LINE.exec(line) ?? [];
+  const safe = safeHref(href);
+
+  if (safe === undefined) return `<p>${escape(line)}</p>`;
+
+  const [name = '', detail] = label.split(/: (.*)/s);
+  const caption = `<strong>${escape(name)}</strong>${detail === undefined ? '' : ` <span>${escape(detail)}</span>`}`;
+
+  return `<figure><a href="${escape(safe)}"><img src="${escape(safe)}" alt="${escape(label)}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
+};
+
 const cells = (line: string): string[] =>
   line
     .replace(/^\|/, '')
@@ -813,6 +839,13 @@ export function renderMarkdownPage(
           )
           .join('')}</tbody></table></div>`,
       );
+    } else if (IMAGE_LINE.test(line)) {
+      const figures: string[] = [];
+
+      for (; i < lines.length && IMAGE_LINE.test(lines[i] ?? ''); i++) figures.push(figure(lines[i] ?? ''));
+
+      i--;
+      html.push(`<div class="${figures.length === 1 ? 'plate' : 'gallery'}">${figures.join('')}</div>`);
     } else if (line.trim() !== '') html.push(`<p>${inline(line)}</p>`);
   }
 

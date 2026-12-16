@@ -58,7 +58,7 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it('never cancels a run of main for a newer commit: only a pull request replaces its older run', () => {
+  it('never cancels a run of main or dev for a newer commit: only a pull request replaces its older run', () => {
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/cancel-in-progress: true/);
     }
@@ -148,14 +148,14 @@ describe('GitHub Actions', () => {
     const flat = site.replaceAll(/\s+/g, ' ');
     const deploys = /if: >- \$\{\{ (.+?) \}\}/.exec(flat)?.[1] ?? '';
 
-    expect(deploys).toContain("head_branch == 'main'");
+    expect(deploys).toContain("head_branch == 'dev'");
     expect(flat).toContain(
       `group: >- \${{ (${deploys}) && 'reports-site' || format('reports-site-skipped-{0}', github.run_id) }}`,
     );
     expect(site).toContain('bash .github/actions/reports-publish/assemble.sh "$remote" "${families[@]}"');
     expect(site).toContain('actions/upload-pages-artifact@');
     expect(site).toContain('actions/deploy-pages@');
-    expect(site).toContain('ref: main');
+    expect(site).toContain('ref: dev');
 
     for (const file of publishers) {
       expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/pages: write|id-token: write|environment:/);
@@ -176,8 +176,10 @@ describe('GitHub Actions', () => {
       /package-ecosystem: github-actions\n\s+directories:\n\s+- \/\n\s+- \/\.github\/actions\/\*/,
     );
     expect(dependabot).toMatch(
-      /package-ecosystem: docker\n\s+directory: \/tooling\/conformance\n\s+schedule:\n\s+interval: weekly/,
+      /package-ecosystem: docker\n\s+directories:\n\s+- \/tooling\/conformance\n\s+- \/tooling\/scanners\/\*\n\s+schedule:\n\s+interval: weekly/,
     );
+    // A week between a version's release and its proposal, for each of them.
+    expect(dependabot.match(/cooldown:\n\s+default-days: 7/g)).toHaveLength(4);
     expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(4);
     // Its pull requests change packages without a changeset (none before the first release), their bodies quote
     // release notes over commitlint's line length: those two checks are skipped for them alone.
@@ -215,12 +217,15 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it("pins the conformance tests' images by digest, and what they install by commit or version (supply chain) @allure.label.tag:security", () => {
-    const folder = join(ROOT, 'tooling', 'conformance');
-    const recipes = readdirSync(folder).filter((name) => name.endsWith('.Dockerfile'));
+  it('pins the images of the conformance tests and the scanners by digest, and what they install by commit or version (supply chain) @allure.label.tag:security', () => {
+    const folder = join(ROOT, 'tooling');
+
+    const recipes = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) =>
+      name.endsWith('Dockerfile'),
+    );
 
     // Precondition: the images were found.
-    expect(recipes.length).toBeGreaterThanOrEqual(2);
+    expect(recipes.length).toBeGreaterThanOrEqual(4);
 
     for (const recipe of recipes) {
       const source = readFileSync(join(folder, recipe), 'utf8');
@@ -271,11 +276,11 @@ describe('GitHub Actions', () => {
     expect(violations).toEqual([]);
   });
 
-  it('only publishes the CI report on pushes to main, never on other branches', () => {
+  it('only publishes the CI report on pushes to dev, never on other branches', () => {
     const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
 
     expect(ci).toMatch(
-      /report:[\s\S]*?if:\s*[^\n]*github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/,
+      /report:[\s\S]*?if:\s*[^\n]*github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/dev'/,
     );
   });
 

@@ -21,5 +21,6 @@ export interface StructuredDataScriptProps {
  * <StructuredDataScript data={{ '@context': 'https://schema.org', '@type': 'WebPage' }} />
  */
 export function StructuredDataScript({ data }: StructuredDataScriptProps): ReactNode {
+  // nosemgrep: react-dangerouslysetinnerhtml -- `jsonLd` escapes the data (`structured-data.test.ts`)
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
 }

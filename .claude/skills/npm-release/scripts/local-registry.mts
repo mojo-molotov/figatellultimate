@@ -2,12 +2,12 @@
 // A throwaway npm registry (Verdaccio) holding the packed tarballs, for a clean install the way users will get it:
 // inter-package dependencies resolve from the registry, everything else is proxied from npmjs.org.
 //
-//   node local-registry.mjs <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command> [args...]]
+//   node local-registry.mts <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command> [args...]]
 //
 // Starts Verdaccio with a temporary storage and config, creates a throwaway user and publishes every tarball found
 // in the directory (recursively). Then:
 //   - with a command after `--`: runs it with npm_config_registry pointing at the registry, stops the registry and
-//     exits with the command's exit code (the CI form: node local-registry.mjs pack -- node smoke-consumer.mjs pack);
+//     exits with the command's exit code (the CI form: node local-registry.mts pack -- node smoke-consumer.mts pack);
 //   - without: prints the registry URL and stays up until interrupted (Ctrl-C, SIGTERM).
 // Its temporary folder is removed on exit. Needs Node >= 24 (Verdaccio 7) and network access to npmjs.org.
 
@@ -22,7 +22,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const separator = process.argv.indexOf('--', 2);
 const args = separator === -1 ? process.argv.slice(2) : process.argv.slice(2, separator);
 const command = separator === -1 ? [] : process.argv.slice(separator + 1);
-const option = (name, fallback) => {
+const option = (name: string, fallback: string): string | undefined => {
   const index = args.indexOf(`--${name}`);
 
   return index === -1 ? fallback : args[index + 1];
@@ -30,14 +30,14 @@ const option = (name, fallback) => {
 const packDir = args.find((arg, index) => !arg.startsWith('--') && !args[index - 1]?.startsWith('--'));
 
 if (packDir === undefined) {
-  console.error('Usage: node local-registry.mjs <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command>]');
+  console.error('Usage: node local-registry.mts <dir-with-.tgz> [--port 4873] [--verdaccio 7] [-- <command>]');
   process.exit(2);
 }
 
 const onWindows = process.platform === 'win32';
 const port = Number(option('port', '4873'));
-const registry = `http://localhost:${port}/`;
-const tarballs = readdirSync(resolve(packDir), { recursive: true })
+const registry = `http://localhost:${String(port)}/`;
+const tarballs = readdirSync(resolve(packDir), { recursive: true, encoding: 'utf8' })
   .filter((name) => name.endsWith('.tgz'))
   .map((name) => join(resolve(packDir), name));
 const work = mkdtempSync(join(tmpdir(), 'local-registry-'));
@@ -66,11 +66,11 @@ writeFileSync(
 
 const server = spawn(
   'npx',
-  ['--yes', `verdaccio@${option('verdaccio', '7')}`, '--config', config, '--listen', String(port)],
+  ['--yes', `verdaccio@${String(option('verdaccio', '7'))}`, '--config', config, '--listen', String(port)],
   { stdio: ['ignore', 'inherit', 'inherit'], shell: onWindows },
 );
 let stopping = false;
-const stop = (code) => {
+const stop = (code: number): void => {
   if (stopping) return;
 
   stopping = true;
@@ -79,11 +79,15 @@ const stop = (code) => {
   process.exit(code);
 };
 
-process.on('SIGINT', () => stop(0));
-process.on('SIGTERM', () => stop(0));
+process.on('SIGINT', () => {
+  stop(0);
+});
+process.on('SIGTERM', () => {
+  stop(0);
+});
 server.on('exit', (code) => {
   if (!stopping) {
-    console.error(`Verdaccio exited (${code}).`);
+    console.error(`Verdaccio exited (${String(code)}).`);
     stop(1);
   }
 });
@@ -110,17 +114,18 @@ try {
   await waitForServer();
 
   // A throwaway user (CouchDB-style login, which Verdaccio's htpasswd plugin answers with a token).
-  const name = `release-check-${Date.now()}`;
+  const name = `release-check-${String(Date.now())}`;
   const response = await globalThis.fetch(`${registry}-/user/org.couchdb.user:${name}`, {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name, password: `pw-${Date.now()}`, type: 'user', roles: [] }),
+    body: JSON.stringify({ name, password: `pw-${String(Date.now())}`, type: 'user', roles: [] }),
   });
-  const { token } = await response.json();
+  const answer: unknown = await response.json();
+  const token = typeof answer === 'object' && answer !== null && 'token' in answer ? answer.token : undefined;
 
-  if (typeof token !== 'string') throw new Error(`Could not create a user on ${registry} (${response.status})`);
+  if (typeof token !== 'string') throw new Error(`Could not create a user on ${registry} (${String(response.status)})`);
 
-  const auth = `--//localhost:${port}/:_authToken=${token}`;
+  const auth = `--//localhost:${String(port)}/:_authToken=${token}`;
 
   for (const tarball of tarballs) {
     execFileSync(
@@ -134,8 +139,9 @@ try {
     console.log(`published ${basename(tarball)}`);
   }
 
-  if (command.length > 0) {
-    const [file, ...rest] = command;
+  const [file, ...rest] = command;
+
+  if (file !== undefined) {
     const result = spawnSync(file, rest, {
       stdio: 'inherit',
       shell: onWindows,

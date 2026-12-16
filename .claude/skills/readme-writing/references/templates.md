@@ -88,8 +88,9 @@ Concise: the documentation site holds the rest.
 
 1. The centered logo and the tagline, then a rule.
 2. "Documentation": the site's link.
-3. "Quality reports": a subheading per kind of test (Unit, integration and functional; End-to-end and acceptance; Performance; Security; Conformance and interoperability), a list of links under each, then the index of all reports. A report published by a workflow appears here. Lighthouse is under Conformance: it audits accessibility, SEO and good practices as well as speed. The other kinds are [Atlassian's](https://www.atlassian.com/continuous-delivery/software-testing/types-of-software-testing), where a load test is a performance test.
-4. "License".
+3. "Architecture": one sentence and the link to the dependency graphs, drawn by `pnpm graphs`.
+4. "Quality reports": a subheading per kind of test (Unit, integration and functional; End-to-end and acceptance; Performance; Security; Conformance and interoperability), a list of links under each, then the index of all reports. A report published by a workflow appears here. Lighthouse is under Conformance: it audits accessibility, SEO and good practices as well as speed. The other kinds are [Atlassian's](https://www.atlassian.com/continuous-delivery/software-testing/types-of-software-testing), where a load test is a performance test.
+5. "License".
 
 ## Example app
 

@@ -3,7 +3,7 @@
  * Reusable Lighthouse runner for figatellultimate (production or local `next start`).
  *
  * Usage:
- *   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs [options]
+ *   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts [options]
  *
  * Options:
  *   --origin <url>       Target origin (default: https://figatellultimate.vercel.app)
@@ -34,8 +34,112 @@ const DEFAULT_PATHS = [
   '/blog/academy/typescript/first-lesson-on-strict-types',
 ];
 
-function parseArgs(argv) {
-  const options = {
+interface Options {
+  origin: string;
+  modes: readonly string[];
+  paths: readonly string[];
+  out: string | undefined;
+  chrome: string | undefined;
+  strict: boolean;
+}
+
+/** A request of a page, as Lighthouse lists it. */
+interface NetworkItem {
+  readonly url: string;
+  readonly mimeType?: string;
+  readonly transferSize?: number;
+}
+
+/** A request to Next's image optimizer. */
+interface ImageRequest {
+  readonly url: string;
+  readonly sourcePath: string;
+  readonly sourceUrl: string;
+  readonly name: string;
+  readonly w: string;
+  readonly type: string;
+  readonly kb: number;
+}
+
+/** A line of an audit's details: its columns depend on the audit. */
+interface DetailItem extends NetworkItem {
+  readonly wastedBytes?: number;
+  readonly subItems?: { readonly items?: readonly { readonly reason: string }[] };
+}
+
+interface Audit {
+  readonly title: string;
+  readonly description?: string;
+  readonly score: number | null;
+  readonly scoreDisplayMode?: string;
+  readonly displayValue?: string;
+  readonly numericValue?: number;
+  readonly warnings?: readonly string[];
+  readonly details?: { readonly overallSavingsBytes?: number; readonly items?: readonly DetailItem[] };
+}
+
+interface LighthouseReport {
+  readonly runtimeError?: { readonly code: string; readonly message?: string };
+  readonly categories?: Readonly<
+    Record<
+      string,
+      {
+        readonly score: number | null;
+        readonly auditRefs: readonly { readonly id: string; readonly weight: number }[];
+      }
+    >
+  >;
+  readonly audits?: Readonly<Record<string, Audit>>;
+}
+
+interface NonPerfect {
+  readonly cat: string;
+  readonly id: string;
+  readonly score: number;
+  readonly title: string;
+  readonly description: string;
+  readonly display?: string;
+  readonly warnings?: readonly string[];
+  readonly evidence?: readonly DetailItem[];
+  readonly items?: readonly {
+    readonly wastedBytes: number | undefined;
+    readonly reasons: readonly string[] | undefined;
+  }[];
+}
+
+interface FailedRun {
+  readonly path: string;
+  readonly mode: string;
+  readonly error: string;
+}
+
+interface AuditedRun {
+  readonly path: string;
+  readonly mode: string;
+  readonly error?: undefined;
+  readonly report: string;
+  readonly perf: number;
+  readonly a11y: number;
+  readonly bp: number;
+  readonly seo: number;
+  readonly fcp: string;
+  readonly lcp: string;
+  readonly tbt: string;
+  readonly cls: number;
+  readonly imgWastedKiB: number;
+  readonly images: readonly (ImageRequest & { readonly preview: string | undefined })[];
+  readonly nonPerfect: readonly NonPerfect[];
+}
+
+/** The items of a comma-separated option. */
+const listOf = (value: string): string[] =>
+  value
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+
+function parseArgs(argv: readonly string[]): Options {
+  const options: Options = {
     origin: DEFAULT_ORIGIN,
     modes: DEFAULT_MODES,
     paths: DEFAULT_PATHS,
@@ -46,28 +150,28 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    const value = argv[i + 1];
 
     if (arg === '--strict') {
       options.strict = true;
-    } else if (arg === '--origin' && argv[i + 1]) {
-      options.origin = argv[++i].replace(/\/+$/, '');
-    } else if (arg === '--modes' && argv[i + 1]) {
-      options.modes = argv[++i]
-        .split(',')
-        .map((m) => m.trim())
-        .filter(Boolean);
-    } else if (arg === '--paths' && argv[i + 1]) {
-      options.paths = argv[++i]
-        .split(',')
-        .map((p) => p.trim())
-        .filter(Boolean);
-    } else if (arg === '--out' && argv[i + 1]) {
-      options.out = argv[++i];
-    } else if (arg === '--chrome' && argv[i + 1]) {
-      options.chrome = argv[++i];
+    } else if (arg === '--origin' && value) {
+      options.origin = value.replace(/(?<!\/)\/+$/, '');
+      i += 1;
+    } else if (arg === '--modes' && value) {
+      options.modes = listOf(value);
+      i += 1;
+    } else if (arg === '--paths' && value) {
+      options.paths = listOf(value);
+      i += 1;
+    } else if (arg === '--out' && value) {
+      options.out = value;
+      i += 1;
+    } else if (arg === '--chrome' && value) {
+      options.chrome = value;
+      i += 1;
     } else if (arg === '--help' || arg === '-h') {
       console.log(
-        'Usage: node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs [--origin URL] [--modes desktop,mobile] [--paths /,/docs,...] [--out DIR] [--chrome PATH] [--strict]',
+        'Usage: node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts [--origin URL] [--modes desktop,mobile] [--paths /,/docs,...] [--out DIR] [--chrome PATH] [--strict]',
       );
       process.exit(0);
     }
@@ -76,7 +180,7 @@ function parseArgs(argv) {
   return options;
 }
 
-function findPlaywrightChromium() {
+function findPlaywrightChromium(): string | undefined {
   const roots = [join(homedir(), 'Library', 'Caches', 'ms-playwright'), join(homedir(), '.cache', 'ms-playwright')];
 
   for (const root of roots) {
@@ -110,10 +214,12 @@ function findPlaywrightChromium() {
   return undefined;
 }
 
-function resolveChrome(explicit) {
+function resolveChrome(explicit: string | undefined): string | undefined {
   if (explicit) return explicit;
 
-  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+  const configured = process.env['CHROME_PATH'];
+
+  if (configured && existsSync(configured)) return configured;
 
   const playwright = findPlaywrightChromium();
 
@@ -133,7 +239,7 @@ function resolveChrome(explicit) {
   return undefined;
 }
 
-function imageRequest(item) {
+function imageRequest(item: NetworkItem): ImageRequest {
   const request = new URL(item.url);
   const source = request.searchParams.get('url') ?? '';
   const sourceUrl = new URL(source, request.origin);
@@ -149,7 +255,7 @@ function imageRequest(item) {
   };
 }
 
-async function localizeImage(image, outDir) {
+async function localizeImage(image: ImageRequest, outDir: string): Promise<string | undefined> {
   const hash = createHash('sha256').update(image.url).digest('hex').slice(0, 12);
   const base = image.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]+/g, '-');
   const extension = image.type.startsWith('image/') ? image.type.slice('image/'.length) : 'img';
@@ -176,36 +282,31 @@ async function localizeImage(image, outDir) {
   }
 }
 
-function markdownCell(value) {
-  return (
-    String(value ?? '-')
-      .replaceAll('|', '｜')
-      .replace(/\s+/g, ' ')
-      .trim() || '-'
-  );
+function markdownCell(value: string | undefined): string {
+  return (value ?? '-').replaceAll('|', '｜').replace(/\s+/g, ' ').trim() || '-';
 }
 
-function sentence(value) {
+function sentence(value: string): string {
   const text = markdownCell(value);
 
   return text === '-' || /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
-function flattenEvidence(value, prefix = '', target = {}) {
+function flattenEvidence(value: unknown, prefix = '', target: Record<string, string> = {}): Record<string, string> {
   if (Array.isArray(value)) {
     target[prefix.slice(0, -1)] = value
-      .map((item) => (typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item)))
+      .map((item: unknown) => (typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item)))
       .join('; ');
   } else if (typeof value === 'object' && value !== null) {
     for (const [key, nested] of Object.entries(value)) flattenEvidence(nested, `${prefix}${key}.`, target);
-  } else if (value !== undefined && value !== null) {
+  } else if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     target[prefix.slice(0, -1)] = String(value);
   }
 
   return target;
 }
 
-function printEvidence(items) {
+function printEvidence(items: readonly DetailItem[]): void {
   const rows = items.map((item) => flattenEvidence(item));
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
 
@@ -217,7 +318,13 @@ function printEvidence(items) {
   for (const row of rows) console.log(`| ${columns.map((key) => markdownCell(row[key])).join(' | ')} |`);
 }
 
-async function runOne(origin, path, mode, outDir, chromePath) {
+async function runOne(
+  origin: string,
+  path: string,
+  mode: string,
+  outDir: string,
+  chromePath: string | undefined,
+): Promise<FailedRun | AuditedRun> {
   const slug = `${path === '/' ? 'home' : path.slice(1).replaceAll('/', '_')}-${mode}`;
   const outPrefix = join(outDir, slug);
   const args = [
@@ -240,37 +347,40 @@ async function runOne(origin, path, mode, outDir, chromePath) {
   const res = spawnSync('npx', args, { encoding: 'utf8', env, timeout: 120_000 });
 
   if (res.status !== 0) {
-    const detail = res.error?.message ?? res.stderr?.trim();
+    const detail = res.error?.message ?? res.stderr.trim();
 
-    return { path, mode, error: detail ? detail.slice(-400) : `Lighthouse exited with status ${res.status}` };
+    return { path, mode, error: detail ? detail.slice(-400) : `Lighthouse exited with status ${String(res.status)}` };
   }
 
-  let report;
+  let categories: NonNullable<LighthouseReport['categories']>;
+  let audits: NonNullable<LighthouseReport['audits']>;
 
   try {
-    report = JSON.parse(readFileSync(`${outPrefix}.report.json`, 'utf8'));
+    const report: LighthouseReport = JSON.parse(readFileSync(`${outPrefix}.report.json`, 'utf8'));
 
-    if (report?.runtimeError) throw new Error(report.runtimeError.message ?? report.runtimeError.code);
-    if (!report?.categories || !report.audits) throw new Error('Lighthouse returned no category or audit data');
+    if (report.runtimeError) throw new Error(report.runtimeError.message ?? report.runtimeError.code);
+    if (!report.categories || !report.audits) throw new Error('Lighthouse returned no category or audit data');
     if (!existsSync(`${outPrefix}.report.html`)) throw new Error('Lighthouse did not write its HTML report');
+
+    ({ categories, audits } = report);
   } catch (error) {
     return { path, mode, error: error instanceof Error ? error.message : String(error) };
   }
 
-  const cat = (id) => Math.round((report.categories[id]?.score ?? 0) * 100);
-  const audit = (id) => report.audits[id];
+  const cat = (id: string): number => Math.round((categories[id]?.score ?? 0) * 100);
+  const audit = (id: string): Audit | undefined => audits[id];
   const imgWastedBytes =
     audit('image-delivery-insight')?.details?.overallSavingsBytes ??
     audit('uses-responsive-images')?.details?.overallSavingsBytes ??
     0;
 
-  const nonPerfect = [];
+  const nonPerfect: NonPerfect[] = [];
 
-  for (const [catId, catObj] of Object.entries(report.categories)) {
+  for (const [catId, catObj] of Object.entries(categories)) {
     for (const ref of catObj.auditRefs) {
       if (ref.weight === 0 && catId === 'performance') continue;
 
-      const a = report.audits[ref.id];
+      const a = audits[ref.id];
 
       if (a && a.score !== null && a.score < 1 && a.scoreDisplayMode !== 'notApplicable') {
         nonPerfect.push({
@@ -291,7 +401,6 @@ async function runOne(origin, path, mode, outDir, chromePath) {
 
   if (imgInsight && imgInsight.score !== null && imgInsight.score < 1) {
     const items = (imgInsight.details?.items ?? []).map((it) => ({
-      url: it.url,
       wastedBytes: it.wastedBytes,
       reasons: it.subItems?.items?.map((s) => s.reason),
     }));
@@ -306,7 +415,7 @@ async function runOne(origin, path, mode, outDir, chromePath) {
     });
   }
 
-  const images = [];
+  const images: AuditedRun['images'][number][] = [];
 
   for (const item of audit('network-requests')?.details?.items ?? []) {
     if (!item.url.includes('/_next/image')) continue;
@@ -327,7 +436,7 @@ async function runOne(origin, path, mode, outDir, chromePath) {
     fcp: audit('first-contentful-paint')?.displayValue ?? '-',
     lcp: audit('largest-contentful-paint')?.displayValue ?? '-',
     tbt: audit('total-blocking-time')?.displayValue ?? '-',
-    cls: +(audit('cumulative-layout-shift')?.numericValue ?? 0),
+    cls: audit('cumulative-layout-shift')?.numericValue ?? 0,
     imgWastedKiB: +(imgWastedBytes / 1024).toFixed(1),
     images,
     nonPerfect,
@@ -340,8 +449,8 @@ const outDir = options.out
   : mkdtempSync(join(tmpdir(), 'fig-lh-'));
 const chromePath = resolveChrome(options.chrome);
 
-async function detectAuditedRevision(origin) {
-  const configured = process.env.LIGHTHOUSE_AUDITED_REVISION?.trim();
+async function detectAuditedRevision(origin: string): Promise<string | null> {
+  const configured = process.env['LIGHTHOUSE_AUDITED_REVISION']?.trim();
 
   if (configured) return configured;
 
@@ -362,7 +471,7 @@ console.error(`Chrome: ${chromePath ?? 'default (auto)'}\nReports: ${outDir}`);
 const provenance = {
   origin: options.origin,
   auditedAt: new Date().toISOString(),
-  auditorRevision: process.env.GITHUB_SHA ?? null,
+  auditorRevision: process.env['GITHUB_SHA'] ?? null,
   auditedRevision: await detectAuditedRevision(options.origin),
 };
 
@@ -380,7 +489,7 @@ console.log(
 );
 console.log('Audit status records whether the run completed. The scores are shown separately.\n');
 
-const results = [];
+const results: (FailedRun | AuditedRun)[] = [];
 
 for (const mode of options.modes) {
   for (const path of options.paths) {
@@ -388,7 +497,9 @@ for (const mode of options.modes) {
   }
 }
 
-function printMode(mode, results) {
+function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): void {
+  const audited = results.filter((result) => result.error === undefined);
+
   console.log(`\n## ${mode === 'desktop' ? 'Desktop' : 'Mobile'}\n`);
   console.log('### Scores\n');
   console.log('| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |');
@@ -401,7 +512,7 @@ function printMode(mode, results) {
     }
 
     console.log(
-      `| \`${r.path}\` | ${r.perf} | ${r.a11y} | ${r.bp} | ${r.seo} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${r.imgWastedKiB} KiB | ✓ | [HTML](files/${r.report}.report.html) · [JSON](files/${r.report}.report.json) |`,
+      `| \`${r.path}\` | ${String(r.perf)} | ${String(r.a11y)} | ${String(r.bp)} | ${String(r.seo)} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${String(r.imgWastedKiB)} KiB | ✓ | [HTML](files/${r.report}.report.html) · [JSON](files/${r.report}.report.json) |`,
     );
   }
 
@@ -415,25 +526,25 @@ function printMode(mode, results) {
     }
   }
 
-  if (results.some((r) => r.images?.length)) {
+  if (audited.some((r) => r.images.length > 0)) {
     console.log('\n### Downloaded `/_next/image` files\n');
     console.log(
       '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
     );
     console.log('| --- | --- | --- | --- | --- | ---: | --- | ---: | --- |');
 
-    for (const r of results) {
-      for (const image of r.images ?? []) {
+    for (const r of audited) {
+      for (const image of r.images) {
         const preview = image.preview === undefined ? '-' : `![${image.name}](files/${image.preview})`;
 
         console.log(
-          `| \`${r.path}\` | ${preview} | ${image.name} | \`${image.sourcePath}\` | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${image.kb} kB | [${image.url}](${image.url}) |`,
+          `| \`${r.path}\` | ${preview} | ${image.name} | \`${image.sourcePath}\` | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${String(image.kb)} kB | [${image.url}](${image.url}) |`,
         );
       }
     }
   }
 
-  const flagged = results.filter((r) => r.nonPerfect?.length);
+  const flagged = audited.filter((r) => r.nonPerfect.length > 0);
 
   if (flagged.length > 0) {
     console.log('\n### Non-perfect audits');
@@ -452,12 +563,12 @@ function printMode(mode, results) {
             const reasons = markdownCell((item.reasons ?? []).join(' '));
 
             console.log(
-              `| \`${r.path}\` | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${wasted} KiB · ${reasons} | ${explanation} | ${warnings} |`,
+              `| \`${r.path}\` | ${np.cat} | ${audit} | ${String(Math.round(np.score * 100))} | ${wasted} KiB · ${reasons} | ${explanation} | ${warnings} |`,
             );
           }
         } else {
           console.log(
-            `| \`${r.path}\` | ${np.cat} | ${audit} | ${Math.round(np.score * 100)} | ${markdownCell(np.display)} | ${explanation} | ${warnings} |`,
+            `| \`${r.path}\` | ${np.cat} | ${audit} | ${String(Math.round(np.score * 100))} | ${markdownCell(np.display)} | ${explanation} | ${warnings} |`,
           );
         }
       }

@@ -128,7 +128,7 @@ export function usePagedLocaleLinks(
 
     if (listing === undefined || first === undefined) return links;
 
-    const normalize = (value: string): string => (value.length > 1 ? value.replace(/\/+$/, '') : value);
+    const normalize = (value: string): string => (value.length > 1 ? value.replace(/(?<!\/)\/+$/, '') : value);
     const normalizedPath = normalize(pathname);
     const normalizedFirst = normalize(first);
     const pagePrefix = `${normalizedFirst === '/' ? '' : normalizedFirst}/${segment ?? 'page'}/`;

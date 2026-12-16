@@ -2,14 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 
-# A newer commit of a pull request replaces its older run; on main, every commit runs to the end (its report and
+# A newer commit of a pull request replaces its older run; on main and dev, every commit runs to the end (its report and
 # history included). Within a run, every job of the matrix runs to its end too, whatever another one did
 # (`fail-fast: false`): each is an environment of its own.
-# A pull request's newer run replaces its older one; a run of main has a group of its own, its commit's: GitHub keeps
+# A pull request's newer run replaces its older one; a run of main or dev has a group of its own, its commit's: GitHub keeps
 # a single pending run per group, and a newer commit would cancel one still waiting.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
@@ -19,6 +19,23 @@ permissions:
   contents: read
 
 jobs:
+  gitflow:
+    name: Gitflow (where the branch goes)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Check that the branch may join its target
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"
+
   checks:
     name: Checks (lint, boundaries, dead code, packages)
     runs-on: ubuntu-latest
@@ -39,8 +56,8 @@ jobs:
       # Build packages first so CSS exports (`@figatellultimate/themes/tailwind.css`) exist for Tailwind ESLint rules.
       - name: Build every package
         run: pnpm build
-      # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since main's last
-      # run. A cached file is not linted again when only the types it imports changed, so main lints everything and
+      # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since its target's last
+      # run. A cached file is not linted again when only the types it imports changed, so main and dev lint everything and
       # saves the cache for the next pull requests. The heap typed linting needs is set by the script.
       - if: github.event_name == 'pull_request'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -50,7 +67,7 @@ jobs:
           restore-keys: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-
       - name: Lint the workspace and example
         run: pnpm lint
-      - if: github.ref == 'refs/heads/main'
+      - if: github.event_name == 'push'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/eslint
@@ -61,6 +78,8 @@ jobs:
         run: pnpm knip
       - name: Typecheck every package
         run: pnpm typecheck
+      - name: Check how much of each package is typed
+        run: pnpm typecheck:coverage
       # The example app's types on each pull request, against the packages just built and its generated code: its full
       # `next build` stays weekly (example.yml).
       - name: Typecheck the example app
@@ -76,7 +95,12 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: pnpm changeset status --since="origin/$BASE_REF"
+        run: |
+          if ! jq --exit-status 'select(.version != "0.0.0")' packages/*/package.json > /dev/null; then
+            echo 'Every package is at 0.0.0, none released: no changeset needed.'
+            exit 0
+          fi
+          pnpm changeset status --since="origin/$BASE_REF"
       # A slot or a token taken away from a released package's styling API needs a changeset bumping it as a break does
       # (tooling/styling-breaks.ts); none for a package never released.
       - name: Styling API breaks
@@ -90,6 +114,38 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+
+  # What a pull request may bring in, checked in a minute or two; CodeQL's long analysis is weekly (security.yml).
+  scan:
+    name: Security scan (code, workflows, packages)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Read the code with Semgrep
+        run: pnpm scan:code
+      - name: Read the workflows with zizmor
+        if: always()
+        run: pnpm scan:workflows
+      # Every package is downloaded, without pnpm's cache, through a proxy that refuses those known as malicious: free,
+      # without an account. Dependabot's alerts only know the vulnerable ones.
+      - name: Install Socket's firewall
+        if: always()
+        uses: SocketDev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
+        with:
+          mode: firewall-free
+      - name: Download every package through the firewall
+        if: always()
+        run: sfw pnpm install --frozen-lockfile
+      # It reads the report with valibot: the packages are needed, installed after the firewall has let them through.
+      - name: Look for duplicated code with Qlty
+        if: always()
+        run: pnpm scan:smells
 
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
@@ -116,7 +172,7 @@ jobs:
       - if: matrix.os == 'ubuntu-latest' && matrix.node == 26
         name: Run tests with coverage
         run: pnpm test:coverage
-      # The coverage per package in the job's summary; the link to the full report, published on pushes to main.
+      # The coverage per package in the job's summary; the link to the full report, published on pushes to dev.
       - name: Add the coverage to the job's summary
         if: always() && matrix.os == 'ubuntu-latest' && matrix.node == 26
         env:
@@ -150,11 +206,11 @@ jobs:
           path: coverage/
           retention-days: 1
 
-  # The CI's Allure report (and the coverage), published under /ci/ next to the weekly reports; on main only.
+  # The CI's Allure report (and the coverage), published under /ci/ next to the weekly reports; on dev only.
   report:
     name: Publish the report
     needs: test
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -187,7 +243,7 @@ jobs:
         uses: ./.github/actions/reports-publish
         with:
           family: ci
-          title: CI (every pull request and push to main)
+          title: CI (every pull request and push to dev)
           frequency: push
           extra-dir: coverage
           extra-name: coverage

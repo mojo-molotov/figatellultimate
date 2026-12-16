@@ -56,6 +56,7 @@ import { notFound } from 'next/navigation.js';
 import type { ReactNode } from 'react';
 
 import { NextEntryPage } from './entry-page.js';
+import { isLoadedEntryOf } from './loaded-entry.js';
 import { NextLocaleDocument } from './locale-document.js';
 import { createNextMdxComponents, type NextMdxCoreComponents } from './mdx-components.js';
 import { NextLink } from './next-interop.js';
@@ -601,28 +602,9 @@ export function createNextSite<
     });
   }
 
-  const knownCollections = new Set<string>(Object.keys(urls.metadataFields));
-
-  function isLoadedEntry(value: unknown): value is NextSiteEntry<L> & { readonly collection: C } {
-    if (typeof value !== 'object' || value === null) return false;
-
-    const collection: unknown = Reflect.get(value, 'collection');
-
-    return (
-      typeof collection === 'string' &&
-      knownCollections.has(collection) &&
-      typeof Reflect.get(value, 'locale') === 'string' &&
-      typeof Reflect.get(value, 'url') === 'string' &&
-      typeof Reflect.get(value, 'body') === 'string' &&
-      typeof Reflect.get(value, 'alternates') === 'object' &&
-      Reflect.get(value, 'alternates') !== null &&
-      typeof Reflect.get(value, 'data') === 'object' &&
-      Reflect.get(value, 'data') !== null
-    );
-  }
-
   async function foundOf(entry: { readonly url: string }): Promise<NextSiteFoundEntry<L, C>> {
-    if (isLoadedEntry(entry)) return { kind: 'entry', collection: entry.collection, entry };
+    if (isLoadedEntryOf<L, C>(entry, urls.metadataFields))
+      return { kind: 'entry', collection: entry.collection, entry };
 
     const found = await urls.findByUrl(entry.url);
 

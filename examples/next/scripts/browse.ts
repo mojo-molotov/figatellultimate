@@ -4932,7 +4932,7 @@ scenario('Accessibility', 'Navbar keyboard navigation', async (browser, open) =>
   const compactNextHref = await compact.evaluate(() => document.activeElement?.getAttribute('href') ?? null);
 
   check(
-    compactNextHref !== null && compactNextHref.includes('github.com'),
+    compactNextHref !== null && new URL(compactNextHref, base).host === 'github.com',
     `compact navbar ArrowDown on closed Blog trigger did not move to menuEnd (${String(compactNextHref)})`,
   );
   await compact.close();

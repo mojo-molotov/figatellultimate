@@ -83,7 +83,7 @@ const SENT_AHEAD = 4;
 const WRITTEN_TOGETHER = 8;
 
 /** A comment, or a whole `<script>` or `<style>`: the first to open wins, so a tag named in a comment opens nothing. */
-const UNREAD = /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>/gi;
+const UNREAD = /<!--[\s\S]*?(?:-->|$)|<(script|style)\b[\s\S]*?<\/\1\s*>/gi;
 
 /** The page's HTML without its scripts and styles. Comments stay: React writes some between two parts of a word. */
 const lightened = (html: string): string =>

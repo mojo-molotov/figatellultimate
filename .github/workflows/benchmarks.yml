@@ -211,7 +211,7 @@ jobs:
         with:
           name: benchmark-report
           path: benchmark-report/**
-      - if: needs.measure.result == 'success' && steps.merge.outputs.complete == 'true' && github.ref == 'refs/heads/main' && github.repository_visibility != 'private' && hashFiles('benchmark-report/benchmark-report.md') != ''
+      - if: needs.measure.result == 'success' && steps.merge.outputs.complete == 'true' && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private' && hashFiles('benchmark-report/benchmark-report.md') != ''
         uses: ./.github/actions/reports-publish
         with:
           family: benchmarks

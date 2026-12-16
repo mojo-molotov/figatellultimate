@@ -54,13 +54,8 @@ import {
   NextPostSeriesPager,
   type NextPostFooterProps,
 } from './blog-post.js';
-import type {
-  NextSiteEntry,
-  NextSiteFoundEntry,
-  NextSiteKit,
-  NextSiteLookupResult,
-  SiteTranslator,
-} from './create-site.js';
+import type { NextSiteFoundEntry, NextSiteKit, NextSiteLookupResult, SiteTranslator } from './create-site.js';
+import { isLoadedEntry } from './loaded-entry.js';
 import type { RequiredMessages } from './required-messages.js';
 import type {
   BlogRoutesTranslator,
@@ -341,23 +336,9 @@ export function createNextBlog<
     );
   }
 
-  function isLoadedPostEntry(value: unknown): value is NextSiteEntry<L> {
-    return (
-      typeof value === 'object' &&
-      value !== null &&
-      typeof Reflect.get(value, 'locale') === 'string' &&
-      typeof Reflect.get(value, 'url') === 'string' &&
-      typeof Reflect.get(value, 'body') === 'string' &&
-      typeof Reflect.get(value, 'alternates') === 'object' &&
-      Reflect.get(value, 'alternates') !== null &&
-      typeof Reflect.get(value, 'data') === 'object' &&
-      Reflect.get(value, 'data') !== null
-    );
-  }
-
   /** The site's entry for a post: resolved directly when loaded from a getter (including reserved entries), else by URL. */
   async function foundOf(post: Post): Promise<NextSiteFoundEntry<L, C>> {
-    if (isLoadedPostEntry(post)) return { kind: 'entry', collection, entry: post };
+    if (isLoadedEntry<L>(post)) return { kind: 'entry', collection, entry: post };
 
     const found = await urls.findByUrl(post.url);
 

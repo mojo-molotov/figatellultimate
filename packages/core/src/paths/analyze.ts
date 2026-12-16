@@ -232,18 +232,28 @@ function uglyIndexes(
   });
 }
 
-function unusedReservations(
+/**
+ * The patterns a collection declares that match none of its entries: a typo, or an entry since removed.
+ *
+ * @param collections - The collections.
+ * @param entries - Every structurally valid entry.
+ * @param code - The diagnostic to report, which names the option read: `reserved` or `testOnly`.
+ * @returns One warning per pattern matching nothing.
+ */
+export function unusedPatterns(
   collections: Readonly<Record<string, Collection>>,
   entries: readonly EntryDescriptor[],
+  code: 'unused-reservation' | 'unused-test-only',
 ): Diagnostic[] {
   return Object.entries(collections).flatMap(([name, collection]) => {
     const keys = [...new Set(entries.filter((e) => e.collection === name).map((e) => e.key))];
+    const patterns = code === 'unused-reservation' ? collection.reserved : collection.testOnly;
 
-    return collection.reserved
+    return patterns
       .filter((pattern) => !keys.some((key) => matchesReservation(key, pattern)))
       .map((pattern) =>
         diagnostic({
-          code: 'unused-reservation',
+          code,
           severity: 'warning',
           collection: name,
           sourcePath: null,
@@ -430,7 +440,7 @@ export function analyze(input: AnalyzeInput): Analysis {
     ...globalErrors,
     ...missingTranslations(parsed, collections, locales),
     ...uglyIndexes(entries, sources, extensions),
-    ...unusedReservations(collections, parsed),
+    ...unusedPatterns(collections, parsed, 'unused-reservation'),
     ...unusedFolderImages(collections, parsed),
     ...folderImageFallbacks(collections, parsed),
   );

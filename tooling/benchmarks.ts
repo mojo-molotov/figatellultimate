@@ -4,14 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { attachCgroup } from './benchmarks/cgroup.ts';
-import {
-  hyperfineArguments,
-  readHyperfineResults,
-  type BenchmarkDistribution,
-  type BenchmarkTiming,
-} from './benchmarks/hyperfine.ts';
-import { createMemorySampler, type MemorySource, type MemoryValues } from './benchmarks/memory.ts';
-import { collectProfiles, profileEnvironment, waitForProfiles, type BenchmarkProfile } from './benchmarks/profiles.ts';
+import { hyperfineArguments, readHyperfineResults, type BenchmarkTiming } from './benchmarks/hyperfine.ts';
+import type { BenchmarkMeasurement, MemorySample } from './benchmarks/measurement.ts';
+import { createMemorySampler, type MemoryValues } from './benchmarks/memory.ts';
+import { collectProfiles, profileEnvironment, waitForProfiles } from './benchmarks/profiles.ts';
 
 export {
   currentEnvironment,
@@ -20,30 +16,8 @@ export {
   renderBenchmarkHtml,
   writeBenchmarkArtifacts,
 } from './benchmarks/report.ts';
+export type { BenchmarkMeasurement } from './benchmarks/measurement.ts';
 export type { BenchmarkEnvironment, BenchmarkReport } from './benchmarks/report.ts';
-
-interface MemorySample extends MemoryValues {
-  readonly atMs: number;
-  readonly cgroupBytes?: number | undefined;
-}
-
-export interface BenchmarkMeasurement {
-  readonly label: string;
-  readonly durationMs: number;
-  readonly startRssBytes: number;
-  readonly endRssBytes: number;
-  readonly peakRssBytes: number;
-  readonly peakRssPerRun?: BenchmarkDistribution | undefined;
-  readonly peakPssBytes?: number | undefined;
-  readonly peakPrivateBytes?: number | undefined;
-  readonly peakFootprintBytes?: number | undefined;
-  readonly peakCgroupBytes?: number | undefined;
-  readonly scope: 'process-tree' | 'process';
-  readonly memorySource: MemorySource;
-  readonly timing: BenchmarkTiming;
-  readonly samples: readonly MemorySample[];
-  readonly profiles: readonly BenchmarkProfile[];
-}
 
 export interface BenchmarkProcessOptions {
   readonly cwd?: string | undefined;

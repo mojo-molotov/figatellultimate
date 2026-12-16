@@ -12,6 +12,8 @@ history.jsonl
 __MACOSX/
 # Local scratch files (not checked, not committed)
 playground.*
+# The agent's todolist, local to the machine (CLAUDE.md, "The todolist")
+/TODO.md
 # Disposable test trees
 .tmp/
 .vitest/

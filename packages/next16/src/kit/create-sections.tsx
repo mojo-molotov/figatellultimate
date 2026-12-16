@@ -36,13 +36,8 @@ import type { ReactNode } from 'react';
 import { ownPage, sectionPage, type AppPageRoute, type OwnPage } from '../pages.js';
 
 import { NextArchivePages } from './archive-pages.js';
-import type {
-  NextSiteEntry,
-  NextSiteFoundEntry,
-  NextSiteKit,
-  NextSiteLookupResult,
-  SiteTranslator,
-} from './create-site.js';
+import type { NextSiteFoundEntry, NextSiteKit, NextSiteLookupResult, SiteTranslator } from './create-site.js';
+import { isLoadedEntryOf } from './loaded-entry.js';
 import type { RequiredMessages } from './required-messages.js';
 import type { NextArchiveBatchesKit, NextSectionBatchesKit } from './routes.js';
 import { NextSectionPages } from './section-pages.js';
@@ -259,29 +254,10 @@ export function createNextSections<
     render: (rendered) => renderPage(rendered),
   });
 
-  const knownCollections = new Set<string>(Object.keys(urls.metadataFields));
-
-  function isLoadedEntry(value: unknown): value is NextSiteEntry<L> & { readonly collection: C } {
-    if (typeof value !== 'object' || value === null) return false;
-
-    const collection: unknown = Reflect.get(value, 'collection');
-
-    return (
-      typeof collection === 'string' &&
-      knownCollections.has(collection) &&
-      typeof Reflect.get(value, 'locale') === 'string' &&
-      typeof Reflect.get(value, 'url') === 'string' &&
-      typeof Reflect.get(value, 'body') === 'string' &&
-      typeof Reflect.get(value, 'alternates') === 'object' &&
-      Reflect.get(value, 'alternates') !== null &&
-      typeof Reflect.get(value, 'data') === 'object' &&
-      Reflect.get(value, 'data') !== null
-    );
-  }
-
   /** The site's entry for a page: resolved directly when loaded from a getter (including reserved entries), else by URL. */
   async function foundOf(page: { readonly url: string }): Promise<NextSiteFoundEntry<L, C>> {
-    if (isLoadedEntry(page)) return { kind: 'entry', collection: page.collection, entry: page };
+    if (isLoadedEntryOf<L, C>(page, urls.metadataFields))
+      return { kind: 'entry', collection: page.collection, entry: page };
 
     const found = await urls.findByUrl(page.url);
 

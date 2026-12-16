@@ -147,4 +147,4 @@ One or two lines, on the declaration it explains. No section labels (`/* Pager *
 
 ## Scripts and configuration files
 
-`.mjs` tools, `vitest.config.ts`, `eslint.config.ts`, the files of `tooling/`: the same rules. A tool script opens with a `//` header saying what it does and its usage line. A configuration comment says why a value differs from the default ("Five minutes for each test and each hook: stops a hang, never a slow runner."), not what the option is called.
+`.mts` tools, `vitest.config.ts`, `eslint.config.ts`, the files of `tooling/`: the same rules. A tool script opens with a `//` header saying what it does and its usage line. A configuration comment says why a value differs from the default ("Five minutes for each test and each hook: stops a hang, never a slow runner."), not what the option is called.

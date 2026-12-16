@@ -67,7 +67,9 @@ Run the static checkers on each package: `publint`, `attw --pack .` (or `--profi
 
 ## Step 3 — Dependabot pull requests (before every figatellultimate release)
 
-This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `main`, since the tarballs of Step 5 must be built with the merged dependencies.
+Merging into `main` never publishes: figatellultimate's `main` is fed by batches of stable work, and a release is a separate decision of the user (the gitflow skill). Steps 3 and 4 change content, so they are done in `dev`; a batch then takes `dev` to `main`, and the `release/<version>` branch, which holds the versions and changelogs alone, starts from that `main`.
+
+This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `dev`, since the tarballs of Step 5 must be built with the merged dependencies.
 
 If a pull request cannot be merged, stop the release there and hand back to the user as that skill says; resume once they have decided.
 
@@ -75,9 +77,9 @@ If a pull request cannot be merged, stop the release there and hand back to the 
 
 Every release of figatellultimate starts with a pass of the two documentation skills, on every package the release changes: what ships is read by users, and it drifts between releases. The JSDoc becomes their editor's tooltips, and the README becomes the npm page, frozen until the next version.
 
-1. **code-comments**: run its scanner over the changed packages (`node .claude/skills/code-comments/scripts/comment-scan.mjs packages/<name> --summary`), then its judgment passes on the modules changed since the last release (`git diff --stat <last-tag>..HEAD`; every module at the first release). The JSDoc of every export must match what the code does now.
-2. **readme-writing**: check every published package's README and `description` against its manifest and its code, then compile the examples (`node .claude/skills/readme-writing/scripts/readme-examples.mjs`). `tooling/__tests__/readmes.test.ts` must pass.
-3. Commit the fixes before the version PR, so that the tarballs verified in Step 5 hold them.
+1. **code-comments**: run its scanner over the changed packages (`node .claude/skills/code-comments/scripts/comment-scan.mts packages/<name> --summary`), then its judgment passes on the modules changed since the last release (`git diff --stat <last-tag>..HEAD`; every module at the first release). The JSDoc of every export must match what the code does now.
+2. **readme-writing**: check every published package's README and `description` against its manifest and its code, then compile the examples (`node .claude/skills/readme-writing/scripts/readme-examples.mts`). `tooling/__tests__/readmes.test.ts` must pass.
+3. Send the fixes to `dev` before the batch, so that the tarballs verified in Step 5 hold them.
 
 A release does not start with this pass skipped: if it finds nothing, say so in the summary to the user.
 
@@ -85,8 +87,8 @@ A release does not start with this pass skipped: if it finds nothing, say so in 
 
 This is where most "published but broken" releases are caught. Pack every public package the way the release will (same package manager: `pnpm pack`/`npm pack` rewrite `workspace:` ranges and apply `publishConfig`), into a directory outside the repo, then:
 
-1. **Inspect them**: `node <skill>/scripts/check-tarballs.mjs <dir-of-tgz>` checks each tarball's manifest and contents — no `workspace:`/`catalog:`/`link:`/`file:` ranges left, no `private`, every `exports`/`main`/`types`/`bin` target present in the tarball, a LICENSE and README inside, nothing that looks like sources, tests, maps-only output or secrets (`.env`, `.npmrc`), the same repository named by all, and the size of each. Read its output; it exits non-zero on errors.
-2. **Install them like a user would**: `node <skill>/scripts/local-registry.mjs <dir> -- node <skill>/scripts/smoke-consumer.mjs <dir> --bins` publishes the tarballs to a throwaway Verdaccio (so inter-package dependencies resolve the way the real registry will — `file:` tarball installs don't), then, for each package alone in a fresh consumer outside the repo (installed side by side, a package finds the neighbor it forgot to declare), imports every public entry in Node, typechecks an import of each under `moduleResolution: "bundler"` and `"node16"` with the shipped `.d.ts` checked, and runs each bin with `--help`. `--with <pkg>` adds what a real consumer has (`@types/react`, an optional peer an entry needs), `--skip <regex>` leaves out browser-only entries; a single package can skip the registry with `--tarballs`. If the repo has an example app, building it against the installed packages is the strongest check of all (`references/verification.md`).
+1. **Inspect them**: `node <skill>/scripts/check-tarballs.mts <dir-of-tgz>` checks each tarball's manifest and contents — no `workspace:`/`catalog:`/`link:`/`file:` ranges left, no `private`, every `exports`/`main`/`types`/`bin` target present in the tarball, a LICENSE and README inside, nothing that looks like sources, tests, maps-only output or secrets (`.env`, `.npmrc`), the same repository named by all, and the size of each. Read its output; it exits non-zero on errors.
+2. **Install them like a user would**: `node <skill>/scripts/local-registry.mts <dir> -- node <skill>/scripts/smoke-consumer.mts <dir> --bins` publishes the tarballs to a throwaway Verdaccio (so inter-package dependencies resolve the way the real registry will — `file:` tarball installs don't), then, for each package alone in a fresh consumer outside the repo (installed side by side, a package finds the neighbor it forgot to declare), imports every public entry in Node, typechecks an import of each under `moduleResolution: "bundler"` and `"node16"` with the shipped `.d.ts` checked, and runs each bin with `--help`. `--with <pkg>` adds what a real consumer has (`@types/react`, an optional peer an entry needs), `--skip <regex>` leaves out browser-only entries; a single package can skip the registry with `--tarballs`. If the repo has an example app, building it against the installed packages is the strongest check of all (`references/verification.md`).
 3. For pull requests, consider **pkg.pr.new** (`pkg-pr-new publish`) so reviewers can install a PR's build without touching npm.
 
 Make this repeatable: the release workflow's `verify` job runs both on every OS × Node major the packages support, and `publish` depends on it. Before the first release, rehearse the whole path locally without uploading (`references/ci-workflows.md`, section 7).
@@ -155,6 +157,6 @@ After the publish job:
 - `references/verification.md` — packing, the tarball checker, the Verdaccio clean-install smoke test, pkg.pr.new.
 - `references/npm-setup.md` — trusted publishers, first publish, staged publishing, hardening, the 2026 timeline.
 - `references/sources.md` — the official pages to re-check, with what each one is authoritative for.
-- `scripts/check-tarballs.mjs` — static checks of packed tarballs (Node ≥ 20, no dependencies).
-- `scripts/local-registry.mjs` — a throwaway Verdaccio holding the tarballs; with `-- <command>` it runs the command against it and stops (Node ≥ 24).
-- `scripts/smoke-consumer.mjs` — install, import, typecheck and run bins from a clean consumer.
+- `scripts/check-tarballs.mts` — static checks of packed tarballs (Node ≥ 22.18, which runs TypeScript; no dependencies).
+- `scripts/local-registry.mts` — a throwaway Verdaccio holding the tarballs; with `-- <command>` it runs the command against it and stops (Node ≥ 24).
+- `scripts/smoke-consumer.mts` — install, import, typecheck and run bins from a clean consumer.

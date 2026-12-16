@@ -61,7 +61,9 @@ interface BatchHistoryEntry {
 
 const MAX_BATCH_ENTRIES = 50;
 
-const normalizePathname = (pathname: string): string => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
+const normalizePathname = (pathname: string): string =>
+  pathname.length > 1 ? pathname.replace(/(?<!\/)\/+$/, '') : pathname;
+
 const normalizedSearch = (params: URLSearchParams): string => (params.size === 0 ? '' : `?${params.toString()}`);
 
 let pendingScroll: PendingScroll | undefined;

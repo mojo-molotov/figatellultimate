@@ -17,7 +17,7 @@
  *     - A local image gets its file's size, its URL decoded.
  *     - An author's size, a remote, inline or missing image and a path out of the public folder are left as they are.
  */
-import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { imageSize } from 'image-size';
@@ -54,8 +54,8 @@ function fileOf(src: string, publicDirectory: string): string | undefined {
   return inside === '' || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside) ? undefined : file;
 }
 
-function readHeader(file: string, totalBytes: number): Uint8Array {
-  const length = Math.min(totalBytes, HEADER_BYTES);
+/** A file's first bytes. */
+function readStart(file: string, length: number): Uint8Array {
   const buffer = Buffer.allocUnsafe(length);
   const fd = openSync(file, 'r');
 
@@ -79,11 +79,11 @@ function sizeOf(file: string): Dimensions | undefined {
     let measured: { readonly width: number; readonly height: number };
 
     try {
-      measured = imageSize(readHeader(file, stat.size));
+      measured = imageSize(readStart(file, Math.min(stat.size, HEADER_BYTES)));
     } catch (error) {
       if (stat.size <= HEADER_BYTES) throw error;
 
-      measured = imageSize(readFileSync(file));
+      measured = imageSize(readStart(file, stat.size));
     }
 
     const size =

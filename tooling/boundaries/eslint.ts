@@ -212,6 +212,15 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
     dependencyConfigs(root),
     boundaryConfigs(root),
     {
+      // Run by hand or in CI, on the output of `gh`, npm, V8 or Lighthouse: its shape is declared where it is parsed.
+      name: 'figatellultimate/skill-scripts',
+      files: ['.claude/skills/*/scripts/*.mts'],
+      rules: {
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-return': 'off',
+      },
+    },
+    {
       name: 'figatellultimate/plain-js',
       files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
       extends: [tsConfigs.disableTypeChecked],

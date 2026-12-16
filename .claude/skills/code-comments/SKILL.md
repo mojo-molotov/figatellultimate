@@ -73,16 +73,16 @@ Most of a pass is rewriting dense paragraphs. Two mistakes cost more than the sl
 
 ## The scanner
 
-`scripts/comment-scan.mjs` reads the comments of `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.mjs`, `.cjs` and `.css` files. TypeScript and JavaScript go through the project's own TypeScript parser, so that a `/*` inside a string such as `'**/*.mdx'` is not taken for a comment; `@example` blocks, diagrams, indented code, directives, inline code and URLs are skipped. It reports:
+`scripts/comment-scan.mts` reads the comments of `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.mjs`, `.cjs` and `.css` files. TypeScript and JavaScript go through the project's own TypeScript parser, so that a `/*` inside a string such as `'**/*.mdx'` is not taken for a comment; `@example` blocks, diagrams, indented code, directives, inline code and URLs are skipped. It reports:
 
 - per sentence: colon chains, "X, never Y" slogans, stacked negations, telegraphic "Its X:" openings, decorative adjectives, filler words, em dashes, history, ids, sentences over 40 words, and invariants run together with semicolons (`copied-invariants`);
 - per member: a one-sentence JSDoc on a property that adds at most two words to its name and type, with no code, number, default, order or format (`member-paraphrase`).
 
 ```sh
-node .claude/skills/code-comments/scripts/comment-scan.mjs packages --summary   # counts per smell
-node .claude/skills/code-comments/scripts/comment-scan.mjs packages/ui/src/navbar.tsx
-node .claude/skills/code-comments/scripts/comment-scan.mjs <files> --full       # whole sentences, not excerpts
-node .claude/skills/code-comments/scripts/comment-scan.mjs <files> --strict     # exit 1 on any finding
+node .claude/skills/code-comments/scripts/comment-scan.mts packages --summary   # counts per smell
+node .claude/skills/code-comments/scripts/comment-scan.mts packages/ui/src/navbar.tsx
+node .claude/skills/code-comments/scripts/comment-scan.mts <files> --full       # whole sentences, not excerpts
+node .claude/skills/code-comments/scripts/comment-scan.mts <files> --strict     # exit 1 on any finding
 ```
 
 A finding is a question, not a verdict. After the repository's passes, most of what remains is kept on purpose: "never" naming a test's assertion, `member-paraphrase` on a label (`/** The "see more" button. */ more: string`) or on one side of a pair (`/** The page by night. */ dark: string`). Justify each one you keep. A file with no finding can still be full of paraphrase: only reading finds it.
