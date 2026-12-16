@@ -12,7 +12,7 @@ For full documentation, visit [figatellultimate.vercel.app](https://figatellulti
 
 ## Architecture
 
-Who imports whom, package by package: the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/).
+For the project architecture, visit the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/) page.
 
 ## Quality reports
 
