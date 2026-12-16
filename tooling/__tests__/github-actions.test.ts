@@ -89,6 +89,18 @@ describe('GitHub Actions', () => {
     expect(loose).toEqual([]);
   });
 
+  it('names a matrix job a pull request skips without reading the matrix, which does not exist yet', () => {
+    const example = read('.github/workflows/example.yml');
+    const job = example.split(/^ {2}example:\n/m)[1] ?? '';
+    const name = /^ {4}name: (.+)$/m.exec(job)?.[1] ?? '';
+    const [kept, matrix = ''] = name.split(' || ');
+
+    expect(job).toContain("if: github.event_name != 'pull_request'");
+    expect(kept).toContain("github.event_name == 'pull_request' && 'Example app (full matrix)'");
+    expect(kept).not.toMatch(/matrix\./);
+    expect(matrix).toContain("format('Example app ({0}{1})', matrix.os,");
+  });
+
   it('runs every job of a matrix to its end, whatever another one did: each is an environment of its own', () => {
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
