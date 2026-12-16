@@ -36,7 +36,7 @@ Every pull request is merged by **squash**, the repository's only merge method: 
 
    The title becomes the commit of `dev`: a Conventional Commits header.
 
-3. Wait for CI (the ci-triage skill) and read CodeRabbit's review. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
+3. Wait for CI (the ci-triage skill). CodeRabbit reviews only when a comment asks it to (`@coderabbitai review`), and each review costs money: never write that comment unless the user asks for it. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
 4. Merge once every check is green: `gh pr merge <n> --squash --delete-branch`, then `git switch dev && git pull`, and check that no dead branch is left (below).
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
@@ -133,7 +133,7 @@ git branch --force dev origin/dev
 ## Guardrails
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
-- Never merge with a failing or pending check, never with `--admin`. CodeRabbit's is the exception: it is not required, and may stay pending for good.
+- Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Push and merge when the user asks for it, or has said once and for all that finished work goes out.
 - GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.
