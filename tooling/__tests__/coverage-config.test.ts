@@ -4,7 +4,7 @@ import { join, matchesGlob } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import config from '../../vitest.config.ts';
+import config from '../../vitest.coverage.config.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 

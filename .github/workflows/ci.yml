@@ -206,7 +206,8 @@ jobs:
           team: ${{ vars.TURBO_TEAM }}
       - name: Typecheck every package
         run: pnpm typecheck
-      # Coverage once (a report, no threshold); the same tests elsewhere.
+      # Coverage once (a report, no threshold); the same tests elsewhere. The packages' come from Turborepo's cache when a
+      # pull request changes none, the summary below included.
       - if: matrix.os == 'ubuntu-latest' && matrix.node == 26
         name: Run tests with coverage
         run: pnpm test:coverage

@@ -13,7 +13,7 @@
  *     - The summary is validated before it is read; a broken one is a returned error, printed by the entry point.
  *
  * Invariants, checked by `__tests__/coverage-summary.test.ts`:
- *     - A malformed summary is refused, saying what was expected.
+ *     - A malformed summary, or one that measured no file, is refused, saying what was expected.
  */
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
@@ -101,6 +101,8 @@ export function coverageMarkdown(summary: unknown, root: string, reportUrl?: str
 
     packages.set(name, previous === undefined ? counts : add(previous, counts));
   }
+
+  if (packages.size === 0) return { ok: false, error: `${expected} (no file was measured)` };
 
   const rows = [...packages]
     .sort(([a], [b]) => (a < b ? -1 : 1))
