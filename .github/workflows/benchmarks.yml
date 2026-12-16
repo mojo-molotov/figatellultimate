@@ -1,6 +1,6 @@
 name: Benchmarks
 
-# Real process benchmarks: hyperfine 2 cold & warm timings, what each cache saves, cgroup/PSS memory, trend vs previous run, and V8 CPU/heap
+# Real process benchmarks: hyperfine 2 cold & warm timings, what the workers bring, what each cache saves, cgroup/PSS memory, trend vs previous run, and V8 CPU/heap
 # profiles for the example's build steps. Sharded across 3 parallel runners (`pipeline`, `next-attribution`,
 # `profiles`) so Next build and its baseline still share the exact same VM for valid attribution. On demand only.
 on:
