@@ -117,7 +117,7 @@ afterAll(async () => {
   await project.cleanup();
 });
 
-it('holds no more after sixty edits than after ten', async () => {
+it('holds no more after sixty edits than after ten @allure.label.severity:critical', async () => {
   await edit(10);
   const early = held();
 

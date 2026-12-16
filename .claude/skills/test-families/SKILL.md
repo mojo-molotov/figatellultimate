@@ -66,7 +66,7 @@ The scenarios check the XML figatellultimate writes against what we believe is r
 
 ## Severity
 
-Allure sorts the reports by severity, read from the end of a test's title: `@allure.label.severity:critical`. Most tests carry none, which reads as an ordinary one. Judge what a user of the site loses when the behavior breaks, never copy the severity of the test above:
+Allure sorts the reports by severity, read from the end of a test's title: `@allure.label.severity:critical`. A title without one is its own slice on the severity chart ("no severity"); the result badge falls back to normal. Most scenario tests carry none. A suite that is one failure mode, such as the watch lab, puts the label on the title the report reads. Judge what a user of the site loses when the behavior breaks, never copy the severity of the test above:
 
 - `blocker`: no site builds.
 - `critical`: a wrong or missing page, content published that should not be, a lost or overwritten file, a leaked path, an injection, a page the keyboard cannot use.
