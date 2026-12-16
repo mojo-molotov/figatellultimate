@@ -20,6 +20,7 @@
     "test:conformance": "turbo run build --filter=figatellultimate-example-next^... && vitest run --config vitest.conformance.config.ts",
     "test:security": "turbo run build --filter=@figatellultimate/content-collections && vitest run -t @allure.label.tag:security",
     "scan:code": "docker run --rm --volume \"$PWD:/src:ro\" --workdir /src $(docker build --quiet tooling/scanners/semgrep) semgrep scan --error --quiet --metrics=off --config p/typescript --config p/react --config p/nextjs --config p/security-audit --exclude __tests__ packages examples/next tooling .claude",
+    "scan:smells": "docker run --rm --network none --volume \"$PWD:/src:ro\" --workdir /src $(docker build --quiet tooling/scanners/qlty) smells --all --sarif --quiet --no-upgrade-check | node tooling/smells.ts",
     "scan:workflows": "docker run --rm --network none --volume \"$PWD/.github:/src/.github:ro\" $(docker build --quiet tooling/scanners/zizmor) --offline --min-severity medium /src",
     "test:codeql": "vitest run --config vitest.codeql.config.ts",
     "test:coverage": "turbo run build --filter=@figatellultimate/content-collections && vitest run --coverage",

@@ -277,6 +277,13 @@ describe('Next16 kit & codegen contracts', () => {
       'Manual Page · Demo',
     );
 
+    // An entry of a collection the site does not know is looked up by its URL, and found nowhere.
+    const foreign = siteKit.own(() => Promise.resolve({ ...reservedPage, collection: 'recipes' }));
+
+    await expect(foreign.generateMetadata({ params: Promise.resolve({ locale: 'en' }) })).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+
     const ownBlog = blog.own(() => Promise.resolve(reservedPost));
 
     expect((await ownBlog.generateMetadata({ params: Promise.resolve({ locale: 'en' }) })).title).toBe(
