@@ -9,7 +9,7 @@ Dependabot opens one pull request per update, weekly, for the npm packages (thro
 
 ## Method
 
-Updates join `dev` (`target-branch` in `.github/dependabot.yml`). Only a security update aims at `main`: merge it as a hotfix, then pick it into `dev` (the gitflow skill).
+Updates join `dev`, security updates included: it is the repository's default branch.
 
 1. **List what is waiting**, pull requests and branches both:
 

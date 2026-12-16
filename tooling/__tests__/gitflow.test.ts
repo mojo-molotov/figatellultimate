@@ -17,7 +17,6 @@ describe('gitflowProblem', () => {
     ['release/0.2.0', 'main'],
     ['release/1.0.0-beta.1', 'main'],
     ['hotfix/feed-encoding', 'main'],
-    ['dependabot/npm_and_yarn/next-16.5.0', 'main'],
   ])('lets %s join %s', (head, base) => {
     expect(gitflowProblem(head, base)).toBeUndefined();
   });
@@ -26,6 +25,7 @@ describe('gitflowProblem', () => {
     ['feature/series-panel', 'main', 'joins "dev"'],
     ['dev', 'main', 'only release/<version>'],
     ['main', 'dev', 'feature/<name>'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'main', 'only release/<version>'],
     ['release/next', 'main', 'only release/<version>'],
     ['series-panel', 'dev', 'feature/<name>'],
     ['feature/Series_Panel', 'dev', 'feature/<name>'],

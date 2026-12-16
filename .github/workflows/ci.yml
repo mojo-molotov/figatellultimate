@@ -6,10 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A newer commit of a pull request replaces its older run; on main, every commit runs to the end (its report and
+# A newer commit of a pull request replaces its older run; on main and dev, every commit runs to the end (its report and
 # history included). Within a run, every job of the matrix runs to its end too, whatever another one did
 # (`fail-fast: false`): each is an environment of its own.
-# A pull request's newer run replaces its older one; a run of main has a group of its own, its commit's: GitHub keeps
+# A pull request's newer run replaces its older one; a run of main or dev has a group of its own, its commit's: GitHub keeps
 # a single pending run per group, and a newer commit would cancel one still waiting.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
@@ -56,8 +56,8 @@ jobs:
       # Build packages first so CSS exports (`@figatellultimate/themes/tailwind.css`) exist for Tailwind ESLint rules.
       - name: Build every package
         run: pnpm build
-      # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since main's last
-      # run. A cached file is not linted again when only the types it imports changed, so main lints everything and
+      # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since its target's last
+      # run. A cached file is not linted again when only the types it imports changed, so main and dev lint everything and
       # saves the cache for the next pull requests. The heap typed linting needs is set by the script.
       - if: github.event_name == 'pull_request'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -166,7 +166,7 @@ jobs:
       - if: matrix.os == 'ubuntu-latest' && matrix.node == 26
         name: Run tests with coverage
         run: pnpm test:coverage
-      # The coverage per package in the job's summary; the link to the full report, published on pushes to main.
+      # The coverage per package in the job's summary; the link to the full report, published on pushes to dev.
       - name: Add the coverage to the job's summary
         if: always() && matrix.os == 'ubuntu-latest' && matrix.node == 26
         env:
@@ -200,11 +200,11 @@ jobs:
           path: coverage/
           retention-days: 1
 
-  # The CI's Allure report (and the coverage), published under /ci/ next to the weekly reports; on main only.
+  # The CI's Allure report (and the coverage), published under /ci/ next to the weekly reports; on dev only.
   report:
     name: Publish the report
     needs: test
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository_visibility != 'private'
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -237,7 +237,7 @@ jobs:
         uses: ./.github/actions/reports-publish
         with:
           family: ci
-          title: CI (every pull request and push to main)
+          title: CI (every pull request and push to dev)
           frequency: push
           extra-dir: coverage
           extra-name: coverage

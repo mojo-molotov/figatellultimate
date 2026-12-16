@@ -13,11 +13,11 @@
  *       and takes the content of `dev` whole, and what `main` gained is picked into `dev` by a feature branch.
  *     - The check reads names only, in CI, where nobody can skip it. The `pre-push` hook (`.husky/pre-push`) refuses a
  *       direct push to `main` or `dev` sooner, on the machine.
- *     - Dependabot joins `dev`, its target branch. Its security updates ignore that setting and always aim at the
- *       default branch, so `main` takes them as it takes a hotfix.
+ *     - `dev` is the repository's default branch: GitHub takes Dependabot's configuration and the weekly workflows
+ *       from that branch, and would read them in the last release's state on `main`.
  *
  * Invariants, checked by `__tests__/gitflow.test.ts`:
- *     - Only `release/*`, `hotfix/*` and Dependabot's branches reach `main`; `main` and `dev` never join each other.
+ *     - Only `release/*` and `hotfix/*` reach `main`; `main` and `dev` never join each other.
  *     - A branch that is none of gitflow's is refused, whatever it targets.
  *
  * Limitations:
@@ -32,7 +32,7 @@ const DEPENDABOT = /^dependabot\//;
 
 const JOINS: Readonly<Record<string, readonly RegExp[]>> = {
   dev: [FEATURE, DEPENDABOT],
-  main: [RELEASE, HOTFIX, DEPENDABOT],
+  main: [RELEASE, HOTFIX],
 };
 
 /**

@@ -5,7 +5,7 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 
 # Gitflow
 
-`main` holds what is published, `dev` what comes next. Both only move by pull request: the `pre-push` hook refuses a direct push, and CI checks where each branch goes (`tooling/gitflow.ts`).
+`main` holds what is published, `dev`, the default branch, what comes next. Both only move by pull request: the `pre-push` hook refuses a direct push, and CI checks where each branch goes (`tooling/gitflow.ts`).
 
 | Branch | Starts from | Joins |
 | --- | --- | --- |
@@ -16,9 +16,7 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 
 Every pull request is merged by **squash**, the repository's only merge method: one commit per pull request. Git therefore sees no common history between `main` and `dev`, and merging one into the other ends in false conflicts. Neither ever joins the other: the two sections below say how their content travels.
 
-`<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. A fix of something not published yet is a feature branch too. Dependabot's security updates always aim at `main`, GitHub's default branch: they are merged as a hotfix is.
-
-Vercel deploys `main` (the site) and `dev` (a preview of what comes next), no other branch (`examples/next/vercel.json`): a feature's pages are checked locally, with the example's own checks.
+`<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. A fix of something not published yet is a feature branch too.
 
 ## A feature
 
@@ -35,7 +33,7 @@ Vercel deploys `main` (the site) and `dev` (a preview of what comes next), no ot
    gh pr create --base dev --title "<the squashed commit's header>"
    ```
 
-   Always give `--base dev`: GitHub proposes `main`. The title becomes the commit of `dev`: a Conventional Commits header.
+   The title becomes the commit of `dev`: a Conventional Commits header.
 
 3. Wait for CI (the ci-triage skill) and read CodeRabbit's review. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
 4. Merge once every check is green: `gh pr merge <n> --squash --delete-branch`, then `git switch dev && git pull`.
@@ -73,6 +71,14 @@ gh pr create --base dev
 ```
 
 For a release, pick its own commits (versions, changelogs, fixes) and not the one that took the content of `dev`: do it before its branch is deleted, or from its pull request's commits (`git fetch origin pull/<n>/head`).
+
+## Vercel deployments are limited
+
+Deployments are counted, and each one builds the whole site. Only two branches get one, listed in `examples/next/vercel.json`: `main`, the public site, and `dev`, the preview of what comes next. Every other branch, Dependabot's included, deploys nothing.
+
+- Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`), never with a preview deployed for it.
+- Add no branch to that file, start no deployment by hand (`vercel`, `vercel deploy`, a redeploy from the dashboard) and push no empty commit to trigger one, unless the user asks for that deployment.
+- Each merge into `dev` deploys: finish a subject before merging it, rather than merging it in pieces.
 
 ## When a commit is on the wrong branch
 

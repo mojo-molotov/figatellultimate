@@ -2,7 +2,7 @@
 /**
  * A report of GitHub Actions runs, read the way a triage needs them: each run's conclusion, then each job that did
  * not pass, with its annotations (where GitHub says a runner never came), the lines of its log that carry the error,
- * and the last green run of its workflow on main to compare with.
+ * and the last green run of its workflow on dev to compare with.
  *
  *     --sha <sha> | --runs <id,id> ──> gh run list / view ──> runs ──> jobs not passed ──> annotations
  *                                                                                    ──> error lines of the log
@@ -101,7 +101,7 @@ const lastGreen = (workflow) => {
     '--workflow',
     workflow,
     '--branch',
-    'main',
+    'dev',
     '--status',
     'success',
     '--limit',
@@ -135,7 +135,7 @@ for (const id of ids) {
 
   if (bad.length === 0) continue;
 
-  console.log(`  last green on main: ${lastGreen(run.workflowName)}`);
+  console.log(`  last green on dev: ${lastGreen(run.workflowName)}`);
 
   for (const job of bad) {
     const notes = annotations(job.databaseId);
