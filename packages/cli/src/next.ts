@@ -110,7 +110,8 @@ export async function indexNextSearch(options: NextSearchOptions): Promise<numbe
 
   const code = await (run === undefined ? main(args, { stdout: process.stdout, cwd }) : run(args));
 
-  if (code === 0 && copy({ next, from: out, to: 'pagefind' }))
+  // With `--json`, the command's document is the whole output: a line after it would make it unreadable.
+  if (code === 0 && copy({ next, from: out, to: 'pagefind' }) && !argv.includes('--json'))
     log('Copied the search index into the adapter’s output (.next/output/static/pagefind)');
 
   return code;

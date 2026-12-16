@@ -28,6 +28,11 @@ describe('indexNextSearch', () => {
       to: 'pagefind',
     });
     expect(log).toHaveBeenCalledOnce();
+
+    // The JSON document is the whole output: the copy is made without a word.
+    await indexNextSearch({ cwd, argv: ['--json'], run, copy, log });
+
+    expect([copy.mock.calls.length, log.mock.calls.length]).toEqual([2, 1]);
   });
 
   it('does not copy a failed index', async () => {

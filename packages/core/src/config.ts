@@ -735,7 +735,7 @@ const frozenHighlight = ({ languages = 'auto' }: MdxHighlight): MdxHighlight =>
 function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): ContentSource {
   const wrapped: ContentSource = {
     evaluation,
-    directories: () => source.directories(),
+    directories: (options) => source.directories(options),
     documents: (options) => source.documents(options),
     ...(typeof source.reads === 'function'
       ? { reads: (collection, sourcePath) => source.reads?.(collection, sourcePath) ?? true }
