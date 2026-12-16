@@ -52,7 +52,7 @@ const articleOf = async (slug: string) =>
   (await feedReader().articles()).filter((article) => article.url === `${site.origin}${ADDRESS}/${slug}`);
 
 beforeAll(async () => {
-  [site] = await Promise.all([createDisposableSite(), buildReaders()]);
+  site = await createDisposableSite(await buildReaders());
   writePost('kept', 'Premier état : <Suspense> & le four');
   writePost('withdrawn', 'Bientôt retiré');
   await site.publish();

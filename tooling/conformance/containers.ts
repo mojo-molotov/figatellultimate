@@ -8,6 +8,8 @@
  * Key design decisions:
  *     - Free and run here: no online validator, no account. Only building the images downloads something.
  *     - Pinned: the images by digest, the validator by commit, the Python packages by version.
+ *     - The site is reached at the machine's IP address: FreshRSS asks the DNS for a name, which on Linux does not know
+ *       `host.docker.internal`.
  *     - FreshRSS refuses local addresses, a protection of its own: the site's is the only one allowed.
  *     - Its cache lasts a second, set in its image: otherwise a refresh soon after another never asks the site.
  */
@@ -24,8 +26,6 @@ const READER = 'figatellultimate-feed-reader';
 // A throwaway account, in a container only this machine reaches.
 const USER = 'reader';
 const PASSWORD = 'reader-password';
-/** Docker Desktop names the host by itself, Docker on Linux through this. */
-const HOST = ['--add-host', 'host.docker.internal:host-gateway'] as const;
 const APP = '/var/www/FreshRSS';
 
 const docker = async (...args: readonly string[]): Promise<string> =>
@@ -70,12 +70,24 @@ export interface FeedReader {
   readonly dispose: () => Promise<void>;
 }
 
-/** Builds the images, from Docker's cache once they were. */
-export async function buildReaders(): Promise<void> {
+/**
+ * Builds the images, from Docker's cache once they were.
+ *
+ * @returns This machine's IP address, as the containers reach it.
+ */
+export async function buildReaders(): Promise<string> {
   const image = (name: string, file: string): Promise<string> =>
     docker('build', '--quiet', '--tag', name, '--file', `${import.meta.dirname}/${file}`, import.meta.dirname);
 
   await Promise.all([image(READER, 'feed-reader.Dockerfile'), image(VALIDATORS, 'validators.Dockerfile')]);
+
+  // Docker Desktop names the machine by itself, Docker on Linux through `--add-host`.
+  const named = ['--add-host', 'host.docker.internal:host-gateway', VALIDATORS, 'getent', 'ahostsv4'];
+  const address = /^[\d.]+/.exec(await docker('run', '--rm', ...named, 'host.docker.internal'))?.[0];
+
+  if (address === undefined) throw new Error('Docker gives its containers no IPv4 address of this machine');
+
+  return address;
 }
 
 /**
@@ -93,7 +105,7 @@ export async function startFeedReader(allowed: string): Promise<FeedReader> {
   const account = `--user=${USER} --password=${PASSWORD} --api-password=${PASSWORD} --language=en --no-default-feeds`;
 
   const id = await docker(
-    ...['run', '--detach', '--rm', ...HOST, '--publish', '127.0.0.1::80', '--env', 'TZ=UTC'],
+    ...['run', '--detach', '--rm', '--publish', '127.0.0.1::80', '--env', 'TZ=UTC'],
     ...['--env', `INTERNAL_HOST_ALLOWLIST=${allowed}`],
     ...['--env', `FRESHRSS_INSTALL=${install}`, '--env', `FRESHRSS_USER=${account}`, READER],
   );
@@ -164,7 +176,7 @@ export async function startFeedReader(allowed: string): Promise<FeedReader> {
  * @returns What the validator says, its errors and warnings included.
  */
 export const validateFeed = (url: string): Promise<string> =>
-  docker('run', '--rm', ...HOST, VALIDATORS, 'sh', '-c', 'python demo.py "$1" A || true', 'sh', url);
+  docker('run', '--rm', VALIDATORS, 'sh', '-c', 'python demo.py "$1" A || true', 'sh', url);
 
 /**
  * Validates a sitemap against the official schema, without any network.
@@ -190,8 +202,5 @@ export async function validateSitemap(xml: string): Promise<string> {
  * @returns Each page found, with its date when it has one.
  */
 export async function crawlSitemap(origin: string): Promise<v.InferOutput<typeof Pages>> {
-  return v.parse(
-    Pages,
-    JSON.parse(await docker('run', '--rm', ...HOST, VALIDATORS, 'python', '/sitemap.py', 'crawl', origin)),
-  );
+  return v.parse(Pages, JSON.parse(await docker('run', '--rm', VALIDATORS, 'python', '/sitemap.py', 'crawl', origin)));
 }

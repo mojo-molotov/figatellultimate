@@ -1,7 +1,7 @@
 /**
  * A disposable copy of the example, changed, built and served as its author would, for the conformance tests.
  *
- *     examples/next ──copy──> .tmp/conformance-site ──write, remove──> build ──> serve ──> http://host.docker.internal:<port>
+ *     examples/next ──copy──> .tmp/conformance-site ──write, remove──> build ──> serve ──> http://<address>:<port>
  *
  * Key design decisions:
  *     - The example itself rather than a small site: its content, its two languages and its routes are what readers get.
@@ -66,16 +66,17 @@ async function freePort(): Promise<number> {
 /**
  * Copies the example under an address the containers reach, its posts open to search engines.
  *
+ * @param address - This machine's IP address, as the containers reach it.
  * @returns The copy, neither built nor served yet.
  * @throws When the example no longer holds what the copy changes.
  *
  * @example
- * const site = await createDisposableSite();
+ * const site = await createDisposableSite(await buildReaders());
  * await site.publish();
  */
-export async function createDisposableSite(): Promise<DisposableSite> {
+export async function createDisposableSite(address: string): Promise<DisposableSite> {
   const port = await freePort();
-  const host = `host.docker.internal:${String(port)}`;
+  const host = `${address}:${String(port)}`;
   const origin = `http://${host}`;
   const local = `http://localhost:${String(port)}`;
   let server: ChildProcess | undefined;
