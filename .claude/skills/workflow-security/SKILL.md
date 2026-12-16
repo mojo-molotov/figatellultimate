@@ -22,6 +22,7 @@ They cannot push to the repository, dispatch a workflow or run a scheduled one. 
 | The reports' site (`pages: write`, `id-token: write`) | `reports-site.yml` | its `if` refuses a run a pull request started; the `github-pages` environment lists the branches allowed to deploy |
 | Turborepo's remote cache (`id-token: write`) | two jobs of `ci.yml` | a Vercel policy that gives this repository's runs a short token, for the cache alone; `main` and `dev` write it and never read it, pull requests read it, a release never touches it |
 | Code scanning alerts (`security-events`) | `security.yml` | weekly or by hand |
+| Docker Hub's read-only token | the `scan` job of `ci.yml` | public pulls only, a pinned login action; skipped where GitHub provides no secret |
 
 Update this table in the same change as the workflow: a new line in it deserves a second look.
 
