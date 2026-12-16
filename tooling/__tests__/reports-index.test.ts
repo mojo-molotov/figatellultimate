@@ -375,6 +375,46 @@ describe('renderMarkdownPage', () => {
     expect(html).not.toContain('&amp;amp;');
   });
 
+  it('draws each measured Lighthouse metric at the end of its mode, leaving failed runs without points', () => {
+    const report = (perf: string, lcp: string, page = '/docs'): string =>
+      [
+        '## Desktop',
+        '### Scores',
+        '| Page | Perf | LCP |',
+        '| --- | ---: | ---: |',
+        `| \`${page}\` | ${perf} | ${lcp} |`,
+        '### Audit evidence',
+        'Desktop evidence',
+        '## Mobile',
+        '### Scores',
+        '| Page | Perf | LCP |',
+        '| --- | ---: | ---: |',
+        '| `/docs` | 99 | 1.9 s |',
+        'Mobile evidence',
+      ].join('\n');
+
+    const failed = report('-', '-').replaceAll('| 99 | 1.9 s |', '| - | - |');
+
+    const html = renderMarkdownPage('Lighthouse', report('100', '0.5 s'), '../', {
+      family: 'lighthouse',
+      history: [
+        { name: '31', markdown: report('100', '0.5 s') },
+        { name: '29', markdown: failed },
+        { name: '30', markdown: report('98', '1.1 s', '/<script>') },
+      ],
+    });
+
+    expect(html.match(/class="history-chart"/g)).toHaveLength(4);
+    expect(html).toContain('#30 · /&lt;script&gt; · Perf: 98');
+    expect(html).toContain('#31 · /docs · LCP: 0.5 s');
+    expect(html).not.toContain('#29 ·');
+    expect(html).not.toContain('/<script>');
+    expect(html).toContain('>#29</text>');
+    expect(html.indexOf('aria-label="desktop history"')).toBeLessThan(html.indexOf('<h2>Mobile</h2>'));
+    expect(html.indexOf('aria-label="desktop history"')).toBeGreaterThan(html.indexOf('Desktop evidence'));
+    expect(html.indexOf('aria-label="mobile history"')).toBeGreaterThan(html.indexOf('Mobile evidence'));
+  });
+
   it('lists the previous runs below the report, newest first: each linked, dated, with its budgets', () => {
     const html = renderMarkdownPage('Load test', '# Load test', '../', {
       previous: [

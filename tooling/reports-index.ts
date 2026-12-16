@@ -36,6 +36,8 @@
  *       with their results; an older run is deleted. Rejected: one page of every run, which grows without end.
  *     - A run's page titles its report and its tab with the run's number (`#17 Load test: …`): going from a previous
  *       run's page back to the newest, through `../`, changes the title the reader sees.
+ *     - Lighthouse's newest page reads the kept runs' scores and draws each mode's metric history as static inline SVG:
+ *       every metric has its own scale, every page its own line, and a failed audit leaves no point.
  *     - The pages are signed in a `<footer>`: an `<address>` holds contact details, which the signature is not.
  *
  * Invariants, checked by `__tests__/reports-index.test.ts`:
@@ -49,6 +51,11 @@ import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
+import {
+  LIGHTHOUSE_HISTORY_STYLE,
+  renderLighthouseHistory,
+  type LighthouseHistoryReport,
+} from './lighthouse-history.ts';
 
 /** The kinds of results, in the order they are listed. */
 const KINDS = ['passed', 'failed', 'broken', 'skipped'] as const;
@@ -513,6 +520,7 @@ footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 @container (max-width: 28ch) {
   .footer-brand, .footer-sign { white-space: normal; }
 }
+${LIGHTHOUSE_HISTORY_STYLE}
 `;
 
 const page = (title: string, body: string, footer: string, style: string): string =>
@@ -745,7 +753,8 @@ function preformattedText(lines: readonly string[]): string {
  * @param title - The page's title.
  * @param markdown - The report.
  * @param back - The index's URL, linked as the parent directory.
- * @param options - The report family, run number and previous runs. Only the newest page lists previous runs.
+ * @param options - The report family, run number, previous runs and Lighthouse history. Only the newest page lists
+ * previous runs and draws the kept history.
  * @returns The page.
  *
  * @example
@@ -759,14 +768,27 @@ export function renderMarkdownPage(
     family,
     run,
     previous = [],
-  }: { readonly family?: string; readonly run?: string; readonly previous?: readonly PreviousRun[] } = {},
+    history = [],
+  }: {
+    readonly family?: string;
+    readonly run?: string;
+    readonly previous?: readonly PreviousRun[];
+    readonly history?: readonly LighthouseHistoryReport[];
+  } = {},
 ): string {
   const numbered = (text: string): string => (run === undefined ? text : `#${run} ${text}`);
   const html: string[] = [];
   const lines = markdown.split(/\r?\n/);
+  let historyMode: 'desktop' | 'mobile' | undefined;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
+
+    if (line.startsWith('## ')) {
+      if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
+
+      historyMode = line === '## Desktop' ? 'desktop' : line === '## Mobile' ? 'mobile' : undefined;
+    }
 
     if (line === '<details>' || line === '</details>') html.push(line);
     else if (line.startsWith('<summary>') || (line.startsWith('<details><summary>') && line.endsWith('</summary>')))
@@ -857,7 +879,9 @@ export function renderMarkdownPage(
     } else if (line.trim() !== '') html.push(`<p>${inline(line)}</p>`);
   }
 
-  const viewer = html.some((block) => block.includes('<figure>'));
+  if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
+
+  const viewer = html.some((block) => block.includes('<figure><a'));
 
   return page(
     numbered(title),
@@ -1179,12 +1203,18 @@ if (import.meta.main) {
         return { name, published: meta?.published, counts: meta?.counts };
       });
 
+      const history: readonly LighthouseHistoryReport[] =
+        family === 'lighthouse'
+          ? kept.map((name) => ({ name, markdown: readFileSync(join(runs, name, 'report.md'), 'utf8') }))
+          : [];
+
       writeFileSync(
         join(dir, 'index.html'),
         renderMarkdownPage(title, readFileSync(join(runs, newest, 'report.md'), 'utf8'), '../', {
           family,
           run: newest,
           previous,
+          history,
         }),
       );
 
