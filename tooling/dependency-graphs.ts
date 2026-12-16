@@ -3,7 +3,7 @@
  *
  *     dependency-cruiser (its own rules' configuration) ──> imports ──> graph (what is worth an arrow) ──> DOT
  *     DOT ──> Graphviz (WebAssembly) ──> SVG, light and dark
- *     report.md + graphs/*.svg ──> reports-index.ts ──> a page of the reports' site (`.github/workflows/graphs.yml`)
+ *     report.md + files/*.svg ──> reports-index.ts ──> a page of the reports' site (`.github/workflows/graphs.yml`)
  *
  *     pnpm graphs [<folder>]   writes them, in `.tmp/dependency-graphs` by default
  *
@@ -259,7 +259,7 @@ export function drawGraph(
  */
 export function galleryReport(workspace: DependencyGraph, packages: readonly DependencyGraph[]): string {
   const image = ({ name, nodes, imports }: DependencyGraph, unit: string): string =>
-    `![${name}: ${String(nodes)} ${unit}, ${String(imports)} ${imports === 1 ? 'import' : 'imports'}](graphs/${name}.svg)`;
+    `![${name}: ${String(nodes)} ${unit}, ${String(imports)} ${imports === 1 ? 'import' : 'imports'}](files/${name}.svg)`;
 
   return [
     '# Dependency graphs',
@@ -273,7 +273,7 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     '- **Fewer arrows than imports**: when `a.ts` uses `b.ts`, which uses `c.ts`, the arrow from `a.ts` to `c.ts` can be inferred. Runtime imports still need a solid path.',
     '- **Not shown**: the tests, and the `index.ts` files that only export the others.',
     '',
-    'On a computer, click a graph to enlarge it, then go from one to the next with ← and →. Point at a box to see its arrows alone; click it to open its code.',
+    'Click or tap a graph to enlarge it, then move between them with ← and →. On a computer, point at a box to highlight its arrows; click or tap a box to open its code.',
     '',
     '## Packages',
     '',
@@ -356,9 +356,9 @@ if (import.meta.main) {
     // Nothing to draw between fewer than two files.
     .filter(({ nodes }) => nodes > 1);
 
-  mkdirSync(join(out, 'graphs'), { recursive: true });
+  mkdirSync(join(out, 'files'), { recursive: true });
 
-  for (const { name, svg } of [workspace, ...packages]) writeFileSync(join(out, 'graphs', `${name}.svg`), svg);
+  for (const { name, svg } of [workspace, ...packages]) writeFileSync(join(out, 'files', `${name}.svg`), svg);
 
   writeFileSync(join(out, 'report.md'), galleryReport(workspace, packages));
   process.stdout.write(`${String(packages.length + 1)} graphs written to ${out}\n`);

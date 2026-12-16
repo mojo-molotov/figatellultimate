@@ -4,7 +4,12 @@ name: Graphs
 on:
   push:
     branches: [dev]
-    paths: ['packages/*/src/**', 'tooling/dependency-graphs.ts', '.github/workflows/graphs.yml']
+    paths:
+      - 'packages/*/src/**'
+      - 'tooling/dependency-graphs.ts'
+      - 'tooling/image-viewer.ts'
+      - 'tooling/reports-index.ts'
+      - '.github/workflows/graphs.yml'
   workflow_dispatch:
 
 permissions:
@@ -39,6 +44,6 @@ jobs:
           title: Dependency graphs
           frequency: push
           markdown: dependency-graphs/report.md
-          extra-dir: dependency-graphs/graphs
-          extra-name: graphs
+          extra-dir: dependency-graphs/files
+          extra-name: files
           keep: '1'

@@ -660,7 +660,7 @@ const figure = (line: string, family: string | undefined): string => {
 
   const [name = '', detail] = label.split(/: (.*)/s);
   const caption = `<strong>${escape(name)}</strong>${detail === undefined ? '' : ` <span>${escape(detail)}</span>`}`;
-  const interactive = family === 'graphs' && /^graphs\/[a-z\d-]+\.svg$/.test(safe) ? ' data-interactive-graph' : '';
+  const interactive = family === 'graphs' && /^files\/[a-z\d-]+\.svg$/.test(safe) ? ' data-interactive-graph' : '';
 
   return `<figure><a href="${escape(safe)}"${interactive}><img src="${escape(safe)}" alt="${escape(label)}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
 };
@@ -1132,9 +1132,8 @@ if (import.meta.main) {
           now,
         });
 
+        rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
-        rmSync(runs, { recursive: true, force: true });
-        rmSync(rootAssets, { recursive: true, force: true });
         writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
 
         if (assets !== undefined && existsSync(assets)) cpSync(assets, rootAssets, { recursive: true });
