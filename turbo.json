@@ -1,5 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  // Set by CI: a result on Linux or on Node 24 says nothing of Windows or of Node 26.
+  "globalEnv": ["CI_PLATFORM"],
   "globalPassThroughEnv": ["ENABLE_EXPERIMENTAL_COREPACK"],
   "globalDependencies": [
     "tsconfig.base.json",

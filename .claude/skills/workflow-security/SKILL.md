@@ -20,6 +20,7 @@ They cannot push to the repository, dispatch a workflow or run a scheduled one. 
 | Publishing to npm (`id-token: write`) | one job of `release.yml` | started by hand, from `main`, on tarballs another job verified; no npm token is stored |
 | Writing to the repository (`contents: write`) | the job of each workflow that publishes its report | runs on `dev` only, never for a pull request |
 | The reports' site (`pages: write`, `id-token: write`) | `reports-site.yml` | its `if` refuses a run a pull request started; the `github-pages` environment lists the branches allowed to deploy |
+| Turborepo's remote cache (`id-token: write`) | two jobs of `ci.yml` | a Vercel policy that gives this repository's runs a short token, for the cache alone; `main` and `dev` write it and never read it, pull requests read it, a release never touches it |
 | Code scanning alerts (`security-events`) | `security.yml` | weekly or by hand |
 
 Update this table in the same change as the workflow: a new line in it deserves a second look.
