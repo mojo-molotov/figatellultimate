@@ -127,21 +127,23 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - name: Read the code with Semgrep
-        run: pnpm scan:code
-      - name: Read the workflows with zizmor
-        if: always()
-        run: pnpm scan:workflows
       # Every package is downloaded, without pnpm's cache, through a proxy that refuses those known as malicious: free,
-      # without an account. Dependabot's alerts only know the vulnerable ones.
+      # without an account. Dependabot's alerts only know the vulnerable ones. First of the job: `pnpm <script>` installs
+      # what is missing by itself, and the firewall would find nothing left to check.
       - name: Install Socket's firewall
-        if: always()
         uses: SocketDev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
         with:
           mode: firewall-free
       - name: Download every package through the firewall
-        if: always()
         run: sfw pnpm install --frozen-lockfile
+      - name: Show the firewall's report
+        run: jq -c '[paths(scalars)|map(if type=="number" then 0 else . end)]|unique, keys' "$SFW_JSON_REPORT_PATH"; head -c 3000 "$SFW_JSON_REPORT_PATH"
+      - name: Read the code with Semgrep
+        if: always()
+        run: pnpm scan:code
+      - name: Read the workflows with zizmor
+        if: always()
+        run: pnpm scan:workflows
       # It reads the report with valibot: the packages are needed, installed after the firewall has let them through.
       - name: Look for duplicated code with Qlty
         if: always()
