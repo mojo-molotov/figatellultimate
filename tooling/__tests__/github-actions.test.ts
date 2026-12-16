@@ -308,6 +308,15 @@ describe('GitHub Actions', () => {
       expect(fetched.filter((address) => !/#[0-9a-f]{40}$/.test(address ?? ''))).toEqual([]);
       expect(installed.filter((part) => !part.startsWith('--') && !/^[\w-]+==[\d.]+$/.test(part))).toEqual([]);
     }
+
+    // The validators' public images use the account's quota too, before any test builds them.
+    const conformance = readFileSync(join(ROOT, '.github', 'workflows', 'conformance.yml'), 'utf8');
+    const login = conformance.indexOf('docker/login-action@');
+
+    expect(conformance).toContain('username: ${{ secrets.DOCKERHUB_USERNAME }}');
+    expect(conformance).toContain('password: ${{ secrets.DOCKERHUB_TOKEN }}');
+    expect(login).toBeGreaterThan(0);
+    expect(login).toBeLessThan(conformance.indexOf('run: pnpm test:conformance'));
   });
 
   it('never interpolates untrusted inputs, branch refs, or tokens directly inside run: shell scripts @allure.label.tag:security', () => {
