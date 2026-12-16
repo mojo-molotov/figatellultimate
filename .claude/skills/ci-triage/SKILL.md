@@ -20,7 +20,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
 | Security | `security.yml` | weekly, dispatch | CodeQL on the code and the workflows, the tests of hostile input; an alert's place is in the Security tab only | `pnpm test:security` |
 | Graphs | `graphs.yml` | push to dev changing a package's `src/` or the generator, dispatch on dev | who imports whom, drawn for the reports' site | `pnpm graphs` |
-| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mjs` |
+| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mts` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 | Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |
 | Release | `release.yml` | dispatch only | the packages packed, then installed from a local registry on Linux and Windows; published to npm in `release` mode only, which the user starts | the npm-release skill, Step 5 |
@@ -37,9 +37,9 @@ Before a batch of `dev` goes to `main`, Browsers, Example app, macOS, Security a
 1. **Get the report.** After a push, or given run ids:
 
    ```sh
-   node .claude/skills/ci-triage/scripts/ci-report.mjs                 # the runs of HEAD, latest per workflow
-   node .claude/skills/ci-triage/scripts/ci-report.mjs --wait          # the same, once every run has completed
-   node .claude/skills/ci-triage/scripts/ci-report.mjs --runs 123,456 --lines 50
+   node .claude/skills/ci-triage/scripts/ci-report.mts                 # the runs of HEAD, latest per workflow
+   node .claude/skills/ci-triage/scripts/ci-report.mts --wait          # the same, once every run has completed
+   node .claude/skills/ci-triage/scripts/ci-report.mts --runs 123,456 --lines 50
    ```
 
    Run `--wait` in the background: it polls each minute and replaces a hand-written loop. The script exits 1 when a job failed for a reason other than infrastructure. It reads logs through the jobs API, because `gh run view --log-failed` returns nothing for some runs; when its error lines are not enough, read the log whole with `gh api repos/{owner}/{repo}/actions/jobs/<job id>/logs`, filtered with `grep`, never pasted whole.

@@ -105,7 +105,7 @@ What stays is what changes what the reader types or decides. An index page such 
 
 **Every fact is checked in the code or by running it.** Before writing a behavior, read the code that implements it: a key of `reserved` that matches nothing is a warning, not an error; `perPage` counts folders on a page listing folders. A tool's behavior is tried (whether npm and pnpm run `prebuild` before `build`) or read in its own documentation (Bun), never assumed; what cannot be checked is not written.
 
-**A page is compared with the code whole, not only where it changed.** Reading six finished pages beside their code found faults no reread of the prose had: an example whose first line was right and whose call broke the build, two installations naming packages the library already brings, options that existed in a type and on no page. For each page, in this order: its snippets are built as written (`scripts/extract-snippets.mjs`), its commands are run and their output compared with the one shown, each table is read beside the type it describes (a missing row is a missing option), and each number is recomputed.
+**A page is compared with the code whole, not only where it changed.** Reading six finished pages beside their code found faults no reread of the prose had: an example whose first line was right and whose call broke the build, two installations naming packages the library already brings, options that existed in a type and on no page. For each page, in this order: its snippets are built as written (`scripts/extract-snippets.mts`), its commands are run and their output compared with the one shown, each table is read beside the type it describes (a missing row is a missing option), and each number is recomputed.
 
 **A setting is tried where it hurts.** What differs between development and production (a Content-Security-Policy, a cache, a prefetch, an index) is tried on the built site: a policy with `'unsafe-eval'` in development hid that the search stopped in production. When the library has a helper for it (`createSecurityHeaders`), the page shows the helper first, and the hand-written values after it.
 
@@ -113,10 +113,10 @@ What stays is what changes what the reader types or decides. An index page such 
 
 **Tutorials follow the reader's order and end running.** Configuration comes right after installation, before content. The last step shows how to run the result, with a subsection each for development (the watch mode) and production (build, then serve).
 
-**Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the route's snippet says it replaces it, on its first line. A component read by the server and the browser shows both sides: what the page gives it, and what it does with it. `scripts/extract-snippets.mjs` writes a page's whole snippets into a disposable site, where `tsc` and `next build` judge them:
+**Every snippet is checked against the code.** Before publishing a snippet, compare it with the real API (the generated types, the package's exports) and with what the scaffold the page starts from creates: a `create-next-app` project ships an `app/page.tsx` that a root catch-all route conflicts with, so the route's snippet says it replaces it, on its first line. A component read by the server and the browser shows both sides: what the page gives it, and what it does with it. `scripts/extract-snippets.mts` writes a page's whole snippets into a disposable site, where `tsc` and `next build` judge them:
 
 ```sh
-node .claude/skills/docs-writing/scripts/extract-snippets.mjs page.mdx <site> --map "app/blog/page.tsx=app/[locale]/x/page.tsx"
+node .claude/skills/docs-writing/scripts/extract-snippets.mts page.mdx <site> --map "app/blog/page.tsx=app/[locale]/x/page.tsx"
 ```
 
 **Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph. A version is written as a constraint, « Node.js ≥ 24 », never « Node 24 ou plus récent ». Only what could stop the reader is listed: a hard constraint they may not meet (« ESM uniquement (`"type": "module"`) »), never the obvious (« npm, pnpm, Yarn ou Bun »).
@@ -163,12 +163,12 @@ The home page and landing pages follow the home-copywriting skill: what the proj
 
 ## The scanner
 
-`scripts/slop-scan.mjs` reads Markdown and MDX (prose only: frontmatter, code blocks, inline code, JSX tags and URLs are skipped) and reports, per line, the patterns of `references/anti-slop.md` a machine can find, in French and English: inflated and filler words, announcements, staged contrasts, negative definitions, the tics of address (two « vous pouvez » or "you can" in a paragraph, three possessives in a sentence, « on »), colon chains, em dashes, long sentences, paragraphs whose sentences all have the same length, runs of one-sentence paragraphs, spatial references (« ci-dessous », "below"), pointers to other pages (« pour en savoir plus », "see the"), vague link text, and headings that explain, ask, run long, or start with a French infinitive or an English gerund. On a page whose Corsicamons ask questions, it reports every stretch of more than 150 lines without one (`question-gap`).
+`scripts/slop-scan.mts` reads Markdown and MDX (prose only: frontmatter, code blocks, inline code, JSX tags and URLs are skipped) and reports, per line, the patterns of `references/anti-slop.md` a machine can find, in French and English: inflated and filler words, announcements, staged contrasts, negative definitions, the tics of address (two « vous pouvez » or "you can" in a paragraph, three possessives in a sentence, « on »), colon chains, em dashes, long sentences, paragraphs whose sentences all have the same length, runs of one-sentence paragraphs, spatial references (« ci-dessous », "below"), pointers to other pages (« pour en savoir plus », "see the"), vague link text, and headings that explain, ask, run long, or start with a French infinitive or an English gerund. On a page whose Corsicamons ask questions, it reports every stretch of more than 150 lines without one (`question-gap`).
 
 ```sh
-node .claude/skills/docs-writing/scripts/slop-scan.mjs examples/next/content/pages
-node .claude/skills/docs-writing/scripts/slop-scan.mjs page.mdx --summary
-node .claude/skills/docs-writing/scripts/slop-scan.mjs page.mdx --strict   # exit 1 on any finding
+node .claude/skills/docs-writing/scripts/slop-scan.mts examples/next/content/pages
+node .claude/skills/docs-writing/scripts/slop-scan.mts page.mdx --summary
+node .claude/skills/docs-writing/scripts/slop-scan.mts page.mdx --strict   # exit 1 on any finding
 ```
 
 A finding is a question, not a verdict: "never" is right where a reader would expect the opposite, a colon is right before a list. Justify each one you keep. A page with no findings can still be empty; the judgment passes decide.

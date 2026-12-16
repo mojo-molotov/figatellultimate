@@ -6,7 +6,7 @@
 // to other pages, vague link text, and headings that explain, ask, count, run long, start with a French infinitive or
 // an English gerund, or use title case. An English heading may be an imperative: a tutorial's steps are.
 //
-//   node slop-scan.mjs <file-or-folder>... [--summary] [--strict] [--lang fr|en]
+//   node slop-scan.mts <file-or-folder>... [--summary] [--strict] [--lang fr|en]
 //
 // Only prose is read: frontmatter, fenced code, inline code, JSX and HTML tags, `import`/`export` lines, URLs and link
 // targets are skipped. Each file's language is its `en` path segment, else guessed from its common words; `--lang`
@@ -19,17 +19,18 @@ import { extname, join, relative, sep } from 'node:path';
 import process from 'node:process';
 
 const args = process.argv.slice(2);
-const flag = (name) => args.includes(`--${name}`);
+const flag = (name: string): boolean => args.includes(`--${name}`);
 const forcedLang = args.includes('--lang') ? args[args.indexOf('--lang') + 1] : undefined;
 const targets = args.filter((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--lang');
 
 if (targets.length === 0) {
-  console.error('Usage: node slop-scan.mjs <file-or-folder>... [--summary] [--strict] [--lang fr|en]');
+  console.error('Usage: node slop-scan.mts <file-or-folder>... [--summary] [--strict] [--lang fr|en]');
   process.exit(2);
 }
 
 /** A whole word or phrase, accents included, case ignored. */
-const words = (list) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+const words = (list: readonly string[]): RegExp =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
 
 const RULES = [
   {
@@ -310,7 +311,38 @@ const RULES = [
   { name: 'exclamation', lang: '*', re: /\p{L}[\s\u00a0\u202f]?!(?!\[)/gu, hint: 'none in documentation' },
 ];
 
-const HEADING_RULES = [
+interface HeadingRule {
+  readonly name: string;
+  /** Both languages when absent. */
+  readonly lang?: string;
+  readonly re: RegExp;
+  readonly hint: string;
+}
+
+interface Line {
+  readonly line: number;
+  readonly text: string;
+  readonly heading?: boolean;
+  /** A code block or a component, which parts the paragraphs around it. */
+  readonly separator?: boolean;
+}
+
+interface Paragraph {
+  readonly line: number;
+  last: number;
+  text: string;
+  readonly run: number;
+  readonly quoted: boolean;
+}
+
+interface Finding {
+  readonly line: number;
+  readonly rule: string;
+  readonly quote: string;
+  readonly hint: string;
+}
+
+const HEADING_RULES: readonly HeadingRule[] = [
   {
     name: 'heading-explainer',
     re: /^(?:how|what|where|why|when|who)\b(?!.*\?$)/iu,
@@ -341,7 +373,7 @@ const HEADING_RULES = [
 ];
 
 /** The files under a target: Markdown and MDX, outside dependencies and builds. */
-function filesOf(target) {
+function filesOf(target: string): string[] {
   const stat = statSync(target);
 
   if (stat.isFile()) return ['.md', '.mdx'].includes(extname(target)) ? [target] : [];
@@ -353,7 +385,7 @@ function filesOf(target) {
 
 /** A line's prose: inline code as a one-letter word (so sentences still split and count it), tags, URLs and link targets
  * removed, `&nbsp;` read as the space it stands for. */
-function proseOf(line) {
+function proseOf(line: string): string {
   return line
     .replaceAll('&nbsp;', '\u00a0')
     .replace(/`[^`]*`/g, ' X ')
@@ -364,20 +396,20 @@ function proseOf(line) {
 }
 
 /** The language of a file: its `en` folder, else the commoner of French and English small words. */
-function languageOf(file, text) {
+function languageOf(file: string, text: string): string {
   if (forcedLang !== undefined) return forcedLang;
 
   if (file.split(sep).includes('en')) return 'en';
 
-  const count = (re) => (text.match(re) ?? []).length;
+  const count = (re: RegExp): number => (text.match(re) ?? []).length;
 
   return count(/\s(?:le|la|les|des|une|est)\s/g) >= count(/\s(?:the|and|is|are|of)\s/g) ? 'fr' : 'en';
 }
 
 /** The prose lines of a file, with their line numbers; headings marked. */
-function linesOf(text) {
+function linesOf(text: string): Line[] {
   const lines = text.split('\n');
-  const prose = [];
+  const prose: Line[] = [];
   let fenced = false;
   let start = 0;
 
@@ -415,9 +447,9 @@ function linesOf(text) {
  * Paragraphs of consecutive prose lines, for sentence-level checks. Paragraphs between two headings, code blocks or
  * components share a `run`: only blank lines part them.
  */
-function paragraphsOf(prose) {
-  const paragraphs = [];
-  let current;
+function paragraphsOf(prose: readonly Line[]): Paragraph[] {
+  const paragraphs: Paragraph[] = [];
+  let current: Paragraph | undefined;
   let run = 0;
 
   for (const entry of prose) {
@@ -454,7 +486,7 @@ function paragraphsOf(prose) {
   return paragraphs;
 }
 
-const excerpt = (text, index, length) =>
+const excerpt = (text: string, index: number, length: number): string =>
   text
     .slice(Math.max(0, index - 30), index + length + 30)
     .replace(/\s+/g, ' ')
@@ -467,12 +499,14 @@ const NOT_GERUNDS =
 /** Lines a page with questions may run without one: past it, the reader goes a long way with no use case. */
 const QUESTION_GAP = 150;
 
-function scan(file) {
+function scan(file: string): Finding[] {
   const text = readFileSync(file, 'utf8');
   const lang = languageOf(file, text);
   const prose = linesOf(text);
-  const findings = [];
-  const add = (line, rule, quote, hint) => findings.push({ line, rule, quote, hint });
+  const findings: Finding[] = [];
+  const add = (line: number, rule: string, quote: string, hint: string): void => {
+    findings.push({ line, rule, quote, hint });
+  };
 
   for (const entry of prose) {
     if (entry.heading) {
@@ -505,18 +539,22 @@ function scan(file) {
 
   const paragraphs = paragraphsOf(prose);
   // A sentence may open in lowercase (a project's name); an abbreviation's period ends none.
-  const sentencesOf = (paragraph) =>
+  const sentencesOf = (paragraph: Paragraph): string[] =>
     paragraph.text.split(/(?<=[.!?…])(?<!\b(?:e\.g|i\.e|etc|cf|vs|ex|p)\.)\s+(?=[\p{L}«"`(X])/u);
-  const lengthOf = (sentence) => sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
+  const lengthOf = (sentence: string): number => sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word)).length;
   const youCan = lang === 'fr' ? /(?<![\p{L}])vous pouvez(?![\p{L}])/giu : /(?<![\p{L}])you can(?![\p{L}])/giu;
   const yours = lang === 'fr' ? /(?<![\p{L}])(?:votre|vos)(?![\p{L}])/giu : /(?<![\p{L}])your(?![\p{L}])/giu;
 
   // Three one-sentence paragraphs in a row read as a list of slogans: group the sentences into a paragraph.
   for (let index = 0; index + 2 < paragraphs.length; index += 1) {
     const trio = paragraphs.slice(index, index + 3);
+    const [first] = trio;
 
-    if (trio.every((paragraph) => paragraph.run === trio[0].run && sentencesOf(paragraph).length === 1)) {
-      add(trio[0].line, 'short-paragraphs', excerpt(trio[0].text, 0, 60), 'group these one-sentence paragraphs');
+    if (
+      first !== undefined &&
+      trio.every((paragraph) => paragraph.run === first.run && sentencesOf(paragraph).length === 1)
+    ) {
+      add(first.line, 'short-paragraphs', excerpt(first.text, 0, 60), 'group these one-sentence paragraphs');
       index += 2;
     }
   }
@@ -598,8 +636,8 @@ function scan(file) {
   const questions = lines.flatMap((line, index) => (/<Corsicamon\b.*size="mini"/.test(line) ? [index] : []));
 
   if (questions.length > 0) {
-    const recap = lines.findLastIndex((line) => /<Corsicamon\b.*size="big"/.test(line));
-    const stops = [0, ...questions, recap === -1 ? lines.length : recap];
+    const recap = lines.flatMap((line, index) => (/<Corsicamon\b.*size="big"/.test(line) ? [index] : [])).at(-1);
+    const stops = [0, ...questions, recap ?? lines.length];
 
     for (const [index, from] of stops.slice(0, -1).entries()) {
       const gap = (stops[index + 1] ?? from) - from;
@@ -618,7 +656,7 @@ function scan(file) {
 }
 
 const files = targets.flatMap(filesOf);
-const totals = new Map();
+const totals = new Map<string, number>();
 let count = 0;
 
 for (const file of files) {

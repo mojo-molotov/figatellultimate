@@ -120,13 +120,13 @@ jobs:
           artifact-ids: ${{ needs.pack.outputs.pack-dir-artifact-id }}
           path: ${{ runner.temp }}/pack
       # Static checks of each tarball (the pack artifact holds packages/*.tgz).
-      - run: node <scripts>/check-tarballs.mjs "$RUNNER_TEMP/pack"
+      - run: node <scripts>/check-tarballs.mts "$RUNNER_TEMP/pack"
       - run: for t in "$RUNNER_TEMP"/pack/packages/*.tgz; do npx --yes publint@0.3.25 "$t"; done
       # Clean install from a throwaway registry, then imports, types (bundler, node16) and bins in a fresh consumer.
       # Verdaccio 7 needs Node >= 24; --with adds what a real consumer has (optional peers, @types of peers).
       - run: >-
-          node <scripts>/local-registry.mjs "$RUNNER_TEMP/pack" --
-          node <scripts>/smoke-consumer.mjs "$RUNNER_TEMP/pack" --bins
+          node <scripts>/local-registry.mts "$RUNNER_TEMP/pack" --
+          node <scripts>/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins
 
   publish:
     needs: [pack, verify]
@@ -179,7 +179,7 @@ Notes:
 - **npm or Yarn instead of pnpm**: replace the setup and install lines (`npm ci`, `npm ci --ignore-scripts` in publish). changesets routes publishing through the project's package manager CLI.
 - **pnpm and provenance**: pnpm (11+) attaches provenance by itself under trusted publishing ("When unset, trusted publishing decides"). Reports exist of a pnpm 12 release publishing without an attestation — verify after the first publish (`npm view <pkg>@<v> dist.attestations`). If missing, publish the packed tarballs with `npm publish <tgz>` instead.
 - **The single combined action** (`changesets/action@v2` with `publish-script`) is simpler but needs `contents: write`, `pull-requests: write` and `id-token: write` on one job, next to `pnpm install` and the build. Prefer the split above whenever trusted publishing is used.
-- **The smoke test's options**: `--skip <regex>` for entries that only load in a browser or a bundler (Node's `import()` can't evaluate them), `--with <pkg>` for what consumers install beside them (`@types/react`, an optional peer an entry needs). If the repo has an example app, building it against the registry's packages is a stronger check still: add a step that copies it outside the repo, rewrites `workspace:` ranges to the released versions and builds with `npm_config_registry` set (inside the `local-registry.mjs … --` command).
+- **The smoke test's options**: `--skip <regex>` for entries that only load in a browser or a bundler (Node's `import()` can't evaluate them), `--with <pkg>` for what consumers install beside them (`@types/react`, an optional peer an entry needs). If the repo has an example app, building it against the registry's packages is a stronger check still: add a step that copies it outside the repo, rewrites `workspace:` ranges to the released versions and builds with `npm_config_registry` set (inside the `local-registry.mts … --` command).
 - **Matrix**: the OSes the packages claim to support; Windows catches path and shell assumptions in bins and build output. Node majors: those in `engines` still maintained (in December 2026: 22 until April 2027, 24, 26). Verdaccio 7 itself needs Node ≥ 24; for an older major, run the registry with `npx -p node@24`, or install with `--tarballs` when packages don't depend on each other.
 - **Repos that pin actions and test their workflows** (a test asserting pins, matrices, `fail-fast`…): add the new workflow to those checks.
 - **Required checks**: make the release workflow run only on `main`; the PR checks (section 6) are what gate merges.
@@ -209,9 +209,9 @@ jobs:
       - run: npm ci
       - run: npm run build && npm test
       - run: npm pack --pack-destination "$RUNNER_TEMP/pack"
-      - run: node <scripts>/check-tarballs.mjs "$RUNNER_TEMP/pack"
+      - run: node <scripts>/check-tarballs.mts "$RUNNER_TEMP/pack"
       # One package: installing the tarball itself needs no local registry.
-      - run: node <scripts>/smoke-consumer.mjs "$RUNNER_TEMP/pack" --tarballs --bins
+      - run: node <scripts>/smoke-consumer.mts "$RUNNER_TEMP/pack" --tarballs --bins
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pack
@@ -284,8 +284,8 @@ pnpm changeset version                     # the versions and changelogs the Ver
 pnpm install --lockfile-only && pnpm build
 pnpm changeset publish-plan -o "$TMP/plan.json"
 pnpm changeset pack --from-publish-plan "$TMP/plan.json" --out-dir "$TMP/pack"
-node <scripts>/check-tarballs.mjs "$TMP/pack"
-node <scripts>/local-registry.mjs "$TMP/pack" -- node <scripts>/smoke-consumer.mjs "$TMP/pack" --bins
+node <scripts>/check-tarballs.mts "$TMP/pack"
+node <scripts>/local-registry.mts "$TMP/pack" -- node <scripts>/smoke-consumer.mts "$TMP/pack" --bins
 pnpm -r publish --dry-run --no-git-checks  # the package manager's own last word, nothing uploaded
 git switch - && git branch -D release-rehearsal
 ```

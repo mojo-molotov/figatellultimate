@@ -1,6 +1,6 @@
 # The faults of generated prose, and their fixes
 
-Each section names a fault, says why it reads as generated or why it fails the reader, lists what to look for in English and French, and says what to do instead. The lists are examples, not a closed set: use the reason to judge a phrase that is not listed. Sections marked *scanner* are also flagged by `scripts/slop-scan.mjs`.
+Each section names a fault, says why it reads as generated or why it fails the reader, lists what to look for in English and French, and says what to do instead. The lists are examples, not a closed set: use the reason to judge a phrase that is not listed. Sections marked *scanner* are also flagged by `scripts/slop-scan.mts`.
 
 No single sign proves anything; Wikipedia's guide insists that its signs are descriptive and weak alone. What marks a page is their density, and what matters is not whether a machine wrote it but whether a reader gets through it.
 

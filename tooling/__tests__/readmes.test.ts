@@ -15,7 +15,7 @@
  *       documentation and the agent skills.
  *
  * Limitations: the code examples are not compiled here (each would need its package's compiler and the project
- * around it); the readme-writing skill's `readme-examples.mjs` compiles them on demand.
+ * around it); the readme-writing skill's `readme-examples.mts` compiles them on demand.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
