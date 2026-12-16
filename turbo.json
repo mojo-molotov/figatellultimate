@@ -50,6 +50,35 @@
       "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.github/workflows/scaffold.yml"]
     },
+    "@figatellultimate/scaffold#test": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tooling/scaffold-versions.ts",
+        "$TURBO_ROOT$/packages/*/package.json",
+        "$TURBO_ROOT$/examples/next/package.json",
+        "$TURBO_ROOT$/examples/next/messages/**"
+      ]
+    },
+    "@figatellultimate/themes#test": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/src/**/*.css"]
+    },
+    // Every package's tests in one task, for one report; the tooling's run beside it (`pnpm test:coverage`).
+    "//#coverage": {
+      "dependsOn": ["@figatellultimate/content-collections#build"],
+      "inputs": [
+        "package.json",
+        "vitest.coverage.config.ts",
+        "packages/**",
+        "!packages/**/{node_modules,dist,.turbo,.tmp}/**",
+        ".github/workflows/scaffold.yml",
+        "tooling/scaffold-versions.ts",
+        "examples/next/package.json",
+        "examples/next/messages/**"
+      ],
+      "outputs": ["coverage/**"]
+    },
     "test:cli": {
       "dependsOn": ["build", "^build"]
     },
@@ -62,6 +91,7 @@
         "package.json",
         "pnpm-workspace.yaml",
         "vitest.browser.config.ts",
+        "vitest.coverage.config.ts",
         "vitest.lab.config.ts",
         "README.md",
         "examples/next/README.md",

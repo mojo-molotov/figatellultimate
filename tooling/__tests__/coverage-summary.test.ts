@@ -54,6 +54,7 @@ describe('coverageMarkdown', () => {
   it.each([
     ['not an object', 'nope'],
     ['no total', {}],
+    ['a total of no file', { total: counts(0, 0) }],
     ['a file without its metrics', { total: counts(1, 1), [join(ROOT, 'packages', 'core', 'src', 'a.ts')]: {} }],
   ])('refuses a summary that is %s, saying what it expected', (_, summary) => {
     const result = coverageMarkdown(summary, ROOT);
