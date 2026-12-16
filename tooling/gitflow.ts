@@ -1,30 +1,32 @@
 /**
- * Gitflow, checked: the branches a pull request may join, by their names. Every merge is a squash.
+ * Gitflow, checked: the branches a pull request may join, by their names.
  *
- *     feature/<name> ──┐
- *     dependabot/…   ──┴──> dev ── its content, on top of main ──> batch/<date> ───────┐
- *                            ^                                     release/<version> ──┼──> main
- *                            │                                     hotfix/<name> ──────┘      │
- *                            └──────────── feature/<name>, the same commit picked <───────────┘
+ *     feature/<name> ───┐ (squash)
+ *     dependabot/…   ───┼──> dev ──> batch/<date> ───────┐ (merge commit)
+ *     main (back-merge) ┘    ^       release/<version> ──┼──> main
+ *                            │       hotfix/<name> ──────┘      │
+ *                            └────────── merge commit <─────────┘
  *
  * Key design decisions:
- *     - Squash merges only, the repository's one merge method: a commit per pull request, on both branches. `main` and
- *       `dev` then share no history git could merge by, so neither ever joins the other: a batch starts from `main`
- *       and takes the content of `dev` whole, and what `main` gained is picked into `dev` by a feature branch.
- *     - `main` holds what is stable, published or not: it is fed by batches named by their date, and publishing is a
- *       decision of its own, on a release branch. Rejected: feeding `main` by releases alone, which asks for a
- *       version number each time `dev` is ready.
+ *     - Squash merges for `feature/<name>` and `dependabot/…` keep `dev` at one commit per pull request. Merge commits
+ *       for `batch/<date>`, `release/<version>`, `hotfix/<name>` and `main` back-merges keep a shared history between
+ *       `main` and `dev`, avoiding false conflicts on subsequent batches and releases.
+ *     - `main` holds what is stable, published or not: it is fed by batches named by their date (which also trigger
+ *       Vercel previews), and publishing is a decision of its own, on a release branch. Rejected: feeding `main` by
+ *       releases alone, which asks for a version number each time `dev` is ready, or pushing `dev` straight to `main`,
+ *       which would skip the batch preview.
  *     - The check reads names only, in CI, where nobody can skip it. The `pre-push` hook (`.husky/pre-push`) refuses a
  *       direct push to `main` or `dev` sooner, on the machine.
  *     - `dev` is the repository's default branch: GitHub takes Dependabot's configuration and the weekly workflows
  *       from that branch, and would read them in the last batch's state on `main`.
  *
  * Invariants, checked by `__tests__/gitflow.test.ts`:
- *     - Only `batch/*`, `release/*` and `hotfix/*` reach `main`; `main` and `dev` never join each other.
- *     - A branch that is none of gitflow's is refused, whatever it targets.
+ *     - Only `batch/*`, `release/*` and `hotfix/*` reach `main`; `dev` never joins `main` directly.
+ *     - Only `feature/*`, `dependabot/*` and `main` reach `dev`; any other branch is refused, whatever it targets.
  *
  * Limitations:
- *     - Nothing checks that a hotfix was picked into `dev`: a batch that forgot it would take it away from `main`.
+ *     - Nothing checks that a release or hotfix on `main` was merged back into `dev` before the next batch, nor which
+ *       merge method (squash vs merge commit) was selected on GitHub.
  */
 const NAME = '[a-z0-9]+(?:[.-][a-z0-9]+)*';
 
@@ -33,9 +35,10 @@ const BATCH = /^batch\/\d{4}-\d{2}-\d{2}(?:-\d+)?$/;
 const RELEASE = /^release\/\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/;
 const HOTFIX = new RegExp(`^hotfix/${NAME}$`);
 const DEPENDABOT = /^dependabot\//;
+const MAIN = /^main$/;
 
 const JOINS: Readonly<Record<string, readonly RegExp[]>> = {
-  dev: [FEATURE, DEPENDABOT],
+  dev: [FEATURE, DEPENDABOT, MAIN],
   main: [BATCH, RELEASE, HOTFIX],
 };
 
@@ -62,7 +65,7 @@ export function gitflowProblem(head: string, base: string): string | undefined {
 
   return base === 'main'
     ? `"${head}" cannot join "main": only batch/<date>, release/<version> and hotfix/<name> do.`
-    : `"${head}" cannot join "dev": name the branch feature/<name>, in lowercase letters, digits and hyphens.`;
+    : `"${head}" cannot join "dev": name the branch feature/<name>, in lowercase letters, digits and hyphens, or back-merge from "main".`;
 }
 
 if (import.meta.main) {
