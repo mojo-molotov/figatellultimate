@@ -49,11 +49,12 @@ The skill published for the users of the library, `examples/next/public/skills/u
    - A `preview` (code, tree, API) when variants need to be compared visually.
    - If the user answers outside the options or postpones, follow their answer without insisting.
    - Don't ask what has an obvious conventional answer: choose and say so.
-2. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
-3. **Implement** the smallest increment that makes the tests pass; one module at a time.
-4. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
-5. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
-6. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
+2. **Existing tests first**: before writing any test, whatever the task, a tooling one included, follow the `test-upkeep` skill: strengthen, widen or add a row to a test that exists; a new test is the last resort, and the commit's body says why none could be widened.
+3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
+4. **Implement** the smallest increment that makes the tests pass; one module at a time.
+5. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
+6. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
+7. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
 
 ### The todolist
 
