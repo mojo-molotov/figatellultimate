@@ -15,7 +15,7 @@ updates:
     commit-message:
       prefix: build
       include: scope
-    target-branch: develop
+    target-branch: dev
     ignore:
       # The packages support Node >= 24 (`engines`): newer types would let the code call APIs Node 24 lacks, which
       # typecheck and then fail at runtime. Its major follows the lowest supported Node, raised with `engines`.
@@ -31,7 +31,7 @@ updates:
     commit-message:
       prefix: ci
       include: scope
-    target-branch: develop
+    target-branch: dev
 
   - package-ecosystem: github-actions
     directories:
@@ -44,7 +44,7 @@ updates:
     commit-message:
       prefix: ci
       include: scope
-    target-branch: develop
+    target-branch: dev
 
   # The images of the conformance tests and of the scanners, pinned by digest.
   - package-ecosystem: docker
@@ -58,4 +58,4 @@ updates:
     commit-message:
       prefix: build
       include: scope
-    target-branch: develop
+    target-branch: dev

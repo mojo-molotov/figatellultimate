@@ -67,7 +67,7 @@ Run the static checkers on each package: `publint`, `attw --pack .` (or `--profi
 
 ## Step 3 — Dependabot pull requests (before every figatellultimate release)
 
-A release of figatellultimate is prepared on a `release/<version>` branch that joins `main` (the gitflow skill): merge Dependabot's pull requests into `develop` first, then create that branch.
+A release of figatellultimate is prepared on a `release/<version>` branch that joins `main` (the gitflow skill): merge Dependabot's pull requests into `dev` first, then create that branch.
 
 This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `main`, since the tarballs of Step 5 must be built with the merged dependencies.
 
