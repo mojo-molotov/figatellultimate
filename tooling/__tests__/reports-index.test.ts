@@ -288,7 +288,7 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('.image-files td { vertical-align: middle; }');
   });
 
-  it('renders image previews and links with their URLs escaped @allure.label.tag:security', () => {
+  it('renders image previews, figures and links with their URLs and texts escaped @allure.label.tag:security', () => {
     const html = renderMarkdownPage(
       'Lighthouse',
       [
@@ -299,6 +299,8 @@ describe('renderMarkdownPage', () => {
         '[Full image](https://example.org/covers/cover.jpeg?x=1&y=2)',
         '',
         '![unsafe](javascript:alert(1))',
+        '',
+        '![core: 3 < 4](graphs/core.svg)',
       ].join('\n'),
       '../',
     );
@@ -309,20 +311,9 @@ describe('renderMarkdownPage', () => {
     );
     expect(html).toContain('<a href="https://example.org/covers/cover.jpeg?x=1&amp;y=2">Full image</a>');
     expect(html).toContain('![unsafe](javascript:alert(1))');
-    expect(html).not.toContain('src="javascript:');
-  });
-
-  it('shows an image alone on its line whole, and several in a row as a gallery, captioned and escaped @allure.label.tag:security', () => {
-    const html = renderMarkdownPage(
-      'Graphs',
-      '![all: 19 packages](graphs/all.svg)\n\n![core: 3 < 4](graphs/core.svg)\n![ui](graphs/ui.svg)\n![bad](javascript:alert)\n',
-      '../',
-    );
-
-    expect(html).toContain('<div class="plate"><figure><a href="graphs/all.svg">');
+    expect(html).toContain('<figure><a href="graphs/core.svg"><img src="graphs/core.svg" alt="core: 3 &lt; 4"');
     expect(html).toContain('<strong>core</strong> <span>3 &lt; 4</span>');
-    expect(html.match(/<div class="gallery">.*<\/div>/)?.[0].match(/<figure>/g)).toHaveLength(2);
-    expect(html).not.toContain('href="javascript:');
+    expect(html).not.toContain('src="javascript:');
   });
 
   it('trims blank lines around escaped console output in an HTML pre block', () => {

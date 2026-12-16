@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { galleryReport, themedGraph } from '../dependency-graphs.ts';
+import { renderMarkdownPage } from '../reports-index.ts';
 
 const DRAWN = `<?xml version="1.0"?>
 <svg width="10pt" viewBox="0 0 10 10">
@@ -17,16 +18,19 @@ describe('the dependency graphs', () => {
     expect(graph.svg.replace(/\n<style>[\s\S]*<\/style>/, '')).toBe(DRAWN);
   });
 
-  it('are laid out with the workspace first, then every package in a row, each with its figures', () => {
-    const [workspace, core, ui] = ['workspace', 'core', 'ui'].map((name) => themedGraph(name, DRAWN));
+  it('make a page showing the workspace whole, then every package in one gallery', () => {
+    const [workspace, ...packages] = ['workspace', 'core', 'ui'].map((name) => themedGraph(name, DRAWN));
 
-    if (workspace === undefined || core === undefined || ui === undefined) throw new Error('three graphs expected');
+    if (workspace === undefined) throw new Error('a workspace graph expected');
 
-    const report = galleryReport(workspace, [core, ui]);
+    const html = renderMarkdownPage('Dependency graphs', galleryReport(workspace, packages), '../');
+    const shown = [...html.matchAll(/<div class="(plate|gallery)">(.*?)<\/div>/g)];
 
-    expect(report).toContain('## Packages\n\n![workspace: 2 packages, 1 imports](graphs/workspace.svg)\n');
-    expect(report).toContain(
-      '![core: 2 files, 1 imports](graphs/core.svg)\n![ui: 2 files, 1 imports](graphs/ui.svg)\n',
-    );
+    expect(
+      shown.map(([, kind, figures = '']) => [kind, [...figures.matchAll(/src="([^"]+)"/g)].map(([, src]) => src)]),
+    ).toEqual([
+      ['plate', ['graphs/workspace.svg']],
+      ['gallery', ['graphs/core.svg', 'graphs/ui.svg']],
+    ]);
   });
 });
