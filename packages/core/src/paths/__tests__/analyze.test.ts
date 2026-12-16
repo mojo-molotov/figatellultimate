@@ -115,6 +115,16 @@ describe('analyze', () => {
     ]);
   });
 
+  it('refuses a content extension in another case, which would leave the file out, and nothing about other files', () => {
+    const { diagnostics, entries } = run(src('pages', 'Été.MDX', 'a/b.Mdx', 'ok.mdx', 'photo.PNG'));
+
+    expect(diagnostics.map((d) => [d.sourcePath, d.code, d.suggestions])).toEqual([
+      ['a/b.Mdx', 'invalid-name', ['b.mdx']],
+      ['Été.MDX', 'invalid-name', ['ete.mdx']],
+    ]);
+    expect(entries.map((e) => e.sourcePath)).toEqual(['ok.mdx']);
+  });
+
   it('reports case-only collisions, for case-insensitive file systems', () => {
     expect(codesOf(src('pages', 'Foo.mdx', 'foo.mdx'))).toEqual([
       ['pages', 'Foo.mdx', 'case-collision'],

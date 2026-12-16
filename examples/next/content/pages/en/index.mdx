@@ -19,28 +19,37 @@ featuredPictureUrl: /og/home-en.jpeg
 
 figatellultimate grew out of small frustrations with static site generators, where mistakes only showed up once they were live.
 
-### Content mistakes
+### Reason #1: your mistakes stay between us
 
-A misspelled tag, for instance, quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Images had a problem of their own: rename a cover, and the page showed an empty frame. Every missing image is now reported before release. Two pages that claim the same URL get caught the same way.
+A misspelled tag, for instance, quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Rename a cover, and the page used to show an empty frame. Every missing image is now reported, and so are two pages that claim the same URL. As long as a mistake remains, the live version stays as it is.
 
-### Multilingual sites
+### Reason #2: a whole blog in one command
 
-Multilingual sites had their own traps. A forgotten button would stay in English on the French site until a reader noticed. The build now lists every missing label, language by language, before anything ships.
+With Next.js, a blog is built piece by piece: the categories, the tags, the author pages, the filters, the RSS feed. Here, a single command adds all of it to your site. It reads your files first and stops before writing if one of them contradicts it, so it never overwrites your work. The same command also adds landing pages, a search feature or one more language. The files it creates then live in your project, where you edit them like any other.
+
+### Reason #3: your readers filter, sort and share
+
+On most blogs, a tag leads to a list, and the choice ends there. Here, readers combine several tags and several authors, then sort by date or by title. The list changes at once, without reloading the page. Every selection has its own address, so they can bookmark it or send it to a colleague.
+
+### Reason #4: rock-solid i18n, out of the box
+
+Internationalization is often set up by hand, and what was forgotten shows up once the site is live. Here, the build compares all the languages: a missing translation key stops it, and an unused one is reported. It even checks the plural forms, language by language. The hreflang tags and the sitemap link the versions of a page, so that search engines offer the right one. Arabic and other right-to-left languages are laid out the right way.
 
 <Corsicamon who="pietra" size="big" mood="in-love">
-  Every reader finds the site in their language, labels included.
+  Everything is in your language, down to the last button.
 </Corsicamon>
 
-### React templates
+### Reason #5: your templates are real code
 
-Templates were another annoyance. They were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. A post can even drop one into the middle of its text.
+Templates were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. It even underlines the line of a component that refers to a deleted post. It works the other way round too, since a post can call a component in the middle of its text to show a chart or a demo.
 
-### Static and serverless
+### Reason #6: your AI agent stops guessing
 
-Like a static site generator, figatellultimate builds every page from files. There is no database to install or back up. On top of that, figatellultimate builds on Next.js and serverless platforms: their infrastructure exists, but you never have to look after it. Each part of a page then runs where it works best.
+An agent new to a site has to guess its rules, so it files a post in the wrong place or makes up a tag. Here, it starts by asking for the project’s map, with the languages, the folders and the accepted tags. The build then checks everything it wrote. Its message names the file to fix and suggests a correction, so the agent knows what to do. Your readers have assistants too, which can read the pages you choose in Markdown.
 
-Several engines were written for the project itself.  
-You keep a static site generator’s approach, with a modern layer built in: React, Tailwind, TypeScript and Next.js.
+### Reason #7: zero vendor lock-in
+
+With a no-code tool, your site lives with its vendor, and leaving often means starting over. Here, your posts are Markdown files kept in your repository, with no database to install or back up. The site itself is an ordinary Next.js project, where you add the pages and components you want. Host it on your own server or go serverless, it’s up to you. And if your site already exists, it keeps its pages and makes room for a blog or documentation beside them.
 
 <CallToAction href="/en/docs/installation">Create my first site</CallToAction>
 
@@ -48,9 +57,9 @@ You keep a static site generator’s approach, with a modern layer built in: Rea
 
 ### Yes, if your content lives in files
 
-If you and your team keep documentation or a blog on Next.js, figatellultimate was built for you. Your content lives in files next to your code, so it gets reviewed like code, in a pull request. Multilingual sites gain the most, because every label left untranslated is caught before release.
+If you and your team keep documentation or a blog on Next.js, figatellultimate was built for you. Your content lives in files next to your code, so it gets reviewed like code, in a pull request. Multilingual sites gain the most.
 
-It also suits teams that write with AI agents. An agent works better on Markdown files than in an admin interface: it reads them, edits them and proposes its changes like any other code. The build then checks everything it wrote, and its message names the file to fix, so the agent knows what to correct.
+It also suits teams that write with AI agents. An agent works better on Markdown files than in an admin interface: it reads them, edits them and proposes its changes like any other code.
 
 ### No, if your writers work in an online admin
 

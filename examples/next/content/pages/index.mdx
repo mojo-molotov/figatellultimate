@@ -19,28 +19,37 @@ featuredPictureUrl: /og/home.jpeg
 
 figatellultimate est né d’agacements accumulés avec les générateurs de sites statiques, où chaque erreur se découvrait une fois en ligne.
 
-### Erreurs de contenu
+### Raison #1&nbsp;: vos erreurs restent entre nous
 
-Un tag mal orthographié, par exemple, créait en silence une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Les images posaient un autre problème&nbsp;: une couverture renommée laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée avant la publication. Le build repère de la même façon deux pages qui se disputent la même adresse.
+Un tag mal orthographié, par exemple, créait en silence une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Une couverture renommée, elle, laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée, comme deux pages qui se disputent la même adresse. Tant qu’une erreur reste, la version en ligne ne bouge pas.
 
-### Sites multilingues
+### Raison #2&nbsp;: un blog complet en une commande
 
-Les sites en plusieurs langues avaient leurs propres pièges. Un bouton oublié restait en anglais sur la version française jusqu’à ce qu’un lecteur le remarque. Aujourd’hui, le build liste chaque libellé manquant, langue par langue, avant la mise en ligne.
+Avec Next.js, un blog se construit pièce par pièce&nbsp;: les catégories, les tags, les pages d’auteurs, les filtres, le flux RSS. Ici, une seule commande ajoute le tout à votre site. Elle lit d’abord vos fichiers et s’arrête avant d’écrire si l’un d’eux la contredit, donc elle n’écrase jamais votre travail. La même commande ajoute aussi des landing pages, une fonctionnalité de recherche ou une langue de plus. Les fichiers qu’elle crée vivent ensuite dans votre projet, où vous les modifiez comme les autres.
+
+### Raison #3&nbsp;: vos lecteurs filtrent, trient et partagent
+
+Sur la plupart des blogs, un tag mène à une liste, et le choix s’arrête là. Ici, le lecteur croise plusieurs tags et plusieurs auteurs, puis trie par date ou par titre. La liste change aussitôt, sans recharger la page. Chaque sélection a sa propre adresse, donc il peut la garder en favori ou l’envoyer à un collègue.
+
+### Raison #4&nbsp;: une i18n blindée, clé en main
+
+L’internationalisation se règle souvent à la main, et ses oublis se découvrent en ligne. Ici, le build compare toutes les langues entre elles&nbsp;: une clé de traduction manquante l’arrête, et une clé inutilisée est signalée. Il vérifie même les formes du pluriel, langue par langue. Les balises hreflang et le sitemap relient les versions d’une même page, pour que les moteurs de recherche proposent la bonne. L’arabe et les autres langues écrites de droite à gauche s’affichent dans le bon sens.
 
 <Corsicamon who="pietra" size="big" mood="in-love">
-  Chaque lecteur trouve le site dans sa langue, libellés compris.
+  Tout est dans votre langue, jusqu’au dernier bouton.
 </Corsicamon>
 
-### Gabarits React
+### Raison #5&nbsp;: vos gabarits sont du vrai code
 
-Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, que l’éditeur complète et vérifie comme le reste du code. Un article peut même en appeler un au milieu de son texte.
+Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, donc l’éditeur les complète et les vérifie comme le reste du code. Il souligne même la ligne d’un composant qui cite un article supprimé. Dans l’autre sens, un article peut appeler un composant au milieu de son texte, pour y glisser un graphique ou une démonstration.
 
-### Statique et serverless
+### Raison #6&nbsp;: votre agent IA ne devine plus
 
-Comme un générateur de sites statiques, figatellultimate construit chaque page à partir de fichiers. Il n’y a aucune base de données à installer ni à sauvegarder. De plus, figatellultimate s’appuie sur Next.js et sur les plateformes serverless&nbsp;: leur infrastructure existe, mais vous n’avez jamais à vous en occuper. Chaque partie d’une page tourne alors là où elle marche le mieux.
+Un agent qui découvre un site doit en deviner les règles, alors il range un article au mauvais endroit ou invente un tag. Ici, il commence par demander la carte du projet, avec les langues, les dossiers et les tags acceptés. Le build relit ensuite tout ce qu’il a écrit. Son message nomme le fichier à reprendre et propose une correction, donc l’agent sait quoi faire. Vos lecteurs ont eux aussi leurs assistants, qui peuvent lire en Markdown les pages que vous choisissez.
 
-Plusieurs moteurs ont été écrits exprès pour le projet.  
-Vous gardez ainsi l’approche d’un générateur de sites statiques, avec une couche moderne intégrée&nbsp;: React, Tailwind, TypeScript et Next.js.
+### Raison #7&nbsp;: zéro vendor lock-in
+
+Avec une solution no-code, votre site vit chez l’éditeur, et le quitter oblige souvent à tout refaire. Ici, vos articles sont des fichiers Markdown rangés dans votre dépôt, sans base de données à installer ni à sauvegarder. Le site lui-même est un projet Next.js ordinaire, où vous ajoutez les pages et les composants que vous voulez. Vous l’hébergez sur votre serveur ou en serverless, à vous de voir. Et si votre site existe déjà, il garde ses pages et accueille un blog ou une documentation à côté.
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
 
@@ -48,9 +57,9 @@ Vous gardez ainsi l’approche d’un générateur de sites statiques, avec une 
 
 ### Oui, si votre contenu vit dans des fichiers
 
-C’est un outil pour les développeurs et les équipes qui tiennent une documentation ou un blog sur Next.js. Leur contenu vit dans des fichiers, à côté du code. Il se relit donc comme du code, dans une pull request. Les sites en plusieurs langues en profitent le plus, parce qu’un libellé oublié dans une langue y est repéré avant la mise en ligne.
+C’est un outil pour les développeurs et les équipes qui tiennent une documentation ou un blog sur Next.js. Leur contenu vit dans des fichiers, à côté du code. Il se relit donc comme du code, dans une pull request. Les sites en plusieurs langues en profitent le plus.
 
-Il convient aussi aux équipes qui écrivent avec des agents IA. Un agent travaille mieux sur des fichiers Markdown que dans une interface d’administration&nbsp;: il les lit, les modifie et propose ses changements comme n’importe quel code. Le build relit ensuite tout ce qu’il a écrit, et son message nomme le fichier à reprendre, donc l’agent sait quoi corriger.
+Il convient aussi aux équipes qui écrivent avec des agents IA. Un agent travaille mieux sur des fichiers Markdown que dans une interface d’administration&nbsp;: il les lit, les modifie et propose ses changements comme n’importe quel code.
 
 ### Non, si vos rédacteurs passent par une interface en ligne
 

@@ -26,7 +26,7 @@ The test: could a reader who has never opened a terminal understand every senten
 ## Order of the page
 
 1. **Headline** (the `h1`): what the project is, as a category and a difference. "A static site generator, built on Next.js." Not the project's name alone, not a slogan, not a promise of speed. It is the one heading that is a sentence: the scanner's `heading-long` finding on it is expected.
-2. **Why the project** (« Pourquoi figatellultimate ? », "Why figatellultimate?", the question a visitor asks about any tool): why the project exists, opening on the tools whose irritations it grew out of (static site generators), each group of problems under its own subheading, then how the project is built. The irritations it was built against, told as the reader meets them ("a misspelled tag silently made a page of its own"), each followed by what happens now, in one sentence. Three or four, the ones the project's code settles most clearly.
+2. **Why the project** (« Pourquoi figatellultimate ? », "Why figatellultimate?", the question a visitor asks about any tool): why the project exists, opening on the tools whose irritations it grew out of (static site generators), then numbered reasons, each under a subheading that states it (« Raison #1&nbsp;: vos erreurs restent entre nous », "Reason #1: your mistakes stay between us"). See « Reasons ».
 3. **Audience** (« Est-ce fait pour vous&nbsp;? », "Is it for you?", the question the reader asks, never a label such as « Public visé », which reads as a school form): who it is for (the teams, the sites, the situations), and, in the same section, who it is not for, each under a subheading that answers the section's question and names its criterion (« Oui, si votre contenu vit dans des fichiers », « Non, si vos rédacteurs passent par une interface en ligne »; "Yes, if your content lives in files", "No, if your writers work in an online admin"), never a stub such as « Pour qui », which is not a French heading: the visitor places themselves from the headings alone. The scanner's `heading-long` findings on them are expected. Saying where a tool does not fit is what makes the rest believable.
 4. **Questions** (« Avant de vous lancer », "Before you dive in", the moment the reader is at, leading to the closing call to action; never « Questions fréquentes »): the frequently asked questions, in the order a newcomer thinks of them (below).
 5. **Closing call to action**: the same destination as the first, in one line, under a heading in the reader's voice that points at the button (« Je me lance&nbsp;! », "I’m diving in!"). It is the one section heading that speaks as the reader and ends with an exclamation mark: the exception marks the end of the page.
@@ -51,15 +51,26 @@ The rule that matters most on the page: each sentence carries one idea. A second
 - One fact, not a list.
 - Avoid: "Welcome to", « Bienvenue », "the ultimate", "reimagined", "supercharged", "blazing", "modern", "next-generation", and any sentence that would fit every project in the category.
 
-## Problems
+## Reasons
 
-Write them from the origin of the project: what was annoying before, as the person who lived it would say it, then what the project does about it. Look for them in the code: each diagnostic the build reports, each check, each default that removes a chore, is a problem someone met. Name the old tool only where a reader coming from it gains something (a FAQ question such as "I come from Hugo, will I find my way?"); the problems themselves are told without blaming anyone.
+A reason answers one question: why this rather than another tool? Before writing one, name two competitors (Hugo, Astro, Docusaurus, Nextra) and ask whether they could print it word for word. If they could, it is not a reason: a search in the browser, pages translated one at a time and listings that update themselves were all cut for that. A true and useful fact that fails the test belongs to the questions.
 
-Each problem is short: one sentence of irritation, one of outcome. No feature list under it, no "powerful", no number without its source.
+**The heading is the punch, in everyday words.** Two to eight words, understood at once and worth repeating: « vos erreurs restent entre nous », « un blog complet en une commande », « vos gabarits sont du vrai code », « zéro vendor lock-in ». Four ways it fails:
 
-Group the problems into a few paragraphs of related problems, each under a short subheading (« Erreurs de contenu », « Sites multilingues », « Gabarits React »), never one paragraph per problem: a column of two-line paragraphs reads as a list of slogans and looks broken on the page. The subheadings let a visitor who skims find the problem they have.
+- flat, it describes a feature: « vous traduisez une page à la fois », « la recherche est comprise »;
+- obscure, it needs its paragraph: « un article écrit met tout le site à jour »;
+- contrived, nobody says it: « votre agent IA connaît le règlement », « un site bilingue, pas un site et demi »;
+- borrowed, its comparison takes the reader elsewhere: « des filtres dignes d’une boutique en ligne ».
 
-The section ends on how the project is built, under its own subheading (« Statique et serverless »), in plain words a visitor choosing between tools understands: what it shares with a static site generator (pages built from files, no database), what it adds (a serverless server nobody has to look after, each part of a page running where it works best, engines written for the project), and the approach it keeps, in a few sentences: no list of what each engine does, and no contrast with what a static site generator cannot do, which a visitor has to work out. No function, package or option name: that is the documentation's.
+The visitor is a developer: the word of the trade (i18n, vendor lock-in, no-code, serverless) is clearer than a paraphrase. The scanner's `heading-long` findings on these headings are expected.
+
+Look for them in the documentation, page by page, once it is up to date: each page settles a worry, and the strongest are the ones a visitor would not guess from the headline. Look in the code too: each diagnostic the build reports, each default that removes a chore, is a problem someone met.
+
+Write each one as a dense paragraph of four to seven sentences: the irritation as the person who lived it would say it, what happens now, then one more gain the reader did not expect. Every sentence carries a fact; no feature list, no "powerful", no number without its source. Name the old tool only where a reader coming from it gains something (a FAQ question such as "I come from Hugo, will I find my way?"): the irritations are told without blaming anyone.
+
+Six or seven reasons, the strongest first. The last says what stays the reader's, against no-code tools: files in their repository, no database, an ordinary Next.js project, the host they choose. No function, package or option name: that is the documentation's.
+
+A reason takes its subject whole: what it says leaves the audience section and the questions, so that nothing on the page is read twice.
 
 ## Audience
 
@@ -100,7 +111,8 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - [ ] The headline says what the project is, as a category and a difference.
 - [ ] No lead and no button under the headline; the first call to action closes the why section.
 - [ ] No command, code, file tree or configuration anywhere on the page; no table of contents.
-- [ ] Each problem is one irritation and one outcome, true in the code today.
+- [ ] Each reason is one no competitor could print word for word, true in the code today, and said nowhere else on the page.
+- [ ] The reasons' headings, read alone, are punchy and clear: none merely describes a feature.
 - [ ] The audience section says who it is not for.
 - [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, speaks to the reader, and reassures in a sentence or two with a concrete case.
 - [ ] One centered button, in the first person (« Créer mon premier site »), toward the getting-started page, with no second link beside it.

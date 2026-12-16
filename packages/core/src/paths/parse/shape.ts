@@ -17,8 +17,22 @@ export interface Assignment {
   readonly slug: string;
 }
 
-/** Human-readable shape of a grammar, e.g. `<category>/<subcategory>/[<locale>/]<slug>.mdx`. */
-function grammarShape(grammar: readonly GrammarPart[], extensions: readonly string[], locales: Locales): string {
+/**
+ * Human-readable shape of a grammar's paths, the optional part in brackets.
+ *
+ * @param grammar - A collection's grammar.
+ * @param extensions - The extensions of a content file.
+ * @param locales - The declared locales: their notation says whether the locale's folder may be left out.
+ * @returns The shape of a path, relative to the collection's folder.
+ *
+ * @example
+ * grammarShape(blog.grammar, ['.mdx'], locales); // '<category>/<subcategory>/[<locale>/]<slug>.mdx'
+ */
+export function grammarShape(
+  grammar: readonly GrammarPart[],
+  extensions: readonly string[],
+  locales: Pick<Locales, 'notation'>,
+): string {
   const extension = extensions.length === 1 ? (extensions[0] ?? '') : `{${extensions.join(',')}}`;
 
   return grammar

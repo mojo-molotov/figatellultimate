@@ -223,6 +223,29 @@ function prepareDocuments(
   };
 }
 
+/** Stops Content Collections once it has read its config: not a failure. */
+class ConfigRead extends Error {}
+
+/**
+ * Evaluates the config, whose wrapped collections then tell the running session about themselves, and stops there.
+ * Content Collections has no function for it: `createBuilder` announces the config it read (`builder:created`), then
+ * reads every file. Throwing from that event is what stops it between the two.
+ */
+async function evaluateConfig(configPath: string): Promise<void> {
+  const emitter: NonNullable<Parameters<typeof createBuilder>[2]> = {
+    on: () => undefined,
+    emit: (event) => {
+      if (event === 'builder:created') throw new ConfigRead();
+    },
+  };
+
+  try {
+    await createBuilder(configPath, { configName: CONFIG_MODULE }, emitter);
+  } catch (error) {
+    if (!(error instanceof ConfigRead)) throw error;
+  }
+}
+
 /** Where the user's Content Collections config is, and the project it belongs to. */
 export interface ContentCollectionsSourceOptions {
   /** Path of the user's Content Collections config. */
@@ -291,20 +314,15 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   const absoluteOf = ({ collection, sourcePath }: CollectionFile): string =>
     join(options.projectRoot, ...(directories?.[collection] ?? '').split('/'), ...sourcePath.split('/'));
 
-  /** Creates the builder (a full scan of the disk) and its event mapping, inside the given session. */
-  const open = async (session: Session): Promise<void> => {
-    // The config about to be imported registers its compilers again.
-    channel().compilers = [];
-
-    const created = await createBuilder(configPath, { configName: CONFIG_MODULE });
-
+  /** The directories the config just evaluated in this session declares, from the project's root. */
+  const declaredIn = (session: Session): Readonly<Record<string, string>> => {
     if (session.directories.size === 0) {
       throw new InvalidContentSourceError(
         'No collection is wrapped with withFigatellultimate() in the Content Collections config.',
       );
     }
 
-    directories = Object.fromEntries(
+    return Object.fromEntries(
       [...session.directories].map(([name, directory]) => {
         const projectRelative = relative(options.projectRoot, join(configDirectory, directory));
 
@@ -315,6 +333,16 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
         return [name, toPosix(projectRelative)];
       }),
     );
+  };
+
+  /** Creates the builder (a full scan of the disk) and its event mapping, inside the given session. */
+  const open = async (session: Session): Promise<void> => {
+    // The config about to be imported registers its compilers again.
+    channel().compilers = [];
+
+    const created = await createBuilder(configPath, { configName: CONFIG_MODULE });
+
+    directories = declaredIn(session);
     schemas = new Map(session.schemas);
     selections = new Map(
       [...session.selections].map(([name, { include, exclude }]) => [
@@ -407,7 +435,16 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   return {
     evaluation: options.evaluation,
 
-    async directories() {
+    async directories({ alone = false } = {}) {
+      // A builder already there has read the content: its directories cost nothing more.
+      if (alone && builder === undefined) {
+        return exclusive(async (session) => {
+          await evaluateConfig(configPath);
+
+          return declaredIn(session);
+        });
+      }
+
       await refresh();
 
       return directories ?? {};

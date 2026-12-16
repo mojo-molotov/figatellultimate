@@ -13,6 +13,8 @@ export interface BenchmarkMeasurement {
   readonly startRssBytes: number;
   readonly endRssBytes: number;
   readonly peakRssBytes: number;
+  /** Processor time of each run, all threads and child processes added up, in milliseconds. */
+  readonly cpuPerRun?: BenchmarkDistribution | undefined;
   readonly peakRssPerRun?: BenchmarkDistribution | undefined;
   readonly peakPssBytes?: number | undefined;
   readonly peakPrivateBytes?: number | undefined;

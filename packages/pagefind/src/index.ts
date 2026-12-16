@@ -63,7 +63,8 @@ export { SORT_KEYS, type SearchPage } from './markers.js';
 /** Why a page could not be indexed; the CLI turns it into a diagnostic. */
 export interface SearchProblem {
   readonly code: 'empty-search-content' | 'pagefind-error' | 'foreign-output';
-  readonly url: string;
+  /** The page's URL; `null` when the problem is the whole index's. */
+  readonly url: string | null;
   readonly message?: string | undefined;
 }
 
@@ -277,7 +278,7 @@ export async function indexSite(input: {
 
     return {
       locales: {},
-      problems: [{ code: 'foreign-output', url: '/', message: foreign.length > 3 ? `${shown}, and more` : shown }],
+      problems: [{ code: 'foreign-output', url: null, message: foreign.length > 3 ? `${shown}, and more` : shown }],
     };
   }
 
@@ -303,7 +304,7 @@ export async function indexSite(input: {
       const index = created.index;
 
       if (index === undefined) {
-        problems.push({ code: 'pagefind-error', url: '/', message: created.errors.join('; ') });
+        problems.push({ code: 'pagefind-error', url: null, message: created.errors.join('; ') });
         continue;
       }
 
@@ -355,7 +356,7 @@ export async function indexSite(input: {
       const built = await index.getFiles();
 
       if (built.errors.length > 0)
-        problems.push({ code: 'pagefind-error', url: '/', message: built.errors.join('; ') });
+        problems.push({ code: 'pagefind-error', url: null, message: built.errors.join('; ') });
       else ready.push({ locale, files: built.files });
 
       await index.deleteIndex();

@@ -34,6 +34,7 @@ export interface BenchmarkReport {
 
 const CANONICAL_STEP_ORDER: readonly string[] = [
   STEPS.cold,
+  STEPS.withoutWorkers,
   STEPS.unchanged,
   STEPS.post,
   STEPS.added,
@@ -243,10 +244,11 @@ function trendRows(report: BenchmarkReport): TrendRow[] {
   });
 }
 
-function trendBadge(status: TrendRow['status']): string {
-  if (status === 'regression') return '🔴 slower';
+/** The verdict, its percentage the median's change seen as speed: a step 25% longer is `slower (−25.0%)`. */
+function trendBadge({ status, deltaPct }: TrendRow): string {
+  if (status === 'regression') return `🔴 slower (${signedPercent(-deltaPct)})`;
 
-  if (status === 'improvement') return '🟢 faster';
+  if (status === 'improvement') return `🟢 faster (${signedPercent(-deltaPct)})`;
 
   return '⚪ stable';
 }
@@ -591,6 +593,50 @@ function cacheTables(report: BenchmarkReport): {
   };
 }
 
+const WORKERS_METHOD =
+  'The same cold build, pages compiled by worker threads, then on the main thread only (`--no-workers`). Medians, on the same machine; CPU time adds up every thread. A build that finds its pages in the cache starts no worker.';
+
+const WORKERS_HEADERS = ['Measurement', 'Without workers', 'With workers', 'Difference'] as const;
+
+/** What the workers bring and cost, as cells: time, processor, memory; nothing unless both builds were measured. */
+function workerRows(report: BenchmarkReport): readonly (readonly string[])[] {
+  const stepOf = (label: string): BenchmarkMeasurement | undefined =>
+    report.measurements.find((measurement) => measurement.label === label);
+
+  const alone = stepOf(STEPS.withoutWorkers);
+  const workers = stepOf(STEPS.cold);
+
+  if (alone === undefined || workers === undefined) return [];
+
+  const row = (
+    name: string,
+    before: number,
+    after: number,
+    format: (value: number) => string,
+    signed: (value: number) => string,
+  ): readonly string[] => [
+    name,
+    format(before),
+    format(after),
+    `${signed(after - before)} (${signedPercent(((after - before) / before) * 100)})`,
+  ];
+
+  const times = [alone.timing.medianMs, workers.timing.medianMs] as const;
+  const cpu = [alone.cpuPerRun?.median, workers.cpuPerRun?.median] as const;
+
+  return [
+    row('Duration', ...times, seconds, signedSeconds),
+    ['Speed', '1.0×', `${(times[0] / times[1]).toFixed(1)}×`, signedPercent((times[0] / times[1] - 1) * 100)],
+    ...(cpu[0] === undefined || cpu[1] === undefined
+      ? []
+      : [
+          row('CPU time', cpu[0], cpu[1], seconds, signedSeconds),
+          ['Cores busy on average', (cpu[0] / times[0]).toFixed(1), (cpu[1] / times[1]).toFixed(1), '—'],
+        ]),
+    row('Peak memory', preferredMemory(alone).bytes, preferredMemory(workers).bytes, mib, signedMib),
+  ];
+}
+
 const SCENARIO_HEADERS = ['Situation', 'Cold', 'With the caches', 'Difference', 'Speedup', 'Peak memory'] as const;
 const SIZE_HEADERS = ['Cache', 'Folder', 'Size', 'Files', 'Time it saves alone'] as const;
 
@@ -643,6 +689,13 @@ function renderBenchmarkMarkdown(
           ...(caches.sizes.length === 0 ? [] : ['', ...markdownTable(SIZE_HEADERS, caches.sizes)]),
         ];
 
+  const workers = workerRows(report);
+
+  const workerLines =
+    workers.length === 0
+      ? []
+      : ['', '## What the workers bring', '', WORKERS_METHOD, '', ...markdownTable(WORKERS_HEADERS, workers)];
+
   const attributionLines =
     comparison === undefined
       ? []
@@ -682,7 +735,7 @@ function renderBenchmarkMarkdown(
             '| --- | ---: | ---: | ---: | ---: | --- |',
             ...trends.map(
               (row) =>
-                `| ${row.label} | ${seconds(row.previousMedianMs)} | ${seconds(row.currentMedianMs)} | ${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)}) | ${signedMib(row.deltaMemoryBytes)} | ${trendBadge(row.status)} |`,
+                `| ${row.label} | ${seconds(row.previousMedianMs)} | ${seconds(row.currentMedianMs)} | ${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)}) | ${signedMib(row.deltaMemoryBytes)} | ${trendBadge(row)} |`,
             ),
           ];
 
@@ -721,6 +774,7 @@ function renderBenchmarkMarkdown(
           ...memoryMethodLines(report.measurements),
         ]
       : []),
+    ...workerLines,
     ...cacheLines,
     ...attributionLines,
     ...trendLines,
@@ -785,6 +839,13 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
       ? ''
       : `<section class="section"><h2>What the caches save</h2><p class="method">${escape(CACHES_METHOD)}</p>${htmlTable(SCENARIO_HEADERS, caches.scenarios)}${caches.sizes.length === 0 ? '' : htmlTable(SIZE_HEADERS, caches.sizes)}</section>`;
 
+  const workers = workerRows(report);
+
+  const workersHtml =
+    workers.length === 0
+      ? ''
+      : `<section class="section"><h2>What the workers bring</h2><p class="method">${htmlCell(WORKERS_METHOD)}</p>${htmlTable(WORKERS_HEADERS, workers)}</section>`;
+
   const comparisonHtml =
     comparison === undefined
       ? ''
@@ -798,7 +859,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
         : `<section class="section"><h2>Trend vs previous run</h2>${driftNote === undefined ? '' : `<p class="callout">${escape(driftNote)}</p>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
             .map(
               (row) =>
-                `<tr><td class="col-step">${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row.status))}</td></tr>`,
+                `<tr><td class="col-step">${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row))}</td></tr>`,
             )
             .join('')}</tbody></table></div></section>`;
 
@@ -1580,7 +1641,7 @@ ${incompleteNote === undefined ? '' : `<p class="callout">${escape(incompleteNot
   ${runnerSummaryHtml}
 </dl>
 ${interactiveChartHtml}
-${cachesHtml}
+${workersHtml}${cachesHtml}
 ${comparisonHtml}
 ${trendHtml}
 <section class="section">

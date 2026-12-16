@@ -7,7 +7,7 @@ describe('isValidName', () => {
     expect(isValidName(name)).toBe(true);
   });
 
-  it.each(['', '-a', 'Foo', 'page-00 copy', '_title', 'a_b', 'été'])('rejects %j', (name) => {
+  it.each(['', '-a', 'Foo', 'page-00 copy', '_title', 'a_b', 'été', 'a.b', 'c++', '50%'])('rejects %j', (name) => {
     expect(isValidName(name)).toBe(false);
   });
 });
@@ -19,6 +19,9 @@ describe('sanitizeName', () => {
     ['_title', 'title'],
     ['a__b--c', 'a-b-c'],
     ['  Hello World! ', 'hello-world'],
+    ['Été à Porto', 'ete-a-porto'],
+    ['e\u0301te\u0301', 'ete'],
+    ['Cœur & Bœuf', 'coeur-boeuf'],
   ])('%j → %j', (input, expected) => {
     expect(sanitizeName(input)).toBe(expected);
     expect(isValidName(sanitizeName(input))).toBe(true);

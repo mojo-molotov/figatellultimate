@@ -109,7 +109,10 @@ export interface ContentSource {
   /** Limits of isolated JavaScript evaluation for this source. Defaults to 100 ms and 32 MiB per expression. */
   readonly evaluation?: MdxEvaluation | undefined;
   /** Project-relative POSIX directory of each collection: the single declaration of where files live. */
-  directories(): Promise<Readonly<Record<string, string>>>;
+  directories(options?: {
+    /** Nothing else is asked of the source: it may spare what only its documents need, such as reading the files. */
+    readonly alone?: boolean | undefined;
+  }): Promise<Readonly<Record<string, string>>>;
   /**
    * Optional: whether the source's own selection (its patterns) takes a file, by its collection-relative path. Core
    * then tells a file left out by the configuration from a file the source could not read.

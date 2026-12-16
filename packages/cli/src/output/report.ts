@@ -482,12 +482,70 @@ const METADATA_EXPECTATIONS = {
     'an absolute URL or a path of this site, without "#", e.g. "https://example.com/page" or "/blog/news/launch"',
 } as const;
 
+/** The file a content diagnostic is about, from the project's root; `null` when it is about the declaration itself. */
+function fileOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string | null {
+  return d.sourcePath === null ? null : `${directories[d.collection] ?? d.collection}/${d.sourcePath}`;
+}
+
+/** A problem as data, for a program: what the text report says, its fields apart. */
+export interface Problem extends Explanation {
+  readonly severity: Diagnostic['severity'];
+  readonly code: string;
+  /** The file to fix, from the project's root; `null` or left out when the problem is in no file. */
+  readonly file?: string | null | undefined;
+  readonly collection?: string | undefined;
+  /** The URL that cannot be served or indexed. */
+  readonly url?: string | undefined;
+  /** The message's key, in the locale's file; `null` for the whole file. */
+  readonly key?: string | null | undefined;
+  /** The facts the message is written from, by code. */
+  readonly data?: unknown;
+  readonly suggestions?: readonly string[] | undefined;
+}
+
+/**
+ * The diagnostics of a run as data.
+ *
+ * @param diagnostics - The content diagnostics.
+ * @param directories - Each collection's directory.
+ * @param messages - The message diagnostics and the messages folder.
+ * @returns A problem per diagnostic, in their order, the content's first.
+ */
+export function problemsOf(
+  diagnostics: readonly Diagnostic[],
+  directories: Readonly<Record<string, string>>,
+  messages?: MessagesReport,
+): Problem[] {
+  return [
+    ...diagnostics.map((d) => ({
+      severity: d.severity,
+      code: d.code,
+      file: fileOf(d, directories),
+      collection: d.collection,
+      ...explain(d),
+      data: d.data,
+      suggestions: d.suggestions,
+    })),
+    ...(messages?.diagnostics ?? []).map((d) => ({
+      severity: d.severity,
+      code: d.code,
+      file: `${messages?.directory ?? 'messages'}/${d.file}`,
+      key: d.key,
+      ...explainMessage(d),
+      data: d.data,
+      suggestions: d.suggestions,
+    })),
+  ];
+}
+
 function locationOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string {
-  const directory = directories[d.collection];
+  return fileOf(d, directories) ?? `${d.collection} (${d.code === 'taxonomy-noindex' ? 'taxonomy' : 'collection'})`;
+}
 
-  if (d.sourcePath === null) return `${d.collection} (${d.code === 'taxonomy-noindex' ? 'taxonomy' : 'collection'})`;
-
-  return directory === undefined ? `${d.collection}/${d.sourcePath}` : `${directory}/${d.sourcePath}`;
+/** The message diagnostics of a run, and the folder of the files they name. */
+export interface MessagesReport {
+  readonly diagnostics: readonly MessageDiagnostic[];
+  readonly directory: string;
 }
 
 /** What the report reads of any diagnostic, content or message. */
@@ -510,7 +568,7 @@ export function reportLines(
   diagnostics: readonly Diagnostic[],
   directories: Readonly<Record<string, string>>,
   style: Styler = PLAIN,
-  messages?: { readonly diagnostics: readonly MessageDiagnostic[]; readonly directory: string },
+  messages?: MessagesReport,
 ): string[] {
   const keyed: { d: Reported; explanation: Explanation; location: string }[] = [
     ...diagnostics.map((d) => ({ d, explanation: explain(d), location: locationOf(d, directories) })),

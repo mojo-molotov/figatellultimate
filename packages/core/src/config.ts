@@ -27,6 +27,7 @@ import type { ContentSource, MdxEvaluation } from './content/ports.js';
 
 export type { MdxEvaluation } from './content/ports.js';
 import type { Taxonomy } from './declarations/taxonomy.js';
+import { DEFAULT_EXTENSIONS } from './paths/parse/context.js';
 import { InvalidUrlOptionsError, resolveUrlOptions, type UrlOptions } from './paths/url.js';
 import { ok } from './shared/result.js';
 
@@ -734,7 +735,7 @@ const frozenHighlight = ({ languages = 'auto' }: MdxHighlight): MdxHighlight =>
 function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): ContentSource {
   const wrapped: ContentSource = {
     evaluation,
-    directories: () => source.directories(),
+    directories: (options) => source.directories(options),
     documents: (options) => source.documents(options),
     ...(typeof source.reads === 'function'
       ? { reads: (collection, sourcePath) => source.reads?.(collection, sourcePath) ?? true }
@@ -788,7 +789,7 @@ export function parseConfig(value: unknown): FigatellultimateConfig {
     source: evaluation === undefined ? config.source : withEvaluation(config.source, evaluation),
     output: config.output ?? DEFAULT_OUTPUT,
     publicDirectory: config.publicDirectory ?? DEFAULT_PUBLIC_DIRECTORY,
-    extensions: Object.freeze([...(config.extensions ?? ['.mdx'])]),
+    extensions: Object.freeze([...(config.extensions ?? DEFAULT_EXTENSIONS)]),
     ...(config.mdx === undefined
       ? {}
       : {
