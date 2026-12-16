@@ -436,7 +436,8 @@ const htmlFile = (url: string): string =>
   join(app, `${url.startsWith('/en') ? url : `/fr${url === '/' ? '' : url}`}.html`);
 
 const firstPost = `/blog/${SUBCATEGORIES[0] ?? ''}/load-00000`;
-const PAGES = ['/', '/blog', '/blog/empire', `/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor', '/docs', firstPost];
+const LISTS = ['/blog', '/blog/empire', `/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor'];
+const PAGES = ['/', ...LISTS, '/docs', firstPost];
 const staticJs = join(target, '.next/static');
 
 const jsFiles = (dir: string): string[] =>
@@ -451,10 +452,10 @@ const pages = new Map<string, LoadMeasurements['pages'][number]>();
 for (const url of PAGES) {
   const html = existsSync(htmlFile(url)) ? readFileSync(htmlFile(url)) : Buffer.alloc(0);
 
-  // Modern browsers skip `nomodule` scripts (the polyfills): not counted.
-  const scripts = [...html.toString('utf8').matchAll(/<script(?![^>]*noModule)[^>]+src="\/_next\/([^"]+)"/gi)].map(
-    (match) => join(target, '.next', match[1] ?? ''),
-  );
+  // Modern browsers skip `nomodule` scripts (the polyfills): not counted. Those the page preloads (a list's own) are.
+  const scripts = [
+    ...html.toString('utf8').matchAll(/<(?:script(?![^>]*noModule)[^>]+src|link[^>]+href)="\/_next\/([^"]+\.js)"/gi),
+  ].map((match) => join(target, '.next', match[1] ?? ''));
 
   const js = [...new Set(scripts)].filter(existsSync).map((file) => readFileSync(file));
 
@@ -701,7 +702,8 @@ const budgets: [string, number, number][] = [
   ...PAGES.map((url): [string, number, number] => [
     `JS gzip of ${url} (kB)`,
     (pages.get(url)?.scriptsGzipBytes ?? Infinity) / KB,
-    240,
+    // A list brings its filters, its sort and its pagination, in a script no other page loads.
+    LISTS.includes(url) ? 244 : 228,
   ]),
   // The home includes the seven reasons and their questions, the full editorial questions and their illustrated sections.
   ['HTML gzip of / (kB)', (pages.get('/')?.htmlGzipBytes ?? Infinity) / KB, 27],

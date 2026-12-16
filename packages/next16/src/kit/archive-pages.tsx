@@ -9,7 +9,9 @@ import { Archive } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { ReactNode } from 'react';
 
-import { NextArchiveList, type ArchiveToggleLabels } from './archive-list.js';
+import { NextArchiveList } from '#kit/lists';
+
+import type { ArchiveToggleLabels } from './archive-list.js';
 
 /** Props of `NextArchivePages`. */
 export interface NextArchivePagesProps<
