@@ -132,8 +132,9 @@ export function createLab(files: Readonly<Record<string, string>>): Lab {
 
       describe(title, () => {
         for (const [name, act] of scenarios) {
+          // Allure reads the severity from the end of the title. A mismatch is a generated tree the watch would serve.
           it(
-            name,
+            `${name} @allure.label.severity:critical`,
             async () => {
               await act();
               await settle();
