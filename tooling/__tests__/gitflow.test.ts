@@ -48,10 +48,12 @@ describe('gitflow in the repository', () => {
     expect(ci).toContain('run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"');
   });
 
-  it('has Vercel deploy main and dev alone: the site, and a preview of what comes next', () => {
+  it('has Vercel deploy main and the batches that feed it alone: the site, and a preview before it changes', () => {
     // A branch is deployed as soon as one rule it matches is true, and by default when it matches none.
-    expect(JSON.parse(read('examples/next/vercel.json'))).toMatchObject({
-      git: { deploymentEnabled: { '**': false, main: true, dev: true } },
+    expect(JSON.parse(read('examples/next/vercel.json'))).toHaveProperty('git.deploymentEnabled', {
+      '**': false,
+      main: true,
+      'batch/**': true,
     });
   });
 
