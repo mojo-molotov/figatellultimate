@@ -1,11 +1,12 @@
 ---
 title: 'Overview'
-metadescription: 'One post written, a whole site around it: what figatellultimate makes of your files, and which page to open for what you need.'
+metadescription: 'Two pages are enough for the first post. The others open on the day the site needs them.'
 ---
 
 # Overview
 
-You write one file, and figatellultimate builds everything the site shows of it:
+You keep each page as an MDX file.  
+figatellultimate builds the site from it, and that one file becomes several addresses:
 
 ```text
 content/blog/news/en/launch.mdx
@@ -16,8 +17,7 @@ content/blog/news/en/launch.mdx
 └── /sitemap.xml          # its address for search engines
 ```
 
-The result is a Next.js site whose pages are already built.  
-It remains your project: every part can be set, replaced or extended with your own React components.
+The build produces a Next.js project, and each page is ready before a visitor opens it. Replace part of the theme with a React component of your own, or place one in the text of a post.
 
 ## Build checks
 
@@ -25,7 +25,7 @@ It remains your project: every part can be set, replaced or extended with your o
   Will I see my mistakes before my readers do?
 </Corsicamon>
 
-Yes. The build reads all the content and stops on what a reader would have found broken:
+Yes. The build reads the content again and stops before it publishes what a reader would find broken:
 
 ```text
 $ figatellultimate build
@@ -34,17 +34,18 @@ $ figatellultimate build
       → did you mean "release"?
 ```
 
-It catches in the same way a missing image, a button forgotten in one language or two pages at the same address. Meanwhile, the version already online stays as it is.
+It names the file and the field, and it offers a close spelling when it finds one, as it does for this tag. A missing image, a button with no translation, or two pages at the same address stop the build the same way. The site already online therefore stays as it is until this build succeeds.
 
-## Starting points
+## Entry points
 
 <Corsicamon who="donkey-sausage" size="mini" mood="shy">
   Do I have to read everything before I write my first post?
 </Corsicamon>
 
-No, two pages are enough. [Installation](/en/docs/installation) creates a site with one command, and [Content authoring](/en/docs/content) takes you from the first file to an illustrated post.
+No. [Installation](/en/docs/installation) creates the site with one command, and [Content authoring](/en/docs/content) takes you from the first file to an illustrated post.
 
-The other pages follow the life of the site, from its first posts to its release. Each one reads on its own, on the day you need it. You can also start from where you are:
+The other pages each answer one question, so you open one on the day that question is yours.  
+If the site already exists, if you are looking for one option, or if something is stuck, start here:
 
 | Where you are                     | Page                                          |
 | --------------------------------- | --------------------------------------------- |
@@ -52,10 +53,13 @@ The other pages follow the life of the site, from its first posts to its release
 | You are looking for one option.   | [Configuration](/en/docs/configuration)       |
 | Something doesn’t work.           | [Troubleshooting](/en/docs/troubleshooting)   |
 
+Installation and authoring are enough to publish.  
+The rest follows the life of the site, from the content through to release.
+
 ## Content
 
-A site often starts with a few pages in one language.  
-Then it gains a blog, a translation, a post that moves:
+A few pages in one language are often enough at first.  
+A translation, a blog that needs sorting, or a diagram inside a post comes next:
 
 | To                                                    | Page                                      |
 | ----------------------------------------------------- | ----------------------------------------- |
@@ -65,8 +69,8 @@ Then it gains a blog, a translation, a post that moves:
 
 ## Look
 
-The site has a light and a dark theme from the start.  
-You then give it your colors, and change what you want of its layout:
+A light theme and a dark theme are already in place.  
+Give them the brand’s colors, then change the parts of the layout that do not suit the site:
 
 | To                                               | Page                            |
 | ------------------------------------------------ | ------------------------------- |
@@ -76,7 +80,7 @@ You then give it your colors, and change what you want of its layout:
 
 ## Readers and search engines
 
-A published post still has to be found, on the site and elsewhere:
+A published post still has to be found. On the site, each reader searches in their own language and filters long lists, and elsewhere you choose what Google, social networks and assistants show of the pages:
 
 | To                                                  | Page                                                |
 | --------------------------------------------------- | --------------------------------------------------- |
@@ -87,7 +91,7 @@ A published post still has to be found, on the site and elsewhere:
 
 ## Texts and code
 
-Your components use the same content as the pages, with the same check: a text or a post that no longer exists does not compile.
+Buttons, messages and the list of latest posts are written in code, and the build still checks that they name a page or a text that exists:
 
 | To                                      | Page                                      |
 | --------------------------------------- | ----------------------------------------- |
@@ -96,8 +100,7 @@ Your components use the same content as the pages, with the same check: a text o
 
 ## Release
 
-Connect the site to a host, and every `git push` updates it.  
-Your pull requests can even refuse a content mistake before it is published:
+The site goes to a host, or onto your own server. A `git push` then updates the version online, and on a pull request the command line rejects broken content before it is published:
 
 | To                                            | Page                              |
 | --------------------------------------------- | --------------------------------- |
@@ -105,5 +108,5 @@ Your pull requests can even refuse a content mistake before it is published:
 | Check pull requests, add a language or a blog | [Command line](/en/docs/cli)      |
 
 <Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage congratulates you!">
-  You know what the site makes of your files, and which page to open next.
+  You know where to start, and which page to open as the site grows.
 </Corsicamon>
