@@ -142,6 +142,10 @@ jobs:
       - name: Download every package through the firewall
         if: always()
         run: sfw pnpm install --frozen-lockfile
+      # It reads the report with valibot: the packages are needed, installed after the firewall has let them through.
+      - name: Look for duplicated code with Qlty
+        if: always()
+        run: pnpm scan:smells
 
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})

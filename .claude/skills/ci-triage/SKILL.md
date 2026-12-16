@@ -11,7 +11,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 
 | Workflow | File | Runs on | Covers | Reproduce locally |
 |---|---|---|---|---|
-| CI | `ci.yml` | push, pull request, dispatch | format, lint, boundaries, knip, typecheck, build, publint/attw; Semgrep, zizmor and Socket's firewall; tests on Linux and Windows, Node 24 and 26 | `pnpm check` |
+| CI | `ci.yml` | push, pull request, dispatch | format, lint, boundaries, knip, typecheck, build, publint/attw; Semgrep, zizmor, Socket's firewall and Qlty's duplicated code (`pnpm scan:smells`); tests on Linux and Windows, Node 24 and 26 | `pnpm check` |
 | Browsers | `browsers.yml` | weekly, dispatch | component tests in Chromium, Firefox, WebKit | `pnpm test:browser <file>` |
 | Example app | `example.yml` | PRs touching packages or the example; weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
 | Lighthouse | `lighthouse.yml` | weekly, dispatch | Lighthouse on the production deployment, scores informational | the lighthouse-audit skill |
