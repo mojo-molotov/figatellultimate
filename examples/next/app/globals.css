@@ -224,6 +224,6 @@
     display: block;
     width: calc(20px * 1482 / 1304);
     height: 20px;
-    background: url('/figatellultimate-logo-without-text.png') center / contain no-repeat;
+    background: url('/figatellultimate-logo-without-text.webp') center / contain no-repeat;
   }
 }
