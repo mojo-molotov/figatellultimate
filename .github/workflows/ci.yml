@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   gitflow:
-    name: Gitflow (where the branch goes)
+    name: Gitflow (branch rules)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
