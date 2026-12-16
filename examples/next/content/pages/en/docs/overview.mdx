@@ -1,20 +1,19 @@
 ---
 title: 'Overview'
-metadescription: 'Two pages are enough for the first post. The others open on the day the site needs them.'
+metadescription: 'Understand figatellultimate in outline, right away: what one file becomes, and which page to open.'
 ---
 
 # Overview
 
-You keep each page as an MDX file.  
-figatellultimate builds the site from it, and that one file becomes several addresses:
+You keep each page as an MDX file. From a single post, figatellultimate publishes its page, then lists it in its category and on its author’s page. It then announces the post in the subscribers’ feed, and writes its address into the sitemap:
 
 ```text
 content/blog/news/en/launch.mdx
-├── /en/blog/news/launch  # the post
-├── /en/blog/news         # its card in the category
-├── /en/authors/ada       # its card on its author’s page
-├── /en/feed.xml          # its announcement to subscribers
-└── /sitemap.xml          # its address for search engines
+→ /en/blog/news/launch  # the page where the post is read
+→ /en/blog/news         # the category list, which includes this post
+→ /en/authors/ada       # Ada’s author page, which includes this post
+→ /en/feed.xml          # the subscribers’ feed, which announces the post
+→ /sitemap.xml          # the sitemap search engines read
 ```
 
 The build produces a Next.js project, and each page is ready before a visitor opens it. Replace part of the theme with a React component of your own, or place one in the text of a post.

@@ -1,22 +1,21 @@
 ---
 featuredPictureUrl: /covers/placeholder-1.jpeg
 title: 'Présentation'
-metadescription: 'Deux pages suffisent pour le premier article. Les autres s’ouvrent le jour où le site en a besoin.'
+metadescription: 'Comprendre figatellultimate dans les grandes lignes, dès maintenant : ce qu’un fichier devient, et quelle page ouvrir.'
 order: 0
 ---
 
 # Présentation
 
-Vous rangez vos pages dans des fichiers MDX.  
-figatellultimate en construit le site, et un seul fichier donne plusieurs adresses&nbsp;:
+Vous écrivez chaque page dans un fichier MDX. À partir d’un seul article, figatellultimate publie sa page, le montre dans la liste de sa catégorie et sur la page de son auteur. Il l’annonce ensuite dans le flux des abonnés, et il inscrit son adresse dans le plan du site&nbsp;:
 
 ```text
 content/blog/news/launch.mdx
-├── /blog/news/launch  # l’article
-├── /blog/news         # sa carte dans la catégorie
-├── /authors/ada       # sa carte chez son auteur
-├── /feed.xml          # son annonce aux abonnés
-└── /sitemap.xml       # son adresse pour les moteurs de recherche
+→ /blog/news/launch  # la page où se lit l’article
+→ /blog/news         # la liste de la catégorie, avec cet article
+→ /authors/ada       # la page de l’auteur Ada, avec cet article
+→ /feed.xml          # le flux des abonnés, qui annonce l’article
+→ /sitemap.xml       # le plan du site, lu par les moteurs de recherche
 ```
 
 Le build produit un projet Next.js, et chaque page est prête avant qu’un visiteur l’ouvre. Vous remplacez une partie du thème par un de vos composants React, ou vous en placez un dans le texte d’un article.
