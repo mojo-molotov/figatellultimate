@@ -107,6 +107,10 @@ What stays is what changes what the reader types or decides. An index page such 
 
 **A page is compared with the code whole, not only where it changed.** Reading six finished pages beside their code found faults no reread of the prose had: an example whose first line was right and whose call broke the build, two installations naming packages the library already brings, options that existed in a type and on no page. For each page, in this order: its snippets are built as written (`scripts/extract-snippets.mts`), its commands are run and their output compared with the one shown, each table is read beside the type it describes (a missing row is a missing option), and each number is recomputed.
 
+**Missing options are looked for from the code.** A page read again shows what it says, never what it lacks. Take the library's public options, from its exported types, and search the documentation for each name: the one found nowhere is either documented or removed. Plugins a reader could add and several options of the kit were found this way, after several rereadings had missed them.
+
+**A page is followed in a fresh project.** Create what the reader has (an empty folder, or today's `create-next-app`), then do what the page says and nothing else, down to the production build. A new version of the tool had turned an option on by default, and the route shown on the page no longer built: nothing in the text had changed, and only following it could tell.
+
 **A setting is tried where it hurts.** What differs between development and production (a Content-Security-Policy, a cache, a prefetch, an index) is tried on the built site: a policy with `'unsafe-eval'` in development hid that the search stopped in production. When the library has a helper for it (`createSecurityHeaders`), the page shows the helper first, and the hand-written values after it.
 
 **Prose names only what the snippets show.** A function or module named in a sentence of a tutorial or guide appears in a snippet on the page, imported, where the reader meets it naturally. An optional extra that no snippet uses (« `compileWithHeadings` extrait aussi les titres ») is cut from a tutorial; it belongs on the reference page that shows it in code. Internal plumbing stays out of user documentation altogether.
@@ -136,6 +140,8 @@ A section of pages is read as a whole: a reader who meets the same commands, the
 **Pages that serve the same moment merge.** Two pages a newcomer reads one after the other to get started (a quick start and an installation) are one page with one section per path (a new site, an existing project) and their shared steps once (running in development and in production). Before adding a page, ask whether a reader would ever read it without the one next to it.
 
 **A snippet shown twice shows the difference.** When a later page builds on an earlier snippet (the single-language route becoming a route with a language), it says what changes in one sentence and shows the new code, not the whole file again with a different comment.
+
+**Pages are reorganized without losing anything.** Before splitting or merging pages, list their headings, the rows of their tables and their snippets. Afterwards, find each one in its new page, or write down why it went. The addresses stay, or redirect. What the split leaves twice is cut at once, since each new page was written as if it stood alone.
 
 **Steps in one block.** Commands a reader runs together sit in one block (`npm run dev` and `npm run watch`); one block per step, not one per command. Package-manager tabs multiply every block by four, so every block cut is four cut.
 

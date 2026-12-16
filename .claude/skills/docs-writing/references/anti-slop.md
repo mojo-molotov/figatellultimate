@@ -205,6 +205,11 @@ Metaphors borrowed from building, war, sport or theater ("load-bearing", "the en
 
 A deliberate image on an editorial page is fine once. A dozen are a style.
 
+An idiom that is nearly right is worse than none, because the reader stops on it:
+
+- Before: « sans restyler chaque composant », « de jour comme de nuit ».
+- After: « sans restyliser chaque composant », « en thème clair comme en thème sombre ».
+
 ## 3. Contrasts and framing *(scanner)*
 
 "Not X, but Y", "It's not just X, it's Y", "Not only X but also Y", "Y rather than X" where X was never in question, "No X. No Y. Just Z."; « Pas X, mais Y », « Ce n’est pas seulement X, c’est Y », « Non seulement X, mais aussi Y », « Plutôt que X », « Plus de X, juste Y ».
