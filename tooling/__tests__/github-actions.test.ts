@@ -89,16 +89,15 @@ describe('GitHub Actions', () => {
     expect(loose).toEqual([]);
   });
 
-  it('names a matrix job a pull request skips without reading the matrix, which does not exist yet', () => {
-    const example = read('.github/workflows/example.yml');
-    const job = example.split(/^ {2}example:\n/m)[1] ?? '';
-    const name = /^ {4}name: (.+)$/m.exec(job)?.[1] ?? '';
-    const [kept, matrix = ''] = name.split(' || ');
+  it('keeps the full example matrix out of pull requests, so its name can read the matrix', () => {
+    const weekly = read('.github/workflows/example.yml');
+    const pullRequest = read('.github/workflows/example-pr.yml');
 
-    expect(job).toContain("if: github.event_name != 'pull_request'");
-    expect(kept).toContain("github.event_name == 'pull_request' && 'Example app (full matrix)'");
-    expect(kept).not.toMatch(/matrix\./);
-    expect(matrix).toContain("format('Example app ({0}{1})', matrix.os,");
+    expect(weekly).not.toMatch(/pull_request:/);
+    expect(weekly).toContain("format('Example app ({0}{1})', matrix.os,");
+    expect(pullRequest).toContain('pull_request:');
+    expect(pullRequest).toContain('name: Example app (PR)');
+    expect(pullRequest).not.toMatch(/matrix\./);
   });
 
   it('runs every job of a matrix to its end, whatever another one did: each is an environment of its own', () => {
