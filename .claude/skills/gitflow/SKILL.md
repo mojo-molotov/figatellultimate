@@ -66,7 +66,7 @@ Meanwhile, merge nothing into `dev`: the content tested would no longer be the c
    A second batch of the same day ends in `-2`.
 
 3. `gh pr create --base main`, its description listing what the batch brings, by subject (`gh pr list --base dev --state merged`).
-4. `gh pr merge <n> --squash --delete-branch` once every check is green and the user agrees. Then check that `git diff origin/main origin/dev` is empty, and that the public site answers.
+4. `gh pr merge <n> --squash --delete-branch` once every check is green and the user agrees. Then check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
 
 A batch carries no change of its own: a fault found on the way is fixed in `dev`, and the batch starts again.
 
@@ -101,6 +101,7 @@ Deployments are counted, and each one builds the whole site. Only two branches g
 
 - Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`), never with a preview deployed for it.
 - Add no branch to that file, start no deployment by hand (`vercel`, `vercel deploy`, a redeploy from the dashboard) and push no empty commit to trigger one, unless the user asks for that deployment.
+- The public site lives in its production deployment: once that one is deleted, every address answers 404 (`DEPLOYMENT_NOT_FOUND`) until the next one is built. Never delete it, nor the latest. When the site answers 404, read the project's events on Vercel before looking in the code.
 - Each merge into `dev` deploys: finish a subject before merging it, rather than merging it in pieces.
 
 ## No dead branch
