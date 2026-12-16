@@ -256,6 +256,33 @@ export async function rejected(): Promise<void> {
     }
   });
 
+  it('warns of a link no page of the content nor of the app answers, and still writes', async () => {
+    const links = ['/about', '/abuot', '/contact', '/en/contact', '/shop/figatellu', '/contact/gone', '/shopping'];
+
+    await project.create(
+      'content/pages/atlas.mdx',
+      `---\ntitle: Atlas\n---\n${links.map((l) => `[a](${l})`).join(' ')}\n`,
+    );
+
+    for (const route of ['[[...url]]', 'contact', '(store)/shop/[id]'])
+      await project.create(`app/[locale]/${route}/page.tsx`, 'export default () => null;\n');
+
+    try {
+      const { code, output } = await run('build');
+
+      expect(code).toBe(EXIT.ok);
+      expect([...output.matchAll(/the link to "([^"]+)"/g)].map(([, link]) => link)).toEqual([
+        '/abuot',
+        '/contact/gone',
+        '/shopping',
+      ]);
+      expect(output).toContain('did you mean "/about"?');
+    } finally {
+      await project.remove('content/pages/atlas.mdx');
+      await project.remove('app');
+    }
+  });
+
   it('never writes an absolute path into the generated modules @allure.label.severity:critical', async () => {
     const generated = await project.readDir('.figatellultimate');
 

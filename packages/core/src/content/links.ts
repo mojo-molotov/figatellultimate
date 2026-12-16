@@ -1,0 +1,121 @@
+/**
+ * The links the content writes to the site's own pages, checked against the pages the build mounts: one that leads
+ * nowhere (a renamed page, a draft left out, a typo) is a `dead-link`, with the closest addresses.
+ *
+ *     entry.body ──> `[text](/path)`, `[id]: /path`, `href="/path"` ──> one of the build's pages? ──> `dead-link`
+ *
+ * Key design decisions:
+ *     - A warning, not an error: an app may serve pages the content does not know. The core reads no file: the CLI
+ *       leaves out the addresses the app's own routes answer.
+ *     - Addresses from the site's root only, read without their query, fragment and trailing slash, out of code.
+ *     - An address whose last part has an extension is a file (`/feed.xml`, `/guide.pdf`, `/docs/cli.md`): not a page.
+ *     - The default locale is known with and without its prefix: the one the site does not use redirects to the other.
+ *
+ * Invariants, checked by `links.test.ts`:
+ *     - A link to an entry, a folder page or a term page, their further pages included, is never reported.
+ *     - A dead address is reported once per entry.
+ *
+ * Limitations: a fragment is not checked against the page's headings, nor a relative link, nor one a component builds.
+ */
+import type { Collection } from '../declarations/collection.js';
+import type { Locales } from '../declarations/locales.js';
+import type { Taxonomy } from '../declarations/taxonomy.js';
+import { folderPagesOf } from '../paths/folders.js';
+import { createUrlBuilder, type UrlBuilder } from '../paths/url.js';
+import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
+import { suggest } from '../shared/suggest.js';
+import type { Entry } from './assemble.js';
+import { withoutCode } from './images.js';
+import { termPagesOf } from './term-pages.js';
+
+/** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */
+export interface DeadLinksInput {
+  readonly locales: Locales;
+  readonly collections: Readonly<Record<string, Collection>>;
+  readonly taxonomies: Readonly<Record<string, Taxonomy>>;
+  /** Default: `createUrlBuilder(locales)`. */
+  readonly urls?: UrlBuilder | undefined;
+  readonly entries: readonly Pick<Entry, 'descriptor' | 'terms' | 'body'>[];
+}
+
+const LINKS = [
+  /(?<!!)\[[^\]]*\]\(\s*<?(\/[^)\s>]*)/g,
+  /^ {0,3}\[[^\]]+\]:\s*<?(\/[^\s>]*)/gm,
+  /\bhref=["'](\/[^"']*)["']/g,
+];
+
+/** The address of a page, as compared: decoded, without query, fragment nor trailing slash; `undefined` for a file. */
+function pageOf(link: string): string | undefined {
+  if (link.startsWith('//')) return undefined;
+
+  let path = link.split(/[?#]/)[0] ?? '';
+
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Not an encoded address: compared as written.
+  }
+
+  if (/\.[a-z\d]+$/i.test(path)) return undefined;
+
+  return path.length > 1 ? path.replace(/\/+$/, '') : '/';
+}
+
+/**
+ * The links of the content that lead to no page of the site.
+ *
+ * @param input - The locales, the collections, the taxonomies, the URL strategy and the kept entries.
+ * @returns One warning per entry and address, as the author wrote it, the closest pages suggested.
+ *
+ * @example
+ * deadLinks({ locales, collections, taxonomies, urls, entries });
+ * // [{ code: 'dead-link', sourcePath: 'news/launch.mdx', data: { link: '/blog/news/bta' }, … }]
+ */
+export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
+  const { locales, collections, taxonomies, entries } = input;
+  const urls = input.urls ?? createUrlBuilder(locales);
+
+  const mounted = entries
+    .map(({ descriptor }) => descriptor)
+    .filter(({ collection }) => collections[collection]?.mounted === true);
+
+  const pages = [
+    ...mounted,
+    ...folderPagesOf({ locales, collections, urls, entries: mounted }),
+    ...termPagesOf({ locales, collections, taxonomies, urls, entries }),
+  ];
+
+  const addresses = new Set(pages.map((page) => pageOf(urls.url(page)) ?? '/'));
+  const known = new Set(addresses);
+
+  for (const { locale, route } of pages) {
+    if (locale !== locales.default) continue;
+
+    known.add(route);
+    known.add(route === '/' ? `/${locale}` : `/${locale}${route}`);
+  }
+
+  return entries.flatMap(({ descriptor, body }) => {
+    const prose = withoutCode(body);
+    const dead = new Map<string, string>();
+
+    for (const pattern of LINKS) {
+      for (const [, link = ''] of prose.matchAll(pattern)) {
+        const page = pageOf(link);
+
+        if (page !== undefined && !known.has(page) && !dead.has(page)) dead.set(page, link);
+      }
+    }
+
+    return [...dead].map(([page, link]) =>
+      diagnostic({
+        code: 'dead-link',
+        severity: 'warning',
+        collection: descriptor.collection,
+        sourcePath: descriptor.sourcePath,
+        data: { link },
+        suggestions: suggest(page, [...addresses]).slice(0, 3),
+      }),
+    );
+  });
+}

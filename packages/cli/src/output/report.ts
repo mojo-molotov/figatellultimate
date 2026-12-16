@@ -361,6 +361,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `search engines may index this page in ${d.data.indexed.join(', ')}, but not in ${d.data.noindex.join(', ')}`,
         hint: 'give every language the same noindex, or the same robots',
       };
+    case 'dead-link':
+      return {
+        message: `the link to ${quote(d.data.link)} leads to no page of this site`,
+        hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
+      };
     case 'unknown-canonical':
       return {
         message: `field ${quote(d.data.field)} names ${quote(d.data.url)} as the original, but no page of this site has this address`,
