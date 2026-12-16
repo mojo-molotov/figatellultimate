@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, matchesGlob, relative } from 'node:path';
 
+import ts from 'typescript';
+import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -26,6 +28,44 @@ const uses = files.flatMap((file) =>
 /** A reference GitHub cannot move: a full commit SHA, its version beside it in a comment. */
 const PINNED = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
 const VERSION_COMMENT = /^\s+#\s*v\d+\.\d+\.\d+\s*$/;
+
+const TURBO = v.object({
+  tasks: v.record(
+    v.string(),
+    v.object({ inputs: v.optional(v.array(v.string())), outputs: v.optional(v.array(v.string())) }),
+  ),
+});
+
+const MANIFEST = v.object({ name: v.string(), scripts: v.record(v.string(), v.string()) });
+
+const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
+
+/** What the packages' tests import or join from their folder outside their own package, by path from the root. */
+const outsideReads = (): { readonly name: string; readonly path: string }[] =>
+  readdirSync(join(ROOT, 'packages')).flatMap((folder) => {
+    const { name } = v.parse(MANIFEST, JSON.parse(read(`packages/${folder}/package.json`)));
+
+    return readdirSync(join(ROOT, 'packages', folder, 'src'), { recursive: true, encoding: 'utf8' })
+      .filter((path) => /__tests__.*\.tsx?$/.test(path))
+      .flatMap((path) => {
+        const file = join(ROOT, 'packages', folder, 'src', path);
+        const source = readFileSync(file, 'utf8');
+
+        const joined = [...source.matchAll(/join\(\s*import\.meta\.dirname,((?:\s*'[^']+',?)+)\s*\)/g)].map(
+          ([, parts = '']) => [...parts.matchAll(/'([^']+)'/g)].map(([, part = '']) => part).join('/'),
+        );
+
+        const imported = [...source.matchAll(/from '(\.\.\/[^']+)'/g)].map(([, target = '']) =>
+          target.replace(/\.js$/, '.ts'),
+        );
+
+        return [...joined, ...imported].map((target) =>
+          relative(ROOT, join(dirname(file), target)).replaceAll('\\', '/'),
+        );
+      })
+      .filter((path) => path !== '' && path !== `packages/${folder}` && !path.startsWith(`packages/${folder}/`))
+      .map((path) => ({ name, path }));
+  });
 
 describe('GitHub Actions', () => {
   it('reads the workflows and their actions', () => {
@@ -212,6 +252,15 @@ describe('GitHub Actions', () => {
 
     expect(scan).not.toMatch(/^ {4}if:|dependabot\[bot\]/m);
     expect(first).toContain('test ! -e node_modules && sfw pnpm install --frozen-lockfile');
+
+    // Docker Hub's authenticated pulls need no secret where GitHub provides none; the login is then skipped.
+    expect(scan).toContain('DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}');
+    expect(scan).toContain("if: env.DOCKERHUB_USERNAME != ''");
+    expect(scan).toContain('password: ${{ secrets.DOCKERHUB_TOKEN }}');
+    const login = scan.indexOf('docker/login-action@');
+
+    expect(login).toBeGreaterThan(0);
+    expect(login).toBeLessThan(scan.indexOf('name: Read the code with Semgrep'));
   });
 
   it("runs Playwright's image pinned by digest, of the repository's playwright release, so that its browsers match", () => {
@@ -259,6 +308,15 @@ describe('GitHub Actions', () => {
       expect(fetched.filter((address) => !/#[0-9a-f]{40}$/.test(address ?? ''))).toEqual([]);
       expect(installed.filter((part) => !part.startsWith('--') && !/^[\w-]+==[\d.]+$/.test(part))).toEqual([]);
     }
+
+    // The validators' public images use the account's quota too, before any test builds them.
+    const conformance = readFileSync(join(ROOT, '.github', 'workflows', 'conformance.yml'), 'utf8');
+    const login = conformance.indexOf('docker/login-action@');
+
+    expect(conformance).toContain('username: ${{ secrets.DOCKERHUB_USERNAME }}');
+    expect(conformance).toContain('password: ${{ secrets.DOCKERHUB_TOKEN }}');
+    expect(login).toBeGreaterThan(0);
+    expect(login).toBeLessThan(conformance.indexOf('run: pnpm test:conformance'));
   });
 
   it('never interpolates untrusted inputs, branch refs, or tokens directly inside run: shell scripts @allure.label.tag:security', () => {
@@ -311,6 +369,35 @@ describe('GitHub Actions', () => {
     expect(ci.match(/CI_PLATFORM: /g)).toHaveLength(signed);
     expect(ci.match(/id-token: write/g)).toHaveLength(signed);
     expect(readFileSync(join(ROOT, 'turbo.json'), 'utf8')).toContain('"globalEnv": ["CI_PLATFORM"]');
+  });
+
+  it('runs every package test through Turborepo’s cache, the coverage included, knowing each file it reads elsewhere', () => {
+    const turbo = v.parse(TURBO, ts.parseConfigFileTextToJson('turbo.json', read('turbo.json')).config);
+    const { scripts } = v.parse(MANIFEST, JSON.parse(read('package.json')));
+    const coverage = turbo.tasks['//#coverage'];
+
+    // `--continue`: a failure of the one never cuts the other short, nor its report.
+    expect(scripts['test:coverage']).toBe('turbo run coverage test:tooling --continue');
+    expect(coverage?.outputs).toEqual(['coverage/**']);
+
+    const readers = outsideReads();
+
+    const covers = (inputs: readonly string[] | undefined, path: string): boolean =>
+      (inputs ?? []).some((input) => {
+        const glob = input.replace('$TURBO_ROOT$/', '');
+
+        return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
+      });
+
+    // Precondition: the files read outside were found.
+    expect(readers.length).toBeGreaterThan(1);
+
+    // A file missing here would give a pull request that changes it the result of before, always green.
+    expect(
+      readers.filter(
+        ({ name, path }) => !covers(turbo.tasks[`${name}#test`]?.inputs, path) || !covers(coverage?.inputs, path),
+      ),
+    ).toEqual([]);
   });
 
   it('only publishes the CI report on pushes to dev, never on other branches', () => {

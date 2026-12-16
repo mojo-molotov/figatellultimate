@@ -925,7 +925,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
 <div class="layered-svg-wrap" id="layered-svg-wrap" aria-label="Overview column chart"></div>
 <div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
 <div class="chart-inspector" id="chart-inspector" hidden></div>
-<div class="selection-bar">
+<div class="selection-bar" id="selection-bar">
   <span class="selection-count" id="selection-count"></span>
   <div class="selection-actions">
     <button type="button" class="mini-btn" id="btn-check-all">Check all</button>
@@ -941,6 +941,7 @@ const raw = document.getElementById('benchmark-chart-data')?.textContent;
 const inspector = document.getElementById('chart-inspector');
 const svgWrap = document.getElementById('layered-svg-wrap');
 const tooltip = document.getElementById('chart-tooltip');
+const selectionBar = document.getElementById('selection-bar');
 const selectionCount = document.getElementById('selection-count');
 const btnCheckAll = document.getElementById('btn-check-all');
 const btnCheckNone = document.getElementById('btn-check-none');
@@ -1052,8 +1053,8 @@ if (raw && inspector && svgWrap && selectionCount) {
 
     if (activeLayers.length === 0) {
       const msg = document.createElement('p');
-      msg.className = 'method';
-      msg.textContent = 'Enable at least one layer above to display the chart.';
+      msg.className = 'chart-empty';
+      msg.textContent = '⚠️  Enable at least one layer above to display the chart.';
       svgWrap.append(msg);
       return;
     }
@@ -1310,9 +1311,16 @@ if (raw && inspector && svgWrap && selectionCount) {
     const ordered = sortedItems();
     const visible = onlyChecked ? ordered.filter((item) => checked.has(item.index)) : ordered;
     const scales = scaleFor(visible);
+    const hasLayers = layers.duration || layers.memory || layers.rss;
+
+    if (selectionBar) selectionBar.hidden = !hasLayers;
+    for (const button of [btnCheckAll, btnCheckNone, btnInvert, btnFilterChecked]) {
+      if (button) button.disabled = !hasLayers;
+    }
 
     renderColumnChart(visible, scales);
-    renderInspector(visible);
+    if (hasLayers) renderInspector(visible);
+    else inspector.hidden = true;
   };
 
   for (const button of document.querySelectorAll('[data-layer]')) {
@@ -1516,6 +1524,17 @@ if (raw && inspector && svgWrap && selectionCount) {
   background: var(--surface);
   margin-bottom: 0.9rem;
 }
+.chart-empty {
+  min-height: 220px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: pre-wrap;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
 .layered-svg { display: block; width: 100%; height: auto; }
 .svg-grid { stroke: var(--border-soft); stroke-width: 1; }
 .svg-axis-base { stroke: var(--border); stroke-width: 1.2; }
@@ -1539,6 +1558,7 @@ if (raw && inspector && svgWrap && selectionCount) {
   gap: 0.5rem 1rem;
   margin-bottom: 0.65rem;
 }
+.selection-bar[hidden] { display: none; }
 .selection-count {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.8rem;
