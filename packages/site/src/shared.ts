@@ -19,7 +19,7 @@ export const absoluteOn =
 
     if (/^https?:\/\//i.test(trimmed)) return trimmed;
 
-    return `${site.origin.replace(/\/+$/, '')}/${trimmed.replace(/^\/+/, '')}`;
+    return `${site.origin.replace(/(?<!\/)\/+$/, '')}/${trimmed.replace(/^\/+/, '')}`;
   };
 
 /**
@@ -43,7 +43,7 @@ export const absoluteUrl = (site: Site, path: string): string => absoluteOn(site
  * @returns `true` when they name two pages.
  */
 export const isElsewhere = (address: string, own: string): boolean =>
-  address.replace(/\/+$/, '') !== own.replace(/\/+$/, '');
+  address.replace(/(?<!\/)\/+$/, '') !== own.replace(/(?<!\/)\/+$/, '');
 
 /**
  * The address search engines should keep for an entry: the original its frontmatter names, or its own. A page hidden

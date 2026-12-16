@@ -77,7 +77,7 @@ The label comes after the behavior, which must read well without it.
 
 ## Security
 
-A test of hostile input carries `@allure.label.tag:security` at the end of its title, after its severity: a text that could close its element or open a script, a path out of its folder, an address with another scheme, a header, a workflow's trust. It stays beside the code it checks and runs at every push; the label also puts it in the weekly Security report, next to CodeQL's rules (`security.yml`). Give the hostile text itself as the input, and check both that it did nothing and that the legitimate text came through whole.
+A test of hostile input carries `@allure.label.tag:security` at the end of its title, after its severity: a text that could close its element or open a script, a path out of its folder, an address with another scheme, a header, a workflow's trust. It stays beside the code it checks and runs at every push; the label also puts it in the weekly Security report, next to CodeQL's rules (`security.yml`). At every push, CI also runs Semgrep (`pnpm scan:code`), zizmor (`pnpm scan:workflows`) and an install through Socket's firewall; a finding that is wrong is silenced on its line, with its reason (`nosemgrep: <rule> -- …`, `zizmor: ignore[<audit>] …`). Give the hostile text itself as the input, and check both that it did nothing and that the legitimate text came through whole.
 
 ## Fixtures
 

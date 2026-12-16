@@ -274,7 +274,7 @@ export function createLlms(options: CreateLlmsOptions): LlmsHelpers {
  */
 export function markdownRouteOf(page: string, options: MarkdownRouteOptions): string {
   const { locales, defaultLocale, base = 'llms' } = options;
-  const trimmedBase = base.replace(/^\/+|\/+$/g, '');
+  const trimmedBase = base.replace(/^\/+|(?<!\/)\/+$/g, '');
   const segments = page.split('/').filter((segment) => segment !== '');
   const [first, ...rest] = segments;
   const prefixed = locales.find((locale) => locale === first);

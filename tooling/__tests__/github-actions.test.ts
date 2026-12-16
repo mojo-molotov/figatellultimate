@@ -176,8 +176,10 @@ describe('GitHub Actions', () => {
       /package-ecosystem: github-actions\n\s+directories:\n\s+- \/\n\s+- \/\.github\/actions\/\*/,
     );
     expect(dependabot).toMatch(
-      /package-ecosystem: docker\n\s+directory: \/tooling\/conformance\n\s+schedule:\n\s+interval: weekly/,
+      /package-ecosystem: docker\n\s+directories:\n\s+- \/tooling\/conformance\n\s+- \/tooling\/scanners\/\*\n\s+schedule:\n\s+interval: weekly/,
     );
+    // A week between a version's release and its proposal, for each of them.
+    expect(dependabot.match(/cooldown:\n\s+default-days: 7/g)).toHaveLength(4);
     expect(dependabot.match(/commit-message:\n\s+prefix: (build|ci)\n\s+include: scope/g)).toHaveLength(4);
     // Its pull requests change packages without a changeset (none before the first release), their bodies quote
     // release notes over commitlint's line length: those two checks are skipped for them alone.
@@ -215,12 +217,15 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it("pins the conformance tests' images by digest, and what they install by commit or version (supply chain) @allure.label.tag:security", () => {
-    const folder = join(ROOT, 'tooling', 'conformance');
-    const recipes = readdirSync(folder).filter((name) => name.endsWith('.Dockerfile'));
+  it('pins the images of the conformance tests and the scanners by digest, and what they install by commit or version (supply chain) @allure.label.tag:security', () => {
+    const folder = join(ROOT, 'tooling');
+
+    const recipes = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) =>
+      name.endsWith('Dockerfile'),
+    );
 
     // Precondition: the images were found.
-    expect(recipes.length).toBeGreaterThanOrEqual(2);
+    expect(recipes.length).toBeGreaterThanOrEqual(4);
 
     for (const recipe of recipes) {
       const source = readFileSync(join(folder, recipe), 'utf8');

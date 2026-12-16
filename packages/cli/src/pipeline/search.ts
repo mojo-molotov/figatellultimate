@@ -75,7 +75,7 @@ export interface SearchResult {
  * @returns Its built HTML file, relative to the site's folder.
  */
 export function builtFileOf(url: string): string {
-  const path = url.replace(/^\/+|\/+$/g, '');
+  const path = url.replace(/^\/+|(?<!\/)\/+$/g, '');
 
   return path === '' ? 'index.html' : `${path}.html`;
 }
