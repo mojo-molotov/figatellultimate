@@ -4,7 +4,8 @@
  *
  *     package sources ──> TypeScript program (parsed, bound, never type-checked)
  *         ├──> every module: a header comment (lines at most 120 columns, intact ASCII diagrams, no process traces)
- *         ├──> every module and stylesheet (the example's too): invariants bulleted under "Invariants, checked by"
+ *         ├──> every module and stylesheet (the example's too): invariants bulleted under "Invariants, checked by",
+ *         │    naming test files that exist
  *         ├──> every export: a JSDoc
  *         ├──> every exported function: one `@param` per parameter, `@returns` unless it returns nothing
  *         └──> every public function (reachable from a package entry): shown in an `@example` of its module
@@ -21,8 +22,8 @@
  *
  * Limitations: the content of a comment is not judged, only its presence; the example app is not checked.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { globSync, readdirSync, readFileSync } from 'node:fs';
+import { join, matchesGlob } from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -229,7 +230,16 @@ describe('documentation', () => {
     expect(broken, `broken diagrams:\n${broken.join('\n')}`).toEqual([]);
   });
 
-  it('every module header writes its invariants as bullets under "Invariants, checked by", naming their tests', () => {
+  it('every module header writes its invariants as bullets under "Invariants, checked by", naming tests that exist', () => {
+    const scripts = globSync('{packages,tooling,examples}/**/*.{ts,tsx}', {
+      cwd: ROOT,
+      exclude: (path) => /(?:^|[\\/])(?:node_modules|dist|\.[^\\/]+)$/.test(path),
+    }).map((path) => path.replaceAll('\\', '/'));
+
+    // A header names a test by its file, a path that ends with it, or a pattern (`*.test-d.ts`).
+    const exists = (name: string): boolean =>
+      scripts.some((script) => matchesGlob(script, `**/${name.replace(/^(?:\.\.?\/)+/, '')}`));
+
     const headers = commentedFiles.flatMap((file) => {
       const header = /^(?:#!.*\n)?(?:\s*['"]use client['"];?\s*)?(\/\*[\s\S]*?\*\/)/.exec(
         readFileSync(join(ROOT, file), 'utf8'),
@@ -259,6 +269,12 @@ describe('documentation', () => {
         ...(end === -1 || !leadIn.startsWith(' * Invariants, checked by ') ? ['not "Invariants, checked by …:"'] : []),
         ...(/^ \* {5}- /.test(lines[end + 1] ?? '') ? [] : ['no bullet after the lead-in']),
         ...(names(leadIn) || bullets.every(names) ? [] : ['no test named, in the lead-in or in each bullet']),
+        ...[
+          ...lines
+            .slice(start)
+            .join('\n')
+            .matchAll(/`([^`\s]*(?:\.test(?:-d)?|verify|browse[\w-]*)\.tsx?)`/g),
+        ].flatMap(([, name = '']) => (exists(name) ? [] : [`names ${name}, which does not exist`])),
       ];
 
       return problems.map((problem) => `${file}:${String(start + 1)}: ${problem}`);
