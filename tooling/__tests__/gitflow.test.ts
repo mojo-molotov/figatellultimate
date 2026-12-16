@@ -14,6 +14,7 @@ describe('gitflowProblem', () => {
   it.each([
     ['feature/series-panel', 'dev'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'dev'],
+    ['main', 'dev'],
     ['batch/2026-12-16', 'main'],
     ['batch/2026-12-16-2', 'main'],
     ['release/0.2.0', 'main'],
@@ -26,7 +27,6 @@ describe('gitflowProblem', () => {
   it.each([
     ['feature/series-panel', 'main', 'joins "dev"'],
     ['dev', 'main', 'only batch/<date>'],
-    ['main', 'dev', 'feature/<name>'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'main', 'only batch/<date>'],
     ['batch/stable', 'main', 'only batch/<date>'],
     ['batch/2026-12-16', 'dev', 'feature/<name>'],

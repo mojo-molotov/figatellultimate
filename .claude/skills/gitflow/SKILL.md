@@ -1,21 +1,22 @@
 ---
 name: gitflow
-description: Work on figatellultimate's branches the gitflow way - start a feature from dev, open its pull request, merge it, feed main with a batch of stable work, prepare a release, fix main with a hotfix, and bring it back into dev - with the exact commands, and how to recover from a commit made on the wrong branch. Use this skill whenever you are about to create a branch, push, open or merge a pull request, or start a batch, a release or a hotfix, or the user mentions gitflow, dev, a feature branch, a batch, a release branch or a hotfix, or asks whether dev can go to main, even if they only say "push it", "open a PR" or "put it on main".
+description: Work on figatellultimate's branches the gitflow way - start a feature from dev, open its pull request, merge it by squash, feed main with a batch of stable work by merge commit, prepare a release, fix main with a hotfix, and merge main back into dev - with the exact commands, and how to recover from a commit made on the wrong branch. Use this skill whenever you are about to create a branch, push, open or merge a pull request, or start a batch, a release or a hotfix, or the user mentions gitflow, dev, a feature branch, a batch, a release branch or a hotfix, or asks whether dev can go to main, even if they only say "push it", "open a PR" or "put it on main".
 ---
 
 # Gitflow
 
 `main` holds what is stable and well tested, published or not; `dev`, the default branch, what comes next. Both only move by pull request: the `pre-push` hook refuses a direct push, and CI checks where each branch goes (`tooling/gitflow.ts`).
 
-| Branch | Starts from | Joins |
-| --- | --- | --- |
-| `feature/<name>` | `dev` | `dev` |
-| `batch/<date>` | `main`, with the content of `dev` | `main` |
-| `release/<version>` | `main` | `main`, then picked into `dev` |
-| `hotfix/<name>` | `main` | `main`, then picked into `dev` |
-| `dependabot/…` | `dev` | `dev` (the dependabot skill) |
+| Branch | Starts from | Joins | Merge method |
+| --- | --- | --- | --- |
+| `feature/<name>` | `dev` | `dev` | squash |
+| `dependabot/…` | `dev` | `dev` (the dependabot skill) | squash |
+| `batch/<date>` | `dev` | `main` | merge commit |
+| `release/<version>` | `main` | `main`, then `main` back into `dev` | merge commit |
+| `hotfix/<name>` | `main` | `main`, then `main` back into `dev` | merge commit |
+| `main` (back-merge) | `main` | `dev` | merge commit |
 
-Every pull request is merged by **squash**, the repository's only merge method: one commit per pull request. Git therefore sees no common history between `main` and `dev`, and merging one into the other ends in false conflicts. Neither ever joins the other: the two sections below say how their content travels.
+Short-lived work (`feature/<name>` and `dependabot/…`) is merged into `dev` by **squash**: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts.
 
 `<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. A fix of something `main` does not have yet is a feature branch too.
 
@@ -34,7 +35,7 @@ Every pull request is merged by **squash**, the repository's only merge method: 
    gh pr create --base dev --title "<the squashed commit's header>"
    ```
 
-   The title becomes the commit of `dev`: a Conventional Commits header.
+   The title becomes the commit on `dev`: a Conventional Commits header.
 
 3. Wait for CI (the ci-triage skill). CodeRabbit reviews only when a comment asks it to (`@coderabbitai review`), and each review costs money: never write that comment unless the user asks for it. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
 4. Merge once every check is green: `gh pr merge <n> --squash --delete-branch`, then `git switch dev && git pull`, and check that no dead branch is left (below).
@@ -53,20 +54,31 @@ A batch is ready when, on the very commit of `dev` it takes:
 
 Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
 
-1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has its pull request there (`gh pr list --base main --state merged`). The next step replaces the content of `main` with that of `dev`: a hotfix missing from `dev` would be lost.
-2. Start from `main` and take the content of `dev` whole:
+1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has been merged back into `dev` (`gh pr list --base main --state merged`).
+2. Start from `dev` on a `batch/<YYYY-MM-DD>` branch (a second batch of the same day ends in `-2`):
 
    ```sh
-   git fetch origin && git switch -c batch/<YYYY-MM-DD> --no-track origin/main
-   git read-tree --reset -u origin/dev
-   git commit -m "chore: take the content of dev"
-   git diff --stat origin/dev   # nothing
+   git fetch origin && git switch -c batch/<YYYY-MM-DD> --no-track origin/dev
+   git push -u origin batch/<YYYY-MM-DD>
    ```
 
-   A second batch of the same day ends in `-2`.
+   If `origin/main` is not yet an ancestor of `origin/dev` because a release or hotfix landed on `main`, merge `main` back into `dev` first (below) before cutting the batch. (Only when bridging from an earlier squashed batch whose tree already matches an ancestor of `origin/dev` — verify with `git diff origin/main <dev-commit>` — record the shared ancestor once with `git merge -s ours origin/main -m "chore: link main history to dev"` on the batch branch.)
 
-3. `gh pr create --base main`, its description listing what the batch brings, by subject (`gh pr list --base dev --state merged`). Vercel deploys a preview of the branch: look at the pages the batch changes there.
-4. `gh pr merge <n> --squash --delete-branch` once every check is green and the user agrees. Then check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
+3. Open the pull request to `main`, listing what the batch brings by subject (`gh pr list --base dev --state merged`):
+
+   ```sh
+   gh pr create --base main --title "chore: batch <YYYY-MM-DD>"
+   ```
+
+   Vercel deploys a preview of the `batch/*` branch: check the pages the batch changes there.
+
+4. Once every check is green and the user agrees, merge by **merge commit**:
+
+   ```sh
+   gh pr merge <n> --merge --delete-branch
+   ```
+
+   Then check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
 
 A batch carries no change of its own: a fault found on the way is fixed in `dev`, and the batch starts again.
 
@@ -76,24 +88,23 @@ Publishing is the user's decision, never the consequence of a merge: `release.ym
 
 1. `git fetch origin && git switch -c release/<version> --no-track origin/main`.
 2. Prepare it with the npm-release skill: versions and changelogs, each in its own commit.
-3. `gh pr create --base main`, then `gh pr merge <n> --squash --delete-branch` once every check is green.
-4. Bring its commit back into `dev` (below), before the next batch.
+3. `gh pr create --base main`, then `gh pr merge <n> --merge --delete-branch` once every check is green.
+4. Merge `main` back into `dev` (below), before the next batch.
 
 ## A hotfix
 
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, squash it, then bring it back into `dev`.
+Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, merge it with `gh pr merge <n> --merge --delete-branch`, then merge `main` back into `dev` (below).
 
-## Bringing a commit of main back into dev
+## Bringing main back into dev
 
-Pick the commit into a feature branch, never merge `main`:
+After a release or a hotfix lands on `main`, merge `main` back into `dev` by pull request with a **merge commit** (never pass `--delete-branch` on `main`):
 
 ```sh
-git fetch origin && git switch -c feature/<name> --no-track origin/dev
-git cherry-pick <commit of main>
-gh pr create --base dev
+gh pr create --base dev --head main --title "chore: merge main back into dev"
+gh pr merge <n> --merge
 ```
 
-A hotfix and a release are picked this way; a batch never is, since its content comes from `dev`.
+A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so the next batch merges cleanly from that shared ancestor.
 
 ## Vercel deployments are limited
 
@@ -117,7 +128,7 @@ git ls-remote --heads origin             # what GitHub still holds
 git worktree list
 ```
 
-- A squashed branch never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
+- A squashed branch (`feature/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
 - A remote leftover: the same check, then `git push origin --delete <branch>`.
 - Stay: `main`, `dev`, the branches of open work, and `allure-reports-*` and `custom-reports-*`, which hold the published reports.
 
@@ -135,5 +146,6 @@ git branch --force dev origin/dev
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
 - Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
+- Never squash `batch/*`, `release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.
 - Push and merge when the user asks for it, or has said once and for all that finished work goes out.
 - GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.
