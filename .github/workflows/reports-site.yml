@@ -2,6 +2,7 @@ name: Reports site
 
 on:
   workflow_dispatch:
+  # zizmor: ignore[dangerous-triggers] it checks out main alone, never the code of the run that started it
   workflow_run:
     workflows:
       [

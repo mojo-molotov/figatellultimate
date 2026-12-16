@@ -1,20 +1,18 @@
 /**
- * What CodeQL found, rule by rule, read from its SARIF files: the security report shows each rule as a test.
+ * What CodeQL found, rule by rule: the security report shows each rule as a test.
  *
- *     codeql-action/analyze ──> *.sarif ──> codeqlRules ──> one test per rule (`__tests__/alerts.codeql.test.ts`)
- *                           └─> GitHub's Security tab: each alert, its file and its line
+ *     codeql-action/analyze ──> *.sarif: the rules it ran ────────┐
+ *                           └─> GitHub's Security tab             ├─> codeqlRules ──> one test per rule
+ *                                 └─> the alerts still open ──────┘                   (`alerts.codeql.test.ts`)
  *
  * Key design decisions:
  *     - A number of alerts per rule, never where they are: the report is public, the Security tab is not. A hole is
  *       fixed before it is shown.
- *     - Read here rather than converted by a tool: the SARIF format is plain JSON, and three fields of it are enough.
+ *     - The alerts are GitHub's open ones, not the SARIF's results: a false positive is dismissed once in the Security
+ *       tab, with its reason, and the report follows. The SARIF gives the rules, which the alerts alone would not.
  *
  * Invariants, checked by `__tests__/codeql.test.ts`:
- *     - Every rule CodeQL ran is listed, those without an alert included; a suppressed alert is not counted.
- *
- * Limitations:
- *     - An alert dismissed on GitHub is still in the next SARIF: it is suppressed in the code, by a comment with its
- *       reason, or fixed.
+ *     - Every rule CodeQL ran is listed, those without an alert included, and an alert's rule is never left out.
  */
 import * as v from 'valibot';
 
@@ -22,15 +20,7 @@ const Rule = v.object({ id: v.string(), shortDescription: v.optional(v.object({ 
 const Component = v.object({ rules: v.optional(v.array(Rule), []) });
 
 const Sarif = v.object({
-  runs: v.array(
-    v.object({
-      tool: v.object({ driver: Component, extensions: v.optional(v.array(Component), []) }),
-      results: v.optional(
-        v.array(v.object({ ruleId: v.string(), suppressions: v.optional(v.array(v.unknown()), []) })),
-        [],
-      ),
-    }),
-  ),
+  runs: v.array(v.object({ tool: v.object({ driver: Component, extensions: v.optional(v.array(Component), []) }) })),
 });
 
 /** A rule CodeQL ran. */
@@ -42,22 +32,26 @@ export interface CodeqlRule {
 }
 
 /**
- * The rules of CodeQL's results, with their number of alerts.
+ * The rules CodeQL ran, with their number of open alerts.
  *
  * @param files - The SARIF files, parsed, one per language.
+ * @param alerts - The rule of each open alert, once per alert.
  * @returns Every rule, sorted by id.
  * @throws When a file is not CodeQL's SARIF.
  *
  * @example
- * codeqlRules([JSON.parse(readFileSync('javascript.sarif', 'utf8'))]);
+ * codeqlRules([JSON.parse(readFileSync('javascript.sarif', 'utf8'))], ['js/xss']); // js/xss: 1 alert, the others: 0
  */
-export function codeqlRules(files: readonly unknown[]): readonly CodeqlRule[] {
+export function codeqlRules(files: readonly unknown[], alerts: readonly string[]): readonly CodeqlRule[] {
   const runs = files.flatMap((file) => v.parse(Sarif, file).runs);
-  const results = runs.flatMap((run) => run.results).filter(({ suppressions }) => suppressions.length === 0);
   const rules = runs.flatMap(({ tool }) => [tool.driver, ...tool.extensions].flatMap((component) => component.rules));
-  const descriptions = new Map(rules.map(({ id, shortDescription }) => [id, shortDescription?.text ?? id]));
+
+  const descriptions = new Map([
+    ...alerts.map((id) => [id, id] as const),
+    ...rules.map(({ id, shortDescription }) => [id, shortDescription?.text ?? id] as const),
+  ]);
 
   return [...descriptions]
-    .map(([id, description]) => ({ id, description, alerts: results.filter(({ ruleId }) => ruleId === id).length }))
+    .map(([id, description]) => ({ id, description, alerts: alerts.filter((alert) => alert === id).length }))
     .sort((a, b) => (a.id < b.id ? -1 : 1));
 }

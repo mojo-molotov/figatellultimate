@@ -42,17 +42,16 @@ jobs:
           category: ${{ matrix.language }}
           output: codeql-results/${{ matrix.language }}
       # The repository is public, so are its artifacts: the places of the alerts stay in the Security tab.
-      - name: Keep the rules and their number of alerts
+      - name: Keep the rules only
         env:
           RESULTS: codeql-results/${{ matrix.language }}
         run: |
           for file in "$RESULTS"/*.sarif; do
             jq '{runs: [.runs[] | {tool: {driver: {rules: [.tool.driver.rules[]? | {id, shortDescription}]},
-              extensions: [.tool.extensions[]? | {rules: [.rules[]? | {id, shortDescription}]}]},
-              results: [.results[]? | {ruleId: (.ruleId // .rule.id), suppressions: (.suppressions // [])}]}]}' \
-              "$file" > "$file.counts" && mv "$file.counts" "$file"
+              extensions: [.tool.extensions[]? | {rules: [.rules[]? | {id, shortDescription}]}]}}]}' \
+              "$file" > "$file.rules" && mv "$file.rules" "$file"
           done
-      - name: Upload the counts
+      - name: Upload the rules
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: codeql-${{ matrix.language }}
@@ -65,6 +64,9 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +85,15 @@ jobs:
           merge-multiple: true
       - name: Run the tests of hostile input
         run: pnpm test:security
+      # Their rules alone, never their places: a false positive dismissed in the Security tab is not listed.
+      - name: List the alerts still open
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts" \
+            -f state=open -f tool_name=CodeQL -f ref="$GITHUB_REF" -F per_page=100 --jq '.[].rule.id' |
+            jq --raw-input --slurp 'split("\n") | map(select(. != ""))' > codeql-results/alerts.json
       - name: Read CodeQL's results
         if: always()
         run: pnpm test:codeql
