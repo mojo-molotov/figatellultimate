@@ -270,7 +270,7 @@ function runCommand(ui: Ui, command: Command, cwd: string, next?: NextSettings):
 /** `figatellultimate inspect`: the project's map, from its configuration alone. */
 function runInspectCommand(ui: Ui, command: Command, cwd: string): Promise<number> {
   return withLoadedConfig(ui, command, cwd, true, async ({ config }) => {
-    const map = projectMap(config, await config.source.directories());
+    const map = projectMap(config, await config.source.directories({ alone: true }));
 
     ui.result({ ...map }, mapBlocks(map));
 
@@ -284,6 +284,13 @@ const SEARCH_ADVICE: Readonly<Record<SearchDiagnostic['code'], string>> = {
   'pagefind-error': 'Pagefind refused this page; see its message',
   'foreign-output': 'give --out a folder of its own: it is replaced whole, and this one holds other files',
 };
+
+/** What a search problem says on its own, without the title the text output gives it. */
+function searchMessage({ code, url, file, message }: SearchDiagnostic): string {
+  if (code === 'foreign-output') return `the output folder ${file} holds other files: ${message ?? ''}`;
+
+  return message ?? `${url ?? file} cannot be indexed`;
+}
 
 /** `figatellultimate search`: fails when the content has errors or a mounted entry cannot be indexed. */
 function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number> {
@@ -328,15 +335,15 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
           ? 'The output folder holds other files'
           : `${plural(result.diagnostics.length, 'page')} cannot be indexed`,
         result.diagnostics.flatMap((d) => [
-          `${ui.style.red('✗')} ${d.url} ${ui.style.dim(`(${d.file})`)} ${d.code}${d.message === undefined ? '' : `: ${d.message}`}`,
+          `${ui.style.red('✗')} ${d.url === null ? d.file : `${d.url} ${ui.style.dim(`(${d.file})`)}`} ${d.code}${d.message === undefined ? '' : `: ${d.message}`}`,
           `  ${ui.style.cyan('→')} ${SEARCH_ADVICE[d.code]}`,
         ]),
         result.diagnostics.map(({ code, url, file, message }) => ({
           severity: 'error',
           code,
           file,
-          url,
-          message: message ?? `${url} cannot be indexed`,
+          ...(url === null ? {} : { url }),
+          message: searchMessage({ code, url, file, message }),
           hint: SEARCH_ADVICE[code],
         })),
       );
@@ -767,17 +774,37 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
   const fancy = io.fancy ?? (isTTY(io.stdout) && !isCI() && (process.env['NO_COLOR'] ?? '') === '');
   const parsed = parseCli(argv);
 
-  const json = parsed.kind === 'command' ? parsed.command.json : parsed.kind === 'usage-error' && parsed.json;
+  const asked = parsed.kind === 'command' ? parsed.command : parsed.kind === 'usage-error' ? parsed : undefined;
 
-  if (json !== true) return run(fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout), parsed, io, fancy);
+  if (asked?.json !== true) return run(fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout), parsed, io, fancy);
 
   const { ui, report } = createJsonUi();
-  const exitCode = await run(ui, parsed, io, false);
-  const document = report(parsed.kind === 'command' ? parsed.command.name : null, exitCode);
+  const exitCode = await withStdoutKept(io.stdout, () => run(ui, parsed, io, false));
+  const document = report(('name' in asked ? asked.name : asked.command) ?? null, exitCode);
 
   io.stdout.write(`${JSON.stringify(document, null, 2)}\n`);
 
   return exitCode;
+}
+
+/**
+ * Runs a task whose stray output would break the document `--json` prints: what the project's own code writes (a
+ * `console.log` in its config, a plugin's in a compiling thread) goes to the error output meanwhile.
+ */
+async function withStdoutKept<T>(stdout: Writable, task: () => Promise<T>): Promise<T> {
+  if (stdout !== process.stdout) return task();
+
+  const own = Object.getOwnPropertyDescriptor(process.stdout, 'write');
+
+  process.stdout.write = process.stderr.write.bind(process.stderr);
+
+  try {
+    return await task();
+  } finally {
+    // The method is the stream's class's: only what this function put over it goes.
+    if (own === undefined) Reflect.deleteProperty(process.stdout, 'write');
+    else Object.defineProperty(process.stdout, 'write', own);
+  }
 }
 
 /** Runs what the arguments ask for, printing with `ui`. */

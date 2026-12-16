@@ -59,6 +59,8 @@ interface UsageError {
   readonly kind: 'usage-error';
   readonly message: string;
   readonly suggestions: readonly string[];
+  /** The command the arguments name, when they name one. */
+  readonly command?: CommandName;
   /** Whether the arguments ask for JSON, which a program reads even when they are wrong. */
   readonly json: boolean;
 }
@@ -118,10 +120,16 @@ const isMode = (value: string): value is Mode => MODES.some((mode) => mode === v
  */
 export function parseCli(argv: readonly string[]): ParsedArgs {
   const parsed = parse(argv);
-  const terminator = argv.indexOf('--');
-  const json = (terminator === -1 ? argv : argv.slice(0, terminator)).includes('--json');
 
-  return parsed.kind === 'usage-error' ? { ...parsed, json } : parsed;
+  if (parsed.kind !== 'usage-error') return parsed;
+
+  // Read again without judging: what is wrong elsewhere must hide neither the command nor how to print the problem.
+  const terminator = argv.indexOf('--');
+  const args = terminator === -1 ? argv : argv.slice(0, terminator);
+  const { positionals } = parseArgs({ args: [...args], options: OPTIONS, allowPositionals: true, strict: false });
+  const [name = ''] = positionals;
+
+  return { ...parsed, json: args.includes('--json'), ...(isCommand(name) ? { command: name } : {}) };
 }
 
 function parse(argv: readonly string[]): ParsedArgs {

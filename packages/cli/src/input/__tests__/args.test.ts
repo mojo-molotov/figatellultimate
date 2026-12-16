@@ -221,12 +221,13 @@ describe('parseCli', () => {
     [['build', '--confg', 'x.ts'], 'Unknown or malformed option --confg.', ['--config']],
     [['build', '--config', ' '], 'The --config option needs a path.', []],
   ])('%j is a usage error with suggestions, never a crash', (argv, message, suggestions) => {
-    expect(parseCli(argv)).toEqual({ kind: 'usage-error', message, suggestions, json: false });
+    expect(parseCli(argv)).toMatchObject({ kind: 'usage-error', message, suggestions, json: false });
     // A program that asked for JSON reads its mistakes in JSON too.
     expect(parseCli(['--json', ...argv])).toMatchObject({ kind: 'usage-error', json: true });
   });
 
-  it('an option missing its value is a usage error too', () => {
-    expect(parseCli(['build', '--config'])).toMatchObject({ kind: 'usage-error' });
+  it('an option missing its value is a usage error too, which still names its command', () => {
+    expect(parseCli(['build', '--config'])).toMatchObject({ kind: 'usage-error', command: 'build' });
+    expect(parseCli(['biuld', '--config'])).not.toHaveProperty('command');
   });
 });

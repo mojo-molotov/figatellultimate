@@ -172,7 +172,7 @@ describe('indexSite, with the real Pagefind', () => {
 
       const result = await indexSite({ outputDirectory: join(folder.basePath, out), pages });
 
-      expect(result.problems).toEqual([{ code: 'foreign-output', url: '/', message: 'fonts, index.html' }]);
+      expect(result.problems).toEqual([{ code: 'foreign-output', url: null, message: 'fonts, index.html' }]);
       expect((await folder.readDir(out)).map((entry) => entry.path.replaceAll('\\', '/')).sort()).toEqual([
         '.DS_Store',
         'fonts/a.woff2',

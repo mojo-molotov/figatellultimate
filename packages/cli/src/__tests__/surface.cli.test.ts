@@ -82,7 +82,9 @@ const start = (...args: string[]): Promise<RenderResult> =>
   });
 
 /** Runs the binary to its end: its exit code and everything it printed. */
-async function figatellultimate(...args: string[]): Promise<{ readonly code: number; readonly output: string }> {
+async function figatellultimate(
+  ...args: string[]
+): Promise<{ readonly code: number; readonly output: string; readonly stdout: string }> {
   const instance = await start(...args);
 
   const code = await vi.waitFor(
@@ -96,7 +98,11 @@ async function figatellultimate(...args: string[]): Promise<{ readonly code: num
     { timeout: 60_000, interval: 50 },
   );
 
-  return { code, output: instance.getStdallStr() };
+  return {
+    code,
+    output: instance.getStdallStr(),
+    stdout: instance.stdoutArr.map(({ contents }) => contents.toString()).join(''),
+  };
 }
 
 /** The help's first line: what a usage error must end with. */
@@ -244,10 +250,17 @@ describe('figatellultimate: commands', () => {
       });
 
       // The map comes from the configuration alone: broken content does not keep anyone from reading the rules.
-      const map = await figatellultimate('inspect', '--json');
+      // What the project's own code prints goes to the error output: the document stays the whole of the standard one.
+      await project.create(
+        'talkative.config.ts',
+        "console.log('a line of the config');\nexport { default } from './figatellultimate.config.ts';\n",
+      );
+
+      const map = await figatellultimate('inspect', '--json', '--config', 'talkative.config.ts');
 
       expect(map.code).toBe(0);
-      expect(JSON.parse(map.output)).toMatchObject({
+      expect(map.output).toContain('a line of the config');
+      expect(JSON.parse(map.stdout)).toMatchObject({
         ok: true,
         result: {
           locales: { list: ['fr', 'en'], default: 'fr' },
