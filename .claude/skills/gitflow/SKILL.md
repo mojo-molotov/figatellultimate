@@ -37,7 +37,7 @@ Every pull request is merged by **squash**, the repository's only merge method: 
    The title becomes the commit of `dev`: a Conventional Commits header.
 
 3. Wait for CI (the ci-triage skill) and read CodeRabbit's review. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
-4. Merge once every check is green: `gh pr merge <n> --squash --delete-branch`, then `git switch dev && git pull`.
+4. Merge once every check is green: `gh pr merge <n> --squash --delete-branch`, then `git switch dev && git pull`, and check that no dead branch is left (below).
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
 
@@ -102,6 +102,21 @@ Deployments are counted, and each one builds the whole site. Only two branches g
 - Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`), never with a preview deployed for it.
 - Add no branch to that file, start no deployment by hand (`vercel`, `vercel deploy`, a redeploy from the dashboard) and push no empty commit to trigger one, unless the user asks for that deployment.
 - Each merge into `dev` deploys: finish a subject before merging it, rather than merging it in pieces.
+
+## No dead branch
+
+A merged branch is deleted at once, always: on GitHub, where the repository does it and `--delete-branch` makes sure of it, and on the machine, its worktree included. A branch whose pull request is closed without being merged goes too, once the user has agreed to drop its work. After each merge:
+
+```sh
+git fetch --prune
+git branch -vv | grep ': gone]'          # local branches whose remote is gone
+git ls-remote --heads origin             # what GitHub still holds
+git worktree list
+```
+
+- A squashed branch never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
+- A remote leftover: the same check, then `git push origin --delete <branch>`.
+- Stay: `main`, `dev`, the branches of open work, and `allure-reports-*` and `custom-reports-*`, which hold the published reports.
 
 ## When a commit is on the wrong branch
 

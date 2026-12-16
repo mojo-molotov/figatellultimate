@@ -36,7 +36,7 @@ Updates join `dev`, security updates included: it is the repository's default br
    gh pr merge <n> --squash --delete-branch
    ```
 
-   Squash is the repository's only merge method. `--delete-branch` is what keeps GitHub clean: the repository does not delete merged branches by itself, and every merge without the flag left a `dependabot/…` branch behind.
+   Squash is the repository's only merge method. `--delete-branch` keeps GitHub clean, with the repository's own setting that deletes a merged branch; a pull request closed without a merge may still leave its branch behind (step 6).
 
 5. **Rebase what the previous merge made conflict.** Updates share the lockfile, so the next one often conflicts once the first is in. Comment `@dependabot rebase` on it (`gh pr comment <n> --body '@dependabot rebase'`), wait for its checks to pass again, then merge it as in step 4. Never resolve the lockfile by hand on Dependabot's branch.
 
