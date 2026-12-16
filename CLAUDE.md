@@ -61,6 +61,7 @@ Shown in the terminal **only when the user asks for it**, never as a reminder, n
 
 - sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
 - a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
+- audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the final report and clean-up come after them;
 - last, what waits for the user ("J'attends de toi"), or that nothing does.
 
 It lives in `TODO.md`, at the root, in the same layout: a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
