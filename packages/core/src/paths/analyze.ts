@@ -12,6 +12,7 @@
  *       existing versions stay valid entries: the build fails on the error, and every other check still runs.
  *
  * Invariants, checked by `analyze.test.ts`:
+ *     - A content file never goes unread because of its name: it is an entry, or an error.
  *     - Successes are never lost, and permuted inputs give the same analysis.
  *     - URLs survive a round trip; collisions and twins are reported.
  *     - A strict collection reports each missing (entry, locale) once; a lenient one reports none.
@@ -31,6 +32,7 @@ import type { EntryDescriptor } from './descriptor.js';
 import { entryPathOf } from './entry-path.js';
 import { parseEntryPath } from './parse.js';
 import { DEFAULT_EXTENSIONS, extensionOf } from './parse/context.js';
+import { sanitizeName } from '../shared/names.js';
 import { suggest } from '../shared/suggest.js';
 import { folderPagesOf, type FolderPage } from './folders.js';
 import { createUrlBuilder, type UrlBuilder } from './url.js';
@@ -233,6 +235,35 @@ function uglyIndexes(
 }
 
 /**
+ * The files whose extension is a content file's in another case: `page.MDX` would be left out without a word.
+ *
+ * @param sources - Every listed file.
+ * @param extensions - The extensions of a content file.
+ * @returns One error per file.
+ */
+function miscasedExtensions(sources: readonly SourceInput[], extensions: readonly string[]): Diagnostic[] {
+  return sources.flatMap(({ collection, sourcePath }) => {
+    const extension = extensionOf(sourcePath.toLowerCase(), extensions);
+
+    if (extension === undefined || sourcePath.endsWith(extension)) return [];
+
+    const name = sourcePath.slice(sourcePath.lastIndexOf('/') + 1);
+    const fixed = sanitizeName(name.slice(0, -extension.length));
+
+    return [
+      diagnostic({
+        code: 'invalid-name',
+        severity: 'error',
+        collection,
+        sourcePath,
+        data: { name, part: 'slug' },
+        suggestions: fixed === '' ? [] : [`${fixed}${extension}`],
+      }),
+    ];
+  });
+}
+
+/**
  * The patterns a collection declares that match none of its entries: a typo, or an entry since removed.
  *
  * @param collections - The collections.
@@ -393,13 +424,10 @@ export function analyze(input: AnalyzeInput): Analysis {
 
   const extensions = input.extensions ?? DEFAULT_EXTENSIONS;
 
-  const unique = new Map(
-    input.sources.filter((s) => extensionOf(s.sourcePath, extensions) !== undefined).map((s) => [idOf(s), s] as const),
-  );
+  const listed = [...new Map(input.sources.map((s) => [idOf(s), s] as const)).values()];
+  const sources = listed.filter((s) => extensionOf(s.sourcePath, extensions) !== undefined);
 
-  const sources = [...unique.values()];
-
-  const diagnostics: Diagnostic[] = [];
+  const diagnostics: Diagnostic[] = miscasedExtensions(listed, extensions);
   const parsed: EntryDescriptor[] = [];
 
   for (const source of sources) {

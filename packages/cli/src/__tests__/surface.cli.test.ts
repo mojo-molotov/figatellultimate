@@ -214,12 +214,14 @@ describe('figatellultimate: commands', () => {
 
   it('check reports a content error with where, why and how to fix it, in JSON too, exits 1 and writes nothing @allure.label.severity:critical', async () => {
     await project.create('content/pages/Bad Name.mdx', '---\ntitle: Bad\n---\nBad.\n');
+    await project.create('content/pages/Été.MDX', '---\ntitle: Été\n---\nÉté.\n');
 
     try {
       const { code, output } = await figatellultimate('check');
 
       expect(code).toBe(1);
       expect(output).toContain('content/pages/Bad Name.mdx');
+      expect(output).toContain('rename it to "ete.mdx"');
       expect(output).toContain('rename it to "bad-name"');
       expect(await project.exists('.figatellultimate/pages/entries/fr/bad-name.js')).toBe(false);
 
@@ -253,6 +255,7 @@ describe('figatellultimate: commands', () => {
       });
     } finally {
       await project.remove('content/pages/Bad Name.mdx');
+      await project.remove('content/pages/Été.MDX');
     }
   });
 
