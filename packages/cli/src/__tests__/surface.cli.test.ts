@@ -238,8 +238,9 @@ describe('figatellultimate: commands', () => {
             hint: 'rename it to "bad-name"',
             suggestions: ['bad-name'],
           },
+          { code: 'invalid-name', file: 'content/pages/Été.MDX', suggestions: ['ete.mdx'] },
         ],
-        result: { errors: 1 },
+        result: { errors: 2 },
       });
 
       // The map comes from the configuration alone: broken content does not keep anyone from reading the rules.
