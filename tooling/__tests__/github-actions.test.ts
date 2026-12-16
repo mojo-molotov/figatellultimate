@@ -154,7 +154,16 @@ describe('GitHub Actions', () => {
     );
     expect(site).toContain('bash .github/actions/reports-publish/assemble.sh "$remote" "${families[@]}"');
     expect(site).toContain('actions/upload-pages-artifact@');
-    expect(site).toContain('actions/deploy-pages@');
+
+    // GitHub may not list yet the artifact it has just shown: a failed deployment is tried once more, and only the second
+    // failure is the run's.
+    const [, first = '', second = '', ...others] = site.split(/^(?= {6}- id: (?:deployment|retry)$)/m);
+
+    expect(others).toEqual([]);
+    expect(first).toMatch(/^ {8}continue-on-error: true\n {8}uses: actions\/deploy-pages@/m);
+    expect(first).toMatch(/^ {8}if: steps\.deployment\.outcome == 'failure'\n {8}run: sleep \d+$/m);
+    expect(second).toMatch(/^ {8}if: steps\.deployment\.outcome == 'failure'\n {8}uses: actions\/deploy-pages@/m);
+    expect(second).not.toContain('continue-on-error');
     expect(site).toContain('ref: dev');
 
     // The job that writes the reports holds no other right, whatever the others of its workflow have.
