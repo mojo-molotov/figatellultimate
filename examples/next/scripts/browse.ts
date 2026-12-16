@@ -398,6 +398,25 @@ scenario('Content', 'Series disclosure state per page', async (_browser, open) =
   const details = page.locator('[data-slot="series-details"]').filter({ visible: true });
 
   check((await details.getAttribute('open')) !== null, '/docs/overview: the section series should start open');
+
+  // The documentation's pages are too many for the box: they scroll in it, and the page's title stays on the screen.
+  const list = await details.locator('[data-slot="series-list"]').evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+
+    return {
+      content: element.scrollHeight,
+      height: element.clientHeight,
+      scrolled: element.scrollTop,
+      titleTop: document.querySelector('main h1')?.getBoundingClientRect().top ?? Infinity,
+      screen: window.innerHeight,
+    };
+  });
+
+  check(
+    list.content > list.height && list.height <= 320 && list.scrolled > 0,
+    `/docs/overview: the section series does not scroll in its box (${JSON.stringify(list)})`,
+  );
+  check(list.titleTop < list.screen, `/docs/overview: the title is off the screen (${JSON.stringify(list)})`);
   await page.locator('[data-slot="series-link"][href="/docs/configuration"]').click();
   await page.waitForURL(`${base}/docs/configuration`);
   await page.waitForFunction(

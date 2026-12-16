@@ -8,6 +8,8 @@
  *       `seriesOpened`).
  *     - No text of its own: the landmark's name, progress text ("Part 2 of 4") and optional overview link label come
  *       from the app's translated `labels`.
+ *     - A long list scrolls inside the box (`styles/content.css`), so that an open one never pushes the page's title
+ *       off the screen.
  *     - Current part marked with `aria-current="page"` and rendered as plain text (never a link to the page itself).
  *
  * Invariants, checked by `series.test.tsx`:

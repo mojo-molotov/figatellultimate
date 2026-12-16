@@ -293,12 +293,21 @@
   margin: calc(var(--fig-space) * 1.25) 0 0;
   padding: 0;
   list-style: none;
+  /* A long list scrolls in its box, the title above it and the overview link below it staying in place. */
+  max-height: min(20rem, 50vh);
+  max-height: min(20rem, 50dvh);
+  overflow-y: auto;
 }
 
 [data-slot='series-item'] {
   display: flex;
   align-items: baseline;
   gap: var(--fig-space);
+}
+
+/* Where the browser can, a long list opens on the current part; elsewhere, on the first one. */
+[data-slot='series-item'][data-current] {
+  scroll-initial-target: nearest;
 }
 
 [data-slot='series-index'] {
