@@ -428,17 +428,21 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     expect(messages).toEqual([expect.stringMatching(/^no color for /)]);
   });
 
-  it('gives the compiler’s reason without the words esbuild wraps it in', async () => {
+  it.each([
+    ['1:1-1:4: Expected a closing tag for <b>', 'column 1: Expected a closing tag for <b>'],
+    ['1:1: Expected a closing tag for `<b>` (1:3-1:6)', 'column 3: Expected a closing tag for `<b>`'],
+    ['1:5: Unexpected character', 'column 5: Unexpected character'],
+  ])('gives the compiler’s reason for “%s” alone, at its line in the file', async (reason, told) => {
     const { messages } = await transformed(
       `() => {
-        const text = 'Cannot process MDX file with esbuild:\\n  1:1-1:4: Expected a closing tag for <b>';
+        const text = 'Cannot process MDX file with esbuild:\\n  ${reason}';
         throw Object.assign(new Error('Build failed with 1 error:\\n_entry.mdx:1:0: ERROR: ' + text), { errors: [{ text }] });
       }`,
       'title: Figatellu',
-      'title: Figatellu (en)',
+      'title: Figatellu (en)\ncover: /a.jpeg',
     );
 
-    expect(new Set(messages)).toEqual(new Set(['in its body, 1:1-1:4: Expected a closing tag for <b>']));
+    expect(new Set(messages)).toEqual(new Set([`line 4, ${told}`, `line 5, ${told}`]));
   });
 });
 
