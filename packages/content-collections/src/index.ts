@@ -89,7 +89,7 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 /** A message without the project's absolute path, in either form of its separators. */
 function withoutRoot(projectRoot: string, message: string): string {
-  const nativeRoot = projectRoot.replace(/[\\/]+$/, '');
+  const nativeRoot = projectRoot.replace(/(?<![\\/])[\\/]+$/, '');
   const posixRoot = toPosix(nativeRoot);
 
   return nativeRoot === ''

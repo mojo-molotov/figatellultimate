@@ -173,6 +173,9 @@ function decodeHtmlEntities(text: string): string {
   );
 }
 
+const MARK = '<mark>';
+const MARK_END = '</mark>';
+
 /**
  * Splits a Pagefind excerpt around `<mark>...</mark>` into plain React text and `<mark>` nodes, eliminating
  * `dangerouslySetInnerHTML` so any unexpected HTML tag in an excerpt stays inert text.
@@ -181,13 +184,16 @@ function renderExcerpt(excerpt: string): ReactNode {
   const parts: ReactNode[] = [];
   let cursor = 0;
 
-  for (const match of excerpt.matchAll(/<mark>([\s\S]*?)<\/mark>/g)) {
-    const index = match.index;
+  for (;;) {
+    const open = excerpt.indexOf(MARK, cursor);
+    const close = open === -1 ? -1 : excerpt.indexOf(MARK_END, open);
 
-    if (index > cursor) parts.push(decodeHtmlEntities(excerpt.slice(cursor, index)));
+    if (close === -1) break;
 
-    parts.push(<mark key={index}>{decodeHtmlEntities(match[1] ?? '')}</mark>);
-    cursor = index + match[0].length;
+    if (open > cursor) parts.push(decodeHtmlEntities(excerpt.slice(cursor, open)));
+
+    parts.push(<mark key={open}>{decodeHtmlEntities(excerpt.slice(open + MARK.length, close))}</mark>);
+    cursor = close + MARK_END.length;
   }
 
   if (cursor < excerpt.length) parts.push(decodeHtmlEntities(excerpt.slice(cursor)));
