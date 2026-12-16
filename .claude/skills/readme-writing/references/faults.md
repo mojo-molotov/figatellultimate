@@ -47,7 +47,7 @@ The root README's packages table missed `@figatellultimate/scaffold` and `create
 import { navigationOf } from '#figatellultimate/navigation';
 ```
 
-Other cases: `defineCollection` and `defineConfig` used without their import, a config missing a required option (`splitRoutes`), a route factory missing a required one (`toMarkdown`). `readme-examples.mjs` finds all of them.
+Other cases: `defineCollection` and `defineConfig` used without their import, a config missing a required option (`splitRoutes`), a route factory missing a required one (`toMarkdown`). `readme-examples.mts` finds all of them.
 
 ## The export list
 

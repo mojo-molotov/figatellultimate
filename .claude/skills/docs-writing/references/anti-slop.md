@@ -1,6 +1,6 @@
 # The faults of generated prose, and their fixes
 
-Each section names a fault, says why it reads as generated or why it fails the reader, lists what to look for in English and French, and says what to do instead. The lists are examples, not a closed set: use the reason to judge a phrase that is not listed. Sections marked *scanner* are also flagged by `scripts/slop-scan.mjs`.
+Each section names a fault, says why it reads as generated or why it fails the reader, lists what to look for in English and French, and says what to do instead. The lists are examples, not a closed set: use the reason to judge a phrase that is not listed. Sections marked *scanner* are also flagged by `scripts/slop-scan.mts`.
 
 No single sign proves anything; Wikipedia's guide insists that its signs are descriptive and weak alone. What marks a page is their density, and what matters is not whether a machine wrote it but whether a reader gets through it.
 
@@ -204,6 +204,11 @@ A term of art the reader may not know, used without a gloss; a package or framew
 Metaphors borrowed from building, war, sport or theater ("load-bearing", "the engine behind", "under the hood", "first-class citizen", "batteries included", "a love letter to"; « le moteur de », « sous le capot », « la cerise sur le gâteau », « le nerf de la guerre »). In documentation the reader must translate them back. Name the thing.
 
 A deliberate image on an editorial page is fine once. A dozen are a style.
+
+An idiom that is nearly right is worse than none, because the reader stops on it:
+
+- Before: « sans restyler chaque composant », « de jour comme de nuit ».
+- After: « sans restyliser chaque composant », « en thème clair comme en thème sombre ».
 
 ## 3. Contrasts and framing *(scanner)*
 

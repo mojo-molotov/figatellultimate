@@ -8,6 +8,7 @@
   },
   // Read by the editor: includes local scratch files (playground.*) so they get Node types.
   // `pnpm typecheck` uses tsconfig.check.json, which excludes them.
-  "include": ["*.ts", "tooling/**/*.ts"],
+  // `.claude` is named: a wildcard skips the folders whose name starts with a dot.
+  "include": ["*.ts", "tooling/**/*.ts", ".claude/skills/*/scripts/*.mts"],
   "exclude": ["tooling/boundaries/__tests__/fixtures/**"]
 }

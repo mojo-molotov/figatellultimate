@@ -34,7 +34,7 @@ export function prerenderedSites(options: { readonly next: string }): string[] {
 
   for (const [url, route] of manifestRoutes(join(options.next, 'prerender-manifest.json'))) {
     const page = pageForRoute(route, appPaths);
-    const clean = url.replace(/\/+$/, '');
+    const clean = url.replace(/(?<!\/)\/+$/, '');
     const file = clean === '' ? 'index.html' : `${clean.slice(1)}.html`;
 
     if (!firstPages.has(page)) firstPages.set(page, file);

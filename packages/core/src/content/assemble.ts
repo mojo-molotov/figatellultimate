@@ -21,7 +21,7 @@
 import { parseContentDate } from '../shared/dates.js';
 import { relatedTargetOf } from './related-key.js';
 import { entryIndexing, type EntryIndexing } from '../shared/robots.js';
-import type { Analysis, SourceInput } from '../paths/analyze.js';
+import { unusedPatterns, type Analysis, type SourceInput } from '../paths/analyze.js';
 import { matchesReservation, type Collection } from '../declarations/collection.js';
 import {
   compareDiagnostics,
@@ -646,35 +646,6 @@ export function joinEntry(
 }
 
 /**
- * `testOnly` patterns matching no structurally valid entry.
- *
- * @param collections - The collections.
- * @param descriptors - Every structurally valid entry.
- * @returns One warning per pattern matching nothing.
- */
-function unusedTestOnly(
-  collections: Readonly<Record<string, Collection>>,
-  descriptors: readonly EntryDescriptor[],
-): Diagnostic[] {
-  return Object.entries(collections).flatMap(([name, collection]) => {
-    const keys = [...new Set(descriptors.filter((e) => e.collection === name).map((e) => e.key))];
-
-    return collection.testOnly
-      .filter((pattern) => !keys.some((key) => matchesReservation(key, pattern)))
-      .map((pattern) =>
-        diagnostic({
-          code: 'unused-test-only',
-          severity: 'warning',
-          collection: name,
-          sourcePath: null,
-          data: { pattern },
-          suggestions: suggest(pattern.replace(/\/\*$/, ''), keys),
-        }),
-      );
-  });
-}
-
-/**
  * The `missing-document` diagnostic of a structurally valid entry that got neither a document nor an error.
  *
  * @param descriptor - The entry.
@@ -866,7 +837,7 @@ export function contentReferenceDiagnostics(
   structure: readonly EntryDescriptor[],
 ): Diagnostic[] {
   return [
-    ...unusedTestOnly(collections, structure),
+    ...unusedPatterns(collections, structure, 'unused-test-only'),
     ...duplicateTaxonomyOrders(collections, taxonomies, entries),
     ...relatedReferenceDiagnostics(collections, entries),
     ...indexingDiagnostics(collections, taxonomies, entries),

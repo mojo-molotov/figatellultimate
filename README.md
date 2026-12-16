@@ -10,6 +10,10 @@
 
 For full documentation, visit [figatellultimate.vercel.app](https://figatellultimate.vercel.app/).
 
+## Architecture
+
+Who imports whom, package by package: the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/).
+
 ## Quality reports
 
 ### Unit, integration and functional

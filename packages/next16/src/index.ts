@@ -179,9 +179,8 @@ const escapePattern = (url: string): string => url.replace(/[:()*?+{}\\]/g, (c) 
 
 /** Escapes path-to-regexp tokens in a redirect destination while keeping an absolute URL's scheme and authority intact. */
 function escapeDestination(url: string): string {
-  const match = /^([a-zA-Z][a-zA-Z\d+.-]*:\/\/[^/?#]*)(.*)$/.exec(url);
-  const prefix = match?.[1] ?? '';
-  const rest = match?.[2] ?? url;
+  const prefix = /^[a-zA-Z][a-zA-Z\d+.-]*:\/\/[^/?#]*/.exec(url)?.[0] ?? '';
+  const rest = url.slice(prefix.length);
   const queryIndex = rest.indexOf('?');
   const pathPart = queryIndex === -1 ? rest : rest.slice(0, queryIndex);
   const queryPart = queryIndex === -1 ? '' : rest.slice(queryIndex);

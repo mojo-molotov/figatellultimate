@@ -224,6 +224,14 @@ function cleanCommand(...paths: readonly string[]): string {
 const OUTPUT = '.figatellultimate';
 const CONTENT_STATE = [OUTPUT, ...CACHES.map((cache) => cache.path)];
 
+function readIfPresent(path: string): string | undefined {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return undefined;
+  }
+}
+
 /** Cross-platform `--prepare` command toggling a marker at the end of one file, to time a build after one edit. */
 function touchOneFileCommand(file: string, comment: readonly [open: string, close: string]): string {
   const script = [
@@ -292,9 +300,9 @@ if (suite === 'all' || suite === 'pipeline') {
     ] as const) {
       const path = join(target, file);
 
-      if (!existsSync(path)) continue;
+      const original = readIfPresent(path);
 
-      const original = readFileSync(path, 'utf8');
+      if (original === undefined) continue;
 
       try {
         await run(label, bin('figatellultimate'), ['build'], {

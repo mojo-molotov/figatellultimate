@@ -29,14 +29,18 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `commits` | write a commit message, split work into commits |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
 | `docs-writing` | write the documentation and any prose of the example site |
+| `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `home-copywriting` | write the home page or a landing page |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
 | `readme-writing` | write a README or a package's `description` |
+| `repo-audit` | audit the repository, whole or one side of it, and write its report |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
+| `single-source` | find what is written twice, choose the one that holds the truth |
 | `test-families` | choose where a test goes, and write it |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
+| `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
 
 The skill published for the users of the library, `examples/next/public/skills/use-figatellultimate/`, follows the API: a change of an option, an entry, a command or a default that its text describes updates it in the same change (the names it gives are checked by `tooling/__tests__/skills.test.ts`, its sentences are not).
 
@@ -48,11 +52,37 @@ The skill published for the users of the library, `examples/next/public/skills/u
    - A `preview` (code, tree, API) when variants need to be compared visually.
    - If the user answers outside the options or postpones, follow their answer without insisting.
    - Don't ask what has an obvious conventional answer: choose and say so.
-2. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
-3. **Implement** the smallest increment that makes the tests pass; one module at a time.
-4. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
-5. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
-6. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request.
+2. **Existing tests first**: before writing any test, whatever the task, a tooling one included, follow the `test-upkeep` skill: strengthen, widen or add a row to a test that exists; a new test is the last resort, and the commit's body says why none could be widened.
+3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
+4. **Implement** the smallest increment that makes the tests pass; one module at a time.
+5. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
+6. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, type coverage, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
+7. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
+
+### The todolist
+
+Shown in the terminal **only when the user asks for it**, never as a reminder, nor after a push. It is then whole, done tasks included, in the user's language:
+
+- sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
+- a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
+- audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
+- last, what waits for the user ("J'attends de toi"), or that nothing does.
+
+It lives in `TODO.md`, at the root, in the same layout: a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
+
+### After an audit
+
+An audit ends with the repository's skills (`.claude/skills/`) updated with what it taught: each finding that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script, and a wrong or outdated instruction is corrected. Where a test or a lint rule can catch the fault, it is written too. The audit's report lists the skills changed, or says why none was.
+
+## Branches
+
+The repository follows **gitflow**; the gitflow skill has the commands.
+
+- `main` holds what is stable and tested, published or not, `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green, **merged by squash only**.
+- Work starts from `dev` on a `feature/<name>` branch, one subject per branch, and joins `dev`. A `batch/<date>` branch starts from `main`, takes the content of `dev` once it is all green, weekly workflows included, and joins `main`, which puts the site in production and publishes nothing. A `release/<version>` branch, only when the user decides to publish, starts from `main` and joins it; a `hotfix/<name>` branch starts from `main`, joins it, and is picked into `dev`.
+- A merged branch is deleted at once, on GitHub and on the machine, its worktree with it: only `main`, `dev`, the branches of open work and the reports' (`allure-reports-*`, `custom-reports-*`) stay.
+- "Commit and push" means: on the branch of that work, with its pull request to `dev`.
+- Checked by CI on every pull request (`tooling/gitflow.ts`) and by the `pre-push` hook.
 
 ## Principle
 
@@ -61,7 +91,7 @@ The skill published for the users of the library, `examples/next/public/skills/u
 ## Architecture
 
 - **A DX layer, not a content engine.** Generic content processing (files, frontmatter, schemas, MDX, watching, routing, i18n formatting) is delegated to an existing tool behind a port, replaceable; figatellultimate implements what is specific to it.
-- **Ports and adapters.** The core never imports an adapter and does no I/O; it never reads `process` (checked by `tooling/boundaries`). Package roles and their allowed dependencies live in `tooling/boundaries/roles.ts`, enforced by ESLint and dependency-cruiser.
+- **Ports and adapters.** The core never imports an adapter and does no I/O; it never reads `process` (checked by `tooling/boundaries`). Package roles and their allowed dependencies live in `tooling/boundaries/roles.ts`, enforced by ESLint and dependency-cruiser, as is the absence of import cycles, between packages, in `tooling/` and in the example too. `pnpm graphs` draws who imports whom, as the reports' site shows it.
 - **Composition, not inheritance.** The pipeline is a composition of pure functions; collections and taxonomies are declared as data, never subclassed.
 - **Validate what comes from outside.** The `define*` builders validate and freeze each part of the configuration where it is written; frontmatter is checked by the collection's schema (any Standard Schema: valibot, zod) before it is read; types are derived from what was validated.
 - **Silent libraries.** Packages print nothing by themselves: diagnostics are returned values, and only the CLI writes them.
@@ -80,6 +110,8 @@ The skill published for the users of the library, `examples/next/public/skills/u
 
 - TypeScript `strict`, with `noImplicitOverride`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `isolatedModules` and `isolatedDeclarations` (`tsconfig.base.json`); type-only imports are separate.
 - **Types never promise more than the runtime guarantees.**
+- **At least 99 % of each package's identifiers are typed** (`pnpm typecheck:coverage`, type-coverage): a guard against `any` spreading unseen, not a score to raise. An `any` whose value is checked upstream is fine; one in a published type is not.
+- **Scripts are typed**: a new script is written in `.ts` or `.mts`, those of the skills included, which Node runs as they are; `.mjs` only where the tool that reads the file requires it (Allure, PostCSS, dependency-cruiser, a GitHub action's entry). The skills' are type-checked and linted with `tooling/`, and knip reports one written in `.mjs` as an unused file.
 - **Airy functions**, tests included: a blank line before a `return`, after a group of declarations, and around control flow (`if`, loops, `switch`, `try`); consecutive one-line declarations stay together, and a declaration spanning several lines has a blank line on each side. Enforced and fixed by the `@stylistic/padding-line-between-statements` rule (`tooling/boundaries/airy.ts`, also applied to the example): run `pnpm exec eslint . --fix`.
 - **No unused variables** (`@typescript-eslint/no-unused-vars`), in the workspace and the example.
 - **No useless fragments**: a `<>…</>` holding a single child, an expression included, is the child itself. Enforced and fixed by `@eslint-react/jsx-no-useless-fragment` (`tooling/boundaries/fragments.ts`, also applied to the example): run `pnpm exec eslint . --fix`.
@@ -88,7 +120,7 @@ The skill published for the users of the library, `examples/next/public/skills/u
 - **No `pnpm.overrides`**: never add `pnpm.overrides` (or equivalent transitive dependency overrides) to silence advisories or force transitive versions — wait for upstream releases and Dependabot pull requests instead.
 - **Dependency build scripts are reviewed one by one** (supply chain): `allowBuilds` in `pnpm-workspace.yaml` lists each, with its reason, and only `isolated-vm` may run; pnpm refuses any other. A new one is reviewed before it is allowed, never allowed to make an install pass.
 - Workspace packages resolve each other through their sources (the `@figatellultimate/source` export condition; in tests, through Vite only, `tooling/sources.ts`). A tool that loads a disposable project from `node_modules` (Content Collections) gets the built package, as a user's project does: the tests of `cli` and `content-collections` build it first through Turborepo, as do `pnpm test:lab` and `pnpm test:coverage`. A package's tests run through Turborepo (`pnpm test`, each package's `test` script runs its own vitest project from the root's configuration), or `pnpm vitest run --project <name>`.
-- CI (`.github/workflows/ci.yml`) checks format, lint, boundaries, knip, types, build, the example's types (`example:typecheck`), generated artifacts, publint and attw, changeset status, and commitlint. Tests run on Linux and Windows with Node 24 and 26. The weekly macOS workflow (`macos.yml`) runs package and CLI tests on those Node versions. Every job of a matrix runs to its end whatever another one did (`fail-fast: false`). Runs of `main` finish independently, and a newer run may replace an older run on a pull request.
+- CI (`.github/workflows/ci.yml`) checks format, lint, boundaries, knip, types, build, the example's types (`example:typecheck`), generated artifacts, publint and attw, changeset status, and commitlint. Tests run on Linux and Windows with Node 24 and 26. The weekly macOS workflow (`macos.yml`) runs package and CLI tests on those Node versions. Every job of a matrix runs to its end whatever another one did (`fail-fast: false`). Runs of `main` and `dev` finish independently, and a newer run may replace an older run on a pull request.
 - **GitHub Actions are pinned, against supply-chain attacks**: any action not from GitHub's `actions/` is pinned to the full commit SHA of its latest stable release at the time it is written, its version in a comment (`uses: pnpm/action-setup@<40-hex sha> # v6.1.1`), never to a tag or a branch, which can be moved; resolve the SHA of the release's commit (an annotated tag points to a tag object, not to the commit). A container image is pinned by its digest too (`image:tag@sha256:…`); Playwright's, which runs the browser jobs, is the release of the repository's `playwright`, so that its browsers match. Checked, with the matrix and cancellation rules, by `tooling/__tests__/github-actions.test.ts`.
 - Conventional Commits (commitlint, husky `commit-msg`): lowercase subject, header and body lines at most 100 characters. Releases through changesets, by `release.yml`, started by hand only: it rehearses by default and publishes nothing unless the user asks for it (checked by `tooling/__tests__/github-actions.test.ts`).
 - No coverage ignore on a whole file or a range to inflate coverage (lint-checked); generated output (`.figatellultimate/`, `dist/`) is never committed.
@@ -102,7 +134,7 @@ Test what matters, from the outside, the way a user meets it: the public contrac
   - **cli** (`pnpm test:cli`, after `pnpm build`): the command line's surface against the built binary in real processes, with cli-testing-library: help, usage errors, exit codes, each command's output, `watch` and `dev` stopped by a signal. The CLI is a user interface: its surface is checked there, not in process;
   - **browsers** and **lab**, weekly: the same component tests in Chromium, Firefox and WebKit; the watch under bursts of changes, and other races that only repetition shows;
   - **conformance** (`pnpm test:conformance`, Docker running), weekly: a copy of the example, built and served, its feed read by FreshRSS and the W3C's validator, its sitemap by the official schema and a crawler, all in local containers, never an online service (`tooling/conformance`);
-  - **security**, weekly: CodeQL on the code and the workflows, and the tests of hostile input (`pnpm test:security`: injections, paths, headers, supply chain), which stay in their packages and carry `@allure.label.tag:security` in their title.
+  - **security**: at every push, Semgrep on the code (`pnpm scan:code`), zizmor on the workflows (`pnpm scan:workflows`) and Socket's firewall on the packages, in the job where Qlty refuses duplicated code (`pnpm scan:smells`, its settings in `.qlty/qlty.toml`); weekly, CodeQL on the code and the workflows, and the tests of hostile input (`pnpm test:security`: injections, paths, headers, supply chain), which stay in their packages and carry `@allure.label.tag:security` in their title.
 - **Properties** (fast-check) where an invariant holds for a whole space: a total URL reading, a round trip, a parser answering any input. Hand-picked cases become the property's `examples`; the seed is fixed (`tooling/fast-check.setup.ts`), `FC_SEED` explores another draw.
 - **Lean**: one test per behavior; a table (`it.each`) or a property rather than near-identical tests; a test that another family covers better is removed.
 - **Tests live in a sibling `__tests__` folder**, with their scenarios; disposable file trees are generated at test time (`@japa/file-system`), never committed fixtures (the boundaries lint fixtures excepted).

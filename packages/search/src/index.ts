@@ -459,7 +459,7 @@ function check(condition: boolean, message: string): void {
  */
 export function createSearch<const C extends string>(options: SearchOptions<C>): Search<C> {
   const { locale } = options;
-  const base = (options.base ?? '/pagefind').replace(/\/+$/, '');
+  const base = (options.base ?? '/pagefind').replace(/(?<!\/)\/+$/, '');
   const batch = options.batch ?? 5;
   const minLength = options.minLength ?? 3;
   const debounce = options.debounce ?? 300;

@@ -2,7 +2,7 @@
 /**
  * A report of GitHub Actions runs, read the way a triage needs them: each run's conclusion, then each job that did
  * not pass, with its annotations (where GitHub says a runner never came), the lines of its log that carry the error,
- * and the last green run of its workflow on main to compare with.
+ * and the last green run of its workflow on dev to compare with.
  *
  *     --sha <sha> | --runs <id,id> ──> gh run list / view ──> runs ──> jobs not passed ──> annotations
  *                                                                                    ──> error lines of the log
@@ -42,17 +42,40 @@ const { values } = parseArgs({
   },
 });
 
-const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-const json = (...args) => JSON.parse(gh(...args));
+interface Job {
+  readonly databaseId: number;
+  readonly name: string;
+  readonly conclusion?: string | null;
+  readonly steps?: readonly { readonly conclusion?: string | null }[];
+}
+
+interface ListedRun {
+  readonly databaseId: number;
+  readonly workflowName: string;
+  readonly headSha: string;
+  readonly createdAt: string;
+}
+
+interface Run extends Omit<ListedRun, 'createdAt'> {
+  readonly status: string;
+  readonly conclusion: string;
+  readonly url: string;
+  readonly jobs: readonly Job[];
+}
+
+const gh = (...args: string[]): string => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
 const runIds = () => {
   if (values.runs) return values.runs.split(',').map((id) => id.trim());
 
   // `gh run list --commit` matches the full SHA only: a short one, or a ref, is resolved first.
   const sha = execFileSync('git', ['rev-parse', values.sha ?? 'HEAD'], { encoding: 'utf8' }).trim();
-  const runs = json('run', 'list', '--commit', sha, '--limit', '50', '--json', 'databaseId,workflowName,createdAt');
+  const runs: ListedRun[] = JSON.parse(
+    gh('run', 'list', '--commit', sha, '--limit', '50', '--json', 'databaseId,workflowName,createdAt'),
+  );
+
   // The latest run of each workflow on that commit: a re-run supersedes the one before.
-  const latest = new Map();
+  const latest = new Map<string, ListedRun>();
 
   for (const run of runs) {
     const kept = latest.get(run.workflowName);
@@ -63,13 +86,14 @@ const runIds = () => {
   return [...latest.values()].map((run) => String(run.databaseId));
 };
 
-const view = (id) => json('run', 'view', id, '--json', 'databaseId,workflowName,status,conclusion,headSha,url,jobs');
+const view = (id: string): Run =>
+  JSON.parse(gh('run', 'view', id, '--json', 'databaseId,workflowName,status,conclusion,headSha,url,jobs'));
 
-const errorLines = (jobId) => {
-  let log;
+const errorLines = (jobId: number): string[] => {
+  let log: string;
 
   try {
-    log = gh('api', `repos/{owner}/{repo}/actions/jobs/${jobId}/logs`);
+    log = gh('api', `repos/{owner}/{repo}/actions/jobs/${String(jobId)}/logs`);
   } catch {
     return ['(no log: the job never ran, or its log expired)'];
   }
@@ -86,31 +110,37 @@ const errorLines = (jobId) => {
   return [...new Set(lines)].slice(0, Number(values.lines));
 };
 
-const annotations = (jobId) => {
+const annotations = (jobId: number): string[] => {
   try {
-    return json('api', `repos/{owner}/{repo}/check-runs/${jobId}/annotations`).map((note) => note.message);
+    const notes: { readonly message: string }[] = JSON.parse(
+      gh('api', `repos/{owner}/{repo}/check-runs/${String(jobId)}/annotations`),
+    );
+
+    return notes.map((note) => note.message);
   } catch {
     return [];
   }
 };
 
-const lastGreen = (workflow) => {
-  const [run] = json(
-    'run',
-    'list',
-    '--workflow',
-    workflow,
-    '--branch',
-    'main',
-    '--status',
-    'success',
-    '--limit',
-    '1',
-    '--json',
-    'databaseId,headSha,createdAt',
+const lastGreen = (workflow: string): string => {
+  const [run]: ListedRun[] = JSON.parse(
+    gh(
+      'run',
+      'list',
+      '--workflow',
+      workflow,
+      '--branch',
+      'dev',
+      '--status',
+      'success',
+      '--limit',
+      '1',
+      '--json',
+      'databaseId,headSha,createdAt',
+    ),
   );
 
-  return run ? `${run.headSha.slice(0, 7)} (${run.createdAt.slice(0, 10)}, run ${run.databaseId})` : 'none';
+  return run ? `${run.headSha.slice(0, 7)} (${run.createdAt.slice(0, 10)}, run ${String(run.databaseId)})` : 'none';
 };
 
 const ids = runIds();
@@ -135,7 +165,7 @@ for (const id of ids) {
 
   if (bad.length === 0) continue;
 
-  console.log(`  last green on main: ${lastGreen(run.workflowName)}`);
+  console.log(`  last green on dev: ${lastGreen(run.workflowName)}`);
 
   for (const job of bad) {
     const notes = annotations(job.databaseId);
@@ -145,9 +175,11 @@ for (const id of ids) {
 
     if (!infra) failed = true;
 
-    console.log(`  ✗ ${job.name}: ${job.conclusion} [${infra ? 'infra' : 'failure'}] job ${job.databaseId}`);
+    console.log(
+      `  ✗ ${job.name}: ${String(job.conclusion)} [${infra ? 'infra' : 'failure'}] job ${String(job.databaseId)}`,
+    );
 
-    for (const note of notes) console.log(`      note: ${note.split('\n')[0]}`);
+    for (const note of notes) console.log(`      note: ${String(note.split('\n')[0])}`);
 
     if (!infra) for (const line of errorLines(job.databaseId)) console.log(`      ${line.slice(0, 220)}`);
   }

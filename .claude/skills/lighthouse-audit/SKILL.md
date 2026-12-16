@@ -24,20 +24,20 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 1. **Run the audit script.**
 
    ```sh
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs
+   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts
    ```
 
    Useful options:
 
    ```sh
    # Audit a local production server (after `example:build` and `next start`)
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --origin http://localhost:3000
+   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --origin http://localhost:3000
 
    # Narrow to specific modes or paths
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --modes desktop --paths /,/docs,/archive
+   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --modes desktop --paths /,/docs,/archive
 
    # Save HTML and JSON reports in a specific folder and enforce the local score thresholds
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mjs --out /tmp/lh-pass --strict
+   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --out /tmp/lh-pass --strict
    ```
 
    The script auto-detects Chrome/Chromium (`--chrome`, `CHROME_PATH`, Playwright's Chromium cache, or system Chrome), runs a pinned Lighthouse CLI headlessly for each `(mode, path)`, and prints:
@@ -53,7 +53,7 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 
 3. **Fix and re-verify locally.**
    - Apply the fix in the owning package (`packages/ui`, `packages/facets`, `packages/themes`, `packages/next16`) or `examples/next`.
-   - Rebuild the touched packages, run `pnpm --filter figatellultimate-example-next example:build`, start `next start`, and re-run `lighthouse-run.mjs --origin http://localhost:<port>` on the affected routes.
+   - Rebuild the touched packages, run `pnpm --filter figatellultimate-example-next example:build`, start `next start`, and re-run `lighthouse-run.mts --origin http://localhost:<port>` on the affected routes.
    - Confirm `example:verify` and check that the HTML and JavaScript gzip sizes stay within the budgets of `examples/next/scripts/load-test.ts` (read them there: they move with the design).
 
 4. **Report concisely.** Share the Markdown table, the downloaded image widths (`w=256` desktop / `w=750` mobile), and any remaining non-perfect audits with a one-line verdict.

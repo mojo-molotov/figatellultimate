@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Graphs, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
 ---
 
 # Triaging CI
@@ -11,7 +11,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 
 | Workflow | File | Runs on | Covers | Reproduce locally |
 |---|---|---|---|---|
-| CI | `ci.yml` | push, pull request, dispatch | format, lint, boundaries, knip, typecheck, build, publint/attw; tests on Linux and Windows, Node 24 and 26 | `pnpm check` |
+| CI | `ci.yml` | push, pull request, dispatch | format, lint, boundaries, knip, typecheck, build, publint/attw; Semgrep, zizmor, Socket's firewall and Qlty's duplicated code (`pnpm scan:smells`); tests on Linux and Windows, Node 24 and 26 | `pnpm check` |
 | Browsers | `browsers.yml` | weekly, dispatch | component tests in Chromium, Firefox, WebKit | `pnpm test:browser <file>` |
 | Example app | `example.yml` | PRs touching packages or the example; weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
 | Lighthouse | `lighthouse.yml` | weekly, dispatch | Lighthouse on the production deployment, scores informational | the lighthouse-audit skill |
@@ -19,7 +19,8 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm test`, `pnpm build`, `pnpm test:cli` on macOS |
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
 | Security | `security.yml` | weekly, dispatch | CodeQL on the code and the workflows, the tests of hostile input; an alert's place is in the Security tab only | `pnpm test:security` |
-| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mjs` |
+| Graphs | `graphs.yml` | push to dev changing a package's `src/` or the generator, dispatch on dev | who imports whom, drawn for the reports' site | `pnpm graphs` |
+| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mts` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 | Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |
 | Release | `release.yml` | dispatch only | the packages packed, then installed from a local registry on Linux and Windows; published to npm in `release` mode only, which the user starts | the npm-release skill, Step 5 |
@@ -29,14 +30,16 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 
 A red Reports site while the tests are green loses no result: every report waits on its own branch (`allure-reports-*`, `custom-reports-*`), and the next deployment takes them all.
 
+Before a batch of `dev` goes to `main`, Browsers, Example app, macOS, Security and Conformance must be green on the commit the batch takes (the gitflow skill): compare each run's commit with `git rev-parse origin/dev`.
+
 ## Method
 
 1. **Get the report.** After a push, or given run ids:
 
    ```sh
-   node .claude/skills/ci-triage/scripts/ci-report.mjs                 # the runs of HEAD, latest per workflow
-   node .claude/skills/ci-triage/scripts/ci-report.mjs --wait          # the same, once every run has completed
-   node .claude/skills/ci-triage/scripts/ci-report.mjs --runs 123,456 --lines 50
+   node .claude/skills/ci-triage/scripts/ci-report.mts                 # the runs of HEAD, latest per workflow
+   node .claude/skills/ci-triage/scripts/ci-report.mts --wait          # the same, once every run has completed
+   node .claude/skills/ci-triage/scripts/ci-report.mts --runs 123,456 --lines 50
    ```
 
    Run `--wait` in the background: it polls each minute and replaces a hand-written loop. The script exits 1 when a job failed for a reason other than infrastructure. It reads logs through the jobs API, because `gh run view --log-failed` returns nothing for some runs; when its error lines are not enough, read the log whole with `gh api repos/{owner}/{repo}/actions/jobs/<job id>/logs`, filtered with `grep`, never pasted whole.
@@ -48,7 +51,7 @@ A red Reports site while the tests are green loses no result: every report waits
    | Bucket | Signs | Fix |
    |---|---|---|
    | Infra | annotation "not acquired by Runner", "capacity constraints"; cancelled before any step; a network error fetching a third-party tool that a re-run fetches | re-run the failed jobs once (`gh run rerun <id> --failed`); if it happens again, leave it to the next weekly run and say so. Never a code change, never a `timeout-minutes`: it counts running time, not queueing |
-   | Regression | the last green run of that workflow on main is older than a commit that touches what failed | reproduce with the table's command, write the failing test first, fix |
+   | Regression | the last green run of that workflow on dev is older than a commit that touches what failed | reproduce with the table's command, write the failing test first, fix |
    | Environment | the same test passes locally or in another job of the matrix (happy-dom vs a browser, Linux vs macOS, a shell) | fix the test or the code so that both environments are right; `references/known-failures.md` |
    | Workflow | the job fails before its tests: a setup step, an install, a registry, an action | fix the YAML; its rules are checked by `tooling/__tests__/github-actions.test.ts` |
 
@@ -63,7 +66,7 @@ A red Reports site while the tests are green loses no result: every report waits
 ## Guardrails
 
 - Re-run a job only for the infra bucket, and only once. A second identical failure is not infra.
-- A run of main is never cancelled by a newer one (`cancel-in-progress` only for pull requests): if one was, the workflow drifted.
+- A run of main or dev is never cancelled by a newer one (`cancel-in-progress` only for pull requests): if one was, the workflow drifted.
 - A workflow file in a fix follows its rules: actions outside `actions/` pinned to a full commit SHA with the version in a comment, `fail-fast: false` on every matrix.
 - Never print a whole log into the conversation: the report, `grep`, then a few lines around a match.
 

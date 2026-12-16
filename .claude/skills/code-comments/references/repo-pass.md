@@ -5,7 +5,7 @@ How to clean the comments of hundreds of files without breaking the code, losing
 ## 1. Inventory
 
 ```sh
-node .claude/skills/code-comments/scripts/comment-scan.mjs packages tooling examples/next --summary
+node .claude/skills/code-comments/scripts/comment-scan.mts packages tooling examples/next --summary
 ```
 
 The counts say where the scanner sees smells, not where the excess is. Sample by hand too: open ten files of each kind (component, pure module, test, stylesheet, script) and read their comments with the judgment passes. The two passes found:
