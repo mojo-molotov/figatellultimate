@@ -157,8 +157,14 @@ describe('GitHub Actions', () => {
     expect(site).toContain('actions/deploy-pages@');
     expect(site).toContain('ref: dev');
 
+    // The job that writes the reports holds no other right, whatever the others of its workflow have.
     for (const file of publishers) {
-      expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/pages: write|id-token: write|environment:/);
+      const source = readFileSync(file, 'utf8');
+      const jobs = source.split(/^(?= {2}[\w-]+:\n {4}name: )/m).filter((job) => job.includes('contents: write'));
+
+      expect(jobs, relative(ROOT, file)).toHaveLength(1);
+      expect(jobs[0], relative(ROOT, file)).not.toContain('id-token: write');
+      expect(source, relative(ROOT, file)).not.toMatch(/pages: write|environment:/);
     }
   });
 
@@ -284,6 +290,20 @@ describe('GitHub Actions', () => {
     expect(violations).toEqual([]);
   });
 
+  it('shares Turborepo’s cache without trusting it: written by main and dev, read by pull requests, one per platform @allure.label.tag:security', () => {
+    const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8').replaceAll(/\s+/g, ' ');
+    const signed = ci.split('uses: vercel/setup-turborepo-remote-cache-action@').length - 1;
+
+    // Nothing main or dev runs comes from the cache: a pull request could not make them pass.
+    expect(ci).toContain(
+      "TURBO_CACHE: >- ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && 'local:rw,remote:w' || 'local:rw,remote:r' }}",
+    );
+    expect(signed).toBeGreaterThan(0);
+    expect(ci.match(/CI_PLATFORM: /g)).toHaveLength(signed);
+    expect(ci.match(/id-token: write/g)).toHaveLength(signed);
+    expect(readFileSync(join(ROOT, 'turbo.json'), 'utf8')).toContain('"globalEnv": ["CI_PLATFORM"]');
+  });
+
   it('only publishes the CI report on pushes to dev, never on other branches', () => {
     const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
 
@@ -318,9 +338,11 @@ describe('GitHub Actions', () => {
         .filter((file) => /id-token: write/.test(readFileSync(file, 'utf8')))
         .map((file) => relative(ROOT, file).replaceAll('\\', '/'))
         .sort(),
-    ).toEqual(['.github/workflows/release.yml', '.github/workflows/reports-site.yml']);
+    ).toEqual(['.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/reports-site.yml']);
     expect(release.match(/id-token: write/g)).toHaveLength(1);
     expect(publish).toContain('id-token: write');
-    expect(release).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN|registry-url:|cache: pnpm|actions\/cache/);
+    expect(release).not.toMatch(
+      /NPM_TOKEN|NODE_AUTH_TOKEN|registry-url:|cache: pnpm|actions\/cache|TURBO_|remote-cache/,
+    );
   });
 });
