@@ -37,6 +37,10 @@ Update this table in the same change as the workflow: a new line in it deserves 
 4. **Weigh the supply**: actions pinned by commit and images by digest (checked), dependency scripts refused unless listed in `allowBuilds`, and an install in a job with rights only when it cannot be avoided.
 5. **Write the attack**, or drop the finding. Five lines: the door, what the attacker sends, why it runs, what they gain, the steps. A missing line makes it a question to verify, and is said as such.
 
+## Cases met here
+
+- Socket's firewall came after a `pnpm <script>`, which had installed every package by itself: the step was green and had seen nothing. A check that can pass without checking has to prove that it had something to check.
+
 ## Not findings
 
 - An expression in `if:`, `with:` or `env:`: the shell never reads it. A number, a commit's SHA or the repository's name cannot carry code.

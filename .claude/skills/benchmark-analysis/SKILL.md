@@ -15,6 +15,7 @@ The question is never "what is slow" but "what can figatellultimate change". A b
 |---|---|---|
 | `benchmark.json`, steps | median time, spread, peak memory of the whole process tree | which code |
 | "What the caches save" | each warm build beside the cold one (nothing changed, a post or a component edited, caches restored in a CI), what each cache weighs and saves alone | why a cache missed |
+| "What the workers bring" | the cold build with the worker threads, then with `--no-workers`: time, processor time of every thread, peak memory | a smaller site: under about 2,000 pages no worker starts |
 | `next build` and its baseline | the baseline builds without figatellultimate's Next plugin: the difference is ours | what Next spends on its own |
 | `*.cpuprofile` | where JavaScript spent its time, one file per process | native code's inside (Turbopack, esbuild) |
 | `*.heapprofile` | what JavaScript allocated and still held when the process ended | the peak, native memory, what grows in a long process |

@@ -176,7 +176,7 @@ describe('benchmarkProcess', () => {
       '5',
       '--warmup',
       '1',
-      '--metrics=time_wall_clock,memory_peak_resident',
+      '--metrics=time_wall_clock,time_cpu,memory_peak_resident',
       '--shell=none',
       '--prepare',
       'rm -rf .next',
@@ -376,11 +376,11 @@ describe('benchmark reports', () => {
     expect(html).toContain('+1.10 s');
     expect(html).toContain('+50.0 MiB');
     expect(html).toContain('Trend vs previous run');
-    expect(html).toContain('🔴 slower');
-    expect(html).toContain('🟢 faster');
+    expect(html).toContain('🔴 slower (−25.0%)');
+    expect(html).toContain('🟢 faster (+33.3%)');
   });
 
-  it('says what the caches save, and what each is worth, through a merge and a reload', async () => {
+  it('says what the caches save, what each is worth, and what the workers bring and cost, through a merge and a reload', async () => {
     const step = (label: string, medianMs: number): BenchmarkMeasurement => ({
       ...measurement,
       label,
@@ -393,7 +393,12 @@ describe('benchmark reports', () => {
         step(STEPS.withoutBuildCache, 14_000),
         step(STEPS.withoutPages, 38_000),
         step(STEPS.unchanged, 8000),
-        step(STEPS.cold, 48_000),
+        { ...step(STEPS.cold, 48_000), cpuPerRun: summarizeDistribution([120_000]) },
+        {
+          ...step(STEPS.withoutWorkers, 96_000),
+          cpuPerRun: summarizeDistribution([100_000]),
+          peakPssBytes: 75 * 1024 * 1024,
+        },
       ],
       caches: CACHES.map(({ name, path }) => ({ name, path, bytes: 3 * 1024 * 1024, files: 2 })),
     };
@@ -408,9 +413,15 @@ describe('benchmark reports', () => {
     expect(markdown).toContain('| Nothing changed | 48.00 s | 8.00 s | −40.00 s | 6.0× |');
     expect(markdown).toContain('| Compiled pages | `.content-collections` | 3.0 MiB | 2 | 30.00 s |');
     expect(markdown).toContain('| `node_modules/.cache/figatellultimate` | 3.0 MiB | 2 | 6.00 s |');
+    expect(markdown).toContain('| Duration | 96.00 s | 48.00 s | −48.00 s (−50.0%) |');
+    expect(markdown).toContain('| Speed | 1.0× | 2.0× | +100.0% |');
+    expect(markdown).toContain('| CPU time | 100.00 s | 120.00 s | +20.00 s (+20.0%) |');
+    expect(markdown).toContain('| Cores busy on average | 1.0 | 2.5 | — |');
+    expect(markdown).toContain('| Peak memory | 75.0 MiB | 150.0 MiB | +75.0 MiB (+100.0%) |');
     // A step measured only cold has nothing to be compared with.
     expect(markdown).not.toContain('| Next build, nothing changed |');
     expect(renderBenchmarkHtml(merged)).toContain('<h2>What the caches save</h2>');
+    expect(renderBenchmarkHtml(merged)).toContain('<h2>What the workers bring</h2>');
     expect(loadPreviousBenchmark(paths.json)?.caches).toEqual(pipeline.caches);
   });
 
@@ -430,7 +441,7 @@ describe('benchmark reports', () => {
     expect(CACHES.map((cache) => cache.path)).toContain(kept);
   });
 
-  it('computes distribution statistics and reads hyperfine wall-clock + memory_peak_resident measurements', () => {
+  it('computes distribution statistics and reads hyperfine wall-clock, CPU and memory_peak_resident measurements', () => {
     expect(summarizeDistribution([10, 20, 30, 40, 50])).toMatchObject({
       runs: 5,
       mean: 30,
@@ -446,8 +457,16 @@ describe('benchmark reports', () => {
         results: [
           {
             measurements: [
-              { time_wall_clock: { value: 0.1 }, memory_peak_resident: { value: 50 * 1024 * 1024 } },
-              { time_wall_clock: { value: 0.3 }, memory_peak_resident: { value: 70 * 1024 * 1024 } },
+              {
+                time_wall_clock: { value: 0.1 },
+                time_cpu: { value: 0.3 },
+                memory_peak_resident: { value: 50 * 1024 * 1024 },
+              },
+              {
+                time_wall_clock: { value: 0.3 },
+                time_cpu: { value: 0.5 },
+                memory_peak_resident: { value: 70 * 1024 * 1024 },
+              },
             ],
           },
         ],
@@ -467,6 +486,7 @@ describe('benchmark reports', () => {
       maxMs: 300,
       timesMs: [100, 300],
     });
+    expect(parsed.cpuPerRun?.median).toBe(400);
     expect(parsed.peakRssPerRun?.median).toBe(60 * 1024 * 1024);
     expect(readHyperfineTiming(join(project.basePath, 'hyperfine.json'))).toEqual(parsed.timing);
   });
