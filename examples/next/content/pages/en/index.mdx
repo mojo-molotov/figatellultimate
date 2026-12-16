@@ -19,35 +19,35 @@ featuredPictureUrl: /og/home-en.jpeg
 
 figatellultimate grew out of small frustrations with static site generators, where mistakes only showed up once they were live.
 
-### Reason #1: you see your mistakes before your readers do
+### Reason #1: your mistakes stay between us
 
 A misspelled tag, for instance, quietly created a new tag page with a single post on it. The build now rejects any tag you haven’t declared. It also suggests the closest declared tag. Rename a cover, and the page used to show an empty frame. Every missing image is now reported, and so are two pages that claim the same URL. As long as a mistake remains, the live version stays as it is.
 
-### Reason #2: one post written updates the whole site
+### Reason #2: a whole blog in one command
 
-Next.js displays your pages, but it leaves you to build everything around a post: the listings, the RSS feed, the sitemap, the preview on social networks. Here, you write a single file. The post then takes its place in its category and on its author’s page. It is announced to the feed’s subscribers and to search engines. Readers who reach the end even find up to three posts like it.
+With Next.js, a blog is built piece by piece: the categories, the tags, the author pages, the filters, the RSS feed. Here, a single command adds all of it to your site. It reads your files first and stops before writing if one of them contradicts it, so it never overwrites your work. The same command also adds landing pages, a search feature or one more language. The files it creates then live in your project, where you edit them like any other.
 
-### Reason #3: you translate one page at a time
+### Reason #3: filters worthy of an online store
 
-A forgotten button would stay in English on the French site until a reader noticed. The build now lists every missing label, language by language. Posts don’t have to wait for each other, though: each translation goes out as soon as it is ready. And if English becomes your default language one day, a command moves the files and prepares the redirects. Your old links still lead to a page.
+On most blogs, a tag leads to a list, and the choice ends there. Here, readers tick several tags, add an author, change the sorting, and the list follows at once. They even keep their place, because it reopens on the page of the post they were looking at, and their selection fits in an address they can send to a colleague. Everything is computed in their browser.
+
+### Reason #4: a bilingual site, not a site and a half
+
+A button left in English in the middle of a French page always ends up being seen. Here, a single forgotten text stops the build. It tells you which one, and in which language. Conversely, a text your site no longer shows is reported, so you can stop translating it. When a post changes its date or its picture, its translations follow without you opening them.
 
 <Corsicamon who="pietra" size="big" mood="in-love">
-  Every reader finds the site in their language, labels included.
+  Everything is in your language, down to the last button.
 </Corsicamon>
 
-### Reason #4: search is included
-
-A site’s search often goes through a separate service, with its own account and subscription. Here, it is built with the site and runs in the reader’s browser. They search in their own language, and results show up as they type. The blog’s listings can be filtered too, by tag for instance. Each filtered list has an address of its own, so a reader can send it to a colleague.
-
-### Reason #5: your templates are React components
+### Reason #5: your templates are real code
 
 Templates were written in a language of their own, which the code editor couldn’t check. They’re now React components, which your editor completes and checks like the rest of your code. It even underlines the line of a component that refers to a deleted post. It works the other way round too, since a post can call a component in the middle of its text to show a chart or a demo.
 
-### Reason #6: your AI agents know the site’s rules
+### Reason #6: your AI agent knows the house rules
 
 An agent new to a site has to guess its rules, so it files a post in the wrong place or makes up a tag. Here, it starts by asking for the project’s map, with the languages, the folders and the accepted tags. The build then checks everything it wrote. Its message names the file to fix and suggests a correction, so the agent knows what to do. Your readers have assistants too, which can read the pages you choose in Markdown.
 
-### Reason #7: your site is still a Next.js project
+### Reason #7: you keep the keys
 
 As with a static site generator, every page comes from a file, so there is no database to install or back up. The site is an ordinary Next.js project, where you add the pages and components you want. You host it on your server, or on a serverless platform whose machines you never have to look after. And if your site already exists, it keeps its pages and makes room for a blog or documentation beside them.
 
@@ -57,7 +57,7 @@ As with a static site generator, every page comes from a file, so there is no da
 
 ### Yes, if your content lives in files
 
-If you and your team keep documentation or a blog on Next.js, figatellultimate was built for you. Your content lives in files next to your code, so it gets reviewed like code, in a pull request. Multilingual sites gain the most, because every label left untranslated is caught before release.
+If you and your team keep documentation or a blog on Next.js, figatellultimate was built for you. Your content lives in files next to your code, so it gets reviewed like code, in a pull request. Multilingual sites gain the most.
 
 It also suits teams that write with AI agents. An agent works better on Markdown files than in an admin interface: it reads them, edits them and proposes its changes like any other code.
 
@@ -92,6 +92,12 @@ No. A post written only in French is published only in French. On its page, the 
   <Question who="prisuttu" mood="suspicious" question="With a thousand posts, will my site keep up?">
 
 Yes. Each page of the blog’s listing stays as light with a thousand posts as with ten. A post’s own page loads only that post.
+
+  </Question>
+  <Question who="pietra" mood="thinking" question="Will my visitors be able to search my site?">
+
+Yes, in their own language.  
+Results show up as they type.
 
   </Question>
   <Question who="fiadone" mood="smiling" question="Can I give my site a look of its own?">
