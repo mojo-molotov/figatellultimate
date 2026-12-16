@@ -7,6 +7,7 @@
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
+ *     repo-audit's tables ──> one row per workflow, skill, check <──> the same, and package.json's scripts
  *
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
  * (`*`, `<name>`) or a path of another project says nothing that could be looked up. A file git ignores counts as
@@ -16,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -80,11 +82,23 @@ describe('the repository’s skills', () => {
     expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });
   });
 
-  it('ci-triage describes every workflow, and none that is gone', () => {
-    const table = skills.find(({ name }) => name === 'ci-triage')?.main ?? '';
-    const described = [...table.matchAll(/^\| [^|]+ \| `([\w-]+\.yml)` \|/gm)].map(([, file]) => file);
-    const workflows = readdirSync(join(ROOT, '.github', 'workflows')).filter((file) => file.endsWith('.yml'));
+  it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone', () => {
+    const rowsOf = (text: string, pattern: RegExp): (string | undefined)[] =>
+      [...text.matchAll(pattern)].map(([, name]) => name).sort();
 
-    expect(described.sort()).toEqual(workflows.sort());
+    const workflows = readdirSync(join(ROOT, '.github', 'workflows')).filter((file) => file.endsWith('.yml'));
+    const manifest: unknown = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    const { scripts } = v.parse(v.object({ scripts: v.record(v.string(), v.string()) }), manifest);
+
+    const checks = Object.keys(scripts).filter((name) =>
+      /^(?:check|format:check|depcruise|knip|graphs|(?:lint|scan|test|typecheck)(?::.+)?)$/.test(name),
+    );
+
+    const triage = skills.find(({ name }) => name === 'ci-triage')?.main ?? '';
+    const resources = readFileSync(join(SKILLS, 'repo-audit', 'references', 'resources.md'), 'utf8');
+    const others = skills.map(({ name }) => name).filter((name) => name !== 'repo-audit');
+
+    expect(rowsOf(triage, /^\| [^|]+ \| `([\w-]+\.yml)` \|/gm)).toEqual(workflows.sort());
+    expect(rowsOf(resources, /^\| `([^`]+)` +\|/gm)).toEqual([...workflows, ...others, ...checks].sort());
   });
 });

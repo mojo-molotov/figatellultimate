@@ -1,0 +1,83 @@
+# What the audit rests on
+
+Each line is checked by `tooling/__tests__/repo-skills.test.ts`: a skill, a workflow or a checking script that is missing here fails it, and so does one that is gone.
+
+## Scripts
+
+Run from the repository's root with `pnpm <script>`. `pnpm check` already runs the formatting, the lint, the imports, the unused code, the types, the tests, the build and the packages.
+
+| Script | Tells |
+| --- | --- |
+| `check` | everything a change must pass before it is pushed |
+| `depcruise` | forbidden imports and cycles |
+| `format:check` | the formatting |
+| `graphs` | the graphs of imports, in `.tmp/` |
+| `knip` | unused files, exports and dependencies |
+| `lint` | the code's rules, the packages' roles |
+| `lint:packages` | the published exports and types (publint, attw) |
+| `scan:code` | security faults in the code (Semgrep) |
+| `scan:smells` | duplicated code, the most complex functions (Qlty) |
+| `scan:workflows` | security faults in the workflows (zizmor) |
+| `test` | the scenarios of every package |
+| `test:browser` | the components in real browsers |
+| `test:cli` | the command line, from the built binary |
+| `test:codeql` | nothing on a machine: it turns CodeQL's results into a report, in `security.yml` |
+| `test:conformance` | the feed and the sitemap, Docker running |
+| `test:coverage` | what no scenario reaches in the pure code |
+| `test:lab` | races of the watch mode |
+| `test:security` | hostile input |
+| `test:tooling` | the repository's own rules |
+| `typecheck` | the types |
+| `typecheck:coverage` | the share of identifiers without `any` |
+
+The example has its own: `example:build`, then `example:verify` and `example:browse`, run in `examples/next`.
+
+## Workflows
+
+Read the last run when it describes the audited commit, start it otherwise (`ci-triage` has the commands). Their reports are online: https://mojo-molotov.github.io/figatellultimate/
+
+| Workflow | Tells |
+| --- | --- |
+| `benchmarks.yml` | build times, peak memory, flame graphs; started only with the user's word |
+| `browsers.yml` | the components in Chromium, Firefox and WebKit |
+| `ci.yml` | the checks and tests of every change, the security scan |
+| `conformance.yml` | the feed and the sitemap, read by outside tools |
+| `example.yml` | the example built whole, and browsed in Chromium |
+| `graphs.yml` | who imports whom, drawn; cycles |
+| `lighthouse.yml` | performance, accessibility, best practices and SEO of the site in production |
+| `load.yml` | the served site under load, with budgets |
+| `macos.yml` | the packages and the CLI on macOS |
+| `release.yml` | the rehearsal of a release: never started to publish during an audit |
+| `reports-site.yml` | nothing by itself: it puts the other reports online |
+| `scaffold.yml` | sites created with each package manager and set of choices |
+| `security.yml` | CodeQL, and the tests of hostile input |
+| `watch-lab.yml` | the watch mode under bursts of changes |
+
+## Skills
+
+| Skill | Tells |
+| --- | --- |
+| `architecture-review` | where the structure resists a change |
+| `benchmark-analysis` | what costs time or memory |
+| `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
+| `code-comments` | whether headers and JSDoc say true and useful things |
+| `commits` | whether the history can be read |
+| `dependabot` | updates and alerts waiting |
+| `docs-writing` | whether the pages can be understood and followed; its scanner |
+| `gitflow` | dead branches, rules of the branches, what `main` lacks |
+| `home-copywriting` | whether the home page says what the project is |
+| `lighthouse-audit` | how to measure the site without being fooled |
+| `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
+| `package-entry` | whether each entry is declared everywhere it must be |
+| `readme-writing` | whether the READMEs are short and true |
+| `scaffold-brick` | whether what the scaffolder writes follows the library |
+| `single-source` | what is written twice, what disagrees |
+| `test-families` | whether each test is where it catches the most |
+| `test-upkeep` | which tests repeat or prove nothing |
+| `workflow-security` | what an outsider could do through CI |
+
+## Outside the repository
+
+- The security alerts of the repository on GitHub: Dependabot's, and CodeQL's.
+- CodeRabbit's remarks on the last pull requests: one that came back several times is a rule to write.
+- The site in production, opened by hand on a phone's width and with the keyboard alone.
