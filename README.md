@@ -40,7 +40,7 @@ Who imports whom, package by package: the [dependency graphs](https://mojo-molot
 
 ### Conformance and interoperability
 
-- [Feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
+- [RSS feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
 - [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
