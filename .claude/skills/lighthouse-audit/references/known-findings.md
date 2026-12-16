@@ -25,3 +25,9 @@
 - **CSP `'unsafe-inline'` in `script-src`:** Required for 100 % SSG with Next.js 16 per-page RSC payload scripts and static `headers()`. Do not remove `'unsafe-inline'` unless the static-export / SSG architecture changes.
 - **Cold-start LCP jitter:** A single `0.7 s` LCP on `/archive` desktop can yield `Perf 99` on cold edge cache; re-running confirms `100`.
 - **Mobile `image-delivery-insight` (~7–8 kB):** Lighthouse occasionally suggests higher AVIF compression on `750w` `q=75` mobile covers; informational only (does not affect the `100` Performance score).
+
+## 5. A heavy image behind perfect scores
+
+- **Symptom:** every desktop page downloaded a logo of 1.5 MB at high priority, three quarters of its weight, with a performance score of 98 to 100.
+- **Cause:** a CSS `background` in `examples/next/app/globals.css` names the original PNG of `public/`, which Next.js does not resize.
+- **Rule:** an image named by a stylesheet is exported at its displayed size, in WebP or AVIF, before it is committed.
