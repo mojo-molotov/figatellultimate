@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import type { BenchmarkEnvironment } from './benchmarks/report.ts';
 
 /** The time from a click on next to the new page of the list, over a burst of clicks. */
-export interface ClickTimes {
+interface ClickTimes {
   readonly medianMs: number;
   readonly worstMs: number;
   readonly clicksMs: readonly number[];
@@ -69,7 +69,7 @@ export interface LoadMeasurements {
 }
 
 /** What a request brought. */
-export type TransferKind = 'HTML' | 'RSC' | 'JS' | 'image' | 'other';
+type TransferKind = 'HTML' | 'RSC' | 'JS' | 'image' | 'other';
 
 const KINDS = ['HTML', 'RSC', 'JS', 'image', 'other'] as const satisfies readonly TransferKind[];
 

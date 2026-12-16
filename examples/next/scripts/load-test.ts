@@ -29,12 +29,10 @@ import {
   type BenchmarkMeasurement,
 } from '../../../tooling/benchmarks.ts';
 import { CACHES, cacheSizesOf, STEPS } from '../../../tooling/benchmarks/caches.ts';
-import {
-  writeLoadReport,
-  type ClickTimes,
-  type LoadMeasurements,
-  type TransferKind,
-} from '../../../tooling/load-report.ts';
+import { writeLoadReport, type LoadMeasurements } from '../../../tooling/load-report.ts';
+
+type TransferKind = keyof LoadMeasurements['navigation'][number]['bytes'];
+type ClickTimes = NonNullable<LoadMeasurements['pagination']>['listings'][number]['withBatches'];
 
 type Suite = 'all' | 'pipeline' | 'next-attribution' | 'profiles';
 
