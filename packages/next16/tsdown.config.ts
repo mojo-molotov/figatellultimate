@@ -18,6 +18,9 @@ const config: UserConfig = defineConfig({
     'src/kit/messages.ts',
     'src/kit/sections.ts',
     'src/kit/routes.ts',
+    // The two faces of `#kit/lists`, which the package's `imports` choose between.
+    'src/kit/lists.ts',
+    'src/kit/lazy-lists.ts',
   ],
   format: 'esm',
   platform: 'neutral',
@@ -26,7 +29,7 @@ const config: UserConfig = defineConfig({
   // One file per module: each keeps its own 'use client', so that an app ships only the client parts it renders.
   unbundle: true,
   deps: {
-    neverBundle: [/^node:/],
+    neverBundle: [/^node:/, /^#/, 'next/dynamic'],
   },
   inputOptions: {
     checks: {

@@ -65,16 +65,14 @@ jobs:
       - name: Add the report to the job summary
         if: always()
         run: |
-          for report in .tmp/load-*/load-report.md; do
+          for report in .tmp/load-*/load-report/load-summary.md; do
             if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
           done
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: load-report
-          path: |
-            .tmp/load-*/load-report.md
-            .tmp/load-*/results.json
+          path: .tmp/load-*/load-report/
           # The report lives under a hidden folder, which upload-artifact leaves out by default.
           include-hidden-files: true
 
@@ -110,6 +108,7 @@ jobs:
           if [ -d load-report ]; then
             report=$(find load-report -name load-report.md | head -1)
             echo "path=$report" >> "$GITHUB_OUTPUT"
+            echo "files=$(dirname "$report")/files" >> "$GITHUB_OUTPUT"
             if [ -f "$(dirname "$report")/results.json" ]; then
               echo "counts=$(dirname "$report")/results.json" >> "$GITHUB_OUTPUT"
             fi
@@ -124,3 +123,5 @@ jobs:
           frequency: weekly
           markdown: ${{ steps.report.outputs.path }}
           counts: ${{ steps.report.outputs.counts }}
+          extra-dir: ${{ steps.report.outputs.files }}
+          extra-name: files

@@ -36,7 +36,7 @@ Every pull request is merged by **squash**, the repository's only merge method: 
 
    The title becomes the commit of `dev`: a Conventional Commits header.
 
-3. Wait for CI (the ci-triage skill) and read CodeRabbit's review. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
+3. Wait for CI (the ci-triage skill). CodeRabbit reviews only when a comment asks it to (`@coderabbitai review`), and each review costs money: never write that comment unless the user asks for it. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
 4. Merge once every check is green: `gh pr merge <n> --squash --delete-branch`, then `git switch dev && git pull`, and check that no dead branch is left (below).
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
@@ -65,8 +65,8 @@ Meanwhile, merge nothing into `dev`: the content tested would no longer be the c
 
    A second batch of the same day ends in `-2`.
 
-3. `gh pr create --base main`, its description listing what the batch brings, by subject (`gh pr list --base dev --state merged`).
-4. `gh pr merge <n> --squash --delete-branch` once every check is green and the user agrees. Then check that `git diff origin/main origin/dev` is empty, and that the public site answers.
+3. `gh pr create --base main`, its description listing what the batch brings, by subject (`gh pr list --base dev --state merged`). Vercel deploys a preview of the branch: look at the pages the batch changes there.
+4. `gh pr merge <n> --squash --delete-branch` once every check is green and the user agrees. Then check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
 
 A batch carries no change of its own: a fault found on the way is fixed in `dev`, and the batch starts again.
 
@@ -97,11 +97,12 @@ A hotfix and a release are picked this way; a batch never is, since its content 
 
 ## Vercel deployments are limited
 
-Deployments are counted, and each one builds the whole site. Only two branches get one, listed in `examples/next/vercel.json`: `main`, the public site, and `dev`, the preview of what comes next. Every other branch, Dependabot's included, deploys nothing.
+Deployments are counted, and each one builds the whole site. Only `main`, the public site, and the `batch/…` branches, a preview before it changes, get one (`examples/next/vercel.json`). Every other branch deploys nothing, `dev` and Dependabot's included.
 
 - Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`), never with a preview deployed for it.
 - Add no branch to that file, start no deployment by hand (`vercel`, `vercel deploy`, a redeploy from the dashboard) and push no empty commit to trigger one, unless the user asks for that deployment.
-- Each merge into `dev` deploys: finish a subject before merging it, rather than merging it in pieces.
+- The public site lives in its production deployment: once that one is deleted, every address answers 404 (`DEPLOYMENT_NOT_FOUND`) until the next one is built. Never delete it, nor the latest. When the site answers 404, read the project's events on Vercel before looking in the code.
+- Each push to a batch deploys: push it once, whole.
 
 ## No dead branch
 
@@ -132,7 +133,7 @@ git branch --force dev origin/dev
 ## Guardrails
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
-- Never merge with a failing or pending check, never with `--admin`. CodeRabbit's is the exception: it is not required, and may stay pending for good.
+- Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Push and merge when the user asks for it, or has said once and for all that finished work goes out.
 - GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.

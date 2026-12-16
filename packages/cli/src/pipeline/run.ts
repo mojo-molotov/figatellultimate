@@ -1,7 +1,7 @@
 /**
- * One run: the content (paths listed, structure analyzed, documents joined, local images found on disk), the
- * messages, then the code generation
- * and the atomic writes when everything is valid; with `unused`, the app's messages no code uses, as warnings.
+ * One run: the content (paths listed, structure analyzed, documents joined, local images found on disk, links to the
+ * site's pages followed), the messages, then the code generation and the atomic writes when everything is valid; with
+ * `unused`, the app's messages no code uses, as warnings.
  *
  * Key design decision: the unused messages are read from the app's types, which import `.figatellultimate/`. `build`
  * reads them after writing. `check` writes nothing, so it reads them only when the output on disk is what this run
@@ -39,6 +39,7 @@ import { createNodeFileWriter, createNodePathLister, type CommitStats } from '@f
 import type { Mode } from '../input/args.js';
 import { loadMessageModules } from '../input/load-messages.js';
 import { missingImages } from './images.js';
+import { deadLinksOf } from './links.js';
 import { missingMdxComponents } from './mdx.js';
 import { loadReadings, saveReadings } from './build-cache.js';
 import { startScanAhead, type ScanAhead } from './usage-ahead.js';
@@ -246,11 +247,15 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   const images = await missingImages(config, directory, loaded.entries);
   const components = await missingMdxComponents(config, directory);
   const missing = [...images, ...components];
+  // A page left out by its own error would make every link to it look dead: the errors come first.
+  const readable = !loaded.diagnostics.some(({ severity }) => severity === 'error');
+  const links = readable ? await deadLinksOf(config, directory, loaded.entries) : [];
+  const found = [...missing, ...links];
 
   const assembly: Assembly =
-    missing.length === 0
+    found.length === 0
       ? loaded
-      : { ...loaded, diagnostics: [...loaded.diagnostics, ...missing].sort(compareDiagnostics) };
+      : { ...loaded, diagnostics: [...loaded.diagnostics, ...found].sort(compareDiagnostics) };
 
   const messages = await analyzeMessagesOf(config, directory, assembly);
   const contentDone = performance.now();

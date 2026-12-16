@@ -70,6 +70,8 @@ Write each one as a dense paragraph of four to seven sentences: the irritation a
 
 Six or seven reasons, the strongest first. The last says what stays the reader's, against no-code tools: files in their repository, no database, an ordinary Next.js project, the host they choose. No function, package or option name: that is the documentation's.
 
+Each reason opens on the question a visitor would ask about it, a mini Corsicamon's, and its paragraph opens on the answer (« Non. », « Oui. »): seven reasons, seven Corsicamons. The eighth, under the button that closes them, sums them all up in its bubble.
+
 A reason takes its subject whole: what it says leaves the audience section and the questions, so that nothing on the page is read twice.
 
 ## Audience
@@ -117,5 +119,6 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, speaks to the reader, and reassures in a sentence or two with a concrete case.
 - [ ] One centered button, in the first person (« Créer mon premier site »), toward the getting-started page, with no second link beside it.
 - [ ] Nothing urgent, invented or superlative.
+- [ ] The built page stays within its HTML budget (`HTML gzip of /` in `examples/next/scripts/load-test.ts`): the load test that checks it runs weekly, so measure it before merging a longer text.
 - [ ] The French and English pages say the same things, each in its own idiom.
 - [ ] docs-writing's `scripts/slop-scan.mts` reports nothing that cannot be justified.

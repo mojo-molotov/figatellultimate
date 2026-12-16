@@ -1871,14 +1871,20 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       };
     });
 
+    const logoFile = await home.request.get(`${base}/figatellultimate-logo-without-text.webp`);
+    const logoBytes = logoFile.ok() ? (await logoFile.body()).length : 0;
+
     check(
       navbar.href === '/' &&
         navbar.label === 'Accueil' &&
         navbar.text === 'Accueil' &&
         navbar.height === 20 &&
         Math.abs(navbar.ratio - 1482 / 1304) < 0.01 &&
-        navbar.image?.includes('/figatellultimate-logo-without-text.png') === true,
-      `/: ${layout}: the desktop home logo is wrong (${JSON.stringify(navbar)})`,
+        navbar.image?.includes('/figatellultimate-logo-without-text.webp') === true &&
+        // Next.js resizes no image of a stylesheet: every page downloads the file as it is.
+        logoBytes > 0 &&
+        logoBytes < 20_000,
+      `/: ${layout}: the desktop home logo is wrong, or too heavy (${JSON.stringify(navbar)}, ${String(logoBytes)} bytes)`,
     );
 
     await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });

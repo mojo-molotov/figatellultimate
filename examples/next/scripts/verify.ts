@@ -1171,6 +1171,29 @@ const intl = readdirSync(chunks).filter(
 
 check(intl.length === 0, `use-intl's runtime is shipped to the browser: ${intl.join(', ')}`);
 
+// The lists load apart (`#kit/lists` of the kit): a list's page announces its script, so that it arrives with the others,
+// and a page served by the same route without showing the list never loads it.
+for (const [slot, shown, others] of [
+  [
+    'facet-options-trigger',
+    ['/blog', '/blog/empire/decrees', '/authors/igor'],
+    ['/blog/empire/decrees/imperial-decree-on-banning-of-cors-errors'],
+  ],
+  ['archive-toggle', ['/archive'], ['/', '/docs/cli']],
+] as const) {
+  const scripts = readdirSync(chunks).filter(
+    (name) => name.endsWith('.js') && readFileSync(join(chunks, name), 'utf8').includes(`"${slot}"`),
+  );
+
+  const loads = (url: string): boolean => scripts.some((name) => (htmlOf(url) ?? '').includes(`/chunks/${name}"`));
+
+  check(scripts.length > 0, `no client script holds the list's ${slot}`);
+
+  for (const url of shown) check(loads(url), `${url}: the script of its list (${slot}) is not announced in the page`);
+
+  for (const url of others) check(!loads(url), `${url}: loads the script of a list it does not show (${slot})`);
+}
+
 // No client component imports `#figatellultimate/urls` or a generated content index: no client chunk ships the site's
 // URL map or content slugs.
 const leakedIndex = readdirSync(chunks).filter(

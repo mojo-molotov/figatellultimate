@@ -1,29 +1,59 @@
 import { describe, expect, it } from 'vitest';
 
-import { galleryReport, themedGraph } from '../dependency-graphs.ts';
+import { arrowsOf, drawGraph, galleryReport, type Import } from '../dependency-graphs.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
-const DRAWN = `<?xml version="1.0"?>
-<svg width="10pt" viewBox="0 0 10 10">
-<g class="graph"><g id="node1" class="node"><text>a.ts</text></g><g id="node2" class="node"><text>b.ts</text></g>
-<g id="edge1" class="edge"><path d="M0,0"/></g></g>
-</svg>`;
+/** Imports written `a>b`: `a~b` for types only, `a=b` for `export … from`. */
+const importsOf = (written: string): readonly Import[] =>
+  written.split(' ').map((one) => ({
+    from: one.charAt(0),
+    to: one.charAt(2),
+    types: one.charAt(1) === '~',
+    exports: one.charAt(1) === '=',
+  }));
+
+const box = (id: string) => ({ id, label: `${id}.ts`, group: '', href: `https://example.org/${id}.ts` });
+
+/** Graphviz's place: the DOT it is given, inside an SVG. */
+const render = (dot: string): string => `<svg width="10pt" viewBox="0 0 10 10">\n${dot}\n</svg>`;
 
 describe('the dependency graphs', () => {
-  it('keep all Graphviz drew, counted, in colors that follow the reader’s theme', () => {
-    const graph = themedGraph('core', DRAWN);
+  it.each([
+    ['an arrow that a longer path implies is left out', 'a>c a>b b>c', 'a>b b>c', []],
+    ['a runtime import needs a runtime path', 'a>c a~b b>c', 'a>c a~b b>c', []],
+    ['both sides of a cycle stay', 'a>b b>a', 'a>b b>a', []],
+    ['an import written twice is one arrow, of types only when both are', 'a~b a>b b~c b~c', 'a>b b~c', []],
+    ['an entry that only exports has no arrow, and no box', 'a=b a=c b>c', 'b>c', ['a']],
+    ['an entry that a file imports keeps its box', 'a=b c>a', 'c>a', []],
+  ])('%s', (_, written, drawn, entries) => {
+    const found = arrowsOf(importsOf(written));
 
-    expect(graph).toMatchObject({ name: 'core', nodes: 2, edges: 1 });
+    expect(found.arrows.map(({ from, to, types }) => `${from}${types ? '~' : '>'}${to}`)).toEqual(drawn.split(' '));
+    expect([...found.entries]).toEqual(entries);
+  });
+
+  it('count every import, drawn or not, in colors that follow the reader’s theme', () => {
+    const graph = drawGraph('core', ['a', 'b', 'c'].map(box), importsOf('a~c a>b b~c'), render);
+
+    expect(graph).toMatchObject({ name: 'core', nodes: 3, imports: 3 });
     expect(graph.svg).toMatch(/<svg [^>]*>\n<style>[\s\S]*prefers-color-scheme: dark[\s\S]*<\/style>/);
-    expect(graph.svg.replace(/\n<style>[\s\S]*<\/style>/, '')).toBe(DRAWN);
+    expect(graph.svg.match(/ -> .*/g)).toEqual([
+      expect.stringMatching(/^ -> "b" \[class="c0 of0 of1"\]/),
+      expect.stringMatching(/^ -> "c" \[class="c0 of1 of2", style=dashed\]/),
+    ]);
   });
 
   it('make a page showing the workspace whole, then every package in one gallery', () => {
-    const [workspace, ...packages] = ['workspace', 'core', 'ui'].map((name) => themedGraph(name, DRAWN));
+    const [workspace, ...packages] = ['workspace', 'core', 'ui'].map((name) =>
+      drawGraph(name, ['a', 'b'].map(box), importsOf('a>b'), render),
+    );
 
     if (workspace === undefined) throw new Error('a workspace graph expected');
 
-    const html = renderMarkdownPage('Dependency graphs', galleryReport(workspace, packages), '../');
+    const html = renderMarkdownPage('Dependency graphs', galleryReport(workspace, packages), '../', {
+      family: 'graphs',
+    });
+
     const shown = [...html.matchAll(/<div class="(plate|gallery)">(.*?)<\/div>/g)];
 
     expect(
@@ -32,5 +62,6 @@ describe('the dependency graphs', () => {
       ['plate', ['graphs/workspace.svg']],
       ['gallery', ['graphs/core.svg', 'graphs/ui.svg']],
     ]);
+    expect(html.match(/ data-interactive-graph/g)).toHaveLength(3);
   });
 });

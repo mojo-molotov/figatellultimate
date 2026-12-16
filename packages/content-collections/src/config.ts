@@ -161,22 +161,45 @@ async function completed<D>(
   return { document: next, valid: true };
 }
 
+/** A compiler's position, a point or a range: `5:1` or `5:1-5:10`. */
+const POSITION = String.raw`(\d+):(\d+)(?:-(\d+):(\d+))?`;
+const LEADING = new RegExp(`^${POSITION}:?\\s*`);
+const QUOTED = new RegExp(`\\s*\\(${POSITION}\\)`, 'g');
+
+/**
+ * A compiler's message, its positions counted from the top of the file. A tag never closed is placed at `1:1`, the
+ * tag's own position being in the text: that one is given.
+ */
+function placed(message: string, linesBefore: number): string {
+  const leading = LEADING.exec(message);
+  const text = message.replace(LEADING, '');
+  const quoted = [...text.matchAll(QUOTED)];
+  const own = quoted.length === 1 && (leading === null || leading[0].startsWith('1:1: ')) ? quoted[0] : undefined;
+  const at = own ?? leading;
+  const inFile = (line: string | undefined): string => String(Number(line) + linesBefore);
+
+  const told = own === undefined ? text : text.replace(own[0], '');
+
+  const moved = told.replace(QUOTED, (_, line: string, column: string) => ` (line ${inFile(line)}, column ${column})`);
+
+  return at === null ? moved : `line ${inFile(at[1])}, column ${at[2] ?? '1'}: ${moved}`;
+}
+
 /**
  * Why a transform failed, in one line. The MDX compiler runs inside esbuild, which lists what went wrong in `errors`,
  * wrapped in its own words; the positions it gives count from the body, not from the top of the file.
  */
-function reasonOf(error: unknown): string {
+function reasonOf(error: unknown, linesBefore: number | undefined): string {
   const listed = isRecord(error) && Array.isArray(error['errors']) ? error['errors'] : [];
   const texts = listed.flatMap((item) => (isRecord(item) && typeof item['text'] === 'string' ? [item['text']] : []));
   const messages = texts.length > 0 ? texts : [error instanceof Error ? error.message : String(error)];
 
   return messages
-    .map((message) =>
-      message
-        .replace(/^Cannot process MDX file with esbuild:\s*/, '')
-        .replace(/^\w*Error: /, '')
-        .replace(/^(?=\d+:\d+)/, 'in its body, '),
-    )
+    .map((message) => {
+      const told = message.replace(/^Cannot process MDX file with esbuild:\s*/, '').replace(/^\w*Error: /, '');
+
+      return linesBefore === undefined ? told.replace(/^(?=\d+:\d+)/, 'in its body, ') : placed(told, linesBefore);
+    })
     .join('; ');
 }
 
@@ -235,7 +258,14 @@ export function withFigatellultimate<C extends WrappableCollection>(collection: 
       } catch (error) {
         const sourcePath = pathOf(document);
 
-        if (sourcePath !== undefined) session.fail?.(collection.name, sourcePath, reasonOf(error));
+        if (sourcePath !== undefined) {
+          const body = isRecord(input) ? input['content'] : undefined;
+
+          const before =
+            typeof body === 'string' ? await session.linesBefore?.(collection.name, sourcePath, body) : undefined;
+
+          session.fail?.(collection.name, sourcePath, reasonOf(error, before));
+        }
 
         throw error;
       }

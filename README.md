@@ -20,7 +20,7 @@ Who imports whom, package by package: the [dependency graphs](https://mojo-molot
 
 - [Linux and Windows](https://mojo-molotov.github.io/figatellultimate/ci/)
 - [macOS](https://mojo-molotov.github.io/figatellultimate/macos/)
-- [Real browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
+- [Browsers](https://mojo-molotov.github.io/figatellultimate/browsers/)
 - [Coverage](https://mojo-molotov.github.io/figatellultimate/ci/coverage/)
 
 ### End-to-end and acceptance
@@ -31,8 +31,8 @@ Who imports whom, package by package: the [dependency graphs](https://mojo-molot
 ### Performance
 
 - [Benchmarks](https://mojo-molotov.github.io/figatellultimate/benchmarks/)
-- [2,500 posts per language](https://mojo-molotov.github.io/figatellultimate/load/)
-- [Watch under bursts of changes](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
+- [Load test](https://mojo-molotov.github.io/figatellultimate/load/)
+- [Watch mode (`figatellultimate watch`)](https://mojo-molotov.github.io/figatellultimate/watch-lab/)
 
 ### Security
 
@@ -40,7 +40,7 @@ Who imports whom, package by package: the [dependency graphs](https://mojo-molot
 
 ### Conformance and interoperability
 
-- [Feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
+- [RSS feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
 - [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)

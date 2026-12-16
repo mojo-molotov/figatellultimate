@@ -1,44 +1,80 @@
 /**
  * The gallery of the packages' dependency graphs: one of the whole workspace, one per package, drawn by Graphviz.
  *
- *     dependency-cruiser (its own rules' configuration) ──> DOT ──> Graphviz (WebAssembly) ──> SVG, light and dark
- *                                                                                          ──> report.md
+ *     dependency-cruiser (its own rules' configuration) ──> imports ──> graph (what is worth an arrow) ──> DOT
+ *     DOT ──> Graphviz (WebAssembly) ──> SVG, light and dark
  *     report.md + graphs/*.svg ──> reports-index.ts ──> a page of the reports' site (`.github/workflows/graphs.yml`)
  *
  *     pnpm graphs [<folder>]   writes them, in `.tmp/dependency-graphs` by default
  *
  * Key design decisions:
- *     - The graphs are read by the tool that enforces the boundaries, with the same configuration: what they show is
- *       what is checked. Rejected: madge, a second reader of the same imports.
+ *     - The imports are read by the tool that enforces the boundaries, with the same configuration: what the graphs
+ *       show is what is checked. Rejected: madge, a second reader of the same imports.
+ *     - Made to be read, not to list everything: an arrow that a longer path already implies is left out, as are the
+ *       arrows of an entry file that only exports the others. Rejected: dependency-cruiser's own drawing, where the
+ *       199 imports of the core hide one another, and its nested boxes for folders, which force the arrows around them;
+ *       a color per folder says the same.
  *     - Graphviz comes from npm (`@viz-js/viz`), compiled to WebAssembly: nothing to install on a machine or in CI.
  *     - Colors are a stylesheet inside each SVG, which wins over the attributes Graphviz writes: an image follows the
- *       reader's theme without the page's help.
+ *       reader's theme without the page's help. So does pointing at a box, which fades the arrows of the others.
  *     - Tests are left out: they may wire anything together, and would hide the structure.
  *
  * Invariants, checked by `__tests__/dependency-graphs.test.ts`:
- *     - A graph keeps every node and edge Graphviz drew, and follows both themes.
+ *     - Removing redundant arrows preserves reachability, including through runtime imports alone.
+ *     - An entry file that only exports is shown only when a file of the package imports it.
+ *     - A graph follows both themes.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { instance } from '@viz-js/viz';
+import * as v from 'valibot';
 
-const SOURCES = 'https://github.com/mojo-molotov/figatellultimate/blob/dev/';
+import { discoverPackages } from './boundaries/roles.ts';
 
-const STYLE = `<style>
-svg { --paper: #ffffff; --box: #eff6ff; --line: #1d4ed8; --text: #0f172a; --group: #cbd5e1; --edge: #64748b; }
-@media (prefers-color-scheme: dark) {
-  svg { --paper: #161922; --box: #1e2a44; --line: #93c5fd; --text: #e2e8f0; --group: #334155; --edge: #94a3b8; }
+const REPOSITORY = 'https://github.com/mojo-molotov/figatellultimate';
+
+/** The colors of the folders, light then dark: told apart next to one another, readable on their background. */
+const COLORS = [
+  ['#1d4ed8', '#93c5fd'],
+  ['#c2410c', '#fdba74'],
+  ['#15803d', '#86efac'],
+  ['#a21caf', '#f0abfc'],
+  ['#0e7490', '#67e8f9'],
+  ['#be123c', '#fda4af'],
+  ['#854d0e', '#fde047'],
+  ['#475569', '#cbd5e1'],
+] as const;
+
+/** What dependency-cruiser answers, the fields read here. */
+const Cruise = v.object({
+  modules: v.array(
+    v.object({
+      source: v.string(),
+      dependencies: v.array(v.object({ resolved: v.string(), dependencyTypes: v.array(v.string()) })),
+    }),
+  ),
+});
+
+/** An import, from a file (or a package) to another. */
+export interface Import {
+  readonly from: string;
+  readonly to: string;
+  /** Only types are imported: nothing is left of it once compiled. */
+  readonly types: boolean;
+  /** Written `export … from`. */
+  readonly exports: boolean;
 }
-.graph > polygon { fill: var(--paper); }
-.cluster path, .cluster polygon { fill: none; stroke: var(--group); stroke-width: 1; }
-.node path, .node polygon { fill: var(--box); stroke: var(--line); }
-.node polyline { stroke: var(--line); }
-.edge path, .edge polygon { stroke: var(--edge); stroke-opacity: 0.6; }
-.edge polygon { fill: var(--edge); fill-opacity: 0.6; }
-text { fill: var(--text); }
-</style>`;
+
+/** A box of a graph. */
+export interface Box {
+  readonly id: string;
+  readonly label: string;
+  /** What gives its color: its folder, or a package's role. */
+  readonly group: string;
+  readonly href: string;
+}
 
 /** A drawn graph. */
 export interface DependencyGraph {
@@ -46,25 +82,168 @@ export interface DependencyGraph {
   readonly svg: string;
   /** Its files, or its packages. */
   readonly nodes: number;
-  readonly edges: number;
+  /** Every import, drawn or implied. */
+  readonly imports: number;
+}
+
+/** One import from a box to another, however many times it is written: of types only when each one is. */
+function merged(imports: readonly Import[]): readonly Import[] {
+  const byEnds = new Map<string, Import>();
+
+  for (const next of imports) {
+    if (next.from === next.to) continue;
+
+    const key = `${next.from}\n${next.to}`;
+    const known = byEnds.get(key);
+
+    byEnds.set(
+      key,
+      known === undefined
+        ? next
+        : { ...next, types: known.types && next.types, exports: known.exports && next.exports },
+    );
+  }
+
+  return [...byEnds.values()];
+}
+
+/** Whether the remaining arrows imply the removed import. */
+function leads(arrows: ReadonlySet<Import>, { from, to, types }: Import): boolean {
+  const seen = new Set<string>();
+  const waiting = [from];
+
+  for (let at = waiting.pop(); at !== undefined; at = waiting.pop()) {
+    if (at === to) return true;
+
+    if (seen.has(at)) continue;
+
+    seen.add(at);
+
+    for (const arrow of arrows) if (arrow.from === at && (types || !arrow.types)) waiting.push(arrow.to);
+  }
+
+  return false;
 }
 
 /**
- * A graph as Graphviz drew it, in the colors of the reports, light and dark.
+ * The imports worth an arrow: those of the entry files that only export are left out, then those a longer path implies.
  *
- * @param name - What it shows: a package's folder name.
- * @param svg - Graphviz's SVG.
- * @returns The graph, its nodes and edges counted.
+ * @param imports - Every import between the boxes.
+ * @returns The arrows to draw, and the entry files nothing imports, which have no arrow left.
  *
  * @example
- * themedGraph('core', viz.renderString(dot, { format: 'svg' })).nodes; // 31
+ * arrowsOf([ab, bc, ac]).arrows; // [ab, bc]: `a` already reaches `c`
  */
-export function themedGraph(name: string, svg: string): DependencyGraph {
+export function arrowsOf(imports: readonly Import[]): {
+  readonly arrows: readonly Import[];
+  readonly entries: ReadonlySet<string>;
+} {
+  const all = merged(imports);
+  const exporting = new Set(all.map(({ from }) => from));
+
+  for (const { from, exports } of all) if (!exports) exporting.delete(from);
+
+  const arrows = new Set(all.filter(({ from }) => !exporting.has(from)));
+
+  for (const arrow of [...arrows]) {
+    arrows.delete(arrow);
+
+    // Back in when nothing else leads there.
+    if (!leads(arrows, arrow)) arrows.add(arrow);
+  }
+
+  const imported = new Set([...arrows].map(({ to }) => to));
+
+  return {
+    arrows: all.filter((arrow) => arrows.has(arrow)),
+    entries: new Set([...exporting].filter((id) => !imported.has(id))),
+  };
+}
+
+/** The stylesheet of a graph: its colors in both themes, and a box pointed at, its own arrows left. */
+function styleOf(boxes: number, groups: number): string {
+  const palette = (theme: 0 | 1): string =>
+    Array.from(
+      { length: groups },
+      (_, index) => `--c${String(index)}: ${COLORS[index % COLORS.length]?.[theme] ?? ''};`,
+    ).join(' ');
+
+  return [
+    '<style>',
+    `svg { --paper: #ffffff; --box: #f8fafc; --text: #0f172a; ${palette(0)} }`,
+    '@media (prefers-color-scheme: dark) {',
+    `  svg { --paper: #161922; --box: #1e2430; --text: #e2e8f0; ${palette(1)} }`,
+    '}',
+    '.graph > polygon { fill: var(--paper); }',
+    '.node path { fill: var(--box); }',
+    '.node text { fill: var(--text); }',
+    '.edge { transition: opacity 0.15s; }',
+    ...Array.from({ length: groups }, (_, index) => {
+      const color = `var(--c${String(index)})`;
+
+      return `.c${String(index)} path, .edge.c${String(index)} polygon { stroke: ${color}; } .edge.c${String(index)} polygon, .node.c${String(index)} text[font-size="11.00"] { fill: ${color}; }`;
+    }),
+    ...Array.from(
+      { length: boxes },
+      (_, index) =>
+        `.graph:has(#box${String(index)}:hover) .edge:not(.of${String(index)}) { opacity: 0.08; } .graph:has(#box${String(index)}:hover) .edge.of${String(index)} path { stroke-width: 3; }`,
+    ),
+    '</style>',
+  ].join('\n');
+}
+
+const quoted = (text: string): string => `"${text.replace(/["\\]/g, '\\$&')}"`;
+
+const labelText = (text: string): string =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+/**
+ * Draws a graph.
+ *
+ * @param name - What it shows: a package's folder name.
+ * @param boxes - Its files, or its packages.
+ * @param imports - Every import between them.
+ * @param render - Graphviz: an SVG from a DOT.
+ * @returns The graph, in colors that follow the reader's theme.
+ *
+ * @example
+ * drawGraph('core', boxes, imports, (dot) => viz.renderString(dot, { format: 'svg' })).nodes; // 44
+ */
+export function drawGraph(
+  name: string,
+  boxes: readonly Box[],
+  imports: readonly Import[],
+  render: (dot: string) => string,
+): DependencyGraph {
+  const { arrows, entries } = arrowsOf(imports);
+  const shown = boxes.filter(({ id }) => !entries.has(id));
+  const groups = [...new Set(shown.map(({ group }) => group))].sort();
+  const indexes = new Map(shown.map(({ id }, index) => [id, index]));
+  const colors = new Map(shown.map(({ id, group }) => [id, groups.indexOf(group)]));
+
+  const dot = [
+    'digraph {',
+    'rankdir=LR; nodesep=0.4; ranksep=1.2; splines=spline; pad=0.5;',
+    'node [shape=box, style="rounded,filled", fontname=Helvetica, fontsize=15, margin="0.22,0.12", penwidth=1.5];',
+    'edge [penwidth=1.5, arrowsize=0.9];',
+    ...shown.map(({ id, label, group, href }, index) => {
+      const above = group === '' ? '' : `<font point-size="11">${labelText(group)}</font><br/>`;
+
+      return `${quoted(id)} [id="box${String(index)}", class="c${String(colors.get(id) ?? 0)}", label=<${above}${labelText(label)}>, tooltip=${quoted(id)}, URL=${quoted(href)}, target="_blank"];`;
+    }),
+    ...arrows.map(({ from, to, types }) => {
+      const ends = `of${String(indexes.get(from) ?? '')} of${String(indexes.get(to) ?? '')}`;
+
+      return `${quoted(from)} -> ${quoted(to)} [class="c${String(colors.get(from) ?? 0)} ${ends}"${types ? ', style=dashed' : ''}];`;
+    }),
+    '}',
+  ].join('\n');
+
   return {
     name,
-    svg: svg.replace(/(<svg\b[^>]*>)/, `$1\n${STYLE}`),
-    nodes: svg.match(/class="node"/g)?.length ?? 0,
-    edges: svg.match(/class="edge"/g)?.length ?? 0,
+    svg: render(dot).replace(/(<svg\b[^>]*>)/, `$1\n${styleOf(shown.length, groups.length)}`),
+    nodes: shown.length,
+    imports: merged(imports).length,
   };
 }
 
@@ -73,19 +252,28 @@ export function themedGraph(name: string, svg: string): DependencyGraph {
  *
  * @param workspace - The graph of the packages.
  * @param packages - Each package's own graph.
- * @returns The report: the workspace's graph whole, then a gallery of the packages'.
+ * @returns The report: how to read a graph, the workspace's graph whole, then a gallery of the packages'.
  *
  * @example
  * writeFileSync('report.md', galleryReport(workspace, packages));
  */
 export function galleryReport(workspace: DependencyGraph, packages: readonly DependencyGraph[]): string {
-  const image = ({ name, nodes, edges }: DependencyGraph, unit: string): string =>
-    `![${name}: ${String(nodes)} ${unit}, ${String(edges)} imports](graphs/${name}.svg)`;
+  const image = ({ name, nodes, imports }: DependencyGraph, unit: string): string =>
+    `![${name}: ${String(nodes)} ${unit}, ${String(imports)} ${imports === 1 ? 'import' : 'imports'}](graphs/${name}.svg)`;
 
   return [
     '# Dependency graphs',
     '',
-    'Who imports whom, read by dependency-cruiser with the rules CI enforces. An arrow goes from a file to the one it imports; a hollow arrow imports types only. Tests are left out. A graph opens in full, its files linked to their source.',
+    '## How to read them',
+    '',
+    '- **A box** is a file. In the first graph, it is a package.',
+    '- **An arrow** means “uses”: `a.ts` → `b.ts` says that `a.ts` imports `b.ts`.',
+    '- **A dashed arrow** imports TypeScript types only: nothing is left of it when the code runs.',
+    '- **A color** is a folder. In the first graph, it is the role of the package.',
+    '- **Fewer arrows than imports**: when `a.ts` uses `b.ts`, which uses `c.ts`, the arrow from `a.ts` to `c.ts` can be inferred. Runtime imports still need a solid path.',
+    '- **Not shown**: the tests, and the `index.ts` files that only export the others.',
+    '',
+    'On a computer, click a graph to enlarge it, then go from one to the next with ← and →. Point at a box to see its arrows alone; click it to open its code.',
     '',
     '## Packages',
     '',
@@ -101,33 +289,71 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
 if (import.meta.main) {
   const out = process.argv[2] ?? join('.tmp', 'dependency-graphs');
   const viz = await instance();
+  const render = (dot: string): string => viz.renderString(dot, { format: 'svg' });
 
-  const draw = (name: string, folder: string, ...options: readonly string[]): DependencyGraph => {
-    const dot = execFileSync(
-      process.execPath,
-      [
-        join('node_modules', 'dependency-cruiser', 'bin', 'dependency-cruiser.mjs'),
-        folder,
-        ...['--config', '.dependency-cruiser.mjs', '--exclude', '__tests__', '--prefix', SOURCES],
-        ...options,
-      ],
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
-    );
-
-    return themedGraph(name, viz.renderString(dot, { format: 'svg' }));
-  };
-
-  const workspace = draw(
-    'workspace',
-    'packages',
-    ...['--output-type', 'archi', '--include-only', '^packages/[^/]+/src', '--collapse', '^packages/[^/]+'],
+  const cruised = execFileSync(
+    process.execPath,
+    [
+      join('node_modules', 'dependency-cruiser', 'bin', 'dependency-cruiser.mjs'),
+      'packages',
+      ...['--config', '.dependency-cruiser.mjs', '--exclude', '__tests__'],
+      ...['--include-only', '^packages/[^/]+/src', '--output-type', 'json'],
+    ],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
 
-  // A package of a single file has no graph to show.
-  const packages = readdirSync('packages')
-    .map((name) =>
-      draw(name, join('packages', name), '--output-type', 'dot', '--include-only', `^packages/${name}/src`),
-    )
+  const { modules } = v.parse(Cruise, JSON.parse(cruised));
+
+  const imports = modules.flatMap(({ source, dependencies }) =>
+    dependencies.map(({ resolved, dependencyTypes }): Import => ({
+      from: source,
+      to: resolved,
+      types: dependencyTypes.includes('type-only'),
+      exports:
+        source.endsWith('/index.ts') && dependencyTypes.includes('export') && !dependencyTypes.includes('import'),
+    })),
+  );
+
+  const found = discoverPackages('.');
+  const packageOf = (file: string): string => file.split('/').slice(0, 2).join('/');
+
+  const workspace = drawGraph(
+    'workspace',
+    found.map(({ dir, role }) => ({
+      id: dir,
+      label: dir.replace('packages/', ''),
+      group: role,
+      href: `${REPOSITORY}/tree/dev/${dir}`,
+    })),
+    // A package that exports another's modules uses it, as any other import does.
+    imports.map(({ from, to, types }) => ({ from: packageOf(from), to: packageOf(to), types, exports: false })),
+    render,
+  );
+
+  const packages = found
+    .map(({ dir }) => {
+      const root = `${dir}/src/`;
+
+      return drawGraph(
+        dir.replace('packages/', ''),
+        modules
+          .filter(({ source }) => source.startsWith(root))
+          .map(({ source }) => {
+            const path = source.slice(root.length);
+            const name = path.slice(path.lastIndexOf('/') + 1);
+
+            return {
+              id: source,
+              label: name,
+              group: path.slice(0, path.length - name.length),
+              href: `${REPOSITORY}/blob/dev/${source.split('/').map(encodeURIComponent).join('/')}`,
+            };
+          }),
+        imports.filter(({ from, to }) => from.startsWith(root) && to.startsWith(root)),
+        render,
+      );
+    })
+    // Nothing to draw between fewer than two files.
     .filter(({ nodes }) => nodes > 1);
 
   mkdirSync(join(out, 'graphs'), { recursive: true });

@@ -576,11 +576,23 @@ describe('benchmark reports', () => {
 
     expect(html).toContain('<dt>Repetitions per step</dt><dd>3 – 5</dd>');
     expect(html).toContain('<dt>Runner</dt><dd>AMD EPYC 7763 (4 cores, 16.0 GiB RAM, Node v26.0.0, linux-x64)</dd>');
-    expect(html).toContain('Runner CPU changed since previous run (Intel Xeon Platinum 8370C → AMD EPYC 7763)');
+    expect(html).toContain('<li>Every step: Intel Xeon Platinum 8370C → AMD EPYC 7763</li>');
     expect(html).toContain('Attribution to figatellultimate');
 
     const mixedRunnersHtml = renderBenchmarkHtml({
       ...merged,
+      previous: {
+        ...previous,
+        environments: {
+          'next-attribution': {
+            cpuModel: 'AMD EPYC 7763 64-Core Processor',
+            cpuCores: 4,
+            nodeVersion: 'v26.0.0',
+            platform: 'linux-x64',
+          },
+          pipeline: { cpuModel: 'AMD EPYC 7763', cpuCores: 4, nodeVersion: 'v26.0.0', platform: 'linux-x64' },
+        },
+      },
       environments: {
         'next-attribution': {
           cpuModel: 'INTEL(R) XEON(R) PLATINUM 8573C',
@@ -599,7 +611,10 @@ describe('benchmark reports', () => {
       },
     });
 
-    expect(mixedRunnersHtml).toContain('class="runner-list"');
+    expect(mixedRunnersHtml).toContain('<dt>Runners</dt><dd class="runner-list">');
+    // Only the shard whose machine changed, the processors' names spelled alike.
+    expect(mixedRunnersHtml).toContain('<li>next-attribution: AMD EPYC 7763 → Intel Xeon Platinum 8573C</li>');
+    expect(mixedRunnersHtml).not.toContain('<li>pipeline:');
     expect(mixedRunnersHtml).toContain('<strong class="runner-shard">next-attribution:</strong>');
     expect(mixedRunnersHtml).toContain('<strong class="runner-shard">pipeline:</strong>');
     expect(mixedRunnersHtml).not.toContain('GiB RAM); pipeline:');

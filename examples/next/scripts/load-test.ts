@@ -2,7 +2,7 @@
 // posts per locale spread over the blog's four subcategories, each read through its strictly typed getter by a module
 // of the copy, then timed (figatellultimate build, typecheck, next build, search index) and measured (JavaScript,
 // HTML, generated code, navigation in Chromium, a burst of clicks on next with the server a cold CDN away, with and
-// without the listings' batches). Plain Node, as `verify.ts`.
+// without the listings' batches). Its report is written by `tooling/load-report.ts`. Plain Node, as `verify.ts`.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -29,6 +29,10 @@ import {
   type BenchmarkMeasurement,
 } from '../../../tooling/benchmarks.ts';
 import { CACHES, cacheSizesOf, STEPS } from '../../../tooling/benchmarks/caches.ts';
+import { writeLoadReport, type LoadMeasurements } from '../../../tooling/load-report.ts';
+
+type TransferKind = keyof LoadMeasurements['navigation'][number]['bytes'];
+type ClickTimes = NonNullable<LoadMeasurements['pagination']>['listings'][number]['withBatches'];
 
 type Suite = 'all' | 'pipeline' | 'next-attribution' | 'profiles';
 
@@ -426,14 +430,14 @@ const sizeOf = (path: string): number => {
   return stat.isDirectory() ? readdirSync(path).reduce((sum, name) => sum + sizeOf(join(path, name)), 0) : stat.size;
 };
 
-const kb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} kB`;
 const app = join(target, '.next/server/app');
 
 const htmlFile = (url: string): string =>
   join(app, `${url.startsWith('/en') ? url : `/fr${url === '/' ? '' : url}`}.html`);
 
 const firstPost = `/blog/${SUBCATEGORIES[0] ?? ''}/load-00000`;
-const PAGES = ['/', '/blog', '/blog/empire', `/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor', '/docs', firstPost];
+const LISTS = ['/blog', '/blog/empire', `/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor'];
+const PAGES = ['/', ...LISTS, '/docs', firstPost];
 const staticJs = join(target, '.next/static');
 
 const jsFiles = (dir: string): string[] =>
@@ -443,48 +447,31 @@ const jsFiles = (dir: string): string[] =>
 
 const allJs = jsFiles(staticJs);
 
-const report: string[] = [
-  `# Load test: ${String(posts)} generated posts per locale`,
-  '',
-  '## Times',
-  '',
-  ...Object.entries(timings).map(([label, seconds]) => `- ${label}: ${seconds.toFixed(1)} s`),
-  '',
-  '## Sizes',
-  '',
-  `- Strictly typed getter calls typechecked: ${String(typedCalls.length)} (\`getBlogPost\`, a literal query per generated post and locale)`,
-  `- Content: ${String(readdirSync(join(target, 'content/blog'), { recursive: true }).filter((name) => String(name).endsWith('.mdx')).length)} blog files`,
-  `- \`.figatellultimate/\`: ${kb(sizeOf(join(target, '.figatellultimate')))}`,
-  `- All client JavaScript (\`.next/static\`): ${String(allJs.length)} files, ${kb(allJs.reduce((sum, file) => sum + statSync(file).size, 0))}`,
-  `- Search index (\`public/pagefind\`): ${kb(sizeOf(join(target, 'public/pagefind')))}`,
-  '',
-  '| Page | HTML | HTML gzip | JS loaded by the page | JS gzip |',
-  '|---|---|---|---|---|',
-];
-
-const sizes = new Map<string, { readonly htmlGzip: number; readonly jsGzip: number }>();
+const pages = new Map<string, LoadMeasurements['pages'][number]>();
 
 for (const url of PAGES) {
   const html = existsSync(htmlFile(url)) ? readFileSync(htmlFile(url)) : Buffer.alloc(0);
 
-  // Modern browsers skip `nomodule` scripts (the polyfills): not counted.
-  const scripts = [...html.toString('utf8').matchAll(/<script(?![^>]*noModule)[^>]+src="\/_next\/([^"]+)"/gi)].map(
-    (match) => join(target, '.next', match[1] ?? ''),
-  );
+  // Modern browsers skip `nomodule` scripts (the polyfills): not counted. Those the page preloads (a list's own) are.
+  const scripts = [
+    ...html.toString('utf8').matchAll(/<(?:script(?![^>]*noModule)[^>]+src|link[^>]+href)="\/_next\/([^"]+\.js)"/gi),
+  ].map((match) => join(target, '.next', match[1] ?? ''));
 
   const js = [...new Set(scripts)].filter(existsSync).map((file) => readFileSync(file));
-  const jsGzip = js.reduce((sum, b) => sum + gzipSync(b).length, 0);
 
-  sizes.set(url, { htmlGzip: gzipSync(html).length, jsGzip });
-  report.push(
-    `| \`${url}\` | ${kb(html.length)} | ${kb(gzipSync(html).length)} | ${kb(js.reduce((sum, b) => sum + b.length, 0))} | ${kb(jsGzip)} |`,
-  );
+  pages.set(url, {
+    url,
+    htmlBytes: html.length,
+    htmlGzipBytes: gzipSync(html).length,
+    scriptsBytes: js.reduce((sum, script) => sum + script.length, 0),
+    scriptsGzipBytes: js.reduce((sum, script) => sum + gzipSync(script).length, 0),
+  });
 }
 
 // --- Navigation in Chromium: what crosses the network, per step --------------------------------------------------
-const stepTotals = new Map<string, number>();
-// Each listing's pagination with its batches, the server far away: the median and worst click (ms).
-const paging = new Map<string, { readonly median: number; readonly worst: number }>();
+const navigation: LoadMeasurements['navigation'][number][] = [];
+// Each listing's pagination, the server far away, with its batches and without them.
+let pagination: LoadMeasurements['pagination'];
 
 if (!values['skip-navigation']) {
   const server = spawn(bin('next'), ['start', '-p', String(port)], {
@@ -519,7 +506,7 @@ if (!values['skip-navigation']) {
     browser = await chromium.launch();
     const launched = browser;
     const page: Page = await (await launched.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-    const transfers: { kind: string; bytes: number }[] = [];
+    const transfers: { kind: TransferKind; bytes: number }[] = [];
 
     page.on('requestfinished', async (request) => {
       const sizes = await request.sizes().catch(() => undefined);
@@ -579,29 +566,20 @@ if (!values['skip-navigation']) {
       ],
     ];
 
-    report.push(
-      '',
-      '## Navigation in Chromium (bytes on the wire, per step, prefetches included)',
-      '',
-      '| Step | HTML | RSC | JS | images | other | total |',
-      '|---|---|---|---|---|---|---|',
-    );
-
     for (const [label, action] of steps) {
       transfers.length = 0;
       await action();
       await page.waitForLoadState('networkidle').catch(() => undefined);
       await page.waitForTimeout(1500);
 
-      const by = (kind: string): number =>
+      const by = (kind: TransferKind): number =>
         transfers.filter((t) => t.kind === kind).reduce((sum, t) => sum + t.bytes, 0);
 
-      const total = transfers.reduce((sum, t) => sum + t.bytes, 0);
-
-      stepTotals.set(label, total);
-      report.push(
-        `| ${label} | ${kb(by('HTML'))} | ${kb(by('RSC'))} (${String(transfers.filter((t) => t.kind === 'RSC').length)}) | ${kb(by('JS'))} | ${kb(by('image'))} | ${kb(by('other'))} | **${kb(total)}** |`,
-      );
+      navigation.push({
+        step: label,
+        rscRequests: transfers.filter((t) => t.kind === 'RSC').length,
+        bytes: { HTML: by('HTML'), RSC: by('RSC'), JS: by('JS'), image: by('image'), other: by('other') },
+      });
     }
 
     // --- Pagination, the server far away: a burst of clicks on next, a cold CDN's delay on every page and index ------
@@ -661,25 +639,18 @@ if (!values['skip-navigation']) {
     const median = (values: readonly number[]): number =>
       [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Infinity;
 
-    const worst = (values: readonly number[]): number => Math.max(...values);
+    const timesOf = async (url: string, batches: boolean): Promise<ClickTimes> => {
+      const clicksMs = await burst(url, batches);
 
-    report.push(
-      '',
-      `## Pagination, the server ${String(COLD)} ms away (${String(CLICKS)} clicks on next, 150 ms apart)`,
-      '',
-      '| Listing | Without batches: median | worst | With batches: median | worst |',
-      '|---|---|---|---|---|',
-    );
+      return { medianMs: median(clicksMs), worstMs: Math.max(...clicksMs), clicksMs };
+    };
 
-    for (const url of [`/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor']) {
-      const without = await burst(url, false);
-      const batched = await burst(url, true);
+    const listings = [];
 
-      paging.set(url, { median: median(batched), worst: worst(batched) });
-      report.push(
-        `| \`${url}\` | ${median(without).toFixed(0)} ms | ${worst(without).toFixed(0)} ms | **${median(batched).toFixed(0)} ms** | **${worst(batched).toFixed(0)} ms** |`,
-      );
-    }
+    for (const url of [`/blog/${SUBCATEGORIES[0] ?? ''}`, '/authors/igor'])
+      listings.push({ url, withoutBatches: await timesOf(url, false), withBatches: await timesOf(url, true) });
+
+    pagination = { serverDelayMs: COLD, listings };
   } finally {
     await browser?.close();
     server.kill();
@@ -721,21 +692,32 @@ const indexGzip = existsSync(indexFile) ? gzipSync(readFileSync(indexFile)).leng
 const authorIndexFile = join(app, 'fr', 'author-listing', 'igor.body');
 const authorIndexGzip = existsSync(authorIndexFile) ? gzipSync(readFileSync(authorIndexFile)).length : Infinity;
 
+const openedPost = navigation
+  .filter(({ step }) => step === 'open a post')
+  .reduce((_, { bytes }) => Object.values(bytes).reduce((sum, value) => sum + value, 0), Infinity);
+
 const budgets: [string, number, number][] = [
   // [what, measured, at most]
   ['typecheck (s)', timings['typecheck (tsc)'] ?? Infinity, 10],
   ...PAGES.map((url): [string, number, number] => [
     `JS gzip of ${url} (kB)`,
-    (sizes.get(url)?.jsGzip ?? Infinity) / KB,
-    240,
+    (pages.get(url)?.scriptsGzipBytes ?? Infinity) / KB,
+    // A list brings its filters, its sort and its pagination, in a script no other page loads.
+    LISTS.includes(url) ? 244 : 228,
   ]),
-  // The home includes the full editorial questions and their illustrated sections.
-  ['HTML gzip of / (kB)', (sizes.get('/')?.htmlGzip ?? Infinity) / KB, 22],
-  ['HTML gzip of /blog (kB)', (sizes.get('/blog')?.htmlGzip ?? Infinity) / KB, 13],
+  // The home includes the seven reasons and their questions, the full editorial questions and their illustrated sections.
+  ['HTML gzip of / (kB)', (pages.get('/')?.htmlGzipBytes ?? Infinity) / KB, 27],
+  ['HTML gzip of /blog (kB)', (pages.get('/blog')?.htmlGzipBytes ?? Infinity) / KB, 13],
   // `/docs` prerenders a paginated section list with desktop image preloads and anti-CLS pagination fallbacks.
-  ['HTML gzip of /docs (kB)', (sizes.get('/docs')?.htmlGzip ?? Infinity) / KB, 14],
+  ['HTML gzip of /docs (kB)', (pages.get('/docs')?.htmlGzipBytes ?? Infinity) / KB, 14],
   ...(posts > 0
-    ? [[`HTML gzip of a post (kB)`, (sizes.get(firstPost)?.htmlGzip ?? Infinity) / KB, 25] as [string, number, number]]
+    ? [
+        [`HTML gzip of a post (kB)`, (pages.get(firstPost)?.htmlGzipBytes ?? Infinity) / KB, 25] as [
+          string,
+          number,
+          number,
+        ],
+      ]
     : []),
   // A subcategory's page and an author's carry their slice alone: their size holds whatever the count of posts (an
   // author's page once listed every post of theirs, megabytes of HTML). Their indexes, fetched on a filter or a sort,
@@ -747,7 +729,7 @@ const budgets: [string, number, number][] = [
     : ([
         [
           `HTML gzip of /blog/${SUBCATEGORIES[0] ?? ''} (kB)`,
-          (sizes.get(`/blog/${SUBCATEGORIES[0] ?? ''}`)?.htmlGzip ?? Infinity) / KB,
+          (pages.get(`/blog/${SUBCATEGORIES[0] ?? ''}`)?.htmlGzipBytes ?? Infinity) / KB,
           25,
         ],
         [
@@ -755,7 +737,7 @@ const budgets: [string, number, number][] = [
           indexGzip / Math.max(1, listed(`/blog/${SUBCATEGORIES[0] ?? ''}`)),
           120,
         ],
-        ['HTML gzip of /authors/igor (kB)', (sizes.get('/authors/igor')?.htmlGzip ?? Infinity) / KB, 25],
+        ['HTML gzip of /authors/igor (kB)', (pages.get('/authors/igor')?.htmlGzipBytes ?? Infinity) / KB, 25],
         [
           'index gzip per listed post on /authors/igor (bytes)',
           authorIndexGzip / Math.max(1, listed('/authors/igor')),
@@ -765,35 +747,38 @@ const budgets: [string, number, number][] = [
   // The post's page, its images and its own JavaScript: the cover alone weighs most of it.
   ...(values['skip-navigation']
     ? []
-    : [
-        ['opening a post (kB on the wire)', (stepTotals.get('open a post') ?? Infinity) / KB, 175] as [
-          string,
-          number,
-          number,
-        ],
-      ]),
+    : [['opening a post (kB on the wire)', openedPost / KB, 175] as [string, number, number]]),
   // Next, clicked in a burst, the server far away: a page its batch holds shows at once, whatever the list's length.
-  ...[...paging].flatMap(([url, { median: middle, worst: slowest }]): [string, number, number][] => [
-    [`next on ${url}, the median click (ms)`, middle, 100],
-    [`next on ${url}, the worst click (ms)`, slowest, 250],
+  ...(pagination?.listings ?? []).flatMap(({ url, withBatches }): [string, number, number][] => [
+    [`next on ${url}, the median click (ms)`, withBatches.medianMs, 100],
+    [`next on ${url}, the worst click (ms)`, withBatches.worstMs, 250],
   ]),
   // A batch: ten pages' keys and cards, the same size whatever the list's length.
   ...(posts === 0 ? [] : [['a batch gzip (kB)', batchGzip / KB, 10] as [string, number, number]]),
 ];
 
-report.push('', '## Budgets', '', '| Budget | Measured | At most | |', '|---|---|---|---|');
-const over = budgets.filter(([, measured, most]) => measured > most);
+if (budgets.some(([, measured, most]) => measured > most)) process.exitCode = 1;
 
-for (const [label, measured, most] of budgets)
-  report.push(`| ${label} | ${measured.toFixed(1)} | ${String(most)} | ${measured > most ? '✖' : '✓'} |`);
+const directory = join(target, 'load-report');
 
-if (over.length > 0) process.exitCode = 1;
+const summary = writeLoadReport(directory, {
+  measuredAt: new Date().toISOString(),
+  posts,
+  environment: currentEnvironment(),
+  times: Object.entries(timings).map(([step, seconds]) => ({ step, seconds })),
+  sizes: {
+    typedGetterCalls: typedCalls.length,
+    blogFiles: readdirSync(join(target, 'content/blog'), { recursive: true }).filter((name) =>
+      String(name).endsWith('.mdx'),
+    ).length,
+    generatedBytes: sizeOf(join(target, '.figatellultimate')),
+    clientScripts: { files: allJs.length, bytes: allJs.reduce((sum, file) => sum + statSync(file).size, 0) },
+    searchIndexBytes: sizeOf(join(target, 'public/pagefind')),
+  },
+  pages: [...pages.values()],
+  navigation,
+  pagination,
+  budgets: budgets.map(([label, measured, atMost]) => ({ label, measured, atMost })),
+});
 
-const text = `${report.join('\n')}\n`;
-
-writeFileSync(join(target, 'load-report.md'), text);
-writeFileSync(
-  join(target, 'results.json'),
-  JSON.stringify({ passed: budgets.length - over.length, failed: over.length, skipped: 0 }),
-);
-console.log(`\n${text}\nReport: ${relative(process.cwd(), join(target, 'load-report.md'))}`);
+console.log(`\n${summary}\nReport: ${relative(process.cwd(), join(directory, 'load-report.md'))}`);

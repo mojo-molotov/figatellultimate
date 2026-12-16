@@ -47,16 +47,18 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 
    The **Lighthouse** GitHub Actions workflow audits the production deployment weekly and on demand. The job summary and the reports index's `lighthouse/` page show the audit origin, start time, scores, auditor revision from `GITHUB_SHA`, and audited revision from `LIGHTHOUSE_AUDITED_REVISION` or the deployed site's `X-App-Revision` response header (exposed automatically from `VERCEL_GIT_COMMIT_SHA` or `APP_REVISION`). The artifact includes the HTML, JSON and the structured counts of completed and failed audits. Scores are informational, and canonical checks against localhost can differ from the deployed site.
 
-2. **Triage non-perfect audits.**
+2. **Read the weight, not only the scores.** A page can score 100 and download two megabytes. In each JSON report, read `total-byte-weight` and the largest entries of `network-requests`. The `imgWastedKiB` column only knows the images of `/_next/image`: a CSS background or a plain file of `public/` never shows there.
+
+3. **Triage non-perfect audits.**
    - **Real regression:** any `CLS > 0`, `A11y < 100`, `SEO < 100`, `BP < 100`, `imgWastedKiB > 0`, or desktop `LCP` / `TBT` spike. Inspect the raw JSON in `--out` to pinpoint the exact DOM element or network request.
    - **Noise / known trade-offs:** cold-start network jitter (e.g. a single `0.7 s` LCP on `/archive` giving `Perf 99`) or minor AVIF `q=75` compression hints (`~7–8 kB`) on `750w` mobile covers. Check `references/known-findings.md` before changing code.
 
-3. **Fix and re-verify locally.**
+4. **Fix and re-verify locally.**
    - Apply the fix in the owning package (`packages/ui`, `packages/facets`, `packages/themes`, `packages/next16`) or `examples/next`.
    - Rebuild the touched packages, run `pnpm --filter figatellultimate-example-next example:build`, start `next start`, and re-run `lighthouse-run.mts --origin http://localhost:<port>` on the affected routes.
    - Confirm `example:verify` and check that the HTML and JavaScript gzip sizes stay within the budgets of `examples/next/scripts/load-test.ts` (read them there: they move with the design).
 
-4. **Report concisely.** Share the Markdown table, the downloaded image widths (`w=256` desktop / `w=750` mobile), and any remaining non-perfect audits with a one-line verdict.
+5. **Report concisely.** Share the Markdown table, the downloaded image widths (`w=256` desktop / `w=750` mobile), and any remaining non-perfect audits with a one-line verdict.
 
 ## Guardrails
 

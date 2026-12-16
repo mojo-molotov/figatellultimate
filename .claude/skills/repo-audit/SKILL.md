@@ -16,7 +16,7 @@ An audit says what is true of the project today, with proof, and what to do firs
 
 ## Method
 
-1. **Collect**, before any opinion. Run the local scripts, start the workflows or read their last report when it describes the same commit. Keep the outputs in `.tmp/audit/`. A red result is a finding; a tool that could not run is written as such, never as green.
+1. **Collect**, before any opinion. Run the local scripts, start the workflows or read their last report when it describes the same commit. `lighthouse.yml` measures production: start it once the deployment of `main` is complete and the site answers. Keep the outputs in `.tmp/audit/`. A red result is a finding; a tool that could not run is written as such, never as green.
 2. **Read**, side by side, with the skill of each: it knows the method and the false alarms.
 
    | Side | Skill |

@@ -46,8 +46,14 @@ function localPathOf(value: unknown): string | undefined {
   return path === '' ? undefined : path;
 }
 
-/** The body without its code: fenced blocks (including indented ones) and inline code show examples, never the page's images. */
-const withoutCode = (body: string): string =>
+/**
+ * A body without its code: fenced blocks (including indented ones) and inline code show examples, never the page's own
+ * images or links.
+ *
+ * @param body - The MDX body.
+ * @returns What is left of it.
+ */
+export const withoutCode = (body: string): string =>
   body
     .replace(/^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1`*[ \t]*\r?$/gm, '')
     .replace(/^[ \t]*(~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1~*[ \t]*\r?$/gm, '')

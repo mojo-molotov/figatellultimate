@@ -10,6 +10,7 @@ describe('the workspace sources of the tests', () => {
   it.each([
     ['@figatellultimate/core', join('packages', 'core', 'src', 'index.ts')],
     ['@figatellultimate/next16/kit', join('packages', 'next16', 'src', 'kit', 'index.ts')],
+    ['#kit/lists', join('packages', 'next16', 'src', 'kit', 'lists.ts')],
     ['@figatellultimate/content-collections/config', join('packages', 'content-collections', 'src', 'config.ts')],
   ])('resolves %s to its source', (id, source) => {
     expect(workspaceSources(ROOT).get(id)).toBe(join(ROOT, source));

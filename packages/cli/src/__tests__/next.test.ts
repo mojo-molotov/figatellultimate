@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { withFigatellultimateNext, type NextPluginRun } from '../next.js';
 
-const config = { trailingSlash: true };
+const config = { trailingSlash: true, transpilePackages: ['of-the-app'] };
+// What Next gets: the app's config, the Next adapter compiled with the app.
+const compiled = { trailingSlash: true, transpilePackages: ['of-the-app', '@figatellultimate/next16'] };
 const DEV = 'phase-development-server';
 const BUILD = 'phase-production-build';
 
@@ -65,7 +67,7 @@ describe('withFigatellultimateNext', () => {
 
     cli.built(true);
 
-    expect(await loading).toBe(config);
+    expect(await loading).toEqual(compiled);
   });
 
   it('next dev: fails with what to do when the watch stops before building the content', async () => {
@@ -80,7 +82,7 @@ describe('withFigatellultimateNext', () => {
   it('next build: builds the content once, then returns the config', async () => {
     const cli = fakeCli();
 
-    expect(await withFigatellultimateNext(config, { run: cli.run, env: {} })(BUILD)).toBe(config);
+    expect(await withFigatellultimateNext(config, { run: cli.run, env: {} })(BUILD)).toEqual(compiled);
     expect(cli.run).toHaveBeenCalledWith(['build'], expect.any(Function), {
       trailingSlash: true,
       partialPrefetching: false,
@@ -150,9 +152,9 @@ describe('withFigatellultimateNext', () => {
   it('returns the config at once in a process started during the run, which inherits its mark', async () => {
     const cli = fakeCli();
 
-    expect(await withFigatellultimateNext(config, { run: cli.run, env: { FIGATELLULTIMATE_NEXT: BUILD } })(BUILD)).toBe(
-      config,
-    );
+    expect(
+      await withFigatellultimateNext(config, { run: cli.run, env: { FIGATELLULTIMATE_NEXT: BUILD } })(BUILD),
+    ).toEqual(compiled);
     expect(cli.run).not.toHaveBeenCalled();
   });
 
@@ -167,7 +169,7 @@ describe('withFigatellultimateNext', () => {
       cli.built(true);
       await first;
 
-      expect(await withFigatellultimateNext(config, { run: cli.run, env })(phase)).toBe(config);
+      expect(await withFigatellultimateNext(config, { run: cli.run, env })(phase)).toEqual(compiled);
       expect(cli.run).toHaveBeenCalledTimes(1);
     },
   );

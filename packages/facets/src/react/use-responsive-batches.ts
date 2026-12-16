@@ -9,7 +9,9 @@
  *
  * Key design decisions:
  *     - Same static HTML for every device (no `User-Agent` detection): `phone` starts `false` during SSR/hydration so
- *       desktop never triggers scroll-loading on arrival, then syncs with `window.matchMedia(phoneMedia)`.
+ *       desktop never triggers scroll-loading on arrival, then follows `phoneMedia` (`useMedia`).
+ *     - A list the browser mounts by itself (a navigation, a script of its own) knows its mode from the first render:
+ *       desktop controls drawn once on a phone would have their menus fetched for nothing.
  *     - Shared batch cache across both modes: a batch loaded while paging on desktop is reused if the viewport shrinks,
  *       and vice versa; relies on the caller's `load` (typically `createIndexLoader`) to deduplicate requests and retry
  *       failed fetches.
@@ -25,12 +27,16 @@
  *     - A failed batch stays `'error'` until `retry` loads it.
  *     - Back to a phone's list, its batches and its place are restored; a link opens the next page at its top.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
+import { useMedia } from './media.js';
 import { useBatchRestoration, type RestoreOutcome } from './use-batch-restoration.js';
 
 /** Default phone breakpoint matching `@figatellultimate/themes/base.css`. */
 export const DEFAULT_PHONE_MEDIA = '(max-width: 36rem)';
+
+/** The subscription of a value that only hydration changes. */
+const nothingToFollow = (): (() => void) => () => undefined;
 
 /** Options of `useResponsiveBatches`. */
 export interface ResponsiveBatchesOptions<T> {
@@ -104,8 +110,14 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   const [batches, setBatches] = useState<Readonly<Record<number, T>>>({});
   const [page, setPage] = useState(initialPage);
   const [renderedPage, setRenderedPage] = useState(initialPage);
-  const [phone, setPhone] = useState(false);
-  const [mediaResolved, setMediaResolved] = useState(false);
+  const phone = useMedia(phoneMedia);
+
+  const mediaResolved = useSyncExternalStore(
+    nothingToFollow,
+    () => true,
+    () => false,
+  );
+
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   // The page whose batch failed, fetched again by `retry`.
   const [failed, setFailed] = useState<number | undefined>(undefined);
@@ -193,22 +205,6 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
     },
     [urlForPage, load, urlsKey],
   );
-
-  useEffect(() => {
-    const query = window.matchMedia(phoneMedia);
-
-    const update = (): void => {
-      setPhone(query.matches);
-      setMediaResolved(true);
-    };
-
-    update();
-    query.addEventListener('change', update);
-
-    return () => {
-      query.removeEventListener('change', update);
-    };
-  }, [phoneMedia]);
 
   const selectPage = useCallback(
     (nextPage: number): void => {
