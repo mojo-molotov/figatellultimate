@@ -467,6 +467,15 @@ function runsSummary(report: BenchmarkReport): string {
 const formatRam = (bytes: number | undefined): string =>
   bytes === undefined ? '' : `, ${(bytes / GIB).toFixed(1)} GiB RAM`;
 
+/** A processor's name without its marks, capitals and core count: each vendor writes them its own way. */
+const cpuName = (model: string): string =>
+  model
+    .replace(/\((?:R|TM)\)/gi, '')
+    .replace(/\s+\d+-Core Processor$/i, '')
+    .replace(/\b(?:INTEL|XEON|PLATINUM|GOLD)\b/g, (word) => `${word.charAt(0)}${word.slice(1).toLowerCase()}`)
+    .replace(/\s+/g, ' ')
+    .trim();
+
 function formatEnvironmentEntries(
   environments: Readonly<Record<string, BenchmarkEnvironment>> | undefined,
 ): readonly { readonly shard?: string | undefined; readonly spec: string }[] {
@@ -479,7 +488,7 @@ function formatEnvironmentEntries(
   const uniqueSpecs = new Set(
     entries.map(
       ([, env]) =>
-        `${env.cpuModel} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)}, Node ${env.nodeVersion}, ${env.platform})`,
+        `${cpuName(env.cpuModel)} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)}, Node ${env.nodeVersion}, ${env.platform})`,
     ),
   );
 
@@ -487,58 +496,55 @@ function formatEnvironmentEntries(
 
   return entries.map(([shard, env]) => ({
     shard,
-    spec: `${env.cpuModel} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)})`,
+    spec: `${cpuName(env.cpuModel)} (${String(env.cpuCores)} cores${formatRam(env.totalMemoryBytes)})`,
   }));
 }
 
-function environmentDriftNote(report: BenchmarkReport): string | undefined {
-  const notes: string[] = [];
-  const current = report.environments;
-  const previous = report.previous?.environments;
+/** What differs between two machines, as `before → after`; nothing when they are alike. */
+const machineChange = (before: BenchmarkEnvironment, after: BenchmarkEnvironment): string =>
+  [
+    [cpuName(before.cpuModel), cpuName(after.cpuModel)],
+    [`${String(before.cpuCores)} cores`, `${String(after.cpuCores)} cores`],
+    [`Node ${before.nodeVersion}`, `Node ${after.nodeVersion}`],
+    [before.platform, after.platform],
+  ]
+    .filter(([old, current]) => old !== current)
+    .map(([old = '', current = '']) => `${old} → ${current}`)
+    .join(', ');
 
-  if (current !== undefined && previous !== undefined) {
-    const currentCpus = [...new Set(Object.values(current).map((env) => env.cpuModel))].sort();
-    const previousCpus = [...new Set(Object.values(previous).map((env) => env.cpuModel))].sort();
+/**
+ * What changed around the steps since the previous run, shard by shard: each one draws its own machine, and a list of
+ * all of them would not say whose timings to doubt. The profiles' is left out: it times nothing.
+ */
+function environmentDrift(report: BenchmarkReport): readonly string[] {
+  const previous = report.previous?.environments ?? {};
+  const [only, ...others] = Object.values(previous);
+  const shards = Object.entries(report.environments ?? {}).filter(([shard]) => shard !== 'profiles');
+  const changes = new Map<string, string[]>();
 
-    if (currentCpus.join(' | ') !== previousCpus.join(' | ')) {
-      notes.push(`Runner CPU changed since previous run (${previousCpus.join(', ')} → ${currentCpus.join(', ')})`);
-    }
+  for (const [shard, after] of shards) {
+    const before = previous[shard] ?? (others.length === 0 ? only : undefined);
+    const change = before === undefined ? '' : machineChange(before, after);
 
-    const currentCores = [...new Set(Object.values(current).map((env) => String(env.cpuCores)))].sort();
-    const previousCores = [...new Set(Object.values(previous).map((env) => String(env.cpuCores)))].sort();
-
-    if (currentCores.join('/') !== previousCores.join('/')) {
-      notes.push(`CPU core count changed (${previousCores.join('/')} → ${currentCores.join('/')})`);
-    }
-
-    const currentNode = [...new Set(Object.values(current).map((env) => env.nodeVersion))].sort();
-    const previousNode = [...new Set(Object.values(previous).map((env) => env.nodeVersion))].sort();
-
-    if (currentNode.join(', ') !== previousNode.join(', ')) {
-      notes.push(`Node version changed (${previousNode.join(', ')} → ${currentNode.join(', ')})`);
-    }
-
-    const currentPlatform = [...new Set(Object.values(current).map((env) => env.platform))].sort();
-    const previousPlatform = [...new Set(Object.values(previous).map((env) => env.platform))].sort();
-
-    if (currentPlatform.join(', ') !== previousPlatform.join(', ')) {
-      notes.push(`Runner platform changed (${previousPlatform.join(', ')} → ${currentPlatform.join(', ')})`);
-    }
+    if (change !== '') changes.set(change, [...(changes.get(change) ?? []), shard]);
   }
+
+  const drift = [...changes].map(
+    ([change, changed]) => `${changed.length === shards.length ? 'Every step' : changed.join(', ')}: ${change}`,
+  );
 
   if (report.previous !== undefined && report.measurements.length > 0 && report.previous.measurements.length > 0) {
     const currentRuns = runsSummary(report);
     const previousRuns = runsSummary(report.previous);
 
-    if (currentRuns !== previousRuns) {
-      notes.push(`Repetitions per step changed (${previousRuns} → ${currentRuns})`);
-    }
+    if (currentRuns !== previousRuns) drift.push(`Repetitions per step: ${previousRuns} → ${currentRuns}`);
   }
 
-  if (notes.length === 0) return undefined;
-
-  return `${notes.join('; ')}; timing deltas may partly reflect environment or sample-size differences.`;
+  return drift;
 }
+
+const DRIFT_LEAD =
+  'The previous run did not have the same conditions, so part of the differences below may come from them:';
 
 function missingShardsNote(report: BenchmarkReport): string | undefined {
   if (report.missingShards === undefined || report.missingShards.length === 0) return undefined;
@@ -667,7 +673,7 @@ function renderBenchmarkMarkdown(
   const mismatchNote = workloadMismatchNote(report);
   const trends = trendRows(report);
   const environmentEntries = formatEnvironmentEntries(report.environments);
-  const driftNote = environmentDriftNote(report);
+  const drift = environmentDrift(report);
   const incompleteNote = missingShardsNote(report);
 
   const environmentMarkdownLines = environmentEntries.map((entry) =>
@@ -730,7 +736,7 @@ function renderBenchmarkMarkdown(
             '',
             '## Trend vs previous run',
             '',
-            ...(driftNote === undefined ? [] : [`> ${driftNote}`, '']),
+            ...(drift.length === 0 ? [] : [DRIFT_LEAD, '', ...drift.map((change) => `- ${change}`), '']),
             '| Step | Previous median | Current median | Δ median | Δ peak memory | Status |',
             '| --- | ---: | ---: | ---: | ---: | --- |',
             ...trends.map(
@@ -815,7 +821,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
   const mismatchNote = workloadMismatchNote(report);
   const trends = trendRows(report);
   const environmentEntries = formatEnvironmentEntries(report.environments);
-  const driftNote = environmentDriftNote(report);
+  const drift = environmentDrift(report);
   const incompleteNote = missingShardsNote(report);
 
   const singleRunner = environmentEntries.length === 1 ? environmentEntries[0] : undefined;
@@ -825,7 +831,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
       ? ''
       : singleRunner !== undefined && singleRunner.shard === undefined
         ? `<div class="summary-item"><dt>Runner</dt><dd>${escape(singleRunner.spec)}</dd></div>`
-        : `<div class="summary-item summary-item-runner"><dt>Runner</dt><dd class="runner-list">${environmentEntries
+        : `<div class="summary-item summary-item-runner"><dt>${environmentEntries.length === 1 ? 'Runner' : 'Runners'}</dt><dd class="runner-list">${environmentEntries
             .map(
               (entry) =>
                 `<span class="runner-line">${entry.shard === undefined ? '' : `<strong class="runner-shard">${escape(entry.shard)}:</strong> `}<span>${escape(entry.spec)}</span></span>`,
@@ -856,7 +862,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
       ? `<section class="section"><h2>Trend vs previous run</h2><p class="callout">${escape(mismatchNote)}</p></section>`
       : trends.length === 0
         ? ''
-        : `<section class="section"><h2>Trend vs previous run</h2>${driftNote === undefined ? '' : `<p class="callout">${escape(driftNote)}</p>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
+        : `<section class="section"><h2>Trend vs previous run</h2>${drift.length === 0 ? '' : `<div class="callout">${escape(DRIFT_LEAD)}<ul>${drift.map((change) => `<li>${escape(change)}</li>`).join('')}</ul></div>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
             .map(
               (row) =>
                 `<tr><td class="col-step">${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row))}</td></tr>`,
