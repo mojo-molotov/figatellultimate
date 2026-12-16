@@ -63,7 +63,7 @@ Shown in the terminal **only when the user asks for it**, never as a reminder, n
 - a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
 - last, what waits for the user ("J'attends de toi"), or that nothing does.
 
-Keep it up to date between two displays, so that it is right when asked for.
+It lives in `TODO.md`, at the root, in the same layout: a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
 
 ## Branches
 
