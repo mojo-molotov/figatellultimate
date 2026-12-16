@@ -205,6 +205,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 5.1.0
         version: 5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)
+      '@viz-js/viz':
+        specifier: 3.32.0
+        version: 3.32.0
       allure:
         specifier: 3.34.1
         version: 3.34.1(debug@4.4.3(supports-color@7.2.0))(preact@11.2.0)(supports-color@7.2.0)
@@ -4120,6 +4123,9 @@ packages:
 
   '@vitest/utils@5.1.0':
     resolution: {integrity: sha512-V+qgCwkvVw+s1t1S5TaoBHsLi5Sz/YmohCMoOu0mZ8ZQst2bKhRYARAQucWpVg8D0mv0x5MHcWXY5QdOsoiGBQ==}
+
+  '@viz-js/viz@3.32.0':
+    resolution: {integrity: sha512-4x3oFIx35qrAi96E1/Z9+4oUEa5aUYvKrQALlRHVx7f7RxPtkOCEyI3XP/DfgPn1wDlvkgUDAb8PJHurDI2Dtw==}
 
   '@wrksz/themes@2.1.2':
     resolution: {integrity: sha512-3Of8ruADhyEIa4hXThqj6fB85MQ/tlKNGDS+s45F8hLPORkGVNUTE8LGdNW33J5suJYEl5ynLsZ9GG/Pc/7iDA==}
@@ -10273,6 +10279,8 @@ snapshots:
       '@vitest/pretty-format': 5.1.0
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
+
+  '@viz-js/viz@3.32.0': {}
 
   '@wrksz/themes@2.1.2(next@16.4.6(@babel/core@7.29.13(supports-color@7.2.0))(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)':
     dependencies:

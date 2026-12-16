@@ -88,7 +88,7 @@ The repository follows **gitflow**; the gitflow skill has the commands.
 ## Architecture
 
 - **A DX layer, not a content engine.** Generic content processing (files, frontmatter, schemas, MDX, watching, routing, i18n formatting) is delegated to an existing tool behind a port, replaceable; figatellultimate implements what is specific to it.
-- **Ports and adapters.** The core never imports an adapter and does no I/O; it never reads `process` (checked by `tooling/boundaries`). Package roles and their allowed dependencies live in `tooling/boundaries/roles.ts`, enforced by ESLint and dependency-cruiser.
+- **Ports and adapters.** The core never imports an adapter and does no I/O; it never reads `process` (checked by `tooling/boundaries`). Package roles and their allowed dependencies live in `tooling/boundaries/roles.ts`, enforced by ESLint and dependency-cruiser, as is the absence of import cycles, between packages, in `tooling/` and in the example too. `pnpm graphs` draws who imports whom, as the reports' site shows it.
 - **Composition, not inheritance.** The pipeline is a composition of pure functions; collections and taxonomies are declared as data, never subclassed.
 - **Validate what comes from outside.** The `define*` builders validate and freeze each part of the configuration where it is written; frontmatter is checked by the collection's schema (any Standard Schema: valibot, zod) before it is read; types are derived from what was validated.
 - **Silent libraries.** Packages print nothing by themselves: diagnostics are returned values, and only the CLI writes them.

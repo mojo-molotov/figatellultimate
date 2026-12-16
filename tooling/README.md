@@ -7,6 +7,7 @@ The repository's own checks, not published.
 - `conformance/`: the example's feed and sitemap, read by outside tools in containers (`pnpm test:conformance`).
 - `scanners/`: the images of Semgrep and zizmor (`pnpm scan:code`, `pnpm scan:workflows`).
 - `vercel-leftovers.ts`: the deployments a merged Dependabot pull request leaves on Vercel (`pnpm vercel:leftovers`).
+- `dependency-graphs.ts`: the graphs of who imports whom, drawn for the reports' site (`pnpm graphs`).
 - `gitflow.ts`: the branches a pull request may join, checked by CI.
 - `slots.ts`, `styling-breaks.ts`: the styling contract between the components and the stylesheets.
 - The vitest setups, the Allure reporting and the reports' index.

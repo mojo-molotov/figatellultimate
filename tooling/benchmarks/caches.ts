@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { BenchmarkMeasurement } from '../benchmarks.ts';
+import type { BenchmarkMeasurement } from './measurement.ts';
 
 /** The steps timed, named once for the script that runs them and the report that compares them. */
 export const STEPS = {

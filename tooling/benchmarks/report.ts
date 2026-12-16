@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
 
-import type { BenchmarkMeasurement } from '../benchmarks.ts';
+import type { BenchmarkMeasurement } from './measurement.ts';
 import { REPORT_THEME_CSS } from '../reports-index.ts';
 import { cacheRows, cacheWorth, STEPS, type BenchmarkCacheSize } from './caches.ts';
 import { copySpeedscope, type BenchmarkProfile } from './profiles.ts';

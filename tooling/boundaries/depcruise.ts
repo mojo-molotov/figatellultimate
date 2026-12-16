@@ -95,14 +95,39 @@ export function createDepcruiseConfig(root: string): IConfiguration {
     ],
     options: {
       doNotFollow: { path: 'node_modules' },
-      // Disposable test and playground trees are not part of the workspace graph.
-      exclude: { path: ['(^|/)dist/', '(^|/)node_modules/', '(^|/)\\.tmp/'] },
+      // Disposable test and playground trees are not part of the workspace graph, nor the faulty fixtures.
+      exclude: {
+        path: ['(^|/)dist/', '(^|/)node_modules/', '(^|/)\\.tmp/', '^tooling/boundaries/__tests__/fixtures/'],
+      },
       tsPreCompilationDeps: true,
       combinedDependencies: true,
       tsConfig: { fileName: 'tsconfig.json' },
       enhancedResolveOptions: {
+        // Without it, an import of another package stays a bare name, and a cycle between two packages goes unseen.
+        exportsFields: ['exports'],
         conditionNames: ['@figatellultimate/source', 'import', 'types', 'default'],
       },
+    },
+  };
+}
+
+/**
+ * The configuration of the example app: no import cycle. Its generated code is left out: the messages' module there
+ * loads each locale's file on demand, and that file takes its shape from the module, a cycle by design.
+ *
+ * @param example - The example's folder, from the workspace's root.
+ * @returns The cycle rule, read with the example's own aliases.
+ */
+export function createExampleDepcruiseConfig(example: string): IConfiguration {
+  return {
+    forbidden: [{ name: 'no-circular', severity: 'error', from: {}, to: { circular: true } }],
+    options: {
+      doNotFollow: { path: 'node_modules' },
+      exclude: {
+        path: ['(^|/)node_modules/', '(^|/)\\.next/', '(^|/)\\.figatellultimate/', '(^|/)public/', '^packages/'],
+      },
+      tsPreCompilationDeps: true,
+      tsConfig: { fileName: `${example}/tsconfig.json` },
     },
   };
 }

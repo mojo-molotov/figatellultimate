@@ -17,6 +17,7 @@ on:
         Security,
         Scaffolding,
         Watch lab,
+        Graphs,
       ]
     types: [completed]
 

@@ -58,7 +58,7 @@ node .claude/skills/readme-writing/scripts/readme-examples.mjs        # compile 
 - a README's title is not its package's name, or its first paragraph is not the manifest's `description`;
 - a published package's README lacks Installation, Usage, Entries (when several entries) or License, or License is not last;
 - an Entries table misses an entry of `exports`, or lists one that no longer exists;
-- the root README loses its logo, its tagline or its sections (Documentation, Quality reports and their subheadings, License);
+- the root README loses its logo, its tagline or its sections (Documentation, Architecture, Quality reports and their subheadings, License);
 - a README names a package, entry, export, generated module or command that does not exist (`namedApi`);
 - a README addresses the reader.
 
