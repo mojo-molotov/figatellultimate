@@ -19,37 +19,37 @@ featuredPictureUrl: /og/home.jpeg
 
 figatellultimate est né d’agacements accumulés avec les générateurs de sites statiques, où chaque erreur se découvrait une fois en ligne.
 
-### Raison #1&nbsp;: vous voyez vos erreurs avant vos lecteurs
+### Raison #1&nbsp;: vos erreurs restent entre nous
 
 Un tag mal orthographié, par exemple, créait en silence une nouvelle page de tag avec un seul article dedans. Désormais, le build refuse tout tag qui n’a pas été déclaré. Il indique aussi le tag déclaré le plus proche. Une couverture renommée, elle, laissait un cadre vide sur la page. Chaque image introuvable est maintenant signalée, comme deux pages qui se disputent la même adresse. Tant qu’une erreur reste, la version en ligne ne bouge pas.
 
-### Raison #2&nbsp;: un article écrit met tout le site à jour
+### Raison #2&nbsp;: un blog complet en une commande
 
-Next.js affiche vos pages, mais il vous laisse construire tout ce qui entoure un article&nbsp;: les listes, le flux RSS, le sitemap, l’aperçu sur les réseaux sociaux. Ici, vous écrivez un seul fichier. L’article prend alors sa place dans sa catégorie et chez son auteur. Il est annoncé aux abonnés du flux et aux moteurs de recherche. À la fin de sa lecture, le visiteur trouve même jusqu’à trois articles qui lui ressemblent.
+Avec Next.js, un blog se construit pièce par pièce&nbsp;: les catégories, les tags, les pages d’auteurs, les filtres, le flux RSS. Ici, une seule commande ajoute le tout à votre site. Elle lit d’abord vos fichiers et s’arrête avant d’écrire si l’un d’eux la contredit, donc elle n’écrase jamais votre travail. La même commande ajoute aussi des landing pages, une fonctionnalité de recherche ou une langue de plus. Les fichiers qu’elle crée vivent ensuite dans votre projet, où vous les modifiez comme les autres.
 
-### Raison #3&nbsp;: vous traduisez une page à la fois
+### Raison #3&nbsp;: vos lecteurs filtrent, trient et partagent
 
-Un bouton oublié restait en anglais sur la version française jusqu’à ce qu’un lecteur le remarque. Aujourd’hui, le build liste chaque libellé manquant, langue par langue. Les articles, eux, n’ont pas à s’attendre&nbsp;: chaque traduction paraît dès qu’elle est prête. Et si l’anglais devient un jour votre langue par défaut, une commande déplace les fichiers et prépare les redirections. Vos anciens liens mènent donc toujours à une page.
+Sur la plupart des blogs, un tag mène à une liste, et le choix s’arrête là. Ici, le lecteur croise plusieurs tags et plusieurs auteurs, puis trie par date ou par titre. La liste change aussitôt, sans recharger la page. Chaque sélection a sa propre adresse, donc il peut la garder en favori ou l’envoyer à un collègue.
+
+### Raison #4&nbsp;: une i18n blindée, clé en main
+
+L’internationalisation se règle souvent à la main, et ses oublis se découvrent en ligne. Ici, le build compare toutes les langues entre elles&nbsp;: une clé de traduction manquante l’arrête, et une clé inutilisée est signalée. Il vérifie même les formes du pluriel, langue par langue. Les balises hreflang et le sitemap relient les versions d’une même page, pour que les moteurs de recherche proposent la bonne. L’arabe et les autres langues écrites de droite à gauche s’affichent dans le bon sens.
 
 <Corsicamon who="pietra" size="big" mood="in-love">
-  Chaque lecteur trouve le site dans sa langue, libellés compris.
+  Tout est dans votre langue, jusqu’au dernier bouton.
 </Corsicamon>
 
-### Raison #4&nbsp;: la recherche est comprise
-
-La recherche d’un site passe souvent par un service à part, avec son compte et son abonnement. Ici, elle est construite avec le site et tourne dans le navigateur du lecteur. Il cherche dans sa langue, et les résultats s’affichent pendant qu’il tape. Les listes du blog se filtrent aussi, par tag par exemple. Chaque liste filtrée a sa propre adresse, donc un lecteur peut l’envoyer à un collègue.
-
-### Raison #5&nbsp;: vos gabarits sont des composants React
+### Raison #5&nbsp;: vos gabarits sont du vrai code
 
 Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, donc l’éditeur les complète et les vérifie comme le reste du code. Il souligne même la ligne d’un composant qui cite un article supprimé. Dans l’autre sens, un article peut appeler un composant au milieu de son texte, pour y glisser un graphique ou une démonstration.
 
-### Raison #6&nbsp;: vos agents IA connaissent les règles du site
+### Raison #6&nbsp;: votre agent IA ne devine plus
 
 Un agent qui découvre un site doit en deviner les règles, alors il range un article au mauvais endroit ou invente un tag. Ici, il commence par demander la carte du projet, avec les langues, les dossiers et les tags acceptés. Le build relit ensuite tout ce qu’il a écrit. Son message nomme le fichier à reprendre et propose une correction, donc l’agent sait quoi faire. Vos lecteurs ont eux aussi leurs assistants, qui peuvent lire en Markdown les pages que vous choisissez.
 
-### Raison #7&nbsp;: votre site reste un projet Next.js
+### Raison #7&nbsp;: zéro vendor lock-in
 
-Comme avec un générateur de sites statiques, chaque page vient d’un fichier. Il n’y a donc aucune base de données à installer ni à sauvegarder. Le site est un projet Next.js ordinaire, où vous ajoutez les pages et les composants que vous voulez. Vous l’hébergez sur votre serveur, ou sur une plateforme serverless dont vous n’avez jamais à gérer les machines. Et si votre site existe déjà, il garde ses pages et accueille un blog ou une documentation à côté.
+Avec une solution no-code, votre site vit chez l’éditeur, et le quitter oblige souvent à tout refaire. Ici, vos articles sont des fichiers Markdown rangés dans votre dépôt, sans base de données à installer ni à sauvegarder. Le site lui-même est un projet Next.js ordinaire, où vous ajoutez les pages et les composants que vous voulez. Vous l’hébergez sur votre serveur ou en serverless, à vous de voir. Et si votre site existe déjà, il garde ses pages et accueille un blog ou une documentation à côté.
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
 
@@ -57,7 +57,7 @@ Comme avec un générateur de sites statiques, chaque page vient d’un fichier.
 
 ### Oui, si votre contenu vit dans des fichiers
 
-C’est un outil pour les développeurs et les équipes qui tiennent une documentation ou un blog sur Next.js. Leur contenu vit dans des fichiers, à côté du code. Il se relit donc comme du code, dans une pull request. Les sites en plusieurs langues en profitent le plus, parce qu’un libellé oublié dans une langue y est repéré avant la mise en ligne.
+C’est un outil pour les développeurs et les équipes qui tiennent une documentation ou un blog sur Next.js. Leur contenu vit dans des fichiers, à côté du code. Il se relit donc comme du code, dans une pull request. Les sites en plusieurs langues en profitent le plus.
 
 Il convient aussi aux équipes qui écrivent avec des agents IA. Un agent travaille mieux sur des fichiers Markdown que dans une interface d’administration&nbsp;: il les lit, les modifie et propose ses changements comme n’importe quel code.
 
@@ -100,6 +100,16 @@ Non. Un article écrit seulement en français n’est publié qu’en français.
   >
 
 Oui. Chaque page de la liste du blog reste aussi légère avec mille articles qu’avec dix. La page d’un article, elle, ne charge que cet article.
+
+  </Question>
+  <Question
+    who="pietra"
+    mood="thinking"
+    question="Est-ce que mes visiteurs pourront faire une recherche sur mon site&nbsp;?"
+  >
+
+Oui, dans leur langue.  
+Les résultats s’affichent pendant qu’ils tapent.
 
   </Question>
   <Question who="fiadone" mood="smiling" question="Est-ce que je peux donner à mon site sa propre apparence&nbsp;?">
