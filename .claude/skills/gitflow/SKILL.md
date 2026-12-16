@@ -18,6 +18,8 @@ Every pull request is merged by **squash**, the repository's only merge method: 
 
 `<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. A fix of something not published yet is a feature branch too. Dependabot's security updates always aim at `main`, GitHub's default branch: they are merged as a hotfix is.
 
+Vercel deploys `main` (the site) and `dev` (a preview of what comes next), no other branch (`examples/next/vercel.json`): a feature's pages are checked locally, with the example's own checks.
+
 ## A feature
 
 1. Start from an up-to-date `dev`:
