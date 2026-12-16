@@ -375,14 +375,15 @@ describe('renderMarkdownPage', () => {
     expect(html).not.toContain('&amp;amp;');
   });
 
-  it('draws each measured Lighthouse metric at the end of its mode, leaving failed runs without points', () => {
-    const report = (perf: string, lcp: string, page = '/docs'): string =>
+  it('draws each measured Lighthouse metric as bars at the end of its mode, leaving failed runs without bars', () => {
+    const report = (perf: string, lcp: string, page = '/docs', extra = ''): string =>
       [
         '## Desktop',
         '### Scores',
         '| Page | Perf | LCP |',
         '| --- | ---: | ---: |',
         `| \`${page}\` | ${perf} | ${lcp} |`,
+        ...(extra === '' ? [] : [extra]),
         '### Audit evidence',
         'Desktop evidence',
         '## Mobile',
@@ -394,25 +395,71 @@ describe('renderMarkdownPage', () => {
       ].join('\n');
 
     const failed = report('-', '-').replaceAll('| 99 | 1.9 s |', '| - | - |');
+    const shared = '| `/archive` | 100 | 0.5 s |';
 
     const html = renderMarkdownPage('Lighthouse', report('100', '0.5 s'), '../', {
       family: 'lighthouse',
       history: [
-        { name: '31', markdown: report('100', '0.5 s') },
+        { name: '31', markdown: report('100', '0.5 s', '/docs', `| \`/zero\` | 0 | 0.5 s |\n${shared}`) },
         { name: '29', markdown: failed },
-        { name: '30', markdown: report('98', '1.1 s', '/<script>') },
+        { name: '30', markdown: report('98', '1.1 s', '/<script>', shared) },
       ],
     });
 
     expect(html.match(/class="history-chart"/g)).toHaveLength(4);
+    expect(html).toContain('One bar per page, grouped by run.');
+    expect(html).not.toContain('<polyline');
+    expect(html).not.toContain('<circle');
     expect(html).toContain('#30 · /&lt;script&gt; · Perf: 98');
     expect(html).toContain('#31 · /docs · LCP: 0.5 s');
     expect(html).not.toContain('#29 ·');
     expect(html).not.toContain('/<script>');
     expect(html).toContain('>#29</text>');
+
+    const perf = html.slice(
+      html.indexOf('<figcaption>Perf</figcaption>'),
+      html.indexOf('<figcaption>LCP</figcaption>'),
+    );
+
+    const bars = [...perf.matchAll(/<rect class="history-bar history-series-\d+" x="([\d.]+)" y="([\d.]+)"/g)].map(
+      (match) => ({ x: match[1] ?? '', y: Number(match[2]) }),
+    );
+
+    const top = Math.min(...bars.map((bar) => bar.y));
+    const level = bars.filter((bar) => bar.y === top);
+
+    expect(bars).toHaveLength(5);
+    expect(level.length).toBeGreaterThan(1);
+    expect(new Set(level.map((bar) => bar.x)).size).toBe(level.length);
+    expect(perf).toContain('height="2.0"');
     expect(html.indexOf('aria-label="desktop history"')).toBeLessThan(html.indexOf('<h2>Mobile</h2>'));
     expect(html.indexOf('aria-label="desktop history"')).toBeGreaterThan(html.indexOf('Desktop evidence'));
     expect(html.indexOf('aria-label="mobile history"')).toBeGreaterThan(html.indexOf('Mobile evidence'));
+  });
+
+  it('folds the downloaded image table of each mode in a disclosure that starts open', () => {
+    const table = [
+      '### Downloaded `/_next/image` files',
+      '',
+      '| Page | Preview | File |',
+      '| --- | --- | --- |',
+      '| `/` | ![logo](files/images/logo.avif) | logo.png |',
+    ].join('\n');
+
+    const html = renderMarkdownPage('Lighthouse', `## Desktop\n\n${table}\n\n## Mobile\n\n${table}\n`, '../');
+    const mobile = html.indexOf('<h2>Mobile</h2>');
+    const first = html.indexOf('<details open>');
+    const second = html.indexOf('<details open>', first + 1);
+
+    expect(html.match(/<details open>/g)).toHaveLength(2);
+    expect(html).not.toContain('<h3>Downloaded');
+    expect(html).toContain('<summary>Downloaded <code>/_next/image</code> files</summary>');
+    expect(html).toContain('details > .scroll { margin: 0; }');
+    expect(first).toBeGreaterThan(-1);
+    expect(first).toBeLessThan(mobile);
+    expect(second).toBeGreaterThan(mobile);
+    expect(html.indexOf('<table class="image-files">', first)).toBeLessThan(html.indexOf('</details>', first));
+    expect(html.indexOf('<table class="image-files">', second)).toBeLessThan(html.indexOf('</details>', second));
   });
 
   it('lists the previous runs below the report, newest first: each linked, dated, with its budgets', () => {
