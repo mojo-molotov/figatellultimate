@@ -55,13 +55,20 @@ The rule that matters most on the page: each sentence carries one idea. A second
 
 A reason answers one question: why this rather than another tool? Before writing one, name two competitors (Hugo, Astro, Docusaurus, Nextra) and ask whether they could print it word for word. If they could, it is not a reason: a search in the browser, pages translated one at a time and listings that update themselves were all cut for that. A true and useful fact that fails the test belongs to the questions.
 
-**The heading is the punch.** Two to eight words that surprise, promise or smile, in the words people use, and that the paragraph then makes good: « un site bilingue, pas un site et demi », « vous gardez les clés », "your mistakes stay between us". A heading that describes (« vous traduisez une page à la fois », « la recherche est comprise ») is flat; one nobody understands without its paragraph (« un article écrit met tout le site à jour ») is worse. Read the seven aloud, alone: each must make someone want the next line. The staged contrast banned elsewhere is allowed here once. The scanner's `heading-long` findings on these headings are expected.
+**The heading is the punch, in everyday words.** Two to eight words, understood at once and worth repeating: « vos erreurs restent entre nous », « un blog complet en une commande », « vos gabarits sont du vrai code », « zéro vendor lock-in ». Four ways it fails:
+
+- flat, it describes a feature: « vous traduisez une page à la fois », « la recherche est comprise »;
+- obscure, it needs its paragraph: « un article écrit met tout le site à jour »;
+- contrived, nobody says it: « votre agent IA connaît le règlement », « un site bilingue, pas un site et demi »;
+- borrowed, its comparison takes the reader elsewhere: « des filtres dignes d’une boutique en ligne ».
+
+The visitor is a developer: the word of the trade (i18n, vendor lock-in, no-code, serverless) is clearer than a paraphrase. The scanner's `heading-long` findings on these headings are expected.
 
 Look for them in the documentation, page by page, once it is up to date: each page settles a worry, and the strongest are the ones a visitor would not guess from the headline. Look in the code too: each diagnostic the build reports, each default that removes a chore, is a problem someone met.
 
 Write each one as a dense paragraph of four to seven sentences: the irritation as the person who lived it would say it, what happens now, then one more gain the reader did not expect. Every sentence carries a fact; no feature list, no "powerful", no number without its source. Name the old tool only where a reader coming from it gains something (a FAQ question such as "I come from Hugo, will I find my way?"): the irritations are told without blaming anyone.
 
-Six or seven reasons, the strongest first. The last says what the site is and where it runs (pages built from files, no database, a Next.js project, a server nobody has to look after). No function, package or option name: that is the documentation's.
+Six or seven reasons, the strongest first. The last says what stays the reader's, against no-code tools: files in their repository, no database, an ordinary Next.js project, the host they choose. No function, package or option name: that is the documentation's.
 
 A reason takes its subject whole: what it says leaves the audience section and the questions, so that nothing on the page is read twice.
 

@@ -27,13 +27,13 @@ Un tag mal orthographié, par exemple, créait en silence une nouvelle page de t
 
 Avec Next.js, un blog se construit pièce par pièce&nbsp;: les catégories, les tags, les pages d’auteurs, les filtres, le flux RSS. Ici, une seule commande ajoute le tout à votre site. Elle lit d’abord vos fichiers et s’arrête avant d’écrire si l’un d’eux la contredit, donc elle n’écrase jamais votre travail. La même commande ajoute aussi des landing pages, une fonctionnalité de recherche ou une langue de plus. Les fichiers qu’elle crée vivent ensuite dans votre projet, où vous les modifiez comme les autres.
 
-### Raison #3&nbsp;: des filtres dignes d’une boutique en ligne
+### Raison #3&nbsp;: vos lecteurs filtrent, trient et partagent
 
-Sur la plupart des blogs, un tag mène à une liste, et le choix s’arrête là. Ici, le lecteur coche plusieurs tags, ajoute un auteur, change le tri, et la liste suit aussitôt. Il garde même sa place, car elle se rouvre à la page de l’article qu’il regardait, et sa sélection tient dans une adresse qu’il peut envoyer à un collègue. Tout se calcule dans son navigateur.
+Sur la plupart des blogs, un tag mène à une liste, et le choix s’arrête là. Ici, le lecteur croise plusieurs tags et plusieurs auteurs, puis trie par date ou par titre. La liste change aussitôt, sans recharger la page. Chaque sélection a sa propre adresse, donc il peut la garder en favori ou l’envoyer à un collègue.
 
-### Raison #4&nbsp;: un site bilingue, pas un site et demi
+### Raison #4&nbsp;: une i18n blindée, clé en main
 
-Un bouton resté en anglais au milieu d’une page française finit toujours par se voir. Ici, un seul texte oublié arrête le build. Il vous dit lequel, et dans quelle langue. À l’inverse, un texte que votre site n’affiche plus est signalé, et vous cessez de le traduire pour rien. Quand un article change de date ou d’image, ses traductions suivent sans que vous les rouvriez.
+L’internationalisation se règle souvent à la main, et ses oublis se découvrent en ligne. Ici, le build compare toutes les langues entre elles&nbsp;: une clé de traduction manquante l’arrête, et une clé inutilisée est signalée. Il vérifie même les formes du pluriel, langue par langue. Les balises hreflang et le sitemap relient les versions d’une même page, pour que les moteurs de recherche proposent la bonne. L’arabe et les autres langues écrites de droite à gauche s’affichent dans le bon sens.
 
 <Corsicamon who="pietra" size="big" mood="in-love">
   Tout est dans votre langue, jusqu’au dernier bouton.
@@ -43,13 +43,13 @@ Un bouton resté en anglais au milieu d’une page française finit toujours par
 
 Les gabarits s’écrivaient dans un langage à part, que l’éditeur de code ne savait pas vérifier. Ce sont maintenant des composants React, donc l’éditeur les complète et les vérifie comme le reste du code. Il souligne même la ligne d’un composant qui cite un article supprimé. Dans l’autre sens, un article peut appeler un composant au milieu de son texte, pour y glisser un graphique ou une démonstration.
 
-### Raison #6&nbsp;: votre agent IA connaît le règlement
+### Raison #6&nbsp;: votre agent IA ne devine plus
 
 Un agent qui découvre un site doit en deviner les règles, alors il range un article au mauvais endroit ou invente un tag. Ici, il commence par demander la carte du projet, avec les langues, les dossiers et les tags acceptés. Le build relit ensuite tout ce qu’il a écrit. Son message nomme le fichier à reprendre et propose une correction, donc l’agent sait quoi faire. Vos lecteurs ont eux aussi leurs assistants, qui peuvent lire en Markdown les pages que vous choisissez.
 
-### Raison #7&nbsp;: vous gardez les clés
+### Raison #7&nbsp;: zéro vendor lock-in
 
-Comme avec un générateur de sites statiques, chaque page vient d’un fichier. Il n’y a donc aucune base de données à installer ni à sauvegarder. Le site est un projet Next.js ordinaire, où vous ajoutez les pages et les composants que vous voulez. Vous l’hébergez sur votre serveur, ou sur une plateforme serverless dont vous n’avez jamais à gérer les machines. Et si votre site existe déjà, il garde ses pages et accueille un blog ou une documentation à côté.
+Avec une solution no-code, votre site vit chez l’éditeur, et le quitter oblige souvent à tout refaire. Ici, vos articles sont des fichiers Markdown rangés dans votre dépôt, sans base de données à installer ni à sauvegarder. Le site lui-même est un projet Next.js ordinaire, où vous ajoutez les pages et les composants que vous voulez. Vous l’hébergez sur votre serveur ou en serverless, à vous de voir. Et si votre site existe déjà, il garde ses pages et accueille un blog ou une documentation à côté.
 
 <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
 
