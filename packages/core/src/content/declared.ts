@@ -19,10 +19,9 @@
 import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
 import type { SourceInput } from '../paths/analyze.js';
+import { DEFAULT_EXTENSIONS } from '../paths/parse/context.js';
 import { diagnostic, type Diagnostic, type ExtensionMismatchDiagnostic } from '../shared/diagnostics.js';
 import { damerauLevenshtein } from '../shared/suggest.js';
-
-const DEFAULT_EXTENSIONS: readonly string[] = ['.mdx'];
 
 /**
  * A file's own extension, whatever the config lists.
