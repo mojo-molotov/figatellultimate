@@ -1,0 +1,44 @@
+name: Graphs
+
+# Who imports whom, drawn at each change of the packages (`pnpm graphs`): a gallery beside the tests' reports.
+on:
+  push:
+    branches: [dev]
+    paths: ['packages/*/src/**', 'tooling/dependency-graphs.ts', '.github/workflows/graphs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  graphs:
+    name: Dependency graphs
+    if: github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: custom-reports-graphs
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Draw the graphs
+        run: pnpm graphs dependency-graphs
+      - uses: ./.github/actions/reports-publish
+        with:
+          family: graphs
+          title: Dependency graphs
+          frequency: push
+          markdown: dependency-graphs/report.md
+          extra-dir: dependency-graphs/graphs
+          extra-name: graphs
+          keep: '1'

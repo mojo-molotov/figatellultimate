@@ -9,6 +9,7 @@ import { createEslintConfig } from '../eslint.ts';
 import { forbiddenPackagesFor, type WorkspacePackage } from '../roles.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
+const ROOT = join(import.meta.dirname, '..', '..', '..');
 const CORE = 'packages/core/src';
 
 let eslintRules: Map<string, string[]>;
@@ -32,14 +33,14 @@ async function lintFixtures(): Promise<Map<string, string[]>> {
   );
 }
 
-async function cruiseFixtures(): Promise<ICruiseResult> {
-  const config = createDepcruiseConfig(FIXTURES);
+async function cruiseFrom(root: string, path: string): Promise<ICruiseResult> {
+  const config = createDepcruiseConfig(root);
   const previousCwd = process.cwd();
 
-  process.chdir(FIXTURES); // dependency-cruiser resolves paths from the cwd
+  process.chdir(root); // dependency-cruiser resolves paths from the cwd
 
   try {
-    const reporterOutput = await cruise(['packages'], {
+    const reporterOutput = await cruise([path], {
       ...config.options,
       ruleSet: { forbidden: config.forbidden ?? [] },
       validate: true,
@@ -66,7 +67,7 @@ function eslintRuleIds(file: string): string[] {
 }
 
 beforeAll(async () => {
-  [eslintRules, cruiseResult] = await Promise.all([lintFixtures(), cruiseFixtures()]);
+  [eslintRules, cruiseResult] = await Promise.all([lintFixtures(), cruiseFrom(FIXTURES, 'packages')]);
 });
 
 describe('boundary rules (negative fixtures)', () => {
@@ -97,6 +98,13 @@ describe('boundary rules (negative fixtures)', () => {
   it('forbids import cycles in ESLint and dependency-cruiser', () => {
     expect(eslintRuleIds(`${CORE}/cycle-a.ts`)).toContain('import-x/no-cycle');
     expect(depcruiseViolations(`${CORE}/cycle-a.ts`)).toContain('no-circular');
+  });
+
+  it('follows an import of another package to its sources, so that a cycle between two packages is seen', async () => {
+    const { modules } = await cruiseFrom(ROOT, 'packages/search/src/index.ts');
+    const entry = modules.find(({ source }) => source === 'packages/search/src/index.ts');
+
+    expect(entry?.dependencies.map(({ resolved }) => resolved)).toContain('packages/core/src/index.ts');
   });
 
   it('non-awaited async predicate in a guard is a lint error', () => {

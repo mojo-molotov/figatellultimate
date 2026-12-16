@@ -140,7 +140,7 @@ describe('the READMEs', () => {
     expect(root.startsWith('<p align="center">\n  <img src="figatellultimate-logo.png"')).toBe(true);
     expect(root).toContain('<p align="center">The Next.js site generator approved by Napoleon</p>');
     expect(root).toContain('\n<hr />\n');
-    expect(headingsOf(root)).toEqual(['Documentation', 'Quality reports', 'License']);
+    expect(headingsOf(root)).toEqual(['Documentation', 'Architecture', 'Quality reports', 'License']);
     expect([...root.matchAll(/^### (.+)$/gm)].map(([, heading]) => heading)).toEqual([
       'Unit, integration and functional',
       'End-to-end and acceptance',
