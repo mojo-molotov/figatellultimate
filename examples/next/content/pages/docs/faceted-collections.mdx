@@ -287,16 +287,9 @@ Cette route sert l’index, les cartes et les lots de pages de chaque liste&nbsp
 
 ```ts
 // app/[locale]/listing/[[...folder]]/route.ts : index, cartes et lots de pages d’une liste
-import { blogListingRoute } from '@figatellultimate/next16/listing-index';
+import { blogRoutes } from '@/lib/routes'; // createNextBlogRoutes(siteCore, …)
 
-import { blogListingIndexes } from '#figatellultimate/blog';
-import { blogListing } from '@/lib/blog'; // defineBlogListing(…)
-
-export const { GET, generateStaticParams } = blogListingRoute({
-  listings: blogListingIndexes,
-  listing: blogListing,
-  segment: 'folder', // le catch-all [[...folder]]
-});
+export const { GET, generateStaticParams } = blogRoutes.blogListingRoute;
 ```
 
 Côté React, `usePagedCollection` remplace `useFacetedCollection` et charge cet index au premier filtre.

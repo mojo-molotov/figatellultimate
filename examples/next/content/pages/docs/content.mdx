@@ -114,8 +114,16 @@ Un lien interne s’écrit avec l’adresse de la page, et non avec le chemin du
 Lisez [l’annonce précédente](/blog/news/beta) ou [son annexe](/blog/news/beta#annexe).
 ```
 
-Le build vérifie les images, mais pas les liens.  
-Après avoir renommé une page, cherchez donc son ancienne adresse dans le dossier `content/`.
+Quand vous renommez une page, le build signale les liens qui mènent encore à son ancienne adresse&nbsp;:
+
+```text
+$ figatellultimate build
+  content/blog/news/launch.mdx
+    ▲ the link to "/blog/news/beta" leads to no page of this site  [dead-link]
+      → did you mean "/blog/news/beta-2"?
+```
+
+C’est un avertissement&nbsp;: le site se construit quand même. Les pages que vous écrivez vous-même dans le dossier `app/` sont reconnues, mais l’ancre d’un lien (`#annexe`) n’est pas vérifiée.
 
 Un lien vers un autre site reçoit `rel="nofollow"`, qui demande aux moteurs de recherche de ne pas en tenir compte.  
 Pour recommander une adresse, écrivez le lien avec `rel="follow"`&nbsp;:

@@ -53,6 +53,7 @@
  *     - A collection moved to another folder is read and watched there from the next run (`content-source.test.ts`).
  *     - The watch matches a build from scratch on every OS (the CLI's watch lab).
  */
+import { readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { createBuilder } from '@content-collections/core';
@@ -221,6 +222,19 @@ function prepareDocuments(
 
     return { documents, originals, diagnostics };
   };
+}
+
+/** How many lines of a file come before its body: what a position in the body lacks to be one in the file. */
+async function linesBefore(file: string, body: string): Promise<number | undefined> {
+  const text = await readFile(file, 'utf8').catch(() => '');
+  const written = body.trim();
+  const start = written === '' ? -1 : text.lastIndexOf(written);
+
+  if (start === -1) return undefined;
+
+  const lines = (part: string): number => part.split('\n').length - 1;
+
+  return lines(text.slice(0, start)) - lines(body.slice(0, body.indexOf(written)));
 }
 
 /** Stops Content Collections once it has read its config: not a failure. */
@@ -486,6 +500,12 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
               suggestions: [],
             });
           };
+
+          session.linesBefore = (collection, sourcePath, body) =>
+            linesBefore(
+              join(options.projectRoot, directories?.[collection] ?? '', sourcePath),
+              preparedCache.get(bodyId(collection, sourcePath))?.original ?? body,
+            );
 
           await builder?.build();
         } finally {

@@ -176,6 +176,8 @@ export type CanonicalElsewhereDiagnostic = DiagnosticOf<
   'info',
   { readonly treatment: 'canonical' | 'noindex' }
 >;
+/** A link of an entry's body to an address of the site that no page has, as written; the closest pages suggested. */
+export type DeadLinkDiagnostic = DiagnosticOf<'dead-link', 'warning', { readonly link: string }>;
 /** A `reserved` pattern matching no entry: a typo, or a route that no longer needs it. */
 export type UnusedReservationDiagnostic = DiagnosticOf<
   'unused-reservation',
@@ -463,7 +465,8 @@ export type WarningDiagnostic =
   | UnusedFolderImageDiagnostic
   | UnwrittenFieldDiagnostic
   | StrippedFieldDiagnostic
-  | IndexingMismatchDiagnostic;
+  | IndexingMismatchDiagnostic
+  | DeadLinkDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
 export type InfoDiagnostic =

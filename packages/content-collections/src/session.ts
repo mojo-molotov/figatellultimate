@@ -32,6 +32,8 @@ export interface Session {
   readonly written: Map<string, Promise<ReadonlyMap<string, WrittenFile>>>;
   /** Tells the adapter why a file's transform failed: Content Collections drops the file, its reason with it. */
   fail: ((collection: string, sourcePath: string, message: string) => void) | null;
+  /** How many lines of a file come before its body, or `undefined` when the body is not found in it. */
+  linesBefore: ((collection: string, sourcePath: string, body: string) => Promise<number | undefined>) | null;
   /** How many worker threads the build may use, and the config they import. */
   workers: PoolOptions | null;
   /** This build's worker threads (`mdx-pool.ts`), made by the first page compiled; `null` when there are none. */
@@ -113,6 +115,7 @@ export function exclusive<T>(task: (session: Session) => Promise<T>): Promise<T>
       complete: null,
       written: new Map(),
       fail: null,
+      linesBefore: null,
       workers: null,
       pool: undefined,
     };
