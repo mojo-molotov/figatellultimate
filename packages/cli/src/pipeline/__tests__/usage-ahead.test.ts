@@ -13,11 +13,11 @@ const app = new FileSystem(join(import.meta.dirname, '..', '..', '..', '.tmp', r
 const worker = (): URL => pathToFileURL(join(app.basePath, 'worker.mjs'));
 
 /** A build that keeps its scan, then an edit of the app. */
-async function editAfterBuild(): Promise<void> {
+async function editAfterBuild(skip: readonly string[] = []): Promise<void> {
   const read = [join(app.basePath, 'app.ts')];
 
   cachedKeyUsage(
-    { directory: app.basePath, keys: ['ui.title'], skip: [], markers: [] },
+    { directory: app.basePath, keys: ['ui.title'], skip, markers: [] },
     { scan: () => ({ used: new Set(), kept: [], read }) },
   );
   await app.create('app.ts', 'export const edited = true;\n');
@@ -34,8 +34,17 @@ beforeEach(async () => {
 afterEach(() => app.cleanup());
 
 describe('the scan of unused messages made ahead', () => {
-  it('starts nothing for a first build', () => {
+  it('starts nothing for a first build, nor when the output the app imports is missing', async () => {
     expect(startScanAhead(app.basePath, worker())).toBeUndefined();
+
+    await editAfterBuild([join(app.basePath, 'output')]);
+
+    expect(startScanAhead(app.basePath, worker())).toBeUndefined();
+
+    // Precondition: the output there, the same edit is scanned.
+    await app.create('output/index.ts', 'export {};\n');
+
+    expect(await startScanAhead(app.basePath, worker())?.result).toEqual(['ui.title']);
   });
 
   it('asks a worker what the last build asked, once the app changed', async () => {

@@ -2,9 +2,8 @@
  * The scan of unused messages started with the build, on a thread, when the app's code changed since the last one: it
  * compiles the app for as long as the rest of such a build takes, and waits for nothing the build does.
  *
- *     a build starts ──> the last build's scan (`usage-cache.ts`) ── none, or still exact ──> nothing to do ahead
- *                                                                └─ outdated ──> a worker (`usage-worker.ts`) asks it
- *                                                                                again, on the output as it is on disk
+ *     a build starts ──> the last build's scan ── none, still exact, or output missing ──> nothing to do ahead
+ *                        (`usage-cache.ts`)     └─ outdated, output there ──> a worker asks it again
  *     the output written ── nothing changed in it ──> the worker's scan, compared as a kept one is
  *                        └─ a file changed ──> the worker stopped, the app scanned as without it
  *
@@ -19,7 +18,7 @@
  *       global type changes.
  *
  * Invariants, checked by the test each one names:
- *     - A scan is made ahead for a changed app only (`usage-ahead.test.ts`).
+ *     - A scan is made ahead for a changed app only, its output there (`usage-ahead.test.ts`).
  *     - A worker that cannot start gives no scan, never an error (`usage-ahead.test.ts`).
  *     - The built worker finds what the scan finds (`../../__tests__/usage-ahead.cli.test.ts`).
  */

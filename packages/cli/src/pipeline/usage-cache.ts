@@ -184,7 +184,8 @@ export function scanToKeep(
  * What the last build's scan was asked, when the app changed since: what is worth scanning ahead.
  *
  * @param directory - The app's folder.
- * @returns The input of the scan to make again; `undefined` when none was kept here, or when it still holds.
+ * @returns The input of the scan to make again; `undefined` when none was kept here, when it still holds, or when a
+ * folder the app imports is missing.
  *
  * @example
  * const input = outdatedScanOf(directory);
@@ -194,6 +195,9 @@ export function outdatedScanOf(directory: string): KeyUsageInput | undefined {
 
   // A cache restored in another folder names files that are not this app's.
   if (!isKeptScan(kept) || kept.input.directory !== directory || !existsSync(tsconfigOf(kept.input))) return undefined;
+
+  // The app imports these folders: without them, it would be read wrong, and the build is about to write them.
+  if (kept.input.skip.some((folder) => !existsSync(folder))) return undefined;
 
   return holds(kept, fingerprintOf(kept.input, tsconfigOf(kept.input)), kept.input.skip) ? undefined : kept.input;
 }
