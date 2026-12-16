@@ -45,7 +45,7 @@
  *     - A metadata file is read field by field, older phrasings included.
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
@@ -1105,7 +1105,12 @@ if (import.meta.main) {
     case 'page': {
       // This run's report, page and budgets under `runs/<run number>/`, the oldest runs deleted, then the newest run
       // at the root with the previous ones listed.
-      const dir = values.dir ?? '.';
+      const dir = resolve(values.dir ?? '.');
+
+      // It is emptied below: a folder that holds the one the command runs from would take the repository with it.
+      if (`${process.cwd()}${sep}`.startsWith(dir.endsWith(sep) ? dir : `${dir}${sep}`))
+        throw new Error('page needs --dir: a folder of its own, which it empties.');
+
       const title = values.title ?? '';
       const family = values.family ?? 'run';
       const markdown = readFileSync(values.markdown ?? '', 'utf8');

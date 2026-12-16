@@ -62,7 +62,7 @@ Meanwhile, merge nothing into `dev`: the content tested would no longer be the c
    git push -u origin batch/<YYYY-MM-DD>
    ```
 
-   If `origin/main` is not yet an ancestor of `origin/dev` because a release or hotfix landed on `main`, merge `main` back into `dev` first (below) before cutting the batch. (Only when bridging from an earlier squashed batch whose tree already matches an ancestor of `origin/dev` — verify with `git diff origin/main <dev-commit>` — record the shared ancestor once with `git merge -s ours origin/main -m "chore: link main history to dev"` on the batch branch.)
+   If `origin/main` is not yet an ancestor of `origin/dev` because a release or hotfix landed on `main`, merge `main` back into `dev` first (below) before cutting the batch.
 
 3. Open the pull request to `main`, listing what the batch brings by subject (`gh pr list --base dev --state merged`):
 

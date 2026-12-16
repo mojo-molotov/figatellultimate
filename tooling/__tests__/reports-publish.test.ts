@@ -199,6 +199,18 @@ describe('reports publication', () => {
     expect(html).not.toContain('Previous runs');
     expect(readFileSync(join(family, 'files', 'benchmark.json'), 'utf8')).toBe('{"ok":true}');
     expect(() => readFileSync(join(family, 'runs', '12', 'index.html'))).toThrow();
+
+    // The folder is emptied first: never the one the command runs from, whether named or left out.
+    for (const folder of [[], ['--dir', '.'], ['--dir', '..']])
+      expect(() =>
+        execFileSync(
+          process.execPath,
+          [join(ROOT, 'tooling', 'reports-index.ts'), 'page', '--markdown', latestMd, '--keep', '1', ...folder],
+          { cwd: latestAssets, stdio: 'pipe' },
+        ),
+      ).toThrow('--dir');
+
+    expect(readFileSync(join(latestAssets, 'benchmark.json'), 'utf8')).toBe('{"ok":true}');
   });
 
   it('publishes simultaneous Allure and custom families independently and assembles their current branches', async () => {
