@@ -22,6 +22,8 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 ## Workflow
 
+**A skipped matrix job is named with the expression itself.** The check read `github.event_name == 'pull_request' && 'Example app (full matrix)' || format(..., matrix.os, ...)`. GitHub resolves every context in a job name before `&&` and `||`, and a job skipped before the matrix exists has no `matrix`. Keep that job in a workflow a pull request does not start, and let its name read the matrix.
+
 **`ECONNREFUSED http://localhost:4873/pnpm/-/pnpm-….tgz` in pnpm's setup.** `npm_config_registry` pointed at the local registry for the whole job, so `pnpm/action-setup` fetched pnpm from a registry not yet started. Set a registry variable on the steps that use it, after the step that starts it.
 
 ## Regression

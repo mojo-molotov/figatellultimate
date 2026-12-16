@@ -28,7 +28,7 @@ Update this table in the same change as the workflow: a new line in it deserves 
 
 ## Method
 
-1. **List the doors**: the triggers of each workflow changed. Here, only `pull_request` (`ci.yml`, `example.yml`) runs an outsider's code, with a read-only token and no secret. `workflow_run` (`reports-site.yml`) is the door to watch: it runs with the repository's rights after a run an outsider may have started.
+1. **List the doors**: the triggers of each workflow changed. Here, only `pull_request` (`ci.yml`, `example-pr.yml`) runs an outsider's code, with a read-only token and no secret. `workflow_run` (`reports-site.yml`) is the door to watch: it runs with the repository's rights after a run an outsider may have started.
 2. **Follow what comes in**, from the door to where it is used:
    - an expression in a `run:`: a title, a branch's name or a comment becomes shell code. It goes through `env`, then is quoted (`"$HEAD_REF"`);
    - code checked out from a pull request: its `package.json` scripts, its local actions (`./.github/actions/…`), its configuration files all run. Nothing that holds a right may run after such a checkout;
