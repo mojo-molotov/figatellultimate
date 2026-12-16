@@ -25,6 +25,13 @@
   },
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#kit/lists": {
+      "@figatellultimate/source": "./src/kit/lists.ts",
+      "module": "./dist/kit/lazy-lists.js",
+      "default": "./dist/kit/lists.js"
+    }
+  },
   "exports": {
     ".": {
       "@figatellultimate/source": "./src/index.ts",

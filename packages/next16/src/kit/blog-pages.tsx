@@ -17,10 +17,11 @@ import { ENTRY_CARD_IMAGE_SIZES, type EntryCardLabels } from '@figatellultimate/
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { ReactNode } from 'react';
 
+import { NextBlogFolderSections, NextBlogPosts } from '#kit/lists';
+
 import { preloadDesktopCards } from '../images.js';
 import type { BlogListingLabelsInput } from './blog-labels.js';
 
-import { NextBlogFolderSections, NextBlogPosts } from './blog-views.js';
 import { NextImage } from './next-interop.js';
 import { NextPostCard } from './post-card.js';
 import { NextSiteShell } from './site-shell.js';

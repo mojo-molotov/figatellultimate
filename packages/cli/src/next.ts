@@ -16,8 +16,10 @@
  *     - Once per `next dev` or `next build`: Next evaluates its config more than once, in processes that inherit the
  *       environment, so a mark in the environment says the content is handled. In the process running the command,
  *       an evaluation arriving meanwhile waits for it; after a failure, the next one runs the command again.
- *     - Without Next's types: the config is passed through as given, whatever the app's Next version. Only the
- *       settings the command answers to are read (`input/next-app.ts`): it refuses a figatellultimate config, or a
+ *     - Next compiles `@figatellultimate/next16` as it does the app's own code (`transpilePackages`): the lists load
+ *       apart from the posts there, and Next announces their scripts in the page only for code it compiles.
+ *     - Without Next's types: the rest of the config is passed through as given, whatever the app's Next version. Only
+ *       the settings the command answers to are read (`input/next-app.ts`): it refuses a figatellultimate config, or a
  *       page, that disagrees with them.
  *     - The commands and the environment are injection seams for tests only, not an API to configure.
  *
@@ -123,14 +125,18 @@ export async function indexNextSearch(options: NextSearchOptions): Promise<numbe
  *
  * @param config - The app's Next configuration, other plugins applied.
  * @param options - figatellultimate's config file, when it is not `figatellultimate.config.ts`.
- * @returns Next's configuration function: the config as given, once the content is built.
+ * @returns Next's configuration function: the config, the Next adapter added to its `transpilePackages`, once the
+ *   content is built.
  * @throws {Error} When the watch stops before building the content (an invalid config), or the build fails: the
  *   promise rejects, with the CLI's diagnostics printed above, and Next stops.
  *
  * @example
  * export default withFigatellultimateNext(createNextIntlPlugin('./i18n/request.ts')(nextConfig));
  */
-export function withFigatellultimateNext<C>(config: C, options: NextPluginOptions = {}): (phase: string) => Promise<C> {
+export function withFigatellultimateNext<C extends object>(
+  config: C,
+  options: NextPluginOptions = {},
+): (phase: string) => Promise<C> {
   return async (phase) => {
     const env = options.env ?? process.env;
 
@@ -159,8 +165,16 @@ export function withFigatellultimateNext<C>(config: C, options: NextPluginOption
       }
     }
 
-    return config;
+    return withKitCompiled(config);
   };
+}
+
+/** The config with the Next adapter among the packages Next compiles, the app's own list kept. */
+function withKitCompiled<C extends object>(config: C): C {
+  const own: unknown = Reflect.get(config, 'transpilePackages');
+  const packages: readonly unknown[] = Array.isArray(own) ? own : [];
+
+  return { ...config, transpilePackages: [...new Set([...packages, '@figatellultimate/next16'])] };
 }
 
 /** What figatellultimate's config must agree with, read from Next's: Next's own default when left out. */

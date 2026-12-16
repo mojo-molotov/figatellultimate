@@ -10,7 +10,8 @@
  *       third-party tool loading a disposable project's config (Content Collections, from `node_modules`) would get
  *       TypeScript sources Node cannot run (their imports end in `.js`). Here Vite alone sees the sources, and such a
  *       tool gets the built package, as a user's project does; the tests that need it build it first (`turbo.json`).
- *     - Read from the manifests, never a list kept by hand: a new package or entry resolves at once.
+ *     - Read from the manifests, never a list kept by hand: a new package or entry resolves at once, and so does a
+ *       package's own `imports` (`#kit/lists`), whose names are then unique in the workspace.
  *
  * Invariants, checked by `__tests__/sources.test.ts`:
  *     - A package and each of its entries resolve to their `@figatellultimate/source` file; anything else is left to
@@ -33,10 +34,14 @@ export function workspaceSources(root: string): ReadonlyMap<string, string> {
       continue;
 
     const { name, exports } = manifest;
+    const internal = 'imports' in manifest ? manifest.imports : undefined;
 
     if (typeof name !== 'string' || typeof exports !== 'object' || exports === null) continue;
 
-    const entries: [string, unknown][] = Object.entries(exports);
+    const entries: [string, unknown][] = [
+      ...Object.entries(exports),
+      ...Object.entries(typeof internal === 'object' && internal !== null ? internal : {}),
+    ];
 
     for (const [subpath, conditions] of entries) {
       const source: unknown =
@@ -45,7 +50,10 @@ export function workspaceSources(root: string): ReadonlyMap<string, string> {
           : undefined;
 
       if (typeof source === 'string')
-        sources.set(subpath === '.' ? name : `${name}${subpath.slice(1)}`, join(directory, source));
+        sources.set(
+          subpath === '.' ? name : subpath.startsWith('#') ? subpath : `${name}${subpath.slice(1)}`,
+          join(directory, source),
+        );
     }
   }
 

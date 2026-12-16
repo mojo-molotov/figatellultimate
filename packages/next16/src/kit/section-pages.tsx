@@ -14,9 +14,9 @@ import { ENTRY_CARD_IMAGE_SIZES, EntryCard, type EntryCardLabels } from '@figate
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { ReactNode } from 'react';
 
-import { preloadDesktopCards } from '../images.js';
+import { NextSectionList } from '#kit/lists';
 
-import { NextSectionList } from './section-list.js';
+import { preloadDesktopCards } from '../images.js';
 
 const DEFAULT_PRIORITY = { mobile: 1, desktop: 2 } as const;
 
