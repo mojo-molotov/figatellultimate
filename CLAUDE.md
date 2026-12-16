@@ -49,18 +49,35 @@ The skill published for the users of the library, `examples/next/public/skills/u
    - A `preview` (code, tree, API) when variants need to be compared visually.
    - If the user answers outside the options or postpones, follow their answer without insisting.
    - Don't ask what has an obvious conventional answer: choose and say so.
-2. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
-3. **Implement** the smallest increment that makes the tests pass; one module at a time.
-4. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
-5. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
-6. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
+2. **Existing tests first**: before writing any test, whatever the task, a tooling one included, follow the `test-upkeep` skill: strengthen, widen or add a row to a test that exists; a new test is the last resort, and the commit's body says why none could be widened.
+3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
+4. **Implement** the smallest increment that makes the tests pass; one module at a time.
+5. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
+6. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
+7. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
+
+### The todolist
+
+Shown in the terminal **only when the user asks for it**, never as a reminder, nor after a push. It is then whole, done tasks included, in the user's language:
+
+- sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
+- a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
+- audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
+- last, what waits for the user ("J'attends de toi"), or that nothing does.
+
+It lives in `TODO.md`, at the root, in the same layout: a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
+
+### After an audit
+
+An audit ends with the repository's skills (`.claude/skills/`) updated with what it taught: each finding that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script, and a wrong or outdated instruction is corrected. Where a test or a lint rule can catch the fault, it is written too. The audit's report lists the skills changed, or says why none was.
 
 ## Branches
 
 The repository follows **gitflow**; the gitflow skill has the commands.
 
-- `main` holds what is published, `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green, **merged by squash only**.
-- Work starts from `dev` on a `feature/<name>` branch, one subject per branch, and joins `dev`. A `release/<version>` branch starts from `main`, takes the content of `dev` and joins `main`; a `hotfix/<name>` branch starts from `main`, joins it, and is picked into `dev`.
+- `main` holds what is stable and tested, published or not, `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green, **merged by squash only**.
+- Work starts from `dev` on a `feature/<name>` branch, one subject per branch, and joins `dev`. A `batch/<date>` branch starts from `main`, takes the content of `dev` once it is all green, weekly workflows included, and joins `main`, which puts the site in production and publishes nothing. A `release/<version>` branch, only when the user decides to publish, starts from `main` and joins it; a `hotfix/<name>` branch starts from `main`, joins it, and is picked into `dev`.
+- A merged branch is deleted at once, on GitHub and on the machine, its worktree with it: only `main`, `dev`, the branches of open work and the reports' (`allure-reports-*`, `custom-reports-*`) stay.
 - "Commit and push" means: on the branch of that work, with its pull request to `dev`.
 - Checked by CI on every pull request (`tooling/gitflow.ts`) and by the `pre-push` hook.
 

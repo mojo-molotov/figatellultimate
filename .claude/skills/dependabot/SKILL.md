@@ -36,7 +36,7 @@ Updates join `dev`, security updates included: it is the repository's default br
    gh pr merge <n> --squash --delete-branch
    ```
 
-   Squash is the repository's only merge method. `--delete-branch` is what keeps GitHub clean: the repository does not delete merged branches by itself, and every merge without the flag left a `dependabot/…` branch behind.
+   Squash is the repository's only merge method. `--delete-branch` keeps GitHub clean, with the repository's own setting that deletes a merged branch; a pull request closed without a merge may still leave its branch behind (step 6).
 
    Then look for the Vercel deployments of that pull request alone, and delete them:
 

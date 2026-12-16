@@ -67,9 +67,9 @@ Run the static checkers on each package: `publint`, `attw --pack .` (or `--profi
 
 ## Step 3 — Dependabot pull requests (before every figatellultimate release)
 
-A release of figatellultimate is prepared on a `release/<version>` branch that joins `main` (the gitflow skill): merge Dependabot's pull requests into `dev` first, then create that branch.
+Merging into `main` never publishes: figatellultimate's `main` is fed by batches of stable work, and a release is a separate decision of the user (the gitflow skill). Steps 3 and 4 change content, so they are done in `dev`; a batch then takes `dev` to `main`, and the `release/<version>` branch, which holds the versions and changelogs alone, starts from that `main`.
 
-This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `main`, since the tarballs of Step 5 must be built with the merged dependencies.
+This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch` one at a time, rebase the ones that conflict, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `dev`, since the tarballs of Step 5 must be built with the merged dependencies.
 
 If a pull request cannot be merged, stop the release there and hand back to the user as that skill says; resume once they have decided.
 
@@ -79,7 +79,7 @@ Every release of figatellultimate starts with a pass of the two documentation sk
 
 1. **code-comments**: run its scanner over the changed packages (`node .claude/skills/code-comments/scripts/comment-scan.mjs packages/<name> --summary`), then its judgment passes on the modules changed since the last release (`git diff --stat <last-tag>..HEAD`; every module at the first release). The JSDoc of every export must match what the code does now.
 2. **readme-writing**: check every published package's README and `description` against its manifest and its code, then compile the examples (`node .claude/skills/readme-writing/scripts/readme-examples.mjs`). `tooling/__tests__/readmes.test.ts` must pass.
-3. Commit the fixes before the version PR, so that the tarballs verified in Step 5 hold them.
+3. Send the fixes to `dev` before the batch, so that the tarballs verified in Step 5 hold them.
 
 A release does not start with this pass skipped: if it finds nothing, say so in the summary to the user.
 
