@@ -54,7 +54,7 @@ The skill published for the users of the library, `examples/next/public/skills/u
 3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
 4. **Implement** the smallest increment that makes the tests pass; one module at a time.
 5. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
-6. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
+6. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, type coverage, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
 7. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
 
 ### The todolist
@@ -108,6 +108,7 @@ The repository follows **gitflow**; the gitflow skill has the commands.
 
 - TypeScript `strict`, with `noImplicitOverride`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `isolatedModules` and `isolatedDeclarations` (`tsconfig.base.json`); type-only imports are separate.
 - **Types never promise more than the runtime guarantees.**
+- **At least 99 % of each package's identifiers are typed** (`pnpm typecheck:coverage`, type-coverage): a guard against `any` spreading unseen, not a score to raise. An `any` whose value is checked upstream is fine; one in a published type is not.
 - **Scripts are typed**: a new script is written in `.ts` or `.mts`, those of the skills included, which Node runs as they are; `.mjs` only where the tool that reads the file requires it (Allure, PostCSS, dependency-cruiser, a GitHub action's entry). The skills' are type-checked and linted with `tooling/`, and knip reports one written in `.mjs` as an unused file.
 - **Airy functions**, tests included: a blank line before a `return`, after a group of declarations, and around control flow (`if`, loops, `switch`, `try`); consecutive one-line declarations stay together, and a declaration spanning several lines has a blank line on each side. Enforced and fixed by the `@stylistic/padding-line-between-statements` rule (`tooling/boundaries/airy.ts`, also applied to the example): run `pnpm exec eslint . --fix`.
 - **No unused variables** (`@typescript-eslint/no-unused-vars`), in the workspace and the example.

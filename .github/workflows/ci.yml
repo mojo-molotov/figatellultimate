@@ -78,6 +78,8 @@ jobs:
         run: pnpm knip
       - name: Typecheck every package
         run: pnpm typecheck
+      - name: Check how much of each package is typed
+        run: pnpm typecheck:coverage
       # The example app's types on each pull request, against the packages just built and its generated code: its full
       # `next build` stays weekly (example.yml).
       - name: Typecheck the example app
