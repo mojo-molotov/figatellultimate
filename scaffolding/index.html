@@ -1,0 +1,2615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#49 Scaffolding</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --link: #1d4ed8;
+  --action-primary: #1d4ed8;
+  --passed: #15803d;
+  --failed: #dc2626;
+  --broken: #c2410c;
+  --skipped: #64748b;
+  --warn-bg: #fef3c7;
+  --warn-border: #f59e0b;
+  --warn-fg: #78350f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1117;
+    --surface: #161922;
+    --surface-alt: #1e2230;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --border-soft: #252b3b;
+    --link: #93c5fd;
+    --action-primary: #2563eb;
+    --passed: #4ade80;
+    --failed: #f87171;
+    --broken: #fb923c;
+    --skipped: #94a3b8;
+    --warn-bg: #3b2a0a;
+    --warn-border: #d97706;
+    --warn-fg: #fde68a;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: 2.5rem 1.25rem 4rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.55;
+}
+main { max-width: 1200px; min-width: 0; margin: 0 auto; }
+h1 { margin: 0 0 1.25rem; font-size: clamp(1.45rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
+h2 { margin: 0 0 0.75rem; font-size: 1.25rem; letter-spacing: -0.01em; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-soft); }
+h3 { margin: 0; font-size: 1.05rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+p, li, blockquote { overflow-wrap: break-word; }
+p a, li a, p code, li code { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--surface-alt); }
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+.scroll, .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  margin-top: 1rem;
+}
+table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1.15rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 0.7rem 1.15rem;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap;
+}
+thead th.num, tbody td.num { text-align: right; }
+thead th.center, tbody td.center { text-align: center; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-alt); }
+tbody td:first-child { font-weight: 500; }
+.callout {
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 0.88rem;
+}
+.callout ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.callout ul ul { margin: 0.25rem 0 0.15rem; }
+.parent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+.parent-link a { font-weight: 700; }
+.muted { color: var(--muted); }
+@media (max-width: 720px) {
+  body { padding: 1.75rem 0.85rem 3rem; }
+}
+
+main > h1 ~ h1 { margin-top: 4rem; padding-top: 2rem; border-top: 2px solid var(--border); }
+h2 { margin-top: 3rem; }
+h3 { margin: 2rem 0 0.65rem; font-family: inherit; letter-spacing: -0.01em; }
+h4 { margin: 1.5rem 0 0.5rem; font-size: 0.95rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+p { margin: 0.65rem 0; }
+.scroll { margin: 1rem 0 1.5rem; }
+.image-files td { vertical-align: middle; }
+.image-preview { display: block; width: 96px; height: 96px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-soft); background: var(--surface-alt); }
+figure { margin: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); }
+figure a { display: block; flex: 1; padding: 1rem; }
+figure a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+figure:hover { border-color: var(--border); }
+figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
+figcaption { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; align-items: baseline; padding: 0.7rem 1rem; border-top: 1px solid var(--border-soft); background: var(--surface-alt); }
+figcaption span { color: var(--muted); font-size: 0.85rem; }
+.plate, .gallery { margin: 1rem 0 2rem; }
+.plate img { max-height: 80vh; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.gallery img { height: 18rem; }
+ul {
+  margin: 1rem 0 1.5rem;
+  padding: 0.95rem 1.25rem 0.95rem 2.25rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+}
+li + li { margin-top: 0.35rem; }
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.75rem;
+}
+.report-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.68rem 1.1rem;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+.report-action:hover, .report-action:focus-visible {
+  border-color: var(--link);
+  background: var(--surface-alt);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.report-action-primary {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: #ffffff;
+}
+.report-action-primary:hover, .report-action-primary:focus-visible {
+  border-color: var(--action-primary);
+  background: color-mix(in srgb, var(--action-primary) 88%, #000000);
+  color: #ffffff;
+}
+.report-action-arrow { font-size: 0.95em; opacity: 0.85; }
+.count, .coverage { display: block; }
+.count::before { content: '●'; margin-right: 6px; }
+.coverage::before { content: '◑'; margin-right: 6px; color: var(--muted); }
+.count.passed::before { color: var(--passed); }
+.count.failed::before { color: var(--failed); }
+.count.broken::before { color: var(--broken); }
+.count.skipped::before { color: var(--skipped); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+details {
+  margin: 1rem 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--muted);
+  transform: rotate(45deg);
+  transition: transform 160ms ease, color 160ms ease;
+  flex: none;
+}
+details[open] > summary { border-bottom: 1px solid var(--border-soft); background: var(--surface-alt); }
+details > .scroll { margin: 0; }
+details[open] > summary::after { transform: rotate(225deg); }
+details > summary:hover::after { color: var(--fg); }
+details.plain-disclosure { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+details.plain-disclosure > summary { padding: 0 0 0.45rem; border-bottom: 1px solid var(--border-soft); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
+details.plain-disclosure[open] > summary { background: transparent; }
+details.plain-disclosure > .scroll { margin: 1rem 0 1.5rem; }
+pre {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+}
+main > pre { border: 1px solid var(--border-soft); border-radius: 10px; margin: 1rem 0; }
+hr { border: 0; border-top: 1px solid var(--border-soft); margin: 3.5rem 0 1rem; }
+footer { container-type: inline-size; }
+footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+.footer-brand, .footer-sign { white-space: nowrap; }
+@container (max-width: 44ch) {
+  .footer-sep { display: none; }
+  .footer-sign { display: block; }
+}
+@container (max-width: 28ch) {
+  .footer-brand, .footer-sign { white-space: normal; }
+}
+
+.report-history { margin-top: 2rem; }
+.history-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.8rem 0 1rem; }
+.history-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; color: var(--muted); font-size: 0.76rem; }
+.history-legend-item code { overflow-wrap: anywhere; }
+.history-swatch { width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; background: var(--series); }
+.history-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+.history-chart { min-width: 0; }
+.history-chart figcaption { border-top: 0; border-bottom: 1px solid var(--border-soft); font-weight: 700; }
+.history-chart svg { display: block; width: 100%; height: auto; max-height: 22rem; padding: 0.4rem; }
+.history-rule { stroke: var(--border-soft); stroke-width: 1; }
+.history-tick { fill: var(--muted); font-size: 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.history-bar { fill: var(--series); }
+.history-tooltip { position: fixed; z-index: 10; width: max-content; max-width: calc(100vw - 1.5rem); padding: 0.4rem 0.65rem; border-radius: 6px; background: var(--fg); color: var(--surface); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.78rem; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); }
+.history-tooltip[hidden] { display: none; }
+.history-series-0 { --series: #2563eb; }
+.history-series-1 { --series: #7c3aed; }
+.history-series-2 { --series: #059669; }
+.history-series-3 { --series: #d97706; }
+.history-series-4 { --series: #db2777; }
+.history-series-5 { --series: #0891b2; }
+.history-series-6 { --series: #dc2626; }
+.history-series-7 { --series: #65a30d; }
+.history-series-8 { --series: #4f46e5; }
+.history-series-9 { --series: #475569; }
+.history-series-10 { --series: #a21caf; }
+.history-series-11 { --series: #0f766e; }
+@media (prefers-color-scheme: dark) {
+  .history-series-0 { --series: #6f8fff; }
+  .history-series-1 { --series: #b969e0; }
+  .history-series-2 { --series: #3cb44b; }
+  .history-series-3 { --series: #ffe119; }
+  .history-series-4 { --series: #c05a6a; }
+  .history-series-5 { --series: #42d4f4; }
+  .history-series-6 { --series: #f58231; }
+  .history-series-7 { --series: #b5b56b; }
+  .history-series-8 { --series: #dcbeff; }
+  .history-series-9 { --series: #ffd8b1; }
+  .history-series-10 { --series: #469990; }
+  .history-series-11 { --series: #aaffc3; }
+}
+
+</style>
+</head>
+<body>
+<main>
+<p class="parent-link"><a href="../">../</a> <span class="muted">Parent Directory</span></p>
+<h1>#49 Scaffolding: blog, explicit notation</h1>
+<ul><li>results: 5 passed</li></ul>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Command</th><th>Result</th></tr></thead><tbody><tr><td>Create the site</td><td><code>npm create figatellultimate@latest site --sections blog --locales de,fr-ca --default-locale fr-ca --notation explicit --palette calanque --no-tailwind</code></td><td>✓</td></tr><tr><td>Build and typecheck</td><td><code>npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Edit, break and repair a page while it runs</td><td><code>npm run dev</code></td><td>✓</td></tr><tr><td>Add, install, rebuild and typecheck</td><td><code>figatellultimate add tailwind landing &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Rebuild with Cache Components and partial prefetching</td><td><code>npm run build</code></td><td>✓</td></tr></tbody></table></div>
+<details><summary>Console output — create</summary><pre>npm warn exec The following package was not found and will be installed: create-figatellultimate@0.1.0
+
+&gt; npx
+&gt; 'create-figatellultimate' site --sections blog --locales de,fr-ca --default-locale fr-ca --notation explicit --palette calanque --no-tailwind --yes
+
+Create a figatellultimate site
+Created 51 files in site.
+npm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+
+added 369 packages, and audited 370 packages in 1m
+
+154 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp-build 'node-gyp rebuild -j 4 --release -v' || node-gyp rebuild --release -j max)
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+Next steps:
+  cd site
+  npm run dev
+The site's address is a placeholder (https://example.com): set yours in site-origin.ts before publishing.
+Done.</pre></details>
+<details><summary>Console output — build and typecheck</summary><pre>&gt; build
+&gt; next build &amp;&amp; node scripts/search.ts
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 380 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 33 written · 0 unchanged · 0 removed · 2187 ms
+Done
+✓ Running next.config.ts took 3.0s
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.1s
+  Running TypeScript ...
+  Finished TypeScript in 2.3s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/47) ...
+  Generating static pages using 3 workers (11/47) 
+  Generating static pages using 3 workers (23/47) 
+  Generating static pages using 3 workers (35/47) 
+✓ Generating static pages using 3 workers (47/47) in 570ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /de
+│ ├ ● /fr-ca
+│ ├ ● /de/docs
+│ └ ● [+3 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr-ca/author-listing/editors
+│ ├ ● /de/author-listing/editors
+│ ├ ● /fr-ca/author-listing/editors/pages/1
+│ └ ● /de/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr-ca/authors/editors
+│ └ ● /de/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /de/blog/news/first-post
+│ ├ ● /fr-ca/blog/news/first-post
+│ ├ ● /de/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /de/feed.xml
+│ └ ● /fr-ca/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr-ca/listing/news
+│ ├ ● /de/listing/news
+│ ├ ● /fr-ca/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /de/llms-full.txt
+│ └ ● /fr-ca/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /de/llms.txt
+│ └ ● /fr-ca/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /de/llms/docs
+│ ├ ● /fr-ca/llms/docs
+│ ├ ● /de/llms/docs/getting-started
+│ └ ● /fr-ca/llms/docs/getting-started
+├   /[locale]/oembed/[...url]
+│ ├ ● /de/oembed/blog/news/first-post
+│ ├ ● /fr-ca/oembed/blog/news/first-post
+│ ├ ● /de/oembed/blog/news/second-post
+│ └ ● /fr-ca/oembed/blog/news/second-post
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-maquis.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ de: 5 pages, 70 words · fr-ca: 5 pages, 73 words
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 134 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 0 written · 33 unchanged · 0 removed · 2075 ms
+Done
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 249 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 0 written · 33 unchanged · 0 removed · 419 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — edit a page while it runs</summary><pre>✓ the home page answers (6 s)
+✓ a sentence added to the page is served (2 s)
+✓ a page without its title is named in the terminal (2 s)
+✓ the repaired page is served (2 s)</pre></details>
+<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>figatellultimate add
+
+Written
+  + app/[locale]/lp/[...url]/page.tsx
+  + content/landing-pages/launch/de/welcome.mdx
+  + content/landing-pages/launch/fr-ca/welcome.mdx
+  + postcss.config.mjs
+  ~ content-collections.ts
+  ~ figatellultimate.config.ts
+  ~ package.json
+
+
+Next steps
+  npm install
+  Put Tailwind in app/globals.css:
+    @layer theme, base, fig.reset, fig.ui, fig.effects, fig.base, fig.layout, fig.palette, components, utilities;
+    @import 'tailwindcss/theme.css' layer(theme);
+    @import '@figatellultimate/themes/tailwind.css';
+    @import 'tailwindcss/utilities.css' layer(utilities);
+
+Added landing, tailwind.
+
+added 21 packages, and audited 397 packages in 8s
+
+160 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node-gyp rebuild)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp rebuild)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+
+&gt; build
+&gt; next build &amp;&amp; node scripts/search.ts
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 335 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/de/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/fr-ca/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 11 written · 27 unchanged · 0 removed · 2607 ms
+Done
+✓ Running next.config.ts took 3.4s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.4s
+  Running TypeScript ...
+  Finished TypeScript in 2.3s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/49) ...
+  Generating static pages using 3 workers (12/49) 
+  Generating static pages using 3 workers (24/49) 
+  Generating static pages using 3 workers (36/49) 
+✓ Generating static pages using 3 workers (49/49) in 611ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /de
+│ ├ ● /fr-ca
+│ ├ ● /de/docs
+│ └ ● [+3 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr-ca/author-listing/editors
+│ ├ ● /de/author-listing/editors
+│ ├ ● /fr-ca/author-listing/editors/pages/1
+│ └ ● /de/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr-ca/authors/editors
+│ └ ● /de/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /de/blog/news/first-post
+│ ├ ● /fr-ca/blog/news/first-post
+│ ├ ● /de/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /de/feed.xml
+│ └ ● /fr-ca/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr-ca/listing/news
+│ ├ ● /de/listing/news
+│ ├ ● /fr-ca/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /de/llms-full.txt
+│ └ ● /fr-ca/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /de/llms.txt
+│ └ ● /fr-ca/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /de/llms/docs
+│ ├ ● /fr-ca/llms/docs
+│ ├ ● /de/llms/docs/getting-started
+│ └ ● /fr-ca/llms/docs/getting-started
+├   /[locale]/lp/[...url]
+│ ├ ● /de/lp/launch-welcome
+│ └ ● /fr-ca/lp/launch-welcome
+├   /[locale]/oembed/[...url]
+│ ├ ● /de/oembed/blog/news/first-post
+│ ├ ● /fr-ca/oembed/blog/news/first-post
+│ ├ ● /de/oembed/blog/news/second-post
+│ └ ● /fr-ca/oembed/blog/news/second-post
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-maquis.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ de: 5 pages, 70 words · fr-ca: 5 pages, 73 words · 2 not searchable
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 161 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/de/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/fr-ca/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 38 unchanged · 0 removed · 2106 ms
+Done
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 146 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/de/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/fr-ca/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 38 unchanged · 0 removed · 362 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — Cache Components and partial prefetching</summary><pre>✓ the build refuses pages that would answer 200 to an unknown URL
+✓ it names them, and the line to add
+✓ the build accepts them once the line is there
+✓ the search index builds
+✓ the search knows the collections of its pages (de, fr-ca)
+✓ the home page answers
+✓ /no-such-page answers 404
+✓ /no/such/page answers 404</pre></details>
+<details><summary>Generated project tree</summary><pre>site
+├── app
+│   ├── [locale]
+│   │   ├── [[...url]]
+│   │   │   └── page.tsx
+│   │   ├── author-listing
+│   │   │   └── [...term]
+│   │   │       └── route.ts
+│   │   ├── authors
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── blog
+│   │   │   └── [[...url]]
+│   │   │       └── page.tsx
+│   │   ├── feed.xml
+│   │   │   └── route.ts
+│   │   ├── listing
+│   │   │   └── [[...folder]]
+│   │   │       └── route.ts
+│   │   ├── llms
+│   │   │   └── [[...url]]
+│   │   │       └── route.ts
+│   │   ├── llms-full.txt
+│   │   │   └── route.ts
+│   │   ├── llms.txt
+│   │   │   └── route.ts
+│   │   ├── lp
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── oembed
+│   │   │   └── [...url]
+│   │   │       └── route.ts
+│   │   ├── section-batches
+│   │   │   └── [...slug]
+│   │   │       └── route.ts
+│   │   ├── error.tsx
+│   │   ├── layout.tsx
+│   │   └── not-found.tsx
+│   ├── sitemap.xml
+│   │   └── route.ts
+│   ├── themes
+│   │   └── [name]
+│   │       └── route.ts
+│   ├── global-error.tsx
+│   ├── globals.css
+│   └── robots.ts
+├── content
+│   ├── blog
+│   │   └── news
+│   │       ├── de
+│   │       │   ├── first-post.mdx
+│   │       │   └── second-post.mdx
+│   │       └── fr-ca
+│   │           ├── first-post.mdx
+│   │           └── second-post.mdx
+│   ├── landing-pages
+│   │   └── launch
+│   │       ├── de
+│   │       │   └── welcome.mdx
+│   │       └── fr-ca
+│   │           └── welcome.mdx
+│   └── pages
+│       ├── de
+│       │   ├── docs
+│       │   │   ├── getting-started.mdx
+│       │   │   └── index.mdx
+│       │   └── index.mdx
+│       └── fr-ca
+│           ├── docs
+│           │   ├── getting-started.mdx
+│           │   └── index.mdx
+│           └── index.mdx
+├── i18n
+│   ├── precompiled.ts
+│   ├── request.ts
+│   └── routing.ts
+├── lib
+│   ├── blog.ts
+│   ├── routes.ts
+│   ├── sections.ts
+│   └── site.tsx
+├── messages
+│   ├── de.ts
+│   ├── fr-ca.ts
+│   └── schema.ts
+├── public
+│   ├── authors
+│   │   └── editors.svg
+│   └── pagefind
+│       ├── de
+│       │   ├── filter
+│       │   │   └── de_60fb7c6.pf_filter
+│       │   ├── fragment
+│       │   │   ├── de_1a9844d.pf_fragment
+│       │   │   ├── de_4011c6c.pf_fragment
+│       │   │   ├── de_59656ac.pf_fragment
+│       │   │   ├── de_8abb628.pf_fragment
+│       │   │   └── de_c768344.pf_fragment
+│       │   ├── index
+│       │   │   └── de_dd28403.pf_index
+│       │   ├── pagefind-component-ui.css
+│       │   ├── pagefind-component-ui.js
+│       │   ├── pagefind-entry.json
+│       │   ├── pagefind-highlight.js
+│       │   ├── pagefind-modular-ui.css
+│       │   ├── pagefind-modular-ui.js
+│       │   ├── pagefind-ui.css
+│       │   ├── pagefind-ui.js
+│       │   ├── pagefind-worker.js
+│       │   ├── pagefind.de_5a4da56a3b.pf_meta
+│       │   ├── pagefind.js
+│       │   ├── wasm.de.pagefind
+│       │   └── wasm.unknown.pagefind
+│       └── fr-ca
+│           ├── filter
+│           │   └── fr-ca_60fb7c6.pf_filter
+│           ├── fragment
+│           │   ├── fr-ca_14f7aa3.pf_fragment
+│           │   ├── fr-ca_71dc10b.pf_fragment
+│           │   ├── fr-ca_8467110.pf_fragment
+│           │   ├── fr-ca_cf761c4.pf_fragment
+│           │   └── fr-ca_fc99870.pf_fragment
+│           ├── index
+│           │   └── fr-ca_7ef935c.pf_index
+│           ├── pagefind-component-ui.css
+│           ├── pagefind-component-ui.js
+│           ├── pagefind-entry.json
+│           ├── pagefind-highlight.js
+│           ├── pagefind-modular-ui.css
+│           ├── pagefind-modular-ui.js
+│           ├── pagefind-ui.css
+│           ├── pagefind-ui.js
+│           ├── pagefind-worker.js
+│           ├── pagefind.fr-ca_36dc7c7543ff1.pf_meta
+│           ├── pagefind.js
+│           ├── wasm.fr-ca.pagefind
+│           └── wasm.unknown.pagefind
+├── scripts
+│   └── search.ts
+├── .gitignore
+├── content-collections.ts
+├── figatellultimate.config.ts
+├── global.d.ts
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── postcss.config.mjs
+├── proxy.ts
+├── site-origin.ts
+├── site.ts
+├── tsconfig.json
+└── tsconfig.tsbuildinfo</pre></details>
+<h1>#49 Scaffolding: every section and brick</h1>
+<ul><li>results: 5 passed</li></ul>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Command</th><th>Result</th></tr></thead><tbody><tr><td>Create the site</td><td><code>npm create figatellultimate@latest site --sections blog,landing --locales fr,en</code></td><td>✓</td></tr><tr><td>Build and typecheck</td><td><code>npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Edit, break and repair a page while it runs</td><td><code>npm run dev</code></td><td>✓</td></tr><tr><td>Add, install, rebuild and typecheck</td><td><code>figatellultimate add locale it &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Rebuild with Cache Components and partial prefetching</td><td><code>npm run build</code></td><td>✓</td></tr></tbody></table></div>
+<details><summary>Console output — create</summary><pre>npm warn exec The following package was not found and will be installed: create-figatellultimate@0.1.0
+
+&gt; npx
+&gt; 'create-figatellultimate' site --sections blog,landing --locales fr,en --yes
+
+Create a figatellultimate site
+Created 55 files in site.
+npm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+
+added 390 packages, and audited 397 packages in 1m
+
+160 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp-build 'node-gyp rebuild -j 4 --release -v' || node-gyp rebuild --release -j max)
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+Next steps:
+  cd site
+  npm run dev
+The site's address is a placeholder (https://example.com): set yours in site-origin.ts before publishing.
+Done.</pre></details>
+<details><summary>Console output — build and typecheck</summary><pre>&gt; build
+&gt; next build &amp;&amp; node scripts/search.ts
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 212 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 38 written · 0 unchanged · 0 removed · 1685 ms
+Done
+✓ Running next.config.ts took 2.2s
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.6s
+  Running TypeScript ...
+  Finished TypeScript in 1904ms ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/49) ...
+  Generating static pages using 3 workers (12/49) 
+  Generating static pages using 3 workers (24/49) 
+  Generating static pages using 3 workers (36/49) 
+✓ Generating static pages using 3 workers (49/49) in 450ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /en
+│ ├ ● /fr
+│ ├ ● /en/docs
+│ └ ● [+3 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr/author-listing/editors
+│ ├ ● /en/author-listing/editors
+│ ├ ● /fr/author-listing/editors/pages/1
+│ └ ● /en/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr/authors/editors
+│ └ ● /en/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /en/blog/news/first-post
+│ ├ ● /fr/blog/news/first-post
+│ ├ ● /en/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /fr/feed.xml
+│ └ ● /en/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr/listing/news
+│ ├ ● /en/listing/news
+│ ├ ● /fr/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /fr/llms-full.txt
+│ └ ● /en/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /fr/llms.txt
+│ └ ● /en/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /en/llms/docs
+│ ├ ● /fr/llms/docs
+│ ├ ● /en/llms/docs/getting-started
+│ └ ● /fr/llms/docs/getting-started
+├   /[locale]/lp/[...url]
+│ ├ ● /en/lp/launch-welcome
+│ └ ● /fr/lp/launch-welcome
+├   /[locale]/oembed/[...url]
+│ ├ ● /en/oembed/blog/news/first-post
+│ ├ ● /fr/oembed/blog/news/first-post
+│ ├ ● /en/oembed/blog/news/second-post
+│ └ ● /fr/oembed/blog/news/second-post
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-calanque.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ en: 5 pages, 70 words · fr: 5 pages, 73 words · 2 not searchable
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 108 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 38 unchanged · 0 removed · 1585 ms
+Done
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 109 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 38 unchanged · 0 removed · 266 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — edit a page while it runs</summary><pre>✓ the home page answers (5 s)
+✓ a sentence added to the page is served (2 s)
+✓ a page without its title is named in the terminal (2 s)
+✓ the repaired page is served (2 s)</pre></details>
+<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>figatellultimate add
+
+Written
+  + content/pages/it/index.mdx
+  + messages/it.ts
+  ~ figatellultimate.config.ts
+
+
+Next steps
+  Translate messages/it.ts and the pages copied for it.
+
+Added it.
+
+removed 1 package, and audited 396 packages in 721ms
+
+160 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node-gyp rebuild)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp rebuild)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+
+&gt; build
+&gt; next build &amp;&amp; node scripts/search.ts
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 13 entries · 0 excluded (production) · 381 ms
+
+0 errors, 7 warnings, 3 info in 4 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  messages/it.ts
+    ▲ &quot;ui.search.found&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.folder.more&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.tags.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.authors.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.unit&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.listing.total&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.options.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+
+✓ 9 written · 30 unchanged · 0 removed · 1882 ms
+Done
+✓ Running next.config.ts took 2.6s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1615ms
+  Running TypeScript ...
+  Finished TypeScript in 1686ms ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/53) ...
+  Generating static pages using 3 workers (13/53) 
+  Generating static pages using 3 workers (26/53) 
+  Generating static pages using 3 workers (39/53) 
+✓ Generating static pages using 3 workers (53/53) in 448ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /en
+│ ├ ● /fr
+│ ├ ● /it
+│ └ ● [+4 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr/author-listing/editors
+│ ├ ● /en/author-listing/editors
+│ ├ ● /fr/author-listing/editors/pages/1
+│ └ ● /en/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr/authors/editors
+│ └ ● /en/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /en/blog/news/first-post
+│ ├ ● /fr/blog/news/first-post
+│ ├ ● /en/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /fr/feed.xml
+│ ├ ● /en/feed.xml
+│ └ ● /it/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr/listing/news
+│ ├ ● /en/listing/news
+│ ├ ● /fr/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /fr/llms-full.txt
+│ ├ ● /en/llms-full.txt
+│ └ ● /it/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /fr/llms.txt
+│ ├ ● /en/llms.txt
+│ └ ● /it/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /en/llms/docs
+│ ├ ● /fr/llms/docs
+│ ├ ● /en/llms/docs/getting-started
+│ └ ● /fr/llms/docs/getting-started
+├   /[locale]/lp/[...url]
+│ ├ ● /en/lp/launch-welcome
+│ └ ● /fr/lp/launch-welcome
+├   /[locale]/oembed/[...url]
+│ ├ ● /en/oembed/blog/news/first-post
+│ ├ ● /fr/oembed/blog/news/first-post
+│ ├ ● /en/oembed/blog/news/second-post
+│ └ ● /fr/oembed/blog/news/second-post
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-calanque.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ en: 5 pages, 70 words · fr: 5 pages, 73 words · it: 1 pages, 15 words · 2 not searchable
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 13 entries · 0 excluded (production) · 108 ms
+
+0 errors, 7 warnings, 3 info in 4 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  messages/it.ts
+    ▲ &quot;ui.search.found&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.folder.more&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.tags.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.authors.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.unit&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.listing.total&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.options.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+
+✓ 0 written · 39 unchanged · 0 removed · 1616 ms
+Done
+figatellultimate build
+✓ 13 entries · 0 excluded (production) · 112 ms
+
+0 errors, 7 warnings, 3 info in 4 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  messages/it.ts
+    ▲ &quot;ui.search.found&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.folder.more&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.tags.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.authors.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.facets.unit&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.listing.total&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+    ▲ &quot;ui.options.trigger&quot;: the plural of {count} lacks many for this locale  [missing-plural-category]
+      → add these cases, unless such numbers cannot occur here
+
+✓ 0 written · 39 unchanged · 0 removed · 273 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — Cache Components and partial prefetching</summary><pre>✓ the build refuses pages that would answer 200 to an unknown URL
+✓ it names them, and the line to add
+✓ the build accepts them once the line is there
+✓ the search index builds
+✓ the search knows the collections of its pages (en, fr, it)
+✓ the home page answers
+✓ /no-such-page answers 404
+✓ /no/such/page answers 404</pre></details>
+<details><summary>Generated project tree</summary><pre>site
+├── app
+│   ├── [locale]
+│   │   ├── [[...url]]
+│   │   │   └── page.tsx
+│   │   ├── author-listing
+│   │   │   └── [...term]
+│   │   │       └── route.ts
+│   │   ├── authors
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── blog
+│   │   │   └── [[...url]]
+│   │   │       └── page.tsx
+│   │   ├── feed.xml
+│   │   │   └── route.ts
+│   │   ├── listing
+│   │   │   └── [[...folder]]
+│   │   │       └── route.ts
+│   │   ├── llms
+│   │   │   └── [[...url]]
+│   │   │       └── route.ts
+│   │   ├── llms-full.txt
+│   │   │   └── route.ts
+│   │   ├── llms.txt
+│   │   │   └── route.ts
+│   │   ├── lp
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── oembed
+│   │   │   └── [...url]
+│   │   │       └── route.ts
+│   │   ├── section-batches
+│   │   │   └── [...slug]
+│   │   │       └── route.ts
+│   │   ├── error.tsx
+│   │   ├── layout.tsx
+│   │   └── not-found.tsx
+│   ├── sitemap.xml
+│   │   └── route.ts
+│   ├── themes
+│   │   └── [name]
+│   │       └── route.ts
+│   ├── global-error.tsx
+│   ├── globals.css
+│   └── robots.ts
+├── content
+│   ├── blog
+│   │   └── news
+│   │       ├── en
+│   │       │   ├── first-post.mdx
+│   │       │   └── second-post.mdx
+│   │       ├── first-post.mdx
+│   │       └── second-post.mdx
+│   ├── landing-pages
+│   │   └── launch
+│   │       ├── en
+│   │       │   └── welcome.mdx
+│   │       └── welcome.mdx
+│   └── pages
+│       ├── docs
+│       │   ├── getting-started.mdx
+│       │   └── index.mdx
+│       ├── en
+│       │   ├── docs
+│       │   │   ├── getting-started.mdx
+│       │   │   └── index.mdx
+│       │   └── index.mdx
+│       ├── it
+│       │   └── index.mdx
+│       └── index.mdx
+├── i18n
+│   ├── precompiled.ts
+│   ├── request.ts
+│   └── routing.ts
+├── lib
+│   ├── blog.ts
+│   ├── routes.ts
+│   ├── sections.ts
+│   └── site.tsx
+├── messages
+│   ├── en.ts
+│   ├── fr.ts
+│   ├── it.ts
+│   └── schema.ts
+├── public
+│   ├── authors
+│   │   └── editors.svg
+│   └── pagefind
+│       ├── en
+│       │   ├── filter
+│       │   │   └── en_60fb7c6.pf_filter
+│       │   ├── fragment
+│       │   │   ├── en_1068712.pf_fragment
+│       │   │   ├── en_15cbaf1.pf_fragment
+│       │   │   ├── en_31d952e.pf_fragment
+│       │   │   ├── en_427e3bb.pf_fragment
+│       │   │   └── en_f5cc2ee.pf_fragment
+│       │   ├── index
+│       │   │   └── en_83c945f.pf_index
+│       │   ├── pagefind-component-ui.css
+│       │   ├── pagefind-component-ui.js
+│       │   ├── pagefind-entry.json
+│       │   ├── pagefind-highlight.js
+│       │   ├── pagefind-modular-ui.css
+│       │   ├── pagefind-modular-ui.js
+│       │   ├── pagefind-ui.css
+│       │   ├── pagefind-ui.js
+│       │   ├── pagefind-worker.js
+│       │   ├── pagefind.en_8c7258149e.pf_meta
+│       │   ├── pagefind.js
+│       │   ├── wasm.en.pagefind
+│       │   └── wasm.unknown.pagefind
+│       ├── fr
+│       │   ├── filter
+│       │   │   └── fr_60fb7c6.pf_filter
+│       │   ├── fragment
+│       │   │   ├── fr_14f7aa3.pf_fragment
+│       │   │   ├── fr_71dc10b.pf_fragment
+│       │   │   ├── fr_8a82cc8.pf_fragment
+│       │   │   ├── fr_cf761c4.pf_fragment
+│       │   │   └── fr_fc99870.pf_fragment
+│       │   ├── index
+│       │   │   └── fr_4b84816.pf_index
+│       │   ├── pagefind-component-ui.css
+│       │   ├── pagefind-component-ui.js
+│       │   ├── pagefind-entry.json
+│       │   ├── pagefind-highlight.js
+│       │   ├── pagefind-modular-ui.css
+│       │   ├── pagefind-modular-ui.js
+│       │   ├── pagefind-ui.css
+│       │   ├── pagefind-ui.js
+│       │   ├── pagefind-worker.js
+│       │   ├── pagefind.fr_79cc81c4c4.pf_meta
+│       │   ├── pagefind.js
+│       │   ├── wasm.fr.pagefind
+│       │   └── wasm.unknown.pagefind
+│       └── it
+│           ├── filter
+│           │   └── it_dd85ab2.pf_filter
+│           ├── fragment
+│           │   └── it_6ed624c.pf_fragment
+│           ├── index
+│           │   └── it_765c24b.pf_index
+│           ├── pagefind-component-ui.css
+│           ├── pagefind-component-ui.js
+│           ├── pagefind-entry.json
+│           ├── pagefind-highlight.js
+│           ├── pagefind-modular-ui.css
+│           ├── pagefind-modular-ui.js
+│           ├── pagefind-ui.css
+│           ├── pagefind-ui.js
+│           ├── pagefind-worker.js
+│           ├── pagefind.it_e5524eef29.pf_meta
+│           ├── pagefind.js
+│           ├── wasm.it.pagefind
+│           └── wasm.unknown.pagefind
+├── scripts
+│   └── search.ts
+├── .gitignore
+├── content-collections.ts
+├── figatellultimate.config.ts
+├── global.d.ts
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── postcss.config.mjs
+├── proxy.ts
+├── site-origin.ts
+├── site.ts
+├── tsconfig.json
+└── tsconfig.tsbuildinfo</pre></details>
+<h1>#49 Scaffolding: landing pages</h1>
+<ul><li>results: 5 passed</li></ul>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Command</th><th>Result</th></tr></thead><tbody><tr><td>Create the site</td><td><code>npm create figatellultimate@latest site --sections landing --locales fr --no-search --no-llms --origin https://example.org --theme scandola --palette maquis</code></td><td>✓</td></tr><tr><td>Build and typecheck</td><td><code>npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Edit, break and repair a page while it runs</td><td><code>npm run dev</code></td><td>✓</td></tr><tr><td>Add, install, rebuild and typecheck</td><td><code>figatellultimate add llms &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Rebuild with Cache Components and partial prefetching</td><td><code>npm run build</code></td><td>✓</td></tr></tbody></table></div>
+<details><summary>Console output — create</summary><pre>npm warn exec The following package was not found and will be installed: create-figatellultimate@0.1.0
+
+&gt; npx
+&gt; 'create-figatellultimate' site --sections landing --locales fr --no-search --no-llms --origin https://example.org --theme scandola --palette maquis --yes
+
+Create a figatellultimate site
+Created 32 files in site.
+npm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+
+added 390 packages, and audited 397 packages in 2m
+
+160 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp-build 'node-gyp rebuild -j 4 --release -v' || node-gyp rebuild --release -j max)
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+Next steps:
+  cd site
+  npm run dev
+Done.</pre></details>
+<details><summary>Console output — build and typecheck</summary><pre>&gt; build
+&gt; next build
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 2 entries · 0 excluded (production) · 249 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 21 written · 0 unchanged · 0 removed · 2164 ms
+Done
+✓ Running next.config.ts took 2.9s
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.8s
+  Running TypeScript ...
+  Finished TypeScript in 2.4s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/9) ...
+  Generating static pages using 3 workers (2/9) 
+  Generating static pages using 3 workers (4/9) 
+  Generating static pages using 3 workers (6/9) 
+✓ Generating static pages using 3 workers (9/9) in 271ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ └ ● /fr
+├   /[locale]/lp/[...url]
+│ └ ● /fr/lp/launch-welcome
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/maquis.css
+  ├ ● /themes/palette-calanque.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 2 entries · 0 excluded (production) · 137 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 21 unchanged · 0 removed · 2231 ms
+Done
+figatellultimate build
+✓ 2 entries · 0 excluded (production) · 133 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 21 unchanged · 0 removed · 317 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — edit a page while it runs</summary><pre>✓ the home page answers (6 s)
+✓ a sentence added to the page is served (2 s)
+✓ a page without its title is named in the terminal (2 s)
+✓ the repaired page is served (2 s)</pre></details>
+<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>figatellultimate add
+
+Written
+  + app/[locale]/llms-full.txt/route.ts
+  + app/[locale]/llms.txt/route.ts
+  + app/[locale]/llms/[[...url]]/route.ts
+  + content/pages/docs/getting-started.mdx
+  + content/pages/docs/index.mdx
+  ~ figatellultimate.config.ts
+  ~ messages/fr.ts
+  ~ package.json
+  ~ proxy.ts
+
+
+Next steps
+  npm install
+
+Added llms.
+
+removed 1 package, and audited 396 packages in 1s
+
+160 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node-gyp rebuild)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp rebuild)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+
+&gt; build
+&gt; next build
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 4 entries · 0 excluded (production) · 267 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 9 written · 14 unchanged · 0 removed · 2232 ms
+Done
+✓ Running next.config.ts took 3.0s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.8s
+  Running TypeScript ...
+  Finished TypeScript in 2.2s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/15) ...
+  Generating static pages using 3 workers (3/15) 
+  Generating static pages using 3 workers (7/15) 
+  Generating static pages using 3 workers (11/15) 
+✓ Generating static pages using 3 workers (15/15) in 359ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /fr
+│ ├ ● /fr/docs
+│ └ ● /fr/docs/getting-started
+├   /[locale]/llms-full.txt
+│ └ ● /fr/llms-full.txt
+├   /[locale]/llms.txt
+│ └ ● /fr/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /fr/llms/docs
+│ └ ● /fr/llms/docs/getting-started
+├   /[locale]/lp/[...url]
+│ └ ● /fr/lp/launch-welcome
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/maquis.css
+  ├ ● /themes/palette-calanque.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 4 entries · 0 excluded (production) · 128 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 23 unchanged · 0 removed · 2120 ms
+Done
+figatellultimate build
+✓ 4 entries · 0 excluded (production) · 120 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 23 unchanged · 0 removed · 304 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — Cache Components and partial prefetching</summary><pre>✓ the build refuses pages that would answer 200 to an unknown URL
+✓ it names them, and the line to add
+✓ the build accepts them once the line is there
+✓ the home page answers
+✓ /no-such-page answers 404
+✓ /no/such/page answers 404</pre></details>
+<details><summary>Generated project tree</summary><pre>site
+├── app
+│   ├── [locale]
+│   │   ├── [[...url]]
+│   │   │   └── page.tsx
+│   │   ├── llms
+│   │   │   └── [[...url]]
+│   │   │       └── route.ts
+│   │   ├── llms-full.txt
+│   │   │   └── route.ts
+│   │   ├── llms.txt
+│   │   │   └── route.ts
+│   │   ├── lp
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── section-batches
+│   │   │   └── [...slug]
+│   │   │       └── route.ts
+│   │   ├── error.tsx
+│   │   ├── layout.tsx
+│   │   └── not-found.tsx
+│   ├── sitemap.xml
+│   │   └── route.ts
+│   ├── themes
+│   │   └── [name]
+│   │       └── route.ts
+│   ├── global-error.tsx
+│   ├── globals.css
+│   └── robots.ts
+├── content
+│   ├── landing-pages
+│   │   └── launch
+│   │       └── welcome.mdx
+│   └── pages
+│       ├── docs
+│       │   ├── getting-started.mdx
+│       │   └── index.mdx
+│       └── index.mdx
+├── i18n
+│   ├── precompiled.ts
+│   ├── request.ts
+│   └── routing.ts
+├── lib
+│   ├── routes.ts
+│   ├── sections.ts
+│   └── site.tsx
+├── messages
+│   ├── fr.ts
+│   └── schema.ts
+├── .gitignore
+├── content-collections.ts
+├── figatellultimate.config.ts
+├── global.d.ts
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── postcss.config.mjs
+├── proxy.ts
+├── site-origin.ts
+├── site.ts
+├── tsconfig.json
+└── tsconfig.tsbuildinfo</pre></details>
+<h1>#49 Scaffolding: pages only</h1>
+<ul><li>results: 5 passed</li></ul>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Command</th><th>Result</th></tr></thead><tbody><tr><td>Create the site</td><td><code>npm create figatellultimate@latest site --sections= --locales en --no-search --no-llms --no-tailwind --theme scandola</code></td><td>✓</td></tr><tr><td>Build and typecheck</td><td><code>npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Edit, break and repair a page while it runs</td><td><code>npm run dev</code></td><td>✓</td></tr><tr><td>Add, install, rebuild and typecheck</td><td><code>figatellultimate add blog search &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm run typecheck</code></td><td>✓</td></tr><tr><td>Rebuild with Cache Components and partial prefetching</td><td><code>npm run build</code></td><td>✓</td></tr></tbody></table></div>
+<details><summary>Console output — create</summary><pre>npm warn exec The following package was not found and will be installed: create-figatellultimate@0.1.0
+
+&gt; npx
+&gt; 'create-figatellultimate' site --sections= --locales en --no-search --no-llms --no-tailwind --theme scandola --yes
+
+Create a figatellultimate site
+Created 29 files in site.
+npm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+
+added 369 packages, and audited 370 packages in 1m
+
+154 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp-build 'node-gyp rebuild -j 4 --release -v' || node-gyp rebuild --release -j max)
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+Next steps:
+  cd site
+  npm run dev
+The site's address is a placeholder (https://example.com): set yours in site-origin.ts before publishing.
+Done.</pre></details>
+<details><summary>Console output — build and typecheck</summary><pre>&gt; build
+&gt; next build
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 1 entries · 0 excluded (production) · 189 ms
+✓ 17 written · 0 unchanged · 0 removed · 1849 ms
+Done
+✓ Running next.config.ts took 2.5s
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 5.3s
+  Running TypeScript ...
+  Finished TypeScript in 2.2s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/8) ...
+  Generating static pages using 3 workers (2/8) 
+  Generating static pages using 3 workers (4/8) 
+  Generating static pages using 3 workers (6/8) 
+✓ Generating static pages using 3 workers (8/8) in 258ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ └ ● /en
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/maquis.css
+  ├ ● /themes/palette-maquis.css
+  └ ● /themes/palette-calanque.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 1 entries · 0 excluded (production) · 145 ms
+✓ 0 written · 17 unchanged · 0 removed · 1934 ms
+Done
+figatellultimate build
+✓ 1 entries · 0 excluded (production) · 106 ms
+✓ 0 written · 17 unchanged · 0 removed · 254 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — edit a page while it runs</summary><pre>✓ the home page answers (5 s)
+✓ a sentence added to the page is served (2 s)
+✓ a page without its title is named in the terminal (2 s)
+✓ the repaired page is served (2 s)</pre></details>
+<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>figatellultimate add
+
+Written
+  + app/[locale]/author-listing/[...term]/route.ts
+  + app/[locale]/authors/[...url]/page.tsx
+  + app/[locale]/blog/[[...url]]/page.tsx
+  + app/[locale]/feed.xml/route.ts
+  + app/[locale]/listing/[[...folder]]/route.ts
+  + app/[locale]/oembed/[...url]/route.ts
+  + content/blog/news/first-post.mdx
+  + content/blog/news/second-post.mdx
+  + lib/blog.ts
+  + public/authors/editors.svg
+  + scripts/search.ts
+  ~ content-collections.ts
+  ~ figatellultimate.config.ts
+  ~ lib/routes.ts
+  ~ lib/site.tsx
+  ~ messages/en.ts
+  ~ messages/schema.ts
+  ~ package.json
+  ~ proxy.ts
+
+
+Next steps
+  npm install
+  After next build, build the search index: node scripts/search.ts (or add it to the build script).
+
+Added search, blog.
+
+up to date, audited 370 packages in 1s
+
+154 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node-gyp rebuild)
+npm warn install-scripts   @swc/core@1.16.31 (postinstall: node postinstall.js)
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   isolated-vm@7.0.3 (install: node-gyp rebuild)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve &lt;pkg&gt;` to allow.
+
+&gt; build
+&gt; next build
+
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 3 entries · 0 excluded (production) · 244 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 18 written · 8 unchanged · 0 removed · 2179 ms
+Done
+✓ Running next.config.ts took 2.9s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.4s
+  Running TypeScript ...
+  Finished TypeScript in 2.1s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/21) ...
+  Generating static pages using 3 workers (5/21) 
+  Generating static pages using 3 workers (10/21) 
+  Generating static pages using 3 workers (15/21) 
+✓ Generating static pages using 3 workers (21/21) in 372ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ └ ● /en
+├   /[locale]/author-listing/[...term]
+│ ├ ● /en/author-listing/editors
+│ └ ● /en/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ └ ● /en/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /en/blog/news/first-post
+│ ├ ● /en/blog/news/second-post
+│ ├ ● /en/blog
+│ └ ● /en/blog/news
+├   /[locale]/feed.xml
+│ └ ● /en/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /en/listing/news
+│ ├ ● /en/listing/pages/1
+│ └ ● /en/listing/news/pages/1
+├   /[locale]/oembed/[...url]
+│ ├ ● /en/oembed/blog/news/first-post
+│ └ ● /en/oembed/blog/news/second-post
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/maquis.css
+  ├ ● /themes/palette-maquis.css
+  └ ● /themes/palette-calanque.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+
+&gt; typecheck
+&gt; figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+
+figatellultimate build
+✓ 3 entries · 0 excluded (production) · 135 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 0 written · 26 unchanged · 0 removed · 2060 ms
+Done
+figatellultimate build
+✓ 3 entries · 0 excluded (production) · 115 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 0 written · 26 unchanged · 0 removed · 333 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — Cache Components and partial prefetching</summary><pre>✓ the build refuses pages that would answer 200 to an unknown URL
+✓ it names them, and the line to add
+✓ the build accepts them once the line is there
+✓ the search index builds
+✓ the search knows the collections of its pages (en)
+✓ the home page answers
+✓ /no-such-page answers 404
+✓ /no/such/page answers 404</pre></details>
+<details><summary>Generated project tree</summary><pre>site
+├── app
+│   ├── [locale]
+│   │   ├── [[...url]]
+│   │   │   └── page.tsx
+│   │   ├── author-listing
+│   │   │   └── [...term]
+│   │   │       └── route.ts
+│   │   ├── authors
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── blog
+│   │   │   └── [[...url]]
+│   │   │       └── page.tsx
+│   │   ├── feed.xml
+│   │   │   └── route.ts
+│   │   ├── listing
+│   │   │   └── [[...folder]]
+│   │   │       └── route.ts
+│   │   ├── oembed
+│   │   │   └── [...url]
+│   │   │       └── route.ts
+│   │   ├── section-batches
+│   │   │   └── [...slug]
+│   │   │       └── route.ts
+│   │   ├── error.tsx
+│   │   ├── layout.tsx
+│   │   └── not-found.tsx
+│   ├── sitemap.xml
+│   │   └── route.ts
+│   ├── themes
+│   │   └── [name]
+│   │       └── route.ts
+│   ├── global-error.tsx
+│   ├── globals.css
+│   └── robots.ts
+├── content
+│   ├── blog
+│   │   └── news
+│   │       ├── first-post.mdx
+│   │       └── second-post.mdx
+│   └── pages
+│       └── index.mdx
+├── i18n
+│   ├── precompiled.ts
+│   ├── request.ts
+│   └── routing.ts
+├── lib
+│   ├── blog.ts
+│   ├── routes.ts
+│   ├── sections.ts
+│   └── site.tsx
+├── messages
+│   ├── en.ts
+│   └── schema.ts
+├── public
+│   ├── authors
+│   │   └── editors.svg
+│   └── pagefind
+│       └── en
+│           ├── filter
+│           │   └── en_1e9a1a3.pf_filter
+│           ├── fragment
+│           │   ├── en_2979bec.pf_fragment
+│           │   ├── en_2e349b1.pf_fragment
+│           │   └── en_4d58df4.pf_fragment
+│           ├── index
+│           │   └── en_399bef7.pf_index
+│           ├── pagefind-component-ui.css
+│           ├── pagefind-component-ui.js
+│           ├── pagefind-entry.json
+│           ├── pagefind-highlight.js
+│           ├── pagefind-modular-ui.css
+│           ├── pagefind-modular-ui.js
+│           ├── pagefind-ui.css
+│           ├── pagefind-ui.js
+│           ├── pagefind-worker.js
+│           ├── pagefind.en_4dfabbb24d.pf_meta
+│           ├── pagefind.js
+│           ├── wasm.en.pagefind
+│           └── wasm.unknown.pagefind
+├── scripts
+│   └── search.ts
+├── .gitignore
+├── content-collections.ts
+├── figatellultimate.config.ts
+├── global.d.ts
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── proxy.ts
+├── site-origin.ts
+├── site.ts
+├── tsconfig.json
+└── tsconfig.tsbuildinfo</pre></details>
+<h1>#49 Scaffolding: pnpm</h1>
+<ul><li>results: 5 passed</li></ul>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Command</th><th>Result</th></tr></thead><tbody><tr><td>Create the site</td><td><code>pnpm create figatellultimate@latest site --sections blog --locales fr,en</code></td><td>✓</td></tr><tr><td>Build and typecheck</td><td><code>pnpm run build &amp;&amp; pnpm run typecheck</code></td><td>✓</td></tr><tr><td>Edit, break and repair a page while it runs</td><td><code>pnpm run dev</code></td><td>✓</td></tr><tr><td>Add, install, rebuild and typecheck</td><td><code>figatellultimate add landing &amp;&amp; pnpm install &amp;&amp; pnpm run build &amp;&amp; pnpm run typecheck</code></td><td>✓</td></tr><tr><td>Rebuild with Cache Components and partial prefetching</td><td><code>pnpm run build</code></td><td>✓</td></tr></tbody></table></div>
+<details><summary>Console output — create</summary><pre>.../mxruzi5u-2yj                         | Progress: resolved 0, reused 0, downloaded 1, added 0
+.../mxruzi5u-2yj                         | Progress: resolved 0, reused 5, downloaded 6, added 0
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/runner/setup-pnpm/node_modules/.bin/store/v11
+  Virtual store is at:             ../../.cache/pnpm/dlx/48df928e68759d3138a7624177387156/mxruzi5u-2yj/node_modules/.pnpm
+.../mxruzi5u-2yj                         | Progress: resolved 21, reused 13, downloaded 8, added 21, done
+
+dependencies:
++ create-figatellultimate 0.1.0
+
+Create a figatellultimate site
+Created 53 files in site.
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 21, downloaded 0, added 0
+Progress: resolved 0, reused 22, downloaded 1, added 0
+Progress: resolved 0, reused 24, downloaded 9, added 0
+Progress: resolved 0, reused 30, downloaded 12, added 0
+Progress: resolved 0, reused 38, downloaded 14, added 0
+Progress: resolved 0, reused 44, downloaded 16, added 0
+Downloading isolated-vm@7.0.3: 0.00 B/10.51 MB
+Progress: resolved 0, reused 63, downloaded 17, added 0
+Downloading isolated-vm@7.0.3: 417.21 kB/10.51 MB
+Downloading isolated-vm@7.0.3: 757.44 kB/10.51 MB
+[WARN] Request took 11510ms: http://localhost:4873/@heroicons%2Freact
+Downloading isolated-vm@7.0.3: 1.03 MB/10.51 MB
+Progress: resolved 0, reused 109, downloaded 21, added 0
+Progress: resolved 0, reused 122, downloaded 22, added 0
+[WARN] Request took 11058ms: http://localhost:4873/@shikijs%2Flangs
+Progress: resolved 0, reused 146, downloaded 26, added 0
+[WARN] Request took 11984ms: http://localhost:4873/@radix-ui%2Freact-primitive
+[WARN] Request took 17244ms: http://localhost:4873/radix-ui
+Downloading isolated-vm@7.0.3: 2.48 MB/10.51 MB
+Downloading isolated-vm@7.0.3: 2.55 MB/10.51 MB
+Downloading isolated-vm@7.0.3: 2.88 MB/10.51 MB
+[WARN] Request took 22661ms: http://localhost:4873/next-intl
+[WARN] Request took 21158ms: http://localhost:4873/esbuild
+[WARN] Request took 16941ms: http://localhost:4873/@radix-ui%2Freact-dialog
+Progress: resolved 0, reused 187, downloaded 39, added 0
+Downloading isolated-vm@7.0.3: 5.04 MB/10.51 MB
+Progress: resolved 0, reused 195, downloaded 47, added 0
+Progress: resolved 0, reused 200, downloaded 53, added 0
+[WARN] Request took 10422ms: http://localhost:4873/@radix-ui%2Freact-alert-dialog
+[WARN] Request took 11575ms: http://localhost:4873/@radix-ui%2Freact-menubar
+[WARN] Request took 30951ms: http://localhost:4873/@types%2Freact
+[WARN] Request took 13137ms: http://localhost:4873/@radix-ui%2Freact-arrow
+[WARN] Request took 13747ms: http://localhost:4873/@radix-ui%2Freact-progress
+[WARN] Request took 12368ms: http://localhost:4873/@radix-ui%2Freact-menu
+[WARN] Request took 14044ms: http://localhost:4873/@radix-ui%2Freact-accessible-icon
+[WARN] Request took 11741ms: http://localhost:4873/@radix-ui%2Freact-navigation-menu
+[WARN] Request took 14601ms: http://localhost:4873/@radix-ui%2Freact-focus-scope
+[WARN] Request took 33439ms: http://localhost:4873/@tailwindcss%2Fpostcss
+[WARN] Request took 14968ms: http://localhost:4873/@radix-ui%2Freact-avatar
+Progress: resolved 0, reused 219, downloaded 73, added 0
+[WARN] Request took 16203ms: http://localhost:4873/@radix-ui%2Freact-switch
+[WARN] Request took 16375ms: http://localhost:4873/@radix-ui%2Freact-popper
+[WARN] Request took 16385ms: http://localhost:4873/@radix-ui%2Freact-collapsible
+[WARN] Request took 16703ms: http://localhost:4873/@radix-ui%2Freact-scroll-area
+[WARN] Request took 16707ms: http://localhost:4873/@radix-ui%2Freact-roving-focus
+[WARN] Request took 11410ms: http://localhost:4873/use-intl
+[WARN] Request took 17562ms: http://localhost:4873/@radix-ui%2Freact-hover-card
+[WARN] Request took 17992ms: http://localhost:4873/@radix-ui%2Freact-dropdown-menu
+[WARN] Request took 18076ms: http://localhost:4873/@radix-ui%2Freact-context-menu
+[WARN] Request took 18156ms: http://localhost:4873/@radix-ui%2Freact-tooltip
+[WARN] Request took 28079ms: http://localhost:4873/@babel%2Fruntime
+Progress: resolved 0, reused 254, downloaded 95, added 0
+[WARN] Request took 13965ms: http://localhost:4873/@swc%2Fcore
+Progress: resolved 0, reused 255, downloaded 95, added 0
+Progress: resolved 0, reused 257, downloaded 96, added 0
+Progress: resolved 0, reused 263, downloaded 97, added 0
+Progress: resolved 0, reused 264, downloaded 101, added 0
+Downloading @swc/core-linux-x64-gnu@1.16.31: 0.00 B/9.33 MB
+[WARN] Request took 44541ms: http://localhost:4873/react
+[WARN] Request took 45161ms: http://localhost:4873/@types%2Fnode
+[WARN] Request took 45169ms: http://localhost:4873/react-dom
+[WARN] Request took 45199ms: http://localhost:4873/tailwindcss
+Progress: resolved 0, reused 271, downloaded 102, added 0
+[WARN] Request took 46473ms: http://localhost:4873/typescript
+[WARN] Request took 46646ms: http://localhost:4873/next
+Progress: resolved 0, reused 274, downloaded 103, added 0
+Progress: resolved 0, reused 275, downloaded 104, added 0
+Downloading @img/sharp-libvips-linux-x64@1.3.5: 0.00 B/8.32 MB
+Progress: resolved 0, reused 280, downloaded 109, added 0
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/runner/setup-pnpm/node_modules/.bin/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Added 17 entries to minimumReleaseAgeExclude in pnpm-workspace.yaml (set minimumReleaseAgeStrict to true to gate these updates with a prompt):
+  @figatellultimate/cli@0.1.0
+  @figatellultimate/codegen@0.1.0
+  @figatellultimate/content-collections@0.1.0
+  @figatellultimate/core@0.1.0
+  @figatellultimate/facets@0.1.0
+  @figatellultimate/fs-node@0.1.0
+  @figatellultimate/messages@0.1.0
+  @figatellultimate/next16@0.1.0
+  @figatellultimate/pagefind@0.1.0
+  @figatellultimate/scaffold@0.1.0
+  @figatellultimate/search@0.1.0
+  @figatellultimate/site@0.1.0
+  @figatellultimate/themes@0.1.0
+  @figatellultimate/toc@0.1.0
+  @figatellultimate/ui@0.1.0
+  @figatellultimate/use-intl@0.1.0
+  @figatellultimate/visual-effects@0.1.0
+[WARN] 1 deprecated subdependencies found: uuid@9.0.1
+Packages: +388
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 388, reused 281, downloaded 109, added 388, done
+.../node_modules/isolated-vm install$ node-gyp-build 'node-gyp rebuild -j 4 --release -v' || node-gyp rebuild --release -j max
+.../node_modules/isolated-vm install: Done
+
+dependencies:
++ @content-collections/core 0.15.5
++ @content-collections/mdx 0.2.2
++ @figatellultimate/cli 0.1.0
++ @figatellultimate/content-collections 0.1.0
++ @figatellultimate/core 0.1.0
++ @figatellultimate/next16 0.1.0
++ @figatellultimate/site 0.1.0
++ @figatellultimate/themes 0.1.0
++ @figatellultimate/ui 0.1.0
++ @figatellultimate/use-intl 0.1.0
++ @figatellultimate/visual-effects 0.1.0
++ @shikijs/rehype 4.6.1
++ @tailwindcss/postcss 4.3.5
++ @wrksz/themes 2.1.2
++ icu-minify 4.15.3
++ next 16.4.6
++ next-intl 4.17.1
++ react 19.3.1
++ react-dom 19.3.1
++ remark-gfm 4.0.1
++ shiki 4.6.1
++ tailwindcss 4.3.5
++ valibot 1.6.0
+
+devDependencies:
++ @types/node 24.19.5
++ @types/react 19.3.0
++ @types/react-dom 19.3.0
++ typescript 6.0.3
+
+Done in 53.6s using pnpm v12.18.0
+Next steps:
+  cd site
+  pnpm dev
+The site's address is a placeholder (https://example.com): set yours in site-origin.ts before publishing.
+Done.
+Done in 56.9s using pnpm v12.18.0</pre></details>
+<details><summary>Console output — build and typecheck</summary><pre>? Verifying lockfile against supply-chain policies (493 entries)...
+✓ Lockfile passes supply-chain policies (493 entries in 824ms)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+Done in 1.2s using pnpm v12.18.0
+$ next build &amp;&amp; node scripts/search.ts
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 308 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 33 written · 0 unchanged · 0 removed · 2629 ms
+Done
+✓ Running next.config.ts took 3.4s
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 7.5s
+  Running TypeScript ...
+  Finished TypeScript in 2.8s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/47) ...
+  Generating static pages using 3 workers (11/47) 
+  Generating static pages using 3 workers (23/47) 
+  Generating static pages using 3 workers (35/47) 
+✓ Generating static pages using 3 workers (47/47) in 662ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /en
+│ ├ ● /fr
+│ ├ ● /en/docs
+│ └ ● [+3 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr/author-listing/editors
+│ ├ ● /en/author-listing/editors
+│ ├ ● /fr/author-listing/editors/pages/1
+│ └ ● /en/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr/authors/editors
+│ └ ● /en/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /en/blog/news/first-post
+│ ├ ● /fr/blog/news/first-post
+│ ├ ● /en/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /fr/feed.xml
+│ └ ● /en/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr/listing/news
+│ ├ ● /en/listing/news
+│ ├ ● /fr/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /fr/llms-full.txt
+│ └ ● /en/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /fr/llms.txt
+│ └ ● /en/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /en/llms/docs
+│ ├ ● /fr/llms/docs
+│ ├ ● /en/llms/docs/getting-started
+│ └ ● /fr/llms/docs/getting-started
+├   /[locale]/oembed/[...url]
+│ ├ ● /en/oembed/blog/news/first-post
+│ ├ ● /fr/oembed/blog/news/first-post
+│ ├ ● /en/oembed/blog/news/second-post
+│ └ ● /fr/oembed/blog/news/second-post
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-calanque.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ en: 5 pages, 70 words · fr: 5 pages, 73 words
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+$ figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 159 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 0 written · 33 unchanged · 0 removed · 2535 ms
+Done
+figatellultimate build
+✓ 10 entries · 0 excluded (production) · 149 ms
+
+0 errors, 0 warnings, 1 info in 1 file
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+
+✓ 0 written · 33 unchanged · 0 removed · 368 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — edit a page while it runs</summary><pre>✓ the home page answers (7 s)
+✓ a sentence added to the page is served (2 s)
+✓ a page without its title is named in the terminal (2 s)
+✓ the repaired page is served (2 s)</pre></details>
+<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>figatellultimate add
+
+Written
+  + app/[locale]/lp/[...url]/page.tsx
+  + content/landing-pages/launch/en/welcome.mdx
+  + content/landing-pages/launch/welcome.mdx
+  ~ content-collections.ts
+  ~ figatellultimate.config.ts
+  ~ package.json
+
+
+Next steps
+  pnpm install
+
+Added landing.
+Already up to date
+Done in 15ms using pnpm v12.18.0
+$ next build &amp;&amp; node scripts/search.ts
+▲ Next.js 16.4.6 (Turbopack)
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 367 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 11 written · 27 unchanged · 0 removed · 2736 ms
+Done
+✓ Running next.config.ts took 3.6s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.3s
+  Running TypeScript ...
+  Finished TypeScript in 2.3s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/49) ...
+  Generating static pages using 3 workers (12/49) 
+  Generating static pages using 3 workers (24/49) 
+  Generating static pages using 3 workers (36/49) 
+✓ Generating static pages using 3 workers (49/49) in 612ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]/[[...url]]
+│ ├ ● /en
+│ ├ ● /fr
+│ ├ ● /en/docs
+│ └ ● [+3 more paths]
+├   /[locale]/author-listing/[...term]
+│ ├ ● /fr/author-listing/editors
+│ ├ ● /en/author-listing/editors
+│ ├ ● /fr/author-listing/editors/pages/1
+│ └ ● /en/author-listing/editors/pages/1
+├   /[locale]/authors/[...url]
+│ ├ ● /fr/authors/editors
+│ └ ● /en/authors/editors
+├   /[locale]/blog/[[...url]]
+│ ├ ● /en/blog/news/first-post
+│ ├ ● /fr/blog/news/first-post
+│ ├ ● /en/blog/news/second-post
+│ └ ● [+5 more paths]
+├   /[locale]/feed.xml
+│ ├ ● /fr/feed.xml
+│ └ ● /en/feed.xml
+├   /[locale]/listing/[[...folder]]
+│ ├ ● /fr/listing/news
+│ ├ ● /en/listing/news
+│ ├ ● /fr/listing/pages/1
+│ └ ● [+3 more paths]
+├   /[locale]/llms-full.txt
+│ ├ ● /fr/llms-full.txt
+│ └ ● /en/llms-full.txt
+├   /[locale]/llms.txt
+│ ├ ● /fr/llms.txt
+│ └ ● /en/llms.txt
+├   /[locale]/llms/[[...url]]
+│ ├ ● /en/llms/docs
+│ ├ ● /fr/llms/docs
+│ ├ ● /en/llms/docs/getting-started
+│ └ ● /fr/llms/docs/getting-started
+├   /[locale]/lp/[...url]
+│ ├ ● /en/lp/launch-welcome
+│ └ ● /fr/lp/launch-welcome
+├   /[locale]/oembed/[...url]
+│ ├ ● /en/oembed/blog/news/first-post
+│ ├ ● /fr/oembed/blog/news/first-post
+│ ├ ● /en/oembed/blog/news/second-post
+│ └ ● /fr/oembed/blog/news/second-post
+├ ● /[locale]/section-batches/[...slug]
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+└   /themes/[name]
+  ├ ● /themes/scandola.css
+  ├ ● /themes/palette-calanque.css
+  └ ● /themes/palette-scandola.css
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+figatellultimate search
+✓ en: 5 pages, 70 words · fr: 5 pages, 73 words · 2 not searchable
+Done: public/pagefind/&lt;locale&gt;/pagefind.js
+$ figatellultimate build &amp;&amp; next typegen &amp;&amp; tsc --noEmit
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 161 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 38 unchanged · 0 removed · 2342 ms
+Done
+figatellultimate build
+✓ 12 entries · 0 excluded (production) · 150 ms
+
+0 errors, 0 warnings, 3 info in 3 files
+  blog (collection)
+    ℹ the folder &quot;news&quot; shows its newest entry's image: none declared in folderPages.images  [folder-image-fallback]
+  content/landing-pages/launch/en/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+  content/landing-pages/launch/welcome.mdx
+    ℹ marked &quot;noindex&quot; — omitted from sitemap, llms.txt, feeds and local search  [entry-noindex]
+      → use own() or metadataOf() when rendering this entry via a typed getter so the robots meta tag is emitted
+
+✓ 0 written · 38 unchanged · 0 removed · 386 ms
+Done
+Generating route types...
+✓ Types generated successfully</pre></details>
+<details><summary>Console output — Cache Components and partial prefetching</summary><pre>✓ the build refuses pages that would answer 200 to an unknown URL
+✓ it names them, and the line to add
+✓ the build accepts them once the line is there
+✓ the search index builds
+✓ the search knows the collections of its pages (en, fr)
+✓ the home page answers
+✓ /no-such-page answers 404
+✓ /no/such/page answers 404</pre></details>
+<details><summary>Generated project tree</summary><pre>site
+├── app
+│   ├── [locale]
+│   │   ├── [[...url]]
+│   │   │   └── page.tsx
+│   │   ├── author-listing
+│   │   │   └── [...term]
+│   │   │       └── route.ts
+│   │   ├── authors
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── blog
+│   │   │   └── [[...url]]
+│   │   │       └── page.tsx
+│   │   ├── feed.xml
+│   │   │   └── route.ts
+│   │   ├── listing
+│   │   │   └── [[...folder]]
+│   │   │       └── route.ts
+│   │   ├── llms
+│   │   │   └── [[...url]]
+│   │   │       └── route.ts
+│   │   ├── llms-full.txt
+│   │   │   └── route.ts
+│   │   ├── llms.txt
+│   │   │   └── route.ts
+│   │   ├── lp
+│   │   │   └── [...url]
+│   │   │       └── page.tsx
+│   │   ├── oembed
+│   │   │   └── [...url]
+│   │   │       └── route.ts
+│   │   ├── section-batches
+│   │   │   └── [...slug]
+│   │   │       └── route.ts
+│   │   ├── error.tsx
+│   │   ├── layout.tsx
+│   │   └── not-found.tsx
+│   ├── sitemap.xml
+│   │   └── route.ts
+│   ├── themes
+│   │   └── [name]
+│   │       └── route.ts
+│   ├── global-error.tsx
+│   ├── globals.css
+│   └── robots.ts
+├── content
+│   ├── blog
+│   │   └── news
+│   │       ├── en
+│   │       │   ├── first-post.mdx
+│   │       │   └── second-post.mdx
+│   │       ├── first-post.mdx
+│   │       └── second-post.mdx
+│   ├── landing-pages
+│   │   └── launch
+│   │       ├── en
+│   │       │   └── welcome.mdx
+│   │       └── welcome.mdx
+│   └── pages
+│       ├── docs
+│       │   ├── getting-started.mdx
+│       │   └── index.mdx
+│       ├── en
+│       │   ├── docs
+│       │   │   ├── getting-started.mdx
+│       │   │   └── index.mdx
+│       │   └── index.mdx
+│       └── index.mdx
+├── i18n
+│   ├── precompiled.ts
+│   ├── request.ts
+│   └── routing.ts
+├── lib
+│   ├── blog.ts
+│   ├── routes.ts
+│   ├── sections.ts
+│   └── site.tsx
+├── messages
+│   ├── en.ts
+│   ├── fr.ts
+│   └── schema.ts
+├── public
+│   ├── authors
+│   │   └── editors.svg
+│   └── pagefind
+│       ├── en
+│       │   ├── filter
+│       │   │   └── en_60fb7c6.pf_filter
+│       │   ├── fragment
+│       │   │   ├── en_1068712.pf_fragment
+│       │   │   ├── en_15cbaf1.pf_fragment
+│       │   │   ├── en_31d952e.pf_fragment
+│       │   │   ├── en_427e3bb.pf_fragment
+│       │   │   └── en_f5cc2ee.pf_fragment
+│       │   ├── index
+│       │   │   └── en_83c945f.pf_index
+│       │   ├── pagefind-component-ui.css
+│       │   ├── pagefind-component-ui.js
+│       │   ├── pagefind-entry.json
+│       │   ├── pagefind-highlight.js
+│       │   ├── pagefind-modular-ui.css
+│       │   ├── pagefind-modular-ui.js
+│       │   ├── pagefind-ui.css
+│       │   ├── pagefind-ui.js
+│       │   ├── pagefind-worker.js
+│       │   ├── pagefind.en_8c7258149e.pf_meta
+│       │   ├── pagefind.js
+│       │   ├── wasm.en.pagefind
+│       │   └── wasm.unknown.pagefind
+│       └── fr
+│           ├── filter
+│           │   └── fr_60fb7c6.pf_filter
+│           ├── fragment
+│           │   ├── fr_14f7aa3.pf_fragment
+│           │   ├── fr_71dc10b.pf_fragment
+│           │   ├── fr_8a82cc8.pf_fragment
+│           │   ├── fr_cf761c4.pf_fragment
+│           │   └── fr_fc99870.pf_fragment
+│           ├── index
+│           │   └── fr_4b84816.pf_index
+│           ├── pagefind-component-ui.css
+│           ├── pagefind-component-ui.js
+│           ├── pagefind-entry.json
+│           ├── pagefind-highlight.js
+│           ├── pagefind-modular-ui.css
+│           ├── pagefind-modular-ui.js
+│           ├── pagefind-ui.css
+│           ├── pagefind-ui.js
+│           ├── pagefind-worker.js
+│           ├── pagefind.fr_79cc81c4c4.pf_meta
+│           ├── pagefind.js
+│           ├── wasm.fr.pagefind
+│           └── wasm.unknown.pagefind
+├── scripts
+│   └── search.ts
+├── .gitignore
+├── content-collections.ts
+├── figatellultimate.config.ts
+├── global.d.ts
+├── next-env.d.ts
+├── next.config.ts
+├── package.json
+├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
+├── postcss.config.mjs
+├── proxy.ts
+├── site-origin.ts
+├── site.ts
+├── tsconfig.json
+└── tsconfig.tsbuildinfo</pre></details>
+<hr>
+<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p></footer>
+</main>
+</body>
+</html>
