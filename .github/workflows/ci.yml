@@ -112,9 +112,10 @@ jobs:
         run: pnpm lint:packages
       # Not for Dependabot's pull requests, by their author (a commit pushed on one by someone else keeps it his): they
       # change packages without a changeset (none before the first release). Nor for a version pull request, which has
-      # consumed its changesets. Dependabot's commit bodies also quote release notes over commitlint's line length.
+      # consumed its changesets, or the back-merge of main into dev, which brings released versions without adding a
+      # release. Dependabot's commit bodies also quote release notes over commitlint's line length.
       - name: Changesets
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/')
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/') && !(github.head_ref == 'main' && github.base_ref == 'dev')
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |

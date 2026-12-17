@@ -233,11 +233,12 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it('does not request another changeset from the version pull request that consumed them', () => {
+  it('does not request another changeset from a version pull request or the back-merge of main into dev', () => {
     const ci = read('.github/workflows/ci.yml');
     const changesets = /\n {6}- name: Changesets\n([\s\S]*?)\n {6}- name:/.exec(ci)?.[1] ?? '';
 
     expect(changesets).toContain("!startsWith(github.event.pull_request.head.ref, 'changeset-release/')");
+    expect(changesets).toContain("!(github.head_ref == 'main' && github.base_ref == 'dev')");
   });
 
   it('keeps the dependencies and the pinned actions up to date with Dependabot, its pull requests let through', () => {
