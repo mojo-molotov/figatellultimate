@@ -1,6 +1,6 @@
 ---
 name: gitflow
-description: Work on figatellultimate's branches the gitflow way - start a feature from dev, open its pull request, merge it by squash, feed main with a batch of stable work by merge commit, prepare a release, fix main with a hotfix, and merge main back into dev - with the exact commands, and how to recover from a commit made on the wrong branch. Use this skill whenever you are about to create a branch, push, open or merge a pull request, or start a batch, a release or a hotfix, or the user mentions gitflow, dev, a feature branch, a batch, a release branch or a hotfix, or asks whether dev can go to main, even if they only say "push it", "open a PR" or "put it on main".
+description: Work on figatellultimate's branches the gitflow way - start a feature or fix from dev, open its pull request, merge it by squash, feed main with a batch of stable work by merge commit, prepare a release, fix main with a hotfix, and merge main back into dev - with the exact commands, and how to recover from a commit made on the wrong branch. Use this skill whenever you are about to create a branch, push, open or merge a pull request, or start a batch, a release, a fix or a hotfix, or the user mentions gitflow, dev, a feature branch, a batch, a release branch or a hotfix, or asks whether dev can go to main, even if they only say "push it", "open a PR" or "put it on main".
 ---
 
 # Gitflow
@@ -10,17 +10,18 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 | Branch | Starts from | Joins | Merge method |
 | --- | --- | --- | --- |
 | `feature/<name>` | `dev` | `dev` | squash |
+| `fix/<name>` | `dev` | `dev` | squash |
 | `dependabot/…` | `dev` | `dev` (the dependabot skill) | squash |
 | `batch/<date>` | `dev` | `main` | merge commit |
 | `release/<version>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `hotfix/<name>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `main` (back-merge) | `main` | `dev` | merge commit |
 
-Short-lived work (`feature/<name>` and `dependabot/…`) is merged into `dev` by **squash**: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts.
+Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged into `dev` by **squash**: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts.
 
-`<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. A fix of something `main` does not have yet is a feature branch too.
+`<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. Use `fix/<name>` for a correction that can join `dev`; reserve `hotfix/<name>` for a fault of `main` that cannot wait for the next batch.
 
-## A feature
+## A feature or a fix
 
 1. Start from an up-to-date `dev`:
 
@@ -128,7 +129,7 @@ git ls-remote --heads origin             # what GitHub still holds
 git worktree list
 ```
 
-- A squashed branch (`feature/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
+- A squashed branch (`feature/*`, `fix/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
 - A remote leftover: the same check, then `git push origin --delete <branch>`.
 - Stay: `main`, `dev`, the branches of open work, and `reports/*`, which hold the published reports.
 
