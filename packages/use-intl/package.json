@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/use-intl",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The use-intl adapter of figatellultimate: translators typed by the generated messages, and messages precompiled for the browser.",
   "license": "MIT",
   "keywords": [

@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/facets",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Faceted collections for figatellultimate: filters, sorts and pagination whose state lives in the URL, with accessible React components.",
   "license": "MIT",
   "keywords": [

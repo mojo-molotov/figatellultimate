@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/next16",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The Next.js 16 adapter of figatellultimate: metadata, sitemap, pages and routes from the generated modules, and a kit that assembles a whole site.",
   "license": "MIT",
   "keywords": [

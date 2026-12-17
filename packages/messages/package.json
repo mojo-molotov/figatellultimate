@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/messages",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The message checks of figatellultimate: required keys, ICU syntax, plurals and arguments of every locale, as diagnostics.",
   "license": "MIT",
   "keywords": [
