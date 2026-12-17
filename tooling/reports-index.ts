@@ -56,6 +56,7 @@ import { parseArgs } from 'node:util';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import {
   LIGHTHOUSE_HISTORY_STYLE,
+  LIGHTHOUSE_HISTORY_TOOLTIPS,
   renderLighthouseHistory,
   type LighthouseHistoryReport,
 } from './lighthouse-history.ts';
@@ -503,6 +504,10 @@ details[open] > summary { border-bottom: 1px solid var(--border-soft); backgroun
 details > .scroll { margin: 0; }
 details[open] > summary::after { transform: rotate(45deg); }
 details > summary:hover::after { color: var(--fg); }
+details.plain-disclosure { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+details.plain-disclosure > summary { padding: 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
+details.plain-disclosure[open] > summary { border-bottom: 0; background: transparent; }
+details.plain-disclosure > .scroll { margin: 1rem 0 1.5rem; }
 pre {
   margin: 0;
   padding: 1rem 1.15rem;
@@ -866,7 +871,7 @@ export function renderMarkdownPage(
       acceptanceOpen = true;
     } else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line === `### ${DOWNLOADED_IMAGES_HEADING}`) {
-      html.push(`<details open><summary>${inline(DOWNLOADED_IMAGES_HEADING)}</summary>`);
+      html.push(`<details class="plain-disclosure" open><summary>${inline(DOWNLOADED_IMAGES_HEADING)}</summary>`);
       i = appendFollowingTable(html, lines, i);
       html.push('</details>');
     } else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
@@ -926,10 +931,11 @@ export function renderMarkdownPage(
   if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
 
   const viewer = html.some((block) => block.includes('<figure><a'));
+  const historyTooltips = html.some((block) => block.includes('class="history-chart"'));
 
   return page(
     numbered(title),
-    `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}`,
+    `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}`,
     FOOTER_HTML,
     `${MARKDOWN_REPORT_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}`,
   );

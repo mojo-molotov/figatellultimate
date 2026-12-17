@@ -1,0 +1,43 @@
+// @vitest-environment happy-dom
+/// <reference lib="dom" />
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { lighthouseHistoryTooltips } from '../lighthouse-history.ts';
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.unstubAllGlobals();
+});
+
+describe('the Lighthouse history tooltips', () => {
+  it('shows the exact value at the pointer on a computer and hides it on leave', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    document.body.innerHTML = '<svg><rect class="history-bar" data-tooltip="#38 · /docs · LCP: 0.5 s"></rect></svg>';
+    lighthouseHistoryTooltips(document);
+
+    const bar = document.querySelector('rect');
+    const tooltip = document.querySelector<HTMLDivElement>('.history-tooltip');
+
+    if (bar === null || tooltip === null) throw new Error('a bar and tooltip expected');
+
+    expect(tooltip.hidden).toBe(true);
+
+    bar.dispatchEvent(new MouseEvent('pointerenter', { clientX: 120, clientY: 80 }));
+    expect(tooltip.hidden).toBe(false);
+    expect(tooltip.textContent).toBe('#38 · /docs · LCP: 0.5 s');
+    expect(tooltip.style.left).toBe('120px');
+    expect(tooltip.style.top).toBe('80px');
+
+    bar.dispatchEvent(new MouseEvent('pointerleave'));
+    expect(tooltip.hidden).toBe(true);
+  });
+
+  it('keeps the tooltip hidden on a touch screen', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    document.body.innerHTML = '<svg><rect class="history-bar" data-tooltip="99"></rect></svg>';
+    lighthouseHistoryTooltips(document);
+
+    document.querySelector('rect')?.dispatchEvent(new MouseEvent('pointerenter'));
+    expect(document.querySelector<HTMLDivElement>('.history-tooltip')?.hidden).toBe(true);
+  });
+});
