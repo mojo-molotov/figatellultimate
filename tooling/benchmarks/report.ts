@@ -1785,7 +1785,7 @@ export function writeBenchmarkArtifacts(
   mkdirSync(join(directory, 'report'), { recursive: true });
   writeFileSync(
     join(directory, 'report', 'index.html'),
-    renderBenchmarkHtml(report, { ...options, assetsPrefix: '../' }),
+    renderBenchmarkHtml(report, { ...options, assetsPrefix: '../files/' }),
     'utf8',
   );
   writeFileSync(json, `${JSON.stringify(persisted, null, 2)}\n`, 'utf8');
