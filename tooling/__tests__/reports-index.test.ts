@@ -462,6 +462,42 @@ describe('renderMarkdownPage', () => {
     expect(html.indexOf('<table class="image-files">', second)).toBeLessThan(html.indexOf('</details>', second));
   });
 
+  it('folds both Example app acceptance sections in disclosures that start open', () => {
+    const html = renderMarkdownPage(
+      'Example app — Linux',
+      [
+        '# Example app — Linux',
+        '## Static acceptance',
+        '- 1 criterion, 2 assertions executed',
+        '| Area | Criterion | Checks | Result |',
+        '| --- | --- | ---: | --- |',
+        '| Metadata | Canonical URLs | 2 | Passed |',
+        '## Browser acceptance',
+        'The step was skipped.',
+        '## Console output',
+        'Build output',
+      ].join('\n'),
+      '../',
+      { family: 'example' },
+    );
+
+    const staticStart = html.indexOf('<summary>Static acceptance</summary>');
+    const browserStart = html.indexOf('<summary>Browser acceptance</summary>');
+    const consoleStart = html.indexOf('<h2>Console output</h2>');
+
+    expect(html.match(/<details open>/g)).toHaveLength(2);
+    expect(html).not.toContain('<h2>Static acceptance</h2>');
+    expect(html).not.toContain('<h2>Browser acceptance</h2>');
+    expect(staticStart).toBeGreaterThan(-1);
+    expect(browserStart).toBeGreaterThan(staticStart);
+    expect(consoleStart).toBeGreaterThan(browserStart);
+    expect(html.indexOf('| Metadata |', staticStart)).toBe(-1);
+    expect(html.indexOf('<td>Canonical URLs</td>', staticStart)).toBeLessThan(browserStart);
+    expect(html.indexOf('<p>The step was skipped.</p>', browserStart)).toBeLessThan(consoleStart);
+    expect(html.indexOf('</details>', staticStart)).toBeLessThan(browserStart);
+    expect(html.indexOf('</details>', browserStart)).toBeLessThan(consoleStart);
+  });
+
   it('lists the previous runs below the report, newest first: each linked, dated, with its budgets', () => {
     const html = renderMarkdownPage('Load test', '# Load test', '../', {
       previous: [

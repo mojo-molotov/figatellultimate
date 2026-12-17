@@ -38,8 +38,8 @@
  *       run's page back to the newest, through `../`, changes the title the reader sees.
  *     - Lighthouse's newest page reads the kept runs' scores and draws each mode's metric history as static inline SVG:
  *       every metric has its own scale, every page its own bars in that run's group, and a failed audit leaves no bar.
- *     - Each mode's downloaded image table is a disclosure, open at first. The Markdown keeps the heading, so the job
- *       summary and a local run still show the table in the audit's flow.
+ *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures, open at first.
+ *       Their Markdown keeps the headings, so job summaries and local runs still show the reports in full.
  *     - The pages are signed in a `<footer>`: an `<address>` holds contact details, which the signature is not.
  *
  * Invariants, checked by `__tests__/reports-index.test.ts`:
@@ -47,7 +47,7 @@
  *     - Preformatted report output drops blank lines at its edges and preserves the remaining whitespace.
  *     - A family without metadata is still listed.
  *     - A metadata file is read field by field, older phrasings included.
- *     - Each mode's downloaded image table is a disclosure that starts open.
+ *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures that start open.
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
@@ -824,11 +824,18 @@ export function renderMarkdownPage(
   const html: string[] = [];
   const lines = markdown.split(/\r?\n/);
   let historyMode: 'desktop' | 'mobile' | undefined;
+  let acceptanceOpen = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
+    const acceptance = family === 'example' && (line === '## Static acceptance' || line === '## Browser acceptance');
 
     if (line.startsWith('## ')) {
+      if (acceptanceOpen) {
+        html.push('</details>');
+        acceptanceOpen = false;
+      }
+
       if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
 
       historyMode = line === '## Desktop' ? 'desktop' : line === '## Mobile' ? 'mobile' : undefined;
@@ -854,7 +861,10 @@ export function renderMarkdownPage(
       html.push(`${line}${content}${lines[end] ?? '</pre>'}`);
       i = end === -1 ? lines.length - 1 : end;
     } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
-    else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
+    else if (acceptance) {
+      html.push(`<details open><summary>${inline(line.slice(3))}</summary>`);
+      acceptanceOpen = true;
+    } else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line === `### ${DOWNLOADED_IMAGES_HEADING}`) {
       html.push(`<details open><summary>${inline(DOWNLOADED_IMAGES_HEADING)}</summary>`);
       i = appendFollowingTable(html, lines, i);
@@ -910,6 +920,8 @@ export function renderMarkdownPage(
       html.push(`<div class="${figures.length === 1 ? 'plate' : 'gallery'}">${figures.join('')}</div>`);
     } else if (line.trim() !== '') html.push(`<p>${inline(line)}</p>`);
   }
+
+  if (acceptanceOpen) html.push('</details>');
 
   if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
 
