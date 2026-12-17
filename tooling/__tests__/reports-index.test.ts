@@ -445,6 +445,37 @@ describe('renderMarkdownPage', () => {
     expect(html.indexOf('aria-label="mobile history"')).toBeGreaterThan(html.indexOf('Mobile evidence'));
   });
 
+  it('colors every bar and legend item of the seven-page Lighthouse audit in light and dark themes', () => {
+    const pages = [
+      '/blog/maquis/corsicamon/pietra-strengths-and-weaknesses',
+      '/blog/maquis/scrub/lentisque',
+      '/docs',
+      '/docs/configuration',
+      '/docs/installation',
+      '/docs/tailwind',
+      '/series/type-discipline',
+    ];
+    const markdown = [
+      '## Desktop',
+      '| Page | Perf |',
+      '| --- | ---: |',
+      ...pages.map((page) => `| \`${page}\` | 100 |`),
+    ].join('\n');
+    const html = renderMarkdownPage('Lighthouse', markdown, '../', {
+      family: 'lighthouse',
+      history: [{ name: '31', markdown }],
+    });
+
+    for (const [index, page] of pages.entries()) {
+      const series = `history-series-${String(index)}`;
+
+      expect(html).toContain(`<span class="history-legend-item ${series}">`);
+      expect(html).toContain(`<code>${page}</code>`);
+      expect(html).toContain(`<rect class="history-bar ${series}"`);
+      expect(html.match(new RegExp(`\\.${series} \\{ --series: #[\\da-f]{6}; \\}`, 'g'))).toHaveLength(2);
+    }
+  });
+
   it('renders nested Markdown lists without losing their hierarchy', () => {
     const html = renderMarkdownPage(
       'Benchmarks',
