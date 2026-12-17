@@ -95,6 +95,8 @@ describe('GitHub Actions', () => {
 
     expect(weekly).not.toMatch(/pull_request:/);
     expect(weekly).toContain("format('Example app ({0}{1})', matrix.os,");
+    expect(weekly).toContain("os: [ubuntu-latest, windows-latest]\n        cache-components: ['0', '1']");
+    expect(weekly).not.toMatch(/exclude:\n\s+- os: windows-latest\n\s+cache-components: '1'/);
     expect(pullRequest).toContain('pull_request:');
     expect(pullRequest).toContain('name: Example app (PR)');
     expect(pullRequest).not.toMatch(/matrix\./);
