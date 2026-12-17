@@ -500,48 +500,84 @@ function formatEnvironmentEntries(
   }));
 }
 
-/** What differs between two machines, as `before → after`; nothing when they are alike. */
-const machineChange = (before: BenchmarkEnvironment, after: BenchmarkEnvironment): string =>
+/** A job, and each of its differences since the previous run. */
+interface DriftDetail {
+  readonly label: string;
+  readonly details: readonly string[];
+}
+
+/** What differs between two machines, one entry per difference; nothing when they are alike. */
+const machineChanges = (before: BenchmarkEnvironment, after: BenchmarkEnvironment): readonly string[] =>
   [
     [cpuName(before.cpuModel), cpuName(after.cpuModel)],
     [`${String(before.cpuCores)} cores`, `${String(after.cpuCores)} cores`],
     [`Node ${before.nodeVersion}`, `Node ${after.nodeVersion}`],
     [before.platform, after.platform],
-  ]
-    .filter(([old, current]) => old !== current)
-    .map(([old = '', current = '']) => `${old} → ${current}`)
-    .join(', ');
+  ].flatMap(([old, current]) =>
+    old === undefined || current === undefined || old === current ? [] : [`${old} → ${current}`],
+  );
 
 /**
  * What changed around the steps since the previous run, shard by shard: each one draws its own machine, and a list of
  * all of them would not say whose timings to doubt. The profiles' is left out: it times nothing.
  */
-function environmentDrift(report: BenchmarkReport): readonly string[] {
+function environmentDrift(report: BenchmarkReport): readonly DriftDetail[] {
   const previous = report.previous?.environments ?? {};
   const [only, ...others] = Object.values(previous);
   const shards = Object.entries(report.environments ?? {}).filter(([shard]) => shard !== 'profiles');
-  const changes = new Map<string, string[]>();
+  const changes = new Map<string, { readonly details: readonly string[]; readonly shards: string[] }>();
 
   for (const [shard, after] of shards) {
     const before = previous[shard] ?? (others.length === 0 ? only : undefined);
-    const change = before === undefined ? '' : machineChange(before, after);
+    const details = before === undefined ? [] : machineChanges(before, after);
 
-    if (change !== '') changes.set(change, [...(changes.get(change) ?? []), shard]);
+    if (details.length === 0) continue;
+
+    const key = details.join('\0');
+    const group = changes.get(key);
+
+    if (group === undefined) changes.set(key, { details, shards: [shard] });
+    else group.shards.push(shard);
   }
 
-  const drift = [...changes].map(
-    ([change, changed]) => `${changed.length === shards.length ? 'Every step' : changed.join(', ')}: ${change}`,
-  );
+  const drift = [...changes.values()].map(({ details, shards: changed }): DriftDetail => ({
+    label: changed.length === shards.length ? 'Every step' : changed.join(', '),
+    details,
+  }));
 
   if (report.previous !== undefined && report.measurements.length > 0 && report.previous.measurements.length > 0) {
     const currentRuns = runsSummary(report);
     const previousRuns = runsSummary(report.previous);
 
-    if (currentRuns !== previousRuns) drift.push(`Repetitions per step: ${previousRuns} → ${currentRuns}`);
+    if (currentRuns !== previousRuns)
+      drift.push({ label: 'Repetitions per step', details: [`${previousRuns} → ${currentRuns}`] });
   }
 
   return drift;
 }
+
+/** One drift line, or a job name with one sub-bullet per difference when several changed. */
+const driftMarkdown = (notes: readonly DriftDetail[]): readonly string[] =>
+  notes.flatMap((note) => {
+    const [only] = note.details;
+
+    if (note.details.length === 1 && only !== undefined) return [`- ${note.label}: ${only}`];
+
+    return [`- ${note.label}`, ...note.details.map((detail) => `  - ${detail}`)];
+  });
+
+/** The same list as HTML. A single difference stays on the job's line. */
+const driftHtml = (notes: readonly DriftDetail[]): string =>
+  `<ul>${notes
+    .map((note) => {
+      const label = escape(note.label);
+      const [only] = note.details;
+
+      if (note.details.length === 1 && only !== undefined) return `<li>${label}: ${escape(only)}</li>`;
+
+      return `<li>${label}<ul>${note.details.map((detail) => `<li>${escape(detail)}</li>`).join('')}</ul></li>`;
+    })
+    .join('')}</ul>`;
 
 const DRIFT_LEAD =
   'The previous run did not have the same conditions, so part of the differences below may come from them:';
@@ -736,7 +772,7 @@ function renderBenchmarkMarkdown(
             '',
             '## Trend vs previous run',
             '',
-            ...(drift.length === 0 ? [] : [DRIFT_LEAD, '', ...drift.map((change) => `- ${change}`), '']),
+            ...(drift.length === 0 ? [] : [DRIFT_LEAD, '', ...driftMarkdown(drift), '']),
             '| Step | Previous median | Current median | Δ median | Δ peak memory | Status |',
             '| --- | ---: | ---: | ---: | ---: | --- |',
             ...trends.map(
@@ -862,7 +898,7 @@ export function renderBenchmarkHtml(report: BenchmarkReport): string {
       ? `<section class="section"><h2>Trend vs previous run</h2><p class="callout">${escape(mismatchNote)}</p></section>`
       : trends.length === 0
         ? ''
-        : `<section class="section"><h2>Trend vs previous run</h2>${drift.length === 0 ? '' : `<div class="callout">${escape(DRIFT_LEAD)}<ul>${drift.map((change) => `<li>${escape(change)}</li>`).join('')}</ul></div>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
+        : `<section class="section"><h2>Trend vs previous run</h2>${drift.length === 0 ? '' : `<div class="callout">${escape(DRIFT_LEAD)}${driftHtml(drift)}</div>`}<div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous median</th><th>Current median</th><th>Δ median</th><th>Δ peak memory</th><th>Status</th></tr></thead><tbody>${trends
             .map(
               (row) =>
                 `<tr><td class="col-step">${escape(row.label)}</td><td>${seconds(row.previousMedianMs)}</td><td>${seconds(row.currentMedianMs)}</td><td>${signedSeconds(row.deltaMs)} (${signedPercent(row.deltaPct)})</td><td>${signedMib(row.deltaMemoryBytes)}</td><td>${escape(trendBadge(row))}</td></tr>`,
@@ -1658,6 +1694,7 @@ thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left
 </head>
 <body>
 <main>
+<p class="parent-link"><a href="../">../</a> <span class="muted">Parent Directory</span></p>
 <h1>${escape(report.title)}</h1>
 ${incompleteNote === undefined ? '' : `<p class="callout">${escape(incompleteNote)}</p>`}
 <dl class="summary-bar">

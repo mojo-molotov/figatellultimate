@@ -250,6 +250,9 @@ describe('benchmark reports', () => {
 
     expect(paths.markdown.endsWith('benchmark-report.md')).toBe(true);
     expect(paths.results.endsWith('benchmark-results.json')).toBe(true);
+    expect(html).toContain(
+      '<p class="parent-link"><a href="../">../</a> <span class="muted">Parent Directory</span></p>',
+    );
     expect(html).toContain('Build &lt;script&gt;');
     expect(html).toContain('Compile &lt;img&gt;');
     expect(html).toContain('id="overview-chart"');
@@ -516,7 +519,7 @@ describe('benchmark reports', () => {
     expect(env.platform).toBe(`${process.platform}-${process.arch}`);
   });
 
-  it('merges shard reports in canonical order and flags CPU drift against a previous run', () => {
+  it('merges shard reports in canonical order and lists each machine change against a previous run', () => {
     const runnerRam = 16 * 1024 * 1024 * 1024;
 
     const pipelineShard: BenchmarkReport = {
@@ -617,18 +620,21 @@ describe('benchmark reports', () => {
           platform: 'linux-x64',
         },
         pipeline: {
-          cpuModel: 'AMD EPYC 7763',
+          cpuModel: 'Intel(R) Xeon(R) 6975P-C',
           cpuCores: 4,
           totalMemoryBytes: runnerRam,
-          nodeVersion: 'v26.0.0',
+          nodeVersion: 'v26.13.1',
           platform: 'linux-x64',
         },
       },
     });
 
     expect(mixedRunnersHtml).toContain('<dt>Runners</dt><dd class="runner-list">');
-    // Only the shard whose machine changed, the processors' names spelled alike.
+    // One difference stays on the job's line. Several become sub-bullets, the processors' names spelled alike.
     expect(mixedRunnersHtml).toContain('<li>next-attribution: AMD EPYC 7763 → Intel Xeon Platinum 8573C</li>');
+    expect(mixedRunnersHtml).toContain(
+      '<li>pipeline<ul><li>AMD EPYC 7763 → Intel Xeon 6975P-C</li><li>Node v26.0.0 → Node v26.13.1</li></ul></li>',
+    );
     expect(mixedRunnersHtml).not.toContain('<li>pipeline:');
     expect(mixedRunnersHtml).toContain('<strong class="runner-shard">next-attribution:</strong>');
     expect(mixedRunnersHtml).toContain('<strong class="runner-shard">pipeline:</strong>');
