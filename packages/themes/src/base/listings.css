@@ -335,6 +335,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   main:has(> [data-slot='section-list']) [data-slot='archive-year']:first-child > h2 {
     grid-column: 1;
     grid-row: 2;
+    margin: 0;
   }
 
   main:has(> [data-slot='section-list']) [data-slot='archive-posts'] {
