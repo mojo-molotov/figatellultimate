@@ -36,6 +36,12 @@ inputs:
   extra-name:
     description: The extra folder's name
     default: ''
+  standalone-dir:
+    description: A standalone report directory also published at <family>/<standalone-name>, outside extra-name
+    default: ''
+  standalone-name:
+    description: The standalone report's folder name, a single path segment
+    default: report
   keep:
     description: Number of Markdown runs to keep. Set to 1 to publish only the latest run in either format.
     default: '5'
@@ -114,6 +120,8 @@ runs:
         FREQUENCY: ${{ inputs.frequency }}
         EXTRA_DIR: ${{ inputs.extra-dir }}
         EXTRA_NAME: ${{ inputs.extra-name }}
+        STANDALONE_DIR: ${{ inputs.standalone-dir }}
+        STANDALONE_NAME: ${{ inputs.standalone-name }}
         KEEP: ${{ inputs.keep }}
       run: |
         # Its folder kept: the page keeps the last `KEEP` runs under runs/<run number>/, or only the latest at root when `KEEP=1`.
@@ -126,6 +134,16 @@ runs:
         node tooling/reports-index.ts page --site .allure-reports --family "$FAMILY" --title "$TITLE" \
           --frequency "$FREQUENCY" --markdown "$MARKDOWN" --dir ".allure-reports/$FAMILY" --keep "$KEEP" \
           "${assets[@]}" "${counts[@]}"
+        if [ -n "$STANDALONE_DIR" ] && [ -d "$STANDALONE_DIR" ]; then
+          case "$STANDALONE_NAME" in
+            ''|'.'|'..'|*/*)
+              echo "::error::standalone-name must be one folder name: $STANDALONE_NAME"
+              exit 1
+              ;;
+          esac
+          rm -rf ".allure-reports/$FAMILY/$STANDALONE_NAME"
+          cp -R "$STANDALONE_DIR" ".allure-reports/$FAMILY/$STANDALONE_NAME"
+        fi
 
     - name: Set the report aside
       shell: bash
