@@ -370,18 +370,8 @@ tbody td:first-child { font-weight: 500; }
   color: var(--warn-fg);
   font-size: 0.88rem;
 }
-@media (max-width: 720px) {
-  body { padding: 1.75rem 0.85rem 3rem; }
-}
-`;
-
-/** The look of Markdown report pages (benchmarks, example, lighthouse, load, scaffolding). */
-const MARKDOWN_REPORT_STYLE = `${REPORT_THEME_CSS}
-main > h1 ~ h1 { margin-top: 4rem; padding-top: 2rem; border-top: 2px solid var(--border); }
-h2 { margin-top: 3rem; }
-h3 { margin: 2rem 0 0.65rem; font-family: inherit; letter-spacing: -0.01em; }
-h4 { margin: 1.5rem 0 0.5rem; font-size: 0.95rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-p { margin: 0.65rem 0; }
+.callout ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.callout ul ul { margin: 0.25rem 0 0.15rem; }
 .parent-link {
   display: inline-flex;
   align-items: center;
@@ -396,6 +386,18 @@ p { margin: 0.65rem 0; }
 }
 .parent-link a { font-weight: 700; }
 .muted { color: var(--muted); }
+@media (max-width: 720px) {
+  body { padding: 1.75rem 0.85rem 3rem; }
+}
+`;
+
+/** The look of Markdown report pages (benchmarks, example, lighthouse, load, scaffolding). */
+const MARKDOWN_REPORT_STYLE = `${REPORT_THEME_CSS}
+main > h1 ~ h1 { margin-top: 4rem; padding-top: 2rem; border-top: 2px solid var(--border); }
+h2 { margin-top: 3rem; }
+h3 { margin: 2rem 0 0.65rem; font-family: inherit; letter-spacing: -0.01em; }
+h4 { margin: 1.5rem 0 0.5rem; font-size: 0.95rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+p { margin: 0.65rem 0; }
 .scroll { margin: 1rem 0 1.5rem; }
 .image-files td { vertical-align: middle; }
 .image-preview { display: block; width: 96px; height: 96px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-soft); background: var(--surface-alt); }
