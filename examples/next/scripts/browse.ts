@@ -4847,8 +4847,7 @@ scenario('Layout', 'Archive controls on a phone', async (browser) => {
     text.selectNodeContents(heading);
 
     return {
-      headingHeight: text.getBoundingClientRect().height,
-      fontSize: Number.parseFloat(getComputedStyle(heading).fontSize),
+      headingLines: text.getClientRects().length,
       headingBottom: text.getBoundingClientRect().bottom,
       controlsTop: controls.getBoundingClientRect().top,
       sameYearRow: getComputedStyle(year).gridRowStart === getComputedStyle(controls).gridRowStart,
@@ -4856,10 +4855,7 @@ scenario('Layout', 'Archive controls on a phone', async (browser) => {
     };
   });
 
-  check(
-    layout.headingHeight <= layout.fontSize * 1.3,
-    `/archive on a phone: the title wraps (${JSON.stringify(layout)})`,
-  );
+  check(layout.headingLines === 1, `/archive on a phone: the title wraps (${JSON.stringify(layout)})`);
   check(
     layout.controlsTop >= layout.headingBottom - 1 && layout.sameYearRow,
     `/archive on a phone: the controls do not sit beside the first year (${JSON.stringify(layout)})`,
