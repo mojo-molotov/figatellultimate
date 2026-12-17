@@ -37,6 +37,7 @@ describe('the dependency graphs', () => {
 
     expect(graph).toMatchObject({ name: 'core', nodes: 3, imports: 3 });
     expect(graph.svg).toMatch(/<svg [^>]*>\n<style>[\s\S]*prefers-color-scheme: dark[\s\S]*<\/style>/);
+    expect(graph.svg).toContain('.graph:has(#box0:is(:hover, .highlighted)) .edge:not(.of0)');
     expect(graph.svg.match(/ -> .*/g)).toEqual([
       expect.stringMatching(/^ -> "b" \[class="c0 of0 of1"\]/),
       expect.stringMatching(/^ -> "c" \[class="c0 of1 of2", style=dashed\]/),

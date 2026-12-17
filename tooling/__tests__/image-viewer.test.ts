@@ -146,9 +146,12 @@ describe('the image viewer', () => {
       'fetch',
       vi.fn(() =>
         Promise.resolve(
-          new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 500"><a href="/src"></a></svg>', {
-            status: 200,
-          }),
+          new Response(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 500"><g class="node" id="box0"><a href="/src"><text>src</text></a></g></svg>',
+            {
+              status: 200,
+            },
+          ),
         ),
       ),
     );
@@ -230,6 +233,19 @@ describe('the image viewer', () => {
     window.dispatchEvent(
       new PointerEvent('pointerup', { pointerId: 3, pointerType: 'touch', clientX: 100, clientY: 100 }),
     );
+
+    const nodeLink = graphic.querySelector('.node a');
+
+    if (nodeLink === null) throw new Error('a node link expected');
+
+    const tapNodeClick = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 });
+
+    nodeLink.dispatchEvent(tapNodeClick);
+    expect(tapNodeClick.defaultPrevented).toBe(true);
+    expect(graphic.querySelector('.node')?.classList.contains('highlighted')).toBe(true);
+
+    nodeLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
+    expect(graphic.querySelector('.node')?.classList.contains('highlighted')).toBe(false);
 
     const tapClick = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
 
