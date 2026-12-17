@@ -32,6 +32,33 @@ const rowsOf = (html: string): string[][] =>
     ),
   );
 
+/** Euclidean distance between two sRGB hex colors in OKLab: a larger gap is easier to distinguish. */
+const colorDistance = (first: string, second: string): number => {
+  const okLab = (color: string): [number, number, number] => {
+    const channels = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16) / 255);
+
+    const [r = 0, g = 0, b = 0] = channels.map((value) =>
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+    );
+
+    const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+    const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+    const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+    const [lRoot = 0, mRoot = 0, sRoot = 0] = [l, m, s].map((value) => Math.cbrt(value));
+
+    return [
+      0.2104542553 * lRoot + 0.793617785 * mRoot - 0.0040720468 * sRoot,
+      1.9779984951 * lRoot - 2.428592205 * mRoot + 0.4505937099 * sRoot,
+      0.0259040371 * lRoot + 0.7827717662 * mRoot - 0.808675766 * sRoot,
+    ];
+  };
+
+  const a = okLab(first);
+  const b = okLab(second);
+
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+};
+
 describe('allureMeta', () => {
   it("reads a report's counts by kind from its summary, with the commit, the run and the frequency", () => {
     expect(
@@ -471,13 +498,25 @@ describe('renderMarkdownPage', () => {
       history: [{ name: '31', markdown: audit }],
     });
 
+    const darkColors: string[] = [];
+
     for (const [index, page] of pages.entries()) {
       const series = `history-series-${String(index)}`;
 
       expect(colored).toContain(`<span class="history-legend-item ${series}">`);
       expect(colored).toContain(`<code>${page.replaceAll('&', '&amp;')}</code>`);
       expect(colored).toContain(`<rect class="history-bar ${series}"`);
-      expect(colored.match(new RegExp(`\\.${series} \\{ --series: #[\\da-f]{6}; \\}`, 'g'))).toHaveLength(2);
+
+      const definitions = [...colored.matchAll(new RegExp(`\\.${series} \\{ --series: (#[\\da-f]{6}); \\}`, 'g'))];
+
+      expect(definitions).toHaveLength(2);
+      darkColors.push(definitions[1]?.[1] ?? '');
+    }
+
+    for (const [index, first] of darkColors.entries()) {
+      for (const second of darkColors.slice(index + 1)) {
+        expect(colorDistance(first, second)).toBeGreaterThan(0.12);
+      }
     }
   });
 

@@ -57,18 +57,18 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-series-10 { --series: #a21caf; }
 .history-series-11 { --series: #0f766e; }
 @media (prefers-color-scheme: dark) {
-  .history-series-0 { --series: #60a5fa; }
-  .history-series-1 { --series: #a78bfa; }
-  .history-series-2 { --series: #34d399; }
-  .history-series-3 { --series: #fbbf24; }
-  .history-series-4 { --series: #f472b6; }
-  .history-series-5 { --series: #22d3ee; }
-  .history-series-6 { --series: #f87171; }
-  .history-series-7 { --series: #a3e635; }
-  .history-series-8 { --series: #818cf8; }
-  .history-series-9 { --series: #94a3b8; }
-  .history-series-10 { --series: #e879f9; }
-  .history-series-11 { --series: #2dd4bf; }
+  .history-series-0 { --series: #6f8fff; }
+  .history-series-1 { --series: #b969e0; }
+  .history-series-2 { --series: #3cb44b; }
+  .history-series-3 { --series: #ffe119; }
+  .history-series-4 { --series: #c05a6a; }
+  .history-series-5 { --series: #42d4f4; }
+  .history-series-6 { --series: #f58231; }
+  .history-series-7 { --series: #b5b56b; }
+  .history-series-8 { --series: #dcbeff; }
+  .history-series-9 { --series: #ffd8b1; }
+  .history-series-10 { --series: #469990; }
+  .history-series-11 { --series: #aaffc3; }
 }
 `;
 
