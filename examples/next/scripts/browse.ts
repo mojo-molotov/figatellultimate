@@ -4825,6 +4825,49 @@ scenario('Listings', 'Archive controls on arrival', async (browser) => {
   }
 });
 
+// A phone keeps the archive's heading whole: the controls sit beside its first year, even with huge page numbers.
+scenario('Layout', 'Archive controls on a phone', async (browser) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+
+  await page.goto(`${base}/archive/page/16`, { waitUntil: 'networkidle' });
+  await page.locator('[data-slot="page-select-value"]').evaluate((value) => {
+    value.textContent = '5888885 / 5888886';
+  });
+
+  const layout = await page.evaluate(() => {
+    const heading = document.querySelector('main h1');
+    const year = document.querySelector('[data-slot="archive-year"] h2');
+    const controls = document.querySelector('[data-slot="archive-controls"]');
+
+    if (heading === null || year === null || controls === null) throw new Error('archive controls expected');
+
+    const headingBox = heading.getBoundingClientRect();
+    const yearBox = year.getBoundingClientRect();
+    const controlsBox = controls.getBoundingClientRect();
+
+    return {
+      headingHeight: headingBox.height,
+      fontSize: Number.parseFloat(getComputedStyle(heading).fontSize),
+      headingBottom: headingBox.bottom,
+      yearTop: yearBox.top,
+      controlsTop: controlsBox.top,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+
+  check(
+    layout.headingHeight <= layout.fontSize * 1.3,
+    `/archive on a phone: the title wraps (${JSON.stringify(layout)})`,
+  );
+  check(
+    layout.controlsTop >= layout.headingBottom - 1 && Math.abs(layout.yearTop - layout.controlsTop) <= 2,
+    `/archive on a phone: the controls do not sit beside the first year (${JSON.stringify(layout)})`,
+  );
+  check(layout.overflow <= 0, `/archive on a phone: huge page numbers overflow (${JSON.stringify(layout)})`);
+  await context.close();
+});
+
 // A full-width listing shorter than the screen starts at the top, as any page: centered, its heading moved from one page
 // of the same list to the next.
 scenario('Layout', 'Short listings at the top in full width', async (browser) => {
