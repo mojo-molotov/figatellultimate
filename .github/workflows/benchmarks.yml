@@ -221,6 +221,8 @@ jobs:
           counts: benchmark-report/benchmark-results.json
           extra-dir: benchmark-report
           extra-name: files
+          standalone-dir: benchmark-report/report
+          standalone-name: report
           keep: '1'
       - name: Fail job if any benchmark shard failed or was missing
         if: needs.measure.result != 'success' || steps.merge.outputs.complete != 'true'
