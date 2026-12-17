@@ -4,11 +4,12 @@
  *     runs/<number>/report.md ──> the scores table of one mode ──> one bar per page and metric ──> inline SVG
  *
  * Key design decisions:
- *     - The kept reports are the source: no live API, JavaScript or additional artifact is needed at reading time.
+ *     - The kept reports are the source: no live API or additional artifact is needed at reading time. A small script
+ *       turns each bar's exact value into the same kind of floating tooltip as the benchmark charts on a computer.
  *     - Every metric of the table has its own chart, since scores, times, layout shift and image bytes have different
  *       scales. A failed audit's dashes leave no bar, while its run stays on the horizontal axis.
  *     - Bars, grouped by run, one per page. A line through the few kept runs hides pages that share a value. Each
- *       bar's title carries the run and the exact value. A measured zero keeps a short mark, so it stays visible.
+ *       bar's tooltip carries the run and the exact value. A measured zero keeps a short mark, so it stays visible.
  *
  * Invariants, checked by `__tests__/reports-index.test.ts`:
  *     - Only the requested mode's scores are drawn.
@@ -34,13 +35,15 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; color: var(--muted); font-size: 0.76rem; }
 .history-legend-item code { overflow-wrap: anywhere; }
 .history-swatch { width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; background: var(--series); }
-.history-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+.history-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 .history-chart { min-width: 0; }
 .history-chart figcaption { border-top: 0; border-bottom: 1px solid var(--border-soft); font-weight: 700; }
 .history-chart svg { display: block; width: 100%; height: auto; padding: 0.4rem; }
 .history-rule { stroke: var(--border-soft); stroke-width: 1; }
 .history-tick { fill: var(--muted); font-size: 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .history-bar { fill: var(--series); }
+.history-tooltip { position: fixed; z-index: 10; width: max-content; max-width: calc(100vw - 1.5rem); padding: 0.4rem 0.65rem; border-radius: 6px; background: var(--fg); color: var(--surface); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.78rem; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); }
+.history-tooltip[hidden] { display: none; }
 .history-series-0 { --series: #2563eb; }
 .history-series-1 { --series: #7c3aed; }
 .history-series-2 { --series: #059669; }
@@ -55,23 +58,60 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 }
 `;
 
+/** The exact value of a bar, in a floating tooltip on devices with a precise hover pointer. */
+export function lighthouseHistoryTooltips(root: Document): void {
+  const hoverPointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const bars = [...root.querySelectorAll<SVGRectElement>('.history-bar[data-tooltip]')];
+
+  if (bars.length === 0) return;
+
+  const tooltip = root.createElement('div');
+
+  tooltip.className = 'history-tooltip';
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.hidden = true;
+  root.body.append(tooltip);
+
+  for (const bar of bars) {
+    bar.addEventListener('pointerenter', (event) => {
+      if (!hoverPointer.matches) return;
+
+      tooltip.textContent = bar.getAttribute('data-tooltip') ?? '';
+      tooltip.hidden = false;
+
+      const bounds = tooltip.getBoundingClientRect();
+      const halfWidth = bounds.width / 2;
+
+      tooltip.style.left = `${String(Math.min(window.innerWidth - halfWidth - 12, Math.max(halfWidth + 12, event.clientX)))}px`;
+      tooltip.style.top = `${String(Math.max(bounds.height + 12, event.clientY))}px`;
+    });
+    bar.addEventListener('pointerleave', () => {
+      tooltip.hidden = true;
+    });
+  }
+}
+
+/** The tooltip handler, serialized into pages that draw a history. */
+export const LIGHTHOUSE_HISTORY_TOOLTIPS = `<script>(${lighthouseHistoryTooltips.toString()})(document);</script>`;
+
 interface Metric {
   readonly key: string;
+  readonly direction: 'higher' | 'lower';
   readonly maximum?: number | undefined;
   readonly unit?: string | undefined;
   readonly decimals?: number | undefined;
 }
 
 const METRICS: readonly Metric[] = [
-  { key: 'Perf', maximum: 100 },
-  { key: 'A11y', maximum: 100 },
-  { key: 'BP', maximum: 100 },
-  { key: 'SEO', maximum: 100 },
-  { key: 'FCP', unit: 's', decimals: 1 },
-  { key: 'LCP', unit: 's', decimals: 1 },
-  { key: 'TBT', unit: 'ms', decimals: 0 },
-  { key: 'CLS', unit: '', decimals: 4 },
-  { key: 'imgWasted', unit: 'KiB', decimals: 0 },
+  { key: 'Perf', direction: 'higher', maximum: 100 },
+  { key: 'A11y', direction: 'higher', maximum: 100 },
+  { key: 'BP', direction: 'higher', maximum: 100 },
+  { key: 'SEO', direction: 'higher', maximum: 100 },
+  { key: 'FCP', direction: 'lower', unit: 's', decimals: 1 },
+  { key: 'LCP', direction: 'lower', unit: 's', decimals: 1 },
+  { key: 'TBT', direction: 'lower', unit: 'ms', decimals: 0 },
+  { key: 'CLS', direction: 'lower', unit: '', decimals: 4 },
+  { key: 'imgWasted', direction: 'lower', unit: 'KiB', decimals: 0 },
 ] as const;
 
 interface Sample {
@@ -166,6 +206,7 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
 
   const barY = (value: number): number => top + plotHeight - barHeight(value);
   const title = `history-${mode}-${metric.key}`;
+  const label = `${metric.key} (${metric.direction} is better)`;
   const marks: string[] = [];
 
   for (const tick of [0, 0.5, 1]) {
@@ -194,12 +235,12 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
       const titleText = `#${sample.run} · ${page} · ${metric.key}: ${formatted(sample)}`;
 
       marks.push(
-        `<rect class="history-bar ${series}" x="${px(barX(sample.run, index))}" y="${px(barY(sample.value))}" width="${px(barWidth)}" height="${px(barHeight(sample.value))}" rx="2"><title>${escape(titleText)}</title></rect>`,
+        `<rect class="history-bar ${series}" x="${px(barX(sample.run, index))}" y="${px(barY(sample.value))}" width="${px(barWidth)}" height="${px(barHeight(sample.value))}" rx="2" data-tooltip="${escape(titleText)}"></rect>`,
       );
     }
   }
 
-  return `<figure class="history-chart"><figcaption>${escape(metric.key)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-labelledby="${title}"><title id="${title}">${escape(metric.key)} by page across Lighthouse runs</title>${marks.join('')}</svg></figure>`;
+  return `<figure class="history-chart"><figcaption>${escape(label)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-labelledby="${title}"><title id="${title}">${escape(label)} by page across Lighthouse runs</title>${marks.join('')}</svg></figure>`;
 }
 
 /**
@@ -232,5 +273,5 @@ export function renderLighthouseHistory(
     )
     .join('');
 
-  return `<section class="report-history" aria-label="${mode} history"><h3>History</h3><p class="muted">One bar per page, grouped by run. Each bar names its run and exact value.</p><div class="history-legend">${legend}</div><div class="history-charts">${charts.join('')}</div></section>`;
+  return `<details class="report-history plain-disclosure" aria-label="${mode} history" open><summary><span>History</span></summary><p class="muted">One bar per page, grouped by run. Each bar names its run and exact value.</p><div class="history-legend">${legend}</div><div class="history-charts">${charts.join('')}</div></details>`;
 }

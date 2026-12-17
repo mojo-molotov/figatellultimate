@@ -4,12 +4,13 @@
  *     feature/<name> ───┐ (squash)
  *     dependabot/…   ───┼──> dev ──> batch/<date> ───────┐ (merge commit)
  *     main (back-merge) ┘    ^       release/<version> ──┼──> main
+ *                            │       changeset-release/* ┤      │
  *                            │       hotfix/<name> ──────┘      │
  *                            └────────── merge commit <─────────┘
  *
  * Key design decisions:
  *     - Squash merges for `feature/<name>` and `dependabot/…` keep `dev` at one commit per pull request. Merge commits
- *       for `batch/<date>`, `release/<version>`, `hotfix/<name>` and `main` back-merges keep a shared history between
+ *       for `batch/<date>`, `release/<version>`, `changeset-release/*`, `hotfix/<name>` and `main` back-merges keep a shared history between
  *       `main` and `dev`, avoiding false conflicts on subsequent batches and releases.
  *     - `main` holds what is stable, published or not: it is fed by batches named by their date (which also trigger
  *       Vercel previews), and publishing is a decision of its own, on a release branch. Rejected: feeding `main` by
@@ -21,7 +22,7 @@
  *       from that branch, and would read them in the last batch's state on `main`.
  *
  * Invariants, checked by `__tests__/gitflow.test.ts`:
- *     - Only `batch/*`, `release/*` and `hotfix/*` reach `main`; `dev` never joins `main` directly.
+ *     - Only `batch/*`, `release/*`, `changeset-release/*` and `hotfix/*` reach `main`; `dev` never joins directly.
  *     - Only `feature/*`, `dependabot/*` and `main` reach `dev`; any other branch is refused, whatever it targets.
  *
  * Limitations:
@@ -34,12 +35,13 @@ const FEATURE = new RegExp(`^feature/${NAME}$`);
 const BATCH = /^batch\/\d{4}-\d{2}-\d{2}(?:-\d+)?$/;
 const RELEASE = /^release\/\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/;
 const HOTFIX = new RegExp(`^hotfix/${NAME}$`);
+const CHANGESET_RELEASE = new RegExp(`^changeset-release/${NAME}$`);
 const DEPENDABOT = /^dependabot\//;
 const MAIN = /^main$/;
 
 const JOINS: Readonly<Record<string, readonly RegExp[]>> = {
   dev: [FEATURE, DEPENDABOT, MAIN],
-  main: [BATCH, RELEASE, HOTFIX],
+  main: [BATCH, RELEASE, CHANGESET_RELEASE, HOTFIX],
 };
 
 /**
@@ -64,7 +66,7 @@ export function gitflowProblem(head: string, base: string): string | undefined {
     return `"${head}" cannot join "main": a feature joins "dev" (gh pr edit --base dev).`;
 
   return base === 'main'
-    ? `"${head}" cannot join "main": only batch/<date>, release/<version> and hotfix/<name> do.`
+    ? `"${head}" cannot join "main": only batch/<date>, release/<version>, changeset-release/* and hotfix/<name> do.`
     : `"${head}" cannot join "dev": name the branch feature/<name>, in lowercase letters, digits and hyphens, or back-merge from "main".`;
 }
 

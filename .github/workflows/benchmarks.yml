@@ -140,7 +140,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: custom-reports-benchmarks
+      group: reports/benchmarks
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -158,8 +158,8 @@ jobs:
       - name: Fetch previous benchmark for trend comparison
         run: |
           set -euo pipefail
-          if git fetch --depth=1 origin custom-reports-benchmarks 2>/dev/null; then
-            git show origin/custom-reports-benchmarks:benchmarks/files/benchmark.json \
+          if git fetch --depth=1 origin reports/benchmarks 2>/dev/null; then
+            git show origin/reports/benchmarks:benchmarks/files/benchmark.json \
               > "$RUNNER_TEMP/previous-benchmark.json" 2>/dev/null || rm -f "$RUNNER_TEMP/previous-benchmark.json"
           fi
       - name: Merge benchmark shards

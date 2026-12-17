@@ -86,10 +86,10 @@ A batch carries no change of its own: a fault found on the way is fixed in `dev`
 
 Publishing is the user's decision, never the consequence of a merge: `release.yml` starts by hand only (checked by `tooling/__tests__/github-actions.test.ts`). It publishes what `main` already holds, so a batch comes first when `dev` has more to publish.
 
-1. `git fetch origin && git switch -c release/<version> --no-track origin/main`.
-2. Prepare it with the npm-release skill: versions and changelogs, each in its own commit.
-3. `gh pr create --base main`, then `gh pr merge <n> --merge --delete-branch` once every check is green.
-4. Merge `main` back into `dev` (below), before the next batch.
+1. With changesets waiting, run `release.yml` on `main` in `release` mode. Its `version` job opens or updates the version pull request from `changeset-release/main`. Review its versions and changelogs, then `gh pr merge <n> --merge --delete-branch` once every check is green.
+   For a manual preparation instead, `git switch -c release/<version> --no-track origin/main`, prepare versions and changelogs with the npm-release skill, then open and merge its pull request the same way.
+2. With no changeset waiting, run `release.yml` on `main` again to pack, verify and publish. The default `rehearse` mode stops before publication.
+3. Merge `main` back into `dev` (below), before the next batch.
 
 ## A hotfix
 
@@ -130,7 +130,7 @@ git worktree list
 
 - A squashed branch (`feature/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
 - A remote leftover: the same check, then `git push origin --delete <branch>`.
-- Stay: `main`, `dev`, the branches of open work, and `allure-reports-*` and `custom-reports-*`, which hold the published reports.
+- Stay: `main`, `dev`, the branches of open work, and `reports/*`, which hold the published reports.
 
 ## When a commit is on the wrong branch
 
@@ -146,6 +146,6 @@ git branch --force dev origin/dev
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
 - Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
-- Never squash `batch/*`, `release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.
+- Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.
 - Push and merge when the user asks for it, or has said once and for all that finished work goes out.
 - GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.

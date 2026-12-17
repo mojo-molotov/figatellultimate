@@ -29,7 +29,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 
 "Trigger everything" means `gh workflow run <file>` for each weekly workflow on the commit just pushed. CI runs from the push itself, and Reports site follows each of them. Benchmarks is long and runs only when it is asked for by name. Lighthouse audits the deployed site, so it says nothing of a commit Vercel has not deployed yet.
 
-A red Reports site while the tests are green loses no result: every report waits on its own branch (`allure-reports-*`, `custom-reports-*`), and the next deployment takes them all.
+A red Reports site while the tests are green loses no result: every report waits on its own branch (`reports/*`), and the next deployment takes them all.
 
 Before a batch of `dev` goes to `main`, Browsers, Example app, macOS, Security and Conformance must be green on the commit the batch takes (the gitflow skill): compare each run's commit with `git rev-parse origin/dev`.
 

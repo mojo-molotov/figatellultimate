@@ -32,7 +32,7 @@ function publish(
   remote: string,
   family: string,
   run: string,
-  branch = `allure-reports-${family}`,
+  branch = `reports/${family}`,
 ): Promise<void> {
   const cwd = join(root, `publish-${family}-${run}`);
 
@@ -213,7 +213,7 @@ describe('reports publication', () => {
     expect(readFileSync(join(latestAssets, 'benchmark.json'), 'utf8')).toBe('{"ok":true}');
   });
 
-  it('publishes simultaneous Allure and custom families independently and assembles their current branches', async () => {
+  it('publishes simultaneous families independently and assembles their current branches', async () => {
     const root = temporaryDirectory();
     const remote = join(root, 'remote.git');
 
@@ -222,20 +222,20 @@ describe('reports publication', () => {
     await Promise.all([
       publish(root, remote, 'browsers', '48'),
       publish(root, remote, 'ci', '525'),
-      publish(root, remote, 'load', '38', 'custom-reports-load'),
+      publish(root, remote, 'load', '38'),
     ]);
 
-    for (const branch of ['allure-reports-browsers', 'allure-reports-ci', 'custom-reports-load']) {
+    for (const branch of ['reports/browsers', 'reports/ci', 'reports/load']) {
       const vercel = git(root, ['--git-dir', remote, 'show', `${branch}:examples/next/vercel.json`]);
 
       expect(JSON.parse(vercel)).toEqual({ git: { deploymentEnabled: false } });
     }
 
-    const ciRevision = git(root, ['ls-remote', `file://${remote}`, 'refs/heads/allure-reports-ci']);
+    const ciRevision = git(root, ['ls-remote', `file://${remote}`, 'refs/heads/reports/ci']);
 
     await publish(root, remote, 'browsers', '49');
 
-    expect(git(root, ['ls-remote', `file://${remote}`, 'refs/heads/allure-reports-ci'])).toBe(ciRevision);
+    expect(git(root, ['ls-remote', `file://${remote}`, 'refs/heads/reports/ci'])).toBe(ciRevision);
 
     const site = join(root, 'site');
 
