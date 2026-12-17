@@ -9,6 +9,7 @@ import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
 import { SkipLink } from '@figatellultimate/ui';
 import {
   archiveViewScript,
+  filteredListingScript,
   siteAppearanceScript,
   THEME_STORAGE_KEY,
   tocScript,
@@ -83,6 +84,7 @@ export function NextLocaleDocument({
       <head>
         <script dangerouslySetInnerHTML={{ __html: tocScript() }} />
         <script dangerouslySetInnerHTML={{ __html: archiveViewScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: filteredListingScript() }} />
         {/* nosemgrep: react-dangerouslysetinnerhtml -- the script escapes what it is given (`scripts.test.ts`) */}
         <script dangerouslySetInnerHTML={{ __html: siteAppearanceScript(appearance) }} />
         {feedUrl === undefined ? null : <link rel="alternate" type="application/rss+xml" href={feedUrl} />}

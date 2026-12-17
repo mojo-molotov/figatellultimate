@@ -62,6 +62,20 @@ export function archiveViewScript(storageKey: string = ARCHIVE_VIEW_STORAGE_KEY)
 }
 
 /**
+ * The inline script that marks a filtered listing before the first paint, so its default cards never flash before
+ * the selected view's index is loaded. Any query parameter except the page's means a non-default view.
+ *
+ * @param pageParam - The pagination's query parameter; default `page`.
+ * @returns The script's text, for a `<script>` in the `<head>`.
+ *
+ * @example
+ * <script dangerouslySetInnerHTML={{ __html: filteredListingScript() }} />
+ */
+export function filteredListingScript(pageParam: string = 'page'): string {
+  return `try{if([...new URLSearchParams(location.search).keys()].some(function(k){return k!==${literal(pageParam)}}))document.documentElement.dataset.filteredListing='loading'}catch(e){}`;
+}
+
+/**
  * The inline script that makes a navbar compact before the first paint when its links do not fit on one line, so that
  * the page never shows it on two lines or switches its layout once hydrated. `Navbar` measures the same way afterwards,
  * as its room changes. The script also publishes the bar's height on the page (`--fig-navbar-height`) for what sits

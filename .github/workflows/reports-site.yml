@@ -31,7 +31,7 @@ permissions:
 # job's `if`, and it would take the place of the deployment of `dev` that waits.
 concurrency:
   group: >-
-    ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'dev' &&
+    ${{ (github.event_name == 'workflow_dispatch' || ((github.event.workflow_run.head_branch == 'dev' || github.event.workflow_run.event == 'workflow_dispatch') &&
     github.event.workflow_run.event != 'pull_request' && github.repository_visibility != 'private'))
     && 'reports-site' || format('reports-site-skipped-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -40,7 +40,7 @@ jobs:
   deploy:
     name: Assemble and deploy the reports
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'dev' &&
+      ${{ github.event_name == 'workflow_dispatch' || ((github.event.workflow_run.head_branch == 'dev' || github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.event != 'pull_request' && github.repository_visibility != 'private') }}
     runs-on: ubuntu-latest
     environment:
