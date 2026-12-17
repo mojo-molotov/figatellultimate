@@ -375,7 +375,7 @@ describe('renderMarkdownPage', () => {
     expect(html).not.toContain('&amp;amp;');
   });
 
-  it('draws each measured Lighthouse metric as bars at the end of its mode, leaving failed runs without bars', () => {
+  it('draws each measured Lighthouse metric with distinct page colors, leaving failed runs without bars', () => {
     const report = (perf: string, lcp: string, page = '/docs', extra = ''): string =>
       [
         '## Desktop',
@@ -443,9 +443,7 @@ describe('renderMarkdownPage', () => {
     expect(html.indexOf('aria-label="desktop history"')).toBeLessThan(html.indexOf('<h2>Mobile</h2>'));
     expect(html.indexOf('aria-label="desktop history"')).toBeGreaterThan(html.indexOf('Desktop evidence'));
     expect(html.indexOf('aria-label="mobile history"')).toBeGreaterThan(html.indexOf('Mobile evidence'));
-  });
 
-  it('colors every bar and legend item of the seven-page Lighthouse audit in light and dark themes', () => {
     const pages = [
       '/blog/maquis/corsicamon/pietra-strengths-and-weaknesses',
       '/blog/maquis/scrub/lentisque',
@@ -455,24 +453,26 @@ describe('renderMarkdownPage', () => {
       '/docs/tailwind',
       '/series/type-discipline',
     ];
-    const markdown = [
+
+    const audit = [
       '## Desktop',
       '| Page | Perf |',
       '| --- | ---: |',
       ...pages.map((page) => `| \`${page}\` | 100 |`),
     ].join('\n');
-    const html = renderMarkdownPage('Lighthouse', markdown, '../', {
+
+    const colored = renderMarkdownPage('Lighthouse', audit, '../', {
       family: 'lighthouse',
-      history: [{ name: '31', markdown }],
+      history: [{ name: '31', markdown: audit }],
     });
 
     for (const [index, page] of pages.entries()) {
       const series = `history-series-${String(index)}`;
 
-      expect(html).toContain(`<span class="history-legend-item ${series}">`);
-      expect(html).toContain(`<code>${page}</code>`);
-      expect(html).toContain(`<rect class="history-bar ${series}"`);
-      expect(html.match(new RegExp(`\\.${series} \\{ --series: #[\\da-f]{6}; \\}`, 'g'))).toHaveLength(2);
+      expect(colored).toContain(`<span class="history-legend-item ${series}">`);
+      expect(colored).toContain(`<code>${page}</code>`);
+      expect(colored).toContain(`<rect class="history-bar ${series}"`);
+      expect(colored.match(new RegExp(`\\.${series} \\{ --series: #[\\da-f]{6}; \\}`, 'g'))).toHaveLength(2);
     }
   });
 
