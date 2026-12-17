@@ -8,7 +8,15 @@
  *     - Each lazy entry renders its interactive implementation without changing the content.
  *     - A failed chunk degrades to the static markup with matching slots rather than throwing.
  */
-import { Suspense, lazy, type ComponentProps, type ReactNode } from 'react';
+import {
+  Children,
+  Suspense,
+  isValidElement,
+  lazy,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 import type { CodeBlock as CodeBlockImplementation } from './code-block.js';
 import type { CodeTabs as CodeTabsImplementation } from './code-tabs.js';
@@ -32,7 +40,39 @@ function StaticCodeTabs(props: ComponentProps<typeof CodeTabsImplementation>): R
   Reflect.deleteProperty(staticProps, 'labels');
   Reflect.deleteProperty(staticProps, 'storageKey');
 
-  return <div data-slot="code-tabs" {...staticProps} />;
+  const panels = Children.toArray(props.children).filter(
+    (child): child is ReactElement<{ readonly 'data-label'?: string }> =>
+      isValidElement<{ readonly 'data-label'?: string }>(child) && typeof child.props['data-label'] === 'string',
+  );
+
+  return (
+    <div data-slot="code-tabs" {...staticProps}>
+      <div data-slot="code-tabs-list" aria-label={props.labels.list} data-pagefind-ignore="all">
+        {panels.map((panel, index) => (
+          <button
+            key={panel.props['data-label']}
+            type="button"
+            role="tab"
+            disabled
+            data-slot="code-tabs-trigger"
+            data-state={index === 0 ? 'active' : 'inactive'}
+            aria-selected={index === 0}
+          >
+            {props.labels.tabs?.[panel.props['data-label'] ?? ''] ?? panel.props['data-label']}
+          </button>
+        ))}
+      </div>
+      {panels.map((panel, index) => (
+        <div
+          key={panel.props['data-label']}
+          data-slot="code-tabs-content"
+          data-state={index === 0 ? 'active' : 'inactive'}
+        >
+          {panel}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function StaticImage(props: ComponentProps<typeof ImageZoomImplementation>): ReactNode {
@@ -75,7 +115,7 @@ export function LazyCodeBlock(props: ComponentProps<typeof CodeBlockImplementati
 /**
  * Loads the code tabs when rendered.
  * @param props - The labelled panels and the accessible name of the tab list.
- * @returns The tabbed panels, with every panel visible if their chunk fails.
+ * @returns The tabbed panels, with the first panel alone visible in the initial HTML and if their chunk fails.
  * @example <LazyCodeTabs labels={{ list: 'Package manager' }}><div data-label="npm">npm install</div></LazyCodeTabs>
  */
 export function LazyCodeTabs(props: ComponentProps<typeof CodeTabsImplementation>): ReactNode {
