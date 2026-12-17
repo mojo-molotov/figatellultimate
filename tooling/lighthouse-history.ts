@@ -35,7 +35,7 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; color: var(--muted); font-size: 0.76rem; }
 .history-legend-item code { overflow-wrap: anywhere; }
 .history-swatch { width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; background: var(--series); }
-.history-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+.history-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 .history-chart { min-width: 0; }
 .history-chart figcaption { border-top: 0; border-bottom: 1px solid var(--border-soft); font-weight: 700; }
 .history-chart svg { display: block; width: 100%; height: auto; padding: 0.4rem; }
@@ -96,21 +96,22 @@ export const LIGHTHOUSE_HISTORY_TOOLTIPS = `<script>(${lighthouseHistoryTooltips
 
 interface Metric {
   readonly key: string;
+  readonly direction: 'higher' | 'lower';
   readonly maximum?: number | undefined;
   readonly unit?: string | undefined;
   readonly decimals?: number | undefined;
 }
 
 const METRICS: readonly Metric[] = [
-  { key: 'Perf', maximum: 100 },
-  { key: 'A11y', maximum: 100 },
-  { key: 'BP', maximum: 100 },
-  { key: 'SEO', maximum: 100 },
-  { key: 'FCP', unit: 's', decimals: 1 },
-  { key: 'LCP', unit: 's', decimals: 1 },
-  { key: 'TBT', unit: 'ms', decimals: 0 },
-  { key: 'CLS', unit: '', decimals: 4 },
-  { key: 'imgWasted', unit: 'KiB', decimals: 0 },
+  { key: 'Perf', direction: 'higher', maximum: 100 },
+  { key: 'A11y', direction: 'higher', maximum: 100 },
+  { key: 'BP', direction: 'higher', maximum: 100 },
+  { key: 'SEO', direction: 'higher', maximum: 100 },
+  { key: 'FCP', direction: 'lower', unit: 's', decimals: 1 },
+  { key: 'LCP', direction: 'lower', unit: 's', decimals: 1 },
+  { key: 'TBT', direction: 'lower', unit: 'ms', decimals: 0 },
+  { key: 'CLS', direction: 'lower', unit: '', decimals: 4 },
+  { key: 'imgWasted', direction: 'lower', unit: 'KiB', decimals: 0 },
 ] as const;
 
 interface Sample {
@@ -205,6 +206,7 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
 
   const barY = (value: number): number => top + plotHeight - barHeight(value);
   const title = `history-${mode}-${metric.key}`;
+  const label = `${metric.key} (${metric.direction} is better)`;
   const marks: string[] = [];
 
   for (const tick of [0, 0.5, 1]) {
@@ -238,7 +240,7 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
     }
   }
 
-  return `<figure class="history-chart"><figcaption>${escape(metric.key)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-labelledby="${title}"><title id="${title}">${escape(metric.key)} by page across Lighthouse runs</title>${marks.join('')}</svg></figure>`;
+  return `<figure class="history-chart"><figcaption>${escape(label)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-labelledby="${title}"><title id="${title}">${escape(label)} by page across Lighthouse runs</title>${marks.join('')}</svg></figure>`;
 }
 
 /**
@@ -271,5 +273,5 @@ export function renderLighthouseHistory(
     )
     .join('');
 
-  return `<section class="report-history" aria-label="${mode} history"><h3>History</h3><p class="muted">One bar per page, grouped by run. Each bar names its run and exact value.</p><div class="history-legend">${legend}</div><div class="history-charts">${charts.join('')}</div></section>`;
+  return `<details class="report-history plain-disclosure" aria-label="${mode} history" open><summary><span>History</span></summary><p class="muted">One bar per page, grouped by run. Each bar names its run and exact value.</p><div class="history-legend">${legend}</div><div class="history-charts">${charts.join('')}</div></details>`;
 }

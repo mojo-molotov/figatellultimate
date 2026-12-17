@@ -505,7 +505,7 @@ details > .scroll { margin: 0; }
 details[open] > summary::after { transform: rotate(45deg); }
 details > summary:hover::after { color: var(--fg); }
 details.plain-disclosure { border: 0; border-radius: 0; background: transparent; overflow: visible; }
-details.plain-disclosure > summary { padding: 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
+details.plain-disclosure > summary { justify-content: flex-start; padding: 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
 details.plain-disclosure[open] > summary { border-bottom: 0; background: transparent; }
 details.plain-disclosure > .scroll { margin: 1rem 0 1.5rem; }
 pre {
@@ -871,7 +871,9 @@ export function renderMarkdownPage(
       acceptanceOpen = true;
     } else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
     else if (line === `### ${DOWNLOADED_IMAGES_HEADING}`) {
-      html.push(`<details class="plain-disclosure" open><summary>${inline(DOWNLOADED_IMAGES_HEADING)}</summary>`);
+      html.push(
+        `<details class="plain-disclosure" open><summary><span>${inline(DOWNLOADED_IMAGES_HEADING)}</span></summary>`,
+      );
       i = appendFollowingTable(html, lines, i);
       html.push('</details>');
     } else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
