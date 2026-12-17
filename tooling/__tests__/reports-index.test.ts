@@ -375,7 +375,7 @@ describe('renderMarkdownPage', () => {
     expect(html).not.toContain('&amp;amp;');
   });
 
-  it('draws each measured Lighthouse metric as bars at the end of its mode, leaving failed runs without bars', () => {
+  it('draws each measured Lighthouse metric with distinct page colors, leaving failed runs without bars', () => {
     const report = (perf: string, lcp: string, page = '/docs', extra = ''): string =>
       [
         '## Desktop',
@@ -443,6 +443,37 @@ describe('renderMarkdownPage', () => {
     expect(html.indexOf('aria-label="desktop history"')).toBeLessThan(html.indexOf('<h2>Mobile</h2>'));
     expect(html.indexOf('aria-label="desktop history"')).toBeGreaterThan(html.indexOf('Desktop evidence'));
     expect(html.indexOf('aria-label="mobile history"')).toBeGreaterThan(html.indexOf('Mobile evidence'));
+
+    const pages = [
+      '/blog/maquis/corsicamon/pietra-strengths-and-weaknesses',
+      '/blog/maquis/scrub/lentisque',
+      '/docs',
+      '/docs/configuration',
+      '/docs/installation',
+      '/docs/tailwind',
+      '/series/type-discipline',
+    ];
+
+    const audit = [
+      '## Desktop',
+      '| Page | Perf |',
+      '| --- | ---: |',
+      ...pages.map((page) => `| \`${page}\` | 100 |`),
+    ].join('\n');
+
+    const colored = renderMarkdownPage('Lighthouse', audit, '../', {
+      family: 'lighthouse',
+      history: [{ name: '31', markdown: audit }],
+    });
+
+    for (const [index, page] of pages.entries()) {
+      const series = `history-series-${String(index)}`;
+
+      expect(colored).toContain(`<span class="history-legend-item ${series}">`);
+      expect(colored).toContain(`<code>${page}</code>`);
+      expect(colored).toContain(`<rect class="history-bar ${series}"`);
+      expect(colored.match(new RegExp(`\\.${series} \\{ --series: #[\\da-f]{6}; \\}`, 'g'))).toHaveLength(2);
+    }
   });
 
   it('renders nested Markdown lists without losing their hierarchy', () => {

@@ -49,12 +49,16 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-series-2 { --series: #059669; }
 .history-series-3 { --series: #d97706; }
 .history-series-4 { --series: #db2777; }
+.history-series-5 { --series: #0891b2; }
+.history-series-6 { --series: #dc2626; }
 @media (prefers-color-scheme: dark) {
   .history-series-0 { --series: #60a5fa; }
   .history-series-1 { --series: #a78bfa; }
   .history-series-2 { --series: #34d399; }
   .history-series-3 { --series: #fbbf24; }
   .history-series-4 { --series: #f472b6; }
+  .history-series-5 { --series: #22d3ee; }
+  .history-series-6 { --series: #f87171; }
 }
 `;
 

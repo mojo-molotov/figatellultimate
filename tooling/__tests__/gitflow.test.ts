@@ -13,6 +13,7 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 describe('gitflowProblem', () => {
   it.each([
     ['feature/series-panel', 'dev'],
+    ['fix/lighthouse-history-colors', 'dev'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'dev'],
     ['main', 'dev'],
     ['batch/2026-12-16', 'main'],
@@ -27,6 +28,7 @@ describe('gitflowProblem', () => {
 
   it.each([
     ['feature/series-panel', 'main', 'joins "dev"'],
+    ['fix/lighthouse-history-colors', 'main', 'only batch/<date>'],
     ['dev', 'main', 'only batch/<date>'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'main', 'only batch/<date>'],
     ['batch/stable', 'main', 'only batch/<date>'],
