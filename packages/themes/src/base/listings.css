@@ -324,6 +324,10 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
     grid-row: 2;
   }
 
+  main:has(> [data-slot='section-list']) [data-slot='mdx-h1'] {
+    grid-column: 1 / -1;
+  }
+
   main:has(> [data-slot='section-list']) :is([data-slot='archive'], [data-slot='archive-year']) {
     display: contents;
   }
