@@ -245,6 +245,7 @@ describe('benchmark reports', () => {
   it('writes Markdown, accessible HTML, Speedscope, raw JSON and decoupled benchmark-results.json', async () => {
     const paths = writeBenchmarkArtifacts(project.basePath, report);
     const html = await project.contents('benchmark-report.html');
+    const nested = await project.contents('report/index.html');
     const json: unknown = JSON.parse(await project.contents('benchmark.json'));
     const counts: unknown = JSON.parse(await project.contents('benchmark-results.json'));
 
@@ -258,6 +259,9 @@ describe('benchmark reports', () => {
     expect(html).toContain('id="overview-chart"');
     expect(html).toContain('CPU flame graphs');
     expect(html).toContain('speedscope/index.html#profileURL=');
+    expect(nested).toContain('href="../profiles/build/CPU.123.cpuprofile"');
+    expect(nested).toContain('../speedscope/index.html#profileURL=');
+    expect(renderBenchmarkHtml(report, { run: '42' })).toContain('<title>#42 Build &lt;script&gt;</title>');
     expect(html).toContain('Open allocation flame graph');
     expect(await project.contents('speedscope/index.html')).toContain('speedscope');
     expect(counts).toEqual({ passed: 1, failed: 0, skipped: 0 });
@@ -292,6 +296,7 @@ describe('benchmark reports', () => {
     expect(html).toContain('<h2>Overview chart</h2>');
     expect(html).toContain('.collapsible:not([open]) > summary .collapse-chevron { transform: rotate(45deg); }');
     expect(html).toContain('transform: rotate(225deg);');
+    expect(html).toContain("chart.scrollIntoView({ behavior: 'instant', block: 'start' });");
     expect(html).toContain('data-layer="duration"');
     expect(html).toContain('data-layer="memory"');
     expect(html).toContain('data-layer="rss"');
@@ -807,8 +812,8 @@ describe('benchmark reports', () => {
     expect(markdown).toContain('Incomplete benchmark run: missing shards (next-attribution, profiles).');
     expect(markdown).toContain('Trend skipped: workload changed (24 → 2500 generated posts per locale).');
     expect(markdown).not.toContain('🔴 slower');
-    expect(markdown).toContain('(files/benchmark-report.html)');
-    expect(summary).not.toContain('(files/benchmark-report.html)');
+    expect(markdown).toContain('(report)');
+    expect(summary).not.toContain('(report)');
     expect(summary).not.toContain('(files/benchmark.json)');
     expect(html).toContain('Incomplete benchmark run: missing shards (next-attribution, profiles).');
     expect(html).toContain('Trend skipped: workload changed (24 → 2500 generated posts per locale).');

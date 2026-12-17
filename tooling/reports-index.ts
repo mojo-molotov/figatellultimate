@@ -505,8 +505,8 @@ details > .scroll { margin: 0; }
 details[open] > summary::after { transform: rotate(225deg); }
 details > summary:hover::after { color: var(--fg); }
 details.plain-disclosure { border: 0; border-radius: 0; background: transparent; overflow: visible; }
-details.plain-disclosure > summary { padding: 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
-details.plain-disclosure[open] > summary { border-bottom: 0; background: transparent; }
+details.plain-disclosure > summary { padding: 0 0 0.45rem; border-bottom: 1px solid var(--border-soft); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
+details.plain-disclosure[open] > summary { background: transparent; }
 details.plain-disclosure > .scroll { margin: 1rem 0 1.5rem; }
 pre {
   margin: 0;
@@ -886,14 +886,21 @@ export function renderMarkdownPage(
       i--;
       html.push(`<blockquote class="callout">${quote.join('<br>')}</blockquote>`);
     } else if (line.startsWith('- ')) {
-      const rawItems: string[] = [];
+      const rawItems: { readonly text: string; readonly children: string[] }[] = [];
 
-      for (; i < lines.length && (lines[i] ?? '').startsWith('- '); i++) rawItems.push((lines[i] ?? '').slice(2));
+      for (; i < lines.length; i++) {
+        const candidate = lines[i] ?? '';
+
+        if (candidate.startsWith('- ')) rawItems.push({ text: candidate.slice(2), children: [] });
+        else if (candidate.startsWith('  - ') && rawItems.length > 0)
+          rawItems.at(-1)?.children.push(candidate.slice(4));
+        else break;
+      }
 
       i--;
 
       const standaloneLinks = rawItems.map((item) => {
-        const match = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(item.trim());
+        const match = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(item.text.trim());
         const safe = match === null ? undefined : safeHref(match[2]);
 
         return match === null || safe === undefined ? undefined : { label: match[1] ?? '', href: safe };
@@ -909,7 +916,14 @@ export function renderMarkdownPage(
             .join('')}</div>`,
         );
       } else {
-        html.push(`<ul>${rawItems.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`);
+        html.push(
+          `<ul>${rawItems
+            .map(
+              (item) =>
+                `<li>${inline(item.text)}${item.children.length === 0 ? '' : `<ul>${item.children.map((child) => `<li>${inline(child)}</li>`).join('')}</ul>`}</li>`,
+            )
+            .join('')}</ul>`,
+        );
       }
     } else if (line.startsWith('|')) {
       const block: string[] = [];

@@ -201,6 +201,10 @@ describe('GitHub Actions', () => {
     const deploys = /if: >- \$\{\{ (.+?) \}\}/.exec(flat)?.[1] ?? '';
 
     expect(deploys).toContain("head_branch == 'dev'");
+    expect(deploys).toContain("workflow_run.event == 'workflow_dispatch'");
+    expect(read('.github/workflows/lighthouse.yml')).toContain(
+      "(github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch')",
+    );
     expect(flat).toContain(
       `group: >- \${{ (${deploys}) && 'reports-site' || format('reports-site-skipped-{0}', github.run_id) }}`,
     );

@@ -344,7 +344,7 @@ describe('renderMarkdownPage', () => {
       [
         '# Benchmarks',
         '',
-        '- [Overview chart and interactive flame graphs](files/benchmark-report.html)',
+        '- [Overview chart and interactive flame graphs](report)',
         '- [Raw measurements](files/benchmark.json)',
         '',
         '<details><summary>Build the app</summary>',
@@ -365,7 +365,7 @@ describe('renderMarkdownPage', () => {
 
     expect(html).toContain('class="report-actions"');
     expect(html).toContain(
-      '<a class="report-action report-action-primary" href="files/benchmark-report.html"><span>Overview chart and interactive flame graphs</span>',
+      '<a class="report-action report-action-primary" href="report"><span>Overview chart and interactive flame graphs</span>',
     );
     expect(html).toContain('<a class="report-action" href="files/benchmark.json"><span>Raw measurements</span>');
     expect(html).toContain('--action-primary: #1d4ed8;');
@@ -445,6 +445,18 @@ describe('renderMarkdownPage', () => {
     expect(html.indexOf('aria-label="mobile history"')).toBeGreaterThan(html.indexOf('Mobile evidence'));
   });
 
+  it('renders nested Markdown lists without losing their hierarchy', () => {
+    const html = renderMarkdownPage(
+      'Benchmarks',
+      '## Trend vs previous run\n\n- Every step\n  - Node: 24 → 26\n  - OS: Linux → Windows\n- Next alone: unchanged\n',
+      '../',
+    );
+
+    expect(html).toContain(
+      '<ul><li>Every step<ul><li>Node: 24 → 26</li><li>OS: Linux → Windows</li></ul></li><li>Next alone: unchanged</li></ul>',
+    );
+  });
+
   it('folds the downloaded image table of each mode in a disclosure that starts open', () => {
     const table = [
       '### Downloaded `/_next/image` files',
@@ -464,6 +476,7 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('<summary><span>Downloaded <code>/_next/image</code> files</span></summary>');
     expect(html).toContain('details > .scroll { margin: 0; }');
     expect(html).toContain('details.plain-disclosure { border: 0;');
+    expect(html).toContain('border-bottom: 1px solid var(--border-soft); font-family: ui-monospace');
     expect(html).toContain('details > summary::after');
     expect(html).toContain('transform: rotate(45deg);');
     expect(html).toContain('details[open] > summary::after { transform: rotate(225deg); }');
