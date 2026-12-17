@@ -51,6 +51,11 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-series-4 { --series: #db2777; }
 .history-series-5 { --series: #0891b2; }
 .history-series-6 { --series: #dc2626; }
+.history-series-7 { --series: #65a30d; }
+.history-series-8 { --series: #4f46e5; }
+.history-series-9 { --series: #475569; }
+.history-series-10 { --series: #a21caf; }
+.history-series-11 { --series: #0f766e; }
 @media (prefers-color-scheme: dark) {
   .history-series-0 { --series: #60a5fa; }
   .history-series-1 { --series: #a78bfa; }
@@ -59,6 +64,11 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
   .history-series-4 { --series: #f472b6; }
   .history-series-5 { --series: #22d3ee; }
   .history-series-6 { --series: #f87171; }
+  .history-series-7 { --series: #a3e635; }
+  .history-series-8 { --series: #818cf8; }
+  .history-series-9 { --series: #94a3b8; }
+  .history-series-10 { --series: #e879f9; }
+  .history-series-11 { --series: #2dd4bf; }
 }
 `;
 

@@ -445,6 +445,11 @@ describe('renderMarkdownPage', () => {
     expect(html.indexOf('aria-label="mobile history"')).toBeGreaterThan(html.indexOf('Mobile evidence'));
 
     const pages = [
+      '/',
+      '/archive',
+      '/blog/academy/typescript/first-lesson-on-strict-types',
+      '/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13',
+      '/blog/maquis/corsicamon',
       '/blog/maquis/corsicamon/pietra-strengths-and-weaknesses',
       '/blog/maquis/scrub/lentisque',
       '/docs',
@@ -470,7 +475,7 @@ describe('renderMarkdownPage', () => {
       const series = `history-series-${String(index)}`;
 
       expect(colored).toContain(`<span class="history-legend-item ${series}">`);
-      expect(colored).toContain(`<code>${page}</code>`);
+      expect(colored).toContain(`<code>${page.replaceAll('&', '&amp;')}</code>`);
       expect(colored).toContain(`<rect class="history-bar ${series}"`);
       expect(colored.match(new RegExp(`\\.${series} \\{ --series: #[\\da-f]{6}; \\}`, 'g'))).toHaveLength(2);
     }
