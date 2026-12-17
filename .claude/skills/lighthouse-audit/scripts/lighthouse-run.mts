@@ -474,20 +474,36 @@ const provenance = {
   auditorRevision: process.env['GITHUB_SHA'] ?? null,
   auditedRevision: await detectAuditedRevision(options.origin),
 };
+const repositoryUrl = `${process.env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${process.env['GITHUB_REPOSITORY'] ?? 'mojo-molotov/figatellultimate'}`;
+const commitLink = (revision: string | null): string =>
+  revision === null || !/^[0-9a-f]{7,40}$/i.test(revision)
+    ? 'unknown'
+    : `[${revision.slice(0, 7)}](${repositoryUrl}/commit/${revision})`;
+const auditedAt = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'UTC',
+  timeZoneName: 'short',
+}).format(new Date(provenance.auditedAt));
 
 console.log(
   [
     '# Lighthouse audit',
     '',
-    `- Audited origin \`${provenance.origin}\``,
-    `- Started at \`${provenance.auditedAt}\``,
-    `- Auditor revision \`${provenance.auditorRevision ?? 'unknown'}\``,
-    `- Audited revision \`${provenance.auditedRevision ?? 'unknown'}\``,
+    `- Audited origin [${provenance.origin}](${provenance.origin})`,
+    `- Audit started \`${auditedAt}\``,
+    `- Audit workflow commit ${commitLink(provenance.auditorRevision)}`,
+    `- Audited website commit ${commitLink(provenance.auditedRevision)}`,
     `- Lighthouse \`${LIGHTHOUSE_VERSION}\``,
     '',
   ].join('\n'),
 );
-console.log('Audit status records whether the run completed. The scores are shown separately.\n');
 
 const results: (FailedRun | AuditedRun)[] = [];
 
