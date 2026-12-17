@@ -259,8 +259,9 @@ describe('benchmark reports', () => {
     expect(html).toContain('id="overview-chart"');
     expect(html).toContain('CPU flame graphs');
     expect(html).toContain('speedscope/index.html#profileURL=');
-    expect(nested).toContain('href="../profiles/build/CPU.123.cpuprofile"');
-    expect(nested).toContain('../speedscope/index.html#profileURL=');
+    expect(nested).toContain('href="../files/profiles/build/CPU.123.cpuprofile"');
+    expect(nested).toContain('../files/speedscope/index.html#profileURL=..%2Fprofiles');
+    expect(nested).toContain('<p class="parent-link"><a href="../">../</a>');
     expect(renderBenchmarkHtml(report, { run: '42' })).toContain('<title>#42 Build &lt;script&gt;</title>');
     expect(html).toContain('Open allocation flame graph');
     expect(await project.contents('speedscope/index.html')).toContain('speedscope');
