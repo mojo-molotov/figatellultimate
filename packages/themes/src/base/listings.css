@@ -5,6 +5,18 @@ main:has([data-slot='section-list']) {
   overflow-anchor: none;
 }
 
+/* A filtered view never flashes the default cards and totals before its index arrives. */
+[data-filtered-listing='loading']
+  :is(
+    [data-slot='listing-cards'],
+    [data-slot='listing-total'],
+    [data-slot='page-select-trigger'],
+    [data-slot='page-select-fallback'],
+    [data-slot='pagination']
+  ) {
+  visibility: hidden;
+}
+
 /* When the heading and the pagination do not fit on one line, the pagination wraps below. */
 [data-slot='listing-toolbar'] {
   display: flex;
