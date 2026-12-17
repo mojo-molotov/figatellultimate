@@ -332,7 +332,10 @@ async function runOne(
   outDir: string,
   chromePath: string | undefined,
 ): Promise<FailedRun | AuditedRun> {
-  const slug = `${path === '/' ? 'home' : path.slice(1).replaceAll('/', '_')}-${mode}`;
+  const parsed = new URL(path, DEFAULT_ORIGIN);
+  const name = parsed.pathname === '/' ? 'home' : parsed.pathname.slice(1).replace(/[^a-zA-Z0-9._-]+/g, '_');
+  const query = parsed.search === '' ? '' : `-${createHash('sha256').update(parsed.search).digest('hex').slice(0, 8)}`;
+  const slug = `${name}${query}-${mode}`;
   const outPrefix = join(outDir, slug);
   const args = [
     '--yes',
