@@ -82,8 +82,6 @@ export interface DependencyGraph {
   readonly svg: string;
   /** Its files, or its packages. */
   readonly nodes: number;
-  /** Every import, drawn or implied. */
-  readonly imports: number;
   /** Exactly what is drawn: the visible boxes and arrows, with no external dependency. */
   readonly raw: {
     readonly name: string;
@@ -249,7 +247,6 @@ export function drawGraph(
     name,
     svg: render(dot).replace(/(<svg\b[^>]*>)/, `$1\n${styleOf(shown.length, groups.length)}`),
     nodes: shown.length,
-    imports: merged(imports).length,
     raw: { name, nodes: shown, arrows },
   };
 }
@@ -265,8 +262,7 @@ export function drawGraph(
  * writeFileSync('report.md', galleryReport(workspace, packages));
  */
 export function galleryReport(workspace: DependencyGraph, packages: readonly DependencyGraph[]): string {
-  const image = ({ name, nodes, imports }: DependencyGraph, unit: string): string =>
-    `![${name}: ${String(nodes)} ${unit}, ${String(imports)} ${imports === 1 ? 'import' : 'imports'}](files/${name}.svg)`;
+  const image = ({ name }: DependencyGraph): string => `![${name}](files/${name}.svg)`;
 
   return [
     '# Dependency graphs',
@@ -284,11 +280,11 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     '',
     '## Big picture',
     '',
-    image(workspace, 'packages'),
+    image(workspace),
     '',
     '## package by package',
     '',
-    ...packages.map((graph) => image(graph, 'files')),
+    ...packages.map((graph) => image(graph)),
     '',
   ].join('\n');
 }

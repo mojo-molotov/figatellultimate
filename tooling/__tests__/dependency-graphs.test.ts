@@ -35,7 +35,7 @@ describe('the dependency graphs', () => {
   it('count every import, drawn or not, in colors that follow the reader’s theme', () => {
     const graph = drawGraph('core', ['a', 'b', 'c'].map(box), importsOf('a~c a>b b~c'), render);
 
-    expect(graph).toMatchObject({ name: 'core', nodes: 3, imports: 3 });
+    expect(graph).toMatchObject({ name: 'core', nodes: 3 });
     expect(graph.svg).toMatch(/<svg [^>]*>\n<style>[\s\S]*prefers-color-scheme: dark[\s\S]*<\/style>/);
     expect(graph.svg).toContain('.graph:has(#box0:is(:hover, .highlighted)) .edge:not(.of0)');
     expect(graph.raw.nodes.map(({ id }) => id)).toEqual(['a', 'b', 'c']);
@@ -67,6 +67,8 @@ describe('the dependency graphs', () => {
     ]);
     expect(html).toContain('<h2>Big picture</h2>');
     expect(html).toContain('<h2>package by package</h2>');
+    expect(html).toContain('alt="workspace"');
+    expect(html).not.toContain('2 packages, 1 import');
     expect(html.match(/ data-interactive-graph/g)).toHaveLength(3);
     expect(html).toContain('href="files/graphs.json"');
     expect(html).toContain('<span>Raw graphs (JSON)</span>');
