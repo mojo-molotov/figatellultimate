@@ -796,7 +796,7 @@ function renderBenchmarkMarkdown(
     ...(includeRelativeLinks
       ? [
           '',
-          `- [${hasMeasurements ? 'Overview chart and interactive flame graphs' : 'Interactive flame graphs'}](files/benchmark-report.html)`,
+          `- [${hasMeasurements ? 'Overview chart and interactive flame graphs' : 'Interactive flame graphs'}](report)`,
           `- [${hasMeasurements ? 'Raw measurements' : 'Raw benchmark data'}](files/benchmark.json)`,
         ]
       : ['- Interactive overview chart, flame graphs, and raw JSON are attached as the workflow artifact.']),
@@ -824,17 +824,17 @@ function renderBenchmarkMarkdown(
   ].join('\n');
 }
 
-function profileLinks(report: BenchmarkReport): string {
+function profileLinks(report: BenchmarkReport, assetsPrefix: string): string {
   const profiles = profilesOf(report);
 
   if (profiles.length === 0)
     return '<p class="method">No V8 profiles in this run. Enable the separate profiling pass to generate them.</p>';
 
   const rows = profiles.map((profile) => {
-    const path = escape(encodeURI(profile.path));
+    const path = escape(encodeURI(`${assetsPrefix}${profile.path}`));
     const fileName = profile.path.split('/').at(-1) ?? profile.path;
     const label = `${profile.label} (${profile.kind === 'cpu' ? 'CPU' : 'heap allocations'})`;
-    const viewerHref = `speedscope/index.html#profileURL=${encodeURIComponent(`../${profile.path}`)}&amp;title=${encodeURIComponent(label)}`;
+    const viewerHref = `${assetsPrefix}speedscope/index.html#profileURL=${encodeURIComponent(`../${profile.path}`)}&amp;title=${encodeURIComponent(label)}`;
     const actionLabel = profile.kind === 'cpu' ? 'Open flame graph' : 'Open allocation flame graph';
 
     return `<tr><td class="col-step">${escape(profile.label)}</td><td><span class="badge badge-${profile.kind}">${profile.kind === 'cpu' ? 'CPU' : 'Heap'}</span></td><td class="col-file"><a href="${path}">${escape(fileName)}</a></td><td class="col-action"><a class="action-link" href="${viewerHref}">${actionLabel} ↗</a></td></tr>`;
@@ -847,7 +847,11 @@ function safeJsonForScript(value: unknown): string {
   return JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
 }
 
-export function renderBenchmarkHtml(report: BenchmarkReport): string {
+export function renderBenchmarkHtml(
+  report: BenchmarkReport,
+  options: { readonly run?: string | undefined; readonly assetsPrefix?: string | undefined } = {},
+): string {
+  const title = options.run === undefined ? report.title : `#${options.run} ${report.title}`;
   const duration = totalDuration(report);
   const longest = Math.max(1, ...report.measurements.map((measurement) => measurement.durationMs));
   const memoryMaximum = Math.max(1, ...report.measurements.map((measurement) => preferredMemory(measurement).bytes));
@@ -1379,6 +1383,15 @@ if (raw && inspector && svgWrap && selectionCount) {
     });
   }
 
+  const snapToChartWhenOutOfView = () => {
+    const chart = document.getElementById('overview-chart');
+    if (!chart) return;
+    const bounds = chart.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      chart.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+  };
+
   btnCheckAll?.addEventListener('click', () => {
     for (const item of data) checked.add(item.index);
     render();
@@ -1389,6 +1402,7 @@ if (raw && inspector && svgWrap && selectionCount) {
     onlyChecked = false;
     btnFilterChecked?.setAttribute('aria-pressed', 'false');
     render();
+    snapToChartWhenOutOfView();
   });
 
   btnInvert?.addEventListener('click', () => {
@@ -1401,6 +1415,7 @@ if (raw && inspector && svgWrap && selectionCount) {
       btnFilterChecked?.setAttribute('aria-pressed', 'false');
     }
     render();
+    snapToChartWhenOutOfView();
   });
 
   btnFilterChecked?.addEventListener('click', () => {
@@ -1419,7 +1434,7 @@ if (raw && inspector && svgWrap && selectionCount) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(report.title)}</title>
+<title>${escape(title)}</title>
 <style>${REPORT_THEME_CSS}
 :root {
   --duration: #2563eb;
@@ -1695,7 +1710,7 @@ thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left
 <body>
 <main>
 <p class="parent-link"><a href="../">../</a> <span class="muted">Parent Directory</span></p>
-<h1>${escape(report.title)}</h1>
+<h1>${escape(title)}</h1>
 ${incompleteNote === undefined ? '' : `<p class="callout">${escape(incompleteNote)}</p>`}
 <dl class="summary-bar">
   <div class="summary-item"><dt>Sequential mean duration</dt><dd>${seconds(duration)}</dd></div>
@@ -1709,7 +1724,7 @@ ${comparisonHtml}
 ${trendHtml}
 <section class="section">
 <h2>CPU flame graphs and heap allocations</h2>
-${profileLinks(report)}
+${profileLinks(report, options.assetsPrefix ?? '')}
 </section>
 <section class="section">
 <h2>Measurements</h2>
@@ -1761,9 +1776,18 @@ export function writeBenchmarkArtifacts(
       : {}),
   };
 
+  const run = process.env['GITHUB_RUN_NUMBER'];
+  const options = { ...(run === undefined ? {} : { run }) };
+
   writeFileSync(markdown, renderBenchmarkMarkdown(report), 'utf8');
   writeFileSync(summary, renderBenchmarkMarkdown(report, { includeRelativeLinks: false }), 'utf8');
-  writeFileSync(html, renderBenchmarkHtml(report), 'utf8');
+  writeFileSync(html, renderBenchmarkHtml(report, options), 'utf8');
+  mkdirSync(join(directory, 'report'), { recursive: true });
+  writeFileSync(
+    join(directory, 'report', 'index.html'),
+    renderBenchmarkHtml(report, { ...options, assetsPrefix: '../' }),
+    'utf8',
+  );
   writeFileSync(json, `${JSON.stringify(persisted, null, 2)}\n`, 'utf8');
 
   const totalSteps = report.measurements.length + (report.baseline === undefined ? 0 : 1);
