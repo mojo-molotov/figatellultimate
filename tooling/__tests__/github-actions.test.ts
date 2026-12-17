@@ -432,7 +432,7 @@ describe('GitHub Actions', () => {
     );
   });
 
-  it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', () => {
+  it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
     const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';
@@ -464,5 +464,15 @@ describe('GitHub Actions', () => {
     expect(release).not.toMatch(
       /NPM_TOKEN|NODE_AUTH_TOKEN|registry-url:|cache: pnpm|actions\/cache|TURBO_|remote-cache/,
     );
+
+    // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
+    for (const script of ['local-registry.mts', 'smoke-consumer.mts']) {
+      expect(read(`.claude/skills/npm-release/scripts/${script}`)).not.toMatch(/\bshell:/);
+    }
+
+    const { NPM_CLI, NPX_CLI } = await import('../../.claude/skills/npm-release/scripts/npm-cli.mts');
+
+    expect(existsSync(NPM_CLI)).toBe(true);
+    expect(existsSync(NPX_CLI)).toBe(true);
   });
 });
