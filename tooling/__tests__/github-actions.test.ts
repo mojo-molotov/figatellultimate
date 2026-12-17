@@ -146,15 +146,14 @@ describe('GitHub Actions', () => {
     for (const file of publishers) {
       const source = readFileSync(file, 'utf8');
       const family = /family: ([\w-]+)/.exec(source)?.[1];
-      const engine = /^\s+markdown:/m.test(source) ? 'custom' : 'allure';
 
       expect(family, relative(ROOT, file)).toBeDefined();
       expect(source, relative(ROOT, file)).toMatch(
-        new RegExp(`concurrency:\\n\\s+group: ${engine}-reports-${family ?? ''}\\n\\s+cancel-in-progress: false`),
+        new RegExp(`concurrency:\\n\\s+group: reports/${family ?? ''}\\n\\s+cancel-in-progress: false`),
       );
     }
 
-    const branch = "BRANCH: ${{ inputs.markdown == '' && 'allure-reports' || 'custom-reports' }}-${{ inputs.family }}";
+    const branch = 'BRANCH: reports/${{ inputs.family }}';
 
     expect(action.split(branch)).toHaveLength(3);
     expect(publish).toContain('branch="$BRANCH"');

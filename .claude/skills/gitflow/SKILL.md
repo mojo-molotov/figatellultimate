@@ -130,7 +130,7 @@ git worktree list
 
 - A squashed branch (`feature/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
 - A remote leftover: the same check, then `git push origin --delete <branch>`.
-- Stay: `main`, `dev`, the branches of open work, and `allure-reports-*` and `custom-reports-*`, which hold the published reports.
+- Stay: `main`, `dev`, the branches of open work, and `reports/*`, which hold the published reports.
 
 ## When a commit is on the wrong branch
 

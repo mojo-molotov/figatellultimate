@@ -7,7 +7,7 @@
  * Key design decisions:
  *     - On a computer, any figure opens in the dialog. On a small or touch screen, generated graphs open in the dialog
  *       with touch pan and pinch-zoom, while ordinary figures keep their link to the browser's own image view. A tap
- *       on a graph's box toggles its arrow highlight instead of opening its link.
+ *       on a graph's box toggles its arrow highlight instead of opening its link; a tap outside clears it.
  *     - The platform's parts, no library: `<dialog>` holds the focus and closes on Escape, and the scrolling stage
  *       moves the image. Rejected: a lightbox from npm, made for photographs, which renders an SVG as a plain image
  *       whose links and hover rules are dead.
@@ -418,14 +418,14 @@ export function viewImages(root: Document): void {
         .composedPath()
         .find((target): target is Element => target instanceof Element && target.classList.contains('node'));
 
-      if (node === undefined) return;
-
-      event.preventDefault();
-
-      const highlighted = node.classList.contains('highlighted');
+      const highlighted = node?.classList.contains('highlighted') ?? false;
 
       for (const other of image?.element.querySelectorAll('.node.highlighted') ?? [])
         other.classList.remove('highlighted');
+
+      if (node === undefined) return;
+
+      event.preventDefault();
 
       if (!highlighted) node.classList.add('highlighted');
     },

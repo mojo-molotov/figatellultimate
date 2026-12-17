@@ -247,10 +247,14 @@ describe('the image viewer', () => {
     nodeLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
     expect(graphic.querySelector('.node')?.classList.contains('highlighted')).toBe(false);
 
+    nodeLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
+    expect(graphic.querySelector('.node')?.classList.contains('highlighted')).toBe(true);
+
     const tapClick = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
 
     stage.dispatchEvent(tapClick);
     expect(tapClick.defaultPrevented).toBe(false);
+    expect(graphic.querySelector('.node')?.classList.contains('highlighted')).toBe(false);
   });
 
   it('needs nothing from outside the function written in the page', () => {

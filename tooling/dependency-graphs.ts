@@ -3,7 +3,7 @@
  *
  *     dependency-cruiser (its own rules' configuration) ──> imports ──> graph (what is worth an arrow) ──> DOT
  *     DOT ──> Graphviz (WebAssembly) ──> SVG, light and dark
- *     report.md + files/*.svg ──> reports-index.ts ──> a page of the reports' site (`.github/workflows/graphs.yml`)
+ *     report.md + files/*.svg + files/graphs.json ──> reports-index.ts ──> the reports' site (`.github/workflows/graphs.yml`)
  *
  *     pnpm graphs [<folder>]   writes them, in `.tmp/dependency-graphs` by default
  *
@@ -84,6 +84,12 @@ export interface DependencyGraph {
   readonly nodes: number;
   /** Every import, drawn or implied. */
   readonly imports: number;
+  /** Exactly what is drawn: the visible boxes and arrows, with no external dependency. */
+  readonly raw: {
+    readonly name: string;
+    readonly nodes: readonly Box[];
+    readonly arrows: readonly Import[];
+  };
 }
 
 /** One import from a box to another, however many times it is written: of types only when each one is. */
@@ -244,6 +250,7 @@ export function drawGraph(
     svg: render(dot).replace(/(<svg\b[^>]*>)/, `$1\n${styleOf(shown.length, groups.length)}`),
     nodes: shown.length,
     imports: merged(imports).length,
+    raw: { name, nodes: shown, arrows },
   };
 }
 
@@ -266,20 +273,20 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     '',
     '## How to read them',
     '',
-    '- **A box** is a file. In the first graph, it is a package.',
     '- **An arrow** means “uses”: `a.ts` → `b.ts` says that `a.ts` imports `b.ts`.',
     '- **A dashed arrow** imports TypeScript types only: nothing is left of it when the code runs.',
     '- **A color** is a folder. In the first graph, it is the role of the package.',
-    '- **Fewer arrows than imports**: when `a.ts` uses `b.ts`, which uses `c.ts`, the arrow from `a.ts` to `c.ts` can be inferred. Runtime imports still need a solid path.',
     '- **Not shown**: the tests, and the `index.ts` files that only export the others.',
     '',
     'Click or tap a graph to enlarge it, then move between them with ← and →. Point at or tap a box to highlight its arrows. On a computer, click a box to open its code.',
     '',
-    '## Packages',
+    '- [Raw graphs (JSON)](files/graphs.json)',
+    '',
+    '## Big picture',
     '',
     image(workspace, 'packages'),
     '',
-    '## Inside each package',
+    '## package by package',
     '',
     ...packages.map((graph) => image(graph, 'files')),
     '',
@@ -360,6 +367,10 @@ if (import.meta.main) {
 
   for (const { name, svg } of [workspace, ...packages]) writeFileSync(join(out, 'files', `${name}.svg`), svg);
 
+  writeFileSync(
+    join(out, 'files', 'graphs.json'),
+    `${JSON.stringify({ workspace: workspace.raw, packages: packages.map(({ raw }) => raw) }, null, 2)}\n`,
+  );
   writeFileSync(join(out, 'report.md'), galleryReport(workspace, packages));
   process.stdout.write(`${String(packages.length + 1)} graphs written to ${out}\n`);
 }
