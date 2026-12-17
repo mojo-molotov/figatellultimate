@@ -86,7 +86,7 @@ jobs:
       contents: write
     # A family's publications one at a time; each family has its own branch, so families publish independently.
     concurrency:
-      group: custom-reports-load
+      group: reports/load
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
