@@ -290,6 +290,8 @@ describe('benchmark reports', () => {
     expect(html).not.toContain('<h2>Per-step gauges</h2>');
     expect(html).toContain('<details class="section collapsible chart-section" id="overview-chart" open>');
     expect(html).toContain('<h2>Overview chart</h2>');
+    expect(html).toContain('.collapsible:not([open]) > summary .collapse-chevron { transform: rotate(45deg); }');
+    expect(html).toContain('transform: rotate(225deg);');
     expect(html).toContain('data-layer="duration"');
     expect(html).toContain('data-layer="memory"');
     expect(html).toContain('data-layer="rss"');
