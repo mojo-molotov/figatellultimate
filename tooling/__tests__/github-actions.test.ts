@@ -233,6 +233,13 @@ describe('GitHub Actions', () => {
     }
   });
 
+  it('does not request another changeset from the version pull request that consumed them', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const changesets = /\n {6}- name: Changesets\n([\s\S]*?)\n {6}- name:/.exec(ci)?.[1] ?? '';
+
+    expect(changesets).toContain("!startsWith(github.event.pull_request.head.ref, 'changeset-release/')");
+  });
+
   it('keeps the dependencies and the pinned actions up to date with Dependabot, its pull requests let through', () => {
     const dependabot = readFileSync(join(ROOT, '.github', 'dependabot.yml'), 'utf8');
     const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
