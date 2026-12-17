@@ -407,6 +407,10 @@ describe('renderMarkdownPage', () => {
     });
 
     expect(html.match(/class="history-chart"/g)).toHaveLength(4);
+    expect(html.match(/<details class="report-history plain-disclosure"/g)).toHaveLength(2);
+    expect(html).toContain('<figcaption>Perf (higher is better)</figcaption>');
+    expect(html).toContain('<figcaption>LCP (lower is better)</figcaption>');
+    expect(html).toContain('grid-template-columns: minmax(0, 1fr)');
     expect(html).toContain('One bar per page, grouped by run.');
     expect(html).not.toContain('<polyline');
     expect(html).not.toContain('<circle');
@@ -418,8 +422,8 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('>#29</text>');
 
     const perf = html.slice(
-      html.indexOf('<figcaption>Perf</figcaption>'),
-      html.indexOf('<figcaption>LCP</figcaption>'),
+      html.indexOf('<figcaption>Perf (higher is better)</figcaption>'),
+      html.indexOf('<figcaption>LCP (lower is better)</figcaption>'),
     );
 
     const bars = [...perf.matchAll(/<rect class="history-bar history-series-\d+" x="([\d.]+)" y="([\d.]+)"/g)].map(
@@ -454,7 +458,7 @@ describe('renderMarkdownPage', () => {
 
     expect(html.match(/<details class="plain-disclosure" open>/g)).toHaveLength(2);
     expect(html).not.toContain('<h3>Downloaded');
-    expect(html).toContain('<summary>Downloaded <code>/_next/image</code> files</summary>');
+    expect(html).toContain('<summary><span>Downloaded <code>/_next/image</code> files</span></summary>');
     expect(html).toContain('details > .scroll { margin: 0; }');
     expect(html).toContain('details.plain-disclosure { border: 0;');
     expect(first).toBeGreaterThan(-1);
