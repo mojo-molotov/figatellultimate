@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The content model of figatellultimate: locales, collections, taxonomies, presets, URLs and diagnostics, declared as data and checked.",
   "license": "MIT",
   "keywords": [

@@ -1,6 +1,6 @@
 {
   "name": "create-figatellultimate",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Creates a figatellultimate site: Next.js 16, typed MDX content in folders, translated, with the sections and features chosen.",
   "license": "MIT",
   "keywords": [
