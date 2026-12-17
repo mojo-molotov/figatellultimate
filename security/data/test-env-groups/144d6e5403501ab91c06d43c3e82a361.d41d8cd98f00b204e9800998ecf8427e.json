@@ -1,0 +1,1 @@
+{"id":"144d6e5403501ab91c06d43c3e82a361.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/prototype-pollution: Prototype-polluting merge call","name":"js/prototype-pollution: Prototype-polluting merge call","status":"passed","testResultsByEnv":{"linux-node-26":"9399f61c7aecb0505ba83db169c6e0c1"}}

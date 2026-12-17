@@ -1,0 +1,1 @@
+{"id":"0457d2eb76508494cb1648f044293bae.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/unnecessary-use-of-cat: Unnecessary use of `cat` process","name":"js/unnecessary-use-of-cat: Unnecessary use of `cat` process","status":"passed","testResultsByEnv":{"linux-node-26":"66f2f46a53282d2dce94cea62a4456e1"}}

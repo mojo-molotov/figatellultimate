@@ -1,0 +1,1 @@
+{"id":"d2d78113aef0574d8d170ea36f2331c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/missing-rate-limiting: Missing rate limiting","name":"js/missing-rate-limiting: Missing rate limiting","status":"passed","testResultsByEnv":{"linux-node-26":"f959003804e4285d607cc6761a68b13f"}}

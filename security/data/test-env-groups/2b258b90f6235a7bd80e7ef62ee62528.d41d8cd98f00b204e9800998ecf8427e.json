@@ -1,0 +1,1 @@
+{"id":"2b258b90f6235a7bd80e7ef62ee62528.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/redos: Inefficient regular expression","name":"js/redos: Inefficient regular expression","status":"passed","testResultsByEnv":{"linux-node-26":"ad52b49562d4f042065562b0c81a0d06"}}

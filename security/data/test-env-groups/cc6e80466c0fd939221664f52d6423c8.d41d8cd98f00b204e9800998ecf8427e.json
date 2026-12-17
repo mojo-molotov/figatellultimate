@@ -1,0 +1,1 @@
+{"id":"cc6e80466c0fd939221664f52d6423c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/incomplete-url-scheme-check: Incomplete URL scheme check","name":"js/incomplete-url-scheme-check: Incomplete URL scheme check","status":"passed","testResultsByEnv":{"linux-node-26":"e7b0e370673841ead407dbde5cb58b4a"}}

@@ -1,0 +1,1 @@
+{"id":"679b351d06e574b1238d5ffe7029808c.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/system-prompt-injection: System prompt injection","name":"js/system-prompt-injection: System prompt injection","status":"passed","testResultsByEnv":{"linux-node-26":"423ed39fa5708e3959655e202bc89d4f"}}

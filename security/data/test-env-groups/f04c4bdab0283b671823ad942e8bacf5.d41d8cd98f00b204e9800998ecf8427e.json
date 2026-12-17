@@ -1,0 +1,1 @@
+{"id":"f04c4bdab0283b671823ad942e8bacf5.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/angular/insecure-url-whitelist: Insecure URL whitelist","name":"js/angular/insecure-url-whitelist: Insecure URL whitelist","status":"passed","testResultsByEnv":{"linux-node-26":"ab9321f9f148be06624240e3ad141abc"}}

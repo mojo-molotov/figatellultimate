@@ -1,0 +1,1 @@
+{"id":"e20fba6e294b1aa24873bd00c22a2690.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/prototype-pollution-utility: Prototype-polluting function","name":"js/prototype-pollution-utility: Prototype-polluting function","status":"passed","testResultsByEnv":{"linux-node-26":"a04e2edf691d8e28853aaf119e4d06ea"}}

@@ -1,0 +1,1 @@
+{"id":"952897376234b92c537e88b0f095e719.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/missing-token-validation: Missing CSRF middleware","name":"js/missing-token-validation: Missing CSRF middleware","status":"passed","testResultsByEnv":{"linux-node-26":"835ac170cd7203cdeb9d7dc6b0c000ba"}}

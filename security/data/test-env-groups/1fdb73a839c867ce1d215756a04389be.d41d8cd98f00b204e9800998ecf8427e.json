@@ -1,0 +1,1 @@
+{"id":"1fdb73a839c867ce1d215756a04389be.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/sensitive-get-query: Sensitive data read from GET request","name":"js/sensitive-get-query: Sensitive data read from GET request","status":"passed","testResultsByEnv":{"linux-node-26":"43a8e15219b8547288703c018317486c"}}

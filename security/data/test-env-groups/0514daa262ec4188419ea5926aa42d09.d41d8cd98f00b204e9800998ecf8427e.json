@@ -1,0 +1,1 @@
+{"id":"0514daa262ec4188419ea5926aa42d09.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/bad-code-sanitization: Improper code sanitization","name":"js/bad-code-sanitization: Improper code sanitization","status":"passed","testResultsByEnv":{"linux-node-26":"952ea0bb84aed08316eabfc2ad3c2d05"}}

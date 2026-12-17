@@ -1,0 +1,1 @@
+{"id":"188869db7d346615a94b1d9fbc014b8b.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/insecure-randomness: Insecure randomness","name":"js/insecure-randomness: Insecure randomness","status":"passed","testResultsByEnv":{"linux-node-26":"3346d5ea5bd8fda44e4a85478e47799b"}}

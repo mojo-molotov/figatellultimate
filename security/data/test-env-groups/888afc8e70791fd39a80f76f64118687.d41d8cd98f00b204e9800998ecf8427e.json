@@ -1,0 +1,1 @@
+{"id":"888afc8e70791fd39a80f76f64118687.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/regex-injection: Regular expression injection","name":"js/regex-injection: Regular expression injection","status":"passed","testResultsByEnv":{"linux-node-26":"5e8851d1b70e17526aa1a6dec0eda64c"}}
