@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 224" role="img"><title>Time of each step</title><style>
+:root { color-scheme: light dark; --ink: #0f172a; --muted: #475569; --grid: #e2e8f0; --s0: #257de0; --s1: #f47230; --s2: #00b894; --s3: #f2a600; --s4: #ee7fac; --over: #dc2626; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e2e8f0; --muted: #94a3b8; --grid: #252b3b; --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --over: #f87171; } }
+text { font: 13px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink); }
+.muted { fill: var(--muted); font-size: 12px; }
+.grid { stroke: var(--grid); }
+.limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.s0 { fill: var(--s0); } .s1 { fill: var(--s1); } .s2 { fill: var(--s2); } .s3 { fill: var(--s3); } .s4 { fill: var(--s4); } .over { fill: var(--over); }
+</style>
+<line class="grid" x1="283.0" x2="283.0" y1="8" y2="196"/><text class="muted" x="283.0" y="214" text-anchor="middle">0 s</text>
+<line class="grid" x1="417.4" x2="417.4" y1="8" y2="196"/><text class="muted" x="417.4" y="214" text-anchor="middle">50 s</text>
+<line class="grid" x1="551.7" x2="551.7" y1="8" y2="196"/><text class="muted" x="551.7" y="214" text-anchor="middle">100 s</text>
+<line class="grid" x1="686.1" x2="686.1" y1="8" y2="196"/><text class="muted" x="686.1" y="214" text-anchor="middle">150 s</text>
+<line class="grid" x1="820.4" x2="820.4" y1="8" y2="196"/><text class="muted" x="820.4" y="214" text-anchor="middle">200 s</text>
+<text x="271" y="24" text-anchor="end" dominant-baseline="central">figatellultimate build</text>
+<path class="s0" d="M283.0 16h94.0q4 0 4 4v8q0 4 -4 4h-94.0z"/>
+<text x="389.0" y="24" dominant-baseline="central">36.5 s</text>
+<text x="271" y="54" text-anchor="end" dominant-baseline="central">figatellultimate build (--no-workers)</text>
+<path class="s0" d="M283.0 46h129.0q4 0 4 4v8q0 4 -4 4h-129.0z"/>
+<text x="424.0" y="54" dominant-baseline="central">49.5 s</text>
+<text x="271" y="84" text-anchor="end" dominant-baseline="central">next typegen</text>
+<path class="s0" d="M283.0 76h15.3q4 0 4 4v8q0 4 -4 4h-15.3z"/>
+<text x="310.3" y="84" dominant-baseline="central">7.2 s</text>
+<text x="271" y="114" text-anchor="end" dominant-baseline="central">typecheck (tsc)</text>
+<path class="s0" d="M283.0 106h10.1q4 0 4 4v8q0 4 -4 4h-10.1z"/>
+<text x="305.1" y="114" dominant-baseline="central">5.3 s</text>
+<text x="271" y="144" text-anchor="end" dominant-baseline="central">next build</text>
+<path class="s0" d="M283.0 136h598.0q4 0 4 4v8q0 4 -4 4h-598.0z"/>
+<text x="893.0" y="144" dominant-baseline="central">224.0 s</text>
+<text x="271" y="174" text-anchor="end" dominant-baseline="central">figatellultimate search</text>
+<path class="s0" d="M283.0 166h41.5q4 0 4 4v8q0 4 -4 4h-41.5z"/>
+<text x="336.5" y="174" dominant-baseline="central">16.9 s</text>
+
+</svg>

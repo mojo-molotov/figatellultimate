@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 368" role="img"><title>Bytes on the wire, step by step</title><style>
+:root { color-scheme: light dark; --ink: #0f172a; --muted: #475569; --grid: #e2e8f0; --s0: #257de0; --s1: #f47230; --s2: #00b894; --s3: #f2a600; --s4: #ee7fac; --over: #dc2626; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e2e8f0; --muted: #94a3b8; --grid: #252b3b; --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --over: #f87171; } }
+text { font: 13px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink); }
+.muted { fill: var(--muted); font-size: 12px; }
+.grid { stroke: var(--grid); }
+.limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.s0 { fill: var(--s0); } .s1 { fill: var(--s1); } .s2 { fill: var(--s2); } .s3 { fill: var(--s3); } .s4 { fill: var(--s4); } .over { fill: var(--over); }
+</style>
+<line class="grid" x1="153.0" x2="153.0" y1="32" y2="340"/><text class="muted" x="153.0" y="358" text-anchor="middle">0 kB</text>
+<line class="grid" x1="327.9" x2="327.9" y1="32" y2="340"/><text class="muted" x="327.9" y="358" text-anchor="middle">100 kB</text>
+<line class="grid" x1="502.7" x2="502.7" y1="32" y2="340"/><text class="muted" x="502.7" y="358" text-anchor="middle">200 kB</text>
+<line class="grid" x1="677.6" x2="677.6" y1="32" y2="340"/><text class="muted" x="677.6" y="358" text-anchor="middle">300 kB</text>
+<line class="grid" x1="852.4" x2="852.4" y1="32" y2="340"/><text class="muted" x="852.4" y="358" text-anchor="middle">400 kB</text>
+<rect class="s0" x="153" y="6" width="12" height="12" rx="3"/><text x="171" y="12" dominant-baseline="central">HTML</text>
+<rect class="s1" x="220" y="6" width="12" height="12" rx="3"/><text x="238" y="12" dominant-baseline="central">RSC</text>
+<rect class="s2" x="280" y="6" width="12" height="12" rx="3"/><text x="298" y="12" dominant-baseline="central">JS</text>
+<rect class="s3" x="333" y="6" width="12" height="12" rx="3"/><text x="351" y="12" dominant-baseline="central">Images</text>
+<rect class="s4" x="415" y="6" width="12" height="12" rx="3"/><text x="433" y="12" dominant-baseline="central">Other</text>
+<text x="141" y="48" text-anchor="end" dominant-baseline="central">open the home page</text>
+<path class="s0" d="M153.0 40h43.3q0 0 0 0v16q0 0 0 0h-43.3z"/>
+<path class="s1" d="M198.3 40h66.6q0 0 0 0v16q0 0 0 0h-66.6z"/>
+<path class="s2" d="M266.9 40h453.4q0 0 0 0v16q0 0 0 0h-453.4z"/>
+<path class="s3" d="M722.3 40h115.6q0 0 0 0v16q0 0 0 0h-115.6z"/>
+<path class="s4" d="M839.9 40h34.1q4 0 4 4v8q0 4 -4 4h-34.1z"/>
+<text x="886.0" y="48" dominant-baseline="central">414.6 kB</text>
+<text x="141" y="78" text-anchor="end" dominant-baseline="central">go to the blog</text>
+<path class="s1" d="M153.0 70h100.9q0 0 0 0v16q0 0 0 0h-100.9z"/>
+<path class="s2" d="M255.9 70h39.7q0 0 0 0v16q0 0 0 0h-39.7z"/>
+<path class="s3" d="M297.6 70h121.7q0 0 0 0v16q0 0 0 0h-121.7z"/>
+<path class="s4" d="M421.3 70h0.0q2.515339229564347 0 2.515339229564347 2.515339229564347v10.969321540871306q0 2.515339229564347 -2.515339229564347 2.515339229564347h-0.0z"/>
+<text x="431.8" y="78" dominant-baseline="central">154.9 kB</text>
+<text x="141" y="108" text-anchor="end" dominant-baseline="central">go to a category</text>
+<path class="s1" d="M153.0 100h192.5q0 0 0 0v16q0 0 0 0h-192.5z"/>
+<path class="s3" d="M347.5 100h99.6q0 0 0 0v16q0 0 0 0h-99.6z"/>
+<path class="s4" d="M449.1 100h0.9q4 0 4 4v8q0 4 -4 4h-0.9z"/>
+<text x="462.0" y="108" dominant-baseline="central">172.1 kB</text>
+<text x="141" y="138" text-anchor="end" dominant-baseline="central">go to a subcategory</text>
+<path class="s1" d="M153.0 130h82.3q0 0 0 0v16q0 0 0 0h-82.3z"/>
+<path class="s3" d="M237.3 130h101.0q0 0 0 0v16q0 0 0 0h-101.0z"/>
+<path class="s4" d="M340.3 130h2.3q4 0 4 4v8q0 4 -4 4h-2.3z"/>
+<text x="354.7" y="138" dominant-baseline="central">110.7 kB</text>
+<text x="141" y="168" text-anchor="end" dominant-baseline="central">page 2</text>
+<path class="s1" d="M153.0 160h90.5q0 0 0 0v16q0 0 0 0h-90.5z"/>
+<path class="s3" d="M245.5 160h40.1q4 0 4 4v8q0 4 -4 4h-40.1z"/>
+<text x="297.6" y="168" dominant-baseline="central">78.1 kB</text>
+<text x="141" y="198" text-anchor="end" dominant-baseline="central">sort oldest first</text>
+<path class="s1" d="M153.0 190h142.2q0 0 0 0v16q0 0 0 0h-142.2z"/>
+<path class="s3" d="M297.2 190h68.3q0 0 0 0v16q0 0 0 0h-68.3z"/>
+<path class="s4" d="M367.5 190h18.6q4 0 4 4v8q0 4 -4 4h-18.6z"/>
+<text x="398.2" y="198" dominant-baseline="central">135.6 kB</text>
+<text x="141" y="228" text-anchor="end" dominant-baseline="central">open a post</text>
+<path class="s2" d="M153.0 220h11.1q0 0 0 0v16q0 0 0 0h-11.1z"/>
+<path class="s3" d="M166.1 220h219.0q4 0 4 4v8q0 4 -4 4h-219.0z"/>
+<text x="397.2" y="228" dominant-baseline="central">135.1 kB</text>
+<text x="141" y="258" text-anchor="end" dominant-baseline="central">back to the list</text>
+<text x="161.0" y="258" dominant-baseline="central">0.0 kB</text>
+<text x="141" y="288" text-anchor="end" dominant-baseline="central">an author page</text>
+<path class="s1" d="M153.0 280h103.8q0 0 0 0v16q0 0 0 0h-103.8z"/>
+<path class="s3" d="M258.8 280h170.9q0 0 0 0v16q0 0 0 0h-170.9z"/>
+<path class="s4" d="M431.8 280h6.6q4 0 4 4v8q0 4 -4 4h-6.6z"/>
+<text x="450.3" y="288" dominant-baseline="central">165.5 kB</text>
+<text x="141" y="318" text-anchor="end" dominant-baseline="central">search &quot;migrations&quot;</text>
+<path class="s1" d="M153.0 310h25.6q0 0 0 0v16q0 0 0 0h-25.6z"/>
+<path class="s2" d="M180.6 310h72.0q0 0 0 0v16q0 0 0 0h-72.0z"/>
+<path class="s4" d="M254.6 310h189.5q4 0 4 4v8q0 4 -4 4h-189.5z"/>
+<text x="456.1" y="318" dominant-baseline="central">168.8 kB</text>
+
+</svg>
