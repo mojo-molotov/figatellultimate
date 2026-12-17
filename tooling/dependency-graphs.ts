@@ -160,7 +160,7 @@ export function arrowsOf(imports: readonly Import[]): {
   };
 }
 
-/** The stylesheet of a graph: its colors in both themes, and a box pointed at, its own arrows left. */
+/** The stylesheet of a graph: its colors in both themes, and a box pointed at or tapped, its own arrows left. */
 function styleOf(boxes: number, groups: number): string {
   const palette = (theme: 0 | 1): string =>
     Array.from(
@@ -186,7 +186,7 @@ function styleOf(boxes: number, groups: number): string {
     ...Array.from(
       { length: boxes },
       (_, index) =>
-        `.graph:has(#box${String(index)}:hover) .edge:not(.of${String(index)}) { opacity: 0.08; } .graph:has(#box${String(index)}:hover) .edge.of${String(index)} path { stroke-width: 3; }`,
+        `.graph:has(#box${String(index)}:is(:hover, .highlighted)) .edge:not(.of${String(index)}) { opacity: 0.08; } .graph:has(#box${String(index)}:is(:hover, .highlighted)) .edge.of${String(index)} path { stroke-width: 3; }`,
     ),
     '</style>',
   ].join('\n');
@@ -273,7 +273,7 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     '- **Fewer arrows than imports**: when `a.ts` uses `b.ts`, which uses `c.ts`, the arrow from `a.ts` to `c.ts` can be inferred. Runtime imports still need a solid path.',
     '- **Not shown**: the tests, and the `index.ts` files that only export the others.',
     '',
-    'Click or tap a graph to enlarge it, then move between them with ← and →. On a computer, point at a box to highlight its arrows; click or tap a box to open its code.',
+    'Click or tap a graph to enlarge it, then move between them with ← and →. Point at or tap a box to highlight its arrows. On a computer, click a box to open its code.',
     '',
     '## Packages',
     '',
