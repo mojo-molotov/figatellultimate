@@ -1497,10 +1497,10 @@ if (raw && inspector && svgWrap && selectionCount) {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   color: var(--muted);
-  transform: rotate(45deg);
+  transform: rotate(225deg);
   transition: transform 160ms ease, color 160ms ease;
 }
-.collapsible:not([open]) > summary .collapse-chevron { transform: rotate(-45deg); }
+.collapsible:not([open]) > summary .collapse-chevron { transform: rotate(45deg); }
 .collapsible-body { padding-top: 0.75rem; }
 .swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; }
 .swatch-duration { background: var(--duration); }

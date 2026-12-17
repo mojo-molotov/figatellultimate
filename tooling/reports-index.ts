@@ -496,16 +496,16 @@ details > summary::after {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   color: var(--muted);
-  transform: rotate(-45deg);
+  transform: rotate(45deg);
   transition: transform 160ms ease, color 160ms ease;
   flex: none;
 }
 details[open] > summary { border-bottom: 1px solid var(--border-soft); background: var(--surface-alt); }
 details > .scroll { margin: 0; }
-details[open] > summary::after { transform: rotate(45deg); }
+details[open] > summary::after { transform: rotate(225deg); }
 details > summary:hover::after { color: var(--fg); }
 details.plain-disclosure { border: 0; border-radius: 0; background: transparent; overflow: visible; }
-details.plain-disclosure > summary { justify-content: flex-start; padding: 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
+details.plain-disclosure > summary { padding: 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 1.05rem; }
 details.plain-disclosure[open] > summary { border-bottom: 0; background: transparent; }
 details.plain-disclosure > .scroll { margin: 1rem 0 1.5rem; }
 pre {
