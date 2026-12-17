@@ -47,7 +47,7 @@ describe('SearchBox: collection filters', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(pagefind),
     });
 
@@ -70,7 +70,7 @@ describe('SearchBox: collection filters', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(scopedPagefind),
     });
 
@@ -137,7 +137,7 @@ describe('SearchBox: collection filters', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(scopedPagefind),
     });
 

@@ -5,14 +5,14 @@ import { DOCUMENTS, fakeBundle } from './fake-pagefind.js';
 
 const COLLECTIONS = ['blog', 'pages'] as const;
 
-function setup(options: { debounce?: number; batch?: number } = {}) {
+function setup(options: { throttle?: number; batch?: number } = {}) {
   const bundle = fakeBundle(DOCUMENTS);
   const loads: string[] = [];
 
   const search = createSearch({
     collections: COLLECTIONS,
     locale: 'fr',
-    debounce: options.debounce ?? 0,
+    throttle: options.throttle ?? 0,
     ...(options.batch === undefined ? {} : { batch: options.batch }),
     load: (url) => {
       loads.push(url);
@@ -53,7 +53,7 @@ describe('createSearch', () => {
       collections: COLLECTIONS,
       locale: 'en',
       base: '/assets/search/',
-      debounce: 0,
+      throttle: 0,
       load: (url) => {
         loads.push(url);
 
@@ -142,8 +142,8 @@ describe('createSearch', () => {
     expect(bundle.searches.at(-1)?.term).toBe('horses');
   });
 
-  it('resolves superseded queries to null: only the last one searches (debouncing)', async () => {
-    const { bundle, search } = setup({ debounce: 20 });
+  it('resolves superseded queries to null: only the last one of a burst searches', async () => {
+    const { bundle, search } = setup({ throttle: 20 });
     const [a, b, c] = await Promise.all([search.query('rel'), search.query('rele'), search.query('release')]);
 
     expect(a).toBeNull();
@@ -152,12 +152,40 @@ describe('createSearch', () => {
     expect(bundle.searches.map((s) => s.term)).toEqual(['release']);
   });
 
-  it('an immediate query skips the quiet time: a new sort, the term unchanged', async () => {
-    // A quiet time no test would wait for: only an immediate query can answer.
-    const { bundle, search } = setup({ debounce: 60_000 });
+  it('searches the first typed term at once, and the next one once the interval has passed', async () => {
+    const { bundle, search } = setup({ throttle: 400 });
+    const started = Date.now();
 
-    expect(done(await search.query('release', { immediate: true })).total).toBe(12);
-    expect(bundle.searches).toHaveLength(1);
+    expect(done(await search.query('rel')).total).toBe(12);
+    expect(Date.now() - started).toBeLessThan(150);
+    expect(bundle.searches.map((s) => s.term)).toEqual(['rel']);
+
+    let settled = false;
+
+    const second = search.query('release').then((page) => {
+      settled = true;
+
+      return page;
+    });
+
+    // Inside the interval, the latest term stays held.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+    expect(settled).toBe(false);
+    expect(bundle.searches.map((s) => s.term)).toEqual(['rel']);
+    expect(done(await second).total).toBe(12);
+    expect(bundle.searches.map((s) => s.term)).toEqual(['rel', 'release']);
+  });
+
+  it('an immediate query skips the interval: a new sort, the term unchanged', async () => {
+    const { bundle, search } = setup({ throttle: 60_000 });
+    const started = Date.now();
+
+    expect(done(await search.query('release')).total).toBe(12);
+    expect(done(await search.query('horses', { immediate: true })).total).toBe(4);
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(bundle.searches.map((s) => s.term)).toEqual(['release', 'horses']);
   });
 
   it('a query superseded while searching resolves to null too', async () => {
@@ -181,7 +209,7 @@ describe('createSearch', () => {
     ['a bundle whose search throws', () => Promise.resolve({ search: () => Promise.reject(new Error('broken')) })],
     ['a bundle returning garbage', () => Promise.resolve({ search: () => Promise.resolve('nope') })],
   ])('never throws on %s: status unavailable', async (_, load) => {
-    const search = createSearch({ collections: COLLECTIONS, locale: 'fr', debounce: 0, load });
+    const search = createSearch({ collections: COLLECTIONS, locale: 'fr', throttle: 0, load });
 
     expect(await search.query('release')).toEqual({ status: 'unavailable', total: 0, results: [], more: undefined });
     await expect(search.preload('release')).resolves.toBeUndefined();
@@ -194,7 +222,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => (++attempts === 1 ? Promise.reject(new Error('404')) : Promise.resolve(bundle.module)),
     });
 
@@ -262,7 +290,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -298,7 +326,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -330,7 +358,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -358,7 +386,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -387,7 +415,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -409,7 +437,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -452,7 +480,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -492,7 +520,7 @@ describe('createSearch', () => {
     const search = createSearch({
       collections: COLLECTIONS,
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(module),
     });
 
@@ -506,6 +534,6 @@ describe('createSearch', () => {
     expect(() => createSearch({ collections: COLLECTIONS, locale: '' })).toThrow(TypeError);
     expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', batch: 0 })).toThrow(TypeError);
     expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', minLength: -1 })).toThrow(TypeError);
-    expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', debounce: Number.NaN })).toThrow(TypeError);
+    expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', throttle: Number.NaN })).toThrow(TypeError);
   });
 });

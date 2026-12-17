@@ -99,7 +99,7 @@ export function renderBox(
     createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(pagefind),
     });
 

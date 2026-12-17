@@ -102,7 +102,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(invalid),
     });
 
@@ -193,7 +193,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.reject(new Error('404')),
     });
 
@@ -277,7 +277,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(pagefind),
     });
 
@@ -308,7 +308,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(pagefind),
     });
 
@@ -353,7 +353,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(pagefind),
     });
 
@@ -393,7 +393,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(anchored),
     });
 
@@ -429,7 +429,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () => Promise.resolve(pagefind),
     });
 
@@ -460,7 +460,7 @@ describe('SearchBox', () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',
-      debounce: 0,
+      throttle: 0,
       load: () =>
         Promise.resolve({
           search: () =>

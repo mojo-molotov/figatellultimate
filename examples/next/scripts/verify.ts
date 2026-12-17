@@ -939,7 +939,7 @@ const searchers = Object.fromEntries(
       collections: ['pages', 'blog'],
       locale,
       base: pathToFileURL(bundles).href,
-      debounce: 0,
+      throttle: 0,
       load: (url) => import(url),
     }),
   ]),

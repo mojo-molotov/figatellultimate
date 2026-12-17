@@ -13,7 +13,8 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 |---|---|---|---|---|
 | CI | `ci.yml` | push, pull request, dispatch | format, lint, boundaries, knip, typecheck, build, publint/attw; Semgrep, zizmor, Socket's firewall and Qlty's duplicated code (`pnpm scan:smells`); tests on Linux and Windows, Node 24 and 26 | `pnpm check` |
 | Browsers | `browsers.yml` | weekly, dispatch | component tests in Chromium, Firefox, WebKit | `pnpm test:browser <file>` |
-| Example app | `example.yml` | PRs touching packages or the example; weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
+| Example app on a pull request | `example-pr.yml` | pull request, when packages, the example or the lockfile change | the example's `next build` and its verification | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify` |
+| Example app | `example.yml` | weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium, on two operating systems | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
 | Lighthouse | `lighthouse.yml` | weekly, dispatch | Lighthouse on the production deployment, scores informational | the lighthouse-audit skill |
 | Load test | `load.yml` | weekly, dispatch | 2,500 posts per locale against budgets | the job's own steps, rarely worth it locally |
 | macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm test`, `pnpm build`, `pnpm test:cli` on macOS |

@@ -1,25 +1,24 @@
 ---
 featuredPictureUrl: /covers/placeholder-1.jpeg
 title: 'Présentation'
-metadescription: 'Un article écrit, un site complet autour : ce que figatellultimate fait de vos fichiers, et la page à ouvrir selon votre besoin.'
+metadescription: 'Comprendre figatellultimate dans les grandes lignes, dès maintenant : ce qu’un fichier devient, et quelle page ouvrir.'
 order: 0
 ---
 
 # Présentation
 
-Vous écrivez un fichier, et figatellultimate construit tout ce que le site en montre&nbsp;:
+Vous écrivez chaque page dans un fichier MDX. À partir d’un seul article, figatellultimate publie sa page, le montre dans la liste de sa catégorie et sur la page de son auteur. Il l’annonce ensuite dans le flux des abonnés, et il inscrit son adresse dans le plan du site&nbsp;:
 
 ```text
 content/blog/news/launch.mdx
-├── /blog/news/launch  # l’article
-├── /blog/news         # sa carte dans la catégorie
-├── /authors/ada       # sa carte chez son auteur
-├── /feed.xml          # son annonce aux abonnés
-└── /sitemap.xml       # son adresse pour les moteurs de recherche
+→ /blog/news/launch  # la page où se lit l’article
+→ /blog/news         # la liste de la catégorie, avec cet article
+→ /authors/ada       # la page de l’auteur Ada, avec cet article
+→ /feed.xml          # le flux des abonnés, qui annonce l’article
+→ /sitemap.xml       # le plan du site, lu par les moteurs de recherche
 ```
 
-Le résultat est un site Next.js aux pages déjà construites.  
-Il reste votre projet&nbsp;: chaque partie se règle, se remplace ou se complète avec vos composants React.
+Le build produit un projet Next.js, et chaque page est prête avant qu’un visiteur l’ouvre. Vous remplacez une partie du thème par un de vos composants React, ou vous en placez un dans le texte d’un article.
 
 ## Contrôles du build
 
@@ -27,7 +26,7 @@ Il reste votre projet&nbsp;: chaque partie se règle, se remplace ou se complèt
   Est-ce que je verrai mes erreurs avant mes lecteurs&nbsp;?
 </Corsicamon>
 
-Oui. Le build relit tout le contenu et s’arrête sur ce qu’un lecteur aurait trouvé cassé&nbsp;:
+Oui. Le build relit tout le contenu, et il s’arrête avant de publier ce qu’un lecteur verrait cassé&nbsp;:
 
 ```text
 $ figatellultimate build
@@ -36,7 +35,7 @@ $ figatellultimate build
       → did you mean "release"?
 ```
 
-Il repère de la même façon une image introuvable, un bouton oublié dans une langue ou deux pages à la même adresse. Pendant ce temps, la version déjà en ligne ne bouge pas.
+Il nomme le fichier et le champ, et il propose une orthographe proche quand il en trouve une, comme pour ce tag. Une image introuvable, un bouton sans traduction ou deux pages à la même adresse arrêtent le build de la même façon. Le site déjà en ligne reste donc en place tant que ce build échoue.
 
 ## Points de départ
 
@@ -44,9 +43,10 @@ Il repère de la même façon une image introuvable, un bouton oublié dans une 
   Est-ce que je dois tout lire avant d’écrire mon premier article&nbsp;?
 </Corsicamon>
 
-Non, deux pages suffisent. [Installation](/docs/installation) crée un site en une commande, et [Rédaction du contenu](/docs/content) vous accompagne du premier fichier à l’article illustré.
+Non. [Installation](/docs/installation) crée le site en une commande, et [Rédaction du contenu](/docs/content) va du premier fichier jusqu’à un article illustré.
 
-Les autres pages suivent la vie du site, de ses premiers articles à sa mise en ligne. Chacune se lit seule, le jour où vous en avez besoin. Vous pouvez aussi entrer par votre situation&nbsp;:
+Les autres pages répondent chacune à une question, et vous en ouvrez une le jour où elle se pose.  
+Si le site existe déjà, si vous cherchez une option, ou si quelque chose bloque, partez d’ici&nbsp;:
 
 | Votre situation                   | Page                                      |
 | --------------------------------- | ----------------------------------------- |
@@ -54,10 +54,13 @@ Les autres pages suivent la vie du site, de ses premiers articles à sa mise en 
 | Vous cherchez une option précise. | [Configuration](/docs/configuration)      |
 | Quelque chose ne marche pas.      | [Dépannage](/docs/troubleshooting)        |
 
+L’installation et la rédaction suffisent pour publier.  
+Le reste suit la vie du site, du contenu jusqu’à la mise en ligne.
+
 ## Contenu
 
-Un site commence souvent par quelques pages dans une langue.  
-Il gagne ensuite un blog, une traduction, un article qui s’anime&nbsp;:
+Quelques pages dans une seule langue suffisent au début.  
+Une traduction, un blog à classer, ou un schéma dans un article viennent après&nbsp;:
 
 | Pour                                                             | Page                                   |
 | ---------------------------------------------------------------- | -------------------------------------- |
@@ -67,8 +70,8 @@ Il gagne ensuite un blog, une traduction, un article qui s’anime&nbsp;:
 
 ## Apparence
 
-Le site a dès le départ un thème clair et un thème sombre.  
-Vous le mettez ensuite à vos couleurs, puis vous changez ce que vous voulez de sa mise en page&nbsp;:
+Un thème clair et un thème sombre sont déjà là.  
+Donnez-leur les couleurs de la marque, puis changez les parties de la mise en page qui ne vous conviennent pas&nbsp;:
 
 | Pour                                                      | Page                         |
 | --------------------------------------------------------- | ---------------------------- |
@@ -78,7 +81,7 @@ Vous le mettez ensuite à vos couleurs, puis vous changez ce que vous voulez de 
 
 ## Lecteurs et moteurs de recherche
 
-Un article publié doit encore être trouvé, sur le site comme ailleurs&nbsp;:
+Un article publié doit encore être trouvé. Sur le site, chaque lecteur cherche dans sa langue et filtre les longues listes. Ailleurs, vous choisissez ce que Google, les réseaux sociaux et les assistants montrent de vos pages&nbsp;:
 
 | Pour                                                       | Page                                                |
 | ---------------------------------------------------------- | --------------------------------------------------- |
@@ -89,7 +92,7 @@ Un article publié doit encore être trouvé, sur le site comme ailleurs&nbsp;:
 
 ## Textes et code
 
-Vos composants se servent du même contenu que les pages, avec la même vérification&nbsp;: un texte ou un article qui n’existe plus ne compile pas.
+Les boutons, les messages et la liste des derniers articles s’écrivent dans le code, et le build vérifie quand même qu’ils citent une page ou un texte qui existe encore&nbsp;:
 
 | Pour                                         | Page                                |
 | -------------------------------------------- | ----------------------------------- |
@@ -98,8 +101,7 @@ Vos composants se servent du même contenu que les pages, avec la même vérific
 
 ## Mise en ligne
 
-Reliez le site à un hébergeur, et chaque `git push` le met à jour.  
-Vos pull requests peuvent même refuser une faute de contenu avant la publication&nbsp;:
+Le site se publie chez un hébergeur ou sur votre serveur. Un `git push` met alors la version en ligne à jour, et la ligne de commande, sur une pull request, refuse le contenu cassé avant publication&nbsp;:
 
 | Pour                                                      | Page                              |
 | --------------------------------------------------------- | --------------------------------- |
@@ -107,5 +109,5 @@ Vos pull requests peuvent même refuser une faute de contenu avant la publicatio
 | Vérifier les pull requests, ajouter une langue ou un blog | [Ligne de commande](/docs/cli)    |
 
 <Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage vous félicite&nbsp;!">
-  Vous savez ce que le site fait de vos fichiers, et quelle page ouvrir pour la suite.
+  Vous savez par où commencer, et quelle page ouvrir quand le site grandit.
 </Corsicamon>

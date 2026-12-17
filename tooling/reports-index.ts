@@ -37,7 +37,9 @@
  *     - A run's page titles its report and its tab with the run's number (`#17 Load test: …`): going from a previous
  *       run's page back to the newest, through `../`, changes the title the reader sees.
  *     - Lighthouse's newest page reads the kept runs' scores and draws each mode's metric history as static inline SVG:
- *       every metric has its own scale, every page its own line, and a failed audit leaves no point.
+ *       every metric has its own scale, every page its own bars in that run's group, and a failed audit leaves no bar.
+ *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures, open at first.
+ *       Their Markdown keeps the headings, so job summaries and local runs still show the reports in full.
  *     - The pages are signed in a `<footer>`: an `<address>` holds contact details, which the signature is not.
  *
  * Invariants, checked by `__tests__/reports-index.test.ts`:
@@ -45,6 +47,7 @@
  *     - Preformatted report output drops blank lines at its edges and preserves the remaining whitespace.
  *     - A family without metadata is still listed.
  *     - A metadata file is read field by field, older phrasings included.
+ *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures that start open.
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
@@ -367,18 +370,8 @@ tbody td:first-child { font-weight: 500; }
   color: var(--warn-fg);
   font-size: 0.88rem;
 }
-@media (max-width: 720px) {
-  body { padding: 1.75rem 0.85rem 3rem; }
-}
-`;
-
-/** The look of Markdown report pages (benchmarks, example, lighthouse, load, scaffolding). */
-const MARKDOWN_REPORT_STYLE = `${REPORT_THEME_CSS}
-main > h1 ~ h1 { margin-top: 4rem; padding-top: 2rem; border-top: 2px solid var(--border); }
-h2 { margin-top: 3rem; }
-h3 { margin: 2rem 0 0.65rem; font-family: inherit; letter-spacing: -0.01em; }
-h4 { margin: 1.5rem 0 0.5rem; font-size: 0.95rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-p { margin: 0.65rem 0; }
+.callout ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.callout ul ul { margin: 0.25rem 0 0.15rem; }
 .parent-link {
   display: inline-flex;
   align-items: center;
@@ -393,6 +386,18 @@ p { margin: 0.65rem 0; }
 }
 .parent-link a { font-weight: 700; }
 .muted { color: var(--muted); }
+@media (max-width: 720px) {
+  body { padding: 1.75rem 0.85rem 3rem; }
+}
+`;
+
+/** The look of Markdown report pages (benchmarks, example, lighthouse, load, scaffolding). */
+const MARKDOWN_REPORT_STYLE = `${REPORT_THEME_CSS}
+main > h1 ~ h1 { margin-top: 4rem; padding-top: 2rem; border-top: 2px solid var(--border); }
+h2 { margin-top: 3rem; }
+h3 { margin: 2rem 0 0.65rem; font-family: inherit; letter-spacing: -0.01em; }
+h4 { margin: 1.5rem 0 0.5rem; font-size: 0.95rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+p { margin: 0.65rem 0; }
 .scroll { margin: 1rem 0 1.5rem; }
 .image-files td { vertical-align: middle; }
 .image-preview { display: block; width: 96px; height: 96px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-soft); background: var(--surface-alt); }
@@ -495,6 +500,7 @@ details > summary::after {
   flex: none;
 }
 details[open] > summary { border-bottom: 1px solid var(--border-soft); background: var(--surface-alt); }
+details > .scroll { margin: 0; }
 details[open] > summary::after { transform: rotate(45deg); }
 details > summary:hover::after { color: var(--fg); }
 pre {
@@ -689,6 +695,44 @@ const columnClass = (separator: string): string => {
   return right ? ' class="num"' : '';
 };
 
+/** The Lighthouse heading whose table the page folds. The Markdown itself stays a heading. */
+const DOWNLOADED_IMAGES_HEADING = 'Downloaded `/_next/image` files';
+
+function tableHtml(block: readonly string[]): string {
+  const [head = '', separator = '', ...body] = block;
+  const headings = cells(head);
+  const alignments = cells(separator).map(columnClass);
+  const imageFiles = headings.includes('Preview') ? ' class="image-files"' : '';
+
+  return `<div class="scroll"><table${imageFiles}><thead><tr>${headings
+    .map((cell, column) => `<th${alignments[column] ?? ''}>${inline(cell)}</th>`)
+    .join('')}</tr></thead><tbody>${body
+    .map(
+      (row) =>
+        `<tr>${cells(row)
+          .map((cell, column) => `<td${alignments[column] ?? ''}>${inline(cell)}</td>`)
+          .join('')}</tr>`,
+    )
+    .join('')}</tbody></table></div>`;
+}
+
+/** Renders the table that follows `index`, when the next non-blank line is one, and returns the last line consumed. */
+function appendFollowingTable(html: string[], lines: readonly string[], index: number): number {
+  let cursor = index + 1;
+
+  while ((lines[cursor] ?? '').trim() === '') cursor++;
+
+  if (!(lines[cursor] ?? '').startsWith('|')) return index;
+
+  const block: string[] = [];
+
+  for (; cursor < lines.length && (lines[cursor] ?? '').startsWith('|'); cursor++) block.push(lines[cursor] ?? '');
+
+  html.push(tableHtml(block));
+
+  return cursor - 1;
+}
+
 /** A previous run of the load test, listed below the newest: its folder's name (its run number), date and budgets. */
 export interface PreviousRun {
   readonly name: string;
@@ -780,11 +824,18 @@ export function renderMarkdownPage(
   const html: string[] = [];
   const lines = markdown.split(/\r?\n/);
   let historyMode: 'desktop' | 'mobile' | undefined;
+  let acceptanceOpen = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
+    const acceptance = family === 'example' && (line === '## Static acceptance' || line === '## Browser acceptance');
 
     if (line.startsWith('## ')) {
+      if (acceptanceOpen) {
+        html.push('</details>');
+        acceptanceOpen = false;
+      }
+
       if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
 
       historyMode = line === '## Desktop' ? 'desktop' : line === '## Mobile' ? 'mobile' : undefined;
@@ -810,8 +861,15 @@ export function renderMarkdownPage(
       html.push(`${line}${content}${lines[end] ?? '</pre>'}`);
       i = end === -1 ? lines.length - 1 : end;
     } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
-    else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
-    else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
+    else if (acceptance) {
+      html.push(`<details open><summary>${inline(line.slice(3))}</summary>`);
+      acceptanceOpen = true;
+    } else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
+    else if (line === `### ${DOWNLOADED_IMAGES_HEADING}`) {
+      html.push(`<details open><summary>${inline(DOWNLOADED_IMAGES_HEADING)}</summary>`);
+      i = appendFollowingTable(html, lines, i);
+      html.push('</details>');
+    } else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
     else if (line.startsWith('#### ')) html.push(`<h4>${inline(line.slice(5))}</h4>`);
     else if (line.startsWith('> ')) {
       const quote: string[] = [];
@@ -852,23 +910,7 @@ export function renderMarkdownPage(
       for (; i < lines.length && (lines[i] ?? '').startsWith('|'); i++) block.push(lines[i] ?? '');
 
       i--;
-      const [head = '', separator = '', ...body] = block;
-      const headings = cells(head);
-      const alignments = cells(separator).map(columnClass);
-      const imageFiles = headings.includes('Preview') ? ' class="image-files"' : '';
-
-      html.push(
-        `<div class="scroll"><table${imageFiles}><thead><tr>${headings
-          .map((cell, column) => `<th${alignments[column] ?? ''}>${inline(cell)}</th>`)
-          .join('')}</tr></thead><tbody>${body
-          .map(
-            (row) =>
-              `<tr>${cells(row)
-                .map((cell, column) => `<td${alignments[column] ?? ''}>${inline(cell)}</td>`)
-                .join('')}</tr>`,
-          )
-          .join('')}</tbody></table></div>`,
-      );
+      html.push(tableHtml(block));
     } else if (IMAGE_LINE.test(line)) {
       const figures: string[] = [];
 
@@ -878,6 +920,8 @@ export function renderMarkdownPage(
       html.push(`<div class="${figures.length === 1 ? 'plate' : 'gallery'}">${figures.join('')}</div>`);
     } else if (line.trim() !== '') html.push(`<p>${inline(line)}</p>`);
   }
+
+  if (acceptanceOpen) html.push('</details>');
 
   if (historyMode !== undefined) html.push(renderLighthouseHistory(history, historyMode));
 

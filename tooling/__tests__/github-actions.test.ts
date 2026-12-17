@@ -89,6 +89,17 @@ describe('GitHub Actions', () => {
     expect(loose).toEqual([]);
   });
 
+  it('keeps the full example matrix out of pull requests, so its name can read the matrix', () => {
+    const weekly = read('.github/workflows/example.yml');
+    const pullRequest = read('.github/workflows/example-pr.yml');
+
+    expect(weekly).not.toMatch(/pull_request:/);
+    expect(weekly).toContain("format('Example app ({0}{1})', matrix.os,");
+    expect(pullRequest).toContain('pull_request:');
+    expect(pullRequest).toContain('name: Example app (PR)');
+    expect(pullRequest).not.toMatch(/matrix\./);
+  });
+
   it('runs every job of a matrix to its end, whatever another one did: each is an environment of its own', () => {
     for (const file of files) {
       const source = readFileSync(file, 'utf8');

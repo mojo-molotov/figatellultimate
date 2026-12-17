@@ -1,15 +1,10 @@
 name: Example app
 
-# The example app's real `next build`: every route and its metadata, by configuration only.
-# Runs `example:build` + `example:verify` on PRs touching packages, the example app, or the lockfile (Ubuntu),
-# and the full multi-OS + Playwright browse matrix weekly and on demand, once more with Next's Cache Components on
-# Linux: the same route files serve both modes.
+# The example app's real `next build`, weekly and on demand: every route, on two operating systems, and once more
+# with Next's Cache Components on Linux. A pull request builds it in example-pr.yml. This workflow never starts
+# for one: a job skipped before its matrix exists has no `matrix` context, and a name that reads it is shown as
+# the expression itself.
 on:
-  pull_request:
-    paths:
-      - 'packages/**'
-      - 'examples/next/**'
-      - 'pnpm-lock.yaml'
   schedule:
     - cron: '0 5 * * 1'
   workflow_dispatch:
@@ -18,30 +13,9 @@ permissions:
   contents: read
 
 jobs:
-  example-pr:
-    name: Example app (PR)
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      # The example consumes the packages as a user would: built.
-      - name: Build the example app
-        run: pnpm --filter figatellultimate-example-next example:build
-      - name: Verify the prerendered output
-        run: pnpm --filter figatellultimate-example-next example:verify
-
   example:
-    name: Example app (${{ matrix.os }}${{ matrix.cache-components == '1' && ', Cache Components' || '' }})
-    if: github.event_name != 'pull_request'
+    # Every run of this workflow has the matrix, so the name can read it.
+    name: ${{ format('Example app ({0}{1})', matrix.os, matrix.cache-components == '1' && ', Cache Components' || '') }}
     runs-on: ${{ matrix.os }}
     # On Linux, Playwright's own image (see browsers.yml): containers exist on Linux runners only, so Windows installs
     # its browser, which needs no system package there.

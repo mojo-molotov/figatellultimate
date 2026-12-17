@@ -1,21 +1,22 @@
 /**
  * Lighthouse's history, drawn as static inline SVG from the Markdown scores kept beside every published run.
  *
- *     runs/<number>/report.md ──> the scores table of one mode ──> one line per page and metric ──> inline SVG
+ *     runs/<number>/report.md ──> the scores table of one mode ──> one bar per page and metric ──> inline SVG
  *
  * Key design decisions:
  *     - The kept reports are the source: no live API, JavaScript or additional artifact is needed at reading time.
  *     - Every metric of the table has its own chart, since scores, times, layout shift and image bytes have different
- *       scales. A failed audit's dashes leave no point, while its run stays on the horizontal axis.
- *     - Each point carries its exact value and run in its accessible title. A single measured run draws points, not a
- *       misleading line through runs that were not measured.
+ *       scales. A failed audit's dashes leave no bar, while its run stays on the horizontal axis.
+ *     - Bars, grouped by run, one per page. A line through the few kept runs hides pages that share a value. Each
+ *       bar's title carries the run and the exact value. A measured zero keeps a short mark, so it stays visible.
  *
  * Invariants, checked by `__tests__/reports-index.test.ts`:
  *     - Only the requested mode's scores are drawn.
- *     - Missing measurements produce no point and every text is escaped.
+ *     - Missing measurements produce no bar and every text is escaped.
+ *     - Pages that share a value keep separate bars.
  *
  * Limitations:
- *     - Only the runs kept by the publication are drawn; changing a report's table headings stops its new points.
+ *     - Only the runs kept by the publication are drawn; changing a report's table headings stops its new bars.
  */
 const escape = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -39,8 +40,7 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-chart svg { display: block; width: 100%; height: auto; padding: 0.4rem; }
 .history-rule { stroke: var(--border-soft); stroke-width: 1; }
 .history-tick { fill: var(--muted); font-size: 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-polyline[class*='history-series-'] { stroke: var(--series); stroke-width: 2; }
-circle[class*='history-series-'] { fill: var(--series); stroke: var(--surface); stroke-width: 1.5; }
+.history-bar { fill: var(--series); }
 .history-series-0 { --series: #2563eb; }
 .history-series-1 { --series: #7c3aed; }
 .history-series-2 { --series: #059669; }
@@ -145,49 +145,59 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
 
-  const x = (run: string): number => {
-    const index = runs.indexOf(run);
+  const groupWidth = plotWidth / runs.length;
+  const barGap = 4;
 
-    return runs.length === 1 ? left + plotWidth / 2 : left + (index / (runs.length - 1)) * plotWidth;
-  };
+  const barWidth = Math.min(
+    28,
+    (Math.max(groupWidth - 14, pages.length) - barGap * Math.max(pages.length - 1, 0)) / pages.length,
+  );
 
-  const y = (value: number): number => top + plotHeight - (value / maximum) * plotHeight;
+  const barsWidth = pages.length * barWidth + Math.max(pages.length - 1, 0) * barGap;
+  const px = (value: number): string => value.toFixed(1);
+
+  const groupCenter = (run: string): number => left + (runs.indexOf(run) + 0.5) * groupWidth;
+
+  const barX = (run: string, pageIndex: number): number =>
+    groupCenter(run) - barsWidth / 2 + pageIndex * (barWidth + barGap);
+
+  // A zero shares the baseline with a missing audit; the short mark keeps the measured one visible.
+  const barHeight = (value: number): number => (value === 0 ? 2 : (value / maximum) * plotHeight);
+
+  const barY = (value: number): number => top + plotHeight - barHeight(value);
   const title = `history-${mode}-${metric.key}`;
   const marks: string[] = [];
 
   for (const tick of [0, 0.5, 1]) {
     const value = maximum * tick;
+    const y = top + plotHeight - (value / maximum) * plotHeight;
 
     marks.push(
-      `<line class="history-rule" x1="${String(left)}" x2="${String(width - right)}" y1="${String(y(value))}" y2="${String(y(value))}"/><text class="history-tick" x="${String(left - 8)}" y="${String(y(value) + 4)}" text-anchor="end">${escape(formatted({ run: '', page: '', metric, value }))}</text>`,
+      `<line class="history-rule" x1="${String(left)}" x2="${String(width - right)}" y1="${px(y)}" y2="${px(y)}"/><text class="history-tick" x="${String(left - 8)}" y="${px(y + 4)}" text-anchor="end">${escape(formatted({ run: '', page: '', metric, value }))}</text>`,
     );
   }
 
   for (const run of runs) {
     marks.push(
-      `<text class="history-tick" x="${String(x(run))}" y="${String(height - 12)}" text-anchor="middle">#${escape(run)}</text>`,
+      `<text class="history-tick" x="${px(groupCenter(run))}" y="${String(height - 12)}" text-anchor="middle">#${escape(run)}</text>`,
     );
   }
 
-  pages.forEach((page, index) => {
+  for (const [index, page] of pages.entries()) {
+    const series = `history-series-${String(index)}`;
+
     const points = measured
       .filter((sample) => sample.page === page)
       .sort((a, b) => runs.indexOf(a.run) - runs.indexOf(b.run));
-
-    const series = `history-series-${String(index)}`;
-    const coordinates = points.map((sample) => `${String(x(sample.run))},${String(y(sample.value))}`);
-
-    if (coordinates.length > 1)
-      marks.push(`<polyline class="${series}" points="${coordinates.join(' ')}" fill="none"/>`);
 
     for (const sample of points) {
       const titleText = `#${sample.run} · ${page} · ${metric.key}: ${formatted(sample)}`;
 
       marks.push(
-        `<circle class="${series}" cx="${String(x(sample.run))}" cy="${String(y(sample.value))}" r="4"><title>${escape(titleText)}</title></circle>`,
+        `<rect class="history-bar ${series}" x="${px(barX(sample.run, index))}" y="${px(barY(sample.value))}" width="${px(barWidth)}" height="${px(barHeight(sample.value))}" rx="2"><title>${escape(titleText)}</title></rect>`,
       );
     }
-  });
+  }
 
   return `<figure class="history-chart"><figcaption>${escape(metric.key)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-labelledby="${title}"><title id="${title}">${escape(metric.key)} by page across Lighthouse runs</title>${marks.join('')}</svg></figure>`;
 }
@@ -222,5 +232,5 @@ export function renderLighthouseHistory(
     )
     .join('');
 
-  return `<section class="report-history" aria-label="${mode} history"><h3>History</h3><p class="muted">One line per page. Each point names its run and exact value.</p><div class="history-legend">${legend}</div><div class="history-charts">${charts.join('')}</div></section>`;
+  return `<section class="report-history" aria-label="${mode} history"><h3>History</h3><p class="muted">One bar per page, grouped by run. Each bar names its run and exact value.</p><div class="history-legend">${legend}</div><div class="history-charts">${charts.join('')}</div></section>`;
 }

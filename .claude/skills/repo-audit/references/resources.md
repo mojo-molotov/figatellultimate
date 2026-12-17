@@ -42,6 +42,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `browsers.yml` | the components in Chromium, Firefox and WebKit |
 | `ci.yml` | the checks and tests of every change, the security scan |
 | `conformance.yml` | the feed and the sitemap, read by outside tools |
+| `example-pr.yml` | the example built on a pull request |
 | `example.yml` | the example built whole, and browsed in Chromium |
 | `graphs.yml` | who imports whom, drawn; cycles |
 | `lighthouse.yml` | performance, accessibility, best practices and SEO of the site in production |
