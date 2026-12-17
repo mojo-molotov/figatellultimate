@@ -1,7 +1,7 @@
 name: Example app
 
-# The example app's real `next build`, weekly and on demand: every route, on two operating systems, and once more
-# with Next's Cache Components on Linux. A pull request builds it in example-pr.yml. This workflow never starts
+# The example app's real `next build`, weekly and on demand: every route, on two operating systems, with and without
+# Next's Cache Components on each. A pull request builds it in example-pr.yml. This workflow never starts
 # for one: a job skipped before its matrix exists has no `matrix` context, and a name that reads it is shown as
 # the expression itself.
 on:
@@ -25,9 +25,6 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         cache-components: ['0', '1']
-        exclude:
-          - os: windows-latest
-            cache-components: '1'
         include:
           - os: ubuntu-latest
             container:
