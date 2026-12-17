@@ -6,7 +6,8 @@
  *
  * Key design decisions:
  *     - On a computer, any figure opens in the dialog. On a small or touch screen, generated graphs open in the dialog
- *       with touch pan and pinch-zoom, while ordinary figures keep their link to the browser's own image view.
+ *       with touch pan and pinch-zoom, while ordinary figures keep their link to the browser's own image view. A tap
+ *       on a graph's box toggles its arrow highlight instead of opening its link.
  *     - The platform's parts, no library: `<dialog>` holds the focus and closes on Escape, and the scrolling stage
  *       moves the image. Rejected: a lightbox from npm, made for photographs, which renders an SVG as a plain image
  *       whose links and hover rules are dead.
@@ -280,7 +281,7 @@ export function viewImages(root: Document): void {
     { passive: false },
   );
 
-  // Stop two-finger touches from triggering Safari's page pinch-zoom while keeping single taps live for SVG links.
+  // Stop two-finger touches from triggering Safari's page pinch-zoom while keeping single taps live for SVG boxes.
   stage.addEventListener(
     'touchstart',
     (event) => {
@@ -289,7 +290,7 @@ export function viewImages(root: Document): void {
     { passive: false },
   );
 
-  // Single-pointer dragging pans; two-finger touch gestures pan and pinch-zoom; taps still follow SVG box links.
+  // Single-pointer dragging pans; two-finger touch gestures pan and pinch-zoom; taps highlight SVG boxes on touch screens.
   const pointers = new Map<number, { readonly x: number; readonly y: number }>();
   let dragged = false;
   let panOrigin = { x: 0, y: 0 };
@@ -402,10 +403,31 @@ export function viewImages(root: Document): void {
   stage.addEventListener(
     'click',
     (event) => {
-      if (!dragged || event.detail === 0) return;
+      if (event.detail === 0) return;
 
-      dragged = false;
+      if (dragged) {
+        dragged = false;
+        event.preventDefault();
+
+        return;
+      }
+
+      if (computer.matches) return;
+
+      const node = event
+        .composedPath()
+        .find((target): target is Element => target instanceof Element && target.classList.contains('node'));
+
+      if (node === undefined) return;
+
       event.preventDefault();
+
+      const highlighted = node.classList.contains('highlighted');
+
+      for (const other of image?.element.querySelectorAll('.node.highlighted') ?? [])
+        other.classList.remove('highlighted');
+
+      if (!highlighted) node.classList.add('highlighted');
     },
     { capture: true },
   );
