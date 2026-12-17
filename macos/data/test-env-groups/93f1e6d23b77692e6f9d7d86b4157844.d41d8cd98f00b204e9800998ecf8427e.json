@@ -1,0 +1,1 @@
+{"id":"93f1e6d23b77692e6f9d7d86b4157844.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/codeql.test.ts#codeqlRules refuses what is not SARIF","name":"refuses what is not SARIF","status":"passed","testResultsByEnv":{"darwin-node-24":"e42390889d757df92e542c1117bdc59f","darwin-node-26":"85f2dd7fd35db11a1037252e80384dfd"}}

@@ -1,0 +1,1 @@
+{"id":"dd2a0df0eda64587a59797180c2c259b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/search:src/__tests__/search.test.ts#createSearch trims the term before searching","name":"trims the term before searching","status":"passed","testResultsByEnv":{"darwin-node-26":"a06c31c07ba669249db93b571bb24e61","darwin-node-24":"db726feeb6fc961df0d1858347d81643"}}

@@ -1,0 +1,1 @@
+{"id":"0544c5dff7d76b91a96400c3d1c954de.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/dates.test.ts#parseContentDate reads \"26-01-01\" as no date","name":"reads \"26-01-01\" as no date","status":"passed","testResultsByEnv":{"darwin-node-24":"c25e1e32f822f83a2d869fca9e397f67","darwin-node-26":"9a1da3ffb04a3175498b2bbba974a75a"}}

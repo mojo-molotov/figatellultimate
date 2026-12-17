@@ -1,0 +1,1 @@
+{"id":"a6cadbad2a78018b07e376af232647b8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/messages:src/__tests__/unused.test.ts#findUnusedMessages leaves out the used ones","name":"leaves out the used ones","status":"passed","testResultsByEnv":{"darwin-node-26":"f398177b935f6a9b543ee3a72610d7b1","darwin-node-24":"2f167641024f143820bcd1ea729958ca"}}

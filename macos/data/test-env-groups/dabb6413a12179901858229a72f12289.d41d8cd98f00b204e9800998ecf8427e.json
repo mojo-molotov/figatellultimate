@@ -1,0 +1,1 @@
+{"id":"dabb6413a12179901858229a72f12289.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/timeouts.test.ts#test timeouts tells it('a', () => {}, 60_000);","name":"tells it('a', () => {}, 60_000);","status":"passed","testResultsByEnv":{"darwin-node-24":"782c0c7f80b760829e1d9e5c56681996","darwin-node-26":"97284a4964d1e4333a6b43f4f8302e69"}}

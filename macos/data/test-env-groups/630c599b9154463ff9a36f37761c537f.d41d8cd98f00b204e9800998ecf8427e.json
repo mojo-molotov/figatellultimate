@@ -1,0 +1,1 @@
+{"id":"630c599b9154463ff9a36f37761c537f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/fs-node:src/__tests__/path-lister.test.ts#createNodePathLister stops when aborted","name":"stops when aborted","status":"passed","testResultsByEnv":{"darwin-node-26":"be8733cf93b2db987d7bbc78dd0386f5","darwin-node-24":"a56bd584359c6785ab88084db0d80ab4"}}

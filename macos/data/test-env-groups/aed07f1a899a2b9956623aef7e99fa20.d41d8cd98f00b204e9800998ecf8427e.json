@@ -1,0 +1,1 @@
+{"id":"aed07f1a899a2b9956623aef7e99fa20.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/__tests__/config.test.ts#defineConfig: navigation throws on an empty label","name":"throws on an empty label","status":"passed","testResultsByEnv":{"darwin-node-24":"b3790c49892d105dc92ed325b3b8cd5e","darwin-node-26":"764434773cd49e596454848a2ed79e03"}}

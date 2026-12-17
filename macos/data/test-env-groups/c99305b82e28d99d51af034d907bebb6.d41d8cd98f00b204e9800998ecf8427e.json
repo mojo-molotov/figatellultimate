@@ -1,0 +1,1 @@
+{"id":"c99305b82e28d99d51af034d907bebb6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/content/__tests__/reading.test.ts#readingOf reads the ESM of MDX as no prose","name":"reads the ESM of MDX as no prose","status":"passed","testResultsByEnv":{"darwin-node-24":"384f9b65b5c1d1e758e96641af1ee59e","darwin-node-26":"43e0de7b1c23df6ba8035e5e45826b89"}}

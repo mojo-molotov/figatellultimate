@@ -1,0 +1,1 @@
+{"id":"ec05f82b981ad2bbb4efe6b987226675.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/names.test.ts#sanitizeName \"Foo\" → \"foo\"","name":"\"Foo\" → \"foo\"","status":"passed","testResultsByEnv":{"darwin-node-24":"8d815f27beffa868223036f176168db6","darwin-node-26":"cc0f8c9b58d8bb0c450899997c760db0"}}

@@ -1,0 +1,1 @@
+{"id":"99cd963c0b7ad2c3902c506d9e3fc1f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/names.test.ts#sanitizeName \"Été à Porto\" → \"ete-a-porto\"","name":"\"Été à Porto\" → \"ete-a-porto\"","status":"passed","testResultsByEnv":{"darwin-node-24":"5477f2df65839cb729ae3d86811b4f61","darwin-node-26":"56710f2d9364416d552c35533dc67180"}}

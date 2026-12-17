@@ -1,0 +1,1 @@
+{"id":"0d87dee2e1d89e81d6c4c285baad65dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/scaffold:src/features/__tests__/define.test.ts#defineFeature throws for an empty summary","name":"throws for an empty summary","status":"passed","testResultsByEnv":{"darwin-node-24":"4ecbd789bfed2f35d2e69ee32c055649","darwin-node-26":"70ad69938f3c7d0ba14dca9748093637"}}

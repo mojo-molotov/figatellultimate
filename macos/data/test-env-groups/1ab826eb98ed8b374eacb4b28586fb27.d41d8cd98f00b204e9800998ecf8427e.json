@@ -1,0 +1,1 @@
+{"id":"1ab826eb98ed8b374eacb4b28586fb27.d41d8cd98f00b204e9800998ecf8427e","fullName":"create-figatellultimate:src/__tests__/install.test.ts#the package manager runs a script with pnpm","name":"runs a script with pnpm","status":"passed","testResultsByEnv":{"darwin-node-24":"9c9ae4d0fc59fd0be4c6a5c43a98ddb4","darwin-node-26":"ed558402183573ca78036f26928a54f1"}}

@@ -1,0 +1,1 @@
+{"id":"a47788a82966a42a9450b548f0851c72.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/args.test.ts#parseCli [\"build\",\"--workers\",\"3\"]","name":"[\"build\",\"--workers\",\"3\"]","status":"passed","testResultsByEnv":{"darwin-node-26":"34e71726f95d65b2560a5b4bce41ff36","darwin-node-24":"c104fafe70e512ddae926ff94f42cff4"}}

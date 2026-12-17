@@ -1,0 +1,1 @@
+{"id":"5941568fdd97c12c54b8a06645a919dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/names.test.ts#sanitizeName \"Cœur & Bœuf\" → \"coeur-boeuf\"","name":"\"Cœur & Bœuf\" → \"coeur-boeuf\"","status":"passed","testResultsByEnv":{"darwin-node-24":"775b60bca3247ef72a34182f440a4b46","darwin-node-26":"c79027d863b4c8e00440dd5c6eee5567"}}
