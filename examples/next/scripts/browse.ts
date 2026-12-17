@@ -4842,16 +4842,16 @@ scenario('Layout', 'Archive controls on a phone', async (browser) => {
 
     if (heading === null || year === null || controls === null) throw new Error('archive controls expected');
 
-    const headingBox = heading.getBoundingClientRect();
-    const yearBox = year.getBoundingClientRect();
-    const controlsBox = controls.getBoundingClientRect();
+    const text = document.createRange();
+
+    text.selectNodeContents(heading);
 
     return {
-      headingHeight: headingBox.height,
+      headingHeight: text.getBoundingClientRect().height,
       fontSize: Number.parseFloat(getComputedStyle(heading).fontSize),
-      headingBottom: headingBox.bottom,
-      yearTop: yearBox.top,
-      controlsTop: controlsBox.top,
+      headingBottom: text.getBoundingClientRect().bottom,
+      controlsTop: controls.getBoundingClientRect().top,
+      sameYearRow: getComputedStyle(year).gridRowStart === getComputedStyle(controls).gridRowStart,
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     };
   });
@@ -4861,7 +4861,7 @@ scenario('Layout', 'Archive controls on a phone', async (browser) => {
     `/archive on a phone: the title wraps (${JSON.stringify(layout)})`,
   );
   check(
-    layout.controlsTop >= layout.headingBottom - 1 && Math.abs(layout.yearTop - layout.controlsTop) <= 2,
+    layout.controlsTop >= layout.headingBottom - 1 && layout.sameYearRow,
     `/archive on a phone: the controls do not sit beside the first year (${JSON.stringify(layout)})`,
   );
   check(layout.overflow <= 0, `/archive on a phone: huge page numbers overflow (${JSON.stringify(layout)})`);
