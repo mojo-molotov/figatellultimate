@@ -8,7 +8,7 @@
  * Options:
  *   --origin <url>       Target origin (default: https://figatellultimate.vercel.app)
  *   --modes <list>       Comma-separated presets: desktop,mobile (default: desktop,mobile)
- *   --paths <list>       Comma-separated URL paths (default: 5 representative routes)
+ *   --paths <list>       Comma-separated URL paths (default: 12 representative routes)
  *   --out <dir>          Directory for Lighthouse HTML and JSON reports (default: temp dir)
  *   --chrome <path>      Explicit Chrome/Chromium binary path
  *   --strict             Also fail on Perf < 99, A11y/BP/SEO < 100, or CLS > 0.01
@@ -29,9 +29,16 @@ const DEFAULT_MODES = ['desktop', 'mobile'];
 const DEFAULT_PATHS = [
   '/',
   '/docs',
+  '/docs/installation',
+  '/docs/configuration',
+  '/docs/tailwind',
   '/archive',
+  '/series/type-discipline',
+  '/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13',
   '/blog/maquis/corsicamon',
   '/blog/academy/typescript/first-lesson-on-strict-types',
+  '/blog/maquis/scrub/lentisque',
+  '/blog/maquis/corsicamon/pietra-strengths-and-weaknesses',
 ];
 
 interface Options {

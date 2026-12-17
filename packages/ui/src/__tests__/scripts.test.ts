@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CODE_TABS_STORAGE_KEY } from '../code-tabs.js';
 import {
   archiveViewScript,
+  filteredListingScript,
   SITE_PALETTE_STORAGE_KEY,
   SITE_THEME_STORAGE_KEY,
   siteAppearanceScript,
@@ -27,6 +28,7 @@ const root = document.documentElement;
 afterEach(() => {
   delete root.dataset['toc'];
   delete root.dataset['archiveView'];
+  delete root.dataset['filteredListing'];
   delete root.dataset['siteTheme'];
   delete root.dataset['sitePalette'];
   localStorage.clear();
@@ -77,6 +79,23 @@ describe('inline scripts', () => {
       expect(applied()).toBe(expected);
     },
   );
+});
+
+describe('filtered listings', () => {
+  it('marks a non-default query before the first paint without injecting markup', () => {
+    window.history.replaceState({}, '', '/blog?tags=bot&page=2');
+    const script = filteredListingScript(HOSTILE);
+
+    expect(script.toLowerCase()).not.toContain('</');
+    run(script);
+    expect(root.dataset['filteredListing']).toBe('loading');
+  });
+
+  it('leaves a default page alone', () => {
+    window.history.replaceState({}, '', '/blog?page=2');
+    run(filteredListingScript());
+    expect(root.dataset['filteredListing']).toBeUndefined();
+  });
 });
 
 describe('storage keys', () => {

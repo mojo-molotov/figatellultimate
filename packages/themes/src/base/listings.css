@@ -5,6 +5,18 @@ main:has([data-slot='section-list']) {
   overflow-anchor: none;
 }
 
+/* A filtered view never flashes the default cards and totals before its index arrives. */
+[data-filtered-listing='loading']
+  :is(
+    [data-slot='listing-cards'],
+    [data-slot='listing-total'],
+    [data-slot='page-select-trigger'],
+    [data-slot='page-select-fallback'],
+    [data-slot='pagination']
+  ) {
+  visibility: hidden;
+}
+
 /* When the heading and the pagination do not fit on one line, the pagination wraps below. */
 [data-slot='listing-toolbar'] {
   display: flex;
@@ -305,6 +317,28 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
       [data-slot='pagination']
     ) {
     display: none;
+  }
+
+  /* The title stays whole: the archive's controls line up with its first year, never with its heading. */
+  main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot='archive-controls'] {
+    grid-row: 2;
+  }
+
+  main:has(> [data-slot='section-list']) :is([data-slot='archive'], [data-slot='archive-year']) {
+    display: contents;
+  }
+
+  main:has(> [data-slot='section-list']) [data-slot='archive-year'] > h2 {
+    grid-column: 1 / -1;
+  }
+
+  main:has(> [data-slot='section-list']) [data-slot='archive-year']:first-child > h2 {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  main:has(> [data-slot='section-list']) [data-slot='archive-posts'] {
+    grid-column: 1 / -1;
   }
 }
 

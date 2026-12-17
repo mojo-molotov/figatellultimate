@@ -46,7 +46,7 @@ import {
   type PostItem,
   type SectionData,
 } from '@figatellultimate/site/blog';
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { loadFolderBatch, loadListingBatch, loadListingChunk, loadListingIndex } from './blog-loaders.js';
 
@@ -137,6 +137,13 @@ export function BlogListingView({
 
   const selecting = !isDefaultView(url.search);
   const failed = paged !== undefined && index === undefined && error !== undefined;
+
+  useEffect(() => {
+    if (selecting && index === undefined) return;
+
+    delete document.documentElement.dataset['filteredListing'];
+  }, [selecting, index]);
+
   const size = index?.chunk;
   const positions = useMemo(() => new Map(index?.items.map((item, position) => [item.url, position])), [index]);
 
