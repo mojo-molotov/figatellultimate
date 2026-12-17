@@ -411,6 +411,9 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('<figcaption>Perf (higher is better)</figcaption>');
     expect(html).toContain('<figcaption>LCP (lower is better)</figcaption>');
     expect(html).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(html).toContain('max-height: 22rem');
+    expect(html).toContain('aria-label="Perf (higher is better) by page across Lighthouse runs"');
+    expect(html).not.toContain('<title id="history-');
     expect(html).toContain('One bar per page, grouped by run.');
     expect(html).not.toContain('<polyline');
     expect(html).not.toContain('<circle');
@@ -461,6 +464,9 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('<summary><span>Downloaded <code>/_next/image</code> files</span></summary>');
     expect(html).toContain('details > .scroll { margin: 0; }');
     expect(html).toContain('details.plain-disclosure { border: 0;');
+    expect(html).toContain('details > summary::after');
+    expect(html).toContain('transform: rotate(45deg);');
+    expect(html).toContain('details[open] > summary::after { transform: rotate(225deg); }');
     expect(first).toBeGreaterThan(-1);
     expect(first).toBeLessThan(mobile);
     expect(second).toBeGreaterThan(mobile);

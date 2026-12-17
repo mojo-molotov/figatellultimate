@@ -38,8 +38,10 @@ describe('lazy MDX whose chunks fail to load', () => {
     expect(container.querySelector('[data-slot="code-block"] > pre[data-slot="code-block-pre"]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
     expect(container.querySelector('[data-slot="code-tabs"]')).not.toBeNull();
-    expect(screen.getByText('npm i')).toBeTruthy();
-    expect(screen.getByText('pnpm i')).toBeTruthy();
+    expect(container.querySelector('[data-slot="code-tabs-content"][data-state="active"]')?.textContent).toBe('npm i');
+    expect(container.querySelector('[data-slot="code-tabs-content"][data-state="inactive"]')?.textContent).toBe(
+      'pnpm i',
+    );
     expect(screen.getByRole('img', { name: 'Fallback' }).getAttribute('data-slot')).toBe('image-zoom-image');
   });
 });

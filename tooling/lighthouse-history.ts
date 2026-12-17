@@ -38,7 +38,7 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 .history-chart { min-width: 0; }
 .history-chart figcaption { border-top: 0; border-bottom: 1px solid var(--border-soft); font-weight: 700; }
-.history-chart svg { display: block; width: 100%; height: auto; padding: 0.4rem; }
+.history-chart svg { display: block; width: 100%; height: auto; max-height: 22rem; padding: 0.4rem; }
 .history-rule { stroke: var(--border-soft); stroke-width: 1; }
 .history-tick { fill: var(--muted); font-size: 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .history-bar { fill: var(--series); }
@@ -169,7 +169,7 @@ function formatted(sample: Sample): string {
   return unit === '' ? value : `${value} ${unit}`;
 }
 
-function chart(samples: readonly Sample[], runs: readonly string[], metric: Metric, mode: string): string {
+function chart(samples: readonly Sample[], runs: readonly string[], metric: Metric): string {
   const measured = samples.filter((sample) => sample.metric.key === metric.key);
 
   if (measured.length === 0) return '';
@@ -205,7 +205,6 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
   const barHeight = (value: number): number => (value === 0 ? 2 : (value / maximum) * plotHeight);
 
   const barY = (value: number): number => top + plotHeight - barHeight(value);
-  const title = `history-${mode}-${metric.key}`;
   const label = `${metric.key} (${metric.direction} is better)`;
   const marks: string[] = [];
 
@@ -240,7 +239,7 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
     }
   }
 
-  return `<figure class="history-chart"><figcaption>${escape(label)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-labelledby="${title}"><title id="${title}">${escape(label)} by page across Lighthouse runs</title>${marks.join('')}</svg></figure>`;
+  return `<figure class="history-chart"><figcaption>${escape(label)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-label="${escape(label)} by page across Lighthouse runs">${marks.join('')}</svg></figure>`;
 }
 
 /**
@@ -260,7 +259,7 @@ export function renderLighthouseHistory(
   const ordered = [...reports].sort((a, b) => Number(a.name) - Number(b.name));
   const runs = ordered.map((report) => report.name);
   const samples = ordered.flatMap((report) => samplesOf(report, mode));
-  const charts = METRICS.map((metric) => chart(samples, runs, metric, mode)).filter((html) => html !== '');
+  const charts = METRICS.map((metric) => chart(samples, runs, metric)).filter((html) => html !== '');
 
   if (charts.length === 0) return '';
 
