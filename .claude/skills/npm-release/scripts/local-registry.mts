@@ -19,6 +19,8 @@ import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { NPM_CLI, NPX_CLI } from './npm-cli.mts';
+
 const separator = process.argv.indexOf('--', 2);
 const args = separator === -1 ? process.argv.slice(2) : process.argv.slice(2, separator);
 const command = separator === -1 ? [] : process.argv.slice(separator + 1);
@@ -34,7 +36,6 @@ if (packDir === undefined) {
   process.exit(2);
 }
 
-const onWindows = process.platform === 'win32';
 const port = Number(option('port', '4873'));
 const registry = `http://localhost:${String(port)}/`;
 const tarballs = readdirSync(resolve(packDir), { recursive: true, encoding: 'utf8' })
@@ -65,9 +66,9 @@ writeFileSync(
 );
 
 const server = spawn(
-  'npx',
-  ['--yes', `verdaccio@${String(option('verdaccio', '7'))}`, '--config', config, '--listen', String(port)],
-  { stdio: ['ignore', 'inherit', 'inherit'], shell: onWindows },
+  process.execPath,
+  [NPX_CLI, '--yes', `verdaccio@${String(option('verdaccio', '7'))}`, '--config', config, '--listen', String(port)],
+  { stdio: ['ignore', 'inherit', 'inherit'] },
 );
 let stopping = false;
 const stop = (code: number): void => {
@@ -129,11 +130,10 @@ try {
 
   for (const tarball of tarballs) {
     execFileSync(
-      'npm',
-      ['publish', tarball, '--registry', registry, auth, '--access', 'public', '--provenance=false'],
+      process.execPath,
+      [NPM_CLI, 'publish', tarball, '--registry', registry, auth, '--access', 'public', '--provenance=false'],
       {
         stdio: ['ignore', 'ignore', 'inherit'],
-        shell: onWindows,
       },
     );
     console.log(`published ${basename(tarball)}`);
@@ -144,7 +144,6 @@ try {
   if (file !== undefined) {
     const result = spawnSync(file, rest, {
       stdio: 'inherit',
-      shell: onWindows,
       env: { ...process.env, npm_config_registry: registry },
     });
 

@@ -27,6 +27,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 
+import { NPM_CLI } from './npm-cli.mts';
+
 const args = process.argv.slice(2);
 const flag = (name: string): boolean => args.includes(`--${name}`);
 const values = (name: string): string[] => args.flatMap((arg, index) => (args[index - 1] === `--${name}` ? [arg] : []));
@@ -41,7 +43,6 @@ if (packDir === undefined) {
   process.exit(2);
 }
 
-const onWindows = process.platform === 'win32';
 const skips = values('skip').map((source) => new RegExp(source));
 const typescript = values('typescript')[0] ?? 'latest';
 const tarballs = readdirSync(resolve(packDir), { recursive: true, encoding: 'utf8' })
@@ -103,12 +104,11 @@ function entries(manifest: Manifest): { specifier: string; typed: boolean }[] {
 }
 
 const failures: string[] = [];
-// A shell for npm only, a `.cmd` on Windows: `cmd` would split the code given to Node at its spaces.
+// Every executable runs directly, with its own argument list; npm runs through its Node.js entry point.
 const runIn = (cwd: string) => (file: string, fileArgs: readonly string[]) =>
   spawnSync(file, fileArgs, {
     cwd,
     encoding: 'utf8',
-    shell: onWindows && file !== process.execPath,
     timeout: 5 * 60_000,
   });
 
@@ -125,7 +125,7 @@ function tryPackages(tried: readonly Manifest[], packages: readonly string[]): v
     );
 
     const installs = [...packages, ...values('with'), `typescript@${typescript}`];
-    const install = run('npm', ['install', '--no-audit', '--no-fund', ...installs, '@types/node']);
+    const install = run(process.execPath, [NPM_CLI, 'install', '--no-audit', '--no-fund', ...installs, '@types/node']);
 
     if (install.status !== 0) throw new Error(`npm install failed:\n${install.stdout}${install.stderr}`);
 

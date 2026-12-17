@@ -268,4 +268,16 @@ describe('reports publication', () => {
       }),
     ).toThrow();
   });
+
+  it('publishes a standalone report at its family route while keeping raw assets', () => {
+    const action = readFileSync(join(ROOT, '.github', 'actions', 'reports-publish', 'action.yml'), 'utf8');
+    const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'benchmarks.yml'), 'utf8');
+
+    expect(action).toContain('standalone-dir:');
+    expect(action).toContain('standalone-name:');
+    expect(action).toContain('cp -R "$STANDALONE_DIR" ".allure-reports/$FAMILY/$STANDALONE_NAME"');
+    expect(workflow).toContain('extra-name: files');
+    expect(workflow).toContain('standalone-dir: benchmark-report/report');
+    expect(workflow).toContain('standalone-name: report');
+  });
 });
