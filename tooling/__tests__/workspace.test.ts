@@ -143,6 +143,7 @@ describe('workspace invariants', () => {
         license: 'MIT',
         sideEffects: styles ? ['*.css'] : false,
         files: ['dist'],
+        ...(isRecord(manifest) && manifest['private'] === true ? {} : { publishConfig: { access: 'public' } }),
       });
     });
   });
