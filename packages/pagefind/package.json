@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/pagefind",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The Pagefind adapter of figatellultimate: indexes the built pages, one bundle per locale with its stemming.",
   "license": "MIT",
   "keywords": [

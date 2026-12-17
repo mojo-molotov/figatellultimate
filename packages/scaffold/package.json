@@ -1,6 +1,6 @@
 {
   "name": "@figatellultimate/scaffold",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The scaffolding engine of figatellultimate: the features a project is made of, declared as data, resolved into a plan of files and packages.",
   "license": "MIT",
   "keywords": [
