@@ -19,6 +19,7 @@ describe('gitflowProblem', () => {
     ['batch/2026-12-16-2', 'main'],
     ['release/0.2.0', 'main'],
     ['release/1.0.0-beta.1', 'main'],
+    ['changeset-release/main', 'main'],
     ['hotfix/feed-encoding', 'main'],
   ])('lets %s join %s', (head, base) => {
     expect(gitflowProblem(head, base)).toBeUndefined();
@@ -34,6 +35,7 @@ describe('gitflowProblem', () => {
     ['series-panel', 'dev', 'feature/<name>'],
     ['feature/Series_Panel', 'dev', 'feature/<name>'],
     ['release/0.2.0', 'dev', 'feature/<name>'],
+    ['changeset-release/main', 'dev', 'feature/<name>'],
     ['feature/panel', 'feature/series', 'takes no pull request'],
   ])('refuses %s into %s, saying what to do', (head, base, advice) => {
     expect(gitflowProblem(head, base)).toContain(advice);
