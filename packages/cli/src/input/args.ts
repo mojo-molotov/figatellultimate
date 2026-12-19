@@ -333,7 +333,8 @@ export function addHelp(features: readonly { readonly id: string; readonly summa
        figatellultimate add locale <code> [--dry-run]
 
 Adds sections and bricks to the project in the current folder, or a locale with its messages and its home page.
-Without a name, in a terminal, a menu offers the ones missing. The packages are installed afterwards.
+Without a name, in a terminal, a menu offers the ones missing.
+When a feature adds dependencies, run the install command shown under Next steps.
 
 Features:
 ${features.map(({ id, summary }) => `  ${id.padEnd(width)}  ${summary}`).join('\n')}
