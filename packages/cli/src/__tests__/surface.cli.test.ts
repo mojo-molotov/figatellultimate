@@ -130,11 +130,12 @@ describe('figatellultimate: help and usage', () => {
       expect(output).toMatch(`\n  ${command} `);
   });
 
-  it('add --help gives add’s own usage: every feature it adds, a locale, --dry-run, and exits 0 @allure.label.severity:minor', async () => {
+  it('add --help lists the features and tells the reader how to install dependencies @allure.label.severity:minor', async () => {
     const { code, output } = await figatellultimate('add', '--help');
 
     expect(code).toBe(0);
     expect(output).toContain('Usage: figatellultimate add');
+    expect(output).toContain('run the install command shown under Next steps');
 
     for (const line of [
       '\n  blog ',
