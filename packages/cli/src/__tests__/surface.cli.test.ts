@@ -51,7 +51,7 @@ import { withFigatellultimate } from '@figatellultimate/content-collections/conf
 import * as v from 'valibot';
 
 const pages = withFigatellultimate(
-  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string() }) }),
+  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string(), cycle: v.optional(v.string()) }) }),
 );
 export default defineConfig({ content: [pages] });
 `;
@@ -217,6 +217,66 @@ describe('figatellultimate: commands', () => {
 
     expect(second.code).toBe(0);
     expect(second.output).toMatch(/0 written · \d+ unchanged · 0 removed/);
+  });
+
+  it('build warns once per long article and adapts the advice to an inherited series', async () => {
+    const config = 'series.config.ts';
+    const files = ['first', 'second', 'third', 'guide', 'en/guide'];
+    const body = 'a'.repeat(35_001);
+
+    await project.create(
+      config,
+      `
+import site from './figatellultimate.config.ts';
+import { defineCollection, defineConfig, defineTaxonomy } from '@figatellultimate/core';
+
+export default defineConfig({
+  ...site,
+  collections: {
+    pages: defineCollection({ ...site.collections.pages, references: { cycle: 'guides' }, shared: ['cycle'] }),
+  },
+  taxonomies: { guides: defineTaxonomy(['install'], { ordered: 'part' }) },
+});
+`,
+    );
+
+    try {
+      for (const file of files) {
+        const cycle = file === 'guide' ? 'cycle: install\n' : '';
+
+        await project.create(`content/pages/${file}.mdx`, `---\ntitle: Guide\n${cycle}---\n${body}\n`);
+      }
+
+      const { code, output } = await figatellultimate('build', '--config', config);
+
+      expect(code).toBe(0);
+      expect(output.match(/\[long-article\]/g)).toHaveLength(files.length);
+      expect(output.match(/35001 characters.*35000/g)).toHaveLength(files.length);
+      expect(output.match(/split it into shorter articles and optionally group them into a series/g)).toHaveLength(3);
+      expect(output.match(/split it into shorter parts within this series/g)).toHaveLength(2);
+
+      for (const file of files) expect(output).toContain(`content/pages/${file}.mdx`);
+
+      const checked = await figatellultimate('check', '--config', config, '--json');
+
+      expect(checked.code).toBe(0);
+      expect(JSON.parse(checked.stdout)).toHaveProperty(
+        'problems',
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: 'long-article',
+            severity: 'warning',
+            file: 'content/pages/en/guide.mdx',
+            data: { length: 35_001, threshold: 35_000, inSeries: true },
+            hint: 'split it into shorter parts within this series',
+          }),
+        ]),
+      );
+    } finally {
+      for (const file of files) await project.remove(`content/pages/${file}.mdx`);
+
+      await project.remove(config);
+    }
   });
 
   it('check reports a content error with where, why and how to fix it, in JSON too, exits 1 and writes nothing @allure.label.severity:critical', async () => {

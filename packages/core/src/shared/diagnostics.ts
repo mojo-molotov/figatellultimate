@@ -178,6 +178,12 @@ export type CanonicalElsewhereDiagnostic = DiagnosticOf<
 >;
 /** A link of an entry's body to an address of the site that no page has, as written; the closest pages suggested. */
 export type DeadLinkDiagnostic = DiagnosticOf<'dead-link', 'warning', { readonly link: string }>;
+/** A long article, measured in normalized Unicode code points, with its resolved series membership. */
+export type LongArticleDiagnostic = DiagnosticOf<
+  'long-article',
+  'warning',
+  { readonly length: number; readonly threshold: number; readonly inSeries: boolean }
+>;
 /** A `reserved` pattern matching no entry: a typo, or a route that no longer needs it. */
 export type UnusedReservationDiagnostic = DiagnosticOf<
   'unused-reservation',
@@ -466,7 +472,8 @@ export type WarningDiagnostic =
   | UnwrittenFieldDiagnostic
   | StrippedFieldDiagnostic
   | IndexingMismatchDiagnostic
-  | DeadLinkDiagnostic;
+  | DeadLinkDiagnostic
+  | LongArticleDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
 export type InfoDiagnostic =

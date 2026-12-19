@@ -197,6 +197,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const settle = (outcome: ReturnType<typeof joinEntry>, document: SourceDocument): Entry | undefined => {
     if (outcome.kind === 'entry') {
       kept.push(orderedEntryOf(outcome.entry, collections, taxonomies));
+      diagnostics.push(...outcome.warnings);
 
       return outcome.entry;
     }

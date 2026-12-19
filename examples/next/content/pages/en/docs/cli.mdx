@@ -159,7 +159,20 @@ If you only want the verdict on the content, `check` runs the same analysis with
 | `2`  | Invalid configuration or usage error, followed by the help.              |
 | `3`  | Unexpected failure.                                                      |
 
-A warning lets the pull request through, since it breaks nothing.
+Warnings let the pull request through.
+
+### Long articles
+
+`build` and `check` print one `long-article` warning for each article longer than **35,000 characters**.
+If the article already belongs to a series, split it into shorter parts within that series.
+Otherwise, give each topic its own article and group them into a series if readers should follow a particular order.
+
+Every language uses the same threshold.
+The count covers the body, including code and markup, and excludes frontmatter.
+It counts Unicode code points after NFC normalization, with one character per line break and leading and trailing whitespace removed.
+
+Use this threshold as an editorial guideline.
+On pages of the same length, interactive components can change the browser’s Total Blocking Time (TBT).
 
 ## Agents and scripts
 
