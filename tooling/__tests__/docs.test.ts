@@ -190,13 +190,13 @@ const PROCESS_TRACE = /\b(?:as\s+)?(?:chosen|asked|requested|decided|agreed)\s+(
 const HEADER_MAX_COLUMNS = 120;
 
 describe('documentation', () => {
-  it('every module opens with a header comment', () => {
+  it('every module opens with a header comment @allure.label.tag:docs', () => {
     const missing = files.filter((file) => headerOf(file) === undefined);
 
     expect(missing, `missing:\n${missing.join('\n')}`).toEqual([]);
   });
 
-  it('every module header fits within 120 columns', () => {
+  it('every module header fits within 120 columns @allure.label.tag:docs', () => {
     const overflow = files.flatMap((file) => {
       const header = headerOf(file);
 
@@ -212,7 +212,7 @@ describe('documentation', () => {
     expect(overflow, `over ${String(HEADER_MAX_COLUMNS)} columns:\n${overflow.join('\n')}`).toEqual([]);
   });
 
-  it('no ASCII diagram line wraps back to the left margin', () => {
+  it('no ASCII diagram line wraps back to the left margin @allure.label.tag:docs', () => {
     const broken = files.flatMap((file) => {
       const header = headerOf(file);
 
@@ -230,7 +230,7 @@ describe('documentation', () => {
     expect(broken, `broken diagrams:\n${broken.join('\n')}`).toEqual([]);
   });
 
-  it('every module header writes its invariants as bullets under "Invariants, checked by", naming tests that exist', () => {
+  it('every module header writes its invariants as bullets under "Invariants, checked by", naming tests that exist @allure.label.tag:docs', () => {
     const scripts = globSync('{packages,tooling,examples}/**/*.{ts,tsx}', {
       cwd: ROOT,
       exclude: (path) => /(?:^|[\\/])(?:node_modules|dist|\.[^\\/]+)$/.test(path),
@@ -287,7 +287,7 @@ describe('documentation', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('no module comment contains process traces ("chosen with the user", "asked by the user")', () => {
+  it('no module comment contains process traces ("chosen with the user", "asked by the user") @allure.label.tag:docs', () => {
     const traces = files.flatMap((file) =>
       sourceOf(file)
         .text.split(/\r?\n/)
@@ -297,7 +297,7 @@ describe('documentation', () => {
     expect(traces, `process traces:\n${traces.join('\n')}`).toEqual([]);
   });
 
-  it('every export carries a JSDoc', () => {
+  it('every export carries a JSDoc @allure.label.tag:docs', () => {
     const missing = files.flatMap((file) =>
       exportsOf(file).flatMap(({ name, doc }) => (doc === undefined ? [`${file}: ${name}`] : [])),
     );
@@ -305,7 +305,7 @@ describe('documentation', () => {
     expect(missing, `missing:\n${missing.join('\n')}`).toEqual([]);
   });
 
-  it('every exported function documents each parameter and what it returns', () => {
+  it('every exported function documents each parameter and what it returns @allure.label.tag:docs', () => {
     const missing = files.flatMap((file) =>
       exportsOf(file).flatMap(({ name, node, doc }) => {
         const signature = signatureOf(node);
@@ -326,7 +326,7 @@ describe('documentation', () => {
     expect(missing, `missing:\n${missing.join('\n')}`).toEqual([]);
   });
 
-  it('every public function shows an example', () => {
+  it('every public function shows an example @allure.label.tag:docs', () => {
     const publicFunctions = new Set<string>();
 
     for (const entry of entries) {

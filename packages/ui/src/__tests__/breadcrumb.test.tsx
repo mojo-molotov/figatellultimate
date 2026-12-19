@@ -19,7 +19,7 @@ afterEach(() => {
 describe('Breadcrumb', () => {
   const t = (key: string): string => `«${key}»`;
 
-  it('is a landmark of real links, the current page marked, and passes axe', async () => {
+  it('is a landmark of real links, the current page marked, and passes axe @allure.label.tag:accessibility', async () => {
     render(
       <main>
         <Breadcrumb crumbs={CRUMBS} t={t} labels={{ nav: '«fil d’Ariane»' }} />
@@ -38,7 +38,7 @@ describe('Breadcrumb', () => {
     expect((await axe.run(document.body, { rules: { region: { enabled: false } } })).violations).toEqual([]);
   });
 
-  it('renders nothing for a single step (the home page)', () => {
+  it('renders nothing for a single step (the home page) @allure.label.tag:navigation', () => {
     render(<Breadcrumb crumbs={CRUMBS.slice(0, 1)} t={t} labels={{ nav: '«fil»' }} />);
     expect(screen.queryByRole('navigation')).toBeNull();
   });

@@ -17,7 +17,7 @@ import {
 } from '../routes.js';
 
 describe('localeTextRoute', () => {
-  it('generates params per locale, returns 200 with content-type for valid locales, and 404 otherwise', async () => {
+  it('generates params per locale, returns 200 with content-type for valid locales, and 404 otherwise @allure.label.tag:navigation', async () => {
     const build = vi.fn((locale: 'fr' | 'en') => (locale === 'fr' ? '# FR\n' : undefined));
     const route = localeTextRoute({ locales: ['fr', 'en'] as const, contentType: CONTENT_TYPES.text, build });
 
@@ -47,7 +47,7 @@ describe('localeTextRoute', () => {
 });
 
 describe('llmsMarkdownRoute', () => {
-  it('generates params for llms-exposed URLs and serves Markdown or 404 @allure.label.severity:critical', async () => {
+  it('generates params for llms-exposed URLs and serves Markdown or 404 @allure.label.severity:critical @allure.label.tag:navigation', async () => {
     const urls = [
       { url: '/docs/cli', locale: 'fr', collection: 'pages', key: 'docs/cli', alternates: {}, llms: true },
       { url: '/about', locale: 'fr', collection: 'pages', key: 'about', alternates: {}, llms: false },
@@ -103,7 +103,7 @@ describe('llmsMarkdownRoute', () => {
 });
 
 describe('createMarkdownProxy', () => {
-  it('rewrites .md requests to the locale-prefixed Markdown route and delegates everything else', async () => {
+  it('rewrites .md requests to the locale-prefixed Markdown route and delegates everything else @allure.label.tag:navigation', async () => {
     const fallback = vi.fn(() => new Response('fallback'));
     const proxy = createMarkdownProxy({ locales: ['fr', 'en'], defaultLocale: 'fr', fallback });
 
@@ -123,7 +123,7 @@ describe('createMarkdownProxy', () => {
 });
 
 describe('createPageResolver', () => {
-  it('validates the locale, prepends base segments, and looks up the built URL @allure.label.severity:critical', async () => {
+  it('validates the locale, prepends base segments, and looks up the built URL @allure.label.severity:critical @allure.label.tag:navigation', async () => {
     const findByUrl = vi.fn((url: string) => (url === '/blog/post' ? { id: 1 } : undefined));
 
     const pageAt = createPageResolver<'fr' | 'en', { readonly id: number }>({
@@ -147,7 +147,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
   const segmentsOf = (url: string, locale: 'fr' | 'en'): string[] =>
     url.split('/').filter((part) => part !== '' && part !== locale);
 
-  it('serves llms.txt and llms-full.txt per locale', async () => {
+  it('serves llms.txt and llms-full.txt per locale @allure.label.tag:navigation', async () => {
     const pages = [{ url: '/docs/cli', title: 'CLI', description: 'Commands', markdown: '# CLI\n' }];
 
     const txt = llmsTxtRoute({
@@ -179,7 +179,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(await fullRes.text()).toContain('# CLI');
   });
 
-  it('serves localized RSS feeds via blogFeedRoute and formats oembed URLs', async () => {
+  it('serves localized RSS feeds via blogFeedRoute and formats oembed URLs @allure.label.tag:navigation', async () => {
     const feed = blogFeedRoute({
       locales: ['fr', 'en'] as const,
       index: [
@@ -216,7 +216,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     );
   });
 
-  it('sitemapRoute serves the indexed pages as XML, prerendered @allure.label.severity:critical', async () => {
+  it('sitemapRoute serves the indexed pages as XML, prerendered @allure.label.severity:critical @allure.label.tag:navigation', async () => {
     const route = sitemapRoute({
       site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'fr' },
       urls: [
@@ -234,7 +234,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(xml).not.toContain('/hidden');
   });
 
-  it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, with their respective content types', async () => {
+  it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, with their respective content types @allure.label.tag:navigation', async () => {
     const catalog = () => ({
       specVersion: '0.9' as const,
       host: { displayName: 'Example' },

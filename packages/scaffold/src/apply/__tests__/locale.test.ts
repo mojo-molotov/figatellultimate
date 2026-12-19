@@ -30,14 +30,14 @@ async function project(): Promise<ReturnType<typeof memoryFiles>> {
 }
 
 describe('localeLabel', () => {
-  it('falls back safely when the runtime rejects the locale during capitalization', () => {
+  it('falls back safely when the runtime rejects the locale during capitalization @allure.label.tag:i18n', () => {
     expect(() => localeLabel('en-1')).not.toThrow();
     expect(localeLabel('en-1')).toBe('En-1');
   });
 });
 
 describe('addLocale', () => {
-  it('lists the locale, with the default locale’s messages and home page to translate', async () => {
+  it('lists the locale, with the default locale’s messages and home page to translate @allure.label.tag:i18n', async () => {
     const files = await project();
     const result = await addLocale(files, 'de');
 
@@ -56,7 +56,7 @@ describe('addLocale', () => {
     ['a language with its own interface texts', 'fr', 'en', "skip: 'Skip to content'"],
     ['a language without, in English', 'fr', 'de', "skip: 'Skip to content'"],
     ['the default locale’s language, as the project words it', 'en', 'en-gb', "skip: 'Skip ahead'"],
-  ])('writes the interface in %s', async (_, from, locale, skip) => {
+  ])('writes the interface in %s @allure.label.tag:i18n', async (_, from, locale, skip) => {
     const plan = resolve(catalog, { name: 'site', features: ['blog'], locales: [from] }, VERSIONS);
 
     if (!plan.ok) throw new Error('Precondition: the plan resolves.');
@@ -80,7 +80,7 @@ describe('addLocale', () => {
     expect(written).toContain("label: 'Package manager'");
   });
 
-  it('keeps feature detection available on a project without a manifest trace', async () => {
+  it('keeps feature detection available on a project without a manifest trace @allure.label.tag:i18n', async () => {
     const files = await project();
 
     files.contents.set('package.json', '{ "name": "site" }\n');
@@ -114,7 +114,7 @@ describe('addLocale', () => {
       { code: 'existing-locale', data: { locale: 'en', locales: ['fr', 'en'] }, suggestions: [] },
     ],
     ['a code figatellultimate refuses', 'DE', { code: 'invalid-locale', data: { locale: 'DE' }, suggestions: ['de'] }],
-  ])('refuses %s and writes nothing', async (_, locale, diagnostic) => {
+  ])('refuses %s and writes nothing @allure.label.tag:i18n', async (_, locale, diagnostic) => {
     const files = await project();
     const before = files.writes.length;
     const result = await addLocale(files, locale);
@@ -123,7 +123,7 @@ describe('addLocale', () => {
     expect(files.writes.length).toBe(before);
   });
 
-  it('says why when the configuration lists no locales it can read', async () => {
+  it('says why when the configuration lists no locales it can read @allure.label.tag:i18n', async () => {
     const files = memoryFiles({ 'figatellultimate.config.ts': 'export default defineConfig({ locales });\n' });
 
     expect(await addLocale(files, 'de')).toEqual({
@@ -133,7 +133,7 @@ describe('addLocale', () => {
     });
   });
 
-  it('copies the home page from the default locale’s folder in the explicit notation', async () => {
+  it('copies the home page from the default locale’s folder in the explicit notation @allure.label.tag:i18n', async () => {
     const plan = resolve(
       catalog,
       { name: 'site', features: ['pages'], locales: ['fr'], notation: 'explicit' },
@@ -150,7 +150,7 @@ describe('addLocale', () => {
     expect(files.contents.get('content/pages/de/index.mdx')).toBe(files.contents.get('content/pages/fr/index.mdx'));
   });
 
-  it('writes nothing on a dry run', async () => {
+  it('writes nothing on a dry run @allure.label.tag:i18n', async () => {
     const files = await project();
     const before = files.writes.length;
     const result = await addLocale(files, 'de', { dryRun: true });

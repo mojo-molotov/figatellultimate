@@ -6,12 +6,68 @@
  *     - Allure's documented options only. Its tree follows the folders, the files and the `describe` blocks; a test's
  *       severity is read from the end of its title (`@allure.label.severity:critical`).
  *     - Every result carries its runner's system and Node version, which `allurerc.mjs` turns into environments.
+ *     - The reporter adds a package area just before writing each result, after Allure reads the title's own tags.
+ *       A title can add a behavior across areas, such as accessibility. Test selection and history IDs stay intact.
+ *     - Type tests get a separate tag because Vitest includes them even in runs filtered by test name.
  *     - Matchers are not reported as steps: a `waitFor` retrying an assertion every 50 ms would record each attempt,
  *       and under load slow a test past its timeout.
+ *
+ * Invariants, checked by `workspace.test.ts`:
+ *     - Every package has the same area in a package run and a workspace run.
+ *     - Tags are additive and unique, with the original severity and runner labels preserved.
  */
 import { join } from 'node:path';
 
 import type { AllureVitestReporterConfig } from 'allure-vitest/reporter';
+
+/** Default area of each package. Cross-cutting behaviors belong on the test that exercises them. */
+const AREAS = new Map([
+  ['cli', 'build'],
+  ['codegen', 'build'],
+  ['content-collections', 'content'],
+  ['core', 'content'],
+  ['create-figatellultimate', 'scaffold'],
+  ['dismiss', 'ui'],
+  ['facets', 'navigation'],
+  ['fs-node', 'build'],
+  ['messages', 'i18n'],
+  ['next16', 'ui'],
+  ['pagefind', 'search'],
+  ['scaffold', 'scaffold'],
+  ['search', 'search'],
+  ['site', 'site'],
+  ['themes', 'ui'],
+  ['toc', 'navigation'],
+  ['ui', 'ui'],
+  ['use-intl', 'i18n'],
+  ['visual-effects', 'ui'],
+]);
+
+/**
+ * Adds the area and, for a type test, the type tag to an Allure result.
+ *
+ * @param result - The reporter's title path and labels, including any tags from the test title.
+ * @returns Nothing. The reporter writes the enriched labels along with the result.
+ */
+export function addTestTags(result: {
+  readonly titlePath?: readonly string[] | undefined;
+  readonly labels: { name: string; value: string }[];
+}): void {
+  const { titlePath = [], labels } = result;
+  // Allure starts with the npm project, then the path relative to it. Coverage runs from the workspace root.
+  const [project = '', folder, workspacePackage] = titlePath;
+  const name = folder === 'packages' ? workspacePackage : project.replace(/^@figatellultimate\//, '');
+
+  const add = (value: string): void => {
+    if (!labels.some((label) => label.name === 'tag' && label.value === value)) labels.push({ name: 'tag', value });
+  };
+
+  add(AREAS.get(name ?? '') ?? 'tooling');
+
+  const file = titlePath.find((part) => /\.test(?:-d)?\.tsx?$/.test(part));
+
+  if (file?.includes('.test-d.')) add('types');
+}
 
 /** The `reporters` of a vitest configuration. */
 export const REPORTERS: ['default', ['allure-vitest/reporter', Record<string, unknown>]] = [
@@ -23,6 +79,7 @@ export const REPORTERS: ['default', ['allure-vitest/reporter', Record<string, un
       resultsDir: join(import.meta.dirname, '..', 'allure-results'),
       reportMatchers: false,
       globalLabels: { os: process.platform, node: process.versions.node.split('.')[0] ?? '' },
+      listeners: [{ beforeTestResultWrite: addTestTags }],
     } satisfies AllureVitestReporterConfig,
   ],
 ];

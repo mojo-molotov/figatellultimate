@@ -91,22 +91,25 @@ const headingsOf = (text: string): readonly string[] =>
   [...proseOf(text).matchAll(/^## (.+)$/gm)].map(([, heading]) => heading ?? '');
 
 describe('the READMEs', () => {
-  it('cover every package: the packages and their READMEs read', () => {
+  it('cover every package: the packages and their READMEs read @allure.label.tag:docs', () => {
     // Precondition: a workspace was found, with private and published packages.
     expect(published.length).toBeGreaterThan(10);
     expect(packages.some((pkg) => pkg.private)).toBe(true);
   });
 
-  it.each(packages)('$folder: opens with its name, then its manifest description word for word', (pkg) => {
-    const [title, , description] = pkg.readme.split('\n');
+  it.each(packages)(
+    '$folder: opens with its name, then its manifest description word for word @allure.label.tag:docs',
+    (pkg) => {
+      const [title, , description] = pkg.readme.split('\n');
 
-    expect(title).toBe(`# ${pkg.name}`);
-    expect(pkg.description).not.toBe('');
-    expect(description).toBe(pkg.description);
-  });
+      expect(title).toBe(`# ${pkg.name}`);
+      expect(pkg.description).not.toBe('');
+      expect(description).toBe(pkg.description);
+    },
+  );
 
   it.each(published.filter((pkg) => !pkg.name.startsWith('create-')))(
-    '$folder: has its installation, its usage, its entries when it has several, and its license last',
+    '$folder: has its installation, its usage, its entries when it has several, and its license last @allure.label.tag:docs',
     (pkg) => {
       const expected = ['Installation', 'Usage', ...(pkg.entries.length > 1 ? ['Entries'] : []), 'License'];
 
@@ -117,14 +120,17 @@ describe('the READMEs', () => {
     },
   );
 
-  it.each(published)('$folder: its installation names the peers it requires, and nothing it brings', (pkg) => {
-    const command = /^pnpm add .*$/m.exec(pkg.readme)?.[0] ?? '';
+  it.each(published)(
+    '$folder: its installation names the peers it requires, and nothing it brings @allure.label.tag:docs',
+    (pkg) => {
+      const command = /^pnpm add .*$/m.exec(pkg.readme)?.[0] ?? '';
 
-    expect(installFaults(command)).toEqual({ brought: [], missing: [] });
-  });
+      expect(installFaults(command)).toEqual({ brought: [], missing: [] });
+    },
+  );
 
   it.each(published.filter((pkg) => headingsOf(pkg.readme).includes('Entries')))(
-    '$folder: its entries table lists every entry of its exports, and only those',
+    '$folder: its entries table lists every entry of its exports, and only those @allure.label.tag:docs',
     (pkg) => {
       const table = pkg.readme.split('## Entries')[1]?.split('\n## ')[0] ?? '';
       const listed = [...table.matchAll(/^\| `([^`]+)` \|/gm)].map(([, entry]) => entry ?? '');
@@ -134,7 +140,7 @@ describe('the READMEs', () => {
     },
   );
 
-  it('the root README opens with its centered logo and ends with documentation, quality reports and its license', () => {
+  it('the root README opens with its centered logo and ends with documentation, quality reports and its license @allure.label.tag:docs', () => {
     const root = readmes[0]?.text ?? '';
 
     expect(root.startsWith('<p align="center">\n  <img src="figatellultimate-logo.png"')).toBe(true);
@@ -161,11 +167,14 @@ describe('the READMEs', () => {
     expect(root.trimEnd().endsWith('[MIT](LICENSE)')).toBe(true);
   });
 
-  it.each(readmes)('$path: every package, entry, export, generated module and command it names exists', ({ text }) => {
-    expect(namedApi(text, ['*', '<collection>']).missing).toEqual([]);
-  });
+  it.each(readmes)(
+    '$path: every package, entry, export, generated module and command it names exists @allure.label.tag:docs',
+    ({ text }) => {
+      expect(namedApi(text, ['*', '<collection>']).missing).toEqual([]);
+    },
+  );
 
-  it.each(readmes)('$path: never addresses the reader', ({ text }) => {
+  it.each(readmes)('$path: never addresses the reader @allure.label.tag:docs', ({ text }) => {
     expect(proseOf(text).match(/\b(?:you|your|yours)\b/gi) ?? []).toEqual([]);
   });
 });

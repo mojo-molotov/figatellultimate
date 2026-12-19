@@ -8,7 +8,7 @@ import { SearchBox } from '../index.js';
 import { type Collection, LABELS, renderBox, options, active, mockMobileViewport } from './search-box-harness.js';
 
 describe('SearchBox: keyboard', () => {
-  it('keyboard: ↓ ↑ move through results with focus staying in the field, Enter opens the active one', async () => {
+  it('keyboard: ↓ ↑ move through results with focus staying in the field, Enter opens the active one @allure.label.tag:accessibility', async () => {
     const { user, field, opened } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -26,7 +26,7 @@ describe('SearchBox: keyboard', () => {
     expect(opened).toEqual(['/doc/1']);
   });
 
-  it('keyboard: ↓ on the last result reaches "see more" alone (no active result), Enter loads more, ↑ comes back to the last', async () => {
+  it('keyboard: ↓ on the last result reaches "see more" alone (no active result), Enter loads more, ↑ comes back to the last @allure.label.tag:accessibility', async () => {
     const { user, field, opened } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -62,7 +62,7 @@ describe('SearchBox: keyboard', () => {
     expect(document.activeElement).toBe(field());
   });
 
-  it('keyboard: ↓ on the last result stays on it when there is no "see more"', async () => {
+  it('keyboard: ↓ on the last result stays on it when there is no "see more" @allure.label.tag:accessibility', async () => {
     const { user, field } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -78,7 +78,7 @@ describe('SearchBox: keyboard', () => {
     expect(document.activeElement).toBe(field());
   });
 
-  it('keyboard: ↑ on the first result leaves the results for the field alone, scrolls it into view, ↓ comes back to the first', async () => {
+  it('keyboard: ↑ on the first result leaves the results for the field alone, scrolls it into view, ↓ comes back to the first @allure.label.tag:accessibility', async () => {
     const { user, field } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -106,7 +106,7 @@ describe('SearchBox: keyboard', () => {
     expect(active()).toBe('/doc/0');
   });
 
-  it('keyboard: Home and End go to the first and last result', async () => {
+  it('keyboard: Home and End go to the first and last result @allure.label.tag:accessibility', async () => {
     const { user, field } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -119,7 +119,7 @@ describe('SearchBox: keyboard', () => {
     expect(active()).toBe('/doc/0');
   });
 
-  it('keyboard: Escape clears the term', async () => {
+  it('keyboard: Escape clears the term @allure.label.tag:accessibility', async () => {
     const { user, field } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -130,7 +130,7 @@ describe('SearchBox: keyboard', () => {
     });
   });
 
-  it('navigates in all four arrow directions when results are arranged in a multi-column grid', async () => {
+  it('navigates in all four arrow directions when results are arranged in a multi-column grid @allure.label.tag:accessibility', async () => {
     const entries = Array.from({ length: 8 }, (_, index) => ({
       url: `/blog/post-${String(index)}`,
       title: `Post ${String(index)}`,
@@ -205,7 +205,7 @@ describe('SearchBox: keyboard', () => {
     expect(active()).toBe('/blog/post-0');
   });
 
-  it('keeps 4-way grid arrows working after Tab/Shift+Tab selection and isolates collection toolbar arrows from cmdk', async () => {
+  it('keeps 4-way grid arrows working after Tab/Shift+Tab selection and isolates collection toolbar arrows from cmdk @allure.label.tag:accessibility', async () => {
     mockMobileViewport();
 
     const entries = Array.from({ length: 6 }, (_, index) => ({

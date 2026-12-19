@@ -38,13 +38,13 @@ afterEach(() => {
 });
 
 describe('LocaleSwitcher', () => {
-  it('is named by its context and the current locale, the visible name included (WCAG 2.5.3)', () => {
+  it('is named by its context and the current locale, the visible name included (WCAG 2.5.3) @allure.label.tag:accessibility', () => {
     const { trigger } = renderSwitcher();
 
     expect(trigger().textContent).toContain('«Français»');
   });
 
-  it('with codes, shows the current one where room is short, its name and code both in the accessible name', () => {
+  it('with codes, shows the current one where room is short, its name and code both in the accessible name @allure.label.tag:accessibility', () => {
     render(
       <LocaleSwitcher
         links={LINKS}
@@ -62,7 +62,7 @@ describe('LocaleSwitcher', () => {
     expect(trigger.textContent).toBe(`«Langue» ${NAMES['fr'] ?? ''} FR`);
   });
 
-  it('passes axe, closed and open', async () => {
+  it('passes axe, closed and open @allure.label.tag:accessibility', async () => {
     const { user, trigger } = renderSwitcher();
 
     expect(await violations()).toEqual([]);
@@ -70,7 +70,7 @@ describe('LocaleSwitcher', () => {
     expect(await violations(screen.getByRole('menu'))).toEqual([]);
   });
 
-  it('links every locale, each name in its own language, the current one marked', async () => {
+  it('links every locale, each name in its own language, the current one marked @allure.label.tag:i18n', async () => {
     const { user, trigger } = renderSwitcher();
 
     await user.click(trigger());
@@ -82,7 +82,7 @@ describe('LocaleSwitcher', () => {
     expect(items[2]?.querySelector('[data-slot="locale-switcher-name"]')?.getAttribute('lang')).toBe('ar');
   });
 
-  it('only lists the locales, by their names: no note on an untranslated page', async () => {
+  it('only lists the locales, by their names: no note on an untranslated page @allure.label.tag:i18n', async () => {
     const { user, trigger } = renderSwitcher();
 
     await user.click(trigger());
@@ -93,7 +93,7 @@ describe('LocaleSwitcher', () => {
     ]);
   });
 
-  it('keyboard: Enter opens on the first item, ↓ moves, Escape closes back to the trigger', async () => {
+  it('keyboard: Enter opens on the first item, ↓ moves, Escape closes back to the trigger @allure.label.tag:accessibility', async () => {
     const { user, trigger } = renderSwitcher();
 
     trigger().focus();
@@ -105,7 +105,7 @@ describe('LocaleSwitcher', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
-  it('passes the reading direction to the menu', async () => {
+  it('passes the reading direction to the menu @allure.label.tag:i18n', async () => {
     const { user, trigger } = renderSwitcher('rtl');
 
     await user.click(trigger());

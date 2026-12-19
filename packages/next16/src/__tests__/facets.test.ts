@@ -32,11 +32,11 @@ afterEach(() => {
 });
 
 describe('useNextUrl', () => {
-  it("reads the page's search", () => {
+  it("reads the page's search @allure.label.tag:navigation", () => {
     expect(renderHook(() => useNextUrl()).result.current.search).toBe('?tags=bot');
   });
 
-  it("writes through the History API, which Next's router follows: no request to the server", () => {
+  it("writes through the History API, which Next's router follows: no request to the server @allure.label.tag:navigation", () => {
     const push = vi.spyOn(window.history, 'pushState');
     const replace = vi.spyOn(window.history, 'replaceState');
     const { result } = renderHook(() => useNextUrl());
@@ -49,14 +49,14 @@ describe('useNextUrl', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('an empty search leaves the path alone', () => {
+  it('an empty search leaves the path alone @allure.label.tag:navigation', () => {
     const replace = vi.spyOn(window.history, 'replaceState');
 
     renderHook(() => useNextUrl()).result.current.navigate('', { mode: 'replace' });
     expect(replace).toHaveBeenCalledWith(null, '', '/blog/news');
   });
 
-  it('a listing paginated in its path: a default page read from the path, linked and reached there by the router', () => {
+  it('a listing paginated in its path: a default page read from the path, linked and reached there by the router @allure.label.tag:navigation', () => {
     at.pathname = '/blog/news/page/2';
     at.search = '';
     const push = vi.spyOn(window.history, 'pushState');
@@ -75,7 +75,7 @@ describe('useNextUrl', () => {
     expect(router.push).toHaveBeenCalledTimes(1);
   });
 
-  it("reads and writes the project's own names: its page segment (`pageSegment`) and its engine's page parameter", () => {
+  it("reads and writes the project's own names: its page segment (`pageSegment`) and its engine's page parameter @allure.label.tag:navigation", () => {
     at.pathname = '/blog/news/seite/2';
     at.search = '';
     const { result } = renderHook(() => useNextUrl({ first: '/blog/news', segment: 'seite', param: 'p' }));
@@ -86,7 +86,7 @@ describe('useNextUrl', () => {
     expect(router.push).toHaveBeenCalledWith('/blog/news/seite/3', { scroll: false });
   });
 
-  it('moves only the address for a default page the app renders itself, never through the router', () => {
+  it('moves only the address for a default page the app renders itself, never through the router @allure.label.tag:navigation', () => {
     at.pathname = '/blog/news/page/2';
     at.search = '';
     const push = vi.spyOn(window.history, 'pushState');
@@ -97,7 +97,7 @@ describe('useNextUrl', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('loads a default page ahead through the router, never a view in the query, which fetches nothing', () => {
+  it('loads a default page ahead through the router, never a view in the query, which fetches nothing @allure.label.tag:navigation', () => {
     at.pathname = '/blog/news/page/2';
     at.search = '';
     const { result } = renderHook(() => useNextUrl({ first: '/blog/news' }));
@@ -115,19 +115,22 @@ describe('useNextUrl', () => {
     { pathname: '/blog/news/page/3', search: 'tags=bot', reads: '?tags=bot', history: '/blog/news?tags=bot' },
     // A default page in the query: its prerendered page, its slice from the server.
     { pathname: '/blog/news', search: 'page=2', reads: '?page=2', router: '/blog/news/page/2' },
-  ])('corrects a location the listing does not write: $pathname?$search', ({ pathname, search, reads, ...to }) => {
-    at.pathname = pathname;
-    at.search = search;
-    const replace = vi.spyOn(window.history, 'replaceState');
-    const { result } = renderHook(() => useNextUrl({ first: '/blog/news' }));
+  ])(
+    'corrects a location the listing does not write: $pathname?$search @allure.label.tag:navigation',
+    ({ pathname, search, reads, ...to }) => {
+      at.pathname = pathname;
+      at.search = search;
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const { result } = renderHook(() => useNextUrl({ first: '/blog/news' }));
 
-    expect(result.current.search).toBe(reads);
+      expect(result.current.search).toBe(reads);
 
-    if ('history' in to) expect(replace).toHaveBeenCalledWith(null, '', to.history);
-    else expect(router.replace).toHaveBeenCalledWith(to.router, { scroll: false });
-  });
+      if ('history' in to) expect(replace).toHaveBeenCalledWith(null, '', to.history);
+      else expect(router.replace).toHaveBeenCalledWith(to.router, { scroll: false });
+    },
+  );
 
-  it('leaves alone a location the listing writes', () => {
+  it('leaves alone a location the listing writes @allure.label.tag:navigation', () => {
     const replace = vi.spyOn(window.history, 'replaceState');
 
     for (const [pathname, search] of [
@@ -156,7 +159,7 @@ describe('usePagedLocaleLinks', () => {
     ['a page the browser moved to', '/blog/news/page/3', ['/blog/news/page/3', '/en/blog/news/page/3']],
     ['the first page', '/blog/news', ['/blog/news', '/en/blog/news']],
     ['a page past the other locale’s last', '/blog/news/page/6', ['/blog/news/page/6', '/en/blog/news']],
-  ])('leads the switcher from %s to that page in each locale', (_, pathname, urls) => {
+  ])('leads the switcher from %s to that page in each locale @allure.label.tag:navigation', (_, pathname, urls) => {
     at.pathname = pathname;
     at.search = '';
 
@@ -165,7 +168,7 @@ describe('usePagedLocaleLinks', () => {
     ).toEqual(urls);
   });
 
-  it("follows a page under the project's own segment", () => {
+  it("follows a page under the project's own segment @allure.label.tag:navigation", () => {
     at.pathname = '/blog/news/seite/3';
     at.search = '';
 
@@ -179,7 +182,7 @@ describe('usePagedLocaleLinks', () => {
   it.each([
     ['without a listing', '/blog/news/page/3', undefined],
     ['on a page outside the listing', '/blog/other', listing],
-  ])('keeps the server’s links %s', (_, pathname, given) => {
+  ])('keeps the server’s links %s @allure.label.tag:navigation', (_, pathname, given) => {
     at.pathname = pathname;
 
     expect(renderHook(() => usePagedLocaleLinks(links, { locale: 'fr', listing: given })).result.current).toBe(links);
@@ -199,14 +202,14 @@ describe('NextUrlBoundary', () => {
     return container.textContent;
   };
 
-  it('renders the landed page from its props while the search is unknown, its links real', () => {
+  it('renders the landed page from its props while the search is unknown, its links real @allure.label.tag:navigation', () => {
     at.prerendering = true;
 
     expect(shown({ first: '/blog/news', page: 2 })).toBe('?page=2 /blog/news/page/3');
     expect(shown({})).toBe(' -');
   });
 
-  it("renders the landed page under the project's own names", () => {
+  it("renders the landed page under the project's own names @allure.label.tag:navigation", () => {
     at.prerendering = true;
 
     const { container } = render(
@@ -222,7 +225,7 @@ describe('NextUrlBoundary', () => {
     expect(container.textContent).toBe('?p=2 /blog/news/seite/3');
   });
 
-  it('renders from the address once it is known', () => {
+  it('renders from the address once it is known @allure.label.tag:navigation', () => {
     at.pathname = '/blog/news/page/4';
     at.search = '';
 

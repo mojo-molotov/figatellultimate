@@ -219,7 +219,7 @@ describe('figatellultimate: commands', () => {
     expect(second.output).toMatch(/0 written · \d+ unchanged · 0 removed/);
   });
 
-  it('build warns once per long article and adapts the advice to an inherited series', async () => {
+  it('build warns once per long article and adapts the advice to an inherited series @allure.label.tag:content', async () => {
     const config = 'series.config.ts';
     const files = ['first', 'second', 'third', 'guide', 'en/guide'];
     const body = 'a'.repeat(35_001);
@@ -279,7 +279,7 @@ export default defineConfig({
     }
   });
 
-  it('check reports a content error with where, why and how to fix it, in JSON too, exits 1 and writes nothing @allure.label.severity:critical', async () => {
+  it('check reports a content error with where, why and how to fix it, in JSON too, exits 1 and writes nothing @allure.label.severity:critical @allure.label.tag:content', async () => {
     await project.create('content/pages/Bad Name.mdx', '---\ntitle: Bad\n---\nBad.\n');
     await project.create('content/pages/Été.MDX', '---\ntitle: Été\n---\nÉté.\n');
 
@@ -405,7 +405,7 @@ export default defineConfig({
   });
 
   it.skipIf(process.platform === 'win32')(
-    'watch rebuilds on every content change, removes what it no longer produces, and stops cleanly on SIGTERM @allure.label.severity:critical',
+    'watch rebuilds on every content change, removes what it no longer produces, and stops cleanly on SIGTERM @allure.label.severity:critical @allure.label.tag:watch',
     async () => {
       const watch = await start('watch');
 
@@ -446,7 +446,7 @@ export default defineConfig({
   );
 
   it.skipIf(process.platform === 'win32')(
-    'watch lists a warning on its first run only, then counts it as unchanged @allure.label.severity:minor',
+    'watch lists a warning on its first run only, then counts it as unchanged @allure.label.severity:minor @allure.label.tag:watch',
     async () => {
       // A project of its own, whose reservation matches no entry: a warning on every run.
       const reserving = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));

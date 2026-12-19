@@ -28,7 +28,7 @@ const english: SiteEntryWithData = {
 };
 
 describe('metadataOf', () => {
-  it('builds canonical, alternates, x-default and Open Graph from the declared fields, as absolute URLs @allure.label.severity:critical', () => {
+  it('builds canonical, alternates, x-default and Open Graph from the declared fields, as absolute URLs @allure.label.severity:critical @allure.label.tag:seo', () => {
     expect(metadataOf(english, fields, site)).toEqual({
       title: 'The bot speaks · RTM',
       description: 'What changed',
@@ -53,7 +53,7 @@ describe('metadataOf', () => {
     });
   });
 
-  it('x-default is the default locale’s URL, and absent when that translation does not exist', () => {
+  it('x-default is the default locale’s URL, and absent when that translation does not exist @allure.label.tag:seo', () => {
     const englishOnly: SiteEntryWithData = { ...english, alternates: { en: english.url } };
     const result = metadataOf(englishOnly, fields, site);
 
@@ -65,7 +65,7 @@ describe('metadataOf', () => {
     expect(metadataOf(french, fields, site).xDefault).toBe('https://example.com/blog/patch-notes/bot/post-02');
   });
 
-  it('returns frozen objects and never mutates the entry or the site', () => {
+  it('returns frozen objects and never mutates the entry or the site @allure.label.tag:seo', () => {
     const snapshot = JSON.stringify([english, fields, site]);
     const first = metadataOf(english, fields, site);
 
@@ -75,14 +75,14 @@ describe('metadataOf', () => {
     expect(JSON.stringify([english, fields, site])).toBe(snapshot);
   });
 
-  it('is deterministic, with no state kept between calls', () => {
+  it('is deterministic, with no state kept between calls @allure.label.tag:seo', () => {
     const calls = [metadataOf(english, fields, site), metadataOf(english, fields, site)];
 
     expect(calls[1]).toEqual(calls[0]);
     expect(calls[1]).not.toBe(calls[0]);
   });
 
-  it('includes authors in article Open Graph, metadata authors, and WordPress-style preview labels when given', () => {
+  it('includes authors in article Open Graph, metadata authors, and WordPress-style preview labels when given @allure.label.tag:seo', () => {
     const result = metadataOf(english, fields, site, {
       authors: [
         { name: 'Igor', url: '/authors/igor' },
@@ -101,7 +101,7 @@ describe('metadataOf', () => {
     expect(Object.isFrozen(result.other)).toBe(true);
   });
 
-  it('omits what the entry does not provide, keeps absolute images as they are, and defaults to website', () => {
+  it('omits what the entry does not provide, keeps absolute images as they are, and defaults to website @allure.label.tag:seo', () => {
     const page: SiteEntryWithData = {
       url: '/about',
       locale: 'fr',
@@ -128,7 +128,7 @@ describe('metadataOf', () => {
 });
 
 describe('metadataOf: the title carries the site’s name', () => {
-  it('follows the page’s title with the site’s name; Open Graph keeps the page’s own, the name being site_name', () => {
+  it('follows the page’s title with the site’s name; Open Graph keeps the page’s own, the name being site_name @allure.label.tag:seo', () => {
     const result = metadataOf(english, fields, site);
 
     expect(result.title).toBe('The bot speaks · RTM');
@@ -138,7 +138,7 @@ describe('metadataOf: the title carries the site’s name', () => {
   it.each([
     ['the default locale', '/', 'fr'],
     ['another locale', '/en', 'en'],
-  ])('titles the home page of %s with the site’s name alone', (_, url, locale) => {
+  ])('titles the home page of %s with the site’s name alone @allure.label.tag:seo', (_, url, locale) => {
     const home = { url, locale, alternates: { [locale]: url }, data: { title: 'Home' } };
 
     expect(metadataOf(home, fields, site).title).toBe('RTM');
@@ -147,15 +147,18 @@ describe('metadataOf: the title carries the site’s name', () => {
   it.each([
     ['the default locale', '/', 'fr'],
     ['another locale', '/en', 'en'],
-  ])('gives the home page of %s the site’s name in Open Graph too, never its own label', (_, url, locale) => {
-    const home = { url, locale, alternates: { [locale]: url }, data: { title: 'Home' } };
+  ])(
+    'gives the home page of %s the site’s name in Open Graph too, never its own label @allure.label.tag:seo',
+    (_, url, locale) => {
+      const home = { url, locale, alternates: { [locale]: url }, data: { title: 'Home' } };
 
-    // Precondition: the home's own title is a label (the navbar's), not the site's name.
-    expect(home.data.title).not.toBe(site.name);
-    expect(metadataOf(home, fields, site).openGraph.title).toBe('RTM');
-  });
+      // Precondition: the home's own title is a label (the navbar's), not the site's name.
+      expect(home.data.title).not.toBe(site.name);
+      expect(metadataOf(home, fields, site).openGraph.title).toBe('RTM');
+    },
+  );
 
-  it('takes a declared meta title as written, on any page: the tab’s and Open Graph’s, never templated', () => {
+  it('takes a declared meta title as written, on any page: the tab’s and Open Graph’s, never templated @allure.label.tag:seo', () => {
     const withMeta = { ...fields, metaTitle: 'metaTitle' };
 
     const home = {
@@ -179,20 +182,20 @@ describe('metadataOf: the title carries the site’s name', () => {
     expect(metadataOf(english, withMeta, site).title).toBe('The bot speaks · RTM');
   });
 
-  it('applies the site’s own template, `{title}` standing for the page’s title and `{name}` for the site’s name', () => {
+  it('applies the site’s own template, `{title}` standing for the page’s title and `{name}` for the site’s name @allure.label.tag:seo', () => {
     const titled = metadataOf(english, fields, { ...site, titleTemplate: '{title} | {name}, the bot' });
 
     expect(titled.title).toBe('The bot speaks | RTM, the bot');
   });
 
-  it('rejects an unknown template placeholder with its name and the two valid ones', () => {
+  it('rejects an unknown template placeholder with its name and the two valid ones @allure.label.tag:seo', () => {
     expect(() => metadataOf(english, fields, { ...site, titleTemplate: '{pageTitle} | {name}' })).toThrow(
       'Unknown title template placeholder "{pageTitle}": use "{title}" or "{name}".',
     );
   });
 
   it.each(['$$', '$&', '$`', "$'"])(
-    'keeps %s in a title as written, never read as a replacement pattern',
+    'keeps %s in a title as written, never read as a replacement pattern @allure.label.tag:seo',
     (pattern) => {
       // `%s · RTM` filled by a replacement string once turned « $$$ » into « $$ », and `$&` into `%s`.
       const priced = { ...english, data: { ...english.data, title: `Prix ${pattern} fin` } };
@@ -201,7 +204,7 @@ describe('metadataOf: the title carries the site’s name', () => {
     },
   );
 
-  it('keeps the page’s title alone when the site has no name', () => {
+  it('keeps the page’s title alone when the site has no name @allure.label.tag:seo', () => {
     const nameless: Site = { origin: site.origin, defaultLocale: site.defaultLocale };
 
     expect(metadataOf(english, fields, nameless).title).toBe('The bot speaks');
@@ -209,7 +212,7 @@ describe('metadataOf: the title carries the site’s name', () => {
 });
 
 describe('metadataOf: the description, plain', () => {
-  it('turns the French no-break spaces into plain spaces, in the meta description and Open Graph only', () => {
+  it('turns the French no-break spaces into plain spaces, in the meta description and Open Graph only @allure.label.tag:seo', () => {
     const typeset = 'Tout sur Pietra\u00a0: son habitat, ses attaques\u202f; et son kvas\u202f!';
     const result = metadataOf({ ...english, data: { ...english.data, metadescription: typeset } }, fields, site);
 
@@ -223,7 +226,7 @@ describe('metadataOf: the description, plain', () => {
 describe('metadataOf: robots and canonical overrides', () => {
   const seoFields: MetadataFields = { ...fields, robots: 'robots', canonical: 'canonical', modifiedTime: 'updated' };
 
-  it('passes the robots directives on, and replaces the canonical by the declared one @allure.label.severity:critical', () => {
+  it('passes the robots directives on, and replaces the canonical by the declared one @allure.label.severity:critical @allure.label.tag:seo', () => {
     const elsewhere = 'https://other.example.org/the-original';
 
     const entry = {
@@ -242,7 +245,7 @@ describe('metadataOf: robots and canonical overrides', () => {
     expect(result.openGraph.modifiedTime).toBe('2026-11-15');
   });
 
-  it('announces no translation from a page whose canonical is another one @allure.label.severity:critical', () => {
+  it('announces no translation from a page whose canonical is another one @allure.label.severity:critical @allure.label.tag:seo', () => {
     const at = (canonical: string) => metadataOf({ ...english, data: { ...english.data, canonical } }, seoFields, site);
 
     const computed = metadataOf(english, seoFields, site);
@@ -264,7 +267,7 @@ describe('metadataOf: robots and canonical overrides', () => {
       expect(at(own).alternates).toEqual(computed.alternates);
   });
 
-  it('never sends both signals: a page hidden by noindex is its own canonical @allure.label.severity:critical', () => {
+  it('never sends both signals: a page hidden by noindex is its own canonical @allure.label.severity:critical @allure.label.tag:seo', () => {
     const copy = { ...english, data: { ...english.data, canonical: 'https://other.example.org/the-original' } };
     const own = metadataOf(english, seoFields, site).canonical;
 
@@ -283,7 +286,7 @@ describe('metadataOf: robots and canonical overrides', () => {
     }
   });
 
-  it('reads a canonical written as a path on the site’s origin', () => {
+  it('reads a canonical written as a path on the site’s origin @allure.label.tag:seo', () => {
     const path = '/en/blog/patch-notes/bot/post-01';
     const result = metadataOf({ ...english, data: { ...english.data, canonical: path } }, seoFields, site);
 
@@ -291,14 +294,14 @@ describe('metadataOf: robots and canonical overrides', () => {
     expect(result.openGraph.url).toBe(`https://example.com${path}`);
   });
 
-  it('adds nothing when the entry declares nothing', () => {
+  it('adds nothing when the entry declares nothing @allure.label.tag:seo', () => {
     const result = metadataOf(english, seoFields, site);
 
     expect(result.robots).toBeUndefined();
     expect(result.openGraph.modifiedTime).toBeUndefined();
   });
 
-  it('supports boolean noindex frontmatter and extra default robots @allure.label.severity:critical', () => {
+  it('supports boolean noindex frontmatter and extra default robots @allure.label.severity:critical @allure.label.tag:seo', () => {
     const withNoindex: MetadataFields = { ...seoFields, noindex: 'noindex' };
 
     expect(metadataOf({ ...english, data: { ...english.data, noindex: true } }, withNoindex, site).robots).toBe(
@@ -320,7 +323,7 @@ describe('metadataOf: robots and canonical overrides', () => {
     [{ robots: 'none', noindex: false }, 'noindex', 'none'],
     [{ robots: 'nofollow', noindex: false }, 'noindex', 'nofollow'],
   ] as const)(
-    'combines indexing with the entry’s other robots directives @allure.label.severity:critical',
+    'combines indexing with the entry’s other robots directives @allure.label.severity:critical @allure.label.tag:seo',
     (data, defaultRobots, expected) => {
       const entry = { ...english, data: { ...english.data, ...data } };
 
@@ -330,14 +333,14 @@ describe('metadataOf: robots and canonical overrides', () => {
     },
   );
 
-  it('reads the indexing default from generated collection fields and from mounted pages @allure.label.severity:critical', () => {
+  it('reads the indexing default from generated collection fields and from mounted pages @allure.label.severity:critical @allure.label.tag:seo', () => {
     expect(metadataOf(english, { ...seoFields, indexed: false }, site).robots).toBe('noindex');
     expect(pageMetadataOf({ ...english, indexed: false }, site).robots).toBe('noindex');
   });
 });
 
 describe('pageMetadataOf', () => {
-  it('gives a page without frontmatter (a folder, a term) the metadata of an entry with those fields', () => {
+  it('gives a page without frontmatter (a folder, a term) the metadata of an entry with those fields @allure.label.tag:seo', () => {
     const page = {
       url: '/en/blog/news',
       locale: 'en',
@@ -361,7 +364,7 @@ describe('pageMetadataOf', () => {
     expect(metadata.openGraph.images).toEqual(['https://example.com/covers/news.jpeg']);
   });
 
-  it('leaves out what it is not given', () => {
+  it('leaves out what it is not given @allure.label.tag:seo', () => {
     const metadata = pageMetadataOf({ url: '/authors/gustave', locale: 'fr', alternates: {}, title: 'Gustave' }, site);
 
     expect(metadata.description).toBeUndefined();
@@ -370,7 +373,7 @@ describe('pageMetadataOf', () => {
 });
 
 describe('sitemapOf', () => {
-  it('lists every URL with its translations and x-default, sorted, absolute @allure.label.severity:critical', () => {
+  it('lists every URL with its translations and x-default, sorted, absolute @allure.label.severity:critical @allure.label.tag:seo', () => {
     const urls = [
       { url: '/en/docs', locale: 'en', alternates: { fr: '/docs', en: '/en/docs' } },
       { url: '/docs', locale: 'fr', alternates: { fr: '/docs', en: '/en/docs' } },
@@ -400,7 +403,7 @@ describe('sitemapOf', () => {
 });
 
 describe('sitemapOf: lastmod and noindex', () => {
-  it('leaves a noindex translation out of alternates and x-default @allure.label.severity:critical', () => {
+  it('leaves a noindex translation out of alternates and x-default @allure.label.severity:critical @allure.label.tag:seo', () => {
     const alternates = { fr: '/guide', en: '/en/guide' };
 
     const urls = [
@@ -413,7 +416,7 @@ describe('sitemapOf: lastmod and noindex', () => {
     ]);
   });
 
-  it('lists canonical pages only, and no translation whose canonical is elsewhere @allure.label.severity:critical', () => {
+  it('lists canonical pages only, and no translation whose canonical is elsewhere @allure.label.severity:critical @allure.label.tag:seo', () => {
     const alternates = { fr: '/guide', en: '/en/guide' };
 
     const urls = [
@@ -432,7 +435,7 @@ describe('sitemapOf: lastmod and noindex', () => {
     ]);
   });
 
-  it('dates the URLs that carry a date, as W3C dates, and leaves out the ones not indexed', () => {
+  it('dates the URLs that carry a date, as W3C dates, and leaves out the ones not indexed @allure.label.tag:seo', () => {
     const urls = [
       { url: '/a', locale: 'fr', alternates: { fr: '/a' }, modified: '2026-11-12', indexed: true },
       { url: '/b', locale: 'fr', alternates: { fr: '/b' }, modified: '2019-08-14 21:00', indexed: true },
@@ -450,7 +453,7 @@ describe('sitemapOf: lastmod and noindex', () => {
 });
 
 describe('catchAllParamsOf', () => {
-  it('gives one params object per URL, as path segments, the root as no segment @allure.label.severity:critical', () => {
+  it('gives one params object per URL, as path segments, the root as no segment @allure.label.severity:critical @allure.label.tag:seo', () => {
     const urls = [{ url: '/' }, { url: '/en' }, { url: '/en/docs/setup' }, { url: '/lp/promo-summer' }];
 
     expect(catchAllParamsOf(urls, 'url')).toEqual([
@@ -461,7 +464,7 @@ describe('catchAllParamsOf', () => {
     ]);
   });
 
-  it('never repeats a URL', () => {
+  it('never repeats a URL @allure.label.tag:seo', () => {
     expect(catchAllParamsOf([{ url: '/a' }, { url: '/a' }], 'slug')).toEqual([{ slug: ['a'] }]);
   });
 });

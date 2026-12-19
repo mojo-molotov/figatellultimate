@@ -11,7 +11,7 @@ const folder = new FileSystem(join(import.meta.dirname, '..', '..', '..', '.tmp'
 afterAll(() => folder.cleanup());
 
 describe('loadMessageModules', () => {
-  it('loads the default export of every TypeScript module, by file name, and nothing else', async () => {
+  it('loads the default export of every TypeScript module, by file name, and nothing else @allure.label.tag:i18n', async () => {
     await folder.create('fr.ts', "const messages: { home: string } = { home: 'Accueil' };\nexport default messages;\n");
     await folder.create('en.ts', "export default { home: 'Home' } as const;\n");
     await folder.create('types.d.ts', 'export {};\n');
@@ -22,7 +22,7 @@ describe('loadMessageModules', () => {
     expect(modules).toEqual({ 'en.ts': { home: 'Home' }, 'fr.ts': { home: 'Accueil' } });
   });
 
-  it('reports a module that cannot be loaded, without the absolute path @allure.label.severity:critical', async () => {
+  it('reports a module that cannot be loaded, without the absolute path @allure.label.severity:critical @allure.label.tag:i18n', async () => {
     // A module failing at load time, with its own absolute path in the error (as Node's errors often carry).
     await folder.create(
       'de.ts',
@@ -39,7 +39,7 @@ describe('loadMessageModules', () => {
     await folder.remove('de.ts');
   });
 
-  it('reads a changed module again, and imports an unchanged one once: a watch would keep every copy', async () => {
+  it('reads a changed module again, and imports an unchanged one once: a watch would keep every copy @allure.label.tag:i18n', async () => {
     const counted = (home: string): string =>
       `globalThis.messageLoads = (globalThis.messageLoads ?? 0) + 1;\nexport default { home: '${home}' };\n`;
 
@@ -56,7 +56,7 @@ describe('loadMessageModules', () => {
     await folder.remove('it.ts');
   });
 
-  it('loads a module again once what it imports is repaired, the module itself unchanged', async () => {
+  it('loads a module again once what it imports is repaired, the module itself unchanged @allure.label.tag:i18n', async () => {
     await folder.create('es.ts', "import { home } from './shared/home.ts';\nexport default { home };\n");
 
     expect((await loadMessageModules(folder.basePath)).diagnostics.map((d) => d.file)).toEqual(['es.ts']);
@@ -68,7 +68,7 @@ describe('loadMessageModules', () => {
     await folder.remove('shared');
   });
 
-  it('never loads the schema module: it imports the generated output, which a build may not have written yet', async () => {
+  it('never loads the schema module: it imports the generated output, which a build may not have written yet @allure.label.tag:i18n', async () => {
     await folder.create('schema.ts', "import { skeleton } from '#nowhere';\nexport const schema = skeleton;\n");
     const { modules, diagnostics } = await loadMessageModules(folder.basePath, 'schema.ts');
 
@@ -77,11 +77,11 @@ describe('loadMessageModules', () => {
     await folder.remove('schema.ts');
   });
 
-  it('treats a missing folder as holding no module (the analysis reports each locale)', async () => {
+  it('treats a missing folder as holding no module (the analysis reports each locale) @allure.label.tag:i18n', async () => {
     expect(await loadMessageModules(join(folder.basePath, 'nope'))).toEqual({ modules: {}, diagnostics: [] });
   });
 
-  it('reports a folder that cannot be listed (a file in its place), never as a missing one', async () => {
+  it('reports a folder that cannot be listed (a file in its place), never as a missing one @allure.label.tag:i18n', async () => {
     await folder.create('a-file', '');
     const { modules, diagnostics } = await loadMessageModules(join(folder.basePath, 'a-file'));
 

@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe('Series', () => {
-  it('renders a collapsible navigation landmark closed by default, marks the current part, and passes axe', async () => {
+  it('renders a collapsible navigation landmark closed by default, marks the current part, and passes axe @allure.label.tag:accessibility', async () => {
     const { container } = render(<Series title="«Saga»" parts={PARTS} href="/series/saga" labels={LABELS} />);
     const nav = screen.getByRole('navigation', { name: '«series.nav»' });
     const details = container.querySelector('details');
@@ -49,7 +49,7 @@ describe('Series', () => {
     expect(results.violations).toEqual([]);
   });
 
-  it('starts expanded when defaultOpen is true and renders nothing when parts is empty', () => {
+  it('starts expanded when defaultOpen is true and renders nothing when parts is empty @allure.label.tag:navigation', () => {
     const { rerender, container } = render(<Series title="«Saga»" parts={PARTS} labels={LABELS} defaultOpen />);
 
     expect(container.querySelector('details')?.hasAttribute('open')).toBe(true);

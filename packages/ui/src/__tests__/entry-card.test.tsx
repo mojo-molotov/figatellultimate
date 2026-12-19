@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe('EntryCard', () => {
-  it('is an article named by its title link, the image decorative, and passes axe', async () => {
+  it('is an article named by its title link, the image decorative, and passes axe @allure.label.tag:accessibility', async () => {
     renderCard();
     const article = screen.getByRole('article');
 
@@ -159,7 +159,7 @@ describe('EntryCard', () => {
     expect(within(screen.getByRole('list', { name: '«Auteurs»' })).getAllByRole('listitem')).toHaveLength(2);
   });
 
-  it('keyboard: an author with a bio is focusable and opens its preview on focus', async () => {
+  it('keyboard: an author with a bio is focusable and opens its preview on focus @allure.label.tag:accessibility', async () => {
     const { user } = renderCard();
 
     await user.tab();
@@ -171,7 +171,7 @@ describe('EntryCard', () => {
     expect(document.activeElement?.textContent).not.toBe('«Arnaud»');
   });
 
-  it('touch/click: an author with a bio and no page link is a button whose popover opens on click, closes on Escape without reopening, and passes axe', async () => {
+  it('touch/click: an author with a bio and no page link is a button whose popover opens on click, closes on Escape without reopening, and passes axe @allure.label.tag:accessibility', async () => {
     const { user } = renderCard();
     const gustave = screen.getByRole('button', { name: '«Gustave»' });
 
@@ -194,7 +194,7 @@ describe('EntryCard', () => {
     expect(screen.queryByText('«Écrit le bot.»')).toBeNull();
   });
 
-  it('an author with a page is a link to it, still previewing its bio on focus, and passes axe', async () => {
+  it('an author with a page is a link to it, still previewing its bio on focus, and passes axe @allure.label.tag:accessibility', async () => {
     const user = userEvent.setup();
 
     render(

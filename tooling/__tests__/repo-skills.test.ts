@@ -48,7 +48,7 @@ const files = new Set(
 );
 
 describe('the repository’s skills', () => {
-  it('are all listed in CLAUDE.md, which lists no other', () => {
+  it('are all listed in CLAUDE.md, which lists no other @allure.label.tag:docs', () => {
     const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
     const section = /\n## Skills\n([\s\S]*?)\n## /.exec(guide)?.[1] ?? '';
     const listed = [...section.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map(([, name]) => name);
@@ -57,17 +57,20 @@ describe('the repository’s skills', () => {
     expect(listed).toEqual(skills.map(({ name }) => name).sort());
   });
 
-  it.each(skills)('$name: a frontmatter named after its folder, its description saying when to use it', (skill) => {
-    const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill.main)?.[1] ?? '';
-    const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1] ?? '';
+  it.each(skills)(
+    '$name: a frontmatter named after its folder, its description saying when to use it @allure.label.tag:docs',
+    (skill) => {
+      const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill.main)?.[1] ?? '';
+      const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1] ?? '';
 
-    expect(/^name:\s*(.+)$/m.exec(frontmatter)?.[1]).toBe(skill.name);
-    expect(description).toContain('Use this skill whenever');
-    // The Agent Skills format's limit.
-    expect(description.length).toBeLessThanOrEqual(1024);
-  });
+      expect(/^name:\s*(.+)$/m.exec(frontmatter)?.[1]).toBe(skill.name);
+      expect(description).toContain('Use this skill whenever');
+      // The Agent Skills format's limit.
+      expect(description.length).toBeLessThanOrEqual(1024);
+    },
+  );
 
-  it.each(skills)('$name: every file it names exists', ({ name, main, text }) => {
+  it.each(skills)('$name: every file it names exists @allure.label.tag:docs', ({ name, main, text }) => {
     const own = [...main.matchAll(/(?<![\w/])((?:references|scripts)\/[\w-]+\.(?:md|m?[jt]s))/g)].map(
       ([, path]) => path ?? '',
     );
@@ -82,7 +85,7 @@ describe('the repository’s skills', () => {
     expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });
   });
 
-  it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone', () => {
+  it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone @allure.label.tag:docs', () => {
     const rowsOf = (text: string, pattern: RegExp): (string | undefined)[] =>
       [...text.matchAll(pattern)].map(([, name]) => name).sort();
 

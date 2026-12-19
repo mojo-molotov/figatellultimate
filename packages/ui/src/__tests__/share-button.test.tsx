@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe('ShareButton', () => {
-  it('copies the link without the Web Share API, shown on the button and announced, then idle; and passes axe', async () => {
+  it('copies the link without the Web Share API, shown on the button and announced, then idle; and passes axe @allure.label.tag:accessibility', async () => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
 
     vi.useFakeTimers({ shouldAdvanceTime: true });

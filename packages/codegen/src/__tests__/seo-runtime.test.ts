@@ -107,23 +107,23 @@ beforeAll(async () => {
 afterAll(() => folder.cleanup());
 
 describe('generated lastmod and noindex', () => {
-  it('dates an entry by its modification date, else its publication date', () => {
+  it('dates an entry by its modification date, else its publication date @allure.label.tag:seo', () => {
     expect(item('/blog/news/a')).toMatchObject({ modified: '2026-02-01', indexed: true, searchable: true });
     expect(item('/blog/guides/c')).toMatchObject({ modified: '2026-01-15', indexed: true });
   });
 
-  it('keeps a noindex entry mounted, but neither indexed nor searchable @allure.label.severity:critical', () => {
+  it('keeps a noindex entry mounted, but neither indexed nor searchable @allure.label.severity:critical @allure.label.tag:seo', () => {
     expect(item('/blog/news/b')).toMatchObject({ modified: '2026-03-01', indexed: false, searchable: false });
   });
 
-  it('carries a declared canonical, on its own page only', () => {
+  it('carries a declared canonical, on its own page only @allure.label.tag:seo', () => {
     expect(item('/blog/reprints/e')).toMatchObject({ canonical: '/blog/news/a', indexed: true, searchable: true });
     expect(urls.mountedUrls.filter((mounted) => 'canonical' in mounted).map(({ url }) => url)).toEqual([
       '/blog/reprints/e',
     ]);
   });
 
-  it('dates a folder or a term page by its newest indexed entry, newest as a moment, never as a text', () => {
+  it('dates a folder or a term page by its newest indexed entry, newest as a moment, never as a text @allure.label.tag:seo', () => {
     // b is newer, but noindex: it does not date the pages listing it.
     expect(item('/blog/news')).toMatchObject({ modified: '2026-02-01', indexed: true });
     expect(item('/blog/guides')).toMatchObject({ modified: '2026-01-15' });
@@ -131,7 +131,7 @@ describe('generated lastmod and noindex', () => {
     expect(item('/authors/gustave')).toMatchObject({ modified: '2026-02-01', indexed: true });
   });
 
-  it('carries the SEO fields in metadataFields', () => {
+  it('carries the SEO fields in metadataFields @allure.label.tag:seo', () => {
     expect(urls.metadataFields['blog']).toMatchObject({
       modifiedTime: 'updated',
       robots: 'robots',
@@ -139,7 +139,7 @@ describe('generated lastmod and noindex', () => {
     });
   });
 
-  it('supports collection-level and taxonomy-level indexed: false plus per-page noindex frontmatter overrides @allure.label.severity:critical', async () => {
+  it('supports collection-level and taxonomy-level indexed: false plus per-page noindex frontmatter overrides @allure.label.severity:critical @allure.label.tag:seo', async () => {
     const noindexConfig = defineConfig({
       locales: defineLocales({ list: ['fr'], default: 'fr' }),
       collections: {

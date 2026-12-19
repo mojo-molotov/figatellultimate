@@ -27,7 +27,7 @@ const picture = (crumbs: ReturnType<typeof breadcrumbOf>): string[] =>
   crumbs.map((c) => `${c.label}${c.url === undefined ? '' : ` → ${c.url}`}${c.current ? ' (current)' : ''}`);
 
 describe('breadcrumbOf', () => {
-  it('goes from the home down to a listed page', () => {
+  it('goes from the home down to a listed page @allure.label.tag:navigation', () => {
     expect(picture(breadcrumbOf(ITEMS, '/docs/setup'))).toEqual([
       'Accueil → /',
       'content.pages.docs.$.title → /docs',
@@ -35,7 +35,7 @@ describe('breadcrumbOf', () => {
     ]);
   });
 
-  it('a section page is the last step, sections without a page are text', () => {
+  it('a section page is the last step, sections without a page are text @allure.label.tag:navigation', () => {
     expect(picture(breadcrumbOf(ITEMS, '/blog/news/bot'))).toEqual([
       'Accueil → /',
       'nav.blog',
@@ -44,7 +44,7 @@ describe('breadcrumbOf', () => {
     ]);
   });
 
-  it('hangs a page the navigation does not list from the deepest section holding it, then its title', () => {
+  it('hangs a page the navigation does not list from the deepest section holding it, then its title @allure.label.tag:navigation', () => {
     expect(picture(breadcrumbOf(ITEMS, '/blog/news/bot/post-01', 'Le bot démarre'))).toEqual([
       'Accueil → /',
       'nav.blog',
@@ -54,13 +54,13 @@ describe('breadcrumbOf', () => {
     ]);
   });
 
-  it('is the home alone on the home page, and never matches a section by a mere prefix of its name', () => {
+  it('is the home alone on the home page, and never matches a section by a mere prefix of its name @allure.label.tag:navigation', () => {
     expect(picture(breadcrumbOf(ITEMS, '/'))).toEqual(['Accueil → / (current)']);
     // `/docsy` is not under `/docs`.
     expect(picture(breadcrumbOf(ITEMS, '/docsy', 'Docsy'))).toEqual(['Accueil → /', 'Docsy → /docsy (current)']);
   });
 
-  it('matches unlisted descendants when section URLs carry a trailing slash', () => {
+  it('matches unlisted descendants when section URLs carry a trailing slash @allure.label.tag:navigation', () => {
     const slashed = [
       { kind: 'entry' as const, url: '/', title: 'Accueil', key: '' },
       { kind: 'section' as const, label: 'nav.blog', url: '/blog/', children: [] },
@@ -83,7 +83,7 @@ describe('formatTrail and parseTrail', () => {
 
   const t = (key: string): string => labels[key] ?? key;
 
-  it('drops the home and current step, translates message keys, and round-trips in LTR and RTL', () => {
+  it('drops the home and current step, translates message keys, and round-trips in LTR and RTL @allure.label.tag:navigation', () => {
     const crumbs = breadcrumbOf(ITEMS, '/blog/news/bot/post-01', 'Le bot démarre');
     const ltr = formatTrail(crumbs, t, 'ltr');
     const rtl = formatTrail(crumbs, t, 'rtl');
@@ -94,14 +94,14 @@ describe('formatTrail and parseTrail', () => {
     expect(parseTrail(rtl)).toEqual(['Blog', 'Actualités', 'Bot']);
   });
 
-  it('returns undefined when no intermediate step remains or when parsing an empty trail', () => {
+  it('returns undefined when no intermediate step remains or when parsing an empty trail @allure.label.tag:navigation', () => {
     expect(formatTrail(breadcrumbOf(ITEMS, '/'), t)).toBeUndefined();
     expect(formatTrail(breadcrumbOf(ITEMS, '/docs'), t)).toBeUndefined();
     expect(parseTrail(undefined)).toBeUndefined();
     expect(parseTrail('')).toBeUndefined();
   });
 
-  it('builds a translated BreadcrumbList JSON-LD directly from a navigation tree', () => {
+  it('builds a translated BreadcrumbList JSON-LD directly from a navigation tree @allure.label.tag:navigation', () => {
     const data = translatedBreadcrumbListOf(
       ITEMS,
       '/blog/news/bot/post-01',

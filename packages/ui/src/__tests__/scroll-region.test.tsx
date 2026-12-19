@@ -23,7 +23,7 @@ const snippet = (code: string) => (
 );
 
 describe('ScrollRegion and the code blocks: a Tab stop only while they overflow', () => {
-  it('ignores a highlighter’s tabindex, and gives a tab panel no stop of its own', () => {
+  it('ignores a highlighter’s tabindex, and gives a tab panel no stop of its own @allure.label.tag:accessibility', () => {
     render(
       <CodeTabs labels={{ list: '«gestionnaire»' }}>
         <div data-label="npm">{snippet('npm install')}</div>
@@ -38,27 +38,30 @@ describe('ScrollRegion and the code blocks: a Tab stop only while they overflow'
       expect(panel.getAttribute('tabindex')).toBe('-1');
   });
 
-  it.skipIf(!inBrowser)('takes a stop while it overflows, and loses it once it fits', async () => {
-    render(
-      <div style={{ width: '200px' }} data-testid="column">
-        <ScrollRegion data-testid="region" style={{ overflow: 'auto' }}>
-          <div style={{ width: '600px', height: '20px' }} />
-        </ScrollRegion>
-      </div>,
-    );
-    const region = screen.getByTestId('region');
+  it.skipIf(!inBrowser)(
+    'takes a stop while it overflows, and loses it once it fits @allure.label.tag:accessibility',
+    async () => {
+      render(
+        <div style={{ width: '200px' }} data-testid="column">
+          <ScrollRegion data-testid="region" style={{ overflow: 'auto' }}>
+            <div style={{ width: '600px', height: '20px' }} />
+          </ScrollRegion>
+        </div>,
+      );
+      const region = screen.getByTestId('region');
 
-    await waitFor(() => {
-      expect(region.getAttribute('tabindex')).toBe('0');
-    });
-    screen.getByTestId('column').style.width = '800px';
-    await waitFor(() => {
-      expect(region.hasAttribute('tabindex')).toBe(false);
-    });
-  });
+      await waitFor(() => {
+        expect(region.getAttribute('tabindex')).toBe('0');
+      });
+      screen.getByTestId('column').style.width = '800px';
+      await waitFor(() => {
+        expect(region.hasAttribute('tabindex')).toBe(false);
+      });
+    },
+  );
 
   it.skipIf(!inBrowser)(
-    'goes by Tab straight to the copy button of code that fits, and from the tabs to it',
+    'goes by Tab straight to the copy button of code that fits, and from the tabs to it @allure.label.tag:accessibility',
     async () => {
       render(
         <main style={{ width: '700px' }}>

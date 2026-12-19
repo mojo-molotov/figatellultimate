@@ -434,7 +434,7 @@ describe('Navbar layout with styles.css', () => {
   });
 
   it.skipIf(!inBrowser)(
-    "shows a popup item's focus by its highlight alone, and a navbar menu's link by its outline @allure.label.severity:minor",
+    "shows a popup item's focus by its highlight alone, and a navbar menu's link by its outline @allure.label.severity:minor @allure.label.tag:accessibility",
     async () => {
       const user = userEvent.setup();
 
@@ -521,7 +521,7 @@ describe('Navbar layout with styles.css', () => {
   );
 
   it.skipIf(!inBrowser)(
-    'keyboard (compact, triggered by layout): ←/→ traverse top bar, ↓ enters open menu, ↑ returns to origin, Enter opens submenu',
+    'keyboard (compact, triggered by layout): ←/→ traverse top bar, ↓ enters open menu, ↑ returns to origin, Enter opens submenu @allure.label.tag:accessibility',
     async () => {
       const user = userEvent.setup();
 

@@ -166,7 +166,7 @@ beforeAll(async () => {
 afterAll(() => project.cleanup());
 
 describe('content-derived messages, end to end', () => {
-  it('builds complete messages without any code-group translations, and every locale typechecks', async () => {
+  it('builds complete messages without any code-group translations, and every locale typechecks @allure.label.tag:i18n', async () => {
     const { code, output } = await run('build');
 
     expect(output).not.toContain('missing-message');
@@ -175,7 +175,7 @@ describe('content-derived messages, end to end', () => {
     expect(typecheck()).toEqual([]);
   });
 
-  it('adding a folder makes check report it in every locale, and the build keep the last valid types', async () => {
+  it('adding a folder makes check report it in every locale, and the build keep the last valid types @allure.label.tag:i18n', async () => {
     await project.create('content/blog/tutorials/getting-started/first.mdx', '---\ntitle: First\n---\nFirst.\n');
     const checked = await run('check');
 
@@ -188,7 +188,7 @@ describe('content-derived messages, end to end', () => {
     expect(await project.contents('.figatellultimate/messages/types.d.ts')).not.toContain('"tutorials"');
   });
 
-  it('translating it in every locale makes the build pass again, its types following', async () => {
+  it('translating it in every locale makes the build pass again, its types following @allure.label.tag:i18n', async () => {
     const categories = { 'patch-notes': ['bot'], tutorials: ['getting-started'] };
 
     await project.create('messages/fr.ts', messages('fr', categories));
@@ -199,7 +199,7 @@ describe('content-derived messages, end to end', () => {
     expect(await project.contents('.figatellultimate/messages/types.d.ts')).toContain('"tutorials"');
   });
 
-  it('a translation missing in one locale is reported in that locale only', async () => {
+  it('a translation missing in one locale is reported in that locale only @allure.label.tag:i18n', async () => {
     await project.create('messages/en.ts', messages('en', { 'patch-notes': ['bot'] }));
     const checked = await run('check');
 
@@ -207,7 +207,7 @@ describe('content-derived messages, end to end', () => {
     expect(checked.output).not.toContain('messages/fr.ts');
   });
 
-  it('translates through the use-intl adapter at runtime, with the generated messages', async () => {
+  it('translates through the use-intl adapter at runtime, with the generated messages @allure.label.tag:i18n', async () => {
     const { createTranslator } = await import('@figatellultimate/use-intl');
     const module: unknown = await import(join(project.basePath, 'messages', 'fr.ts'));
     // Untyped here (this test is not part of the project whose types register the messages): checked instead.
@@ -220,7 +220,7 @@ describe('content-derived messages, end to end', () => {
     expect(t('patch-notes.bot.$.title')).toBe('bot (fr)');
   });
 
-  it('the generated modules run with plain Node: getters, the messages loader, and use-intl', async () => {
+  it('the generated modules run with plain Node: getters, the messages loader, and use-intl @allure.label.tag:i18n', async () => {
     // A plain JavaScript script, run by Node itself: no bundler, no loader hook; Node strips the types of the messages
     // modules the generated loader imports.
     await project.create(

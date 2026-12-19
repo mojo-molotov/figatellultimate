@@ -15,12 +15,12 @@ const read = (path: string): unknown => JSON.parse(readFileSync(join(folder, pat
 const rules = codeqlRules(files.map(read), v.parse(v.array(v.string()), read('alerts.json')));
 
 describe('CodeQL', () => {
-  it('ran its rules on the code and on the workflows', () => {
+  it('ran its rules on the code and on the workflows @allure.label.tag:codeql', () => {
     expect(rules.filter(({ id }) => id.startsWith('js/')).length).toBeGreaterThan(50);
     expect(rules.filter(({ id }) => id.startsWith('actions/')).length).toBeGreaterThan(5);
   });
 
-  it.each(rules)('$id: $description @allure.label.severity:critical', ({ alerts }) => {
+  it.each(rules)('$id: $description @allure.label.severity:critical @allure.label.tag:codeql', ({ alerts }) => {
     expect(alerts, "alerts, detailed in the repository's Security tab").toBe(0);
   });
 });

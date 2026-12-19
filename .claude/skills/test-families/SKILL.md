@@ -75,6 +75,20 @@ Allure sorts the reports by severity, read from the end of a test's title: `@all
 
 The label comes after the behavior, which must read well without it.
 
+## Allure tags
+
+Open **Tags** in any report, including one built with `pnpm allure`. Each test already has an area. The shared reporter in `tooling/allure.ts` assigns `build`, `content`, `i18n`, `navigation`, `scaffold`, `search`, `site` or `ui` by package and `tooling` to repository tests. Give a new package an area there. Type tests also get `types`, so readers can recognize the ones Vitest includes even in a run filtered by name.
+
+Add a tag when someone filtering across packages or within a large suite would want that subset. Reuse an area where it fits, for example `search` for the CLI's indexing tests. Use `accessibility` for keyboard, focus, assistive technology or reduced motion, `watch` for rebuilds on file changes, `seo` for indexing and metadata, `docs` for documentation checks and `codeql` for the rule results. Reserve `security` for the selection below.
+
+Put the annotation at the end of the individual test title, after any severity. Allure reads the title passed to `it`, including `it.each`, and strips the annotations from the displayed name. A `describe` title stays in the suite path.
+
+```ts
+it('returns focus to the trigger when the menu closes @allure.label.severity:critical @allure.label.tag:accessibility', async () => {
+  // ...
+});
+```
+
 ## Security
 
 A test of hostile input carries `@allure.label.tag:security` at the end of its title, after its severity: a text that could close its element or open a script, a path out of its folder, an address with another scheme, a header, a workflow's trust. It stays beside the code it checks and runs at every push; the label also puts it in the weekly Security report, next to CodeQL's rules (`security.yml`). At every push, CI also runs Semgrep (`pnpm scan:code`), zizmor (`pnpm scan:workflows`) and an install through Socket's firewall; a finding that is wrong is silenced on its line, with its reason (`nosemgrep: <rule> -- …`, `zizmor: ignore[<audit>] …`). Give the hostile text itself as the input, and check both that it did nothing and that the legitimate text came through whole.

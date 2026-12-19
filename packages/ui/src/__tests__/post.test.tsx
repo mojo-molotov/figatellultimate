@@ -72,7 +72,7 @@ describe('RelatedPosts and PostFooter', () => {
     expect(container.querySelector('[data-slot="related-meta"]')?.textContent).toContain('3 min');
   });
 
-  it('renders tags, authors, signature date, related posts and share button; passes axe', async () => {
+  it('renders tags, authors, signature date, related posts and share button; passes axe @allure.label.tag:accessibility', async () => {
     const { container } = render(
       <main>
         <PostFooter

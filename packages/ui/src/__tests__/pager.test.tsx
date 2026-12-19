@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe('Pager', () => {
-  it('links the previous then the next page, each named by its word and its title, and passes axe', async () => {
+  it('links the previous then the next page, each named by its word and its title, and passes axe @allure.label.tag:accessibility', async () => {
     render(<Pager previous={INSTALLATION} next={CONFIGURATION} labels={LABELS} />);
     const nav = screen.getByRole('navigation', { name: '«pages»' });
     const links = within(nav).getAllByRole('link');
@@ -29,7 +29,7 @@ describe('Pager', () => {
     expect(results.violations).toEqual([]);
   });
 
-  it('shows the page’s place in its section between the two links, given as a label', () => {
+  it('shows the page’s place in its section between the two links, given as a label @allure.label.tag:navigation', () => {
     render(<Pager previous={INSTALLATION} next={CONFIGURATION} labels={{ ...LABELS, progress: '«4 sur 12»' }} />);
     const nav = screen.getByRole('navigation', { name: '«pages»' });
 
@@ -40,7 +40,7 @@ describe('Pager', () => {
     ]);
   });
 
-  it('shows only the side that exists, and nothing without a page on either side', () => {
+  it('shows only the side that exists, and nothing without a page on either side @allure.label.tag:navigation', () => {
     const { rerender, container } = render(<Pager next={CONFIGURATION} labels={LABELS} />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/docs/configuration']);

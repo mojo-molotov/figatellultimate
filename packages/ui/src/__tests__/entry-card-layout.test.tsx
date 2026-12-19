@@ -113,7 +113,7 @@ describe('EntryCard, styled', () => {
   });
 
   it.skipIf(!inBrowser)(
-    'opens the hidden tags on a mouse’s hover, the focus left where it is; leaving closes them',
+    'opens the hidden tags on a mouse’s hover, the focus left where it is; leaving closes them @allure.label.tag:accessibility',
     async () => {
       render(tagsCard('520px'));
       const user = userEvent.setup();
@@ -171,7 +171,7 @@ describe('EntryCard, styled', () => {
   });
 
   it.skipIf(!inBrowser)(
-    'from the keyboard, rings the whole card and lights it as a hover does; its image zooms for a mouse only',
+    'from the keyboard, rings the whole card and lights it as a hover does; its image zooms for a mouse only @allure.label.tag:accessibility',
     async () => {
       render(
         <>
