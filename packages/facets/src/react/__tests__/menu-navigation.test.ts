@@ -14,7 +14,7 @@ const keyboard = (list: HTMLElement, key: string, target: EventTarget = list): M
 });
 
 describe('menu navigation', () => {
-  it('finds nested enabled items and reveals the next target within the menu', () => {
+  it('finds nested enabled items and reveals the next target within the menu @allure.label.tag:accessibility', () => {
     document.body.innerHTML = `
       <div id="menu">
         <a role="menuitem" id="first">First</a>

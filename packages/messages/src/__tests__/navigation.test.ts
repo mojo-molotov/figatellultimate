@@ -15,12 +15,12 @@ const { model } = analyzeMessages({
 });
 
 describe('checkNavigationLabels', () => {
-  it('accepts labels that are messages of the reference locale', () => {
+  it('accepts labels that are messages of the reference locale @allure.label.tag:navigation', () => {
     expect(checkNavigationLabels(model, [{ collection: 'pages', depth: 0, label: 'nav.blog' }], 'fr')).toEqual([]);
     expect(checkNavigationLabels(model, [{ collection: 'pages', depth: 0 }], 'fr')).toEqual([]);
   });
 
-  it('reports an unknown label in the default locale’s module, with suggestions', () => {
+  it('reports an unknown label in the default locale’s module, with suggestions @allure.label.tag:navigation', () => {
     expect(checkNavigationLabels(model, [{ collection: 'pages', depth: 0, label: 'nav.blgo' }], 'fr')).toEqual([
       {
         code: 'unknown-navigation-label',
@@ -33,7 +33,7 @@ describe('checkNavigationLabels', () => {
     ]);
   });
 
-  it('a group is not a label: it must lead to a message', () => {
+  it('a group is not a label: it must lead to a message @allure.label.tag:navigation', () => {
     expect(checkNavigationLabels(model, [{ collection: 'pages', depth: 0, label: 'nav' }], 'fr')).toHaveLength(1);
   });
 });

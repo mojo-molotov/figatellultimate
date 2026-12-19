@@ -133,7 +133,7 @@ describe('styles.css', () => {
     expect(360 % 12).toBe(0);
   });
 
-  it('clips the sunburst to a fixed viewport and stops it with reduced motion', () => {
+  it('clips the sunburst to a fixed viewport and stops it with reduced motion @allure.label.tag:accessibility', () => {
     expect(SOURCE).toMatch(
       /\[data-slot='sunburst-viewport'\][^{]*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*z-index: -1;[^}]*overflow: clip/,
     );

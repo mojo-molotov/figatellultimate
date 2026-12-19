@@ -17,7 +17,7 @@ import {
 } from './search-box-harness.js';
 
 describe('SearchBox', () => {
-  it('passes axe, empty and with results', async () => {
+  it('passes axe, empty and with results @allure.label.tag:accessibility', async () => {
     const { user, field } = renderBox();
 
     expect(await violations()).toEqual([]);
@@ -137,7 +137,7 @@ describe('SearchBox', () => {
     });
   });
 
-  it('allows transient mouse hover over results while focus is outside the field without setting aria-activedescendant', async () => {
+  it('allows transient mouse hover over results while focus is outside the field without setting aria-activedescendant @allure.label.tag:accessibility', async () => {
     const { user, field, highlighted } = renderBox({ sort: true });
     const select = screen.getByRole('combobox', { name: '«trier»' });
 
@@ -456,7 +456,7 @@ describe('SearchBox', () => {
     expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
-  it('renders optional decorative media per result without altering its accessible name', async () => {
+  it('renders optional decorative media per result without altering its accessible name @allure.label.tag:accessibility', async () => {
     const search = createSearch<Collection>({
       collections: ['pages', 'blog'],
       locale: 'fr',

@@ -53,12 +53,12 @@ const skills = readdirSync(SKILLS, { withFileTypes: true })
   }));
 
 describe('agent skills', () => {
-  it('has at least one skill: the one the example site publishes', () => {
+  it('has at least one skill: the one the example site publishes @allure.label.tag:docs', () => {
     expect(skills.map((skill) => skill.folder)).toContain('use-figatellultimate');
   });
 
   it.each(skills)(
-    '$folder: a frontmatter naming it after its folder, with a description to trigger it',
+    '$folder: a frontmatter naming it after its folder, with a description to trigger it @allure.label.tag:docs',
     ({ folder, text }) => {
       const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '';
       const name = /^name:\s*(.+)$/m.exec(frontmatter)?.[1]?.trim();
@@ -74,7 +74,7 @@ describe('agent skills', () => {
   );
 
   it.each(skills)(
-    '$folder: links each of its references, and links none that does not exist',
+    '$folder: links each of its references, and links none that does not exist @allure.label.tag:docs',
     ({ text, references }) => {
       const linked = [...text.matchAll(/\]\((references\/[^)]+\.md)\)/g)].map(([, path]) => path ?? '');
 
@@ -83,7 +83,7 @@ describe('agent skills', () => {
   );
 
   it.each(skills)(
-    '$folder: every package, entry, export, generated module and command it names exists, its references included',
+    '$folder: every package, entry, export, generated module and command it names exists, its references included @allure.label.tag:docs',
     ({ text, references }) => {
       // A collection's own module is named after it, shown as `<collection>`; `#figatellultimate/*` is the alias itself.
       const { counts, missing } = namedApi([text, ...references.map((reference) => reference.text)].join('\n'), [
@@ -97,14 +97,14 @@ describe('agent skills', () => {
     },
   );
 
-  it('refuses a name imported from an entry of the right package that does not export it', () => {
+  it('refuses a name imported from an entry of the right package that does not export it @allure.label.tag:docs', () => {
     const importing = (entry: string): string => `import { createNextSite } from '@figatellultimate/next16/${entry}';`;
 
     expect(namedApi(importing('kit')).missing).toEqual([]);
     expect(namedApi(importing('config')).missing).toEqual(['export: @figatellultimate/next16/config createNextSite']);
   });
 
-  it('use-figatellultimate names every command of the CLI and every entry a site imports', () => {
+  it('use-figatellultimate names every command of the CLI and every entry a site imports @allure.label.tag:docs', () => {
     const skill = skills.find((one) => one.folder === 'use-figatellultimate');
     const text = [skill?.text ?? '', ...(skill?.references ?? []).map((reference) => reference.text)].join('\n');
 

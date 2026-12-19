@@ -6,7 +6,7 @@ import type { Site } from '../types.js';
 const site: Site = { origin: 'https://example.com', name: 'figatellultimate', defaultLocale: 'fr' };
 
 describe('sitemapXmlOf', () => {
-  it('writes each address, then its date, then its translations: the order of the official schema @allure.label.severity:critical', () => {
+  it('writes each address, then its date, then its translations: the order of the official schema @allure.label.severity:critical @allure.label.tag:seo', () => {
     const alternates = { fr: '/guide', en: '/en/guide' };
 
     const xml = sitemapXmlOf(

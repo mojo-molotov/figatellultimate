@@ -35,7 +35,7 @@ describe('rssOf', () => {
     entry('middle', { date: '2026-02-01' }),
   ];
 
-  it('lists the indexed entries newest first, with absolute links, dates and categories', () => {
+  it('lists the indexed entries newest first, with absolute links, dates and categories @allure.label.tag:content', () => {
     const xml = rssOf({ channel, entries, fields, site, authors: () => ['Gustave'] });
 
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"')).toBe(true);
@@ -56,7 +56,7 @@ describe('rssOf', () => {
     expect(xml).not.toContain('hidden');
   });
 
-  it('takes categories from the app, e.g. translated tag labels', () => {
+  it('takes categories from the app, e.g. translated tag labels @allure.label.tag:content', () => {
     const xml = rssOf({
       channel,
       entries,
@@ -68,11 +68,11 @@ describe('rssOf', () => {
     expect(values(xml, 'category')).toEqual(['Version']);
   });
 
-  it('keeps the newest ones up to its limit', () => {
+  it('keeps the newest ones up to its limit @allure.label.tag:content', () => {
     expect(values(rssOf({ channel, entries, fields, site, limit: 1 }), 'title')).toEqual(['Blog', 'new']);
   });
 
-  it('does not let a newer robots:none entry consume the limit', () => {
+  it('does not let a newer robots:none entry consume the limit @allure.label.tag:content', () => {
     const xml = rssOf({
       channel,
       entries: [entry('public', { date: '2026-01-01' }), entry('hidden-none', { date: '2026-12-01', robots: 'none' })],
@@ -141,13 +141,13 @@ describe('rssOf', () => {
     ).toContain('a\tb\nc 🎉');
   });
 
-  it('is the same for the same entries, whatever their order', () => {
+  it('is the same for the same entries, whatever their order @allure.label.tag:content', () => {
     expect(rssOf({ channel, entries: [...entries].reverse(), fields, site })).toBe(
       rssOf({ channel, entries, fields, site }),
     );
   });
 
-  it("keeps the French spacing of each description: a feed reader shows it to a reader, as the page's previews", () => {
+  it("keeps the French spacing of each description: a feed reader shows it to a reader, as the page's previews @allure.label.tag:content", () => {
     const typeset = 'Tout sur Pietra\u00a0: son habitat\u202f!';
 
     const xml = rssOf({

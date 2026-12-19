@@ -26,7 +26,7 @@ const resolve = (specifier: string): string => {
 };
 
 describe('withPrecompiledMessages', () => {
-  it("aliases use-intl's formatter to the app's format-only, relative to the app", () => {
+  it("aliases use-intl's formatter to the app's format-only, relative to the app @allure.label.tag:build", () => {
     const config = withPrecompiledMessages(empty, { cwd, resolve });
 
     expect(config.turbopack?.resolveAlias).toEqual({
@@ -34,7 +34,7 @@ describe('withPrecompiledMessages', () => {
     });
   });
 
-  it('prefixes a path inside the app with ./, as Turbopack needs', () => {
+  it('prefixes a path inside the app with ./, as Turbopack needs @allure.label.tag:build', () => {
     const inside = (specifier: string): string =>
       specifier === 'next-intl/plugin'
         ? resolve(specifier)
@@ -45,7 +45,7 @@ describe('withPrecompiledMessages', () => {
     });
   });
 
-  it("keeps the config's own options and aliases", () => {
+  it("keeps the config's own options and aliases @allure.label.tag:build", () => {
     const own: NextConfig = { reactStrictMode: true, turbopack: { resolveAlias: { 'a-module': './b.js' } } };
     const config = withPrecompiledMessages(own, { cwd, resolve });
 
@@ -56,7 +56,7 @@ describe('withPrecompiledMessages', () => {
     });
   });
 
-  it('throws a clear error without next-intl', () => {
+  it('throws a clear error without next-intl @allure.label.tag:build', () => {
     expect(() => withPrecompiledMessages(empty, { cwd, resolve: () => resolve('nothing') })).toThrow(
       /next-intl cannot be resolved from .*app .*Install next-intl in the app\./,
     );
@@ -108,7 +108,7 @@ describe('createSecurityHeaders', () => {
     expect(csp).toContain('frame-src https://www.youtube-nocookie.com');
   });
 
-  it('supports omitting optional headers and is assignable to NextConfig headers()', () => {
+  it('supports omitting optional headers and is assignable to NextConfig headers() @allure.label.tag:build', () => {
     const headers = createSecurityHeaders({
       development: false,
       csp: false,
@@ -132,7 +132,7 @@ describe('createSecurityHeaders', () => {
 });
 
 describe('FIGATELLULTIMATE_IMAGES', () => {
-  it('keeps imageSizes and deviceSizes disjoint and assigns directly to NextConfig.images', () => {
+  it('keeps imageSizes and deviceSizes disjoint and assigns directly to NextConfig.images @allure.label.tag:build', () => {
     const overlap = FIGATELLULTIMATE_IMAGES.imageSizes.filter((size) =>
       FIGATELLULTIMATE_IMAGES.deviceSizes.includes(size),
     );

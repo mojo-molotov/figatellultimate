@@ -112,7 +112,7 @@ describe('ImageZoom', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('opens a dialog named by the alt, with the image and a close button, and passes axe closed and open', async () => {
+  it('opens a dialog named by the alt, with the image and a close button, and passes axe closed and open @allure.label.tag:accessibility', async () => {
     device(true);
     const user = userEvent.setup();
 
@@ -130,7 +130,7 @@ describe('ImageZoom', () => {
     expect(open.violations).toEqual([]);
   });
 
-  it('keyboard: Enter opens, focus inside, Escape closes, focus back on the image', async () => {
+  it('keyboard: Enter opens, focus inside, Escape closes, focus back on the image @allure.label.tag:accessibility', async () => {
     device(true);
     const user = userEvent.setup();
 

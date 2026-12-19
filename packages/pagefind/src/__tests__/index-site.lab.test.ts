@@ -18,7 +18,7 @@ const page = (url: string, locale: string, text: string): SearchPage => ({
 });
 
 describe('indexSite, under repetition', () => {
-  it('every bundle is complete once it returns, the last locale too: Pagefind, closed once done, never cuts a write short @allure.label.severity:critical', async () => {
+  it('every bundle is complete once it returns, the last locale too: Pagefind, closed once done, never cuts a write short @allure.label.severity:critical @allure.label.tag:build', async () => {
     // Pagefind once answered before its last files reached the disk, and closing it then left them empty, about once in
     // a hundred and fifty indexings of four pages a locale. The race is timing-dependent, so the indexing runs two
     // hundred times, which catches it in about three runs out of four.

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderBox, options, active, mockTouchScreen } from './search-box-harness.js';
 
 describe('SearchBox: further batches', () => {
-  it('"see more" loads the next batch, makes its first result active and brings focus back to the field', async () => {
+  it('"see more" loads the next batch, makes its first result active and brings focus back to the field @allure.label.tag:accessibility', async () => {
     const { user, field } = renderBox();
 
     await user.type(field(), 'chevaux');
@@ -119,7 +119,7 @@ describe('SearchBox: further batches', () => {
     }
   });
 
-  it('"see more" tapped on a touch screen loads the next batch without returning focus to the field', async () => {
+  it('"see more" tapped on a touch screen loads the next batch without returning focus to the field @allure.label.tag:accessibility', async () => {
     mockTouchScreen();
 
     const { user, field } = renderBox();
@@ -144,7 +144,7 @@ describe('SearchBox: further batches', () => {
     }
   });
 
-  it('"see more" activated by keyboard still returns focus to the field on a touch screen', async () => {
+  it('"see more" activated by keyboard still returns focus to the field on a touch screen @allure.label.tag:accessibility', async () => {
     mockTouchScreen();
 
     const { user, field } = renderBox();

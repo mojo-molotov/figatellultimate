@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { indexNextSearch } from '../next.js';
 
 describe('indexNextSearch', () => {
-  it('indexes every prerendered site and copies the result into the adapter output', async () => {
+  it('indexes every prerendered site and copies the result into the adapter output @allure.label.tag:search', async () => {
     const cwd = join(import.meta.dirname, 'app');
     const run = vi.fn(() => Promise.resolve(0));
     const copy = vi.fn(() => true);
@@ -35,7 +35,7 @@ describe('indexNextSearch', () => {
     expect([copy.mock.calls.length, log.mock.calls.length]).toEqual([2, 1]);
   });
 
-  it('does not copy a failed index', async () => {
+  it('does not copy a failed index @allure.label.tag:search', async () => {
     const copy = vi.fn(() => true);
 
     await expect(indexNextSearch({ cwd: import.meta.dirname, run: () => Promise.resolve(1), copy })).resolves.toBe(1);

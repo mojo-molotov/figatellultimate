@@ -25,7 +25,7 @@ const ITEMS: readonly NavigationNode[] = [
 ];
 
 describe('neighborsOf', () => {
-  it('gives the entries around a page in its section and its place among them, in the navigation order, subsections skipped', () => {
+  it('gives the entries around a page in its section and its place among them, in the navigation order, subsections skipped @allure.label.tag:navigation', () => {
     expect(neighborsOf(ITEMS, '/docs/installation')).toEqual({
       previous: { url: '/docs/quick-start', title: 'Démarrage rapide' },
       next: { url: '/docs/configuration', title: 'Configuration' },
@@ -34,7 +34,7 @@ describe('neighborsOf', () => {
     expect(neighborsOf(ITEMS, '/docs/configuration').progress).toEqual({ position: 3, total: 3 });
   });
 
-  it('gives nothing past either end, nor a neighbor from another section', () => {
+  it('gives nothing past either end, nor a neighbor from another section @allure.label.tag:navigation', () => {
     expect(neighborsOf(ITEMS, '/docs/quick-start')).toEqual({
       previous: undefined,
       next: { url: '/docs/installation', title: 'Installation' },
@@ -48,13 +48,13 @@ describe('neighborsOf', () => {
     });
   });
 
-  it('gives nothing for a page the navigation does not list', () => {
+  it('gives nothing for a page the navigation does not list @allure.label.tag:navigation', () => {
     expect(neighborsOf(ITEMS, '/elsewhere')).toEqual({ previous: undefined, next: undefined, progress: undefined });
   });
 });
 
 describe('sectionPagesOf', () => {
-  it('gives the section holding a page: its label, its URL and its pages in reading order, subsections skipped', () => {
+  it('gives the section holding a page: its label, its URL and its pages in reading order, subsections skipped @allure.label.tag:navigation', () => {
     expect(sectionPagesOf(ITEMS, '/docs/installation')).toEqual({
       label: 'content.pages.docs.$.title',
       url: '/docs',
@@ -71,7 +71,7 @@ describe('sectionPagesOf', () => {
     });
   });
 
-  it('gives nothing for a page outside every section, or one the navigation does not list', () => {
+  it('gives nothing for a page outside every section, or one the navigation does not list @allure.label.tag:navigation', () => {
     expect(sectionPagesOf(ITEMS, '/')).toBeUndefined();
     expect(sectionPagesOf(ITEMS, '/docs')).toBeUndefined();
     expect(sectionPagesOf(ITEMS, '/elsewhere')).toBeUndefined();

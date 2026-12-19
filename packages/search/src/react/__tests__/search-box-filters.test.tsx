@@ -8,7 +8,7 @@ import { SearchBox } from '../index.js';
 import { type Collection, pagefind, LABELS, renderBox, status, mockMobileViewport } from './search-box-harness.js';
 
 describe('SearchBox: collection filters', () => {
-  it('keyboard: on mobile, the collections are one Tab stop, ← → move between them, Space toggles', async () => {
+  it('keyboard: on mobile, the collections are one Tab stop, ← → move between them, Space toggles @allure.label.tag:accessibility', async () => {
     mockMobileViewport();
     const { user, field } = renderBox();
 
@@ -30,7 +30,7 @@ describe('SearchBox: collection filters', () => {
     expect(group.contains(document.activeElement)).toBe(false);
   });
 
-  it('keyboard: in a right-to-left locale on mobile, ← moves forward in the collections', async () => {
+  it('keyboard: in a right-to-left locale on mobile, ← moves forward in the collections @allure.label.tag:accessibility', async () => {
     mockMobileViewport();
     const { user, field } = renderBox({ dir: 'rtl' });
 

@@ -29,7 +29,7 @@ const post: SiteEntryWithData = {
 };
 
 describe('structuredDataOf', () => {
-  it("describes an entry with its collection's schema.org type, absolute URLs and its authors", () => {
+  it("describes an entry with its collection's schema.org type, absolute URLs and its authors @allure.label.tag:seo", () => {
     expect(
       structuredDataOf(post, fields, site, {
         authors: [{ name: 'Gustave', url: '/en/authors/gustave' }, { name: 'Arnaud' }],
@@ -53,7 +53,7 @@ describe('structuredDataOf', () => {
     });
   });
 
-  it("gives an article its length: its words and its reading time as an ISO 8601 duration, a page's left out", () => {
+  it("gives an article its length: its words and its reading time as an ISO 8601 duration, a page's left out @allure.label.tag:seo", () => {
     const read = { ...post, reading: { words: 812, minutes: 4 } };
 
     expect(structuredDataOf(read, fields, site)).toMatchObject({ wordCount: 812, timeRequired: 'PT4M' });
@@ -61,7 +61,7 @@ describe('structuredDataOf', () => {
     expect(structuredDataOf(post, fields, site)).not.toHaveProperty('timeRequired');
   });
 
-  it('is a WebPage with a name by default, and leaves out what the entry does not give', () => {
+  it('is a WebPage with a name by default, and leaves out what the entry does not give @allure.label.tag:seo', () => {
     const page: SiteEntryWithData = {
       url: '/about',
       locale: 'fr',
@@ -78,7 +78,7 @@ describe('structuredDataOf', () => {
     });
   });
 
-  it('dates the modification by the publication when nothing else is declared, and keeps a declared canonical', () => {
+  it('dates the modification by the publication when nothing else is declared, and keeps a declared canonical @allure.label.tag:seo', () => {
     const canonical = 'https://elsewhere.example.org/launch';
 
     const data = Object.fromEntries([
@@ -96,7 +96,7 @@ describe('structuredDataOf', () => {
     );
   });
 
-  it('is frozen and leaves the entry untouched', () => {
+  it('is frozen and leaves the entry untouched @allure.label.tag:seo', () => {
     const copy: unknown = JSON.parse(JSON.stringify(post));
     const result = structuredDataOf(post, fields, site);
 
@@ -106,7 +106,7 @@ describe('structuredDataOf', () => {
 });
 
 describe('breadcrumbListOf', () => {
-  it('numbers the steps, with absolute links; a step without a page has none', () => {
+  it('numbers the steps, with absolute links; a step without a page has none @allure.label.tag:seo', () => {
     expect(
       breadcrumbListOf(
         [{ label: 'Accueil', url: '/' }, { label: 'Blog', url: '/blog' }, { label: 'Section' }, { label: 'Lancement' }],
@@ -128,7 +128,7 @@ describe('breadcrumbListOf', () => {
 describe('structuredDataOf and personOf: descriptions, plain', () => {
   const typeset = 'Tout sur Pietra\u00a0: son habitat\u202f; son kvas\u202f!';
 
-  it('turn the French no-break spaces into plain spaces, as the meta description', () => {
+  it('turn the French no-break spaces into plain spaces, as the meta description @allure.label.tag:seo', () => {
     // Precondition: the source is typeset, so that leaving it as it is cannot pass.
     expect(typeset).toMatch(/[\u00a0\u202f]/);
     expect(
@@ -141,7 +141,7 @@ describe('structuredDataOf and personOf: descriptions, plain', () => {
 });
 
 describe('personOf', () => {
-  it('describes a term page as a person', () => {
+  it('describes a term page as a person @allure.label.tag:seo', () => {
     expect(
       personOf(
         {
@@ -176,7 +176,7 @@ describe('jsonLd', () => {
 });
 
 describe('seriesOf and CreativeWorkSeries structured data', () => {
-  it('computes 1-based position, parts list, and previous/next neighbors for an ordered series', () => {
+  it('computes 1-based position, parts list, and previous/next neighbors for an ordered series @allure.label.tag:seo', () => {
     const items = [
       { url: '/blog/a', title: 'Part One', order: 1 },
       { url: '/blog/b', title: 'Part Two', order: 2 },
@@ -199,7 +199,7 @@ describe('seriesOf and CreativeWorkSeries structured data', () => {
     expect(seriesOf(items, '/blog/other')).toBeUndefined();
   });
 
-  it('adds isPartOf (CreativeWorkSeries) and position to structuredDataOf when series is provided', () => {
+  it('adds isPartOf (CreativeWorkSeries) and position to structuredDataOf when series is provided @allure.label.tag:seo', () => {
     const result = structuredDataOf(post, fields, site, {
       series: { name: 'Launch Saga', url: '/en/series/launch-saga', position: 2 },
     });
@@ -212,7 +212,7 @@ describe('seriesOf and CreativeWorkSeries structured data', () => {
     expect(result['position']).toBe(2);
   });
 
-  it('describes a series term page as CreativeWorkSeries with ordered hasPart items', () => {
+  it('describes a series term page as CreativeWorkSeries with ordered hasPart items @allure.label.tag:seo', () => {
     expect(
       creativeWorkSeriesOf(
         {

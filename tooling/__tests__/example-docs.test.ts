@@ -107,40 +107,48 @@ function commandsOf({ language, lines }: Block): readonly string[] {
 }
 
 describe("the example's documentation", () => {
-  it('has its pages in every language: the documentation read', () => {
+  it('has its pages in every language: the documentation read @allure.label.tag:docs', () => {
     // Precondition: the pages and the collections were found.
     expect(pages.filter((page) => page.path.startsWith('docs/')).length).toBeGreaterThan(5);
     expect(pages.filter((page) => page.path.startsWith('en/docs/')).length).toBeGreaterThan(5);
     expect(collections).toContain('blog');
   });
 
-  it.each(pages)('$path: its meta description fits in 160 characters', ({ text }) => {
+  it.each(pages)('$path: its meta description fits in 160 characters @allure.label.tag:docs', ({ text }) => {
     const description = /^metadescription: '(.*)'$/m.exec(text)?.[1];
 
     expect(description).toBeDefined();
     expect((description ?? '').length).toBeLessThanOrEqual(160);
   });
 
-  it.each(pages)('$path: every package, entry, export, generated module and command it names exists', ({ text }) => {
-    // `#figatellultimate/*` is the alias itself.
-    expect(namedApi(text, [...collections, '*']).missing).toEqual([]);
-  });
-
-  it.each(pages)('$path: names the file of every snippet on its first line, with its path', ({ text }) => {
-    const unnamed = [...text.matchAll(/^```(\w*)[^\n]*\n([\s\S]*?)^```/gm)].flatMap(([, language = '', body = '']) => {
-      if (['', 'sh', 'bash', 'text'].includes(language)) return [];
-
-      const lines = body.split('\n');
-      const first = (lines[0] === '---' ? lines[1] : lines[0]) ?? '';
-
-      return /^(?:\/\/|\/\*|\{\/\*|#|<!--) ?[\w@.[\]-]+(?:\/[\w@.[\]-]+)*\.\w+/.test(first) ? [] : [first];
-    });
-
-    expect(unnamed).toEqual([]);
-  });
+  it.each(pages)(
+    '$path: every package, entry, export, generated module and command it names exists @allure.label.tag:docs',
+    ({ text }) => {
+      // `#figatellultimate/*` is the alias itself.
+      expect(namedApi(text, [...collections, '*']).missing).toEqual([]);
+    },
+  );
 
   it.each(pages)(
-    '$path: imports nothing of the reader’s own `lib/` that no page shows how to write',
+    '$path: names the file of every snippet on its first line, with its path @allure.label.tag:docs',
+    ({ text }) => {
+      const unnamed = [...text.matchAll(/^```(\w*)[^\n]*\n([\s\S]*?)^```/gm)].flatMap(
+        ([, language = '', body = '']) => {
+          if (['', 'sh', 'bash', 'text'].includes(language)) return [];
+
+          const lines = body.split('\n');
+          const first = (lines[0] === '---' ? lines[1] : lines[0]) ?? '';
+
+          return /^(?:\/\/|\/\*|\{\/\*|#|<!--) ?[\w@.[\]-]+(?:\/[\w@.[\]-]+)*\.\w+/.test(first) ? [] : [first];
+        },
+      );
+
+      expect(unnamed).toEqual([]);
+    },
+  );
+
+  it.each(pages)(
+    '$path: imports nothing of the reader’s own `lib/` that no page shows how to write @allure.label.tag:docs',
     ({ path, text }) => {
       const codeOf = (page: string): string[] =>
         [...page.matchAll(/^```\w[^\n]*\n(.*?)^```/gms)].map(([, code]) => code ?? '');
@@ -166,41 +174,47 @@ describe("the example's documentation", () => {
     },
   );
 
-  it.each(pages)('$path: shows every command for the four package managers, in tabs', ({ text }) => {
-    // A block of commands may be followed by what it prints, which is no tab.
-    const commandRuns = blockRuns(text)
-      .map((run) => run.filter((block) => commandsOf(block).length > 0))
-      .filter((run) => run.length > 0);
+  it.each(pages)(
+    '$path: shows every command for the four package managers, in tabs @allure.label.tag:docs',
+    ({ text }) => {
+      // A block of commands may be followed by what it prints, which is no tab.
+      const commandRuns = blockRuns(text)
+        .map((run) => run.filter((block) => commandsOf(block).length > 0))
+        .filter((run) => run.length > 0);
 
-    for (const run of commandRuns) {
-      const reference = run[0] === undefined ? [] : commandsOf(run[0]);
+      for (const run of commandRuns) {
+        const reference = run[0] === undefined ? [] : commandsOf(run[0]);
 
-      expect(
-        run.map(({ marker }) => marker),
-        reference.join(' && '),
-      ).toEqual(MANAGERS);
+        expect(
+          run.map(({ marker }) => marker),
+          reference.join(' && '),
+        ).toEqual(MANAGERS);
 
-      const executed = reference.flatMap((command) => /^npx (\S+)/.exec(command)?.[1] ?? []);
+        const executed = reference.flatMap((command) => /^npx (\S+)/.exec(command)?.[1] ?? []);
 
-      expect(executed.filter((binary) => !BINARIES.includes(binary))).toEqual([]);
+        expect(executed.filter((binary) => !BINARIES.includes(binary))).toEqual([]);
 
-      // A workflow installs from the lockfile, each package manager with its own command: its steps are not compared.
-      if (run[0]?.language === 'sh') {
-        expect(run.map((block) => commandsOf(block))).toEqual(
-          MANAGERS.map((manager) => reference.map((command) => commandFor(manager, command))),
-        );
+        // A workflow installs from the lockfile, each package manager with its own command: its steps are not compared.
+        if (run[0]?.language === 'sh') {
+          expect(run.map((block) => commandsOf(block))).toEqual(
+            MANAGERS.map((manager) => reference.map((command) => commandFor(manager, command))),
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
-  it.each(pages)('$path: installs nothing that a package it installs already brings', ({ text }) => {
-    const commands = blockRuns(text).flatMap((run) => run.flatMap(commandsOf));
+  it.each(pages)(
+    '$path: installs nothing that a package it installs already brings @allure.label.tag:docs',
+    ({ text }) => {
+      const commands = blockRuns(text).flatMap((run) => run.flatMap(commandsOf));
 
-    expect(commands.flatMap((command) => installFaults(command).brought)).toEqual([]);
-  });
+      expect(commands.flatMap((command) => installFaults(command).brought)).toEqual([]);
+    },
+  );
 
   it.each(pages.filter(({ path }) => !isOverview(path)))(
-    '$path: links no other page of the documentation',
+    '$path: links no other page of the documentation @allure.label.tag:docs',
     ({ text }) => {
       const prose = text.replace(/^```[\s\S]*?^```/gm, '');
 
@@ -209,7 +223,7 @@ describe("the example's documentation", () => {
   );
 
   it.each(pages.filter(({ path }) => isOverview(path)))(
-    '$path: links every other page, by its title',
+    '$path: links every other page, by its title @allure.label.tag:docs',
     ({ path, text }) => {
       const folder = path.slice(0, path.lastIndexOf('/') + 1);
 

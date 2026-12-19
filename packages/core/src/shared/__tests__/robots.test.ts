@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { entryIndexing, forbidsIndexing } from '../robots.js';
 
 describe('forbidsIndexing', () => {
-  it('recognizes noindex and none regardless of case or surrounding whitespace', () => {
+  it('recognizes noindex and none regardless of case or surrounding whitespace @allure.label.tag:seo', () => {
     expect(forbidsIndexing('noindex')).toBe(true);
     expect(forbidsIndexing('follow, NOINDEX')).toBe(true);
     expect(forbidsIndexing(' none ')).toBe(true);
   });
 
-  it('allows indexable directives and non-string values', () => {
+  it('allows indexable directives and non-string values @allure.label.tag:seo', () => {
     expect(forbidsIndexing('index, follow')).toBe(false);
     expect(forbidsIndexing('noarchive')).toBe(false);
     expect(forbidsIndexing(undefined)).toBe(false);
@@ -25,7 +25,7 @@ describe('entryIndexing', () => {
     ['index, nofollow', true, undefined, false, true, 'noindex, nofollow'],
     ['none', false, 'noindex', false, true, 'none'],
   ] as const)(
-    'resolves robots %s with noindex %s and default %s @allure.label.severity:critical',
+    'resolves robots %s with noindex %s and default %s @allure.label.severity:critical @allure.label.tag:seo',
     (robots, noindex, fallback, indexed, entryNoindex, effective) => {
       expect(entryIndexing(robots, noindex, fallback)).toEqual({ robots: effective, indexed, entryNoindex });
     },

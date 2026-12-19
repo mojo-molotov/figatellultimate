@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('CodeBlock', () => {
-  it('forwards its props to the pre, names its button by the label, and passes axe', async () => {
+  it('forwards its props to the pre, names its button by the label, and passes axe @allure.label.tag:accessibility', async () => {
     render(<Block />);
     const pre = document.querySelector('pre');
 
@@ -50,7 +50,7 @@ describe('CodeBlock', () => {
     expect(result.violations).toEqual([]);
   });
 
-  it('copies the exact code (not the button), with the keyboard (Enter, Space)', async () => {
+  it('copies the exact code (not the button), with the keyboard (Enter, Space) @allure.label.tag:accessibility', async () => {
     const user = userEvent.setup();
 
     render(<Block />);
@@ -112,7 +112,7 @@ describe('CodeBlock', () => {
     expect(button.getAttribute('data-state')).toBe('idle');
   });
 
-  it('passes axe once copied', async () => {
+  it('passes axe once copied @allure.label.tag:accessibility', async () => {
     const user = userEvent.setup();
 
     render(<Block />);

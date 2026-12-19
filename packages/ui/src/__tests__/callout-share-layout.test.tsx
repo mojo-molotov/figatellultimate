@@ -18,7 +18,7 @@ afterEach(() => {
 
 describe('Callout, folded, in a real browser', () => {
   it.skipIf(!inBrowser)(
-    'shows its content once its title is clicked, hides it again, and is reached from the keyboard',
+    'shows its content once its title is clicked, hides it again, and is reached from the keyboard @allure.label.tag:accessibility',
     async () => {
       const user = userEvent.setup();
 
