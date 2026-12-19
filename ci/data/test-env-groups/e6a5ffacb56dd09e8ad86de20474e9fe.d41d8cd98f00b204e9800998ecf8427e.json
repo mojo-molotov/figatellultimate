@@ -1,0 +1,1 @@
+{"id":"e6a5ffacb56dd09e8ad86de20474e9fe.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/search/src/__tests__/search.test.ts#createSearch honors a custom base, without a double slash","name":"honors a custom base, without a double slash","status":"passed","testResultsByEnv":{"linux-node-26":"936466f3d33233de29d7148ed6af2458"}}

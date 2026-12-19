@@ -1,0 +1,1 @@
+{"id":"612047feca266fb47356be6d2a06f2e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/site/src/__tests__/feed.test.ts#rssOf does not let a newer robots:none entry consume the limit","name":"does not let a newer robots:none entry consume the limit","status":"passed","testResultsByEnv":{"linux-node-26":"746b084d8435fea56a8e0dc470d24fac"}}

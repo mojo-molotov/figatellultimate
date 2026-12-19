@@ -1,0 +1,1 @@
+{"id":"f35dba1a392e1e002011e733b2a7857f.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/content-collections/src/__tests__/static-mdx.test.ts#prepareStaticMdx finds an import or an export after a list","name":"finds an import or an export after a list","status":"passed","testResultsByEnv":{"linux-node-26":"503c3cbc631036d5bd4153dc3f982f42"}}

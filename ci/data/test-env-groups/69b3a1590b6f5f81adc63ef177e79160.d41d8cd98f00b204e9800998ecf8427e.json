@@ -1,0 +1,1 @@
+{"id":"69b3a1590b6f5f81adc63ef177e79160.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/cli/src/input/__tests__/next-app.test.ts#partial prefetching, under which Next answers 200 to an unknown URL refuses a weaker level","name":"refuses a weaker level","status":"passed","testResultsByEnv":{"linux-node-26":"d118831148568f7856004d134a411850"}}

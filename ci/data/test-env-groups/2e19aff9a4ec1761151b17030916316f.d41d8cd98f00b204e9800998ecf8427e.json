@@ -1,0 +1,1 @@
+{"id":"2e19aff9a4ec1761151b17030916316f.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/scaffold/src/apply/__tests__/files.test.ts#createNodeFiles refuses the unsafe path /absolute.txt","name":"refuses the unsafe path /absolute.txt","status":"passed","testResultsByEnv":{"linux-node-26":"9ae1237b0fc6909f4c4d84beecdc940f"}}

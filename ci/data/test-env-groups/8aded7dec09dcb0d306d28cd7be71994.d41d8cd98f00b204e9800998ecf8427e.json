@@ -1,0 +1,1 @@
+{"id":"8aded7dec09dcb0d306d28cd7be71994.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/args.test.ts#parseCli [\"--help\"]","name":"[\"--help\"]","status":"passed","testResultsByEnv":{"win32-node-24":"feca61d69dad04c921177fe69634947c","win32-node-26":"ff2bda0197d7ddda31ed4c2df1b1ce61","linux-node-24":"0ae507c44dc18c497719c198ec865435"}}

@@ -1,0 +1,1 @@
+{"id":"44b8824e3b7b55fa9be87e2677fd56f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/core/src/content/__tests__/links.test.ts#deadLinks reads a link written as [a][b]\n\n[b]: /blog/gone","name":"reads a link written as [a][b]\n\n[b]: /blog/gone","status":"passed","testResultsByEnv":{"linux-node-26":"63743bf82dc9c995879d0c3af6fe2065"}}

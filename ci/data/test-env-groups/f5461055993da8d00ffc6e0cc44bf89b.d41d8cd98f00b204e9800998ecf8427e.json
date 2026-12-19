@@ -1,0 +1,1 @@
+{"id":"f5461055993da8d00ffc6e0cc44bf89b.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/cli/src/pipeline/__tests__/usage-ahead.test.ts#the scan of unused messages made ahead gives no scan when the worker throws","name":"gives no scan when the worker throws","status":"passed","testResultsByEnv":{"linux-node-26":"8f9fc8f0084c300d1dbdd81f6cb4df2c"}}

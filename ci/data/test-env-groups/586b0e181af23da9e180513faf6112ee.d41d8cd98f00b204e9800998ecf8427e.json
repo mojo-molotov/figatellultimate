@@ -1,0 +1,1 @@
+{"id":"586b0e181af23da9e180513faf6112ee.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/core/src/content/__tests__/links.test.ts#deadLinks reads a link written as <Card href=\"/blog/gone\" />","name":"reads a link written as <Card href=\"/blog/gone\" />","status":"passed","testResultsByEnv":{"linux-node-26":"9ed6866ea5e926a16189123142a25af7"}}
