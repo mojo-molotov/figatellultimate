@@ -102,6 +102,13 @@ describe('@figatellultimate/next16/kit: site', () => {
     const callout = await components.aside({ 'data-callout': 'tip', children: 'Helpful tip' });
     const plainAside = await components.aside({ children: 'Plain aside' });
 
+    const code = await components.pre({ className: 'shiki', children: <code>npm install</code> });
+    const markup = renderToString(code);
+
+    expect(markup).toContain('<code>npm install</code>');
+    expect(markup).toContain('aria-label="Copy"');
+    expect(markup).not.toContain('<!--$');
+
     const tab = (label: string) => (
       <div key={label} data-label={label}>
         <pre>{label}</pre>
