@@ -131,6 +131,7 @@ export type {
   UnknownCanonicalDiagnostic,
   CanonicalElsewhereDiagnostic,
   DeadLinkDiagnostic,
+  LongArticleDiagnostic,
   InfoDiagnostic,
   UnusedReservationDiagnostic,
   UnusedTestOnlyDiagnostic,

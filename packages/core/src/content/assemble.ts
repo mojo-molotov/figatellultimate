@@ -13,10 +13,15 @@
  *       one they name (`related-key.ts`); invalid lists, duplicates, self references and unknown keys fail the build.
  *     - A page indexed in some of its languages only is a warning, not an error: it may be meant (a translation still
  *       to review), but a `noindex: false` forgotten in one version looks the same.
+ *     - A long article gets the same threshold in every language. Measure its MDX body including markup and code
+ *       because both can add work at render time. The warning is editorial advice. Only a browser can measure TBT.
+ *     - A shortened configuration guide measured 26,633 characters. The example's long posts start at 42,000.
+ *       A round threshold midway between them flags the full guide in both languages and the long posts.
  *
  * Invariants, checked by `assemble.test.ts`:
  *     - Deterministic.
  *     - A structural error still reported with an invalid frontmatter.
+ *     - Only automatically mounted entries above the common length threshold get a warning.
  */
 import { parseContentDate } from '../shared/dates.js';
 import { relatedTargetOf } from './related-key.js';
@@ -29,6 +34,7 @@ import {
   diagnostic,
   type Diagnostic,
   type FileErrorDiagnostic,
+  type LongArticleDiagnostic,
 } from '../shared/diagnostics.js';
 import type { EntryDescriptor } from '../paths/descriptor.js';
 import type { Environment, SourceDocument } from './ports.js';
@@ -579,9 +585,60 @@ export function resolveTaxonomies(
   }
 }
 
+/**
+ * The fields whose resolved terms identify a series, whatever the names of the fields and taxonomies.
+ *
+ * @param collection - The collection declaring the references.
+ * @param taxonomies - The taxonomies the references point to.
+ * @returns The fields that reference ordered taxonomies.
+ */
+export function seriesFieldsOf(collection: Collection, taxonomies: Readonly<Record<string, Taxonomy>>): string[] {
+  return Object.entries(collection.references)
+    .filter(([, taxonomy]) => (taxonomies[taxonomy]?.ordered ?? null) !== null)
+    .map(([field]) => field);
+}
+
+const ARTICLE_LENGTH_THRESHOLD = 35_000;
+
+/** Count Unicode code points with canonical accents and line endings, once the source has removed the frontmatter. */
+function articleWarnings(
+  entry: Entry,
+  collection: Collection,
+  taxonomies: Readonly<Record<string, Taxonomy>>,
+): LongArticleDiagnostic[] {
+  const { descriptor, terms } = entry;
+
+  if (descriptor.reserved) return [];
+
+  const text = entry.body.trim().replace(/\r\n?/g, '\n').normalize('NFC');
+
+  // UTF-16 length is an upper bound. Only potential outliers need a pass over their code points.
+  if (text.length <= ARTICLE_LENGTH_THRESHOLD) return [];
+
+  // Each supplementary code point occupies two UTF-16 units.
+  let length = text.length;
+
+  for (const point of text) if (point.length === 2) length -= 1;
+
+  if (length <= ARTICLE_LENGTH_THRESHOLD) return [];
+
+  const inSeries = seriesFieldsOf(collection, taxonomies).some((field) => (terms[field]?.length ?? 0) > 0);
+
+  return [
+    diagnostic({
+      code: 'long-article',
+      severity: 'warning',
+      collection: descriptor.collection,
+      sourcePath: descriptor.sourcePath,
+      data: { length, threshold: ARTICLE_LENGTH_THRESHOLD, inSeries },
+      suggestions: [],
+    }),
+  ];
+}
+
 /** Outcome of joining one structurally valid entry with its document. */
 export type JoinOutcome =
-  | { readonly kind: 'entry'; readonly entry: Entry }
+  | { readonly kind: 'entry'; readonly entry: Entry; readonly warnings: readonly LongArticleDiagnostic[] }
   | { readonly kind: 'excluded'; readonly reason: 'draft' | 'test-content' }
   | { readonly kind: 'errors'; readonly errors: readonly FileErrorDiagnostic[] };
 
@@ -593,8 +650,7 @@ export type JoinOutcome =
  * @param collection - Its collection.
  * @param taxonomies - The declared taxonomies.
  * @param environment - Whether drafts and test content are kept.
- * @returns The entry (its references resolved, its metadata fields checked), its exclusion (a draft, test content),
- *   or its errors.
+ * @returns The entry with its references resolved and any warnings, its exclusion (a draft, test content), or its errors.
  */
 export function joinEntry(
   descriptor: EntryDescriptor,
@@ -633,16 +689,15 @@ export function joinEntry(
     return { kind: 'excluded', reason: 'test-content' };
   }
 
-  return {
-    kind: 'entry',
-    entry: Object.freeze({
-      descriptor,
-      data: document.data,
-      body: document.body,
-      terms: Object.freeze(Object.fromEntries(resolved)),
-      draft,
-    }),
-  };
+  const entry: Entry = Object.freeze({
+    descriptor,
+    data: document.data,
+    body: document.body,
+    terms: Object.freeze(Object.fromEntries(resolved)),
+    draft,
+  });
+
+  return { kind: 'entry', entry, warnings: articleWarnings(entry, collection, taxonomies) };
 }
 
 /**
@@ -902,8 +957,10 @@ export function assemble(input: AssembleInput): Assembly {
 
     const outcome = joinEntry(descriptor, document, collection, taxonomies, environment);
 
-    if (outcome.kind === 'entry') entries.push(outcome.entry);
-    else if (outcome.kind === 'excluded') {
+    if (outcome.kind === 'entry') {
+      entries.push(outcome.entry);
+      diagnostics.push(...outcome.warnings);
+    } else if (outcome.kind === 'excluded') {
       excluded.push({
         entry: { collection: descriptor.collection, sourcePath: descriptor.sourcePath },
         reason: outcome.reason,

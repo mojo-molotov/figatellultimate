@@ -28,7 +28,7 @@ import type { Collection } from '../declarations/collection.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
 import { publishedTimeOf } from './published-time.js';
 import { compareText } from '../shared/diagnostics.js';
-import { explicitRelatedOf, type Entry } from './assemble.js';
+import { explicitRelatedOf, seriesFieldsOf, type Entry } from './assemble.js';
 import { relatedTargetOf } from './related-key.js';
 
 /** What `relatedOf` reads: a collection's kept entries, its declaration, and the taxonomies its fields reference. */
@@ -94,10 +94,7 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
       .slice(0, related.limit);
   };
 
-  // The fields of an ordered taxonomy (a series): an entry sharing one of their terms is a part of the same series.
-  const ordered = Object.entries(collection.references)
-    .filter(([, taxonomy]) => (taxonomies[taxonomy]?.ordered ?? null) !== null)
-    .map(([field]) => field);
+  const ordered = seriesFieldsOf(collection, taxonomies);
 
   const weightEntries = Object.entries(related.weights);
   const dateField = collection.metadata.publishedTime;

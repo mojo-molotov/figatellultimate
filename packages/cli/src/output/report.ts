@@ -1,6 +1,7 @@
 /**
  * Diagnostic reports: one English template per code, saying where, why and how to fix; a problem repeated in many
- * files is summarized once (`report.test.ts`).
+ * files is summarized once (`report.test.ts`). Article length stays with each file even when several lengths match
+ * so that authors can act on each suggestion separately (`surface.cli.test.ts`).
  */
 import { CODE_GROUP_MESSAGES, type Diagnostic } from '@figatellultimate/core';
 import type { MessageDiagnostic } from '@figatellultimate/messages';
@@ -65,6 +66,13 @@ export function explain(diagnostic: Diagnostic): Explanation {
       return {
         message: `${quote(d.data.name)} is ${String(d.data.length)} characters long`,
         hint: `shorten it to ${String(d.data.max)} characters at most`,
+      };
+    case 'long-article':
+      return {
+        message: `this article has ${String(d.data.length)} characters, above the ${String(d.data.threshold)}-character threshold`,
+        hint: d.data.inSeries
+          ? 'split it into shorter parts within this series'
+          : 'split it into shorter articles and optionally group them into a series',
       };
     case 'unexpected-depth':
       return {
@@ -587,6 +595,8 @@ export function reportLines(
   const groups = new Map<string, typeof keyed>();
 
   for (const item of keyed) {
+    if (item.d.code === 'long-article') continue;
+
     const key = `${item.d.code}\u0000${item.explanation.message}\u0000${item.explanation.hint ?? ''}`;
     const bucket = groups.get(key);
 
