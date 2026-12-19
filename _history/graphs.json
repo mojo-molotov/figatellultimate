@@ -1,0 +1,15 @@
+{
+  "family": "graphs",
+  "title": "Dependency graphs",
+  "frequency": "push",
+  "published": "2026-12-19T17:07:24.001Z",
+  "counts": {},
+  "commit": {
+    "sha": "16db6d0",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/16db6d0dc43d704427b4ee1c6b79e4c38f5561c8"
+  },
+  "run": {
+    "number": "38",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/50515118373"
+  }
+}
