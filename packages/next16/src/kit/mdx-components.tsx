@@ -3,6 +3,8 @@
  * server-translated `<CodeBlock>`, `<CodeTabs>`, `<ImageZoom>` (with `PROSE_IMAGE_SIZES`), and `<CalloutAside>`.
  *
  * Key design decisions:
+ *     - Render code blocks through a direct client reference. A lazy boundary per highlighted block adds
+ *       hydration work on long pages. The preformatted code is still in the initial document.
  *     - A remembered group of tabs (the package manager) keeps the reader's choice under a key of its own, so two
  *       remembered groups never overwrite each other; any other group keeps it to its block.
  *
@@ -12,9 +14,9 @@
 import { PROSE_IMAGE_SIZES } from '@figatellultimate/themes';
 import {
   CalloutAside,
+  CodeBlock,
   CODE_TABS_STORAGE_KEY,
   createMdxComponents,
-  LazyCodeBlock,
   LazyCodeTabs,
   LazyImageZoom,
   type BaseMdxComponents,
@@ -113,7 +115,7 @@ export function createNextMdxComponents<Extra extends Readonly<Record<string, un
   async function Code(props: ComponentProps<'pre'>): Promise<ReactNode> {
     const { code } = await getLabels();
 
-    return <LazyCodeBlock {...props} labels={{ copy: code.copy, copied: code.copied }} />;
+    return <CodeBlock {...props} labels={{ copy: code.copy, copied: code.copied }} />;
   }
 
   async function CodeGroup({ children, group, label, remembered }: CodeGroupProps): Promise<ReactNode> {
