@@ -14,6 +14,18 @@ Maintainers review newly opened issues regularly (target first response: **withi
    - **Milestone / Project:** attach to the matching roadmap milestone and Project board.
 3. Apply `good first issue` only when the issue satisfies [`docs/contributing/good-first-issues.md`](good-first-issues.md).
 
+## Premise validation before committing (`#419`)
+
+Before starting implementation work on an issue (especially older or high-effort ones), validate its premise once and record the outcome on the issue so the check is not repeated:
+
+1. **Still reproducible or missing?** Check the current code, tests, and published quality reports. Note that user-feedback issues provide evidence that reading the code alone cannot replace.
+2. **Duplicate or already planned?** Search open and closed issues, active pull requests, and tracking issues for overlapping work.
+3. **Record evidence:** comment with concrete pointers (file paths, test output, workflow run URLs, or user reports).
+4. **Pick one explicit outcome:**
+   - **Confirm** the issue is still valid and ready for `Now`/`Next`.
+   - **Rewrite** the scope and "Done when" criteria when part of the work already landed or the root cause changed.
+   - **Close** as completed (linking the PR/commit) or duplicate (linking the canonical issue).
+
 ## Inactive issues and pull requests (reversible)
 
 - **Never auto-close security reports** or tracking/umbrella issues (`tracking` label).
