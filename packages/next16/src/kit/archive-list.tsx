@@ -251,6 +251,7 @@ export function NextArchiveList<
 
     // Everything is shown at the archive's own address, whichever page the reader was on.
     if (!wantsAll && url.search !== '') url.navigate('', { mode: 'replace', local: true });
+    else if (wantsAll && page === 1 && renderedPage !== 1) selectPage(1);
   };
 
   const showingAll = wantsAll && allItems !== undefined;
