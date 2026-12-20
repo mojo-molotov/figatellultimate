@@ -413,6 +413,19 @@ describe('GitHub Actions', () => {
         return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
       });
 
+    const tooling = turbo.tasks['//#test:tooling']?.inputs;
+
+    for (const input of [
+      'vitest.codeql.config.ts',
+      'vitest.conformance.config.ts',
+      'eslint.config.ts',
+      '.dependency-cruiser.mjs',
+      '.dependency-cruiser.example.mjs',
+      '.husky/pre-push',
+    ]) {
+      expect(covers(tooling, input), input).toBe(true);
+    }
+
     // Precondition: the files read outside were found.
     expect(readers.length).toBeGreaterThan(1);
 
