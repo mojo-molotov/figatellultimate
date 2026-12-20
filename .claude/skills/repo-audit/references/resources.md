@@ -60,19 +60,23 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | --- | --- |
 | `architecture-review` | where the structure resists a change |
 | `benchmark-analysis` | what costs time or memory |
+| `change-sync` | whether behavior changes stay synchronized across code, tests, docs, and skills |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
 | `commits` | whether the history can be read |
+| `dead-code-sweep` | whether dead code removals are backed by knip and repo search |
 | `dependabot` | updates and alerts waiting |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `home-copywriting` | whether the home page says what the project is |
 | `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
 | `lighthouse-audit` | how to measure the site without being fooled |
+| `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
 | `readme-writing` | whether the READMEs are short and true |
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
+| `scope-guard` | whether diffs stay focused on the requested task |
 | `single-source` | what is written twice, what disagrees |
 | `test-families` | whether each test is where it catches the most |
 | `test-upkeep` | which tests repeat or prove nothing |
