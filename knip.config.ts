@@ -14,6 +14,7 @@ const config: KnipConfig = {
         'tooling/**/*.test.ts',
         'tooling/site-dev.ts',
         'tooling/site-modes.ts',
+        'tooling/lighthouse-run.mts',
         'allurerc.mjs',
         '.claude/skills/*/scripts/*.mts',
       ],

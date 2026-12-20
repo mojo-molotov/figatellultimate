@@ -202,9 +202,14 @@ describe('GitHub Actions', () => {
 
     expect(deploys).toContain("head_branch == 'dev'");
     expect(deploys).toContain("workflow_run.event == 'workflow_dispatch'");
-    expect(read('.github/workflows/lighthouse.yml')).toContain(
-      "(github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch')",
+    const [audit = '', report = ''] = read('.github/workflows/lighthouse.yml').split('\n  report:');
+
+    expect(audit).toContain("(github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch')");
+    expect(audit).toContain('node tooling/lighthouse-run.mts');
+    expect(report).toContain(
+      "if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'",
     );
+    expect(report).not.toContain('workflow_dispatch');
     expect(flat).toContain(
       `group: >- \${{ (${deploys}) && 'reports-site' || format('reports-site-skipped-{0}', github.run_id) }}`,
     );

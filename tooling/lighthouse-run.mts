@@ -3,7 +3,7 @@
  * Reusable Lighthouse runner for figatellultimate (production or local `next start`).
  *
  * Usage:
- *   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts [options]
+ *   node tooling/lighthouse-run.mts [options]
  *
  * Options:
  *   --origin <url>       Target origin (default: https://figatellultimate.vercel.app)
@@ -178,7 +178,7 @@ function parseArgs(argv: readonly string[]): Options {
       i += 1;
     } else if (arg === '--help' || arg === '-h') {
       console.log(
-        'Usage: node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts [--origin URL] [--modes desktop,mobile] [--paths /,/docs,...] [--out DIR] [--chrome PATH] [--strict]',
+        'Usage: node tooling/lighthouse-run.mts [--origin URL] [--modes desktop,mobile] [--paths /,/docs,...] [--out DIR] [--chrome PATH] [--strict]',
       );
       process.exit(0);
     }
@@ -366,6 +366,7 @@ async function runOne(
   let audits: NonNullable<LighthouseReport['audits']>;
 
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Lighthouse writes this report. Check the required sections before use.
     const report: LighthouseReport = JSON.parse(readFileSync(`${outPrefix}.report.json`, 'utf8'));
 
     if (report.runtimeError) throw new Error(report.runtimeError.message ?? report.runtimeError.code);

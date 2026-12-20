@@ -12,6 +12,7 @@ permissions:
 jobs:
   audit:
     name: Audit the example app
+    if: (github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     # Use the same pinned Chromium and Ubuntu image as the load test.
@@ -37,7 +38,7 @@ jobs:
           set -o pipefail
           mkdir -p "$REPORT_DIR"
           chrome=$(pnpm --filter figatellultimate-example-next exec node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath());')
-          node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --origin "https://figatellultimate.vercel.app" --chrome "$chrome" \
+          node tooling/lighthouse-run.mts --origin "https://figatellultimate.vercel.app" --chrome "$chrome" \
             --out "$REPORT_DIR" | tee "$REPORT_DIR/lighthouse-report.md"
       - name: Add the report to the job summary
         if: always()
@@ -57,7 +58,7 @@ jobs:
   report:
     name: Publish the report
     needs: audit
-    if: always() && (github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch') && github.repository_visibility != 'private'
+    if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
     runs-on: ubuntu-latest
     permissions:
       contents: write
