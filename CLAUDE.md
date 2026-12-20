@@ -24,20 +24,24 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | --- | --- |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
+| `change-sync` | keep code, tests, docs, READMEs, and skills aligned after a behavior change |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
 | `commits` | write a commit message, split work into commits |
+| `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `home-copywriting` | write the home page or a landing page |
 | `internal-docs` | organize or update internal docs under `docs/` |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
+| `measure-before-optimizing` | propose or implement a performance optimization |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
 | `readme-writing` | write a README or a package's `description` |
 | `repo-audit` | audit the repository, whole or one side of it, and write its report |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
+| `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `test-families` | choose where a test goes, and write it |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
