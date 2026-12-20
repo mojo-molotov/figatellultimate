@@ -7,7 +7,7 @@ How milestones, tracking issues, waves, projects, priorities, evidence levels, a
 - **Milestones:** group issues by theme (e.g. `Developer experience`, `Test reliability`).
 - **Tracking issues (`tracking` label):** order related work and link sub-issues without duplicating details.
 - **Waves:** sequence a tracking issue into small, shippable batches.
-- **Projects:** provide the cross-cutting board view, horizon (`Now`, `Next`, `Later`), and audit fields.
+- **Projects:** provide the cross-cutting board view, horizon (`Now`, `Next`, `Later`), and audit fields. See [manual GitHub Projects steps](projects-manual-steps.md) for view setup that cannot be automated.
 
 ## Priority policy (`#404`)
 
