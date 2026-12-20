@@ -701,9 +701,11 @@ function runWatch(
   );
 }
 
-/** A command line for Windows' shell, each argument quoted where it would split it. */
+/** A command line for Windows' shell, each argument quoted where it would split or expand variables. */
 function windowsCommandLine(args: readonly string[]): string {
-  return args.map((arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '""')}"`)).join(' ');
+  return args
+    .map((arg) => (/^[\w@+=:,./-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '""').replaceAll('%', '"^%"')}"`))
+    .join(' ');
 }
 
 /** `figatellultimate dev -- <command>`: the watch, and the command started after the first valid run. */
