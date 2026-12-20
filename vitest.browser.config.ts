@@ -9,6 +9,8 @@ import { TEST_TIMEOUTS } from './tooling/timeouts.ts';
 /**
  * The component tests, replayed unchanged in real browsers: layout, focus and keyboard as users get them.
  * Run by `pnpm test:browser` and the weekly `Browsers` workflow; happy-dom runs the same files on every pull request.
+ * The next16 kit tests import Next.js server modules that depend on Node globals. The example's browser suite
+ * exercises those integrations through the built Next.js server.
  */
 const PACKAGES = ['visual-effects', 'facets', 'search', 'ui'];
 

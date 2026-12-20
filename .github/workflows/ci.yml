@@ -29,6 +29,7 @@ jobs:
   gitflow:
     name: Gitflow (branch rules)
     if: github.event_name == 'pull_request'
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +46,7 @@ jobs:
 
   checks:
     name: Checks (lint, boundaries, dead code, packages)
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -78,6 +80,9 @@ jobs:
       # Build packages first so CSS exports (`@figatellultimate/themes/tailwind.css`) exist for Tailwind ESLint rules.
       - name: Build every package
         run: pnpm build
+      # Typed lint needs generated content modules and Next.js route types.
+      - name: Typecheck the example app
+        run: pnpm --filter figatellultimate-example-next example:typecheck
       # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since its target's last
       # run. A cached file is not linted again when only the types it imports changed, so main and dev lint everything and
       # saves the cache for the next pull requests. The heap typed linting needs is set by the script.
@@ -102,10 +107,6 @@ jobs:
         run: pnpm typecheck
       - name: Check how much of each package is typed
         run: pnpm typecheck:coverage
-      # The example app's types on each pull request, against the packages just built and its generated code: its full
-      # `next build` stays weekly (example.yml).
-      - name: Typecheck the example app
-        run: pnpm --filter figatellultimate-example-next example:typecheck
       - name: No generated artifact is committed
         run: test -z "$(git status --porcelain)"
       - name: Validate package publication
@@ -141,6 +142,7 @@ jobs:
   # What a pull request may bring in, checked in a minute or two; CodeQL's long analysis is weekly (security.yml).
   scan:
     name: Security scan (code, workflows, packages)
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -182,6 +184,7 @@ jobs:
 
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    timeout-minutes: 45
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -260,6 +263,7 @@ jobs:
     name: Publish the report
     needs: test
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -287,7 +291,6 @@ jobs:
         with:
           name: coverage
           path: coverage
-        continue-on-error: true
       - if: hashFiles('allure-results/**') != ''
         uses: ./.github/actions/reports-publish
         with:

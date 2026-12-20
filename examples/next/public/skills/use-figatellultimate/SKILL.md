@@ -69,7 +69,7 @@ Requirements: Node 24 or later (the config is TypeScript, loaded through Node's 
 | Package or entry                                                                     | Role                                                                           |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | `create-figatellultimate`                                                            | `npm create figatellultimate`: a new site.                                     |
-| `@figatellultimate/cli`                                                              | The `figatellultimate` command: build, check, watch, dev, search, migrate, add. |
+| `@figatellultimate/cli`                                                              | The `figatellultimate` command: build, check, inspect, watch, dev, search, migrate, add. |
 | `@figatellultimate/cli/next`                                                         | `withFigatellultimateNext`: the content built by `next dev` and `next build`.  |
 | `@figatellultimate/core`                                                             | The pure core: configuration, path grammars, URLs, diagnostics.                |
 | `@figatellultimate/content-collections`                                              | The adapter of Content Collections, and its MDX plugins.                       |
@@ -87,6 +87,7 @@ The generated code is wired once in `package.json`: `"imports": { "#figatellulti
 
 | Task                                                                       | Reference                                          |
 | -------------------------------------------------------------------------- | -------------------------------------------------- |
+| Create, refactor or adjust a site, collection or article                  | [references/workflows.md](references/workflows.md) |
 | Declare collections, grammars, languages, taxonomies; write content         | [references/content.md](references/content.md)     |
 | Use the generated modules; the interface's messages and their translation  | [references/generated.md](references/generated.md) |
 | Routes, metadata, sitemap, feeds, llms.txt, the kit in Next.js             | [references/nextjs.md](references/nextjs.md)       |

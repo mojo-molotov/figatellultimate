@@ -15,6 +15,8 @@ jobs:
     name: Feed and sitemap
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,6 +29,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -46,6 +49,7 @@ jobs:
     name: Publish the report
     needs: conformance
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -68,7 +72,6 @@ jobs:
         with:
           name: allure-results-conformance
           path: allure-results
-        continue-on-error: true
       - if: hashFiles('allure-results/**') != ''
         uses: ./.github/actions/reports-publish
         with:

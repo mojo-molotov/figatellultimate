@@ -147,7 +147,7 @@ describe('the image viewer', () => {
       vi.fn(() =>
         Promise.resolve(
           new Response(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 500"><g class="node" id="box0"><a href="/src"><text>src</text></a></g></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 500" onload="bad()"><script>bad()</script><foreignObject/><g onclick="bad()" class="node" id="box0"><a href="/src"><text>src</text></a></g></svg>',
             {
               status: 200,
             },
@@ -175,6 +175,8 @@ describe('the image viewer', () => {
     if (graphic === null || graphic === undefined) throw new Error('an SVG expected');
 
     // Wide graph (2000x500 in 1000x600): fits at scale 0.5 (1000x250), never cropped by a 0.6 floor.
+    expect(graphic.hasAttribute('onload')).toBe(false);
+    expect(graphic.querySelector('script, foreignObject, [onclick]')).toBeNull();
     expect(graphic.style.width).toBe('1000px');
     expect(graphic.style.height).toBe('250px');
 

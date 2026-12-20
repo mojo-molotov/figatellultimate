@@ -62,7 +62,7 @@ node .claude/skills/readme-writing/scripts/readme-examples.mts        # compile 
 - a README names a package, entry, export, generated module or command that does not exist (`namedApi`);
 - a README addresses the reader.
 
-`readme-examples.mts` compiles the `ts` and `tsx` blocks of each package README against its package. Names the example takes from the reader's project are declared `any`; a module that only exists in a project (`#figatellultimate/*`, `next-intl`) is reported, not failed. Run it after changing a package's API and before a release.
+Run `pnpm build` and `pnpm --filter figatellultimate-example-next example:typecheck` first. The script compiles each published README’s TypeScript blocks in memory against the built packages and the example’s generated modules. It supplies typed project inputs and reports unresolved imports and unknown names. The CLI and scaffolder use shell examples. Run the check after changing a package’s API and before a release.
 
 ## Judgment passes
 

@@ -270,6 +270,18 @@ describe('benchmark reports', () => {
 
     expect(json).toEqual(expected);
     expect(loadPreviousBenchmark(paths.json)?.title).toBe('Build <script>');
+    const invalid = join(project.basePath, 'invalid.json');
+
+    await project.create('invalid.json', '{');
+    expect(() => loadPreviousBenchmark(invalid)).toThrow(SyntaxError);
+    expect(() => loadPreviousBenchmark(project.basePath)).toThrow();
+
+    const corrupted = ['durationMs', 'peakRssBytes', 'runs', 'minMs', 'maxMs', 'iqrMs', 'medianMs'].map((key) =>
+      JSON.stringify(measurement).replace(new RegExp(`"${key}":[0-9.]+`, 'g'), `"${key}":1e999`),
+    );
+
+    await project.create('outliers.json', `{"title":"Test","measurements":[${corrupted.join(',')}]}`);
+    expect(loadPreviousBenchmark(join(project.basePath, 'outliers.json'))?.measurements).toEqual([]);
     expect(loadPreviousBenchmark(join(project.basePath, 'missing.json'))).toBeUndefined();
   });
 

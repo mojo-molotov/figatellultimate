@@ -74,6 +74,24 @@ describe('GitHub Actions', () => {
     expect(uses.length).toBeGreaterThan(1);
   });
 
+  it('bounds job duration and artifact retention and propagates download failures', () => {
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      const path = relative(ROOT, file);
+
+      for (const job of text.split(/^ {2}[\w-]+:\n/m)) {
+        if (/^ {4}runs-on:/m.test(job)) expect(job, path).toMatch(/^ {4}timeout-minutes: [1-9]\d*$/m);
+      }
+
+      for (const step of text.split(/^ {6}- /m)) {
+        if (step.includes('uses: actions/upload-artifact@')) expect(step, path).toMatch(/retention-days: [1-9]\d*/);
+
+        if (step.includes('uses: actions/download-artifact@'))
+          expect(step, path).not.toContain('continue-on-error: true');
+      }
+    }
+  });
+
   it('names every shell step instead of showing its first command as its label', () => {
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/^\s+- run:/m);
@@ -417,6 +435,19 @@ describe('GitHub Actions', () => {
 
         return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
       });
+
+    const tooling = turbo.tasks['//#test:tooling']?.inputs;
+
+    for (const input of [
+      'vitest.codeql.config.ts',
+      'vitest.conformance.config.ts',
+      'eslint.config.ts',
+      '.dependency-cruiser.mjs',
+      '.dependency-cruiser.example.mjs',
+      '.husky/pre-push',
+    ]) {
+      expect(covers(tooling, input), input).toBe(true);
+    }
 
     // Precondition: the files read outside were found.
     expect(readers.length).toBeGreaterThan(1);

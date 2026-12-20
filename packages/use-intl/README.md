@@ -17,9 +17,11 @@ Node.js 24 or later, ESM only.
 ```ts
 import { createTranslator } from '@figatellultimate/use-intl';
 
+import { loadMessages } from '#figatellultimate/messages';
+
 const t = createTranslator({ locale: 'fr', messages: await loadMessages('fr') });
 
-t('home.posts', { count: 3 }); // '3 billets'
+t('ui.listing.total', { count: 3 }); // '3 articles'
 ```
 
 ## Entries

@@ -110,6 +110,7 @@ jobs:
     name: Publish the report
     needs: security
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -132,7 +133,6 @@ jobs:
         with:
           name: allure-results-security
           path: allure-results
-        continue-on-error: true
       - if: hashFiles('allure-results/**') != ''
         uses: ./.github/actions/reports-publish
         with:

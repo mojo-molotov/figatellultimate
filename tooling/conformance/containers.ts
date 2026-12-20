@@ -14,6 +14,7 @@
  *     - Its cache lasts a second, set in its image: otherwise a refresh soon after another never asks the site.
  */
 import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { text } from 'node:stream/consumers';
 import { setTimeout as wait } from 'node:timers/promises';
 import { promisify } from 'node:util';
@@ -112,18 +113,25 @@ export async function startFeedReader(allowed: string): Promise<FeedReader> {
 
   const api = `http://${await docker('port', id, '80')}/api/greader.php`;
 
+  const deadline = AbortSignal.timeout(90_000);
+
   const signIn = (): Promise<string | undefined> =>
     fetch(`${api}/accounts/ClientLogin`, {
+      signal: deadline,
       method: 'POST',
       body: new URLSearchParams({ Email: USER, Passwd: PASSWORD }),
-    }).then(
-      async (response) => /^Auth=(.+)$/m.exec(await response.text())?.[1],
-      () => undefined,
-    );
+    })
+      .then(async (response) => /^Auth=(.+)$/m.exec(await response.text())?.[1])
+      .catch(() => undefined);
 
   let token = await signIn();
 
   while (token === undefined) {
+    if (deadline.aborted) {
+      await docker('stop', '--time', '1', id);
+      throw new Error('FreshRSS did not accept a login within 90 seconds');
+    }
+
     await wait(500);
     token = await signIn();
   }
@@ -183,14 +191,23 @@ export const validateFeed = (url: string): Promise<string> =>
  *
  * @param xml - The sitemap.
  * @returns The schema's errors, empty when there are none.
+ * @throws If Docker or the validator fails without a schema verdict.
  */
 export async function validateSitemap(xml: string): Promise<string> {
   const args = ['run', '--rm', '--interactive', '--network', 'none', VALIDATORS, 'python', '/sitemap.py', 'schema'];
   const child = spawn('docker', args, { stdio: ['pipe', 'pipe', 'pipe'] });
 
+  const closed = once(child, 'close');
+
   child.stdin.end(xml);
 
-  const [output, errors] = await Promise.all([text(child.stdout), text(child.stderr)]);
+  const [output, errors] = await Promise.all([text(child.stdout), text(child.stderr), closed]);
+  const { exitCode: code, signalCode: signal } = child;
+
+  // The schema validator prints validation errors to stdout and exits with status 1.
+  if (code !== 0 && !(code === 1 && output.trim() !== '')) {
+    throw new Error(`Sitemap validator exited with ${String(code ?? signal)}: ${errors.trim() || output.trim()}`);
+  }
 
   return `${output}${errors}`.trim();
 }
