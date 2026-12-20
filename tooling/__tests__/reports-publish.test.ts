@@ -70,6 +70,28 @@ describe('reports publication', () => {
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
 
+  it('offers only the environments of each test matrix and keeps both matrices locally', () => {
+    const environments = (family: string) =>
+      execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '--eval',
+          "import report from './allurerc.mjs'; console.log(Object.keys(report.environments).sort().join(','))",
+        ],
+        { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FAMILY: family } },
+      )
+        .trim()
+        .split(',');
+
+    const ci = ['linux-node-24', 'linux-node-26', 'win32-node-24', 'win32-node-26'];
+    const macos = ['darwin-node-24', 'darwin-node-26'];
+
+    expect(environments('ci')).toEqual(ci);
+    expect(environments('macos')).toEqual(macos);
+    expect(environments('')).toEqual([...macos, ...ci]);
+  });
+
   it('adds the structured counts of distinct matrix artifacts', () => {
     const root = temporaryDirectory();
 
