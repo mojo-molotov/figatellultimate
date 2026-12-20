@@ -55,6 +55,20 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 ## Workflow
 
+### From a GitHub issue to a verified change
+
+**Pick one issue** from the [roadmap](https://github.com/users/mojo-molotov/projects/3). Check the scope, blockers, assignee and linked pull requests for work already underway. For each **Done when** item, identify something a reviewer can check. Move the card to **In Progress** when work starts.
+
+**Route the task** through the [skills table](#skills). For example, a component regression starts with the component's header and tests, then [test-upkeep](.claude/skills/test-upkeep/SKILL.md) and [test-families](.claude/skills/test-families/SKILL.md). Follow [gitflow](.claude/skills/gitflow/SKILL.md) for a branch from current `dev`. Run the [local checks](#local-work) below and record the failing case and the result after the fix.
+
+**Prepare the PR** when delivery is authorized. Follow [commits](.claude/skills/commits/SKILL.md) and open a PR against `dev`. Pair each acceptance criterion with a command and result, a file or a screenshot. Use `Closes #<number>` for a complete resolution. For partial work, link the issue with `Refs #<number>` and list what remains.
+
+**Review the diff** and the checks on the latest commit. Use [ci-triage](.claude/skills/ci-triage/SKILL.md) to investigate a failed job. Reproduce the failure, fix it, rerun the affected checks and update the PR evidence. Address review feedback in the same loop. If blocked, leave the branch, verified results and next step on the issue.
+
+**Verify the result on `dev`** after an authorized squash merge with green checks. Check any affected report that publishes only there. For a completed issue, post `Resolved in #<PR number>` with the evidence and confirm the issue is closed and its project cards are **Done**.
+
+### Local work
+
 1. **Questions**: open design decisions are asked via AskUserQuestion.
    - At most 4 questions per call, 2 to 4 options each; the recommended option first, marked as recommended.
    - Each question stands on its own: it briefly recalls the context.
@@ -66,7 +80,7 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 4. **Implement** the smallest increment that makes the tests pass; one module at a time.
 5. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
 6. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, type coverage, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
-7. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
+7. **Prepare the change for review.** Include a changeset for changed packages, summarize the result and propose a Conventional Commit message. **Commit only on request**, push only on request, never directly to `main` or `dev`.
 
 ### The todolist
 
