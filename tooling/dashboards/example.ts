@@ -1,11 +1,11 @@
 /**
  * Dedicated interactive Example App Acceptance Studio (`example/index.html`).
  *
- * Parses every concatenated matrix run (`# Example app — Linux`, `Linux, Cache Components`, `Windows`, ...) with a
- * live run switcher that updates KPIs, area assertions, EN/FR locale bars, paired Raw vs Gzip artifact bars, and a
- * searchable/sortable acceptance criteria explorer.
+ * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (paired Raw vs Gzip bars + table),
+ * Criteria Explorer (click-to-sort + search + area filter), and Matrix Diff (side-by-side comparison across all
+ * OS / Cache Components matrix runs), plus a live top Matrix Run switcher.
  */
-import { renderDashboardPage, type DashboardKpi, type PreviousRunLink } from './kit.ts';
+import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
 interface ArtifactRow {
   readonly artifact: string;
@@ -124,235 +124,182 @@ function parseExampleRuns(markdown: string): readonly ExampleRun[] {
   return runs.filter((r) => r.criteria.length > 0 || r.artifacts.length > 0 || r.locales.length > 0);
 }
 
-function renderExampleApp(): void {
-  const dataEl = document.getElementById('dash-data');
-
-  if (dataEl === null) return;
-
-  const raw: unknown = JSON.parse(dataEl.textContent);
-  const gf = (o: unknown, k: string): unknown => (typeof o === 'object' && o !== null ? Reflect.get(o, k) : undefined);
-  const gs = (v: unknown): string => (typeof v === 'string' ? v : '');
-  const gn = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-  const gl = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
-
-  const runs = gl(gf(raw, 'runs')).map((r) => ({
-    label: gs(gf(r, 'label')),
-    mountedUrls: gn(gf(r, 'mountedUrls')),
-    staticRoutes: gn(gf(r, 'staticRoutes')),
-    locales: gl(gf(r, 'locales')).map((x) => ({
-      locale: gs(gf(x, 'locale')),
-      urls: gn(gf(x, 'urls')),
-      blog: gn(gf(x, 'blog')),
+function mountExampleApp(rt: DashRuntime, raw: unknown): void {
+  const runs = rt.arr(rt.f(raw, 'runs')).map((r) => ({
+    label: rt.s(rt.f(r, 'label')),
+    mountedUrls: rt.n(rt.f(r, 'mountedUrls')),
+    staticRoutes: rt.n(rt.f(r, 'staticRoutes')),
+    locales: rt
+      .arr(rt.f(r, 'locales'))
+      .map((x) => ({ locale: rt.s(rt.f(x, 'locale')), urls: rt.n(rt.f(x, 'urls')), blog: rt.n(rt.f(x, 'blog')) })),
+    artifacts: rt.arr(rt.f(r, 'artifacts')).map((x) => ({
+      artifact: rt.s(rt.f(x, 'artifact')),
+      files: rt.n(rt.f(x, 'files')),
+      rawKib: rt.n(rt.f(x, 'rawKib')),
+      gzipKib: rt.n(rt.f(x, 'gzipKib')),
     })),
-    artifacts: gl(gf(r, 'artifacts')).map((x) => ({
-      artifact: gs(gf(x, 'artifact')),
-      files: gn(gf(x, 'files')),
-      rawKib: gn(gf(x, 'rawKib')),
-      gzipKib: gn(gf(x, 'gzipKib')),
-    })),
-    criteria: gl(gf(r, 'criteria')).map((x) => ({
-      area: gs(gf(x, 'area')),
-      criterion: gs(gf(x, 'criterion')),
-      checks: gn(gf(x, 'checks')),
-      result: gs(gf(x, 'result')),
+    criteria: rt.arr(rt.f(r, 'criteria')).map((x) => ({
+      area: rt.s(rt.f(x, 'area')),
+      criterion: rt.s(rt.f(x, 'criterion')),
+      checks: rt.n(rt.f(x, 'checks')),
+      result: rt.s(rt.f(x, 'result')),
     })),
   }));
 
   if (runs.length === 0) return;
 
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
-    const node = document.createElement(tag);
+  let activeRun = 0;
 
-    if (cls !== undefined) node.className = cls;
+  if (runs.length > 1) {
+    const bar = rt.el('div', 'controls');
 
-    if (text !== undefined) node.textContent = text;
-
-    return node;
-  };
-
-  let activeRunIdx = 0;
-
-  // Insert matrix run switcher above tabs when multiple OS/mode runs exist.
-  const main = document.getElementById('dash-main');
-
-  if (runs.length > 1 && main !== null && main.parentNode !== null) {
-    const bar = el('div', 'controls');
-
-    bar.style.marginBottom = '.95rem';
-    bar.append(el('span', 'kpi-label', 'Matrix run:'));
+    bar.style.marginBottom = '.9rem';
+    bar.append(rt.el('span', 'kpi-label', 'Matrix run:'));
     runs.forEach((run, idx) => {
-      const btn = el('button', 'ctl-btn', run.label);
+      const btn = rt.el('button', 'ctl-btn', run.label);
 
       btn.type = 'button';
       btn.dataset['runIdx'] = String(idx);
       btn.setAttribute('aria-pressed', String(idx === 0));
       btn.addEventListener('click', () => {
-        activeRunIdx = idx;
+        activeRun = idx;
 
-        for (const other of bar.querySelectorAll<HTMLButtonElement>('[data-run-idx]'))
-          other.setAttribute('aria-pressed', String(other.dataset['runIdx'] === String(idx)));
+        for (const b of bar.querySelectorAll<HTMLButtonElement>('[data-run-idx]'))
+          b.setAttribute('aria-pressed', String(b.dataset['runIdx'] === String(idx)));
 
-        renderAll();
+        renderRun();
       });
       bar.append(btn);
     });
-    const tabsEl = document.querySelector('.tabs');
-
-    if (tabsEl !== null) tabsEl.before(bar);
+    document.querySelector('.tabs')?.before(bar);
   }
 
-  const renderAll = (): void => {
-    const run = runs[activeRunIdx] ?? runs[0];
+  const renderRun = (): void => {
+    const run = runs[activeRun] ?? runs[0];
 
     if (run === undefined) return;
 
-    const areaCounts = new Map<string, { checks: number; passed: number; total: number }>();
+    const areas = new Map<string, { checks: number; passed: number; total: number }>();
 
     for (const c of run.criteria) {
-      const prev = areaCounts.get(c.area) ?? { checks: 0, passed: 0, total: 0 };
+      const prev = areas.get(c.area) ?? { checks: 0, passed: 0, total: 0 };
 
-      areaCounts.set(c.area, {
+      areas.set(c.area, {
         checks: prev.checks + c.checks,
         passed: prev.passed + (/pass/i.test(c.result) ? 1 : 0),
         total: prev.total + 1,
       });
     }
 
-    // Update hero KPI values live when switching matrix run.
-    const kpiValues = document.querySelectorAll('.kpi .kpi-value');
-    const totalChecks = run.criteria.reduce((s, c) => s + c.checks, 0);
-    const passedCount = run.criteria.filter((c) => /pass/i.test(c.result)).length;
+    const kpis = document.querySelectorAll('.kpi .kpi-value');
+    const passed = run.criteria.filter((c) => /pass/i.test(c.result)).length;
     const jsArt = run.artifacts.find((a) => /javascript/i.test(a.artifact));
 
-    if (kpiValues[0] !== undefined)
-      kpiValues[0].textContent = `${String(passedCount)} / ${String(run.criteria.length)}`;
+    if (kpis[0] !== undefined) kpis[0].textContent = `${String(passed)} / ${String(run.criteria.length)}`;
 
-    if (kpiValues[1] !== undefined) kpiValues[1].textContent = totalChecks.toLocaleString();
+    if (kpis[1] !== undefined) kpis[1].textContent = run.criteria.reduce((s, c) => s + c.checks, 0).toLocaleString();
 
-    if (kpiValues[2] !== undefined) kpiValues[2].textContent = run.mountedUrls.toLocaleString();
+    if (kpis[2] !== undefined) kpis[2].textContent = run.mountedUrls.toLocaleString();
 
-    if (kpiValues[3] !== undefined && jsArt !== undefined) kpiValues[3].textContent = `${jsArt.gzipKib.toFixed(1)} KiB`;
+    if (kpis[3] !== undefined && jsArt !== undefined) kpis[3].textContent = `${jsArt.gzipKib.toFixed(1)} KiB`;
 
-    // OVERVIEW
-    const overview = document.getElementById('panel-overview');
+    const ov = document.getElementById('panel-overview');
 
-    if (overview !== null) {
-      overview.textContent = '';
-      const grid = el('div', 'grid-2');
-      const areaCard = el('section', 'card');
+    if (ov !== null) {
+      ov.textContent = '';
+      const grid = rt.el('div', 'grid-2');
+      const aCard = rt.el('section', 'card');
 
-      areaCard.append(el('h2', undefined, `Assertions by Area (${run.label})`));
-      const areaList = el('div', 'bar-list');
-      const sortedAreas = [...areaCounts.entries()].sort((a, b) => b[1].checks - a[1].checks);
-      const maxChecks = Math.max(1, ...sortedAreas.map(([, v]) => v.checks));
+      aCard.append(rt.el('h2', undefined, `Assertions by Area (${run.label})`));
+      const aList = rt.el('div', 'bar-list');
+      const sortedA = [...areas.entries()].sort((a, b) => b[1].checks - a[1].checks);
+      const maxC = Math.max(1, ...sortedA.map(([, v]) => v.checks));
 
-      areaList.style.marginTop = '.85rem';
+      aList.style.marginTop = '.85rem';
 
-      for (const [area, stat] of sortedAreas) {
-        const row = el('div', 'bar-row');
-        const track = el('span', 'bar-track');
-        const fill = el('span', `bar-fill ${stat.passed === stat.total ? 'ok' : 'bad'}`);
-
-        fill.style.width = `${Math.max(2, (stat.checks / maxChecks) * 100).toFixed(1)}%`;
-        track.append(fill);
-        row.append(
-          el('span', 'bar-label', `${area} (${String(stat.passed)}/${String(stat.total)})`),
-          track,
-          el('span', 'bar-val', stat.checks.toLocaleString()),
+      for (const [area, st] of sortedA)
+        aList.append(
+          rt.barRow(
+            `${area} (${String(st.passed)}/${String(st.total)})`,
+            (st.checks / maxC) * 100,
+            st.checks.toLocaleString(),
+            st.passed === st.total ? 'ok' : 'bad',
+          ),
         );
-        areaList.append(row);
-      }
 
-      areaCard.append(areaList);
+      aCard.append(aList);
 
-      const locCard = el('section', 'card');
+      const lCard = rt.el('section', 'card');
 
-      locCard.append(el('h2', undefined, 'Mounted URLs by Locale'));
-      const locList = el('div', 'bar-list');
-      const maxUrl = Math.max(1, ...run.locales.map((l) => l.urls));
+      lCard.append(rt.el('h2', undefined, 'Mounted URLs by Locale'));
+      const lList = rt.el('div', 'bar-list');
+      const maxU = Math.max(1, ...run.locales.map((l) => l.urls));
 
-      locList.style.marginTop = '.85rem';
+      lList.style.marginTop = '.85rem';
 
-      for (const loc of run.locales) {
-        const row = el('div', 'bar-row');
-        const track = el('span', 'bar-track');
-        const fill = el('span', 'bar-fill');
-
-        fill.style.width = `${Math.max(2, (loc.urls / maxUrl) * 100).toFixed(1)}%`;
-        track.append(fill);
-        row.append(
-          el('span', 'bar-label', loc.locale.toUpperCase()),
-          track,
-          el('span', 'bar-val', `${loc.urls.toLocaleString()} URLs · ${loc.blog.toLocaleString()} blog`),
+      for (const l of run.locales)
+        lList.append(
+          rt.barRow(
+            l.locale.toUpperCase(),
+            (l.urls / maxU) * 100,
+            `${l.urls.toLocaleString()} URLs · ${l.blog.toLocaleString()} blog`,
+          ),
         );
-        locList.append(row);
-      }
 
-      locCard.append(locList);
-      grid.append(areaCard, locCard);
-      overview.append(grid);
+      lCard.append(lList);
+      grid.append(aCard, lCard);
+      ov.append(grid);
     }
 
-    // ARTIFACTS
-    const artPanel = document.getElementById('panel-artifacts');
+    const art = document.getElementById('panel-artifacts');
 
-    if (artPanel !== null) {
-      artPanel.textContent = '';
-      const card = el('section', 'card');
+    if (art !== null) {
+      art.textContent = '';
+      const card = rt.el('section', 'card');
 
-      card.append(el('h2', undefined, 'Generated Artifacts (Raw vs Gzip)'));
-      const bars = el('div', 'bar-list');
-      const maxRaw = Math.max(1, ...run.artifacts.map((a) => a.rawKib));
+      card.append(rt.el('h2', undefined, 'Generated Artifacts (Raw vs Gzip)'));
+      const bars = rt.el('div', 'bar-list');
+      const maxR = Math.max(1, ...run.artifacts.map((a) => a.rawKib));
 
       bars.style.margin = '.85rem 0 1.2rem';
 
       for (const a of run.artifacts) {
-        const row = el('div', 'bar-row');
-        const track = el('span', 'bar-track');
-        const fill = el('span', 'bar-fill ok');
-
-        fill.style.width = `${Math.max(2, (a.gzipKib / maxRaw) * 100).toFixed(1)}%`;
-        track.style.background = 'var(--accent-soft)';
-        const rawFill = el('span', 'bar-fill');
-
-        rawFill.style.width = `${Math.max(2, (a.rawKib / maxRaw) * 100).toFixed(1)}%`;
-        rawFill.style.opacity = '0.28';
-        fill.style.position = 'absolute';
-        fill.style.inset = '0 auto 0 0';
-        track.append(rawFill, fill);
         const saved = a.rawKib > 0 ? ((1 - a.gzipKib / a.rawKib) * 100).toFixed(0) : '0';
 
-        row.append(
-          el('span', 'bar-label', a.artifact),
-          track,
-          el('span', 'bar-val', `${a.gzipKib.toFixed(1)} / ${a.rawKib.toFixed(1)} KiB (−${saved}%)`),
+        bars.append(
+          rt.barRow(
+            a.artifact,
+            (a.gzipKib / maxR) * 100,
+            `${a.gzipKib.toFixed(1)} / ${a.rawKib.toFixed(1)} KiB (−${saved}%)`,
+            'ok',
+            (a.rawKib / maxR) * 100,
+          ),
         );
-        bars.append(row);
       }
 
-      const wrap = el('div', 'table-wrap');
-      const table = el('table');
-      const thead = el('thead');
-      const hrow = el('tr');
+      const wrap = rt.el('div', 'table-wrap');
+      const table = rt.el('table');
+      const thead = rt.el('thead');
+      const hr = rt.el('tr');
 
       for (const h of ['Artifact', 'Files', 'Raw', 'Gzip', 'Saved'])
-        hrow.append(el('th', h === 'Artifact' ? undefined : 'num', h));
+        hr.append(rt.el('th', h === 'Artifact' ? undefined : 'num', h));
 
-      thead.append(hrow);
-      const tbody = el('tbody');
+      thead.append(hr);
+      const tbody = rt.el('tbody');
 
       for (const a of run.artifacts) {
         const saved = a.rawKib > 0 ? ((1 - a.gzipKib / a.rawKib) * 100).toFixed(0) : '0';
-        const tr = el('tr');
-        const tdSaved = el('td', 'num');
+        const tr = rt.el('tr');
+        const tdS = rt.el('td', 'num');
 
-        tdSaved.append(el('span', 'chip chip-ok', `−${saved}%`));
+        tdS.append(rt.el('span', 'chip chip-ok', `−${saved}%`));
         tr.append(
-          el('td', undefined, a.artifact),
-          el('td', 'num', a.files.toLocaleString()),
-          el('td', 'num', `${a.rawKib.toFixed(1)} KiB`),
-          el('td', 'num', `${a.gzipKib.toFixed(1)} KiB`),
-          tdSaved,
+          rt.el('td', undefined, a.artifact),
+          rt.el('td', 'num', a.files.toLocaleString()),
+          rt.el('td', 'num', `${a.rawKib.toFixed(1)} KiB`),
+          rt.el('td', 'num', `${a.gzipKib.toFixed(1)} KiB`),
+          tdS,
         );
         tbody.append(tr);
       }
@@ -360,66 +307,94 @@ function renderExampleApp(): void {
       table.append(thead, tbody);
       wrap.append(table);
       card.append(bars, wrap);
-      artPanel.append(card);
+      art.append(card);
     }
 
-    // CRITERIA EXPLORER
-    const critPanel = document.getElementById('panel-criteria');
+    const crit = document.getElementById('panel-criteria');
 
-    if (critPanel !== null) {
-      critPanel.textContent = '';
-      const card = el('section', 'card');
-      const head = el('div', 'card-head');
-      const controls = el('div', 'controls');
-      const search = el('input', 'search-input');
-      const areaSel = el('select', 'select-input');
+    if (crit !== null) {
+      crit.textContent = '';
+      const card = rt.el('section', 'card');
+      const head = rt.el('div', 'card-head');
+      const ctls = rt.el('div', 'controls');
+      const search = rt.el('input', 'search-input');
+      const areaSel = rt.el('select', 'select-input');
 
       search.type = 'search';
-      search.placeholder = 'Search criteria...';
-      const allOpt = el('option', undefined, 'All areas');
+      search.placeholder = 'Search criteria (/)...';
+      const allO = rt.el('option', undefined, 'All areas');
 
-      allOpt.value = '';
-      areaSel.append(allOpt);
+      allO.value = '';
+      areaSel.append(allO);
 
-      for (const area of [...areaCounts.keys()].sort()) {
-        const opt = el('option', undefined, area);
+      for (const area of [...areas.keys()].sort()) {
+        const o = rt.el('option', undefined, area);
 
-        opt.value = area;
-        areaSel.append(opt);
+        o.value = area;
+        areaSel.append(o);
       }
 
-      controls.append(search, areaSel);
-      head.append(el('h2', undefined, 'Acceptance Criteria Explorer'), controls);
-      const wrap = el('div', 'table-wrap');
+      ctls.append(search, areaSel);
+      head.append(rt.el('h2', undefined, 'Acceptance Criteria Explorer'), ctls);
+      const wrap = rt.el('div', 'table-wrap');
+      let sortCol: 'area' | 'criterion' | 'checks' = 'checks';
+      let sortAsc = false;
 
-      const drawTable = (): void => {
+      const drawT = (): void => {
         const q = search.value.trim().toLowerCase();
 
-        const filtered = run.criteria
+        const list = run.criteria
           .filter((c) => areaSel.value === '' || c.area === areaSel.value)
-          .filter((c) => `${c.area} ${c.criterion}`.toLowerCase().includes(q))
-          .sort((a, b) => b.checks - a.checks);
+          .filter((c) => `${c.area} ${c.criterion}`.toLowerCase().includes(q));
 
-        const table = el('table');
-        const thead = el('thead');
-        const hrow = el('tr');
+        list.sort((a, b) => {
+          const cmp = sortCol === 'checks' ? a.checks - b.checks : a[sortCol].localeCompare(b[sortCol]);
 
-        for (const h of ['Area', 'Criterion', 'Checks', 'Result'])
-          hrow.append(el('th', h === 'Checks' ? 'num' : undefined, h));
+          return sortAsc ? cmp : -cmp;
+        });
+        const table = rt.el('table');
+        const thead = rt.el('thead');
+        const hr = rt.el('tr');
 
-        thead.append(hrow);
-        const tbody = el('tbody');
+        for (const [lbl, k, isN] of [
+          ['Area', 'area', false],
+          ['Criterion', 'criterion', false],
+          ['Checks', 'checks', true],
+          ['Result', undefined, false],
+        ] as const) {
+          const th = rt.el(
+            'th',
+            `${isN ? 'num' : ''}${k !== undefined ? ' sortable' : ''}`.trim(),
+            k === sortCol ? `${lbl} ${sortAsc ? '▲' : '▼'}` : lbl,
+          );
 
-        for (const c of filtered) {
-          const tr = el('tr');
-          const tdRes = el('td');
+          if (k !== undefined)
+            th.addEventListener('click', () => {
+              if (sortCol === k) sortAsc = !sortAsc;
+              else {
+                sortCol = k;
+                sortAsc = k !== 'checks';
+              }
 
-          tdRes.append(el('span', `chip ${/pass/i.test(c.result) ? 'chip-ok' : 'chip-bad'}`, c.result));
+              drawT();
+            });
+
+          hr.append(th);
+        }
+
+        thead.append(hr);
+        const tbody = rt.el('tbody');
+
+        for (const c of list) {
+          const tr = rt.el('tr');
+          const tdR = rt.el('td');
+
+          tdR.append(rt.el('span', `chip ${/pass/i.test(c.result) ? 'chip-ok' : 'chip-bad'}`, c.result));
           tr.append(
-            el('td', 'mono', c.area),
-            el('td', undefined, c.criterion),
-            el('td', 'num', c.checks.toLocaleString()),
-            tdRes,
+            rt.el('td', 'mono', c.area),
+            rt.el('td', undefined, c.criterion),
+            rt.el('td', 'num', c.checks.toLocaleString()),
+            tdR,
           );
           tbody.append(tr);
         }
@@ -429,15 +404,81 @@ function renderExampleApp(): void {
         wrap.append(table);
       };
 
-      search.addEventListener('input', drawTable);
-      areaSel.addEventListener('change', drawTable);
-      drawTable();
+      search.addEventListener('input', drawT);
+      areaSel.addEventListener('change', drawT);
+      drawT();
       card.append(head, wrap);
-      critPanel.append(card);
+      crit.append(card);
     }
   };
 
-  renderAll();
+  renderRun();
+}
+
+function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
+  const panel = document.getElementById('panel-diff');
+
+  if (panel === null) return;
+
+  const runs = rt.arr(rt.f(raw, 'runs')).map((r) => ({
+    label: rt.s(rt.f(r, 'label')),
+    mountedUrls: rt.n(rt.f(r, 'mountedUrls')),
+    staticRoutes: rt.n(rt.f(r, 'staticRoutes')),
+    artifacts: rt
+      .arr(rt.f(r, 'artifacts'))
+      .map((x) => ({ artifact: rt.s(rt.f(x, 'artifact')), gzipKib: rt.n(rt.f(x, 'gzipKib')) })),
+    criteria: rt
+      .arr(rt.f(r, 'criteria'))
+      .map((x) => ({ checks: rt.n(rt.f(x, 'checks')), result: rt.s(rt.f(x, 'result')) })),
+  }));
+
+  const card = rt.el('section', 'card');
+
+  card.append(rt.el('h2', undefined, 'Cross-Matrix Comparison (OS × Cache Components)'));
+  const wrap = rt.el('div', 'table-wrap');
+
+  wrap.style.marginTop = '.85rem';
+  const table = rt.el('table');
+  const thead = rt.el('thead');
+  const hr = rt.el('tr');
+
+  for (const h of [
+    'Matrix Run',
+    'Criteria',
+    'Assertions',
+    'Mounted URLs',
+    'Static Routes',
+    'Client JS (gz)',
+    'HTML (gz)',
+  ])
+    hr.append(rt.el('th', h === 'Matrix Run' ? undefined : 'num', h));
+
+  thead.append(hr);
+  const tbody = rt.el('tbody');
+
+  for (const r of runs) {
+    const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
+    const checks = r.criteria.reduce((s, c) => s + c.checks, 0);
+    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib ?? 0;
+    const html = r.artifacts.find((a) => /html/i.test(a.artifact))?.gzipKib ?? 0;
+    const tr = rt.el('tr');
+
+    tr.append(
+      rt.el('td', 'mono', r.label),
+      rt.el('td', 'num', `${String(passed)} / ${String(r.criteria.length)}`),
+      rt.el('td', 'num', checks.toLocaleString()),
+      rt.el('td', 'num', r.mountedUrls.toLocaleString()),
+      rt.el('td', 'num', r.staticRoutes.toLocaleString()),
+      rt.el('td', 'num', `${js.toFixed(1)} KiB`),
+      rt.el('td', 'num', `${html.toFixed(1)} KiB`),
+    );
+    tbody.append(tr);
+  }
+
+  table.append(thead, tbody);
+  wrap.append(table);
+  card.append(wrap);
+  panel.append(card);
 }
 
 /** Renders the interactive Example App Acceptance Studio HTML from concatenated matrix Markdown. */
@@ -480,18 +521,19 @@ export function renderExampleDashboard(
   return renderDashboardPage({
     family: 'example',
     title: 'Example App Acceptance',
-    subtitle: `Switch across ${String(runs.length)} matrix run(s) to inspect assertions by area, raw vs gzip artifact sizes, and all acceptance criteria.`,
+    subtitle: `Switch across ${String(runs.length)} matrix run(s), compare OS/Cache Components parity, and explore all acceptance criteria.`,
     badge: 'Acceptance studio',
     run: options.run,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'artifacts', label: 'Artifacts', badge: String(first.artifacts.length) },
       { id: 'criteria', label: 'Criteria Explorer', badge: String(first.criteria.length) },
+      ...(runs.length > 1 ? [{ id: 'diff', label: 'Matrix Diff', badge: String(runs.length) }] : []),
     ],
     kpis,
     data: { runs },
     links: [{ label: 'Markdown report', href: 'markdown.html' }],
     previousRuns: options.previousRuns,
-    initScript: `(${renderExampleApp.toString()})();`,
+    clientFns: [mountExampleApp, mountExampleDiff],
   });
 }

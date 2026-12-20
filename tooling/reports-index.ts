@@ -1378,6 +1378,7 @@ if (import.meta.main) {
         markdown: newestMarkdown,
         run: newest,
         previousRuns: previous,
+        history,
         assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
       });
 

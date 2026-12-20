@@ -18,6 +18,7 @@ export interface BuildDashboardInput {
   readonly assetsDir?: string | undefined;
   readonly run?: string | undefined;
   readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  readonly history?: readonly { readonly name: string; readonly markdown: string }[] | undefined;
 }
 
 function readJsonFile(path: string): unknown {
@@ -70,7 +71,7 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
     }
 
     case 'lighthouse':
-      return renderLighthouseDashboard(input.markdown, opts);
+      return renderLighthouseDashboard(input.markdown, { ...opts, history: input.history });
 
     case 'example':
       return renderExampleDashboard(input.markdown, opts);

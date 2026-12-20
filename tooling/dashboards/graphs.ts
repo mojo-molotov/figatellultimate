@@ -1,754 +1,979 @@
 /**
  * Dedicated interactive Architecture & Dependency Explorer (`graphs/index.html`).
  *
- * Replaces the flat anchor-scrolled Markdown page with a real layered SVG dependency map, an interactive internal
- * file-graph explorer for every package, a coupling matrix with instability metrics, a cycles & boundary rules view,
- * and an embedded `architecture.md` viewer with copy & download actions.
+ * Modular tabs: Workspace Map (layered SVG + Direct/Transitive blast radius + zoom + SVG export), Package Explorer
+ * (layered internal file-dependency SVG + table for all 17 packages), Coupling Matrix (cross-highlighted heatmap +
+ * Instability Index), Cycles & Rules, and Rendered/Raw `architecture.md`.
  */
-import { renderDashboardPage, type DashboardKpi, type PreviousRunLink } from './kit.ts';
+import { arr, f, renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
-const f = (o: unknown, k: string): unknown => (typeof o === 'object' && o !== null ? Reflect.get(o, k) : undefined);
-const arr = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
+interface WsNode {
+  readonly id: string;
+  readonly label: string;
+  readonly group: string;
+  readonly href: string;
+}
+
+interface WsArrow {
+  readonly from: string;
+  readonly to: string;
+  readonly types: boolean;
+  readonly exports: boolean;
+}
+
+interface PkgFileNode {
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+}
+
+interface PkgFileArrow {
+  readonly from: string;
+  readonly to: string;
+}
 
 const GRAPHS_STYLE = `
 .arch-grid{display:grid;grid-template-columns:minmax(0,1fr) 21.5rem;gap:1rem;align-items:start}
 @media(max-width:1024px){.arch-grid{grid-template-columns:minmax(0,1fr)}}
 .svg-canvas{border:1px solid var(--border-soft);border-radius:12px;background:radial-gradient(circle at 1px 1px,var(--border-soft) 1px,transparent 0) 0 0/22px 22px,var(--bg);overflow:auto;max-height:660px}
-.svg-node{cursor:pointer}
-.svg-node rect{transition:opacity .14s,stroke-width .14s}
-.svg-node text{pointer-events:none;font-family:var(--mono)}
-.svg-edge{fill:none;pointer-events:none;transition:opacity .14s,stroke-width .14s}
+.svg-canvas.compact{max-height:400px;margin-bottom:1rem}
+.svg-node{cursor:pointer}.svg-node text{pointer-events:none;font-family:var(--mono)}.svg-edge{fill:none;pointer-events:none}
 .inspector{padding:1.05rem 1.15rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);position:sticky;top:4.8rem}
 .inspector h3{margin:0;font:700 1.05rem var(--mono)}
 .stat-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.8rem 0}
 .stat-box{padding:.55rem .6rem;border-radius:10px;background:var(--surface);border:1px solid var(--border-soft);text-align:center}
-.stat-num{font:700 1.05rem var(--mono)}
-.stat-lbl{font:700 .64rem var(--mono);color:var(--muted);text-transform:uppercase}
+.stat-num{font:700 1.05rem var(--mono)}.stat-lbl{font:700 .64rem var(--mono);color:var(--muted);text-transform:uppercase}
 .dep-list{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .85rem}
 .mini-node{padding:.26rem .58rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface);color:var(--fg);font:600 .73rem var(--mono);cursor:pointer}
-.mini-node:hover{border-color:var(--accent)}
 .mini-node.out{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
 .mini-node.in{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
-.layer-pills{display:flex;flex-wrap:wrap;gap:.38rem}
+.layer-pills{display:flex;flex-wrap:wrap;gap:.38rem;margin-bottom:.85rem}
 .layer-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.26rem .62rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--bg);font:700 .71rem var(--mono);color:var(--fg-soft);cursor:pointer}
-.layer-pill .dot{width:.58rem;height:.58rem;border-radius:999px}
-.layer-pill[aria-pressed='false']{opacity:.38}
+.layer-pill .dot{width:.58rem;height:.58rem;border-radius:999px}.layer-pill[aria-pressed='false']{opacity:.38}
 .matrix-table{border-collapse:separate;border-spacing:2px}
 .matrix-table th,.matrix-table td{padding:.28rem .32rem;text-align:center;font:600 .69rem var(--mono);border:0;border-radius:4px}
-.matrix-table td.has-edge{background:var(--accent);color:#fff}
-.matrix-table td.diag{background:var(--surface-alt)}
-.matrix-table th.hl,.matrix-table td.hl{outline:2px solid var(--accent);outline-offset:-1px}
+.matrix-table td.has-edge{background:var(--accent);color:#fff}.matrix-table td.diag{background:var(--surface-alt)}
+.matrix-table th.hl,.matrix-table td.hl{background:var(--accent-soft);color:var(--fg)}.matrix-table td.has-edge.hl{background:var(--accent-2);color:#fff}
 .doc-pre{margin:0;padding:1.1rem 1.25rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);font:500 .8rem/1.55 var(--mono);overflow-x:auto;white-space:pre-wrap}
-.pkg-split{display:grid;grid-template-columns:15.5rem minmax(0,1fr);gap:1rem;align-items:start}
+.doc-render{display:grid;gap:.8rem;font-size:.87rem;line-height:1.6}
+.doc-render h1,.doc-render h2,.doc-render h3{margin:.45rem 0 .15rem;letter-spacing:-.02em}
+.doc-render h1{font-size:1.3rem}.doc-render h2{font-size:1.04rem;padding-top:.45rem;border-top:1px solid var(--border-soft)}
+.doc-render p{margin:0;color:var(--fg-soft)}
+.pkg-split{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1rem;align-items:start}
 @media(max-width:900px){.pkg-split{grid-template-columns:minmax(0,1fr)}}
-.pkg-sidebar{display:grid;gap:.32rem;max-height:580px;overflow-y:auto;padding-right:.2rem}
+.pkg-sidebar{display:grid;gap:.32rem;max-height:600px;overflow-y:auto}
 .pkg-item{display:flex;justify-content:space-between;align-items:center;padding:.45rem .7rem;border:1px solid var(--border-soft);border-radius:9px;background:var(--bg);color:var(--fg);font:600 .78rem var(--mono);cursor:pointer;text-align:left}
-.pkg-item:hover{border-color:var(--accent)}
 .pkg-item[aria-selected='true']{background:var(--accent);border-color:var(--accent);color:#fff}
+.file-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;padding:.65rem .9rem;margin-bottom:.85rem;border:1px solid var(--border-soft);border-radius:10px;background:var(--bg);font-size:.8rem}
 `;
 
-function renderGraphsApp(): void {
-  const dataEl = document.getElementById('dash-data');
-  const tip = document.getElementById('dash-tip');
+function bfsReach(start: string, adj: ReadonlyMap<string, readonly string[]>, deep: boolean): Map<string, number> {
+  if (!deep) return new Map((adj.get(start) ?? []).map((id) => [id, 1]));
 
-  if (dataEl === null || tip === null) return;
+  const dist = new Map<string, number>();
+  const q: [string, number][] = [[start, 0]];
 
-  const raw: unknown = JSON.parse(dataEl.textContent);
-  const gf = (o: unknown, k: string): unknown => (typeof o === 'object' && o !== null ? Reflect.get(o, k) : undefined);
-  const gs = (v: unknown): string => (typeof v === 'string' ? v : '');
-  const gb = (v: unknown): boolean => v === true;
-  const gl = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
+  while (q.length > 0) {
+    const pair = q.shift();
 
-  const graphData = gf(raw, 'graph');
-  const archMd = gs(gf(raw, 'architectureMd'));
-  const workspace = gf(graphData, 'workspace');
+    if (pair === undefined) break;
 
-  const nodes = gl(gf(workspace, 'nodes')).map((n) => ({
-    id: gs(gf(n, 'id')),
-    label: gs(gf(n, 'label')),
-    group: gs(gf(n, 'group')) || 'tooling',
-    href: gs(gf(n, 'href')),
+    for (const nxt of adj.get(pair[0]) ?? []) {
+      if (nxt === start || dist.has(nxt)) continue;
+
+      dist.set(nxt, pair[1] + 1);
+      q.push([nxt, pair[1] + 1]);
+    }
+  }
+
+  return dist;
+}
+
+function renderWorkspaceInspector(
+  rt: DashRuntime,
+  inspector: HTMLElement,
+  sel: WsNode | undefined,
+  opts: {
+    readonly outD: ReadonlyMap<string, number>;
+    readonly inD: ReadonlyMap<string, number>;
+    readonly dOut: number;
+    readonly dIn: number;
+    readonly transitive: boolean;
+    readonly labelById: ReadonlyMap<string, string>;
+    readonly pkgNames: ReadonlySet<string>;
+    readonly onPick: (id: string) => void;
+  },
+): void {
+  inspector.textContent = '';
+
+  if (sel === undefined) {
+    inspector.append(
+      rt.el('h3', undefined, 'All packages'),
+      rt.el('p', 'card-note', 'Click a package node to inspect its dependencies and blast radius.'),
+    );
+
+    return;
+  }
+
+  const deps = [...opts.outD.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+  const cons = [...opts.inD.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+  const inst = opts.dOut + opts.dIn === 0 ? 0 : opts.dOut / (opts.dOut + opts.dIn);
+  const chip = rt.el('span', 'chip chip-accent', sel.group);
+
+  chip.style.marginTop = '.35rem';
+  inspector.append(rt.el('h3', undefined, sel.label), chip);
+  const stats = rt.el('div', 'stat-mini');
+
+  for (const [v, l] of [
+    [String(deps.length), opts.transitive ? 'Reach' : 'Fan-out'],
+    [String(cons.length), opts.transitive ? 'Blast' : 'Fan-in'],
+    [inst.toFixed(2), 'Instab.'],
+  ] as const) {
+    const b = rt.el('div', 'stat-box');
+
+    b.append(rt.el('div', 'stat-num', v), rt.el('div', 'stat-lbl', l));
+    stats.append(b);
+  }
+
+  const makeList = (items: readonly [string, number][], cls: string, emptyMsg: string): HTMLElement => {
+    const wrap = rt.el('div', 'dep-list');
+
+    if (items.length === 0) wrap.append(rt.el('span', 'muted', emptyMsg));
+    else {
+      for (const [id, hop] of items) {
+        const btn = rt.el(
+          'button',
+          `mini-node ${cls}`,
+          `${opts.labelById.get(id) ?? id}${hop > 1 ? ` (${String(hop)}h)` : ''}`,
+        );
+
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          opts.onPick(id);
+        });
+        wrap.append(btn);
+      }
+    }
+
+    return wrap;
+  };
+
+  inspector.append(
+    stats,
+    rt.el('div', 'kpi-label', `Depends on (${String(deps.length)})`),
+    makeList(deps, 'out', 'Leaf package'),
+    rt.el('div', 'kpi-label', `Used by (${String(cons.length)})`),
+    makeList(cons, 'in', 'Top-level package'),
+  );
+
+  const actions = rt.el('div', 'controls');
+
+  if (opts.pkgNames.has(sel.label)) {
+    const btn = rt.el('button', 'ctl-btn', 'Explore files →');
+
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', 'true');
+    btn.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('graphs:pkg', { detail: sel.label }));
+      window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'explorer' }));
+    });
+    actions.append(btn);
+  }
+
+  const svgLink = rt.el('a', 'pill-link', 'SVG ↗');
+
+  svgLink.href = `files/${encodeURIComponent(sel.label)}.svg`;
+  actions.append(svgLink);
+
+  if (sel.href.length > 0) {
+    const src = rt.el('a', 'pill-link', 'Source ↗');
+
+    src.href = sel.href;
+    actions.append(src);
+  }
+
+  inspector.append(actions);
+}
+
+function drawWorkspaceSvg(
+  rt: DashRuntime,
+  visNodes: readonly WsNode[],
+  visArrows: readonly WsArrow[],
+  opts: {
+    readonly selectedId: string;
+    readonly query: string;
+    readonly transitive: boolean;
+    readonly zoom: number;
+    readonly outAdj: ReadonlyMap<string, readonly string[]>;
+    readonly inAdj: ReadonlyMap<string, readonly string[]>;
+    readonly outD: ReadonlyMap<string, number>;
+    readonly inD: ReadonlyMap<string, number>;
+    readonly onToggleNode: (id: string) => void;
+  },
+): SVGElement {
+  const layerOrder = ['core', 'runtime', 'kit', 'adapter', 'tooling'];
+  const layerColor = (g: string): string => `var(--g-${layerOrder.includes(g) ? g : 'tooling'})`;
+  const rowMap = new Map<string, WsNode[]>();
+
+  for (const layer of [...layerOrder].reverse()) {
+    const items = visNodes.filter((n) => n.group === layer).sort((a, b) => a.label.localeCompare(b.label));
+
+    if (items.length > 0) rowMap.set(layer, items);
+  }
+
+  const maxCols = Math.max(1, ...[...rowMap.values()].map((items) => items.length));
+  const nw = 148;
+  const nh = 38;
+  const gx = 24;
+  const gy = 64;
+  const padX = 108;
+  const sw = Math.max(820, padX + maxCols * (nw + gx) + 40);
+  const sh = Math.max(360, 88 + rowMap.size * nh + Math.max(0, rowMap.size - 1) * gy);
+  const pos = new Map<string, { x: number; y: number }>();
+
+  const svg = rt.svg('svg', {
+    viewBox: `0 0 ${String(sw)} ${String(sh)}`,
+    class: 'svg-chart',
+    style: `width:${String(Math.round(sw * opts.zoom))}px;max-width:none`,
+  });
+
+  rt.arrowDefs(svg, 'ws');
+  let rIdx = 0;
+
+  for (const [layer, items] of rowMap.entries()) {
+    const y = 44 + rIdx * (nh + gy);
+    const sx = padX + (sw - padX - 40 - (items.length * nw + (items.length - 1) * gx)) / 2;
+
+    const lbl = rt.svg('text', {
+      x: '16',
+      y: String(y + 23),
+      fill: layerColor(layer),
+      'font-size': '11',
+      'font-weight': '700',
+    });
+
+    lbl.textContent = layer.toUpperCase();
+    svg.append(lbl);
+    items.forEach((it, col) => pos.set(it.id, { x: sx + col * (nw + gx), y }));
+    rIdx += 1;
+  }
+
+  const hasSel = opts.selectedId.length > 0 && pos.has(opts.selectedId);
+
+  for (const a of visArrows) {
+    const p1 = pos.get(a.from);
+    const p2 = pos.get(a.to);
+
+    if (p1 === undefined || p2 === undefined) continue;
+
+    const isOut =
+      hasSel && (a.from === opts.selectedId || (opts.transitive && opts.outD.has(a.from) && opts.outD.has(a.to)));
+
+    const isIn =
+      hasSel && (a.to === opts.selectedId || (opts.transitive && opts.inD.has(a.from) && opts.inD.has(a.to)));
+
+    const x1 = p1.x + nw / 2;
+    const x2 = p2.x + nw / 2;
+    const same = Math.abs(p1.y - p2.y) < 10;
+    const y1 = same ? p1.y : p1.y < p2.y ? p1.y + nh : p1.y;
+    const y2 = same ? p2.y : p1.y < p2.y ? p2.y : p2.y + nh;
+
+    const d = same
+      ? `M${x1.toFixed(1)},${y1.toFixed(1)} Q${((x1 + x2) / 2).toFixed(1)},${(y1 - 28).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`
+      : `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+
+    svg.append(
+      rt.svg('path', {
+        d,
+        class: 'svg-edge',
+        stroke: isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)',
+        'stroke-width': isOut || isIn ? '2.1' : '1.2',
+        'stroke-dasharray': a.types ? '4 3' : '',
+        opacity: !hasSel ? '0.45' : isOut || isIn ? '0.92' : '0.09',
+        'marker-end': isOut ? 'url(#ws-out)' : isIn ? 'url(#ws-in)' : 'url(#ws-muted)',
+      }),
+    );
+  }
+
+  for (const item of visNodes) {
+    const p = pos.get(item.id);
+
+    if (p === undefined) continue;
+
+    const isSel = hasSel && item.id === opts.selectedId;
+    const outH = opts.outD.get(item.id);
+    const inH = opts.inD.get(item.id);
+
+    const dim =
+      (hasSel && !isSel && outH === undefined && inH === undefined) ||
+      (opts.query.length > 0 && !item.label.toLowerCase().includes(opts.query));
+
+    const g = rt.svg('g', {
+      class: 'svg-node',
+      transform: `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`,
+      opacity: dim ? '0.42' : '1',
+    });
+
+    g.append(
+      rt.svg('rect', {
+        width: String(nw),
+        height: String(nh),
+        rx: '10',
+        fill: isSel
+          ? layerColor(item.group)
+          : outH !== undefined
+            ? 'var(--ok-soft)'
+            : inH !== undefined
+              ? 'var(--warn-soft)'
+              : 'var(--surface)',
+        stroke: isSel
+          ? layerColor(item.group)
+          : outH !== undefined
+            ? 'var(--ok)'
+            : inH !== undefined
+              ? 'var(--warn)'
+              : layerColor(item.group),
+        'stroke-width': isSel || outH !== undefined || inH !== undefined ? '2.2' : '1.4',
+      }),
+    );
+    const hop = outH ?? inH;
+
+    const t = rt.svg('text', {
+      x: String(nw / 2),
+      y: '23',
+      'text-anchor': 'middle',
+      fill: isSel ? 'var(--bg)' : 'var(--fg)',
+      'font-size': '11',
+      'font-weight': '700',
+    });
+
+    t.textContent = `${item.label.length > 15 ? `${item.label.slice(0, 14)}…` : item.label}${opts.transitive && hop !== undefined && hop > 1 ? ` ·${String(hop)}h` : ''}`;
+    g.append(t);
+    g.addEventListener('click', () => {
+      opts.onToggleNode(item.id);
+    });
+    g.addEventListener('mousemove', (ev) => {
+      if (ev instanceof MouseEvent)
+        rt.tip(
+          ev,
+          `${item.label} (${item.group})\nOut: ${String((opts.outAdj.get(item.id) ?? []).length)} · In: ${String((opts.inAdj.get(item.id) ?? []).length)}`,
+        );
+    });
+    g.addEventListener('mouseleave', rt.hideTip);
+    svg.append(g);
+  }
+
+  return svg;
+}
+
+function drawPackageFileSvg(
+  rt: DashRuntime,
+  pkgNodes: readonly PkgFileNode[],
+  pkgArrows: readonly PkgFileArrow[],
+  opts: {
+    readonly selectedFile: string;
+    readonly query: string;
+    readonly fOut: ReadonlyMap<string, readonly string[]>;
+    readonly fIn: ReadonlyMap<string, readonly string[]>;
+    readonly onPickFile: (id: string) => void;
+  },
+): SVGElement {
+  const depth = new Map<string, number>(pkgNodes.map((n) => [n.id, 0]));
+
+  for (let pass = 0; pass < Math.min(8, pkgNodes.length); pass += 1) {
+    for (const a of pkgArrows) {
+      if (a.from === a.to) continue;
+
+      const dF = depth.get(a.from) ?? 0;
+
+      if ((depth.get(a.to) ?? 0) < dF + 1 && dF < 7) depth.set(a.to, dF + 1);
+    }
+  }
+
+  const byLayer = new Map<number, PkgFileNode[]>();
+
+  for (const fn of pkgNodes) {
+    const d = depth.get(fn.id) ?? 0;
+    const list = byLayer.get(d) ?? [];
+
+    list.push(fn);
+    byLayer.set(d, list);
+  }
+
+  const keys = [...byLayer.keys()].sort((a, b) => a - b);
+  const maxCols = Math.max(1, ...keys.map((k) => byLayer.get(k)?.length ?? 0));
+  const nw = 136;
+  const nh = 30;
+  const sw = Math.max(660, 32 + maxCols * (nw + 16));
+  const sh = Math.max(210, 48 + keys.length * nh + Math.max(0, keys.length - 1) * 46);
+  const pos = new Map<string, { x: number; y: number }>();
+
+  keys.forEach((k, rIdx) => {
+    const items = (byLayer.get(k) ?? []).sort((a, b) => a.label.localeCompare(b.label));
+    const sx = (sw - (items.length * nw + (items.length - 1) * 16)) / 2;
+
+    items.forEach((fn, cIdx) => pos.set(fn.id, { x: sx + cIdx * (nw + 16), y: 24 + rIdx * (nh + 46) }));
+  });
+
+  const pkgSvg = rt.svg('svg', {
+    viewBox: `0 0 ${String(sw)} ${String(sh)}`,
+    class: 'svg-chart',
+    style: `min-width:${String(Math.min(sw, 640))}px`,
+  });
+
+  rt.arrowDefs(pkgSvg, 'pk');
+  const hasSel = opts.selectedFile.length > 0 && pos.has(opts.selectedFile);
+  const selOut = new Set(opts.fOut.get(opts.selectedFile) ?? []);
+  const selIn = new Set(opts.fIn.get(opts.selectedFile) ?? []);
+
+  for (const a of pkgArrows) {
+    const p1 = pos.get(a.from);
+    const p2 = pos.get(a.to);
+
+    if (p1 === undefined || p2 === undefined || a.from === a.to) continue;
+
+    const isOut = hasSel && a.from === opts.selectedFile;
+    const isIn = hasSel && a.to === opts.selectedFile;
+    const x1 = p1.x + nw / 2;
+    const x2 = p2.x + nw / 2;
+    const y1 = p1.y < p2.y ? p1.y + nh : p1.y;
+    const y2 = p1.y < p2.y ? p2.y : p2.y + nh;
+
+    pkgSvg.append(
+      rt.svg('path', {
+        d: `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+        class: 'svg-edge',
+        stroke: isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)',
+        'stroke-width': isOut || isIn ? '2' : '1.1',
+        opacity: !hasSel ? '0.45' : isOut || isIn ? '0.95' : '0.09',
+        'marker-end': isOut ? 'url(#pk-out)' : isIn ? 'url(#pk-in)' : 'url(#pk-muted)',
+      }),
+    );
+  }
+
+  for (const fn of pkgNodes) {
+    const p = pos.get(fn.id);
+
+    if (p === undefined) continue;
+
+    const isSel = hasSel && fn.id === opts.selectedFile;
+    const isOut = hasSel && selOut.has(fn.id);
+    const isIn = hasSel && selIn.has(fn.id);
+
+    const dim =
+      (hasSel && !isSel && !isOut && !isIn) ||
+      (opts.query.length > 0 && !`${fn.label} ${fn.id}`.toLowerCase().includes(opts.query));
+
+    const g = rt.svg('g', {
+      class: 'svg-node',
+      transform: `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`,
+      opacity: dim ? '0.38' : '1',
+    });
+
+    g.append(
+      rt.svg('rect', {
+        width: String(nw),
+        height: String(nh),
+        rx: '8',
+        fill: isSel ? 'var(--accent)' : isOut ? 'var(--ok-soft)' : isIn ? 'var(--warn-soft)' : 'var(--surface)',
+        stroke: isSel ? 'var(--accent)' : isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)',
+        'stroke-width': isSel || isOut || isIn ? '2' : '1.2',
+      }),
+    );
+
+    const t = rt.svg('text', {
+      x: String(nw / 2),
+      y: '19',
+      'text-anchor': 'middle',
+      fill: isSel ? 'var(--bg)' : 'var(--fg)',
+      'font-size': '10',
+      'font-weight': '600',
+    });
+
+    t.textContent = fn.label.length > 17 ? `${fn.label.slice(0, 16)}…` : fn.label;
+    g.append(t);
+    g.addEventListener('click', () => {
+      opts.onPickFile(fn.id);
+    });
+    g.addEventListener('mousemove', (ev) => {
+      if (ev instanceof MouseEvent)
+        rt.tip(
+          ev,
+          `${fn.id}\nImports: ${String((opts.fOut.get(fn.id) ?? []).length)} · Imported by: ${String((opts.fIn.get(fn.id) ?? []).length)}`,
+        );
+    });
+    g.addEventListener('mouseleave', rt.hideTip);
+    pkgSvg.append(g);
+  }
+
+  return pkgSvg;
+}
+
+function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
+  const panel = document.getElementById('panel-map');
+
+  if (panel === null) return;
+
+  const ws = rt.f(rt.f(raw, 'graph'), 'workspace');
+  const pkgNames = new Set(rt.arr(rt.f(rt.f(raw, 'graph'), 'packages')).map((p) => rt.s(rt.f(p, 'name'))));
+
+  const nodes: WsNode[] = rt.arr(rt.f(ws, 'nodes')).map((n) => ({
+    id: rt.s(rt.f(n, 'id')),
+    label: rt.s(rt.f(n, 'label')),
+    group: rt.s(rt.f(n, 'group')) || 'tooling',
+    href: rt.s(rt.f(n, 'href')),
   }));
 
-  const arrows = gl(gf(workspace, 'arrows')).map((a) => ({
-    from: gs(gf(a, 'from')),
-    to: gs(gf(a, 'to')),
-    types: gb(gf(a, 'types')),
-    exports: gb(gf(a, 'exports')),
+  const arrows: WsArrow[] = rt.arr(rt.f(ws, 'arrows')).map((a) => ({
+    from: rt.s(rt.f(a, 'from')),
+    to: rt.s(rt.f(a, 'to')),
+    types: rt.b(rt.f(a, 'types')),
+    exports: rt.b(rt.f(a, 'exports')),
   }));
 
-  const cycles = gl(gf(workspace, 'cycles'));
-  const violations = gl(gf(graphData, 'violations'));
+  const layerOrder = ['core', 'runtime', 'kit', 'adapter', 'tooling'];
+  const labelById = new Map(nodes.map((n) => [n.id, n.label]));
 
-  const packages = gl(gf(graphData, 'packages')).map((pkg) => ({
-    name: gs(gf(pkg, 'name')),
-    nodes: gl(gf(pkg, 'nodes')).map((n) => ({
-      id: gs(gf(n, 'id')),
-      label: gs(gf(n, 'label')),
-      href: gs(gf(n, 'href')),
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const left = rt.el('div');
+
+  left.append(
+    rt.el('h2', undefined, 'Workspace Dependency Architecture'),
+    rt.el('p', 'card-note', 'Click any package to highlight fan-out/fan-in. Toggle Transitive for full blast radius.'),
+  );
+  const toolbar = rt.el('div', 'controls');
+  const search = rt.el('input', 'search-input');
+  const transBtn = rt.el('button', 'ctl-btn', 'Transitive');
+  const edgeBtn = rt.el('button', 'ctl-btn', 'Type/export');
+  const zOut = rt.el('button', 'ctl-btn', '−');
+  const zReset = rt.el('button', 'ctl-btn', '100%');
+  const zIn = rt.el('button', 'ctl-btn', '+');
+  const expBtn = rt.el('button', 'ctl-btn', 'Export SVG');
+  const resetBtn = rt.el('button', 'ctl-btn', 'Reset');
+
+  search.type = 'search';
+  search.placeholder = 'Find package (/)...';
+
+  for (const b of [transBtn, edgeBtn, zOut, zReset, zIn, expBtn, resetBtn]) b.type = 'button';
+
+  transBtn.setAttribute('aria-pressed', 'false');
+  edgeBtn.setAttribute('aria-pressed', 'true');
+  toolbar.append(search, transBtn, edgeBtn, zOut, zReset, zIn, expBtn, resetBtn);
+  head.append(left, toolbar);
+
+  const layerBar = rt.el('div', 'layer-pills');
+  const activeLayers = new Set(layerOrder);
+  let showSpecial = true;
+  let transitive = false;
+  let zoom = 1;
+  let selectedId = nodes.find((n) => n.label === 'cli')?.id ?? nodes[0]?.id ?? '';
+  let latestSvg: SVGElement | undefined;
+
+  const grid = rt.el('div', 'arch-grid');
+  const canvas = rt.el('div', 'svg-canvas');
+  const inspector = rt.el('aside', 'inspector');
+
+  const draw = (): void => {
+    const visNodes = nodes.filter((n) => activeLayers.has(n.group));
+    const visSet = new Set(visNodes.map((n) => n.id));
+
+    const visArrows = arrows.filter(
+      (a) => a.from !== a.to && visSet.has(a.from) && visSet.has(a.to) && (showSpecial || (!a.types && !a.exports)),
+    );
+
+    const outAdj = new Map<string, string[]>(visNodes.map((n) => [n.id, []]));
+    const inAdj = new Map<string, string[]>(visNodes.map((n) => [n.id, []]));
+
+    for (const a of visArrows) {
+      outAdj.get(a.from)?.push(a.to);
+      inAdj.get(a.to)?.push(a.from);
+    }
+
+    const hasSel = selectedId.length > 0 && visSet.has(selectedId);
+    const outD = hasSel ? bfsReach(selectedId, outAdj, transitive) : new Map<string, number>();
+    const inD = hasSel ? bfsReach(selectedId, inAdj, transitive) : new Map<string, number>();
+
+    latestSvg = drawWorkspaceSvg(rt, visNodes, visArrows, {
+      selectedId,
+      query: search.value.trim().toLowerCase(),
+      transitive,
+      zoom,
+      outAdj,
+      inAdj,
+      outD,
+      inD,
+      onToggleNode: (id) => {
+        selectedId = selectedId === id ? '' : id;
+        draw();
+      },
+    });
+    zReset.textContent = `${String(Math.round(zoom * 100))}%`;
+    canvas.textContent = '';
+    canvas.append(latestSvg);
+
+    const sel = nodes.find((n) => n.id === selectedId);
+
+    renderWorkspaceInspector(rt, inspector, sel, {
+      outD,
+      inD,
+      dOut: sel === undefined ? 0 : (outAdj.get(sel.id) ?? []).length,
+      dIn: sel === undefined ? 0 : (inAdj.get(sel.id) ?? []).length,
+      transitive,
+      labelById,
+      pkgNames,
+      onPick: (id) => {
+        selectedId = id;
+        draw();
+      },
+    });
+  };
+
+  for (const layer of layerOrder) {
+    if (!nodes.some((n) => n.group === layer)) continue;
+
+    const btn = rt.el('button', 'layer-pill');
+    const dot = rt.el('span', 'dot');
+
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', 'true');
+    dot.style.background = `var(--g-${layer})`;
+    btn.append(dot, layer);
+    btn.addEventListener('click', () => {
+      if (activeLayers.has(layer) && activeLayers.size > 1) activeLayers.delete(layer);
+      else activeLayers.add(layer);
+
+      btn.setAttribute('aria-pressed', String(activeLayers.has(layer)));
+      draw();
+    });
+    layerBar.append(btn);
+  }
+
+  search.addEventListener('input', draw);
+  transBtn.addEventListener('click', () => {
+    transitive = !transitive;
+    transBtn.setAttribute('aria-pressed', String(transitive));
+    draw();
+  });
+  edgeBtn.addEventListener('click', () => {
+    showSpecial = !showSpecial;
+    edgeBtn.setAttribute('aria-pressed', String(showSpecial));
+    draw();
+  });
+  zOut.addEventListener('click', () => {
+    zoom = Math.max(0.6, Number((zoom - 0.15).toFixed(2)));
+    draw();
+  });
+  zIn.addEventListener('click', () => {
+    zoom = Math.min(1.8, Number((zoom + 0.15).toFixed(2)));
+    draw();
+  });
+  zReset.addEventListener('click', () => {
+    zoom = 1;
+    draw();
+  });
+  expBtn.addEventListener('click', () => {
+    if (latestSvg !== undefined) rt.exportSvg(latestSvg, 'workspace-graph.svg');
+  });
+  resetBtn.addEventListener('click', () => {
+    selectedId = '';
+    search.value = '';
+    zoom = 1;
+    draw();
+  });
+
+  draw();
+  grid.append(canvas, inspector);
+  card.append(head, layerBar, grid);
+  panel.append(card);
+}
+
+function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
+  const panel = document.getElementById('panel-explorer');
+
+  if (panel === null) return;
+
+  const packages = rt.arr(rt.f(rt.f(raw, 'graph'), 'packages')).map((pkg) => ({
+    name: rt.s(rt.f(pkg, 'name')),
+    nodes: rt.arr(rt.f(pkg, 'nodes')).map((n) => ({
+      id: rt.s(rt.f(n, 'id')),
+      label: rt.s(rt.f(n, 'label')),
+      href: rt.s(rt.f(n, 'href')),
     })),
-    arrows: gl(gf(pkg, 'arrows')).map((a) => ({
-      from: gs(gf(a, 'from')),
-      to: gs(gf(a, 'to')),
-    })),
-    cycles: gl(gf(pkg, 'cycles')),
+    arrows: rt.arr(rt.f(pkg, 'arrows')).map((a) => ({ from: rt.s(rt.f(a, 'from')), to: rt.s(rt.f(a, 'to')) })),
+    cycles: rt.arr(rt.f(pkg, 'cycles')).length,
   }));
 
   const pkgByName = new Map(packages.map((p) => [p.name, p]));
-  const labelById = new Map(nodes.map((n) => [n.id, n.label]));
+  let activeName = packages[0]?.name ?? '';
+  let selectedFile = '';
 
-  const layerOrder = ['core', 'runtime', 'kit', 'adapter', 'tooling'];
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const fileSearch = rt.el('input', 'search-input');
 
-  const layerColor = (g: string): string =>
-    g === 'core'
-      ? 'var(--g-core)'
-      : g === 'runtime'
-        ? 'var(--g-runtime)'
-        : g === 'kit'
-          ? 'var(--g-kit)'
-          : g === 'adapter'
-            ? 'var(--g-adapter)'
-            : 'var(--g-tooling)';
+  fileSearch.type = 'search';
+  fileSearch.placeholder = 'Filter files (/)...';
+  head.append(rt.el('h2', undefined, 'Internal Package File Explorer'), fileSearch);
+  const split = rt.el('div', 'pkg-split');
+  const sidebar = rt.el('div', 'pkg-sidebar');
+  const content = rt.el('div');
 
-  const fanOut = new Map<string, string[]>();
-  const fanIn = new Map<string, string[]>();
+  const draw = (): void => {
+    sidebar.textContent = '';
 
-  for (const n of nodes) {
-    fanOut.set(n.id, []);
-    fanIn.set(n.id, []);
-  }
+    for (const p of [...packages].sort((a, b) => a.name.localeCompare(b.name))) {
+      const b = rt.el('button', 'pkg-item');
 
-  for (const a of arrows) {
-    if (a.from === a.to) continue;
-
-    fanOut.get(a.from)?.push(a.to);
-    fanIn.get(a.to)?.push(a.from);
-  }
-
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
-    const node = document.createElement(tag);
-
-    if (cls !== undefined) node.className = cls;
-
-    if (text !== undefined) node.textContent = text;
-
-    return node;
-  };
-
-  const svgEl = (tag: string, attrs: Readonly<Record<string, string>>): SVGElement => {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-
-    return node;
-  };
-
-  const showTip = (ev: MouseEvent, text: string): void => {
-    tip.textContent = text;
-    tip.hidden = false;
-    const x = Math.min(window.innerWidth - 180, Math.max(12, ev.clientX + 12));
-    const y = Math.min(window.innerHeight - 60, Math.max(12, ev.clientY - 12));
-
-    tip.style.left = `${String(x)}px`;
-    tip.style.top = `${String(y)}px`;
-  };
-
-  const hideTip = (): void => {
-    tip.hidden = true;
-  };
-
-  let activePkgName = packages[0]?.name ?? '';
-  let selectPkgTab: ((name: string) => void) | undefined;
-
-  // --- TAB 1: REAL LAYERED SVG WORKSPACE DEPENDENCY MAP ---
-  const mapPanel = document.getElementById('panel-map');
-
-  if (mapPanel !== null) {
-    const card = el('section', 'card');
-    const head = el('div', 'card-head');
-    const leftHead = el('div');
-
-    leftHead.append(
-      el('h2', undefined, 'Workspace Dependency Architecture'),
-      el('p', 'card-note', 'Click any package node to highlight its upstream consumers and downstream dependencies.'),
-    );
-
-    const toolbar = el('div', 'controls');
-    const search = el('input', 'search-input');
-    const resetBtn = el('button', 'ctl-btn', 'Reset');
-    const edgeToggle = el('button', 'ctl-btn', 'Type/export edges');
-
-    search.type = 'search';
-    search.placeholder = 'Find package...';
-    resetBtn.type = 'button';
-    edgeToggle.type = 'button';
-    edgeToggle.setAttribute('aria-pressed', 'true');
-    toolbar.append(search, edgeToggle, resetBtn);
-    head.append(leftHead, toolbar);
-
-    const layerBar = el('div', 'layer-pills');
-
-    layerBar.style.marginBottom = '.85rem';
-    const activeLayers = new Set(layerOrder);
-    let showSpecialEdges = true;
-    let selectedId = nodes.find((n) => n.label === 'cli')?.id ?? nodes[0]?.id ?? '';
-
-    const grid = el('div', 'arch-grid');
-    const canvas = el('div', 'svg-canvas');
-    const inspector = el('aside', 'inspector');
-
-    const drawWorkspace = (): void => {
-      const q = search.value.trim().toLowerCase();
-      const visibleNodes = nodes.filter((n) => activeLayers.has(n.group));
-      const visibleSet = new Set(visibleNodes.map((n) => n.id));
-
-      const visibleArrows = arrows.filter(
-        (a) =>
-          a.from !== a.to &&
-          visibleSet.has(a.from) &&
-          visibleSet.has(a.to) &&
-          (showSpecialEdges || (!a.types && !a.exports)),
-      );
-
-      // Arrange layers vertically (top: tooling, bottom: core) so arrows flow cleanly downward.
-      const rows = [...layerOrder].reverse();
-      const rowMap = new Map<string, typeof visibleNodes>();
-
-      for (const layer of rows) {
-        const items = visibleNodes.filter((n) => n.group === layer).sort((a, b) => a.label.localeCompare(b.label));
-
-        if (items.length > 0) rowMap.set(layer, items);
-      }
-
-      const maxCols = Math.max(1, ...[...rowMap.values()].map((items) => items.length));
-      const nodeW = 148;
-      const nodeH = 38;
-      const gapX = 26;
-      const gapY = 66;
-      const padX = 110;
-      const padY = 44;
-      const svgW = Math.max(820, padX + maxCols * (nodeW + gapX) + 40);
-      const svgH = Math.max(360, padY * 2 + rowMap.size * nodeH + Math.max(0, rowMap.size - 1) * gapY);
-
-      const pos = new Map<string, { x: number; y: number }>();
-      let rowIndex = 0;
-
-      const svg = svgEl('svg', {
-        viewBox: `0 0 ${String(svgW)} ${String(svgH)}`,
-        class: 'svg-chart',
-        style: `min-width:${String(Math.min(svgW, 760))}px`,
+      b.type = 'button';
+      b.setAttribute('aria-selected', String(p.name === activeName));
+      b.append(rt.el('span', undefined, p.name), rt.el('span', undefined, String(p.nodes.length)));
+      b.addEventListener('click', () => {
+        activeName = p.name;
+        selectedFile = '';
+        draw();
       });
-
-      const defs = svgEl('defs', {});
-
-      for (const [id, color] of [
-        ['arr-muted', 'var(--border)'],
-        ['arr-out', 'var(--ok)'],
-        ['arr-in', 'var(--warn)'],
-      ] as const) {
-        const m = svgEl('marker', {
-          id,
-          viewBox: '0 0 10 10',
-          refX: '9',
-          refY: '5',
-          markerWidth: '6',
-          markerHeight: '6',
-          orient: 'auto-start-reverse',
-        });
-
-        m.append(svgEl('path', { d: 'M0,1 L10,5 L0,9 z', fill: color }));
-        defs.append(m);
-      }
-
-      svg.append(defs);
-
-      for (const [layer, items] of rowMap.entries()) {
-        const y = padY + rowIndex * (nodeH + gapY);
-        const rowWidth = items.length * nodeW + (items.length - 1) * gapX;
-        const startX = padX + (svgW - padX - 40 - rowWidth) / 2;
-
-        const lbl = svgEl('text', {
-          x: '18',
-          y: String(y + nodeH / 2 + 4),
-          fill: layerColor(layer),
-          'font-size': '11',
-          'font-weight': '700',
-          'font-family': 'var(--mono)',
-        });
-
-        lbl.textContent = layer.toUpperCase();
-        svg.append(lbl);
-
-        items.forEach((item, col) => {
-          pos.set(item.id, { x: startX + col * (nodeW + gapX), y });
-        });
-        rowIndex += 1;
-      }
-
-      const outSet = new Set(visibleArrows.filter((a) => a.from === selectedId).map((a) => a.to));
-      const inSet = new Set(visibleArrows.filter((a) => a.to === selectedId).map((a) => a.from));
-      const hasSelection = selectedId.length > 0 && visibleSet.has(selectedId);
-
-      // Draw edges underneath nodes.
-      for (const a of visibleArrows) {
-        const p1 = pos.get(a.from);
-        const p2 = pos.get(a.to);
-
-        if (p1 === undefined || p2 === undefined) continue;
-
-        const isOut = hasSelection && a.from === selectedId;
-        const isIn = hasSelection && a.to === selectedId;
-        const x1 = p1.x + nodeW / 2;
-        const x2 = p2.x + nodeW / 2;
-        const sameRow = Math.abs(p1.y - p2.y) < 10;
-        const y1 = sameRow ? p1.y : p1.y < p2.y ? p1.y + nodeH : p1.y;
-        const y2 = sameRow ? p2.y : p1.y < p2.y ? p2.y : p2.y + nodeH;
-
-        const d = sameRow
-          ? `M${x1.toFixed(1)},${y1.toFixed(1)} Q${((x1 + x2) / 2).toFixed(1)},${(y1 - 28).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`
-          : `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
-
-        const stroke = isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)';
-        const marker = isOut ? 'url(#arr-out)' : isIn ? 'url(#arr-in)' : 'url(#arr-muted)';
-        const opacity = !hasSelection ? '0.45' : isOut || isIn ? '0.95' : '0.09';
-
-        svg.append(
-          svgEl('path', {
-            d,
-            class: 'svg-edge',
-            stroke,
-            'stroke-width': isOut || isIn ? '2.2' : '1.2',
-            'stroke-dasharray': a.types ? '4 3' : '',
-            opacity,
-            'marker-end': marker,
-          }),
-        );
-      }
-
-      // Draw nodes on top.
-      for (const item of visibleNodes) {
-        const p = pos.get(item.id);
-
-        if (p === undefined) continue;
-
-        const isSel = hasSelection && item.id === selectedId;
-        const isOut = hasSelection && outSet.has(item.id);
-        const isIn = hasSelection && inSet.has(item.id);
-        const matchesSearch = q.length === 0 || item.label.toLowerCase().includes(q);
-        const dim = (hasSelection && !isSel && !isOut && !isIn) || !matchesSearch;
-
-        const g = svgEl('g', {
-          class: 'svg-node',
-          transform: `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`,
-          opacity: dim ? '0.42' : '1',
-        });
-
-        const fill = isSel
-          ? layerColor(item.group)
-          : isOut
-            ? 'var(--ok-soft)'
-            : isIn
-              ? 'var(--warn-soft)'
-              : 'var(--surface)';
-
-        const stroke = isSel
-          ? layerColor(item.group)
-          : isOut
-            ? 'var(--ok)'
-            : isIn
-              ? 'var(--warn)'
-              : layerColor(item.group);
-
-        g.append(
-          svgEl('rect', {
-            width: String(nodeW),
-            height: String(nodeH),
-            rx: '10',
-            fill,
-            stroke,
-            'stroke-width': isSel || isOut || isIn ? '2.2' : '1.4',
-          }),
-        );
-
-        const text = svgEl('text', {
-          x: String(nodeW / 2),
-          y: String(nodeH / 2 + 4),
-          'text-anchor': 'middle',
-          fill: isSel ? 'var(--bg)' : 'var(--fg)',
-          'font-size': '11',
-          'font-weight': '700',
-        });
-
-        text.textContent = item.label.length > 17 ? `${item.label.slice(0, 16)}…` : item.label;
-        g.append(text);
-
-        g.addEventListener('click', () => {
-          selectedId = selectedId === item.id ? '' : item.id;
-          drawWorkspace();
-        });
-        g.addEventListener('mousemove', (ev) => {
-          if (ev instanceof MouseEvent) {
-            const fo = (fanOut.get(item.id) ?? []).length;
-            const fi = (fanIn.get(item.id) ?? []).length;
-
-            showTip(ev, `${item.label} (${item.group})\nFan-out: ${String(fo)} · Fan-in: ${String(fi)}`);
-          }
-        });
-        g.addEventListener('mouseleave', hideTip);
-        svg.append(g);
-      }
-
-      canvas.textContent = '';
-      canvas.append(svg);
-
-      // Update side inspector.
-      const selNode = nodes.find((n) => n.id === selectedId);
-
-      inspector.textContent = '';
-
-      if (selNode === undefined) {
-        inspector.append(
-          el('h3', undefined, 'All packages'),
-          el(
-            'p',
-            'card-note',
-            'Click any package node in the graph to inspect its dependencies, consumers, instability score, and internal files.',
-          ),
-        );
-
-        return;
-      }
-
-      const deps = [...new Set(fanOut.get(selNode.id) ?? [])].sort();
-      const consumers = [...new Set(fanIn.get(selNode.id) ?? [])].sort();
-      const pkg = pkgByName.get(selNode.label);
-      const instability = deps.length + consumers.length === 0 ? 0 : deps.length / (deps.length + consumers.length);
-
-      const chip = el('span', 'chip chip-accent', selNode.group);
-
-      chip.style.marginTop = '.35rem';
-      inspector.append(el('h3', undefined, selNode.label), chip);
-
-      const stats = el('div', 'stat-mini');
-
-      for (const [v, l] of [
-        [String(deps.length), 'Fan-out'],
-        [String(consumers.length), 'Fan-in'],
-        [instability.toFixed(2), 'Instab.'],
-      ] as const) {
-        const b = el('div', 'stat-box');
-
-        b.append(el('div', 'stat-num', v), el('div', 'stat-lbl', l));
-        stats.append(b);
-      }
-
-      inspector.append(stats, el('div', 'kpi-label', `Depends on (${String(deps.length)})`));
-
-      const dList = el('div', 'dep-list');
-
-      if (deps.length === 0) dList.append(el('span', 'muted', 'Leaf package — no workspace deps'));
-      else {
-        for (const id of deps) {
-          const btn = el('button', 'mini-node out', labelById.get(id) ?? id);
-
-          btn.type = 'button';
-          btn.addEventListener('click', () => {
-            selectedId = id;
-            drawWorkspace();
-          });
-          dList.append(btn);
-        }
-      }
-
-      inspector.append(dList, el('div', 'kpi-label', `Used by (${String(consumers.length)})`));
-      const cList = el('div', 'dep-list');
-
-      if (consumers.length === 0) cList.append(el('span', 'muted', 'Top-level package'));
-      else {
-        for (const id of consumers) {
-          const btn = el('button', 'mini-node in', labelById.get(id) ?? id);
-
-          btn.type = 'button';
-          btn.addEventListener('click', () => {
-            selectedId = id;
-            drawWorkspace();
-          });
-          cList.append(btn);
-        }
-      }
-
-      inspector.append(cList);
-      const actions = el('div', 'controls');
-
-      if (pkg !== undefined) {
-        const exploreBtn = el('button', 'ctl-btn', 'Explore files →');
-
-        exploreBtn.type = 'button';
-        exploreBtn.setAttribute('aria-pressed', 'true');
-        exploreBtn.addEventListener('click', () => {
-          selectPkgTab?.(pkg.name);
-          window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'explorer' }));
-        });
-        actions.append(exploreBtn);
-      }
-
-      const svgBtn = el('a', 'pill-link', 'SVG ↗');
-
-      svgBtn.href = `files/${encodeURIComponent(selNode.label)}.svg`;
-      actions.append(svgBtn);
-
-      if (selNode.href.length > 0) {
-        const srcBtn = el('a', 'pill-link', 'Source ↗');
-
-        srcBtn.href = selNode.href;
-        actions.append(srcBtn);
-      }
-
-      inspector.append(actions);
-    };
-
-    for (const layer of layerOrder) {
-      if (!nodes.some((n) => n.group === layer)) continue;
-
-      const btn = el('button', 'layer-pill');
-      const dot = el('span', 'dot');
-
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', 'true');
-      dot.style.background = layerColor(layer);
-      btn.append(dot, layer);
-      btn.addEventListener('click', () => {
-        if (activeLayers.has(layer) && activeLayers.size > 1) activeLayers.delete(layer);
-        else activeLayers.add(layer);
-
-        btn.setAttribute('aria-pressed', String(activeLayers.has(layer)));
-        drawWorkspace();
-      });
-      layerBar.append(btn);
+      sidebar.append(b);
     }
 
-    search.addEventListener('input', drawWorkspace);
-    resetBtn.addEventListener('click', () => {
-      selectedId = '';
-      search.value = '';
-      drawWorkspace();
+    content.textContent = '';
+    const pkg = pkgByName.get(activeName);
+
+    if (pkg === undefined) return;
+
+    const fOut = new Map<string, string[]>(pkg.nodes.map((n) => [n.id, []]));
+    const fIn = new Map<string, string[]>(pkg.nodes.map((n) => [n.id, []]));
+
+    for (const a of pkg.arrows) {
+      if (a.from === a.to) continue;
+
+      fOut.get(a.from)?.push(a.to);
+      fIn.get(a.to)?.push(a.from);
+    }
+
+    const q = fileSearch.value.trim().toLowerCase();
+
+    const pkgSvg = drawPackageFileSvg(rt, pkg.nodes, pkg.arrows, {
+      selectedFile,
+      query: q,
+      fOut,
+      fIn,
+      onPickFile: (id) => {
+        selectedFile = selectedFile === id ? '' : id;
+        draw();
+      },
     });
-    edgeToggle.addEventListener('click', () => {
-      showSpecialEdges = !showSpecialEdges;
-      edgeToggle.setAttribute('aria-pressed', String(showSpecialEdges));
-      drawWorkspace();
+
+    const sub = rt.el('div', 'card-head');
+    const subCtls = rt.el('div', 'controls');
+    const expBtn = rt.el('button', 'ctl-btn', 'Export SVG');
+    const openSvg = rt.el('a', 'pill-link', `Graphviz ${pkg.name}.svg ↗`);
+
+    expBtn.type = 'button';
+    expBtn.addEventListener('click', () => {
+      rt.exportSvg(pkgSvg, `${pkg.name}-files.svg`);
     });
-
-    drawWorkspace();
-    grid.append(canvas, inspector);
-    card.append(head, layerBar, grid);
-    mapPanel.append(card);
-  }
-
-  // --- TAB 2: INTERACTIVE PACKAGE INTERNAL FILE EXPLORER ---
-  const expPanel = document.getElementById('panel-explorer');
-
-  if (expPanel !== null) {
-    const card = el('section', 'card');
-    const head = el('div', 'card-head');
-    const fileSearch = el('input', 'search-input');
-
-    fileSearch.type = 'search';
-    fileSearch.placeholder = 'Filter files...';
-    head.append(el('h2', undefined, 'Internal Package File Explorer'), fileSearch);
-
-    const split = el('div', 'pkg-split');
-    const sidebar = el('div', 'pkg-sidebar');
-    const content = el('div');
-
-    const drawPackage = (): void => {
-      sidebar.textContent = '';
-
-      for (const p of [...packages].sort((a, b) => a.name.localeCompare(b.name))) {
-        const b = el('button', 'pkg-item');
-
-        b.type = 'button';
-        b.setAttribute('aria-selected', String(p.name === activePkgName));
-        b.append(el('span', undefined, p.name), el('span', undefined, String(p.nodes.length)));
-        b.addEventListener('click', () => {
-          activePkgName = p.name;
-          drawPackage();
-        });
-        sidebar.append(b);
-      }
-
-      content.textContent = '';
-      const pkg = pkgByName.get(activePkgName);
-
-      if (pkg === undefined) {
-        content.append(el('div', 'empty', 'Select a package on the left.'));
-
-        return;
-      }
-
-      const subHead = el('div', 'card-head');
-      const openSvg = el('a', 'pill-link', `Open ${pkg.name}.svg ↗`);
-
-      openSvg.href = `files/${encodeURIComponent(pkg.name)}.svg`;
-      subHead.append(
-        el(
-          'div',
-          undefined,
-          `${pkg.name} — ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} internal imports · ${String(pkg.cycles.length)} cycles`,
-        ),
-        openSvg,
-      );
-      content.append(subHead);
-
-      // Compute file-level fan-in/fan-out.
-      const fOut = new Map<string, string[]>();
-      const fIn = new Map<string, string[]>();
-
-      for (const fn of pkg.nodes) {
-        fOut.set(fn.id, []);
-        fIn.set(fn.id, []);
-      }
-
-      for (const a of pkg.arrows) {
-        fOut.get(a.from)?.push(a.to);
-        fIn.get(a.to)?.push(a.from);
-      }
-
-      const q = fileSearch.value.trim().toLowerCase();
-
-      const filtered = pkg.nodes
-        .filter((fn) => fn.label.toLowerCase().includes(q) || fn.id.toLowerCase().includes(q))
-        .sort((a, b) => (fIn.get(b.id)?.length ?? 0) - (fIn.get(a.id)?.length ?? 0));
-
-      const wrap = el('div', 'table-wrap');
-      const table = el('table');
-      const thead = el('thead');
-      const hrow = el('tr');
-
-      for (const h of ['File', 'Imports', 'Imported by', 'Source'])
-        hrow.append(el('th', h === 'Imports' || h === 'Imported by' ? 'num' : undefined, h));
-
-      thead.append(hrow);
-      const tbody = el('tbody');
-
-      for (const fn of filtered) {
-        const tr = el('tr');
-        const tdSrc = el('td');
-
-        if (fn.href.length > 0) {
-          const a = el('a', undefined, 'GitHub ↗');
-
-          a.href = fn.href;
-          tdSrc.append(a);
-        }
-
-        tr.append(
-          el('td', 'mono', fn.label),
-          el('td', 'num', String((fOut.get(fn.id) ?? []).length)),
-          el('td', 'num', String((fIn.get(fn.id) ?? []).length)),
-          tdSrc,
-        );
-        tbody.append(tr);
-      }
-
-      table.append(thead, tbody);
-      wrap.append(table);
-      content.append(wrap);
-    };
-
-    selectPkgTab = (name: string) => {
-      activePkgName = name;
-      drawPackage();
-    };
-    fileSearch.addEventListener('input', drawPackage);
-    drawPackage();
-    split.append(sidebar, content);
-    card.append(head, split);
-    expPanel.append(card);
-  }
-
-  // --- TAB 3: COUPLING MATRIX + INSTABILITY BARS ---
-  const matrixPanel = document.getElementById('panel-matrix');
-
-  if (matrixPanel !== null) {
-    const grid = el('div', 'grid-2');
-    const card = el('section', 'card');
-
-    card.append(
-      el('h2', undefined, 'Workspace Coupling Matrix'),
-      el('p', 'card-note', 'Row imports column. Hover any cell to inspect the dependency edge.'),
+    openSvg.href = `files/${encodeURIComponent(pkg.name)}.svg`;
+    subCtls.append(expBtn, openSvg);
+    sub.append(
+      rt.el(
+        'div',
+        'mono',
+        `${pkg.name} · ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} imports · ${String(pkg.cycles)} cycles`,
+      ),
+      subCtls,
     );
-    const wrap = el('div', 'table-wrap');
+    const pkgCanvas = rt.el('div', 'svg-canvas compact');
 
-    wrap.style.marginTop = '.85rem';
-    const sorted = [...nodes].sort((a, b) => a.label.localeCompare(b.label));
-    const edgeSet = new Set(arrows.filter((a) => a.from !== a.to).map((a) => `${a.from}→${a.to}`));
-    const table = el('table', 'matrix-table');
-    const thead = el('thead');
-    const hrow = el('tr');
+    pkgCanvas.append(pkgSvg);
+    content.append(sub, pkgCanvas);
 
-    hrow.append(el('th', undefined, 'From / To'));
+    const sel = pkg.nodes.find((fn) => fn.id === selectedFile);
 
-    for (const col of sorted) hrow.append(el('th', undefined, col.label.slice(0, 5)));
+    if (sel !== undefined) {
+      const strip = rt.el('div', 'file-strip');
 
-    thead.append(hrow);
-    const tbody = el('tbody');
+      strip.append(
+        rt.el(
+          'span',
+          'mono',
+          `${sel.id} · imports ${String((fOut.get(sel.id) ?? []).length)} · imported by ${String((fIn.get(sel.id) ?? []).length)}`,
+        ),
+      );
 
-    for (const r of sorted) {
-      const tr = el('tr');
+      if (sel.href.length > 0) {
+        const gh = rt.el('a', 'pill-link', 'Open on GitHub ↗');
 
-      tr.append(el('th', undefined, r.label));
-
-      for (const c of sorted) {
-        const has = edgeSet.has(`${r.id}→${c.id}`);
-        const td = el('td', r.id === c.id ? 'diag' : has ? 'has-edge' : undefined, has ? '●' : '');
-
-        td.addEventListener('mousemove', (ev) => {
-          if (ev instanceof MouseEvent && has) showTip(ev, `${r.label} → ${c.label}`);
-        });
-        td.addEventListener('mouseleave', hideTip);
-        tr.append(td);
+        gh.href = sel.href;
+        strip.append(gh);
       }
 
+      content.append(strip);
+    }
+
+    const wrap = rt.el('div', 'table-wrap');
+    const table = rt.el('table');
+    const thead = rt.el('thead');
+    const hr = rt.el('tr');
+
+    for (const h of ['File', 'Imports', 'Imported by', 'Source'])
+      hr.append(rt.el('th', h === 'Imports' || h === 'Imported by' ? 'num' : undefined, h));
+
+    thead.append(hr);
+    const tbody = rt.el('tbody');
+
+    for (const fn of pkg.nodes
+      .filter((x) => `${x.label} ${x.id}`.toLowerCase().includes(q))
+      .sort((a, b) => (fIn.get(b.id)?.length ?? 0) - (fIn.get(a.id)?.length ?? 0))) {
+      const tr = rt.el('tr');
+
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', () => {
+        selectedFile = selectedFile === fn.id ? '' : fn.id;
+        draw();
+      });
+      const tdS = rt.el('td');
+
+      if (fn.href.length > 0) {
+        const a = rt.el('a', undefined, 'GitHub ↗');
+
+        a.href = fn.href;
+        a.addEventListener('click', (e) => {
+          e.stopPropagation();
+        });
+        tdS.append(a);
+      }
+
+      tr.append(
+        rt.el('td', 'mono', fn.label),
+        rt.el('td', 'num', String((fOut.get(fn.id) ?? []).length)),
+        rt.el('td', 'num', String((fIn.get(fn.id) ?? []).length)),
+        tdS,
+      );
       tbody.append(tr);
     }
 
     table.append(thead, tbody);
     wrap.append(table);
+    content.append(wrap);
+  };
+
+  window.addEventListener('graphs:pkg', (ev) => {
+    if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
+      activeName = ev.detail;
+      selectedFile = '';
+      draw();
+    }
+  });
+  fileSearch.addEventListener('input', draw);
+  draw();
+  split.append(sidebar, content);
+  card.append(head, split);
+  panel.append(card);
+}
+
+function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
+  const ws = rt.f(rt.f(raw, 'graph'), 'workspace');
+  const nodes = rt.arr(rt.f(ws, 'nodes')).map((n) => ({ id: rt.s(rt.f(n, 'id')), label: rt.s(rt.f(n, 'label')) }));
+  const arrows = rt.arr(rt.f(ws, 'arrows')).map((a) => ({ from: rt.s(rt.f(a, 'from')), to: rt.s(rt.f(a, 'to')) }));
+  const cycles = rt.arr(rt.f(ws, 'cycles'));
+  const violations = rt.arr(rt.f(rt.f(raw, 'graph'), 'violations'));
+  const matrixPanel = document.getElementById('panel-matrix');
+
+  if (matrixPanel !== null) {
+    const grid = rt.el('div', 'grid-2');
+    const card = rt.el('section', 'card');
+
+    card.append(
+      rt.el('h2', undefined, 'Workspace Coupling Matrix'),
+      rt.el('p', 'card-note', 'Row imports column. Hover any cell to cross-highlight row & column.'),
+    );
+    const wrap = rt.el('div', 'table-wrap');
+
+    wrap.style.marginTop = '.85rem';
+    const sorted = [...nodes].sort((a, b) => a.label.localeCompare(b.label));
+    const edgeSet = new Set(arrows.filter((a) => a.from !== a.to).map((a) => `${a.from}→${a.to}`));
+    const table = rt.el('table', 'matrix-table');
+    const thead = rt.el('thead');
+    const hrow = rt.el('tr');
+    const colH: HTMLTableCellElement[] = [];
+    const rowH: HTMLTableCellElement[] = [];
+
+    hrow.append(rt.el('th', undefined, 'From / To'));
+
+    for (const c of sorted) {
+      const th = rt.el('th', undefined, c.label.slice(0, 5));
+
+      th.title = c.label;
+      colH.push(th);
+      hrow.append(th);
+    }
+
+    thead.append(hrow);
+    const tbody = rt.el('tbody');
+
+    const clearHl = (): void => {
+      for (const el of table.querySelectorAll('.hl')) el.classList.remove('hl');
+    };
+
+    sorted.forEach((r, rIdx) => {
+      const tr = rt.el('tr');
+      const rth = rt.el('th', undefined, r.label);
+
+      rowH.push(rth);
+      tr.append(rth);
+
+      sorted.forEach((c, cIdx) => {
+        const has = edgeSet.has(`${r.id}→${c.id}`);
+        const td = rt.el('td', r.id === c.id ? 'diag' : has ? 'has-edge' : undefined, has ? '●' : '');
+
+        td.addEventListener('mouseenter', () => {
+          clearHl();
+          rowH[rIdx]?.classList.add('hl');
+          colH[cIdx]?.classList.add('hl');
+          td.classList.add('hl');
+        });
+        td.addEventListener('mousemove', (ev) => {
+          if (ev instanceof MouseEvent) rt.tip(ev, has ? `${r.label} → ${c.label}` : `${r.label} × ${c.label}`);
+        });
+        td.addEventListener('mouseleave', () => {
+          clearHl();
+          rt.hideTip();
+        });
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    table.append(thead, tbody);
+    wrap.append(table);
     card.append(wrap);
 
-    const instCard = el('section', 'card');
+    const instCard = rt.el('section', 'card');
 
     instCard.append(
-      el('h2', undefined, 'Instability Index (Ce / (Ca + Ce))'),
-      el('p', 'card-note', '0.00 = maximally stable core · 1.00 = pure consumer leaf.'),
+      rt.el('h2', undefined, 'Instability Index (Ce / (Ca + Ce))'),
+      rt.el('p', 'card-note', '0.00 = maximally stable core · 1.00 = pure consumer leaf.'),
     );
-    const barList = el('div', 'bar-list');
+    const barList = rt.el('div', 'bar-list');
 
     barList.style.marginTop = '.85rem';
 
-    const ranked = [...nodes]
+    for (const r of sorted
       .map((n) => {
-        const ce = (fanOut.get(n.id) ?? []).length;
-        const ca = (fanIn.get(n.id) ?? []).length;
+        const ce = arrows.filter((a) => a.from === n.id && a.to !== n.id).length;
+        const ca = arrows.filter((a) => a.to === n.id && a.from !== n.id).length;
 
         return { label: n.label, ce, ca, i: ce + ca === 0 ? 0 : ce / (ce + ca) };
       })
-      .sort((a, b) => b.i - a.i);
-
-    for (const r of ranked) {
-      const row = el('div', 'bar-row');
-      const track = el('span', 'bar-track');
-      const fill = el('span', `bar-fill ${r.i <= 0.3 ? 'ok' : r.i >= 0.8 ? 'warn' : ''}`);
-
-      fill.style.width = `${String(Math.max(r.i > 0 ? 3 : 0, Math.round(r.i * 100)))}%`;
-      track.append(fill);
-      row.append(
-        el('span', 'bar-label', r.label),
-        track,
-        el('span', 'bar-val', `${r.i.toFixed(2)} (${String(r.ce)}/${String(r.ca)})`),
+      .sort((a, b) => b.i - a.i)) {
+      barList.append(
+        rt.barRow(
+          r.label,
+          r.i * 100,
+          `${r.i.toFixed(2)} (${String(r.ce)}/${String(r.ca)})`,
+          r.i <= 0.3 ? 'ok' : r.i >= 0.8 ? 'warn' : '',
+        ),
       );
-      barList.append(row);
     }
 
     instCard.append(barList);
@@ -756,57 +981,139 @@ function renderGraphsApp(): void {
     matrixPanel.append(grid);
   }
 
-  // --- TAB 4: CYCLES & BOUNDARY VIOLATIONS ---
   const healthPanel = document.getElementById('panel-health');
 
   if (healthPanel !== null) {
-    const card = el('section', 'card');
+    const card = rt.el('section', 'card');
 
-    card.append(el('h2', undefined, 'Cycles & Boundary Violations'));
+    card.append(rt.el('h2', undefined, 'Cycles & Boundary Violations'));
 
-    if (cycles.length === 0 && violations.length === 0) {
+    if (cycles.length === 0 && violations.length === 0)
       card.append(
-        el('div', 'empty', 'All clean: 0 workspace dependency cycles and 0 architectural boundary violations.'),
+        rt.el('div', 'empty', 'All clean: 0 workspace dependency cycles and 0 architectural boundary violations.'),
       );
-    } else {
-      const pre = el('pre', 'doc-pre', JSON.stringify({ cycles, violations }, null, 2));
-
-      pre.style.marginTop = '.85rem';
-      card.append(pre);
-    }
+    else card.append(rt.el('pre', 'doc-pre', JSON.stringify({ cycles, violations }, null, 2)));
 
     healthPanel.append(card);
   }
+}
 
-  // --- TAB 5: EMBEDDED architecture.md VIEWER ---
-  const docPanel = document.getElementById('panel-arch');
+function mountArchDoc(rt: DashRuntime, raw: unknown): void {
+  const panel = document.getElementById('panel-arch');
 
-  if (docPanel !== null) {
-    const card = el('section', 'card');
-    const head = el('div', 'card-head');
-    const actions = el('div', 'controls');
-    const copyBtn = el('button', 'ctl-btn', 'Copy Markdown');
-    const dlLink = el('a', 'pill-link', 'Download .md ↗');
+  if (panel === null) return;
 
-    copyBtn.type = 'button';
-    dlLink.href = 'files/architecture.md';
-    dlLink.download = 'architecture.md';
-    copyBtn.addEventListener('click', () => {
-      void navigator.clipboard.writeText(archMd).then(() => {
-        copyBtn.textContent = 'Copied!';
-        setTimeout(() => {
-          copyBtn.textContent = 'Copy Markdown';
-        }, 1600);
-      });
-    });
-    actions.append(copyBtn, dlLink);
-    head.append(el('h2', undefined, 'Generated architecture.md'), actions);
+  const archMd = rt.s(rt.f(raw, 'architectureMd'));
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const actions = rt.el('div', 'controls');
+  let rawMode = false;
+  const renderBtn = rt.el('button', 'ctl-btn', 'Rendered');
+  const rawBtn = rt.el('button', 'ctl-btn', 'Raw');
+  const dlLink = rt.el('a', 'pill-link', 'Download .md ↗');
 
-    if (archMd.length === 0) card.append(el('div', 'empty', 'architecture.md was not found alongside graphs.json.'));
-    else card.append(el('pre', 'doc-pre', archMd));
+  renderBtn.type = 'button';
+  rawBtn.type = 'button';
+  dlLink.href = 'files/architecture.md';
+  dlLink.download = 'architecture.md';
+  actions.append(
+    renderBtn,
+    rawBtn,
+    rt.copyBtn('Copy Markdown', () => archMd),
+    dlLink,
+  );
+  head.append(rt.el('h2', undefined, 'Generated architecture.md'), actions);
+  const body = rt.el('div');
 
-    docPanel.append(card);
-  }
+  const draw = (): void => {
+    renderBtn.setAttribute('aria-pressed', String(!rawMode));
+    rawBtn.setAttribute('aria-pressed', String(rawMode));
+    body.textContent = '';
+
+    if (archMd.length === 0) {
+      body.append(rt.el('div', 'empty', 'architecture.md was not found alongside graphs.json.'));
+
+      return;
+    }
+
+    if (rawMode) {
+      body.append(rt.el('pre', 'doc-pre', archMd));
+
+      return;
+    }
+
+    const view = rt.el('div', 'doc-render');
+    const lines = archMd.split(/\r?\n/);
+
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i] ?? '';
+
+      if (line.startsWith('```')) {
+        const lang = line.slice(3).trim();
+        const buf: string[] = [];
+
+        for (i += 1; i < lines.length && !(lines[i] ?? '').startsWith('```'); i += 1) buf.push(lines[i] ?? '');
+
+        const code = buf.join('\n');
+        const box = rt.el('div');
+
+        if (lang === 'mermaid') {
+          const mh = rt.el('div', 'card-head');
+
+          mh.style.marginBottom = '.4rem';
+          mh.append(
+            rt.el('span', 'chip chip-accent', 'MERMAID DIAGRAM'),
+            rt.copyBtn('Copy Mermaid', () => code),
+          );
+          box.append(mh);
+        }
+
+        box.append(rt.el('pre', 'doc-pre', code));
+        view.append(box);
+      } else if (line.startsWith('|')) {
+        const block: string[] = [];
+
+        for (; i < lines.length && (lines[i] ?? '').startsWith('|'); i += 1) block.push(lines[i] ?? '');
+
+        i -= 1;
+        const wrap = rt.el('div', 'table-wrap');
+        const table = rt.el('table');
+        const thead = rt.el('thead');
+        const tbody = rt.el('tbody');
+
+        block.forEach((rowLine, idx) => {
+          if (idx === 1) return;
+
+          const tr = rt.el('tr');
+
+          for (const c of rowLine.split('|').slice(1, -1))
+            tr.append(rt.el(idx === 0 ? 'th' : 'td', undefined, c.trim().replaceAll('`', '')));
+
+          (idx === 0 ? thead : tbody).append(tr);
+        });
+        table.append(thead, tbody);
+        wrap.append(table);
+        view.append(wrap);
+      } else if (line.startsWith('# ')) view.append(rt.el('h1', undefined, line.slice(2)));
+      else if (line.startsWith('## ')) view.append(rt.el('h2', undefined, line.slice(3)));
+      else if (line.startsWith('### ')) view.append(rt.el('h3', undefined, line.slice(4)));
+      else if (line.trim().length > 0) view.append(rt.el('p', undefined, line.replaceAll('`', '')));
+    }
+
+    body.append(view);
+  };
+
+  renderBtn.addEventListener('click', () => {
+    rawMode = false;
+    draw();
+  });
+  rawBtn.addEventListener('click', () => {
+    rawMode = true;
+    draw();
+  });
+  draw();
+  card.append(head, body);
+  panel.append(card);
 }
 
 /** Renders the interactive Architecture & Dependency Explorer HTML from `files/graphs.json`. */
@@ -835,12 +1142,11 @@ export function renderGraphsDashboard(
     { label: 'Boundary violations', value: String(violationsCount), tone: violationsCount === 0 ? 'ok' : 'bad' },
   ];
 
-  // Strip bulky internal file edges from embedded workspace JSON? Keep them so the Package Explorer works offline!
   return renderDashboardPage({
     family: 'graphs',
     title: 'Architecture & Dependency Explorer',
     subtitle:
-      'Interactive layered dependency graph, internal file explorer for every package, coupling matrix, and live architecture.md.',
+      'Interactive layered dependency graph, transitive blast-radius analysis, per-package file graphs, coupling matrix, and rendered architecture.md.',
     badge: 'Architecture studio',
     run: options.run,
     tabs: [
@@ -858,6 +1164,7 @@ export function renderGraphsDashboard(
       { label: 'Markdown report', href: 'markdown.html' },
     ],
     previousRuns: options.previousRuns,
-    initScript: `(${renderGraphsApp.toString()})();`,
+    clientHelpers: [bfsReach, renderWorkspaceInspector, drawWorkspaceSvg, drawPackageFileSvg],
+    clientFns: [mountWorkspaceMap, mountPackageExplorer, mountCouplingAndHealth, mountArchDoc],
   });
 }
