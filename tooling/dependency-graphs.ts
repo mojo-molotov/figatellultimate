@@ -264,6 +264,72 @@ function mermaidId(id: string): string {
   return id.replaceAll(/[^a-zA-Z0-9_]/g, '_');
 }
 
+/** Summary counts and strongest coupling hubs of one dependency graph. */
+export interface GraphSummary {
+  readonly name: string;
+  readonly nodes: number;
+  readonly arrows: number;
+  readonly typeOnlyArrows: number;
+  readonly topIncoming: readonly { readonly label: string; readonly count: number }[];
+  readonly topOutgoing: readonly { readonly label: string; readonly count: number }[];
+}
+
+/**
+ * Computes visible node/edge counts and strongest incoming/outgoing hubs for a graph.
+ *
+ * @param graph - A drawn dependency graph.
+ * @returns Counts and up to three top fan-in and fan-out hubs.
+ *
+ * @example
+ * const summary = graphSummary(workspace);
+ */
+export function graphSummary(graph: DependencyGraph): GraphSummary {
+  const labels = new Map(graph.raw.nodes.map((node) => [node.id, node.label]));
+  const incoming = new Map<string, number>();
+  const outgoing = new Map<string, number>();
+  let typeOnlyArrows = 0;
+
+  for (const arrow of graph.raw.arrows) {
+    if (arrow.types) typeOnlyArrows += 1;
+
+    incoming.set(arrow.to, (incoming.get(arrow.to) ?? 0) + 1);
+    outgoing.set(arrow.from, (outgoing.get(arrow.from) ?? 0) + 1);
+  }
+
+  const top = (counts: ReadonlyMap<string, number>) =>
+    [...counts.entries()]
+      .map(([id, count]) => ({ label: labels.get(id) ?? id, count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+      .slice(0, 3);
+
+  return {
+    name: graph.name,
+    nodes: graph.raw.nodes.length,
+    arrows: graph.raw.arrows.length,
+    typeOnlyArrows,
+    topIncoming: top(incoming),
+    topOutgoing: top(outgoing),
+  };
+}
+
+function formatHubs(hubs: readonly { readonly label: string; readonly count: number }[]): string {
+  return hubs.length === 0 ? '—' : hubs.map((hub) => `\`${hub.label}\` (${String(hub.count)})`).join(', ');
+}
+
+function couplingTable(graphs: readonly DependencyGraph[]): readonly string[] {
+  const rows = graphs.map((graph) => {
+    const s = graphSummary(graph);
+
+    return `| \`${s.name}\` | ${String(s.nodes)} | ${String(s.arrows)} | ${String(s.typeOnlyArrows)} | ${formatHubs(s.topIncoming)} | ${formatHubs(s.topOutgoing)} |`;
+  });
+
+  return [
+    '| Graph | Nodes | Arrows | Type-only | Top fan-in | Top fan-out |',
+    '| --- | ---: | ---: | ---: | --- | --- |',
+    ...rows,
+  ];
+}
+
 /**
  * Generates an always-current `architecture.md` from live package manifests and the dependency-cruiser workspace graph.
  *
@@ -298,6 +364,10 @@ export function architectureMarkdown(workspace: DependencyGraph, manifests: read
     '- [Interactive dependency graphs](../)',
     '- [Workspace graph (SVG)](workspace.svg)',
     '- [Raw graphs (JSON)](graphs.json)',
+    '',
+    '## Size and coupling',
+    '',
+    ...couplingTable([workspace]),
     '',
     '## Packages',
     '',
@@ -380,6 +450,10 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     '## Big picture',
     '',
     image(workspace),
+    '',
+    '## Size and coupling',
+    '',
+    ...couplingTable([workspace, ...packages]),
     '',
     '## package by package',
     '',
