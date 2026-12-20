@@ -1,7 +1,8 @@
 /**
  * The network, at the browser's edge, for the tests of the site's appearance: every stylesheet request held until the
- * test answers it, as a slow server would, so that "still loading" is the test's to end. happy-dom loads no stylesheet
- * by default and reports each one as a failure in the console; a real browser is left to its own network.
+ * test answers it, as a slow server would, so that "still loading" is the test's to end. An empty CSS response keeps each request local.
+ * For a failed stylesheet, deliver an error event instead of the load. A synthetic HTTP error would also make
+ * happy-dom print a DOMException directly to the page console. A real browser is left to its own network.
  */
 import { act } from '@testing-library/react';
 import type { IBrowserSettings, IFetchInterceptor } from 'happy-dom';
@@ -34,19 +35,35 @@ export interface HeldStylesheets {
 export function heldStylesheets(): HeldStylesheets {
   const answers = new Map<string, (ok: boolean) => void>();
   const early = new Map<string, boolean>();
+  const failures = new Set<string>();
   const asked: string[] = [];
   const api: unknown = Reflect.get(window, 'happyDOM');
   const settings = isHappyDom(api) ? api.settings : undefined;
   const loading = settings?.enableCSSFileLoading;
   const interceptor = settings?.fetch.interceptor;
 
-  const respond = (page: Page, ok: boolean) =>
-    ok ? new page.Response('', { headers: { 'content-type': 'text/css' } }) : new page.Response('', { status: 503 });
+  const respond = (page: Page, path: string, ok: boolean) => {
+    if (!ok) failures.add(path);
+
+    return new page.Response('', { headers: { 'content-type': 'text/css' } });
+  };
+
+  const failStylesheet = (event: Event): void => {
+    const link = event.target;
+
+    if (!(link instanceof HTMLLinkElement) || link.dataset['siteThemeSheet'] === undefined) return;
+
+    if (!failures.delete(new URL(link.href).pathname)) return;
+
+    event.stopImmediatePropagation();
+    link.dispatchEvent(new Event('error'));
+  };
 
   return {
     hold: () => {
       if (settings === undefined) return;
 
+      document.addEventListener('load', failStylesheet, true);
       settings.enableCSSFileLoading = true;
       settings.fetch.interceptor = {
         beforeAsyncRequest: async ({ request, window: page }) => {
@@ -55,11 +72,15 @@ export function heldStylesheets(): HeldStylesheets {
 
           asked.push(path);
 
-          if (known !== undefined) return respond(page, known);
+          if (known !== undefined) {
+            early.delete(path);
+
+            return respond(page, path, known);
+          }
 
           return new Promise((resolve) => {
             answers.set(path, (ok) => {
-              resolve(respond(page, ok));
+              resolve(respond(page, path, ok));
             });
           });
         },
@@ -70,7 +91,10 @@ export function heldStylesheets(): HeldStylesheets {
         const answer = answers.get(path);
 
         if (answer === undefined) early.set(path, ok);
-        else answer(ok);
+        else {
+          answers.delete(path);
+          answer(ok);
+        }
 
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -78,11 +102,13 @@ export function heldStylesheets(): HeldStylesheets {
     requested: () => [...asked],
     release: () => {
       answers.clear();
+      failures.clear();
       early.clear();
       asked.length = 0;
 
       if (settings === undefined) return;
 
+      document.removeEventListener('load', failStylesheet, true);
       settings.enableCSSFileLoading = loading ?? false;
       settings.fetch.interceptor = interceptor ?? null;
     },
