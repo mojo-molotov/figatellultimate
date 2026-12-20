@@ -40,6 +40,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `package-entry` | add an entry point or a package |
 | `readme-writing` | write a README or a package's `description` |
 | `repo-audit` | audit the repository, whole or one side of it, and write its report |
+| `report-dashboards` | design, review and validate the custom CI dashboards and their data retention |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `single-source` | find what is written twice, choose the one that holds the truth |
