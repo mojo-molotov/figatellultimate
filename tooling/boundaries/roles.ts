@@ -25,8 +25,6 @@
  * Invariants, checked by `boundaries.test.ts`:
  *     - Each rule fires in both ESLint and dependency-cruiser on a negative fixture (`__tests__/fixtures/`), and a
  *       clean control file stays clean, so that a rule set reporting everything cannot pass.
- *
- * Limitation: `no-restricted-globals` catches `process` but not `globalThis.process`.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
