@@ -202,11 +202,10 @@ export function useBatchRestoration(options: BatchRestorationOptions): RefObject
     restoring.current = undefined;
     placing.current = left;
     void restoreBatches(left.loaded).then((outcome) => {
-      if (outcome === 'restored') return;
+      if (outcome !== 'failed') return;
 
       placing.current = undefined;
-
-      if (outcome === 'failed') visit.current?.ready();
+      visit.current?.ready();
     });
   }, [mediaResolved, scrollMode, restoreBatches]);
 
