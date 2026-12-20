@@ -30,7 +30,8 @@ import { cleanup, render, type RenderResult } from 'cli-testing-library';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-const BIN = join(PACKAGE, 'dist', 'bin.js');
+const OFFLINE = new URL('../../../../tooling/__tests__/fixtures/offline.mjs', import.meta.url).href;
+const BIN = ['--import', OFFLINE, join(PACKAGE, 'dist', 'bin.js')];
 const manifest: unknown = JSON.parse(readFileSync(join(PACKAGE, 'package.json'), 'utf8'));
 
 const version =
@@ -76,7 +77,7 @@ export default defineConfig({
 
 /** Starts the binary in the project, as a user would type `figatellultimate <args>`. */
 const start = (...args: string[]): Promise<RenderResult> =>
-  render(process.execPath, [BIN, ...args], {
+  render(process.execPath, [...BIN, ...args], {
     cwd: project.basePath,
     spawnOpts: { env: { ...process.env, NO_COLOR: '1' } },
   });
@@ -462,7 +463,7 @@ export default defineConfig({
       );
 
       try {
-        const watch = await render(process.execPath, [BIN, 'watch'], {
+        const watch = await render(process.execPath, [...BIN, 'watch'], {
           cwd: reserving.basePath,
           spawnOpts: { env: { ...process.env, NO_COLOR: '1' } },
         });
