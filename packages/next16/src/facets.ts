@@ -32,21 +32,6 @@ export interface NextUrlOptions extends PagedNames {
   readonly first?: string | undefined;
 }
 
-/**
- * The App Router's URL adapter of faceted collections.
- *
- * @param options - `first`: the listing's own URL when its default pages are prerendered in its path; `segment` and
- *   `param`: the project's page segment (the generated `pageSegment`) and its engine's page parameter, `page` by default.
- * @returns An adapter that reads `useSearchParams` and writes with the History API (`pushState` or `replaceState`,
- *   as the binding asks), which Next's router follows: no request to the server, since the engine computes the
- *   view on the client, and no scrolling. With `first`, a default page is read from the path, linked there, and
- *   reached through the router (a prerendered page, its slice from the server). Render the component using it inside
- *   `<Suspense>`: Next 16 requires it for `useSearchParams` in a statically generated page.
- *
- * @example
- * const binding = useFacetedCollection(engine, useNextUrl());
- * const paged = useFacetedCollection(engine, useNextUrl({ first: folder.first }));
- */
 const normalizePath = (value: string): string => (value.length > 1 ? value.replace(/(?<!\/)\/+$/, '') : value);
 
 /** Compares two pathname+query hrefs ignoring a trailing slash on the pathname (for `trailingSlash: true`). */
@@ -63,6 +48,21 @@ function sameLocation(a: string, b: string): boolean {
   return pathA === pathB && queryA === queryB;
 }
 
+/**
+ * The App Router's URL adapter of faceted collections.
+ *
+ * @param options - `first`: the listing's own URL when its default pages are prerendered in its path; `segment` and
+ *   `param`: the project's page segment (the generated `pageSegment`) and its engine's page parameter, `page` by default.
+ * @returns An adapter that reads `useSearchParams` and writes with the History API (`pushState` or `replaceState`,
+ *   as the binding asks), which Next's router follows: no request to the server, since the engine computes the
+ *   view on the client, and no scrolling. With `first`, a default page is read from the path, linked there, and
+ *   reached through the router (a prerendered page, its slice from the server). Render the component using it inside
+ *   `<Suspense>`: Next 16 requires it for `useSearchParams` in a statically generated page.
+ *
+ * @example
+ * const binding = useFacetedCollection(engine, useNextUrl());
+ * const paged = useFacetedCollection(engine, useNextUrl({ first: folder.first }));
+ */
 export function useNextUrl(options: NextUrlOptions = {}): UrlAdapter {
   const params = useSearchParams();
   const pathname = usePathname();
