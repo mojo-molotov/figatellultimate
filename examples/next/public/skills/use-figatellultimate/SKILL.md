@@ -34,12 +34,14 @@ figatellultimate add --dry-run llms       # lists what it would create and chang
 
 It is all or nothing: when one of its edits cannot apply to a file the user changed, it writes nothing and lists the fragment to add by hand. Prefer it to wiring a feature by hand.
 
-## How to work in a project
+## Project workflow
 
-1. **Read before you write.** Run `figatellultimate inspect --json` once, at the start of the session: in a fraction of a second, its `result` gives the locales, the naming rule, each collection's folder with the shape of its paths and URLs, the terms each taxonomy accepts, the messages a new folder or term needs, and the components and code tabs a page may use. The frontmatter's schema is not in it: open `content-collections.ts` (each collection's frontmatter schema) and the messages schema (`messages.schema` in the config). They decide where a file goes and what it must hold.
-2. **Change the content or the config**, never `.figatellultimate/`: it is regenerated on every build and not committed.
-3. **Build** with `figatellultimate build`, or `figatellultimate check` to write nothing, at the project's root, and read every diagnostic: each names the file, the cause and the fix, all listed at once. Fix them all, then build again. With `--json`, the same diagnostics come as data: `problems`, each with its `severity`, `code`, `file`, `message`, `hint` and `suggestions`.
-4. **Typecheck the app** (`tsc --noEmit`): the generated types tell you a page, a locale or a message key is missing.
+Use the [task guide](references/workflows.md) to create, refactor or adjust a site, collection or article.
+
+1. **Inspect the project.** Run `figatellultimate inspect --json` at the project root and repeat it after changing the configuration. Read `result` for locales, naming rules, paths, URLs, taxonomy terms, required messages, MDX components and code tabs. Check the frontmatter schema in `content-collections.ts` and the message schema named by `messages.schema`.
+2. **Edit the source files.** Each build regenerates the modules in `.figatellultimate/`, overwriting any manual edits there.
+3. **Check the content.** Run `figatellultimate check` for diagnostics or `figatellultimate build` to generate the modules too. With `--json`, read the `problems` array for each diagnostic's severity, code, file, message and any hints or suggestions. Fix errors and rerun the command.
+4. **Typecheck the app** with its own script. In a scaffolded site, `npm run typecheck` builds the content, generates Next.js route types and runs `tsc --noEmit`. Running the compiler alone on a fresh checkout can leave route helpers such as `LayoutProps` undefined.
 
 In development the content rebuilds on every change. With the Next plugin of `@figatellultimate/cli/next`, `next dev` runs the watch and `next build` builds first:
 
@@ -52,7 +54,9 @@ export default withFigatellultimateNext({ reactStrictMode: true });
 
 Without it, `figatellultimate dev -- next dev` runs the watch and starts the command once the content is built; Ctrl+C stops both. `figatellultimate watch` alone rebuilds on every change. Both run in development mode and keep drafts.
 
-In continuous integration, run `figatellultimate check`: the same analysis, writing nothing, exiting non-zero on any error. A job that also typechecks or builds the app runs `figatellultimate build` instead (the app needs `.figatellultimate/`), then `tsc --noEmit`. `build` and `check` also warn about messages no code uses, by compiling the app, their longest step, its result kept in `node_modules/.cache/figatellultimate/` until the app or its messages change; `--no-unused` skips it.
+In continuous integration, use `figatellultimate check` for a content-only job. It exits non-zero on error. For jobs that need generated modules, run the project's typecheck or build script. If the script omits content generation, run `figatellultimate build` first.
+
+Both `build` and `check` can warn about unused messages. Read the report's notes to see if the scan ran. It compiles the app and caches the result in `node_modules/.cache/figatellultimate/` until the app or its messages change. Use `--no-unused` to skip it.
 
 `build`, `check`, `watch` and `dev` compile the pages in worker threads by themselves from about 2,000 uncached pages (four at most). `--workers <n>` sets their number, `--no-workers` compiles on the main thread, for a machine short of memory; the output is the same.
 
