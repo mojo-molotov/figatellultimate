@@ -14,8 +14,8 @@
  *     - The names a README gives of the API are checked by `namedApi` (`tooling/named-api.ts`), as for the
  *       documentation and the agent skills.
  *
- * Limitations: the code examples are not compiled here (each would need its package's compiler and the project
- * around it); the readme-writing skill's `readme-examples.mts` compiles them on demand.
+ * Limitations: the readme-writing skill's `readme-examples.mts` compiles TypeScript examples on demand against the
+ * generated example site. These tests run before that site is built.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -95,6 +95,13 @@ describe('the READMEs', () => {
     // Precondition: a workspace was found, with private and published packages.
     expect(published.length).toBeGreaterThan(10);
     expect(packages.some((pkg) => pkg.private)).toBe(true);
+
+    for (const pkg of published) {
+      const usage = pkg.readme.split('## Usage')[1]?.split('\n## ')[0] ?? '';
+      const shell = ['cli', 'create-figatellultimate'].includes(pkg.folder);
+
+      expect(usage, pkg.name).toMatch(shell ? /^```sh\n[^\n]/m : /^```tsx?\n[^\n]/m);
+    }
   });
 
   it.each(packages)(

@@ -20,6 +20,8 @@ import { metadataOf, sitemapOf } from '@figatellultimate/site';
 import { findByUrl, metadataFields, mountedUrls } from '#figatellultimate/urls';
 
 const found = await findByUrl('/en/docs');
+if (found?.kind !== 'entry') throw new Error('Expected a documentation entry');
+
 const metadata = metadataOf(found.entry, metadataFields[found.collection], site);
 const sitemap = sitemapOf(mountedUrls, site);
 ```
