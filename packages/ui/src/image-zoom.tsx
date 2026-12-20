@@ -285,7 +285,7 @@ function ImageZoomLens({
             // Its own size, the screen at most: never the size the served variant's density implies (`next/image`
             // serves a wider file than the image, which the browser would shrink by as much). The formula is the
             // stylesheet's (`[data-sized]`), which can fall back from the visible screen's height to the tallest's.
-            ...(width === undefined || height === undefined
+            ...(width === undefined || height === undefined || width <= 0 || height <= 0
               ? {}
               : { '--fig-zoom-width': `${String(width)}px`, '--fig-zoom-ratio': String(width / height) }),
             ...(origin === null ? {} : { transformOrigin: `${String(origin.x)}% ${String(origin.y)}%` }),
