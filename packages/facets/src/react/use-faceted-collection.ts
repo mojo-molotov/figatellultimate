@@ -96,7 +96,11 @@ export function useFacetedCollection<I>(
   const searchOf = useCallback(
     (action: Action): string =>
       action.type === 'page'
-        ? engine.write({ facets: state.facets, sort: state.sort, page: Math.min(Math.max(1, action.page), view.pages) })
+        ? engine.write({
+            facets: state.facets,
+            sort: state.sort,
+            page: Number.isFinite(action.page) ? Math.min(Math.max(1, Math.trunc(action.page)), view.pages) : 1,
+          })
         : engine.transition(state, action).search,
     [engine, state, view.pages],
   );

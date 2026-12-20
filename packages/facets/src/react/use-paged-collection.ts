@@ -228,7 +228,19 @@ export function usePagedCollection<
     const generation = generationRef.current;
 
     setError(undefined);
-    load()
+    let promise: ReturnType<typeof load>;
+
+    try {
+      promise = load();
+    } catch (reason: unknown) {
+      if (mountedRef.current && generation === generationRef.current) setError(reason);
+
+      if (generation === generationRef.current) loading.current = false;
+
+      return;
+    }
+
+    promise
       .then(
         (loaded) => {
           if (mountedRef.current && generation === generationRef.current) setIndex(loaded);

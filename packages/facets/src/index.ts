@@ -158,7 +158,11 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
 
   for (const facet of facetNames) {
     const byValue = new Map<string, Set<string>>();
-    const precomputed = definition.indexes?.[facet];
+
+    const precomputed =
+      definition.indexes !== undefined && Object.hasOwn(definition.indexes, facet)
+        ? definition.indexes[facet]
+        : undefined;
 
     if (precomputed !== undefined) {
       const inView = new Set(keys);
