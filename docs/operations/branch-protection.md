@@ -1,6 +1,6 @@
 # Branch protection and required checks
 
-Both `dev` (integration branch) and `main` (released branch) share the same GitHub branch protection rules, versioned as JSON snapshots under [`.github/branch-protection/`](../.github/branch-protection/).
+Both `dev` (integration branch) and `main` (released branch) share the same GitHub branch protection rules, versioned as JSON snapshots under [`.github/branch-protection/`](../../.github/branch-protection/).
 
 ## Protected branches
 
@@ -23,15 +23,15 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 
 ## Snapshots
 
-- [`.github/branch-protection/dev.json`](../.github/branch-protection/dev.json)
-- [`.github/branch-protection/main.json`](../.github/branch-protection/main.json)
+- [`.github/branch-protection/dev.json`](../../.github/branch-protection/dev.json)
+- [`.github/branch-protection/main.json`](../../.github/branch-protection/main.json)
 
 Note: `required_status_checks.strict` is `false` so independent pull requests can run in parallel without constant rebasing; CI also runs again on `dev` after each merge.
 
 ## Changing or restoring rules
 
 1. Update the relevant workflow job name in `.github/workflows/ci.yml` if a check is added, renamed, or removed.
-2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request (record structural policy changes with an ADR under [`docs/adr/`](adr/README.md)).
+2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request (record structural policy changes with an ADR under [`docs/adr/`](../adr/README.md)).
 3. Apply or restore a snapshot using the GitHub API:
 
 ```sh

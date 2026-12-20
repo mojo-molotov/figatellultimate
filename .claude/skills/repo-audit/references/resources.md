@@ -67,6 +67,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `home-copywriting` | whether the home page says what the project is |
+| `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
 | `lighthouse-audit` | how to measure the site without being fooled |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |

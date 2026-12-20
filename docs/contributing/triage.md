@@ -12,7 +12,7 @@ Maintainers review newly opened issues regularly (target first response: **withi
    - **Area label:** `area:core`, `area:dx`, `area:testing`, `area:scaffolding`, `area:agents`, `area:contributors`, etc.
    - **Effort label:** `effort:S`, `effort:M`, or `effort:L` (split `effort:L` items when possible).
    - **Milestone / Project:** attach to the matching roadmap milestone and Project board.
-3. Apply `good first issue` only when the issue satisfies [`docs/good-first-issues.md`](good-first-issues.md).
+3. Apply `good first issue` only when the issue satisfies [`docs/contributing/good-first-issues.md`](good-first-issues.md).
 
 ## Inactive issues and pull requests (reversible)
 
