@@ -626,6 +626,35 @@ describe('renderMarkdownPage', () => {
   it('lists no previous run when there is none', () => {
     expect(renderMarkdownPage('Load test', '# Load test', '../')).not.toContain('Previous runs');
   });
+
+  it('escapes HTML inside summary tags and prevents raw summary injection', () => {
+    const html = renderMarkdownPage(
+      'Scaffolding',
+      [
+        '<details><summary>Logs <img src=x onerror=alert(1)></summary><pre>',
+        'build ok',
+        '</pre></details>',
+        '<summary><img src=x onerror=alert(2)></summary>',
+        '<summary>unclosed <script>alert(3)</script>',
+        '<details><summary>Nested <script>alert(4)</script></summary>',
+        '```',
+        '</pre></details>',
+        '<img src=x onerror=alert(5)>',
+        '```',
+        '</details>',
+      ].join('\n'),
+      '../',
+    );
+
+    expect(html).not.toContain('<img ');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).toContain('&lt;img src=x onerror=alert(2)&gt;');
+    expect(html).toContain('&lt;script&gt;alert(3)&lt;/script&gt;');
+    expect(html).toContain('&lt;script&gt;alert(4)&lt;/script&gt;');
+    expect(html).toContain('&lt;/pre&gt;&lt;/details&gt;');
+    expect(html).toContain('&lt;img src=x onerror=alert(5)&gt;');
+  });
 });
 
 describe('keptRuns', () => {
