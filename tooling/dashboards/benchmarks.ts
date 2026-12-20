@@ -6,6 +6,7 @@
  * plot with numbered hyperfine run dots `timesMs`, full table), Attribution & Savings (baseline, workers, caches,
  * runner hardware), Memory, and Speedscope Flame Graphs.
  */
+import type { Snapshot } from './benchmark-history.ts';
 import {
   arr,
   f,
@@ -21,6 +22,16 @@ const fmtSec = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
 const fmtMib = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
 const BENCH_STYLE = `
+.trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.trend-grid .card{padding:22px}
+.trend-stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.trend-stat strong{font-size:clamp(20px,2vw,26px);letter-spacing:-.04em}
+.trend-context{color:var(--fg-soft);font-size:14px}
+#panel-trends .table-wrap{margin-top:16px}
+#panel-trends tr:nth-child(2){background:var(--accent-soft)}
+#panel-trends td:nth-child(2){white-space:nowrap}
+#panel-trends td:nth-last-child(-n+2){min-width:190px}
+.trend-axis{display:flex;justify-content:space-between;color:var(--muted);font:500 13px var(--mono)}
 .share-bar{display:flex;gap:3px;height:20px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:16px 0 14px}
 .share-seg{height:100%;min-width:4px;cursor:default}
 .share-legend{display:flex;flex-wrap:wrap;gap:12px 20px;font:500 13.5px var(--mono);color:var(--fg-soft)}
@@ -33,6 +44,7 @@ const BENCH_STYLE = `
 .whisker-med{position:absolute;top:10%;height:80%;width:2.5px;background:var(--accent);transform:translateX(-50%)}
 .whisker-dot{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;background:var(--fg);opacity:.78;transform:translate(-50%,-50%);cursor:pointer}
 .insight-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.insight-card .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .insight-card{padding:18px 20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .insight-val{font:600 26px var(--mono);font-variant-numeric:tabular-nums}
 .cmp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
@@ -354,7 +366,9 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
 
       if (a === undefined || b === undefined) return;
 
-      const ratio = b.medianMs > 0 ? a.medianMs / b.medianMs : 0;
+      const ratio = b.medianMs > 0 && a.medianMs > 0 ? a.medianMs / b.medianMs : undefined;
+      const overlapping = a.minMs <= b.maxMs && b.minMs <= a.maxMs;
+      const memoryAvailable = a.peakBytes > 0 && b.peakBytes > 0;
       const dMs = a.medianMs - b.medianMs;
       const dMem = a.peakBytes - b.peakBytes;
 
@@ -362,22 +376,28 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
 
       for (const [lbl, val, sub, tone] of [
         [
-          'Speed ratio (A ÷ B)',
-          `${ratio.toFixed(2)}×`,
-          ratio < 1 ? 'A is faster' : ratio > 1 ? 'B is faster' : 'Identical',
-          ratio <= 1 ? 'ok' : 'warn',
+          'Median ratio (A ÷ B)',
+          ratio === undefined ? '—' : `${ratio.toFixed(2)}×`,
+          ratio === undefined
+            ? 'Timing unavailable'
+            : overlapping
+              ? 'Observed ranges overlap'
+              : ratio < 1
+                ? 'A has lower median'
+                : 'B has lower median',
+          'neutral',
         ],
         [
           'Median delta (A − B)',
-          `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
-          `${fmtS(a.medianMs)} vs ${fmtS(b.medianMs)}`,
-          dMs <= 0 ? 'ok' : 'bad',
+          ratio === undefined ? '—' : `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
+          ratio === undefined ? 'Timing unavailable' : `${fmtS(a.medianMs)} vs ${fmtS(b.medianMs)}`,
+          'neutral',
         ],
         [
           'Peak memory delta',
-          `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}`,
-          `${fmtM(a.peakBytes)} vs ${fmtM(b.peakBytes)}`,
-          dMem <= 0 ? 'ok' : 'warn',
+          memoryAvailable ? `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}` : '—',
+          memoryAvailable ? `${fmtM(a.peakBytes)} vs ${fmtM(b.peakBytes)}` : 'Memory unavailable',
+          'neutral',
         ],
       ] as const) {
         const box = rt.el('div', 'insight-card');
@@ -394,7 +414,18 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     selA.addEventListener('change', drawCmp);
     selB.addEventListener('change', drawCmp);
     drawCmp();
-    cmpCard.append(cmpHead, cmpGrid);
+    cmpCard.append(cmpHead);
+
+    if (rt.b(rt.f(raw, 'mixedRunners')))
+      cmpCard.append(
+        rt.el(
+          'p',
+          'card-note',
+          'Runner configurations differ across shards. Compare timings within a shard. See Attribution & Savings for CPU and Node versions.',
+        ),
+      );
+
+    cmpCard.append(cmpGrid);
     panel.append(cmpCard);
   }
 
@@ -585,8 +616,8 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
       rt.el('div', 'insight-val', `${diff >= 0 ? '+' : '−'}${fmtS(Math.abs(diff))}`),
       rt.el(
         'span',
-        `chip ${noisy ? 'chip-warn' : diff <= 0 ? 'chip-ok' : 'chip-bad'}`,
-        noisy ? `Within noise (±${fmtS(spread)})` : `${((diff / Math.max(1, bMed)) * 100).toFixed(1)}%`,
+        `chip ${noisy ? 'chip-neutral' : diff <= 0 ? 'chip-ok' : 'chip-bad'}`,
+        noisy ? `Within spread (±${fmtS(spread)})` : `${((diff / Math.max(1, bMed)) * 100).toFixed(1)}%`,
       ),
       rt.el('div', 'muted', `${fmtS(nextB.medianMs)} with vs ${fmtS(bMed)} baseline`),
     );
@@ -603,7 +634,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'span',
         `chip ${saved >= 0 ? 'chip-ok' : 'chip-bad'}`,
-        `${((saved / Math.max(1, noW.medianMs)) * 100).toFixed(1)}% faster`,
+        `${((Math.abs(saved) / Math.max(1, noW.medianMs)) * 100).toFixed(1)}% ${saved >= 0 ? 'less' : 'more'} time`,
       ),
       rt.el('div', 'muted', `${fmtS(cold.medianMs)} vs ${fmtS(noW.medianMs)}`),
     );
@@ -658,7 +689,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'span',
         `chip ${cpus.size > 1 ? 'chip-warn' : 'chip-ok'}`,
-        cpus.size > 1 ? `${String(cpus.size)} distinct CPUs across shards` : 'Identical hardware',
+        cpus.size > 1 ? `${String(cpus.size)} distinct CPUs across shards` : 'Same reported CPU model',
       ),
     );
     const wrap = rt.el('div', 'table-wrap');
@@ -783,15 +814,158 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
   }
 }
 
+function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
+  const panel = document.getElementById('panel-trends');
+
+  if (panel === null) return;
+
+  const runs = rt.arr(rt.f(raw, 'history'));
+  const current = runs.find((row) => rt.f(row, 'run') === rt.f(raw, 'run')) ?? runs.at(-1);
+  const posts = rt.n(rt.f(current, 'posts'));
+
+  const matching = runs.filter(
+    (row) => posts > 0 && rt.f(row, 'posts') === posts && Number(rt.f(row, 'run')) <= Number(rt.f(current, 'run')),
+  );
+
+  const grid = rt.el('div', 'trend-grid');
+
+  const metrics = [
+    ['coldMs', 'Cold build median', 1000, 's'],
+    ['nextMs', 'Next build median', 1000, 's'],
+    ['peakBytes', 'Peak memory', 1048576, 'MiB'],
+  ] as const;
+
+  const format = (value: unknown, scale: number, unit: string): string =>
+    typeof value === 'number' ? `${(value / scale).toFixed(scale === 1000 ? 2 : 1)} ${unit}` : '—';
+
+  for (const [key, label, scale, unit] of metrics) {
+    const values = matching.map((row) => rt.n(rt.f(row, key), -1));
+    const previous = matching.at(-2);
+    const runners = key === 'peakBytes' ? ['pipeline', 'next'] : [key === 'coldMs' ? 'pipeline' : 'next'];
+
+    const comparable = runners.every(
+      (shard) => rt.s(rt.f(current, shard)) !== '' && rt.f(previous, shard) === rt.f(current, shard),
+    );
+
+    const last = values.at(-1) ?? -1;
+    const before = values.at(-2) ?? -1;
+    const card = rt.el('section', 'card');
+    const header = rt.el('div', 'trend-stat');
+
+    header.append(rt.el('strong', 'mono', format(rt.f(current, key), scale, unit)));
+
+    if (previous !== undefined && !comparable) {
+      header.append(rt.el('span', 'chip chip-neutral', 'Runner changed or unknown'));
+    } else if (before > 0 && last >= 0) {
+      const delta = (last / before - 1) * 100;
+      const change = rt.el('span', 'chip chip-neutral', `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`);
+
+      header.append(change);
+    }
+
+    card.append(rt.el('h2', undefined, label), header);
+    grid.append(card);
+
+    const observed = values.filter((v) => v >= 0);
+
+    if (observed.length < 2) {
+      card.append(rt.el('p', 'card-note', 'Waiting for comparable measurements.'));
+      continue;
+    }
+
+    const max = Math.max(...observed);
+    const min = Math.min(...observed);
+    const span = Math.max(max - min, max * 0.1, 1);
+    const center = (max + min) / 2;
+    const svg = rt.svg('svg', { viewBox: '0 0 310 114', class: 'svg-chart', 'aria-hidden': 'true' });
+
+    const points = values.map(
+      (value, i) =>
+        [10 + (290 * i) / (values.length - 1), value < 0 ? Number.NaN : 57 - (84 * (value - center)) / span] as const,
+    );
+
+    for (const y of [15, 57, 99])
+      svg.append(rt.svg('line', { x1: '10', x2: '300', y1: String(y), y2: String(y), stroke: 'var(--border-soft)' }));
+
+    const axis = rt.el('div', 'trend-axis');
+
+    for (const row of [matching[0], current]) axis.append(rt.el('span', undefined, `#${rt.s(rt.f(row, 'run'))}`));
+
+    rt.plotSeries(
+      svg,
+      points,
+      'var(--accent)',
+      (i) => `#${rt.s(rt.f(matching[i], 'run'))} · ${format(values[i], scale, unit)}`,
+    );
+    card.append(
+      svg,
+      axis,
+      rt.el('div', 'card-note', `Range ${format(min, scale, unit)} – ${format(max, scale, unit)}`),
+    );
+  }
+
+  const table = rt.el('table');
+  const headings = rt.el('tr');
+  const wrap = rt.el('div', 'table-wrap');
+
+  for (const col of [
+    'Run',
+    'Date (UTC)',
+    'Posts / locale',
+    ...metrics.map(([, label]) => label),
+    'Pipeline runner',
+    'Next runner',
+  ])
+    headings.append(rt.el('th', undefined, col));
+
+  table.append(headings);
+
+  for (const row of [...runs].reverse()) {
+    const tr = rt.el('tr');
+
+    tr.append(
+      rt.el('td', 'mono', `#${rt.s(rt.f(row, 'run'))}`),
+      rt.el('td', 'mono', rt.s(rt.f(row, 'published')).slice(0, 10)),
+      rt.el('td', 'num', String(rt.n(rt.f(row, 'posts')) || '—')),
+    );
+
+    for (const [key, , scale, unit] of metrics) tr.append(rt.el('td', 'num', format(rt.f(row, key), scale, unit)));
+
+    for (const shard of ['pipeline', 'next']) tr.append(rt.el('td', undefined, rt.s(rt.f(row, shard)) || '—'));
+
+    table.append(tr);
+  }
+
+  wrap.append(table);
+  const archive = rt.el('section', 'card');
+
+  archive.append(
+    rt.el('h2', undefined, 'Run history'),
+    rt.el('p', 'card-note', 'Up to 10 summaries. Profiles and raw samples are available for the latest run only.'),
+    wrap,
+  );
+  panel.append(
+    rt.el(
+      'p',
+      'trend-context',
+      `Showing ${String(matching.length)} runs with ${String(posts)} posts per locale, oldest first. Deltas compare the last two runs only when CPU, core count and Node version match.`,
+    ),
+    grid,
+    archive,
+  );
+}
+
 /** Parses `files/benchmark.json` into the Performance & Profiling Studio HTML. */
 export function renderBenchmarksDashboard(
   rawJson: unknown,
   options: {
     readonly run?: string | undefined;
     readonly backRoot?: string | undefined;
+    readonly history?: readonly Snapshot[];
     readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   } = {},
 ): string | undefined {
+  const history = options.history ?? [];
   const rawMeasurements = arr(f(rawJson, 'measurements'));
 
   if (rawMeasurements.length === 0) return undefined;
@@ -865,19 +1039,26 @@ export function renderBenchmarksDashboard(
   const figCold = steps.find((s) => s.label === 'figatellultimate build');
   const peakMem = Math.max(0, ...steps.map((s) => s.peakBytes));
   const title = str(f(rawJson, 'title'), 'Benchmarks');
-  const posts = num(f(f(rawJson, 'workload'), 'posts'));
+  const mixedRunners = new Set(envs.map((e) => [e.cpu, e.cores, e.node].join('|'))).size > 1;
+  const slowest = steps.reduce((a, b) => (a.meanMs >= b.meanMs ? a : b));
 
   const kpis: DashboardKpi[] = [
-    { label: 'Total sequential mean', value: fmtSec(totalMs), sub: `${String(steps.length)} steps`, tone: 'accent' },
+    {
+      label: 'Sequential mean',
+      tab: 'duration',
+      value: totalMs > 0 ? fmtSec(totalMs) : '—',
+      sub: `${String(steps.length)} steps`,
+    },
     {
       label: 'figatellultimate build',
-      value: figCold === undefined ? '—' : fmtSec(figCold.medianMs),
+      tab: history.length >= 2 ? 'trends' : 'duration',
+      value: figCold === undefined || figCold.medianMs <= 0 ? '—' : fmtSec(figCold.medianMs),
       sub: 'Cold median',
-      tone: 'ok',
     },
-    { label: 'Peak memory', value: fmtMib(peakMem), sub: 'Highest step peak', tone: 'warn' },
+    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : '—', sub: 'Highest step peak' },
     {
       label: 'V8 profiles',
+      tab: 'profiles',
       value: String(profiles.length),
       sub: `${String(profiles.filter((p) => p.kind === 'cpu').length)} CPU · ${String(profiles.filter((p) => p.kind === 'heap').length)} heap`,
     },
@@ -887,9 +1068,9 @@ export function renderBenchmarksDashboard(
     family: 'benchmarks',
     title,
     subtitle:
-      posts > 0
-        ? `Pipeline share, scatter, numbered run dots, step comparator, cache savings, hardware drift, and Speedscope profiles (${String(posts)} posts/locale).`
-        : 'Pipeline share, scatter, numbered run dots, step comparator, attribution, memory, and Speedscope flame graphs.',
+      totalMs > 0
+        ? `${slowest.label} accounts for ${String(Math.round((100 * slowest.meanMs) / totalMs))}% of sequential time.${mixedRunners ? ' Runner configurations vary across shards.' : ''}`
+        : 'Step timing unavailable.',
     run: options.run,
     backRoot: options.backRoot,
     tabs: [
@@ -897,13 +1078,23 @@ export function renderBenchmarksDashboard(
       { id: 'duration', label: 'Duration & Spread', badge: String(steps.length) },
       { id: 'attribution', label: 'Attribution & Savings' },
       { id: 'memory', label: 'Memory' },
+      ...(history.length >= 2 ? [{ id: 'trends', label: 'Trends', badge: String(history.length) }] : []),
       { id: 'profiles', label: 'Flame Graphs', badge: String(profiles.length) },
     ],
     kpis,
-    data: { steps, baseline, caches, envs, profiles },
+    data: { steps, baseline, caches, envs, profiles, history, mixedRunners, run: options.run },
     extraStyle: BENCH_STYLE,
-    links: [{ label: 'Raw JSON', href: 'files/benchmark.json' }],
+    links: [
+      { label: 'Raw JSON', href: 'files/benchmark.json' },
+      ...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : []),
+    ],
     previousRuns: options.previousRuns,
-    clientFns: [mountBenchOverview, mountBenchDuration, mountBenchAttribution, mountBenchMemoryAndProfiles],
+    clientFns: [
+      mountBenchOverview,
+      mountBenchDuration,
+      mountBenchAttribution,
+      mountBenchMemoryAndProfiles,
+      mountBenchTrends,
+    ],
   });
 }

@@ -4,10 +4,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { benchmarkHistory, benchmarkSnapshot } from './benchmark-history.ts';
 import { renderBenchmarksDashboard } from './benchmarks.ts';
 import { renderExampleDashboard } from './example.ts';
 import { renderGraphsDashboard } from './graphs.ts';
-import { type PreviousRunLink } from './kit.ts';
+import { f, str, type PreviousRunLink } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
 import { renderRoadmapDashboard } from './roadmap.ts';
@@ -30,6 +31,21 @@ function readJsonFile(path: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** Seed the first archive from the previous publication before replacing the heavy assets. */
+export function nextBenchmarkHistory(previous: string, assets: string, run: string, published: string) {
+  let recorded = readJsonFile(join(previous, 'benchmark-history.json'));
+
+  if (recorded === undefined) {
+    const meta = readJsonFile(join(previous, '..', '..', '_history', 'benchmarks.json'));
+    const last = str(f(f(meta, 'run'), 'number'));
+
+    if (last !== '')
+      recorded = [benchmarkSnapshot(readJsonFile(join(previous, 'benchmark.json')), last, str(f(meta, 'published')))];
+  }
+
+  return benchmarkHistory(recorded, benchmarkSnapshot(readJsonFile(join(assets, 'benchmark.json')), run, published));
 }
 
 function readTextFile(path: string): string | undefined {
@@ -55,7 +71,12 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
     case 'benchmarks': {
       const data = input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'benchmark.json'));
 
-      return data === undefined ? undefined : renderBenchmarksDashboard(data, opts);
+      const history =
+        input.assetsDir === undefined
+          ? []
+          : benchmarkHistory(readJsonFile(join(input.assetsDir, 'benchmark-history.json')), undefined);
+
+      return data === undefined ? undefined : renderBenchmarksDashboard(data, { ...opts, history });
     }
 
     case 'load': {

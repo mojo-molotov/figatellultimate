@@ -226,6 +226,7 @@ jobs:
           extra-name: files
           standalone-dir: benchmark-report/report
           standalone-name: report
+          # One full profile bundle. The dashboard retains ten scalar snapshots separately.
           keep: '1'
       - name: Fail job if any benchmark shard failed or was missing
         if: needs.measure.result != 'success' || steps.merge.outputs.complete != 'true'
