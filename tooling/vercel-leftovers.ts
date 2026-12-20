@@ -73,10 +73,17 @@ export function leftoversOf(
   );
 }
 
+const VERCEL_VERSION = '69.6.0';
+const DEPENDABOT_LOGINS = new Set(['app/dependabot', 'dependabot[bot]']);
+
+/** True only for Dependabot's actual GitHub bot logins (never arbitrary usernames containing "dependabot"). */
+export const isDependabotAuthor = (login: string): boolean => DEPENDABOT_LOGINS.has(login);
+
 const run = (command: string, args: readonly string[]): string =>
   execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
 
-const vercel = (...args: readonly string[]): string => run('npx', ['--yes', 'vercel@latest', 'api', ...args, '--raw']);
+const vercel = (...args: readonly string[]): string =>
+  run('npx', ['--yes', `vercel@${VERCEL_VERSION}`, 'api', ...args, '--raw']);
 
 /** Every deployment of the project, page after page. */
 function allDeployments(): readonly VercelDeployment[] {
@@ -105,7 +112,7 @@ if (import.meta.main) {
     const view = run('gh', ['pr', 'view', number, '--json', 'number,headRefName,state,author']);
     const pull = v.parse(PullRequest, JSON.parse(view));
 
-    if (pull.state !== 'MERGED' || !pull.author.login.includes('dependabot')) {
+    if (pull.state !== 'MERGED' || !isDependabotAuthor(pull.author.login)) {
       process.stderr.write(`#${number} is not a merged pull request of Dependabot: nothing is deleted.\n`);
       process.exitCode = 1;
     } else {

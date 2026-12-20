@@ -1,7 +1,7 @@
 /** The deployments the dependabot skill may delete on Vercel: a pull request's own, never the site's. */
 import { describe, expect, it } from 'vitest';
 
-import { leftoversOf } from '../vercel-leftovers.ts';
+import { isDependabotAuthor, leftoversOf } from '../vercel-leftovers.ts';
 
 const BRANCH = 'dependabot/npm_and_yarn/next-16.5.0';
 const PULL = { number: 44, branch: BRANCH };
@@ -43,5 +43,14 @@ describe('leftoversOf', () => {
     const deployments = [deployment('latest', 9), deployment('preview', 2), deployment('dev', 1, 'dev')];
 
     expect(leftoversOf(deployments, { number: 44, branch: 'dev' }, 'served')).toEqual([]);
+  });
+});
+
+describe('isDependabotAuthor', () => {
+  it('accepts only exact Dependabot bot logins', () => {
+    expect(isDependabotAuthor('app/dependabot')).toBe(true);
+    expect(isDependabotAuthor('dependabot[bot]')).toBe(true);
+    expect(isDependabotAuthor('not-dependabot')).toBe(false);
+    expect(isDependabotAuthor('dependabot-helper')).toBe(false);
   });
 });
