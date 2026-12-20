@@ -318,6 +318,10 @@ describe('reports publication', () => {
       '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Core](https://example.test/m1) | Ship core | `████` 2 / 4 (50%) | 2 open |\n',
     );
     write(join(dir, 'markdown.html'), 'stale legacy markdown page');
+    const previous = join(dir, 'runs', '1');
+
+    write(join(previous, 'report.md'), readFileSync(md, 'utf8').replace('Ship core', 'Earlier goal'));
+    write(join(previous, 'markdown.html'), 'old run');
 
     execFileSync(
       process.execPath,
@@ -335,14 +339,14 @@ describe('reports publication', () => {
         '--dir',
         dir,
         '--keep',
-        '1',
+        '2',
       ],
       {
         env: {
           ...process.env,
           GITHUB_REPOSITORY: 'owner/repo',
           GITHUB_RUN_ID: '9001',
-          GITHUB_RUN_NUMBER: '1',
+          GITHUB_RUN_NUMBER: '2',
           GITHUB_SHA: 'abc123',
         },
       },
@@ -350,6 +354,13 @@ describe('reports publication', () => {
 
     const indexHtml = readFileSync(join(dir, 'index.html'), 'utf8');
 
+    const oldHtml = readFileSync(join(previous, 'index.html'), 'utf8');
+
+    expect(oldHtml).toContain('data-dash-app');
+    expect(oldHtml).toContain('Earlier goal');
+    expect(oldHtml).toContain('href="../../../"');
+    expect(() => readFileSync(join(previous, 'markdown.html'))).toThrow();
+    expect(indexHtml).toContain('Ship core');
     expect(indexHtml).toContain('Roadmap Portfolio');
     expect(indexHtml).not.toContain('markdown.html');
     expect(() => readFileSync(join(dir, 'markdown.html'))).toThrow();

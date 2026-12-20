@@ -120,6 +120,7 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
+    expect(html).toContain('>Passed<');
     expect(html).toContain('Mermaid Flow');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
@@ -128,6 +129,17 @@ describe('custom report dashboards', () => {
     expect(html).not.toContain('Violations &amp; Cycles');
     expect(html).not.toContain('markdown.html');
     expect(html).toContain('architecture.md');
+  });
+
+  it('does not report a passing check when the cycle data is missing', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({ workspace: { nodes: [{ id: 'a' }] }, packages: [], violations: [] }),
+    );
+
+    expect(buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
   });
 
   it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
@@ -152,6 +164,7 @@ describe('custom report dashboards', () => {
     const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
 
     expect(html).toContain('Violations &amp; Cycles');
+    expect(html).toContain('>Failed<');
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {

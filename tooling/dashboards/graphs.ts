@@ -434,6 +434,66 @@ function layoutMermaidNodes(
   return { pos, sw, sh: Math.max(380, curY + 52) };
 }
 
+// Scale the current SVG in place so zoom never restarts Mermaid or loses a selection.
+function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
+  const out = rt.el('button', 'ctl-btn', '−');
+  const reset = rt.el('button', 'ctl-btn', '100%');
+  const plus = rt.el('button', 'ctl-btn', '+');
+  const fit = rt.el('button', 'ctl-btn', 'Fit to width');
+  let scale = 1;
+  let fitWidth = false;
+
+  out.setAttribute('aria-label', 'Zoom out');
+  reset.setAttribute('aria-label', 'Reset zoom');
+  plus.setAttribute('aria-label', 'Zoom in');
+
+  const apply = (value?: number): void => {
+    const svg = canvas.querySelector('svg');
+
+    if (svg === null) return;
+
+    const base = svg.viewBox.baseVal.width;
+
+    if (base <= 0) return;
+
+    if (value !== undefined) fitWidth = false;
+
+    const style = getComputedStyle(canvas);
+    const available = canvas.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+
+    if (fitWidth && available <= 0) return;
+
+    scale = fitWidth ? available / base : Math.min(2, Math.max(0.01, value ?? scale));
+    fit.setAttribute('aria-pressed', String(fitWidth));
+    svg.style.width = svg.style.minWidth = `${String(Math.floor(base * scale))}px`;
+    reset.textContent = `${String(Math.round(scale * 100))}%`;
+    out.disabled = scale <= 0.25;
+    plus.disabled = scale >= 2;
+  };
+
+  const restore = (): void => {
+    apply(1);
+    canvas.scrollLeft = 0;
+  };
+
+  reset.addEventListener('click', restore);
+  plus.addEventListener('click', () => {
+    apply(scale + 0.15);
+  });
+  out.addEventListener('click', () => {
+    apply(Math.max(0.25, scale - 0.15));
+  });
+  fit.addEventListener('click', () => {
+    fitWidth = true;
+    apply();
+  });
+  new ResizeObserver(() => {
+    if (fitWidth) apply();
+  }).observe(canvas);
+
+  return { buttons: [out, reset, plus, fit], apply, restore };
+}
+
 function bindFlowNode(node: SVGElement, label: string, pick: () => void): void {
   node.setAttribute('role', 'button');
   node.setAttribute('tabindex', '0');
@@ -443,7 +503,14 @@ function bindFlowNode(node: SVGElement, label: string, pick: () => void): void {
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
     event.preventDefault();
+    const panel = node.closest('[role="tabpanel"]');
+    const id = node.dataset['id'];
+
     pick();
+
+    // Native SVG selection redraws the graph. Keep keyboard focus on the same node.
+    if (!node.isConnected && id !== undefined)
+      panel?.querySelector<SVGElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
   });
 }
 
@@ -452,14 +519,12 @@ function drawMermaidFlowchartSvg(
   code: string,
   opts: {
     readonly dirOverride?: 'LR' | 'TD' | undefined;
-    readonly zoom?: number | undefined;
     readonly selectedId?: string | undefined;
     readonly onPick?: ((id: string) => void) | undefined;
   } = {},
 ): SVGElement {
   const parsed = parseMermaidFlowchart(code);
   const dir = opts.dirOverride ?? parsed.dir;
-  const zoom = opts.zoom ?? 1;
   const nw = 212;
   const nh = 46;
   const { pos, sw, sh } = layoutMermaidNodes(parsed, dir, nw, nh);
@@ -476,10 +541,12 @@ function drawMermaidFlowchartSvg(
   const svg = rt.svg('svg', {
     viewBox: `0 0 ${String(sw)} ${String(sh)}`,
     class: 'svg-chart',
-    style: `width:${String(Math.round(sw * zoom))}px;min-width:${String(Math.round(sw * zoom))}px;max-width:none`,
+    style: `width:${String(Math.round(sw))}px;min-width:${String(Math.round(sw))}px;max-width:none`,
   });
 
-  rt.arrowDefs(svg, 'mm');
+  const prefix = opts.onPick === undefined ? 'doc' : 'mm';
+
+  rt.arrowDefs(svg, prefix);
   const selId = opts.selectedId ?? '';
   const hasSel = selId.length > 0 && pos.has(selId);
   const selOut = new Set(outAdj.get(selId) ?? []);
@@ -502,7 +569,7 @@ function drawMermaidFlowchartSvg(
         'stroke-width': isOut || isIn ? '2.4' : '1.4',
         'stroke-dasharray': e.dashed ? '6 4' : '',
         opacity: !hasSel ? '0.58' : isOut || isIn ? '0.96' : '0.08',
-        'marker-end': isOut ? 'url(#mm-out)' : isIn ? 'url(#mm-in)' : 'url(#mm-muted)',
+        'marker-end': `url(#${prefix}-${isOut ? 'out' : isIn ? 'in' : 'muted'})`,
       }),
     );
   }
@@ -575,6 +642,8 @@ const MERMAID_CDN_SRI = 'sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsi
 
 /** Mermaid 13 annotates each edge with its source and target. Keep selection on the rendered layout. */
 function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) => void): void {
+  svg.setAttribute('role', 'group');
+  svg.setAttribute('aria-label', 'Dependency flow');
   const nodes = [...svg.querySelectorAll<SVGElement>('g.node[data-id]')];
   const edges = [...svg.querySelectorAll<SVGElement>('g.edge[data-ast]')];
 
@@ -617,11 +686,10 @@ function renderMermaidLib(
   code: string,
   opts: {
     readonly dir?: 'LR' | 'TD' | undefined;
-    readonly zoom?: number | undefined;
     readonly onSvg?: ((node: SVGElement) => void) | undefined;
   } = {},
 ): void {
-  // A subsequent zoom, theme or orientation change supersedes any pending render.
+  // A subsequent theme or orientation change supersedes any pending render.
   const fallback = container.firstElementChild;
 
   const apply = (): void => {
@@ -689,15 +757,18 @@ function renderMermaidLib(
 
         const vb = imported.getAttribute('viewBox')?.split(/\s+/).map(Number) ?? [];
         const baseW = Number.isFinite(vb[2]) && (vb[2] ?? 0) > 0 ? (vb[2] ?? 960) : 960;
-        const zoom = opts.zoom ?? 1;
 
         imported.setAttribute('class', 'svg-chart');
-        imported.style.width = `${String(Math.round(baseW * zoom))}px`;
-        imported.style.minWidth = `${String(Math.round(baseW * zoom))}px`;
+        imported.style.width = `${String(Math.round(baseW))}px`;
+        imported.style.minWidth = `${String(Math.round(baseW))}px`;
         imported.style.maxWidth = 'none';
-        container.textContent = '';
-        container.append(imported);
+        const active = document.activeElement;
+        const focusId = active instanceof SVGElement && container.contains(active) ? active.dataset['id'] : undefined;
+
+        container.replaceChildren(imported);
         opts.onSvg?.(imported);
+
+        if (focusId !== undefined) imported.querySelector<SVGElement>(`[data-id="${CSS.escape(focusId)}"]`)?.focus();
       })
       .catch(() => {
         // Keep the built-in zero-dependency SVG fallback if Mermaid fails.
@@ -879,7 +950,6 @@ function drawWorkspaceSvg(
     readonly pathNodes: readonly string[];
     readonly query: string;
     readonly transitive: boolean;
-    readonly zoom: number;
     readonly outAdj: ReadonlyMap<string, readonly string[]>;
     readonly inAdj: ReadonlyMap<string, readonly string[]>;
     readonly outD: ReadonlyMap<string, number>;
@@ -936,7 +1006,7 @@ function drawWorkspaceSvg(
   const svg = rt.svg('svg', {
     viewBox: `0 0 ${String(sw)} ${String(sh)}`,
     class: 'svg-chart',
-    style: `width:${String(Math.round(sw * opts.zoom))}px;min-width:${String(Math.round(sw * opts.zoom))}px;max-width:none`,
+    style: `width:${String(Math.round(sw))}px;min-width:${String(Math.round(sw))}px;max-width:none`,
   });
 
   rt.arrowDefs(svg, 'ws');
@@ -1090,7 +1160,9 @@ function drawWorkspaceSvg(
 
     t.textContent = `${item.label.length > maxChars ? `${item.label.slice(0, maxChars - 1)}…` : item.label}${opts.transitive && hop !== undefined && hop > 1 ? ` ·${String(hop)}h` : ''}`;
     g.append(t);
-    g.addEventListener('click', () => {
+    g.setAttribute('data-id', item.id);
+    g.setAttribute('aria-pressed', String(isSel));
+    bindFlowNode(g, item.label, () => {
       opts.onToggleNode(item.id);
     });
     g.addEventListener('mousemove', (ev) => {
@@ -1243,7 +1315,9 @@ function drawPackageFileSvg(
 
     t.textContent = fn.label.length > 20 ? `${fn.label.slice(0, 19)}…` : fn.label;
     g.append(t);
-    g.addEventListener('click', () => {
+    g.setAttribute('data-id', fn.id);
+    g.setAttribute('aria-pressed', String(isSel));
+    bindFlowNode(g, fn.id, () => {
       opts.onPickFile(fn.id);
     });
     g.addEventListener('mousemove', (ev) => {
@@ -1302,9 +1376,9 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const pathSel = rt.el('select', 'select-input');
   const transBtn = rt.el('button', 'ctl-btn', 'Transitive');
   const edgeBtn = rt.el('button', 'ctl-btn', 'Type/export');
-  const zOut = rt.el('button', 'ctl-btn', '−');
-  const zReset = rt.el('button', 'ctl-btn', '100%');
-  const zIn = rt.el('button', 'ctl-btn', '+');
+
+  const canvas = rt.el('div', 'svg-canvas');
+  const zoom = graphZoom(rt, canvas);
   const expBtn = rt.el('button', 'ctl-btn', 'Export SVG');
   const resetBtn = rt.el('button', 'ctl-btn', 'Reset');
 
@@ -1323,23 +1397,22 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     pathSel.append(opt);
   }
 
-  for (const b of [transBtn, edgeBtn, zOut, zReset, zIn, expBtn, resetBtn]) b.type = 'button';
+  for (const b of [transBtn, edgeBtn, ...zoom.buttons, expBtn, resetBtn]) b.type = 'button';
 
   transBtn.setAttribute('aria-pressed', 'false');
   edgeBtn.setAttribute('aria-pressed', 'true');
-  toolbar.append(search, pathSel, transBtn, edgeBtn, zOut, zReset, zIn, expBtn, resetBtn);
+  toolbar.append(search, pathSel, transBtn, edgeBtn, ...zoom.buttons, expBtn, resetBtn);
   head.append(left, toolbar);
 
   const layerBar = rt.el('div', 'layer-bar');
   const activeLayers = new Set(layerOrder);
   let showSpecial = true;
   let transitive = false;
-  let zoom = 1;
+
   let selectedId = nodes.find((n) => n.label === 'cli')?.id ?? nodes[0]?.id ?? '';
   let targetId = '';
   let latestSvg: SVGElement | undefined;
 
-  const canvas = rt.el('div', 'svg-canvas');
   const panHint = rt.el('p', 'pan-hint', 'Swipe horizontally to pan the full diagram. Tap any node to focus.');
   const inspector = rt.el('aside', 'inspector');
 
@@ -1384,7 +1457,6 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
       pathNodes,
       query: search.value.trim().toLowerCase(),
       transitive,
-      zoom,
       outAdj,
       inAdj,
       outD,
@@ -1394,9 +1466,10 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
         draw();
       },
     });
-    zReset.textContent = `${String(Math.round(zoom * 100))}%`;
+
     canvas.textContent = '';
     canvas.append(latestSvg);
+    zoom.apply();
 
     const sel = nodes.find((n) => n.id === selectedId);
 
@@ -1458,18 +1531,6 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     edgeBtn.setAttribute('aria-pressed', String(showSpecial));
     draw();
   });
-  zOut.addEventListener('click', () => {
-    zoom = Math.max(0.6, Number((zoom - 0.15).toFixed(2)));
-    draw();
-  });
-  zIn.addEventListener('click', () => {
-    zoom = Math.min(1.6, Number((zoom + 0.15).toFixed(2)));
-    draw();
-  });
-  zReset.addEventListener('click', () => {
-    zoom = 1;
-    draw();
-  });
   expBtn.addEventListener('click', () => {
     if (latestSvg !== undefined) rt.exportSvg(latestSvg, 'workspace-graph.svg');
   });
@@ -1478,7 +1539,8 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     targetId = '';
     pathSel.value = '';
     search.value = '';
-    zoom = 1;
+    zoom.restore();
+
     draw();
   });
 
@@ -1855,7 +1917,7 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
     const left = rt.el('div');
     const ctls = rt.el('div', 'controls');
     let dir: 'LR' | 'TD' = 'LR';
-    let zoom = 1;
+
     let selectedId = '';
     let latestSvg: SVGElement | undefined;
 
@@ -1870,35 +1932,31 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
 
     const lrBtn = rt.el('button', 'ctl-btn', 'Left → Right');
     const tdBtn = rt.el('button', 'ctl-btn', 'Top → Down');
-    const zOut = rt.el('button', 'ctl-btn', '−');
-    const zReset = rt.el('button', 'ctl-btn', '100%');
-    const zIn = rt.el('button', 'ctl-btn', '+');
+
+    const canvas = rt.el('div', 'svg-canvas');
+    const zoom = graphZoom(rt, canvas);
     const expBtn = rt.el('button', 'ctl-btn', 'Export SVG');
 
-    for (const b of [lrBtn, tdBtn, zOut, zReset, zIn, expBtn]) b.type = 'button';
+    for (const b of [lrBtn, tdBtn, ...zoom.buttons, expBtn]) b.type = 'button';
 
     ctls.append(
       lrBtn,
       tdBtn,
-      zOut,
-      zReset,
-      zIn,
+      ...zoom.buttons,
       expBtn,
       rt.copyBtn('Copy Mermaid', () => code),
     );
     head.append(left, ctls);
 
-    const canvas = rt.el('div', 'svg-canvas');
     const hint = rt.el('p', 'pan-hint', 'Swipe horizontally to pan the flowchart. Tap any node to highlight arrows.');
 
     const draw = (): void => {
       lrBtn.setAttribute('aria-pressed', String(dir === 'LR'));
       tdBtn.setAttribute('aria-pressed', String(dir === 'TD'));
-      zReset.textContent = `${String(Math.round(zoom * 100))}%`;
 
       const fallbackSvg = drawMermaidFlowchartSvg(rt, code, {
         dirOverride: dir,
-        zoom,
+
         selectedId,
         onPick: (id) => {
           selectedId = selectedId === id ? '' : id;
@@ -1909,12 +1967,14 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
       latestSvg = fallbackSvg;
       canvas.textContent = '';
       canvas.append(fallbackSvg);
+      zoom.apply();
 
       renderMermaidLib(canvas, code, {
         dir,
-        zoom,
+
         onSvg: (node) => {
           latestSvg = node;
+          zoom.apply();
           traceMermaid(node, selectedId, (id) => {
             selectedId = id;
           });
@@ -1930,18 +1990,6 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
     });
     tdBtn.addEventListener('click', () => {
       dir = 'TD';
-      draw();
-    });
-    zOut.addEventListener('click', () => {
-      zoom = Math.max(0.6, Number((zoom - 0.15).toFixed(2)));
-      draw();
-    });
-    zIn.addEventListener('click', () => {
-      zoom = Math.min(1.6, Number((zoom + 0.15).toFixed(2)));
-      draw();
-    });
-    zReset.addEventListener('click', () => {
-      zoom = 1;
       draw();
     });
     expBtn.addEventListener('click', () => {
@@ -2088,7 +2136,26 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
       } else if (line.startsWith('# ')) view.append(rt.el('h1', undefined, line.slice(2)));
       else if (line.startsWith('## ')) view.append(rt.el('h2', undefined, line.slice(3)));
       else if (line.startsWith('### ')) view.append(rt.el('h3', undefined, line.slice(4)));
-      else if (line.trim().length > 0) view.append(rt.el('p', undefined, line.replaceAll('`', '')));
+      else if (line.trim().length > 0) {
+        // Only the three relative links emitted by architectureMarkdown are navigable.
+        const match = /^- \[([^\]]+)\]\((\.\.\/|workspace\.svg|graphs\.json)\)$/.exec(line);
+
+        if (match === null) {
+          view.append(rt.el('p', undefined, line.replaceAll('`', '')));
+          continue;
+        }
+
+        const link = rt.el('a', 'pill-link', match[1]);
+
+        link.href = match[2] === '../' ? '#map' : `files/${match[2] ?? ''}`;
+        const prev = view.lastElementChild;
+
+        const group =
+          prev instanceof HTMLElement && prev.classList.contains('controls') ? prev : rt.el('div', 'controls');
+
+        group.append(link);
+        view.append(group);
+      }
     }
 
     body.append(view);
@@ -2137,6 +2204,11 @@ export function renderGraphsDashboard(
   const violationsCount = arr(f(rawJson, 'violations')).length;
   const hasProblems = cyclesCount > 0 || violationsCount > 0;
 
+  const complete =
+    Array.isArray(f(rawJson, 'violations')) &&
+    Array.isArray(f(rawJson, 'packages')) &&
+    [workspace, ...pkgs].every((graph) => Array.isArray(f(graph, 'cycles')));
+
   const kpis: DashboardKpi[] = [
     {
       label: 'Workspace packages',
@@ -2145,24 +2217,19 @@ export function renderGraphsDashboard(
       tone: 'accent',
     },
     { label: 'Direct dependencies', value: String(edgesCount), sub: 'Across workspace packages' },
-    { label: 'Internal modules', value: String(totalFiles), sub: `${String(pkgsCount)} package graphs`, tone: 'ok' },
-    ...(hasProblems
-      ? [
-          {
-            label: 'Violations & cycles',
-            value: String(violationsCount + cyclesCount),
-            sub: `${String(violationsCount)} violations · ${String(cyclesCount)} cycles`,
-            tone: 'bad' as const,
-          },
-        ]
-      : []),
+    { label: 'Internal modules', value: String(totalFiles), sub: `${String(pkgsCount)} package graphs` },
+    {
+      label: 'Architecture check',
+      value: hasProblems ? 'Failed' : complete ? 'Passed' : 'Unknown',
+      sub: complete ? `${String(violationsCount)} violations · ${String(cyclesCount)} cycles` : 'Incomplete check data',
+      tone: hasProblems ? 'bad' : complete ? 'ok' : 'warn',
+    },
   ];
 
   return renderDashboardPage({
     family: 'graphs',
     title: 'Architecture & Dependency Explorer',
-    subtitle:
-      'Spacious layered dependency graph, shortest-path tracer, transitive blast radius, per-package file graphs, coupling matrix, and architecture.md.',
+    subtitle: 'Trace imports between packages, inspect individual files and check for dependency cycles.',
     run: options.run,
     backRoot: options.backRoot,
     tabs: [
@@ -2190,6 +2257,7 @@ export function renderGraphsDashboard(
       routeLrEdges,
       parseMermaidFlowchart,
       layoutMermaidNodes,
+      graphZoom,
       bindFlowNode,
       traceMermaid,
       drawMermaidFlowchartSvg,
