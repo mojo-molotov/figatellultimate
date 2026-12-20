@@ -18,7 +18,7 @@
  * Invariant, checked by `components.test.tsx` in `facets` and `popups-activity.test.tsx` in `ui`:
  *     - A popup left open is closed when its hidden page comes back.
  */
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 /** A Radix root's props about being open, all optional. */
 export interface PopupStateProps {
@@ -45,12 +45,17 @@ export interface PopupState {
  */
 export function usePopupState({ open, defaultOpen = false, onOpenChange }: PopupStateProps = {}): PopupState {
   const [own, setOwn] = useState(defaultOpen);
+  const initialRef = useRef(defaultOpen);
+
+  useLayoutEffect(() => {
+    initialRef.current = defaultOpen;
+  }, [defaultOpen]);
 
   useLayoutEffect(
     () => () => {
-      setOwn(defaultOpen);
+      setOwn(initialRef.current);
     },
-    [defaultOpen],
+    [],
   );
 
   const change = useCallback(

@@ -66,7 +66,7 @@ export function useTapToClose(): {
         dismissal().pressedOutside(onTrigger, performance.now());
       },
       swallowsReopen: (event: MouseEvent<HTMLButtonElement>) => {
-        if (dismissal().click(performance.now())) event.preventDefault();
+        if (dismissal().click(performance.now()) && event.detail !== 0) event.preventDefault();
       },
     }),
     [],
