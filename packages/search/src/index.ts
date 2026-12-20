@@ -431,11 +431,14 @@ export function createSearch<const C extends string>(options: SearchOptions<C>):
   const throttle = options.throttle ?? 300;
   const load = options.load ?? importBundle;
 
-  check(typeof locale === 'string' && locale.trim() !== '', 'locale must be a non-empty string');
+  check(
+    typeof locale === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(locale),
+    'locale must be a single path segment (letters, digits, hyphens or underscores)',
+  );
   check(Number.isInteger(batch) && batch > 0, 'batch must be a positive integer');
   check(Number.isInteger(minLength) && minLength >= 0, 'minLength must be a non-negative integer');
   check(Number.isFinite(throttle) && throttle >= 0, 'throttle must be a non-negative number');
-  const url = `${base}/${locale}/pagefind.js`;
+  const url = `${base}/${encodeURIComponent(locale)}/pagefind.js`;
 
   // Only a loaded bundle is kept: a missing one is retried, it may have been built since (dev).
   let bundle: Promise<PagefindModule | undefined> | undefined;
