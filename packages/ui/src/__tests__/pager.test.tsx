@@ -1,9 +1,21 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { cleanup, render, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Pager } from '../index.js';
+
+const CONTENT_CSS = readFileSync(resolve(import.meta.dirname, '../styles/content.css'), 'utf8');
+
+function ruleBody(selector: string): string {
+  const escaped = selector.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  const match = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`).exec(CONTENT_CSS);
+
+  return match?.[1] ?? '';
+}
 
 const LABELS = { nav: '«pages»', previous: '«précédent»', next: '«suivant»' };
 const INSTALLATION = { url: '/docs/installation', title: 'Installation' };
@@ -48,5 +60,11 @@ describe('Pager', () => {
     rerender(<Pager labels={{ ...LABELS, progress: '«1 sur 1»' }} />);
 
     expect(container.innerHTML).toBe('');
+  });
+
+  it('stretches both links to equal height with vertically centered content and keeps progress centered @allure.label.tag:layout', () => {
+    expect(ruleBody("[data-slot='pager']")).toMatch(/align-items:\s*stretch;/);
+    expect(ruleBody("[data-slot='pager-link']")).toMatch(/align-content:\s*center;/);
+    expect(ruleBody("[data-slot='pager-progress']")).toMatch(/align-self:\s*center;/);
   });
 });
