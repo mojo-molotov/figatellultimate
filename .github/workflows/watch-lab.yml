@@ -12,6 +12,7 @@ permissions:
 jobs:
   lab:
     name: Watch lab (${{ matrix.os }})
+    timeout-minutes: 60
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -43,6 +44,7 @@ jobs:
     name: Publish the report
     needs: lab
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write

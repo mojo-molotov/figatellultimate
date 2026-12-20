@@ -12,6 +12,7 @@ permissions:
 jobs:
   test:
     name: Test (macOS, Node ${{ matrix.node }})
+    timeout-minutes: 45
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -50,6 +51,7 @@ jobs:
     name: Publish the report
     needs: test
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write

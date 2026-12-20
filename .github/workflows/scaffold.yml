@@ -18,6 +18,7 @@ permissions:
 jobs:
   scaffold:
     name: Scaffold (${{ matrix.name }})
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -123,6 +124,13 @@ jobs:
           set -o pipefail
           node "${{ github.workspace }}/tooling/site-modes.ts" site "$MANAGER" 2>&1 | tee "${{ runner.temp }}/scaffolding-report/modes.log"
       - name: Write the report
+        env:
+          SCENARIO: ${{ matrix.name }}
+          CREATE_OUTCOME: ${{ steps.create.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          DEV_OUTCOME: ${{ steps.dev.outcome }}
+          ADD_OUTCOME: ${{ steps.add.outcome }}
+          MODES_OUTCOME: ${{ steps.modes.outcome }}
         if: always()
         working-directory: ${{ runner.temp }}
         run: |
@@ -144,27 +152,27 @@ jobs:
           passed=0
           failed=0
           skipped=0
-          case "${{ steps.create.outcome }}" in
+          case "$CREATE_OUTCOME" in
             success) passed=$((passed + 1)); create_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); create_result='✖' ;;
             *) skipped=$((skipped + 1)); create_result='⏭' ;;
           esac
-          case "${{ steps.build.outcome }}" in
+          case "$BUILD_OUTCOME" in
             success) passed=$((passed + 1)); build_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); build_result='✖' ;;
             *) skipped=$((skipped + 1)); build_result='⏭' ;;
           esac
-          case "${{ steps.dev.outcome }}" in
+          case "$DEV_OUTCOME" in
             success) passed=$((passed + 1)); dev_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); dev_result='✖' ;;
             *) skipped=$((skipped + 1)); dev_result='⏭' ;;
           esac
-          case "${{ steps.add.outcome }}" in
+          case "$ADD_OUTCOME" in
             success) passed=$((passed + 1)); add_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); add_result='✖' ;;
             *) skipped=$((skipped + 1)); add_result='⏭' ;;
           esac
-          case "${{ steps.modes.outcome }}" in
+          case "$MODES_OUTCOME" in
             success) passed=$((passed + 1)); modes_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); modes_result='✖' ;;
             *) skipped=$((skipped + 1)); modes_result='⏭' ;;
@@ -173,16 +181,16 @@ jobs:
           if [ "$failed" -gt 0 ]; then results="$results, $failed failed"; fi
           if [ "$skipped" -gt 0 ]; then results="$results, $skipped skipped"; fi
           {
-            echo "# Scaffolding: ${{ matrix.name }}"
+            echo "# Scaffolding: $SCENARIO"
             echo
             echo "- results: $results"
             echo
             echo "| Step | Command | Result |"
             echo "| --- | --- | --- |"
-            echo "| Create the site | \`$MANAGER create figatellultimate@latest site ${{ matrix.create }}\` | $create_result |"
+            echo "| Create the site | \`$MANAGER create figatellultimate@latest site $CREATE\` | $create_result |"
             echo "| Build and typecheck | \`$MANAGER run build && $MANAGER run typecheck\` | $build_result |"
             echo "| Edit, break and repair a page while it runs | \`$MANAGER run dev\` | $dev_result |"
-            echo "| Add, install, rebuild and typecheck | \`figatellultimate add ${{ matrix.add }} && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
+            echo "| Add, install, rebuild and typecheck | \`figatellultimate add $ADD && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
             echo "| Rebuild with Cache Components and partial prefetching | \`$MANAGER run build\` | $modes_result |"
           } > scaffolding-report/report.md
           printf '{"passed":%s,"failed":%s,"skipped":%s}\n' "$passed" "$failed" "$skipped" > scaffolding-report/results.json
@@ -194,7 +202,7 @@ jobs:
             emit_log_section 'Console output — add, install, rebuild and typecheck' scaffolding-report/add.log
             emit_log_section 'Console output — Cache Components and partial prefetching' scaffolding-report/modes.log
             if [ -d site ]; then
-              node "${{ github.workspace }}/tooling/project-tree.ts" site > scaffolding-report/tree.log
+              node "$GITHUB_WORKSPACE/tooling/project-tree.ts" site > scaffolding-report/tree.log
             else
               echo 'The project directory was not created.' > scaffolding-report/tree.log
             fi
@@ -205,6 +213,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 7
           name: scaffolding-report-${{ matrix.name }}
           path: |
             ${{ runner.temp }}/scaffolding-report/report.md
@@ -215,6 +224,7 @@ jobs:
     name: Publish the report
     needs: scaffold
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -29,6 +29,7 @@ jobs:
   gitflow:
     name: Gitflow (branch rules)
     if: github.event_name == 'pull_request'
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +46,7 @@ jobs:
 
   checks:
     name: Checks (lint, boundaries, dead code, packages)
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -141,6 +143,7 @@ jobs:
   # What a pull request may bring in, checked in a minute or two; CodeQL's long analysis is weekly (security.yml).
   scan:
     name: Security scan (code, workflows, packages)
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -182,6 +185,7 @@ jobs:
 
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    timeout-minutes: 45
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -260,6 +264,7 @@ jobs:
     name: Publish the report
     needs: test
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -287,7 +292,6 @@ jobs:
         with:
           name: coverage
           path: coverage
-        continue-on-error: true
       - if: hashFiles('allure-results/**') != ''
         uses: ./.github/actions/reports-publish
         with:
