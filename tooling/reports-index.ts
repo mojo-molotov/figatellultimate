@@ -54,6 +54,7 @@ import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
+import { ROADMAP_HTML, ROADMAP_STYLE } from './roadmap.ts';
 import {
   LIGHTHOUSE_HISTORY_STYLE,
   LIGHTHOUSE_HISTORY_TOOLTIPS,
@@ -806,109 +807,6 @@ function preformattedText(lines: readonly string[]): string {
 
   return lines.slice(first, end).map(escape).join('\n');
 }
-
-const ROADMAP_STYLE = `
-.roadmap-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin: 0.9rem 0 0.65rem; font-size: 0.85rem; }
-.roadmap-controls button, .roadmap-summary-toggle {
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: 0.3rem;
-  cursor: pointer;
-}
-.roadmap-controls button { padding: 0.25rem 0.6rem; opacity: 0.78; }
-.roadmap-controls button[aria-pressed='true'], .roadmap-controls button:hover { opacity: 1; }
-.roadmap-controls button[aria-pressed='true'] { font-weight: 600; }
-.roadmap-summary-toggle { border: 0; padding: 0; margin-left: 0.25rem; text-decoration: underline; opacity: 0.8; font-size: 0.9em; }
-.roadmap-summary-toggle:hover { opacity: 1; }
-`;
-
-const ROADMAP_HTML = `<script>
-(() => {
-  const table = document.querySelector('table');
-  const tbody = table && table.querySelector('tbody');
-  if (!tbody) return;
-  const allRows = Array.from(tbody.querySelectorAll('tr'));
-  const totalRow = allRows.find((r) => (r.cells[0]?.textContent || '').trim() === 'Total');
-  const rows = allRows.filter((r) => r !== totalRow);
-
-  const progressKey = (row) => {
-    const text = row.cells[2]?.textContent || '';
-    const pct = /\\((\\d+)%\\)/.exec(text);
-    const closed = /(\\d+)\\s*\\//.exec(text);
-    return [pct ? Number(pct[1]) : 0, closed ? Number(closed[1]) : 0];
-  };
-  const titleKey = (row) => (row.cells[0]?.textContent || '').trim().toLowerCase();
-
-  const bar = document.createElement('div');
-  bar.className = 'roadmap-controls';
-  const label = document.createElement('span');
-  label.textContent = 'Sort:';
-  bar.appendChild(label);
-
-  const modes = [
-    ['alpha-asc', 'A → Z', (a, b) => titleKey(a).localeCompare(titleKey(b))],
-    ['alpha-desc', 'Z → A', (a, b) => titleKey(b).localeCompare(titleKey(a))],
-    ['progress-desc', 'Most progress', (a, b) => {
-      const ka = progressKey(a);
-      const kb = progressKey(b);
-      return kb[0] - ka[0] || kb[1] - ka[1] || titleKey(a).localeCompare(titleKey(b));
-    }],
-    ['progress-asc', 'Least progress', (a, b) => {
-      const ka = progressKey(a);
-      const kb = progressKey(b);
-      return ka[0] - kb[0] || ka[1] - kb[1] || titleKey(a).localeCompare(titleKey(b));
-    }],
-  ];
-
-  const buttons = [];
-  const applySort = (id, cmp) => {
-    rows.sort(cmp);
-    rows.forEach((r) => tbody.appendChild(r));
-    if (totalRow) tbody.appendChild(totalRow);
-    buttons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.sort === id)));
-  };
-
-  for (const [id, text, cmp] of modes) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.sort = id;
-    btn.textContent = text;
-    btn.setAttribute('aria-pressed', 'false');
-    btn.addEventListener('click', () => applySort(id, cmp));
-    buttons.push(btn);
-    bar.appendChild(btn);
-  }
-  table.parentNode.insertBefore(bar, table);
-
-  const PREVIEW_WORDS = 6;
-  for (const row of rows) {
-    const cell = row.cells[1];
-    if (!cell) continue;
-    const full = (cell.textContent || '').trim().replace(/\\s+/g, ' ');
-    const words = full.split(' ');
-    if (words.length <= PREVIEW_WORDS) continue;
-    const preview = words.slice(0, PREVIEW_WORDS).join(' ');
-    let expanded = false;
-    const textNode = document.createTextNode(preview + '… ');
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'roadmap-summary-toggle';
-    toggle.textContent = '(view more)';
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.addEventListener('click', () => {
-      expanded = !expanded;
-      textNode.textContent = expanded ? full + ' ' : preview + '… ';
-      toggle.textContent = expanded ? '(show less)' : '(view more)';
-      toggle.setAttribute('aria-expanded', String(expanded));
-    });
-    cell.textContent = '';
-    cell.appendChild(textNode);
-    cell.appendChild(toggle);
-  }
-})();
-</script>`;
 
 /**
  * A Markdown report as a page of the same look: its headings, lists, tables, code spans and bold, escaped.
