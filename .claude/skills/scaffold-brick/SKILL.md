@@ -48,7 +48,7 @@ A brick a user turns on or off is a boolean flag with its negation (`--no-search
 3. **`add`** on an existing project: detected when present, added when absent, a conflict listed when its edit cannot apply (`packages/scaffold/src/apply/__tests__`).
 4. **The command line's surface** (`*.cli.test.ts` of `create-figatellultimate` and `cli`) when a flag, a question or the help changes.
 5. **The weekly workflow's matrix** (`.github/workflows/scaffold.yml`): the brick appears in at least one combination, created or added. Combinations are pairwise, not every product: put the brick where it meets something it interacts with (a section it edits, a notation, a locale without texts). `packages/create-figatellultimate/src/__tests__/scaffold-workflow.test.ts` reads the matrix as `npm create` reads its flags and fails when a feature, theme, palette or notation is built by no combination.
-6. **A real run** before pushing a large brick: pack the packages, serve them from a local registry and create a site from it (`node .claude/skills/npm-release/scripts/local-registry.mts <dir of .tgz> -- npm create figatellultimate@latest site -- --yes`), with each package manager the change touches, since the weekly workflow installs with npm only, or trigger `gh workflow run scaffold.yml` and read it with the ci-triage skill.
+6. **A real run** before pushing a large brick: pack the packages, serve them from a local registry and create a site from it (`node tooling/release/local-registry.mts <dir of .tgz> -- npm create figatellultimate@latest site -- --yes`), with each package manager the change touches, since the weekly workflow installs with npm only, or trigger `gh workflow run scaffold.yml` and read it with the ci-triage skill.
 
 ## Docs
 

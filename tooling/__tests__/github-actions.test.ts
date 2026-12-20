@@ -483,12 +483,16 @@ describe('GitHub Actions', () => {
       /NPM_TOKEN|NODE_AUTH_TOKEN|registry-url:|cache: pnpm|actions\/cache|TURBO_|remote-cache/,
     );
 
-    // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
-    for (const script of ['local-registry.mts', 'smoke-consumer.mts']) {
-      expect(read(`.claude/skills/npm-release/scripts/${script}`)).not.toMatch(/\bshell:/);
+    for (const script of ['check-tarballs.mts', 'local-registry.mts', 'smoke-consumer.mts']) {
+      expect(release).toContain(`node tooling/release/${script}`);
     }
 
-    const { NPM_CLI, NPX_CLI } = await import('../../.claude/skills/npm-release/scripts/npm-cli.mts');
+    // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
+    for (const script of ['local-registry.mts', 'smoke-consumer.mts']) {
+      expect(read(`tooling/release/${script}`)).not.toMatch(/\bshell:/);
+    }
+
+    const { NPM_CLI, NPX_CLI } = await import('../release/npm-cli.mts');
 
     expect(existsSync(NPM_CLI)).toBe(true);
     expect(existsSync(NPX_CLI)).toBe(true);
