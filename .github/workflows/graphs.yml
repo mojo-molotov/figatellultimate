@@ -19,6 +19,7 @@ jobs:
   graphs:
     name: Dependency graphs
     if: github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -31,6 +31,7 @@ jobs:
   plan:
     name: Plan
     if: github.ref == 'refs/heads/main'
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,6 +75,7 @@ jobs:
     name: Open the version pull request
     needs: plan
     if: inputs.mode == 'release' && needs.plan.outputs.mode == 'version'
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -97,6 +99,7 @@ jobs:
     name: Pack
     needs: plan
     if: needs.plan.outputs.mode == 'publish'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -123,6 +126,7 @@ jobs:
   verify:
     name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
     needs: pack
+    timeout-minutes: 90
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -160,6 +164,7 @@ jobs:
     name: Publish to npm
     needs: [pack, verify]
     if: inputs.mode == 'release'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: npm
     permissions:
