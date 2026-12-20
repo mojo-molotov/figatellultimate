@@ -79,4 +79,12 @@ describe('scanSemgrep', () => {
     expect(await scanSemgrep(run)).toBe(1);
     expect(calls.map((call) => call.command)).toEqual(['docker']);
   });
+
+  it('fails non-zero when docker build exits 0 with an empty image id', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { run, calls } = runnerFor([result(0, '')]);
+
+    expect(await scanSemgrep(run)).toBe(1);
+    expect(calls.map((call) => call.command)).toEqual(['docker']);
+  });
 });

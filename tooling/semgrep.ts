@@ -118,7 +118,7 @@ export async function scanSemgrep(run: CommandRunner = execute): Promise<number>
   if (!infrastructureFailure(failure)) {
     console.error(failure || 'Docker could not build the Semgrep image.');
 
-    return built.code;
+    return built.code || 1;
   }
 
   console.warn(`Docker could not provide Semgrep's image; pipx will run the pinned release instead.\n${failure}`);
