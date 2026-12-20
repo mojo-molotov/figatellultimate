@@ -1,11 +1,14 @@
 /**
- * Dedicated interactive Load & Wire-Budget Observatory (`load/dashboard/index.html`).
+ * Dedicated interactive Load & Wire-Budget Observatory (`load/index.html`).
  *
- * Reads `files/load-test.json` and renders tabbed views: Overview, Budgets (utilization gauges + filter/sort),
- * Build Times, Pages & Assets (raw vs gzip toggle), Wire Navigation (stacked HTML/RSC/JS/image/other chart), and
- * Pagination latency (without vs with batches).
+ * Reads `files/load-test.json` and renders:
+ *     - Overview: tightest budgets (with 100% marker line) & build step times.
+ *     - Budgets: utilization gauges with 100% reference marker, filter & sort.
+ *     - Wire Navigation: interactive stacked transfer chart (toggleable series + tooltips).
+ *     - Pages & Assets: stacked HTML + JS horizontal bar chart per route (`Gzip | Raw`) + payload table.
+ *     - Pagination: grouped comparison bars (`withoutBatches` vs `withBatches`) + individual click burst sparklines.
  */
-import { renderDashboardPage, type DashboardKpi } from './kit.ts';
+import { renderDashboardPage, type DashboardKpi, type PreviousRunLink } from './kit.ts';
 
 const f = (o: unknown, k: string): unknown => (typeof o === 'object' && o !== null ? Reflect.get(o, k) : undefined);
 const n = (v: unknown, fb = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
@@ -15,11 +18,12 @@ const fmtKb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} kB`;
 
 const LOAD_STYLE = `
 .stack-track{display:flex;height:.95rem;border-radius:999px;background:var(--surface-alt);overflow:hidden}
-.stack-seg{height:100%;transition:width .18s}
-.legend-row{display:flex;flex-wrap:wrap;gap:.55rem;margin-bottom:.85rem}
-.series-pill{display:inline-flex;align-items:center;gap:.38rem;padding:.24rem .62rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--bg);font:600 .74rem var(--mono);color:var(--fg);cursor:pointer}
-.series-pill[aria-pressed='false']{opacity:.4}
+.stack-seg{height:100%}
+.legend-row{display:flex;flex-wrap:wrap;gap:.48rem;margin-bottom:.85rem}
+.series-pill{display:inline-flex;align-items:center;gap:.38rem;padding:.24rem .62rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--bg);font:600 .73rem var(--mono);color:var(--fg);cursor:pointer}
+.series-pill[aria-pressed='false']{opacity:.38}
 .swatch{width:.62rem;height:.62rem;border-radius:3px}
+.pag-card{padding:.9rem 1rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);margin-bottom:.75rem}
 `;
 
 function renderLoadApp(): void {
@@ -77,6 +81,8 @@ function renderLoadApp(): void {
       woWorst: gn(gf(wo, 'worstMs')),
       wiMed: gn(gf(wi, 'medianMs')),
       wiWorst: gn(gf(wi, 'worstMs')),
+      woClicks: gl(gf(wo, 'clicksMs')).map(gn),
+      wiClicks: gl(gf(wi, 'clicksMs')).map(gn),
     };
   });
 
@@ -92,17 +98,26 @@ function renderLoadApp(): void {
     return node;
   };
 
+  const svgEl = (tag: string, attrs: Readonly<Record<string, string>>): SVGElement => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+
+    return node;
+  };
+
   const showTip = (ev: MouseEvent, text: string): void => {
     tip.textContent = text;
     tip.hidden = false;
-    tip.style.left = `${String(ev.clientX)}px`;
-    tip.style.top = `${String(ev.clientY)}px`;
+    tip.style.left = `${String(Math.min(window.innerWidth - 200, Math.max(12, ev.clientX + 12)))}px`;
+    tip.style.top = `${String(Math.min(window.innerHeight - 60, Math.max(12, ev.clientY - 12)))}px`;
   };
 
   const hideTip = (): void => {
     tip.hidden = true;
   };
 
+  // --- OVERVIEW ---
   const overview = document.getElementById('panel-overview');
 
   if (overview !== null) {
@@ -121,13 +136,21 @@ function renderLoadApp(): void {
     bList.style.marginTop = '.8rem';
 
     for (const b of tight) {
-      const row = el('div', 'bar-row');
+      const row = el('div', 'bar-row interactive');
       const track = el('span', 'bar-track');
       const tone = b.measured > b.atMost ? 'bad' : b.pct >= 75 ? 'warn' : 'ok';
       const fill = el('span', `bar-fill ${tone}`);
 
       fill.style.width = `${Math.min(100, Math.max(2, b.pct)).toFixed(1)}%`;
       track.append(fill);
+      row.addEventListener('mousemove', (ev) => {
+        if (ev instanceof MouseEvent)
+          showTip(
+            ev,
+            `${b.label}\nMeasured: ${b.measured.toFixed(1)} · Limit: ${b.atMost.toFixed(1)} (${b.pct.toFixed(1)}%)`,
+          );
+      });
+      row.addEventListener('mouseleave', hideTip);
       const lbl = el('span', 'bar-label', b.label);
 
       lbl.title = b.label;
@@ -164,6 +187,7 @@ function renderLoadApp(): void {
     overview.append(grid);
   }
 
+  // --- BUDGETS ---
   const budgetsPanel = document.getElementById('panel-budgets');
 
   if (budgetsPanel !== null) {
@@ -172,6 +196,7 @@ function renderLoadApp(): void {
     const controls = el('div', 'controls');
     const search = el('input', 'search-input');
     const modeSel = el('select', 'select-input');
+    const sortSel = el('select', 'select-input');
 
     search.type = 'search';
     search.placeholder = 'Filter budgets...';
@@ -187,7 +212,18 @@ function renderLoadApp(): void {
       modeSel.append(opt);
     }
 
-    controls.append(search, modeSel);
+    for (const [val, label] of [
+      ['tightest', 'Sort: Tightest'],
+      ['headroom', 'Sort: Most headroom'],
+      ['alpha', 'Sort: Name'],
+    ] as const) {
+      const opt = el('option', undefined, label);
+
+      opt.value = val;
+      sortSel.append(opt);
+    }
+
+    controls.append(search, modeSel, sortSel);
     head.append(el('h2', undefined, 'Budget Utilization'), controls);
     const body = el('div', 'bar-list');
 
@@ -199,8 +235,11 @@ function renderLoadApp(): void {
         .filter((b) => b.label.toLowerCase().includes(q))
         .filter((b) =>
           modeSel.value === 'over' ? b.measured > b.atMost : modeSel.value === 'tight' ? b.pct >= 75 : true,
-        )
-        .sort((a, b) => b.pct - a.pct);
+        );
+
+      if (sortSel.value === 'tightest') filtered.sort((a, b) => b.pct - a.pct);
+      else if (sortSel.value === 'headroom') filtered.sort((a, b) => a.pct - b.pct);
+      else filtered.sort((a, b) => a.label.localeCompare(b.label));
 
       body.textContent = '';
 
@@ -211,13 +250,17 @@ function renderLoadApp(): void {
       }
 
       for (const b of filtered) {
-        const row = el('div', 'bar-row');
+        const row = el('div', 'bar-row interactive');
         const track = el('span', 'bar-track');
         const tone = b.measured > b.atMost ? 'bad' : b.pct >= 75 ? 'warn' : 'ok';
         const fill = el('span', `bar-fill ${tone}`);
 
-        fill.style.width = `${Math.min(100, Math.max(2, b.pct)).toFixed(1)}%`;
-        track.append(fill);
+        fill.style.width = `${Math.min(100, Math.max(2, (b.pct / 110) * 100)).toFixed(1)}%`;
+        const marker = el('span', 'bar-marker');
+
+        marker.style.left = `${((100 / 110) * 100).toFixed(1)}%`;
+        marker.title = '100% budget limit';
+        track.append(fill, marker);
         const lbl = el('span', 'bar-label', b.label);
 
         lbl.title = b.label;
@@ -232,11 +275,13 @@ function renderLoadApp(): void {
 
     search.addEventListener('input', drawBudgets);
     modeSel.addEventListener('change', drawBudgets);
+    sortSel.addEventListener('change', drawBudgets);
     drawBudgets();
-    card.append(head, body);
+    card.append(head, body, el('p', 'card-note', 'Vertical tick marks the 100% budget ceiling.'));
     budgetsPanel.append(card);
   }
 
+  // --- WIRE NAVIGATION ---
   const navPanel = document.getElementById('panel-navigation');
 
   if (navPanel !== null) {
@@ -246,11 +291,11 @@ function renderLoadApp(): void {
     head.append(el('h2', undefined, 'Wire Transfer Breakdown by Step'));
 
     const series = [
-      { key: 'HTML' as const, color: '#2563eb' },
-      { key: 'RSC' as const, color: '#f47230' },
-      { key: 'JS' as const, color: '#00b894' },
-      { key: 'image' as const, color: '#f2a600' },
-      { key: 'other' as const, color: '#94a3b8' },
+      { key: 'HTML' as const, color: 'var(--g-core)' },
+      { key: 'RSC' as const, color: 'var(--g-adapter)' },
+      { key: 'JS' as const, color: 'var(--g-tooling)' },
+      { key: 'image' as const, color: 'var(--g-runtime)' },
+      { key: 'other' as const, color: 'var(--muted)' },
     ];
 
     const active = new Set<'HTML' | 'RSC' | 'JS' | 'image' | 'other'>(series.map((s) => s.key));
@@ -272,18 +317,14 @@ function renderLoadApp(): void {
         const track = el('div', 'stack-track');
 
         for (const item of series) {
-          if (!active.has(item.key)) continue;
-
-          const val = step[item.key];
-
-          if (val <= 0) continue;
+          if (!active.has(item.key) || step[item.key] <= 0) continue;
 
           const seg = el('span', 'stack-seg');
 
-          seg.style.width = `${((val / maxTotal) * 100).toFixed(2)}%`;
+          seg.style.width = `${((step[item.key] / maxTotal) * 100).toFixed(2)}%`;
           seg.style.background = item.color;
           seg.addEventListener('mousemove', (ev) => {
-            if (ev instanceof MouseEvent) showTip(ev, `${step.step} · ${item.key}: ${kb(val)}`);
+            if (ev instanceof MouseEvent) showTip(ev, `${step.step} · ${item.key}: ${kb(step[item.key])}`);
           });
           seg.addEventListener('mouseleave', hideTip);
           track.append(seg);
@@ -320,6 +361,7 @@ function renderLoadApp(): void {
     navPanel.append(card);
   }
 
+  // --- PAGES & ASSETS (STACKED CHART + TABLE) ---
   const pagesPanel = document.getElementById('panel-pages');
 
   if (pagesPanel !== null) {
@@ -333,12 +375,44 @@ function renderLoadApp(): void {
     rawBtn.type = 'button';
     gzBtn.type = 'button';
     controls.append(gzBtn, rawBtn);
-    head.append(el('h2', undefined, 'Page Payload Sizes (HTML & JS)'), controls);
+    head.append(el('h2', undefined, 'Page Payload Sizes (HTML + JS)'), controls);
+    const chartBox = el('div', 'bar-list');
     const wrap = el('div', 'table-wrap');
+
+    wrap.style.marginTop = '1rem';
 
     const drawPages = (): void => {
       rawBtn.setAttribute('aria-pressed', String(!gzipMode));
       gzBtn.setAttribute('aria-pressed', String(gzipMode));
+
+      const maxTot = Math.max(
+        1,
+        ...pages.map((p) => (gzipMode ? p.htmlGzipBytes + p.scriptsGzipBytes : p.htmlBytes + p.scriptsBytes)),
+      );
+
+      chartBox.textContent = '';
+
+      for (const p of pages) {
+        const html = gzipMode ? p.htmlGzipBytes : p.htmlBytes;
+        const js = gzipMode ? p.scriptsGzipBytes : p.scriptsBytes;
+        const row = el('div', 'bar-row');
+        const track = el('div', 'stack-track');
+        const segH = el('span', 'stack-seg');
+        const segJ = el('span', 'stack-seg');
+
+        segH.style.width = `${((html / maxTot) * 100).toFixed(2)}%`;
+        segH.style.background = 'var(--g-core)';
+        segJ.style.width = `${((js / maxTot) * 100).toFixed(2)}%`;
+        segJ.style.background = 'var(--g-tooling)';
+        track.append(segH, segJ);
+        track.addEventListener('mousemove', (ev) => {
+          if (ev instanceof MouseEvent) showTip(ev, `${p.url}\nHTML: ${kb(html)} · JS: ${kb(js)}`);
+        });
+        track.addEventListener('mouseleave', hideTip);
+        row.append(el('span', 'bar-label', p.url), track, el('span', 'bar-val', kb(html + js)));
+        chartBox.append(row);
+      }
+
       const table = el('table');
       const thead = el('thead');
       const hrow = el('tr');
@@ -376,62 +450,113 @@ function renderLoadApp(): void {
       drawPages();
     });
     drawPages();
-    card.append(head, wrap);
+    card.append(head, chartBox, wrap);
     pagesPanel.append(card);
   }
 
+  // --- PAGINATION (PAIRED BARS + CLICK SPARKLINE) ---
   const pagPanel = document.getElementById('panel-pagination');
 
   if (pagPanel !== null) {
     const card = el('section', 'card');
 
-    card.append(el('h2', undefined, `Pagination Click Latency (${String(pagDelay)} ms server delay)`));
+    card.append(
+      el('h2', undefined, `Pagination Click Latency (${String(pagDelay)} ms server delay)`),
+      el('p', 'card-note', 'Comparing burst click latency without vs with listing batches.'),
+    );
 
     if (pagListings.length === 0) {
       card.append(el('div', 'empty', 'No pagination measurements recorded.'));
     } else {
-      const wrap = el('div', 'table-wrap');
+      const box = el('div');
 
-      wrap.style.marginTop = '.85rem';
-      const table = el('table');
-      const thead = el('thead');
-      const hrow = el('tr');
-
-      for (const h of [
-        'Listing URL',
-        'No batch (med)',
-        'With batch (med)',
-        'No batch (worst)',
-        'With batch (worst)',
-        'Delta',
-      ])
-        hrow.append(el('th', h === 'Listing URL' ? undefined : 'num', h));
-
-      thead.append(hrow);
-      const tbody = el('tbody');
+      box.style.marginTop = '.85rem';
+      const maxMs = Math.max(1, ...pagListings.flatMap((l) => [l.woWorst, l.wiWorst, ...l.woClicks, ...l.wiClicks]));
 
       for (const item of pagListings) {
+        const pc = el('div', 'pag-card');
         const diff = item.wiMed - item.woMed;
-        const tr = el('tr');
-        const tdDelta = el('td', 'num');
+        const ph = el('div', 'card-head');
 
-        tdDelta.append(
-          el('span', `chip ${diff <= 0 ? 'chip-ok' : 'chip-bad'}`, `${diff >= 0 ? '+' : ''}${diff.toFixed(0)} ms`),
+        ph.style.marginBottom = '.55rem';
+        ph.append(
+          el('span', 'mono', item.url),
+          el(
+            'span',
+            `chip ${diff <= 0 ? 'chip-ok' : 'chip-bad'}`,
+            `Median Δ ${diff >= 0 ? '+' : ''}${diff.toFixed(0)} ms`,
+          ),
         );
-        tr.append(
-          el('td', 'mono', item.url),
-          el('td', 'num', `${item.woMed.toFixed(0)} ms`),
-          el('td', 'num', `${item.wiMed.toFixed(0)} ms`),
-          el('td', 'num', `${item.woWorst.toFixed(0)} ms`),
-          el('td', 'num', `${item.wiWorst.toFixed(0)} ms`),
-          tdDelta,
-        );
-        tbody.append(tr);
+
+        const bars = el('div', 'bar-list');
+
+        for (const [label, med, worst, tone] of [
+          ['Without batches', item.woMed, item.woWorst, 'warn'],
+          ['With batches', item.wiMed, item.wiWorst, 'ok'],
+        ] as const) {
+          const row = el('div', 'bar-row');
+          const track = el('span', 'bar-track');
+          const fill = el('span', `bar-fill ${tone}`);
+
+          fill.style.width = `${Math.max(2, (med / maxMs) * 100).toFixed(1)}%`;
+          const worstMark = el('span', 'bar-marker');
+
+          worstMark.style.left = `${Math.min(99, (worst / maxMs) * 100).toFixed(1)}%`;
+          worstMark.title = `Worst: ${worst.toFixed(0)} ms`;
+          track.append(fill, worstMark);
+          row.append(
+            el('span', 'bar-label', label),
+            track,
+            el('span', 'bar-val', `med ${med.toFixed(0)} ms · worst ${worst.toFixed(0)} ms`),
+          );
+          bars.append(row);
+        }
+
+        // Mini click-burst sparkline comparing raw clicks.
+        const maxClicks = Math.max(item.woClicks.length, item.wiClicks.length);
+
+        pc.append(ph, bars);
+
+        if (maxClicks > 1) {
+          const sw = 420;
+          const sh = 54;
+
+          const svg = svgEl('svg', {
+            viewBox: `0 0 ${String(sw)} ${String(sh)}`,
+            class: 'svg-chart',
+            style: 'margin-top:.55rem;max-width:440px',
+          });
+
+          const lineOf = (vals: readonly number[], color: string): void => {
+            if (vals.length < 2) return;
+
+            const pts = vals
+              .map(
+                (v, i) =>
+                  `${((i / (vals.length - 1)) * (sw - 16) + 8).toFixed(1)},${(sh - 8 - (v / maxMs) * (sh - 16)).toFixed(1)}`,
+              )
+              .join(' ');
+
+            svg.append(
+              svgEl('polyline', {
+                points: pts,
+                fill: 'none',
+                stroke: color,
+                'stroke-width': '2',
+                'stroke-linecap': 'round',
+              }),
+            );
+          };
+
+          lineOf(item.woClicks, 'var(--warn)');
+          lineOf(item.wiClicks, 'var(--ok)');
+          pc.append(svg);
+        }
+
+        box.append(pc);
       }
 
-      table.append(thead, tbody);
-      wrap.append(table);
-      card.append(wrap);
+      card.append(box);
     }
 
     pagPanel.append(card);
@@ -439,14 +564,21 @@ function renderLoadApp(): void {
 }
 
 /** Renders the interactive Load & Wire-Budget Observatory HTML from `files/load-test.json`. */
-export function renderLoadDashboard(rawJson: unknown): string {
-  const posts = n(f(rawJson, 'posts'));
+export function renderLoadDashboard(
+  rawJson: unknown,
+  options: { readonly run?: string | undefined; readonly previousRuns?: readonly PreviousRunLink[] | undefined } = {},
+): string | undefined {
   const times = arr(f(rawJson, 'times'));
   const budgets = arr(f(rawJson, 'budgets'));
+
+  if (times.length === 0 && budgets.length === 0) return undefined;
+
+  const posts = n(f(rawJson, 'posts'));
   const passed = budgets.filter((b) => n(f(b, 'measured')) <= n(f(b, 'atMost'))).length;
   const totalBuildSec = times.reduce<number>((sum, item) => sum + n(f(item, 'seconds')), 0);
   const searchBytes = n(f(f(rawJson, 'sizes'), 'searchIndexBytes'));
-  const measuredAt = s(f(rawJson, 'measuredAt'));
+  const env = f(rawJson, 'environment');
+  const envChip = env === undefined ? undefined : `${s(f(env, 'platform'))} · ${s(f(env, 'nodeVersion'))}`;
 
   const kpis: DashboardKpi[] = [
     {
@@ -456,16 +588,17 @@ export function renderLoadDashboard(rawJson: unknown): string {
       sub: passed === budgets.length ? 'All within limits' : 'Check Budgets tab',
     },
     { label: 'Workload size', value: `${String(posts)} posts`, sub: 'Generated per locale', tone: 'accent' },
-    { label: 'Combined step time', value: `${totalBuildSec.toFixed(1)} s`, sub: `${String(times.length)} timed steps` },
-    { label: 'Search index', value: fmtKb(searchBytes), sub: measuredAt.slice(0, 10) || undefined },
+    { label: 'Combined step time', value: `${totalBuildSec.toFixed(1)} s`, sub: envChip },
+    { label: 'Search index', value: fmtKb(searchBytes), sub: s(f(rawJson, 'measuredAt')).slice(0, 10) || undefined },
   ];
 
   return renderDashboardPage({
     family: 'load',
     title: `Load test (${String(posts)} posts)`,
     subtitle:
-      'Interactive budget utilization gauges, wire transfer composition, page payloads, and pagination latency.',
+      'Budget utilization gauges with 100% ceiling markers, stacked wire navigation, page payloads, and click-burst pagination sparklines.',
     badge: 'Load observatory',
+    run: options.run,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'budgets', label: 'Budgets', badge: `${String(passed)}/${String(budgets.length)}` },
@@ -476,7 +609,11 @@ export function renderLoadDashboard(rawJson: unknown): string {
     kpis,
     data: rawJson,
     extraStyle: LOAD_STYLE,
-    links: [{ label: 'Raw JSON', href: '../files/load-test.json' }],
+    links: [
+      { label: 'Raw JSON', href: 'files/load-test.json' },
+      { label: 'Markdown report', href: 'markdown.html' },
+    ],
+    previousRuns: options.previousRuns,
     initScript: `(${renderLoadApp.toString()})();`,
   });
 }

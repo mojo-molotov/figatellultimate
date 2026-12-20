@@ -1313,22 +1313,16 @@ if (import.meta.main) {
         const dashboardHtml = buildFamilyDashboard({
           family,
           markdown,
+          run,
           assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
         });
 
         if (dashboardHtml !== undefined) {
-          mkdirSync(join(dir, 'dashboard'), { recursive: true });
-          writeFileSync(join(dir, 'dashboard', 'index.html'), dashboardHtml);
+          writeFileSync(join(dir, 'markdown.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
+          writeFileSync(join(dir, 'index.html'), dashboardHtml);
+        } else {
+          writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
         }
-
-        writeFileSync(
-          join(dir, 'index.html'),
-          renderMarkdownPage(title, markdown, '../', {
-            family,
-            run,
-            dashboardHref: dashboardHtml === undefined ? undefined : 'dashboard/',
-          }),
-        );
 
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
@@ -1382,26 +1376,25 @@ if (import.meta.main) {
       const dashboardHtml = buildFamilyDashboard({
         family,
         markdown: newestMarkdown,
+        run: newest,
+        previousRuns: previous,
         assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
       });
 
-      rmSync(join(dir, 'dashboard'), { recursive: true, force: true });
+      rmSync(join(dir, 'markdown.html'), { force: true });
 
       if (dashboardHtml !== undefined) {
-        mkdirSync(join(dir, 'dashboard'), { recursive: true });
-        writeFileSync(join(dir, 'dashboard', 'index.html'), dashboardHtml);
+        writeFileSync(
+          join(dir, 'markdown.html'),
+          renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+        );
+        writeFileSync(join(dir, 'index.html'), dashboardHtml);
+      } else {
+        writeFileSync(
+          join(dir, 'index.html'),
+          renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+        );
       }
-
-      writeFileSync(
-        join(dir, 'index.html'),
-        renderMarkdownPage(title, newestMarkdown, '../', {
-          family,
-          run: newest,
-          previous,
-          history,
-          dashboardHref: dashboardHtml === undefined ? undefined : 'dashboard/',
-        }),
-      );
 
       const latest = readRun(newest);
 

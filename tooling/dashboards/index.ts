@@ -1,5 +1,5 @@
 /**
- * Dispatches generation of each custom report family's dedicated interactive dashboard (`<family>/dashboard/index.html`).
+ * Dispatches generation of each custom report family's dedicated interactive dashboard (`<family>/index.html`).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { renderBenchmarksDashboard } from './benchmarks.ts';
 import { renderExampleDashboard } from './example.ts';
 import { renderGraphsDashboard } from './graphs.ts';
+import { type PreviousRunLink } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
 import { renderRoadmapDashboard } from './roadmap.ts';
@@ -15,6 +16,8 @@ export interface BuildDashboardInput {
   readonly family: string;
   readonly markdown: string;
   readonly assetsDir?: string | undefined;
+  readonly run?: string | undefined;
+  readonly previousRuns?: readonly PreviousRunLink[] | undefined;
 }
 
 function readJsonFile(path: string): unknown {
@@ -27,40 +30,53 @@ function readJsonFile(path: string): unknown {
   }
 }
 
+function readTextFile(path: string): string | undefined {
+  if (!existsSync(path)) return undefined;
+
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Generates the dedicated interactive dashboard HTML for supported custom report families.
  *
- * @param input - Family identifier, Markdown report content, and optional extracted `files/` directory.
+ * @param input - Family identifier, Markdown report content, optional `files/` dir, run number, and previous runs.
  * @returns Complete HTML document string, or `undefined` when the family has no dedicated dashboard or lacks data.
  */
 export function buildFamilyDashboard(input: BuildDashboardInput): string | undefined {
+  const opts = { run: input.run, previousRuns: input.previousRuns };
+
   switch (input.family) {
     case 'benchmarks': {
       const data = input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'benchmark.json'));
 
-      return data === undefined ? undefined : renderBenchmarksDashboard(data);
+      return data === undefined ? undefined : renderBenchmarksDashboard(data, opts);
     }
 
     case 'load': {
       const data = input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'load-test.json'));
 
-      return data === undefined ? undefined : renderLoadDashboard(data);
+      return data === undefined ? undefined : renderLoadDashboard(data, opts);
     }
 
     case 'graphs': {
       const data = input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'graphs.json'));
+      const archMd = input.assetsDir === undefined ? undefined : readTextFile(join(input.assetsDir, 'architecture.md'));
 
-      return data === undefined ? undefined : renderGraphsDashboard(data);
+      return data === undefined ? undefined : renderGraphsDashboard(data, { ...opts, architectureMd: archMd });
     }
 
     case 'lighthouse':
-      return renderLighthouseDashboard(input.markdown);
+      return renderLighthouseDashboard(input.markdown, opts);
 
     case 'example':
-      return renderExampleDashboard(input.markdown);
+      return renderExampleDashboard(input.markdown, opts);
 
     case 'roadmap':
-      return renderRoadmapDashboard(input.markdown);
+      return renderRoadmapDashboard(input.markdown, opts);
 
     default:
       return undefined;

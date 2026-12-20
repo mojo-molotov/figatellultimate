@@ -109,11 +109,20 @@ describe('custom report dashboards', () => {
       }),
     );
 
-    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+    writeFileSync(join(dir, 'architecture.md'), '# Architecture\n');
+
+    const html = buildFamilyDashboard({
+      family: 'graphs',
+      markdown: '',
+      assetsDir: dir,
+    });
 
     expect(html).toContain('Architecture &amp; Dependency Explorer');
+    expect(html).toContain('Workspace Map');
+    expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
-    expect(html).toContain('Cycles &amp; Violations');
+    expect(html).toContain('Cycles &amp; Rules');
+    expect(html).toContain('architecture.md');
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
@@ -126,7 +135,7 @@ describe('custom report dashboards', () => {
     const exHtml = buildFamilyDashboard({
       family: 'example',
       markdown:
-        '## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+        '# Example app — Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
     });
 
     const rmHtml = buildFamilyDashboard({
