@@ -298,6 +298,9 @@ export function Navbar<K extends string>({
   ...props
 }: NavbarProps<K>): ReactNode {
   const [openedOn, setOpenedOn] = useState<string | null | undefined>(null);
+
+  if (openedOn !== null && openedOn !== current) setOpenedOn(null);
+
   const open = openedOn !== null && openedOn === current;
 
   const setOpen = (next: boolean): void => {
