@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { arrowsOf, drawGraph, galleryReport, type Import } from '../dependency-graphs.ts';
+import { architectureMarkdown, arrowsOf, drawGraph, galleryReport, type Import } from '../dependency-graphs.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
 /** Imports written `a>b`: `a~b` for types only, `a=b` for `export … from`. */
@@ -72,5 +72,41 @@ describe('the dependency graphs', () => {
     expect(html.match(/ data-interactive-graph/g)).toHaveLength(3);
     expect(html).toContain('href="files/graphs.json"');
     expect(html).toContain('<span>Raw graphs (JSON)</span>');
+    expect(html).toContain('href="files/architecture.md"');
+    expect(html).toContain('<span>Architecture overview (Markdown)</span>');
+  });
+
+  it('generates architecture markdown with package table and dynamic Mermaid flowchart from workspace graph', () => {
+    const workspace = drawGraph(
+      'workspace',
+      [
+        { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.org/cli' },
+        { id: 'packages/core', label: 'core', group: 'pure', href: 'https://example.org/core' },
+      ],
+      [{ from: 'packages/cli', to: 'packages/core', types: false, exports: false }],
+      render,
+    );
+
+    const md = architectureMarkdown(workspace, [
+      {
+        dir: 'packages/cli',
+        name: '@figatellultimate/cli',
+        role: 'tooling',
+        description: 'CLI runner.',
+        workspaceDependencies: ['core'],
+      },
+      {
+        dir: 'packages/core',
+        name: '@figatellultimate/core',
+        role: 'pure',
+        description: 'Core model.',
+        workspaceDependencies: [],
+      },
+    ]);
+
+    expect(md).toContain('| `@figatellultimate/cli` | `tooling` | CLI runner. | `core` |');
+    expect(md).toContain('| `@figatellultimate/core` | `pure` | Core model. | — |');
+    expect(md).toContain('```mermaid\nflowchart LR');
+    expect(md).toContain('packages_cli --> packages_core');
   });
 });

@@ -1,6 +1,6 @@
 # Dependency update policy
 
-How dependencies and GitHub Actions are kept up to date, tested, and merged in figatellultimate. Configuration lives in [`.github/dependabot.yml`](../.github/dependabot.yml) and is verified by `tooling/__tests__/github-actions.test.ts`.
+How dependencies and GitHub Actions are kept up to date, tested, and merged in figatellultimate. Configuration lives in [`.github/dependabot.yml`](../../.github/dependabot.yml) and is verified by `tooling/__tests__/github-actions.test.ts`.
 
 ## Cadence and grouping
 
@@ -14,7 +14,7 @@ How dependencies and GitHub Actions are kept up to date, tested, and merged in f
 
 ## Required checks before merge
 
-Every dependency pull request must pass the same required checks documented in [`docs/branch-protection.md`](branch-protection.md):
+Every dependency pull request must pass the same required checks documented in [`docs/operations/branch-protection.md`](branch-protection.md):
 
 - `Checks (lint, boundaries, dead code, packages)`
 - `Security scan (code, workflows, packages)`
@@ -37,4 +37,4 @@ Before merging a major dependency bump:
 GitHub security updates **bypass the 7-day cooldown**. When a high or critical advisory affects a runtime dependency:
 
 1. Prioritize reviewing and merging the security update pull request as soon as required CI checks pass.
-2. Follow [`SECURITY.md`](../SECURITY.md) for privately reported vulnerabilities and [`docs/releases.md`](releases.md) if a patched npm release is needed immediately.
+2. Follow [`SECURITY.md`](../../SECURITY.md) for privately reported vulnerabilities and [`docs/operations/releases.md`](releases.md) if a patched npm release is needed immediately.

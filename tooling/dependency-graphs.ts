@@ -25,7 +25,7 @@
  *     - A graph follows both themes.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { instance } from '@viz-js/viz';
@@ -251,6 +251,104 @@ export function drawGraph(
   };
 }
 
+/** Metadata read from a workspace package's `package.json` for generated architecture docs. */
+export interface PackageManifestInfo {
+  readonly dir: string;
+  readonly name: string;
+  readonly role: string;
+  readonly description: string;
+  readonly workspaceDependencies: readonly string[];
+}
+
+function mermaidId(id: string): string {
+  return id.replaceAll(/[^a-zA-Z0-9_]/g, '_');
+}
+
+/**
+ * Generates an always-current `architecture.md` from live package manifests and the dependency-cruiser workspace graph.
+ *
+ * @param workspace - The workspace dependency graph produced by `drawGraph`.
+ * @param manifests - Live manifest metadata read from each `packages/<dir>/package.json`.
+ * @returns Markdown containing the package table and a dynamic Mermaid `flowchart LR` diagram.
+ *
+ * @example
+ * writeFileSync(join(out, 'files', 'architecture.md'), architectureMarkdown(workspace, manifests));
+ */
+export function architectureMarkdown(workspace: DependencyGraph, manifests: readonly PackageManifestInfo[]): string {
+  const sorted = [...manifests].sort((a, b) => a.name.localeCompare(b.name));
+
+  const tableRows = sorted.map((pkg) => {
+    const deps =
+      pkg.workspaceDependencies.length === 0 ? '—' : pkg.workspaceDependencies.map((dep) => `\`${dep}\``).join(', ');
+
+    return `| \`${pkg.name}\` | \`${pkg.role}\` | ${pkg.description} | ${deps} |`;
+  });
+
+  const nodeLines = workspace.raw.nodes.map((node) => `  ${mermaidId(node.id)}["${node.label}"]`);
+
+  const edgeLines = workspace.raw.arrows.map(
+    (arrow) => `  ${mermaidId(arrow.from)} ${arrow.types ? '-.->' : '-->'} ${mermaidId(arrow.to)}`,
+  );
+
+  return [
+    '# Architecture (generated)',
+    '',
+    'Generated automatically by `pnpm graphs` (`tooling/dependency-graphs.ts`) from `packages/*/package.json` and `dependency-cruiser`. Do not edit by hand.',
+    '',
+    '- [Interactive dependency graphs](../)',
+    '- [Workspace graph (SVG)](workspace.svg)',
+    '- [Raw graphs (JSON)](graphs.json)',
+    '',
+    '## Packages',
+    '',
+    '| Package | Role | Responsibility | Workspace dependencies |',
+    '| --- | --- | --- | --- |',
+    ...tableRows,
+    '',
+    '## Dependency flow',
+    '',
+    'Solid arrows (`-->`) are runtime imports; dashed arrows (`-.->`) are type-only imports. Redundant transitive edges are omitted.',
+    '',
+    '```mermaid',
+    'flowchart LR',
+    ...nodeLines,
+    ...edgeLines,
+    '```',
+    '',
+  ].join('\n');
+}
+
+function readPackageManifests(
+  found: readonly { readonly dir: string; readonly role: string }[],
+): readonly PackageManifestInfo[] {
+  return found.map(({ dir, role }) => {
+    const parsed: unknown = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    const record = typeof parsed === 'object' && parsed !== null ? parsed : {};
+    const nameValue: unknown = Reflect.get(record, 'name');
+    const descValue: unknown = Reflect.get(record, 'description');
+    const depsValue: unknown = Reflect.get(record, 'dependencies');
+    const peerValue: unknown = Reflect.get(record, 'peerDependencies');
+
+    const depKeys = new Set<string>();
+
+    for (const bucket of [depsValue, peerValue]) {
+      if (typeof bucket !== 'object' || bucket === null) continue;
+
+      for (const key of Object.keys(bucket)) {
+        if (key.startsWith('@figatellultimate/')) depKeys.add(key.replace('@figatellultimate/', ''));
+      }
+    }
+
+    return {
+      dir,
+      name: typeof nameValue === 'string' ? nameValue : dir.replace('packages/', ''),
+      role,
+      description: typeof descValue === 'string' ? descValue : '',
+      workspaceDependencies: [...depKeys].sort(),
+    };
+  });
+}
+
 /**
  * The gallery's page, in the Markdown the reports' site renders.
  *
@@ -277,6 +375,7 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     'Click or tap a graph to enlarge it, then move between them with ← and →. Point at or tap a box to highlight its arrows. On a computer, click a box to open its code.',
     '',
     '- [Raw graphs (JSON)](files/graphs.json)',
+    '- [Architecture overview (Markdown)](files/architecture.md)',
     '',
     '## Big picture',
     '',
@@ -367,6 +466,7 @@ if (import.meta.main) {
     join(out, 'files', 'graphs.json'),
     `${JSON.stringify({ workspace: workspace.raw, packages: packages.map(({ raw }) => raw) }, null, 2)}\n`,
   );
+  writeFileSync(join(out, 'files', 'architecture.md'), architectureMarkdown(workspace, readPackageManifests(found)));
   writeFileSync(join(out, 'report.md'), galleryReport(workspace, packages));
   process.stdout.write(`${String(packages.length + 1)} graphs written to ${out}\n`);
 }
