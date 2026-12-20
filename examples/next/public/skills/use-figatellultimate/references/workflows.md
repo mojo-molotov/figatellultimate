@@ -8,9 +8,9 @@ Once the site exists, run its local CLI from the site root, for example `npm exe
 
 | Task | Inputs and action | Check |
 | --- | --- | --- |
-| Create | Choose the target directory, origin, sections, locales and default language. Run `npm create figatellultimate@latest my-site` with the chosen directory name and answer the prompts. | Inspect the generated site. Compare the configured languages and origin with the request and open each home URL in `result.locales.homes`. |
-| Refactor | Record current paths and public URLs. To give the default language its own folder, preview `figatellultimate migrate notation explicit`. Review the moves and redirects before repeating the command with `--write`. | Compare the new paths and URLs with the plan. Open translated pages and test any redirects in the app. A file move can leave the URL unchanged. |
-| Adjust | To add search, preview the edits with `figatellultimate add --dry-run search`. Check for conflicts with custom files, run `figatellultimate add search` and follow the install instructions. | After the production build, run `node scripts/search.ts` if the build script omits it. Search for a known title in each indexed locale and open the result. |
+| Create | Choose the target directory, origin, sections, locales and default language. In a terminal, run `npm create figatellultimate@latest my-site` and answer the prompts. In CI, pass the choices after `--`, for example `npm create figatellultimate@latest my-site -- --sections blog --locales fr,en`. Use `--yes` to accept defaults for omitted options. | Inspect the generated site. Compare the configured languages and origin with the request and open each home URL in `result.locales.homes`. |
+| Refactor | Record current paths and public URLs. To give the default language its own folder, preview `npm exec -- figatellultimate migrate notation explicit`. Review the moves and redirects before repeating the command with `--write`. | Compare the new paths and URLs with the plan. Open translated pages and test any redirects in the app. A file move can leave the URL unchanged. |
+| Adjust | To add search, preview the edits with `npm exec -- figatellultimate add --dry-run search`. Check for conflicts with custom files, run `npm exec -- figatellultimate add search` and follow the install instructions. | After the production build, run `node scripts/search.ts` if the build script omits it. Search for a known title in each indexed locale and open the result. |
 
 ## Collection
 
@@ -30,7 +30,7 @@ Once the site exists, run its local CLI from the site root, for example `npm exe
 
 ## Verification
 
-Run `figatellultimate check --json` for production diagnostics and add `--mode development` to include drafts. Review `problems` and `notes` for errors, warnings and skipped checks. Fix errors in the source files and rerun the checks.
+Run `npm exec -- figatellultimate check --json` for production diagnostics and add `--mode development` to include drafts. Review `problems` and `notes` for errors, warnings and skipped checks. Fix errors in the source files and rerun the checks.
 
 In a scaffolded site, preview changes with `npm run dev`. Stop the dev server before running `npm run typecheck` and `npm run build`. Use `npm start` to test the production URLs and confirm that drafts stay out of listings and search.
 
