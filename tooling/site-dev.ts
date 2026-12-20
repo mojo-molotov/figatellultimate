@@ -27,7 +27,11 @@ const pages = join(root, 'content', 'pages');
 /** The default language's home page: at the root of the pages, or in its folder in the explicit notation. */
 function homePage(): string | undefined {
   const config = join(root, 'figatellultimate.config.ts');
-  const locale = existsSync(config) ? /\bdefault: '([^']+)'/.exec(readFileSync(config, 'utf8'))?.[1] : undefined;
+
+  const locale = existsSync(config)
+    ? /\bdefault:\s*(['"])([^'"]+)\1/.exec(readFileSync(config, 'utf8'))?.[2]
+    : undefined;
+
   const candidates = [join(pages, 'index.mdx'), ...(locale === undefined ? [] : [join(pages, locale, 'index.mdx')])];
 
   return candidates.find((path) => existsSync(path));
@@ -121,5 +125,12 @@ try {
 } finally {
   writeFileSync(page, original);
 
-  if (dev.pid !== undefined) process.kill(-dev.pid, 'SIGTERM');
+  try {
+    if (dev.pid !== undefined) process.kill(-dev.pid, 'SIGTERM');
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) {
+      console.error(error);
+      process.exitCode = 1;
+    }
+  }
 }

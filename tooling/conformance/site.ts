@@ -100,6 +100,12 @@ export async function createDisposableSite(address: string): Promise<DisposableS
   const stop = async (): Promise<void> => {
     if (server === undefined) return;
 
+    if (server.exitCode !== null || server.signalCode !== null) {
+      server = undefined;
+
+      return;
+    }
+
     const exited = once(server, 'exit');
 
     server.kill();
@@ -107,8 +113,8 @@ export async function createDisposableSite(address: string): Promise<DisposableS
     server = undefined;
   };
 
-  const answers = (): Promise<boolean> =>
-    fetch(local).then(
+  const answers = (signal: AbortSignal): Promise<boolean> =>
+    fetch(local, { signal }).then(
       (response) => response.ok,
       () => false,
     );
@@ -128,14 +134,23 @@ export async function createDisposableSite(address: string): Promise<DisposableS
       await run(process.execPath, [NEXT, 'build'], { cwd: COPY, env: ENV, maxBuffer: 2 ** 26 }).catch(
         (error: unknown) => {
           // What the build printed says what is wrong, the error only that it failed.
-          const output = error instanceof Error ? String(Reflect.get(error, 'stdout')).slice(-3000) : '';
+          const output =
+            error instanceof Error
+              ? ['stdout', 'stderr'].map((key) => String(Reflect.get(error, key) ?? '').slice(-3000)).join('\n')
+              : '';
 
           throw new Error(`The site does not build:\n${output}`, { cause: error });
         },
       );
       server = spawn(process.execPath, [NEXT, 'start', '-p', String(port)], { cwd: COPY, env: ENV, stdio: 'ignore' });
 
-      while (!(await answers())) {
+      const deadline = AbortSignal.timeout(90_000);
+
+      while (!(await answers(deadline))) {
+        if (deadline.aborted) throw new Error('next start did not respond within 90 seconds');
+
+        if (server.signalCode !== null) throw new Error(`next start terminated by ${server.signalCode}`);
+
         if (server.exitCode !== null) throw new Error(`next start exited with ${String(server.exitCode)}`);
 
         await wait(250);
