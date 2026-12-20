@@ -232,7 +232,7 @@ export function analyzeMessages(input: {
   for (const code of locales.list) {
     const file = `${code}.ts`;
 
-    if (!(file in modules)) {
+    if (!Object.hasOwn(modules, file)) {
       push({
         code: 'missing-message-module',
         severity: 'error',
