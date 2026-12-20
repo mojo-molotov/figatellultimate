@@ -1,7 +1,7 @@
 /**
  * The weekly Scaffolding workflow (`.github/workflows/scaffold.yml`) keeps its promise: its combinations of answers,
  * read as `npm create figatellultimate` reads them, cover every feature of the catalog, every theme, palette and
- * notation, a locale without interface texts of its own, and npm and pnpm, at least once (pairwise rather than every
+ * notation, a locale without interface texts of its own, and each supported package manager at least once (pairwise rather than every
  * product).
  * A brick added to the catalog without a combination that builds it fails here, not in a user's project.
  */
@@ -12,6 +12,7 @@ import { catalog, PALETTES, readSelection, THEMES } from '@figatellultimate/scaf
 import { describe, expect, it } from 'vitest';
 
 import { parseCreateArgs } from '../args.js';
+import { PACKAGE_MANAGERS } from '../install.js';
 import { gather } from '../questions.js';
 
 const WORKFLOW = join(import.meta.dirname, '..', '..', '..', '..', '.github', 'workflows', 'scaffold.yml');
@@ -96,16 +97,19 @@ describe('the Scaffolding workflow', () => {
     expect(matrix.every(({ name, create, add }) => name !== '' && create !== '' && add !== '')).toBe(true);
   });
 
-  it('installs with npm and with pnpm, which refuses unreviewed build scripts @allure.label.severity:blocker', () => {
-    expect([...new Set(matrix.map(({ manager }) => manager))].sort()).toEqual(['npm', 'pnpm']);
+  it('installs with every package manager accepted by the CLI @allure.label.severity:blocker', () => {
+    expect([...new Set(matrix.map(({ manager }) => manager))].sort()).toEqual([...PACKAGE_MANAGERS].sort());
   });
 
-  it('gives the local registry to both package managers: pnpm ignores npm’s variable', () => {
+  it('points each installer at the local registry', () => {
     const registries = (variable: string): string[] =>
       [...workflow.matchAll(new RegExp(`^ +${variable}: (.+)$`, 'gm'))].map(([, url]) => url ?? '');
 
     expect(registries('npm_config_registry').length).toBeGreaterThan(0);
-    expect(registries('pnpm_config_registry')).toEqual(registries('npm_config_registry'));
+
+    for (const variable of ['pnpm_config_registry', 'YARN_NPM_REGISTRY_SERVER', 'BUN_CONFIG_REGISTRY']) {
+      expect(registries(variable)).toEqual(registries('npm_config_registry'));
+    }
   });
 
   it('builds every feature, theme, palette and notation, and a locale without texts of its own @allure.label.severity:blocker', async () => {
