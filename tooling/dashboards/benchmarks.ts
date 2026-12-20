@@ -1,174 +1,173 @@
 /**
- * Dedicated interactive Performance & Profiling Studio for `benchmarks` (`benchmarks/dashboard/index.html`).
+ * Dedicated interactive Performance & Profiling Studio (`benchmarks/index.html`).
  *
- * Reads `files/benchmark.json` and renders tabbed views: Overview (Duration vs Peak Memory scatter + bottlenecks),
- * Duration & Spread (Min–Median–Max whisker range plot + sortable table), Memory, Caches, and V8 Flame Graphs.
+ * Modular tabs: Overview (Pipeline Time Share bar, Duration vs Peak Memory scatter with Log/Linear + Focus zoom +
+ * SVG export, CPU parallelism), Duration & Spread (Step A vs B comparator, Min–IQR–Median–Max whisker plot with
+ * numbered hyperfine run dots `timesMs`, full table), Attribution & Savings (baseline, workers, caches, runner
+ * hardware), Memory, and Speedscope Flame Graphs.
  */
-import { renderDashboardPage, type DashboardKpi } from './kit.ts';
-
-interface BenchStep {
-  readonly label: string;
-  readonly runs: number;
-  readonly meanMs: number;
-  readonly medianMs: number;
-  readonly stddevMs: number;
-  readonly cvPct: number;
-  readonly iqrMs: number;
-  readonly minMs: number;
-  readonly maxMs: number;
-  readonly peakBytes: number;
-  readonly memoryLabel: string;
-}
-
-interface BenchCache {
-  readonly name: string;
-  readonly path: string;
-  readonly bytes: number;
-  readonly files: number;
-}
-
-interface BenchProfile {
-  readonly label: string;
-  readonly kind: string;
-  readonly path: string;
-}
-
-interface BenchDashboardData {
-  readonly title: string;
-  readonly steps: readonly BenchStep[];
-  readonly caches: readonly BenchCache[];
-  readonly profiles: readonly BenchProfile[];
-  readonly posts?: number | undefined;
-}
-
-const field = (obj: unknown, key: string): unknown =>
-  typeof obj === 'object' && obj !== null ? Reflect.get(obj, key) : undefined;
-
-const num = (value: unknown, fallback = 0): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-
-const str = (value: unknown, fallback = ''): string => (typeof value === 'string' ? value : fallback);
-
-const arr = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+import {
+  arr,
+  f,
+  num,
+  renderDashboardPage,
+  str,
+  type DashboardKpi,
+  type DashRuntime,
+  type PreviousRunLink,
+} from './kit.ts';
 
 const fmtSec = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
 const fmtMib = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
-const BENCH_EXTRA_STYLE = `
-.scatter-wrap{position:relative}
-.scatter-dot{cursor:pointer;transition:r .12s,opacity .12s}
-.scatter-dot:hover{opacity:1}
-.whisker-row{display:grid;grid-template-columns:minmax(9rem,16rem) minmax(0,1fr) 8.5rem;align-items:center;gap:.75rem;padding:.45rem 0;border-bottom:1px solid var(--border-soft);font-size:.82rem}
+const BENCH_STYLE = `
+.share-bar{display:flex;gap:2px;height:14px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:12px 0 10px}
+.share-seg{height:100%;min-width:3px;cursor:default}
+.share-legend{display:flex;flex-wrap:wrap;gap:14px;font:500 12px var(--mono);color:var(--fg-soft)}
+.share-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.whisker-row{display:grid;grid-template-columns:minmax(160px,280px) minmax(0,1fr) 136px;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:12px}
 .whisker-row:last-child{border-bottom:0}
-.whisker-track{position:relative;height:1.45rem;background:var(--surface-alt);border-radius:8px}
-.whisker-line{position:absolute;top:50%;height:2px;background:var(--muted);transform:translateY(-50%);border-radius:999px}
-.whisker-box{position:absolute;top:25%;height:50%;background:color-mix(in srgb,var(--accent) 45%,transparent);border:1.5px solid var(--accent);border-radius:4px}
-.whisker-med{position:absolute;top:15%;height:70%;width:2.5px;background:var(--accent-2);transform:translateX(-50%);border-radius:999px}
-.profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.8rem}
-.profile-card{display:flex;flex-direction:column;gap:.4rem;padding:.95rem 1.05rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);transition:border-color .15s,transform .15s}
-.profile-card:hover{border-color:var(--accent);transform:translateY(-1px);text-decoration:none}
-.profile-title{font:700 .88rem var(--mono);color:var(--fg)}
-@media(max-width:680px){.whisker-row{grid-template-columns:minmax(0,1fr) auto}.whisker-track{grid-column:1/-1}}
+.whisker-track{position:relative;height:20px;background:var(--surface-alt);border-radius:var(--r-sm)}
+.whisker-line{position:absolute;top:50%;height:1.5px;background:var(--muted);transform:translateY(-50%)}
+.whisker-box{position:absolute;top:22%;height:56%;background:var(--accent-soft);border:1.5px solid var(--accent);border-radius:2px}
+.whisker-med{position:absolute;top:12%;height:76%;width:2px;background:var(--accent);transform:translateX(-50%)}
+.whisker-dot{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:var(--fg);opacity:.72;transform:translate(-50%,-50%);cursor:pointer}
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.insight-card{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.insight-val{font:600 22px var(--mono);font-variant-numeric:tabular-nums}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.profile-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.profile-card:hover{border-color:var(--accent);text-decoration:none}
+.profile-title{font:600 13px var(--mono);color:var(--fg)}
+@media(max-width:720px){.whisker-row{grid-template-columns:minmax(0,1fr) auto}.whisker-track{grid-column:1/-1}}
 `;
 
-function renderBenchApp(): void {
-  const dataEl = document.getElementById('dash-data');
-  const tip = document.getElementById('dash-tip');
+function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
+  const panel = document.getElementById('panel-overview');
 
-  if (dataEl === null || tip === null) return;
+  if (panel === null) return;
 
-  const parsed: unknown = JSON.parse(dataEl.textContent);
-  const f = (o: unknown, k: string): unknown => (typeof o === 'object' && o !== null ? Reflect.get(o, k) : undefined);
-  const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-  const s = (v: unknown): string => (typeof v === 'string' ? v : '');
-  const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
-
-  const steps = list(f(parsed, 'steps')).map((raw) => ({
-    label: s(f(raw, 'label')),
-    runs: n(f(raw, 'runs')),
-    meanMs: n(f(raw, 'meanMs')),
-    medianMs: n(f(raw, 'medianMs')),
-    stddevMs: n(f(raw, 'stddevMs')),
-    cvPct: n(f(raw, 'cvPct')),
-    iqrMs: n(f(raw, 'iqrMs')),
-    minMs: n(f(raw, 'minMs')),
-    maxMs: n(f(raw, 'maxMs')),
-    peakBytes: n(f(raw, 'peakBytes')),
-    memoryLabel: s(f(raw, 'memoryLabel')),
-  }));
-
-  const caches = list(f(parsed, 'caches')).map((raw) => ({
-    name: s(f(raw, 'name')),
-    path: s(f(raw, 'path')),
-    bytes: n(f(raw, 'bytes')),
-    files: n(f(raw, 'files')),
-  }));
-
-  const profiles = list(f(parsed, 'profiles')).map((raw) => ({
-    label: s(f(raw, 'label')),
-    kind: s(f(raw, 'kind')),
-    path: s(f(raw, 'path')),
+  const steps = rt.arr(rt.f(raw, 'steps')).map((x) => ({
+    label: rt.s(rt.f(x, 'label')),
+    meanMs: rt.n(rt.f(x, 'meanMs')),
+    medianMs: rt.n(rt.f(x, 'medianMs')),
+    cvPct: rt.n(rt.f(x, 'cvPct')),
+    cpuMs: rt.n(rt.f(x, 'cpuMs')),
+    peakBytes: rt.n(rt.f(x, 'peakBytes')),
+    memLabel: rt.s(rt.f(x, 'memoryLabel')),
   }));
 
   const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
   const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
 
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
-    const node = document.createElement(tag);
+  // Stacked Pipeline Time Share bar across step buckets.
+  const totalMean = Math.max(
+    1,
+    steps.reduce((acc, s) => acc + s.meanMs, 0),
+  );
 
-    if (cls !== undefined) node.className = cls;
+  const buckets = [
+    { label: 'figatellultimate', color: 'var(--accent)', ms: 0, count: 0 },
+    { label: 'next build', color: 'var(--fg)', ms: 0, count: 0 },
+    { label: 'typecheck', color: 'var(--ink-bar)', ms: 0, count: 0 },
+    { label: 'other steps', color: 'var(--border)', ms: 0, count: 0 },
+  ];
 
-    if (text !== undefined) node.textContent = text;
+  for (const s of steps) {
+    const l = s.label.toLowerCase();
 
-    return node;
-  };
+    const target = l.includes('figatell')
+      ? buckets[0]
+      : l.includes('next build')
+        ? buckets[1]
+        : l.includes('typecheck') || l.includes('tsc')
+          ? buckets[2]
+          : buckets[3];
 
-  const showTip = (ev: MouseEvent, text: string): void => {
-    tip.textContent = text;
-    tip.hidden = false;
-    tip.style.left = `${String(ev.clientX)}px`;
-    tip.style.top = `${String(ev.clientY)}px`;
-  };
+    if (target !== undefined) {
+      target.ms += s.meanMs;
+      target.count += 1;
+    }
+  }
 
-  const hideTip = (): void => {
-    tip.hidden = true;
-  };
+  const shareCard = rt.el('section', 'card');
 
-  const svgEl = (tag: string, attrs: Readonly<Record<string, string>>): SVGElement => {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  shareCard.append(
+    rt.el('h2', undefined, 'Pipeline Time Share'),
+    rt.el('p', 'card-note', 'Proportional share of total sequential mean time across tool families.'),
+  );
+  const shareBar = rt.el('div', 'share-bar');
+  const shareLegend = rt.el('div', 'share-legend');
 
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  for (const b of buckets) {
+    if (b.ms <= 0) continue;
 
-    return node;
-  };
+    const pct = (b.ms / totalMean) * 100;
+    const seg = rt.el('span', 'share-seg');
 
-  const overview = document.getElementById('panel-overview');
+    seg.style.width = `${pct.toFixed(2)}%`;
+    seg.style.background = b.color;
+    seg.addEventListener('mousemove', (ev) => {
+      if (ev instanceof MouseEvent)
+        rt.tip(ev, `${b.label}\n${fmtS(b.ms)} (${pct.toFixed(1)}%) across ${String(b.count)} step(s)`);
+    });
+    seg.addEventListener('mouseleave', rt.hideTip);
+    shareBar.append(seg);
 
-  if (overview !== null) {
-    const grid = el('div', 'grid-2');
-    const scatterCard = el('section', 'card');
-    const scatterHead = el('div', 'card-head');
+    const leg = rt.el('span');
+    const dot = rt.el('span', 'share-dot');
 
-    scatterHead.append(el('h2', undefined, 'Duration vs Peak Memory'));
-    scatterHead.append(el('span', 'muted', `${String(steps.length)} measured steps`));
-    scatterCard.append(scatterHead);
+    dot.style.background = b.color;
+    leg.append(dot, `${b.label} ${pct.toFixed(0)}% (${fmtS(b.ms)})`);
+    shareLegend.append(leg);
+  }
 
+  shareCard.append(shareBar, shareLegend);
+  panel.append(shareCard);
+
+  const grid = rt.el('div', 'grid-2');
+  const sCard = rt.el('section', 'card');
+  const sHead = rt.el('div', 'card-head');
+  const sCtls = rt.el('div', 'controls');
+  let logScale = false;
+  let hideNext = false;
+  let latestSvg: SVGElement | undefined;
+  const logBtn = rt.el('button', 'ctl-btn', 'Log scale');
+  const zoomBtn = rt.el('button', 'ctl-btn', 'Focus figatellultimate');
+  const expBtn = rt.el('button', 'ctl-btn', 'Export SVG');
+
+  for (const b of [logBtn, zoomBtn, expBtn]) b.type = 'button';
+
+  sCtls.append(logBtn, zoomBtn, expBtn);
+  sHead.append(rt.el('h2', undefined, 'Duration vs Peak Memory'), sCtls);
+  const svgWrap = rt.el('div');
+
+  const drawScatter = (): void => {
+    const sub = hideNext ? steps.filter((s) => !/^next build/i.test(s.label)) : steps;
     const w = 560;
     const h = 300;
     const padL = 56;
     const padR = 24;
     const padT = 18;
     const padB = 38;
-    const maxDur = Math.max(1, ...steps.map((x) => x.medianMs));
-    const maxMem = Math.max(1, ...steps.map((x) => x.peakBytes));
-    const svg = svgEl('svg', { viewBox: `0 0 ${String(w)} ${String(h)}`, class: 'svg-chart' });
+    const mapX = (v: number): number => (logScale ? Math.log10(Math.max(500, v)) : v);
+    const mapY = (v: number): number => (logScale ? Math.log10(Math.max(100 * 1024 * 1024, v)) : v);
+    const xs = sub.map((s) => mapX(s.medianMs));
+    const ys = sub.map((s) => mapY(s.peakBytes));
+    const minX = logScale ? Math.min(...xs) : 0;
+    const maxX = Math.max(minX + 0.1, ...xs);
+    const minY = logScale ? Math.min(...ys) : 0;
+    const maxY = Math.max(minY + 0.1, ...ys);
+    const svg = rt.svg('svg', { viewBox: `0 0 ${String(w)} ${String(h)}`, class: 'svg-chart' });
 
     for (let i = 0; i <= 4; i += 1) {
       const y = padT + ((h - padT - padB) * i) / 4;
-      const memVal = maxMem * (1 - i / 4);
+      const val = minY + (maxY - minY) * (1 - i / 4);
+      const bytes = logScale ? 10 ** val : val;
 
       svg.append(
-        svgEl('line', {
+        rt.svg('line', {
           x1: String(padL),
           x2: String(w - padR),
           y1: String(y),
@@ -177,7 +176,7 @@ function renderBenchApp(): void {
         }),
       );
 
-      const t = svgEl('text', {
+      const t = rt.svg('text', {
         x: String(padL - 8),
         y: String(y + 4),
         'text-anchor': 'end',
@@ -186,15 +185,13 @@ function renderBenchApp(): void {
         'font-family': 'var(--mono)',
       });
 
-      t.textContent = `${(memVal / (1024 * 1024)).toFixed(0)}M`;
+      t.textContent = `${(bytes / (1024 * 1024)).toFixed(0)}M`;
       svg.append(t);
-    }
 
-    for (let i = 0; i <= 4; i += 1) {
       const x = padL + ((w - padL - padR) * i) / 4;
-      const durVal = (maxDur * i) / 4;
+      const xVal = minX + ((maxX - minX) * i) / 4;
 
-      const t = svgEl('text', {
+      const tx = rt.svg('text', {
         x: String(x),
         y: String(h - 14),
         'text-anchor': 'middle',
@@ -203,343 +200,665 @@ function renderBenchApp(): void {
         'font-family': 'var(--mono)',
       });
 
-      t.textContent = fmtS(durVal);
-      svg.append(t);
+      tx.textContent = fmtS(logScale ? 10 ** xVal : xVal);
+      svg.append(tx);
     }
 
-    for (const step of steps) {
-      const cx = padL + (step.medianMs / maxDur) * (w - padL - padR);
-      const cy = padT + (1 - step.peakBytes / maxMem) * (h - padT - padB);
-      const r = String(Math.max(6, Math.min(13, 5 + step.cvPct * 0.4)));
+    for (const s of sub) {
+      const cx = padL + ((mapX(s.medianMs) - minX) / (maxX - minX)) * (w - padL - padR);
+      const cy = padT + (1 - (mapY(s.peakBytes) - minY) / (maxY - minY)) * (h - padT - padB);
 
-      const dot = svgEl('circle', {
+      const dot = rt.svg('circle', {
         cx: cx.toFixed(1),
         cy: cy.toFixed(1),
-        r,
-        fill: step.cvPct > 5 ? 'var(--warn)' : 'var(--accent)',
-        'fill-opacity': '0.82',
+        r: String(Math.max(5.5, Math.min(12, 5 + s.cvPct * 0.4))),
+        fill: s.cvPct > 5 ? 'var(--warn)' : /^next build/i.test(s.label) ? 'var(--fg)' : 'var(--accent)',
+        'fill-opacity': '0.88',
         stroke: 'var(--surface)',
-        'stroke-width': '2',
-        class: 'scatter-dot',
+        'stroke-width': '1.8',
+        style: 'cursor:pointer',
       });
 
       dot.addEventListener('mousemove', (ev) => {
         if (ev instanceof MouseEvent)
-          showTip(
+          rt.tip(
             ev,
-            `${step.label}\nMedian: ${fmtS(step.medianMs)} · Peak: ${fmtM(step.peakBytes)} · CV: ${step.cvPct.toFixed(1)}%`,
+            `${s.label}\nMedian: ${fmtS(s.medianMs)} · Mean: ${fmtS(s.meanMs)}\nPeak: ${fmtM(s.peakBytes)} (${s.memLabel}) · CV: ${s.cvPct.toFixed(1)}%`,
           );
       });
-      dot.addEventListener('mouseleave', hideTip);
+      dot.addEventListener('mouseleave', rt.hideTip);
       svg.append(dot);
     }
 
-    scatterCard.append(
-      scatterHead,
-      svg,
-      el('p', 'card-note', 'Dot radius reflects run variance (CV%). Amber marks CV > 5%.'),
+    latestSvg = svg;
+    logBtn.setAttribute('aria-pressed', String(logScale));
+    zoomBtn.setAttribute('aria-pressed', String(hideNext));
+    svgWrap.textContent = '';
+    svgWrap.append(svg);
+  };
+
+  logBtn.addEventListener('click', () => {
+    logScale = !logScale;
+    drawScatter();
+  });
+  zoomBtn.addEventListener('click', () => {
+    hideNext = !hideNext;
+    drawScatter();
+  });
+  expBtn.addEventListener('click', () => {
+    if (latestSvg !== undefined) rt.exportSvg(latestSvg, 'benchmarks-scatter.svg');
+  });
+  drawScatter();
+  sCard.append(
+    sHead,
+    svgWrap,
+    rt.el('p', 'card-note', 'Terracotta = figatellultimate/tools · Ink = next build · Amber = CV > 5%.'),
+  );
+
+  const cpuCard = rt.el('section', 'card');
+
+  cpuCard.append(rt.el('h2', undefined, 'Parallelism & CPU Efficiency'));
+  const barList = rt.el('div', 'bar-list');
+
+  barList.style.marginTop = '12px';
+
+  const cpuSteps = steps
+    .filter((s) => s.cpuMs > 0 && s.medianMs > 0)
+    .map((s) => ({ ...s, ratio: s.cpuMs / s.medianMs }));
+
+  const maxR = Math.max(1, ...cpuSteps.map((s) => s.ratio));
+
+  for (const s of [...cpuSteps].sort((a, b) => b.ratio - a.ratio).slice(0, 9)) {
+    const row = rt.barRow(
+      s.label,
+      (s.ratio / maxR) * 100,
+      `${s.ratio.toFixed(2)}×`,
+      s.ratio >= 2 ? 'ok' : s.label.includes('figatell') ? 'accent' : '',
     );
 
-    const botCard = el('section', 'card');
-    const botHead = el('div', 'card-head');
-
-    botHead.append(el('h2', undefined, 'Slowest Steps (median)'));
-    const barList = el('div', 'bar-list');
-    const topSteps = [...steps].sort((a, b) => b.medianMs - a.medianMs).slice(0, 8);
-
-    for (const step of topSteps) {
-      const row = el('div', 'bar-row');
-      const label = el('span', 'bar-label', step.label);
-      const track = el('span', 'bar-track');
-      const fill = el('span', 'bar-fill');
-
-      label.title = step.label;
-      fill.style.width = `${Math.max(2, (step.medianMs / maxDur) * 100).toFixed(1)}%`;
-      track.append(fill);
-      row.append(label, track, el('span', 'bar-val', fmtS(step.medianMs)));
-      barList.append(row);
-    }
-
-    botCard.append(botHead, barList);
-    grid.append(scatterCard, botCard);
-    overview.append(grid);
+    row.addEventListener('mousemove', (ev) => {
+      if (ev instanceof MouseEvent)
+        rt.tip(
+          ev,
+          `${s.label}\nCPU: ${fmtS(s.cpuMs)} · Wall median: ${fmtS(s.medianMs)} · Parallelism: ${s.ratio.toFixed(2)}×`,
+        );
+    });
+    row.addEventListener('mouseleave', rt.hideTip);
+    barList.append(row);
   }
 
-  const durationPanel = document.getElementById('panel-duration');
+  cpuCard.append(
+    barList,
+    rt.el('p', 'card-note', 'Effective cores used (CPU time ÷ wall median). Higher = better worker utilization.'),
+  );
+  grid.append(sCard, cpuCard);
+  panel.append(grid);
+}
 
-  if (durationPanel !== null) {
-    const card = el('section', 'card');
-    const head = el('div', 'card-head');
-    const controls = el('div', 'controls');
-    const search = el('input', 'search-input');
-    const sortSel = el('select', 'select-input');
+function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
+  const panel = document.getElementById('panel-duration');
 
-    search.type = 'search';
-    search.placeholder = 'Filter steps...';
+  if (panel === null) return;
 
-    for (const [val, label] of [
-      ['order', 'Sort: Canonical order'],
-      ['slow', 'Sort: Slowest first'],
-      ['fast', 'Sort: Fastest first'],
-      ['spread', 'Sort: Highest CV%'],
-    ] as const) {
-      const opt = el('option', undefined, label);
+  const steps = rt.arr(rt.f(raw, 'steps')).map((x) => ({
+    label: rt.s(rt.f(x, 'label')),
+    runs: rt.n(rt.f(x, 'runs')),
+    meanMs: rt.n(rt.f(x, 'meanMs')),
+    medianMs: rt.n(rt.f(x, 'medianMs')),
+    cvPct: rt.n(rt.f(x, 'cvPct')),
+    iqrMs: rt.n(rt.f(x, 'iqrMs')),
+    minMs: rt.n(rt.f(x, 'minMs')),
+    maxMs: rt.n(rt.f(x, 'maxMs')),
+    cpuMs: rt.n(rt.f(x, 'cpuMs')),
+    peakBytes: rt.n(rt.f(x, 'peakBytes')),
+    timesMs: rt.arr(rt.f(x, 'timesMs')).map((v) => rt.n(v)),
+  }));
 
-      opt.value = val;
-      sortSel.append(opt);
-    }
+  const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
+  const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
 
-    controls.append(search, sortSel);
-    head.append(el('h2', undefined, 'Min – Median – Max Spread'), controls);
+  if (steps.length >= 2) {
+    const cmpCard = rt.el('section', 'card');
+    const cmpHead = rt.el('div', 'card-head');
+    const cmpCtls = rt.el('div', 'controls');
+    const selA = rt.el('select', 'select-input');
+    const selB = rt.el('select', 'select-input');
 
-    const whiskerBox = el('div');
-    const tableWrap = el('div', 'table-wrap');
+    steps.forEach((s, i) => {
+      const oA = rt.el('option', undefined, s.label);
+      const oB = rt.el('option', undefined, s.label);
 
-    tableWrap.style.marginTop = '1rem';
+      oA.value = String(i);
+      oB.value = String(i);
+      selA.append(oA);
+      selB.append(oB);
+    });
+    selA.value = '0';
+    selB.value = String(Math.min(1, steps.length - 1));
+    cmpCtls.append(selA, rt.el('span', 'muted', 'vs'), selB);
+    cmpHead.append(rt.el('h2', undefined, 'Step Comparator'), cmpCtls);
+    const cmpGrid = rt.el('div', 'cmp-grid');
 
-    const renderDuration = (): void => {
-      const q = search.value.trim().toLowerCase();
-      const sorted = steps.filter((step) => step.label.toLowerCase().includes(q));
+    const drawCmp = (): void => {
+      const a = steps[Number(selA.value)];
+      const b = steps[Number(selB.value)];
 
-      if (sortSel.value === 'slow') sorted.sort((a, b) => b.medianMs - a.medianMs);
-      else if (sortSel.value === 'fast') sorted.sort((a, b) => a.medianMs - b.medianMs);
-      else if (sortSel.value === 'spread') sorted.sort((a, b) => b.cvPct - a.cvPct);
+      if (a === undefined || b === undefined) return;
 
-      const max = Math.max(1, ...sorted.map((x) => x.maxMs));
+      const ratio = b.medianMs > 0 ? a.medianMs / b.medianMs : 0;
+      const dMs = a.medianMs - b.medianMs;
+      const dMem = a.peakBytes - b.peakBytes;
 
-      whiskerBox.textContent = '';
+      cmpGrid.textContent = '';
 
-      for (const step of sorted) {
-        const row = el('div', 'whisker-row');
-        const track = el('div', 'whisker-track');
-        const line = el('span', 'whisker-line');
-        const box = el('span', 'whisker-box');
-        const med = el('span', 'whisker-med');
-        const leftPct = (step.minMs / max) * 100;
-        const rightPct = (step.maxMs / max) * 100;
-        const halfIqr = step.iqrMs / 2;
-        const boxL = Math.max(leftPct, ((step.medianMs - halfIqr) / max) * 100);
-        const boxR = Math.min(rightPct, ((step.medianMs + halfIqr) / max) * 100);
+      for (const [lbl, val, sub, tone] of [
+        [
+          'Speed ratio (A ÷ B)',
+          `${ratio.toFixed(2)}×`,
+          ratio < 1 ? 'A is faster' : ratio > 1 ? 'B is faster' : 'Identical',
+          ratio <= 1 ? 'ok' : 'warn',
+        ],
+        [
+          'Median delta (A − B)',
+          `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
+          `${fmtS(a.medianMs)} vs ${fmtS(b.medianMs)}`,
+          dMs <= 0 ? 'ok' : 'bad',
+        ],
+        [
+          'Peak memory delta',
+          `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}`,
+          `${fmtM(a.peakBytes)} vs ${fmtM(b.peakBytes)}`,
+          dMem <= 0 ? 'ok' : 'warn',
+        ],
+      ] as const) {
+        const box = rt.el('div', 'insight-card');
 
-        line.style.left = `${leftPct.toFixed(1)}%`;
-        line.style.width = `${Math.max(1, rightPct - leftPct).toFixed(1)}%`;
-        box.style.left = `${boxL.toFixed(1)}%`;
-        box.style.width = `${Math.max(1.2, boxR - boxL).toFixed(1)}%`;
-        med.style.left = `${((step.medianMs / max) * 100).toFixed(1)}%`;
-        track.append(line, box, med);
-        track.addEventListener('mousemove', (ev) => {
-          if (ev instanceof MouseEvent)
-            showTip(
-              ev,
-              `${step.label}\nMin: ${fmtS(step.minMs)} · Med: ${fmtS(step.medianMs)} · Max: ${fmtS(step.maxMs)} (IQR ${fmtS(step.iqrMs)})`,
-            );
-        });
-        track.addEventListener('mouseleave', hideTip);
-        const lbl = el('span', 'bar-label', step.label);
-
-        lbl.title = step.label;
-        row.append(lbl, track, el('span', 'bar-val', `${fmtS(step.medianMs)} · ${step.cvPct.toFixed(1)}%`));
-        whiskerBox.append(row);
-      }
-
-      const table = el('table');
-      const thead = el('thead');
-      const hrow = el('tr');
-
-      for (const h of ['Step', 'Runs', 'Mean', 'Median', 'IQR', 'Min – Max', 'CV%']) {
-        const th = el('th', h === 'Step' ? undefined : 'num', h);
-
-        hrow.append(th);
-      }
-
-      thead.append(hrow);
-      const tbody = el('tbody');
-
-      for (const step of sorted) {
-        const tr = el('tr');
-
-        tr.append(
-          el('td', 'mono', step.label),
-          el('td', 'num', String(step.runs)),
-          el('td', 'num', fmtS(step.meanMs)),
-          el('td', 'num', fmtS(step.medianMs)),
-          el('td', 'num', fmtS(step.iqrMs)),
-          el('td', 'num', `${fmtS(step.minMs)} – ${fmtS(step.maxMs)}`),
-          el('td', 'num', `${step.cvPct.toFixed(1)}%`),
+        box.append(
+          rt.el('div', 'kpi-label', lbl),
+          rt.el('div', 'insight-val', val),
+          rt.el('span', `chip chip-${tone}`, sub),
         );
-        tbody.append(tr);
+        cmpGrid.append(box);
       }
-
-      table.append(thead, tbody);
-      tableWrap.textContent = '';
-      tableWrap.append(table);
     };
 
-    search.addEventListener('input', renderDuration);
-    sortSel.addEventListener('change', renderDuration);
-    renderDuration();
-    card.append(head, whiskerBox, tableWrap);
-    durationPanel.append(card);
+    selA.addEventListener('change', drawCmp);
+    selB.addEventListener('change', drawCmp);
+    drawCmp();
+    cmpCard.append(cmpHead, cmpGrid);
+    panel.append(cmpCard);
   }
 
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const ctls = rt.el('div', 'controls');
+  const search = rt.el('input', 'search-input');
+  const sortSel = rt.el('select', 'select-input');
+  let hideNext = false;
+  const zoomBtn = rt.el('button', 'ctl-btn', 'Hide next build');
+
+  search.type = 'search';
+  search.placeholder = 'Filter steps (/)...';
+  zoomBtn.type = 'button';
+
+  for (const [v, l] of [
+    ['order', 'Sort: Canonical'],
+    ['slow', 'Sort: Slowest'],
+    ['fast', 'Sort: Fastest'],
+    ['spread', 'Sort: Highest CV%'],
+  ] as const) {
+    const opt = rt.el('option', undefined, l);
+
+    opt.value = v;
+    sortSel.append(opt);
+  }
+
+  ctls.append(search, sortSel, zoomBtn);
+  head.append(rt.el('h2', undefined, 'Min – IQR – Median – Max Spread'), ctls);
+  const whiskerBox = rt.el('div');
+  const tableWrap = rt.el('div', 'table-wrap');
+
+  tableWrap.style.marginTop = '16px';
+
+  const draw = (): void => {
+    const q = search.value.trim().toLowerCase();
+
+    const sorted = steps.filter(
+      (s) => (!hideNext || !/^next build/i.test(s.label)) && s.label.toLowerCase().includes(q),
+    );
+
+    if (sortSel.value === 'slow') sorted.sort((a, b) => b.medianMs - a.medianMs);
+    else if (sortSel.value === 'fast') sorted.sort((a, b) => a.medianMs - b.medianMs);
+    else if (sortSel.value === 'spread') sorted.sort((a, b) => b.cvPct - a.cvPct);
+
+    const max = Math.max(1, ...sorted.map((x) => x.maxMs));
+
+    whiskerBox.textContent = '';
+
+    for (const s of sorted) {
+      const row = rt.el('div', 'whisker-row');
+      const track = rt.el('div', 'whisker-track');
+      const line = rt.el('span', 'whisker-line');
+      const box = rt.el('span', 'whisker-box');
+      const med = rt.el('span', 'whisker-med');
+      const lp = (s.minMs / max) * 100;
+      const rp = (s.maxMs / max) * 100;
+      const bl = Math.max(lp, ((s.medianMs - s.iqrMs / 2) / max) * 100);
+      const br = Math.min(rp, ((s.medianMs + s.iqrMs / 2) / max) * 100);
+
+      line.style.left = `${lp.toFixed(1)}%`;
+      line.style.width = `${Math.max(1, rp - lp).toFixed(1)}%`;
+      box.style.left = `${bl.toFixed(1)}%`;
+      box.style.width = `${Math.max(1.2, br - bl).toFixed(1)}%`;
+      med.style.left = `${((s.medianMs / max) * 100).toFixed(1)}%`;
+      track.append(line, box, med);
+
+      s.timesMs.forEach((runMs, idx) => {
+        const dot = rt.el('span', 'whisker-dot');
+
+        dot.style.left = `${((runMs / max) * 100).toFixed(1)}%`;
+        dot.addEventListener('mousemove', (ev) => {
+          ev.stopPropagation();
+
+          if (ev instanceof MouseEvent) rt.tip(ev, `${s.label}\nRun #${String(idx + 1)}: ${fmtS(runMs)}`);
+        });
+        dot.addEventListener('mouseleave', rt.hideTip);
+        track.append(dot);
+      });
+
+      const numbered = s.timesMs.map((v, i) => `#${String(i + 1)}: ${fmtS(v)}`).join(', ');
+
+      track.addEventListener('mousemove', (ev) => {
+        if (ev instanceof MouseEvent)
+          rt.tip(
+            ev,
+            `${s.label}\nMin: ${fmtS(s.minMs)} · Med: ${fmtS(s.medianMs)} · Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
+          );
+      });
+      track.addEventListener('mouseleave', rt.hideTip);
+      const lbl = rt.el('span', 'bar-label', s.label);
+
+      lbl.title = s.label;
+      row.append(lbl, track, rt.el('span', 'bar-val', `${fmtS(s.medianMs)} · ${s.cvPct.toFixed(1)}%`));
+      whiskerBox.append(row);
+    }
+
+    const table = rt.el('table');
+    const thead = rt.el('thead');
+    const hr = rt.el('tr');
+
+    for (const h of ['Step', 'Runs', 'Mean', 'Median', 'IQR', 'Min – Max', 'CV%', 'Peak Mem'])
+      hr.append(rt.el('th', h === 'Step' ? undefined : 'num', h));
+
+    thead.append(hr);
+    const tbody = rt.el('tbody');
+
+    for (const s of sorted) {
+      const tr = rt.el('tr');
+
+      tr.append(
+        rt.el('td', 'mono', s.label),
+        rt.el('td', 'num', String(s.runs)),
+        rt.el('td', 'num', fmtS(s.meanMs)),
+        rt.el('td', 'num', fmtS(s.medianMs)),
+        rt.el('td', 'num', fmtS(s.iqrMs)),
+        rt.el('td', 'num', `${fmtS(s.minMs)} – ${fmtS(s.maxMs)}`),
+        rt.el('td', 'num', `${s.cvPct.toFixed(1)}%`),
+        rt.el('td', 'num', fmtM(s.peakBytes)),
+      );
+      tbody.append(tr);
+    }
+
+    table.append(thead, tbody);
+    tableWrap.textContent = '';
+    tableWrap.append(table);
+    zoomBtn.setAttribute('aria-pressed', String(hideNext));
+  };
+
+  search.addEventListener('input', draw);
+  sortSel.addEventListener('change', draw);
+  zoomBtn.addEventListener('click', () => {
+    hideNext = !hideNext;
+    draw();
+  });
+  draw();
+  card.append(head, whiskerBox, tableWrap);
+  panel.append(card);
+}
+
+function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
+  const attrPanel = document.getElementById('panel-attribution');
+
+  if (attrPanel === null) return;
+
+  const steps = rt.arr(rt.f(raw, 'steps')).map((x) => ({
+    label: rt.s(rt.f(x, 'label')),
+    medianMs: rt.n(rt.f(x, 'medianMs')),
+    stddevMs: rt.n(rt.f(x, 'stddevMs')),
+  }));
+
+  const caches = rt.arr(rt.f(raw, 'caches')).map((x) => ({
+    name: rt.s(rt.f(x, 'name')),
+    path: rt.s(rt.f(x, 'path')),
+    bytes: rt.n(rt.f(x, 'bytes')),
+    files: rt.n(rt.f(x, 'files')),
+  }));
+
+  const envs = rt.arr(rt.f(raw, 'envs')).map((x) => ({
+    shard: rt.s(rt.f(x, 'shard')),
+    cpu: rt.s(rt.f(x, 'cpu')),
+    cores: rt.n(rt.f(x, 'cores')),
+    ramGb: rt.n(rt.f(x, 'ramGb')),
+    node: rt.s(rt.f(x, 'node')),
+  }));
+
+  const bRaw = rt.f(raw, 'baseline');
+  const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
+  const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
+  const grid = rt.el('div', 'insight-grid');
+  const byLbl = (l: string) => steps.find((s) => s.label === l);
+  const cold = byLbl('figatellultimate build');
+  const noW = byLbl('figatellultimate build (--no-workers)');
+  const warm = byLbl('figatellultimate build (warm, no-op)');
+  const nextB = byLbl('next build');
+
+  if (nextB !== undefined && typeof bRaw === 'object' && bRaw !== null) {
+    const bMed = rt.n(rt.f(bRaw, 'medianMs'));
+    const diff = nextB.medianMs - bMed;
+    const spread = nextB.stddevMs + rt.n(rt.f(bRaw, 'stddevMs'));
+    const noisy = Math.abs(diff) <= spread;
+    const c = rt.el('div', 'insight-card');
+
+    c.append(
+      rt.el('div', 'kpi-label', 'Wrapper attribution (next build vs baseline)'),
+      rt.el('div', 'insight-val', `${diff >= 0 ? '+' : '−'}${fmtS(Math.abs(diff))}`),
+      rt.el(
+        'span',
+        `chip ${noisy ? 'chip-warn' : diff <= 0 ? 'chip-ok' : 'chip-bad'}`,
+        noisy ? `Within noise (±${fmtS(spread)})` : `${((diff / Math.max(1, bMed)) * 100).toFixed(1)}%`,
+      ),
+      rt.el('div', 'muted', `${fmtS(nextB.medianMs)} with vs ${fmtS(bMed)} baseline`),
+    );
+    grid.append(c);
+  }
+
+  if (cold !== undefined && noW !== undefined) {
+    const saved = noW.medianMs - cold.medianMs;
+    const c = rt.el('div', 'insight-card');
+
+    c.append(
+      rt.el('div', 'kpi-label', 'Workers speedup'),
+      rt.el('div', 'insight-val', `${saved >= 0 ? '−' : '+'}${fmtS(Math.abs(saved))}`),
+      rt.el(
+        'span',
+        `chip ${saved >= 0 ? 'chip-ok' : 'chip-bad'}`,
+        `${((saved / Math.max(1, noW.medianMs)) * 100).toFixed(1)}% faster`,
+      ),
+      rt.el('div', 'muted', `${fmtS(cold.medianMs)} vs ${fmtS(noW.medianMs)}`),
+    );
+    grid.append(c);
+  }
+
+  if (cold !== undefined && warm !== undefined) {
+    const saved = cold.medianMs - warm.medianMs;
+    const c = rt.el('div', 'insight-card');
+
+    c.append(
+      rt.el('div', 'kpi-label', 'Warm cache speedup'),
+      rt.el('div', 'insight-val', `${(cold.medianMs / Math.max(1, warm.medianMs)).toFixed(1)}×`),
+      rt.el('span', 'chip chip-ok', `${((saved / Math.max(1, cold.medianMs)) * 100).toFixed(1)}% saved`),
+      rt.el('div', 'muted', `${fmtS(warm.medianMs)} warm vs ${fmtS(cold.medianMs)} cold`),
+    );
+    grid.append(c);
+  }
+
+  const card = rt.el('section', 'card');
+
+  card.append(rt.el('h2', undefined, 'Key Attribution & Cache Savings'));
+  grid.style.marginTop = '12px';
+  card.append(grid);
+  attrPanel.append(card);
+
+  if (caches.length > 0) {
+    const cc = rt.el('section', 'card');
+
+    cc.append(rt.el('h2', undefined, 'Tracked Build Cache Footprint'));
+    const maxB = Math.max(1, ...caches.map((c) => c.bytes));
+    const bl = rt.el('div', 'bar-list');
+
+    bl.style.marginTop = '12px';
+
+    for (const c of [...caches].sort((a, b) => b.bytes - a.bytes))
+      bl.append(
+        rt.barRow(`${c.name} (${c.path})`, (c.bytes / maxB) * 100, `${fmtM(c.bytes)} · ${String(c.files)} files`, 'ok'),
+      );
+
+    cc.append(bl);
+    attrPanel.append(cc);
+  }
+
+  if (envs.length > 0) {
+    const ec = rt.el('section', 'card');
+    const cpus = new Set(envs.map((e) => e.cpu));
+    const eh = rt.el('div', 'card-head');
+
+    eh.append(
+      rt.el('h2', undefined, 'Runner Hardware & Shard Environments'),
+      rt.el(
+        'span',
+        `chip ${cpus.size > 1 ? 'chip-warn' : 'chip-ok'}`,
+        cpus.size > 1 ? `${String(cpus.size)} distinct CPUs across shards` : 'Identical hardware',
+      ),
+    );
+    const wrap = rt.el('div', 'table-wrap');
+    const table = rt.el('table');
+    const thead = rt.el('thead');
+    const hr = rt.el('tr');
+
+    for (const h of ['Shard', 'CPU model', 'Cores', 'RAM', 'Node'])
+      hr.append(rt.el('th', h === 'Cores' || h === 'RAM' ? 'num' : undefined, h));
+
+    thead.append(hr);
+    const tbody = rt.el('tbody');
+
+    for (const e of envs) {
+      const tr = rt.el('tr');
+
+      tr.append(
+        rt.el('td', 'mono', e.shard),
+        rt.el('td', undefined, e.cpu),
+        rt.el('td', 'num', String(e.cores)),
+        rt.el('td', 'num', `${e.ramGb.toFixed(1)} GB`),
+        rt.el('td', 'mono', e.node),
+      );
+      tbody.append(tr);
+    }
+
+    table.append(thead, tbody);
+    wrap.append(table);
+    ec.append(eh, wrap);
+    attrPanel.append(ec);
+  }
+}
+
+function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
+  const steps = rt.arr(rt.f(raw, 'steps')).map((x) => ({
+    label: rt.s(rt.f(x, 'label')),
+    peakBytes: rt.n(rt.f(x, 'peakBytes')),
+    memoryLabel: rt.s(rt.f(x, 'memoryLabel')),
+  }));
+
+  const profiles = rt.arr(rt.f(raw, 'profiles')).map((x) => ({
+    label: rt.s(rt.f(x, 'label')),
+    kind: rt.s(rt.f(x, 'kind')),
+    path: rt.s(rt.f(x, 'path')),
+  }));
+
+  const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
   const memPanel = document.getElementById('panel-memory');
 
   if (memPanel !== null) {
-    const card = el('section', 'card');
+    const card = rt.el('section', 'card');
 
-    card.append(el('h2', undefined, 'Peak Memory Footprint by Step'));
-    const barList = el('div', 'bar-list');
-    const byMem = [...steps].sort((a, b) => b.peakBytes - a.peakBytes);
-    const maxM = Math.max(1, ...byMem.map((x) => x.peakBytes));
+    card.append(rt.el('h2', undefined, 'Peak Memory Footprint by Step'));
+    const byM = [...steps].sort((a, b) => b.peakBytes - a.peakBytes);
+    const maxM = Math.max(1, ...byM.map((x) => x.peakBytes));
+    const bl = rt.el('div', 'bar-list');
 
-    barList.style.marginTop = '.85rem';
+    bl.style.marginTop = '12px';
 
-    for (const step of byMem) {
-      const row = el('div', 'bar-row');
-      const track = el('span', 'bar-track');
-      const fill = el('span', 'bar-fill');
+    for (const s of byM)
+      bl.append(
+        rt.barRow(
+          s.label,
+          (s.peakBytes / maxM) * 100,
+          `${fmtM(s.peakBytes)} (${s.memoryLabel})`,
+          /^next build/i.test(s.label) ? 'accent' : '',
+        ),
+      );
 
-      fill.style.width = `${Math.max(2, (step.peakBytes / maxM) * 100).toFixed(1)}%`;
-      track.append(fill);
-      const lbl = el('span', 'bar-label', step.label);
-
-      lbl.title = step.label;
-      row.append(lbl, track, el('span', 'bar-val', `${fmtM(step.peakBytes)} (${step.memoryLabel})`));
-      barList.append(row);
-    }
-
-    card.append(barList);
+    card.append(bl);
     memPanel.append(card);
-  }
-
-  const cachePanel = document.getElementById('panel-caches');
-
-  if (cachePanel !== null) {
-    const card = el('section', 'card');
-
-    card.append(el('h2', undefined, 'Build Cache Footprint'));
-
-    if (caches.length === 0) {
-      card.append(el('div', 'empty', 'No cache measurements recorded in this benchmark run.'));
-    } else {
-      const maxB = Math.max(1, ...caches.map((c) => c.bytes));
-      const barList = el('div', 'bar-list');
-
-      barList.style.marginTop = '.85rem';
-
-      for (const cache of [...caches].sort((a, b) => b.bytes - a.bytes)) {
-        const row = el('div', 'bar-row');
-        const track = el('span', 'bar-track');
-        const fill = el('span', 'bar-fill ok');
-
-        fill.style.width = `${Math.max(2, (cache.bytes / maxB) * 100).toFixed(1)}%`;
-        track.append(fill);
-        const lbl = el('span', 'bar-label', `${cache.name} (${cache.path})`);
-
-        lbl.title = cache.path;
-        row.append(lbl, track, el('span', 'bar-val', `${fmtM(cache.bytes)} · ${String(cache.files)} files`));
-        barList.append(row);
-      }
-
-      card.append(barList);
-    }
-
-    cachePanel.append(card);
   }
 
   const profPanel = document.getElementById('panel-profiles');
 
   if (profPanel !== null) {
-    const card = el('section', 'card');
+    const card = rt.el('section', 'card');
+    const head = rt.el('div', 'card-head');
+    const ctls = rt.el('div', 'controls');
+    let kindFilter = 'all';
 
-    card.append(el('h2', undefined, 'Interactive V8 Flame Graphs (Speedscope)'));
+    const btns = (['all', 'cpu', 'heap'] as const).map((k) => {
+      const b = rt.el('button', 'ctl-btn', k === 'all' ? 'All' : k.toUpperCase());
 
-    if (profiles.length === 0) {
-      card.append(el('div', 'empty', 'No V8 profiles captured in this run.'));
-    } else {
-      const grid = el('div', 'profile-grid');
+      b.type = 'button';
+      b.dataset['kind'] = k;
+      ctls.append(b);
 
-      grid.style.marginTop = '.85rem';
+      return b;
+    });
 
-      for (const prof of profiles) {
-        const a = el('a', 'profile-card');
+    head.append(rt.el('h2', undefined, 'Interactive V8 Flame Graphs (Speedscope)'), ctls);
+    const grid = rt.el('div', 'profile-grid');
 
-        a.href = `../files/speedscope/index.html#profileURL=${encodeURIComponent(`../${prof.path}`)}&title=${encodeURIComponent(`${prof.label} (${prof.kind})`)}`;
+    const drawProfs = (): void => {
+      for (const b of btns) b.setAttribute('aria-pressed', String(b.dataset['kind'] === kindFilter));
+
+      grid.textContent = '';
+
+      for (const p of profiles.filter((x) => kindFilter === 'all' || x.kind === kindFilter)) {
+        const a = rt.el('a', 'profile-card');
+
+        a.href = `files/speedscope/index.html#profileURL=${encodeURIComponent(`../${p.path}`)}&title=${encodeURIComponent(`${p.label} (${p.kind})`)}`;
         a.append(
-          el('span', `chip ${prof.kind === 'cpu' ? 'chip-accent' : 'chip-warn'}`, prof.kind.toUpperCase()),
-          el('span', 'profile-title', prof.label),
-          el('span', 'muted', 'Open in Speedscope →'),
+          rt.el('span', `chip ${p.kind === 'cpu' ? 'chip-accent' : 'chip-neutral'}`, p.kind.toUpperCase()),
+          rt.el('span', 'profile-title', p.label),
+          rt.el('span', 'muted', 'Open in Speedscope →'),
         );
         grid.append(a);
       }
+    };
 
-      card.append(grid);
-    }
+    for (const b of btns)
+      b.addEventListener('click', () => {
+        kindFilter = b.dataset['kind'] ?? 'all';
+        drawProfs();
+      });
 
+    drawProfs();
+    card.append(head, grid);
     profPanel.append(card);
   }
 }
 
-/** Parses `files/benchmark.json` payload into the Benchmarks interactive dashboard HTML. */
-export function renderBenchmarksDashboard(rawJson: unknown): string {
-  const rawMeasurements = arr(field(rawJson, 'measurements'));
+/** Parses `files/benchmark.json` into the Performance & Profiling Studio HTML. */
+export function renderBenchmarksDashboard(
+  rawJson: unknown,
+  options: { readonly run?: string | undefined; readonly previousRuns?: readonly PreviousRunLink[] | undefined } = {},
+): string | undefined {
+  const rawMeasurements = arr(f(rawJson, 'measurements'));
 
-  const steps: BenchStep[] = rawMeasurements.map((item) => {
-    const timing = field(item, 'timing');
-    const cgroup = field(item, 'peakCgroupBytes');
-    const footprint = field(item, 'peakFootprintBytes');
-    const pss = field(item, 'peakPssBytes');
-    const peakBytes = num(cgroup ?? footprint ?? pss ?? field(item, 'peakRssBytes'));
+  if (rawMeasurements.length === 0) return undefined;
+
+  const steps = rawMeasurements.map((item) => {
+    const timing = f(item, 'timing');
+    const cgroup = f(item, 'peakCgroupBytes');
+    const footprint = f(item, 'peakFootprintBytes');
+    const pss = f(item, 'peakPssBytes');
+    const peakBytes = num(cgroup ?? footprint ?? pss ?? f(item, 'peakRssBytes'));
 
     const memoryLabel =
       cgroup !== undefined ? 'cgroup' : footprint !== undefined ? 'footprint' : pss !== undefined ? 'PSS' : 'RSS';
 
     return {
-      label: str(field(item, 'label'), 'step'),
-      runs: num(field(timing, 'runs'), 1),
-      meanMs: num(field(item, 'durationMs')),
-      medianMs: num(field(timing, 'medianMs'), num(field(item, 'durationMs'))),
-      stddevMs: num(field(timing, 'stddevMs')),
-      cvPct: num(field(timing, 'cvPct')),
-      iqrMs: num(field(timing, 'iqrMs')),
-      minMs: num(field(timing, 'minMs'), num(field(item, 'durationMs'))),
-      maxMs: num(field(timing, 'maxMs'), num(field(item, 'durationMs'))),
+      label: str(f(item, 'label'), 'step'),
+      runs: num(f(timing, 'runs'), 1),
+      meanMs: num(f(item, 'durationMs')),
+      medianMs: num(f(timing, 'medianMs'), num(f(item, 'durationMs'))),
+      stddevMs: num(f(timing, 'stddevMs')),
+      cvPct: num(f(timing, 'cvPct')),
+      iqrMs: num(f(timing, 'iqrMs')),
+      minMs: num(f(timing, 'minMs'), num(f(item, 'durationMs'))),
+      maxMs: num(f(timing, 'maxMs'), num(f(item, 'durationMs'))),
+      timesMs: arr(f(timing, 'timesMs')).map((v) => num(v)),
+      cpuMs: num(f(f(item, 'cpuPerRun'), 'median')),
       peakBytes,
       memoryLabel,
     };
   });
 
-  const caches: BenchCache[] = arr(field(rawJson, 'caches')).map((item) => ({
-    name: str(field(item, 'name')),
-    path: str(field(item, 'path')),
-    bytes: num(field(item, 'bytes')),
-    files: num(field(item, 'files')),
+  const bRaw = f(rawJson, 'baseline');
+
+  const baseline =
+    typeof bRaw === 'object' && bRaw !== null
+      ? {
+          label: str(f(bRaw, 'label'), 'baseline'),
+          medianMs: num(f(f(bRaw, 'timing'), 'medianMs'), num(f(bRaw, 'durationMs'))),
+          stddevMs: num(f(f(bRaw, 'timing'), 'stddevMs')),
+          peakBytes: num(f(bRaw, 'peakCgroupBytes') ?? f(bRaw, 'peakPssBytes') ?? f(bRaw, 'peakRssBytes')),
+        }
+      : undefined;
+
+  const caches = arr(f(rawJson, 'caches')).map((item) => ({
+    name: str(f(item, 'name')),
+    path: str(f(item, 'path')),
+    bytes: num(f(item, 'bytes')),
+    files: num(f(item, 'files')),
   }));
 
-  const profiles: BenchProfile[] = arr(field(rawJson, 'profiles')).map((item) => ({
-    label: str(field(item, 'label')),
-    kind: str(field(item, 'kind'), 'cpu'),
-    path: str(field(item, 'path')),
+  const envObj = f(rawJson, 'environments');
+
+  const envs =
+    typeof envObj === 'object' && envObj !== null
+      ? Object.entries(envObj).map(([shard, val]) => ({
+          shard,
+          cpu: str(f(val, 'cpuModel'), 'unknown'),
+          cores: num(f(val, 'cpuCores')),
+          ramGb: num(f(val, 'totalMemoryBytes')) / 1024 ** 3,
+          node: str(f(val, 'nodeVersion')),
+        }))
+      : [];
+
+  const profiles = arr(f(rawJson, 'profiles')).map((item) => ({
+    label: str(f(item, 'label')),
+    kind: str(f(item, 'kind'), 'cpu'),
+    path: str(f(item, 'path')),
   }));
 
-  const totalMs = steps.reduce((sum, step) => sum + step.meanMs, 0);
-  const slowest = [...steps].sort((a, b) => b.medianMs - a.medianMs)[0];
-  const peakMem = Math.max(0, ...steps.map((step) => step.peakBytes));
-  const totalCache = caches.reduce((sum, cache) => sum + cache.bytes, 0);
-  const title = str(field(rawJson, 'title'), 'Benchmarks');
-  const posts = num(field(field(rawJson, 'workload'), 'posts'));
+  const totalMs = steps.reduce((sum, s) => sum + s.meanMs, 0);
+  const figCold = steps.find((s) => s.label === 'figatellultimate build');
+  const peakMem = Math.max(0, ...steps.map((s) => s.peakBytes));
+  const title = str(f(rawJson, 'title'), 'Benchmarks');
+  const posts = num(f(f(rawJson, 'workload'), 'posts'));
 
   const kpis: DashboardKpi[] = [
+    { label: 'Total sequential mean', value: fmtSec(totalMs), sub: `${String(steps.length)} steps`, tone: 'accent' },
     {
-      label: 'Total sequential mean',
-      value: fmtSec(totalMs),
-      sub: `${String(steps.length)} measured steps`,
-      tone: 'accent',
-    },
-    {
-      label: 'Slowest step (median)',
-      value: slowest === undefined ? '—' : fmtSec(slowest.medianMs),
-      sub: slowest?.label,
+      label: 'figatellultimate build',
+      value: figCold === undefined ? '—' : fmtSec(figCold.medianMs),
+      sub: 'Cold median',
+      tone: 'ok',
     },
     { label: 'Peak memory', value: fmtMib(peakMem), sub: 'Highest step peak', tone: 'warn' },
     {
@@ -547,48 +866,32 @@ export function renderBenchmarksDashboard(rawJson: unknown): string {
       value: String(profiles.length),
       sub: `${String(profiles.filter((p) => p.kind === 'cpu').length)} CPU · ${String(profiles.filter((p) => p.kind === 'heap').length)} heap`,
     },
-    ...(caches.length > 0
-      ? [
-          {
-            label: 'Cache footprint',
-            value: fmtMib(totalCache),
-            sub: `${String(caches.length)} tracked caches`,
-            tone: 'ok' as const,
-          },
-        ]
-      : []),
   ];
-
-  const data: BenchDashboardData = {
-    title,
-    steps,
-    caches,
-    profiles,
-    posts: posts > 0 ? posts : undefined,
-  };
 
   return renderDashboardPage({
     family: 'benchmarks',
     title,
     subtitle:
       posts > 0
-        ? `Interactive duration, spread, memory, cache, and V8 profile explorer for a ${String(posts)}-post workload.`
-        : 'Interactive duration, spread, memory, cache, and V8 profile explorer.',
-    badge: 'Performance studio',
+        ? `Pipeline share, scatter, numbered run dots, step comparator, cache savings, hardware drift, and Speedscope profiles (${String(posts)} posts/locale).`
+        : 'Pipeline share, scatter, numbered run dots, step comparator, attribution, memory, and Speedscope flame graphs.',
+    run: options.run,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'duration', label: 'Duration & Spread', badge: String(steps.length) },
+      { id: 'attribution', label: 'Attribution & Savings' },
       { id: 'memory', label: 'Memory' },
-      { id: 'caches', label: 'Caches', badge: String(caches.length) },
       { id: 'profiles', label: 'Flame Graphs', badge: String(profiles.length) },
     ],
     kpis,
-    data,
-    extraStyle: BENCH_EXTRA_STYLE,
+    data: { steps, baseline, caches, envs, profiles },
+    extraStyle: BENCH_STYLE,
     links: [
-      { label: 'Raw JSON', href: '../files/benchmark.json' },
-      { label: 'Legacy overview', href: '../files/report/' },
+      { label: 'Raw JSON', href: 'files/benchmark.json' },
+      { label: 'Legacy overview', href: 'files/report/' },
+      { label: 'Markdown report', href: 'markdown.html' },
     ],
-    initScript: `(${renderBenchApp.toString()})();`,
+    previousRuns: options.previousRuns,
+    clientFns: [mountBenchOverview, mountBenchDuration, mountBenchAttribution, mountBenchMemoryAndProfiles],
   });
 }

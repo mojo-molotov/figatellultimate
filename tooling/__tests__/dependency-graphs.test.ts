@@ -160,11 +160,12 @@ describe('the dependency graphs', () => {
     expect(cyclic.svg).toContain('label="cycle"');
   });
 
-  it('renders clean and multi-severity dependency-cruiser violations with source links', () => {
+  it('omits empty cycle/violation sections when clean and renders multi-severity violations with source links when present', () => {
     const clean = drawGraph('workspace', ['a', 'b'].map(box), importsOf('a>b'), render);
     const cleanMd = galleryReport(clean, []);
 
-    expect(cleanMd).toContain('No dependency-cruiser boundary violations detected.');
+    expect(cleanMd).not.toContain('## Boundary violations');
+    expect(cleanMd).not.toContain('## Dependency cycles');
 
     const violations = [
       {

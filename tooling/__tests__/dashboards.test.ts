@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildFamilyDashboard } from '../dashboards/index.ts';
 import { safeJson } from '../dashboards/kit.ts';
-import { renderMarkdownPage } from '../reports-index.ts';
 
 const tempDirs: string[] = [];
 
@@ -58,7 +57,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
 
-    expect(html).toContain('Performance studio');
+    expect(html).toContain('Pipeline Time Share');
     expect(html).toContain('Duration &amp; Spread');
     expect(html).toContain('Flame Graphs');
     expect(html).toContain('data-dash-theme');
@@ -85,7 +84,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'load', markdown: '', assetsDir: dir });
 
-    expect(html).toContain('Load observatory');
+    expect(html).toContain('Load test (2500 posts)');
     expect(html).toContain('Wire Navigation');
     expect(html).toContain('1 / 1');
   });
@@ -109,11 +108,44 @@ describe('custom report dashboards', () => {
       }),
     );
 
-    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+    writeFileSync(join(dir, 'architecture.md'), '# Architecture\n');
+
+    const html = buildFamilyDashboard({
+      family: 'graphs',
+      markdown: '',
+      assetsDir: dir,
+    });
 
     expect(html).toContain('Architecture &amp; Dependency Explorer');
+    expect(html).toContain('Workspace Map');
+    expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
-    expect(html).toContain('Cycles &amp; Violations');
+    expect(html).not.toContain('Violations &amp; Cycles');
+    expect(html).toContain('architecture.md');
+  });
+
+  it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.com/cli' },
+            { id: 'packages/core', label: 'core', group: 'core', href: 'https://example.com/core' },
+          ],
+          arrows: [{ from: 'packages/cli', to: 'packages/core' }],
+          cycles: [['packages/cli', 'packages/core']],
+        },
+        packages: [],
+        violations: [{ from: 'a', to: 'b', rule: { name: 'no-cycle', severity: 'error' } }],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Violations &amp; Cycles');
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
@@ -126,7 +158,7 @@ describe('custom report dashboards', () => {
     const exHtml = buildFamilyDashboard({
       family: 'example',
       markdown:
-        '## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+        '# Example app — Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
     });
 
     const rmHtml = buildFamilyDashboard({
@@ -139,18 +171,5 @@ describe('custom report dashboards', () => {
     expect(exHtml).toContain('Example App Acceptance');
     expect(rmHtml).toContain('Roadmap Portfolio');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
-  });
-
-  it('links to the dashboard from renderMarkdownPage only when dashboardHref is provided', () => {
-    const withLink = renderMarkdownPage('Bench', '# Bench', '../', {
-      family: 'benchmarks',
-      dashboardHref: 'dashboard/',
-    });
-
-    const withoutLink = renderMarkdownPage('Bench', '# Bench', '../', { family: 'benchmarks' });
-
-    expect(withLink).toContain('href="dashboard/"');
-    expect(withLink).toContain('Open interactive dashboard');
-    expect(withoutLink).not.toContain('Open interactive dashboard');
   });
 });

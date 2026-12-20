@@ -854,13 +854,11 @@ export function renderMarkdownPage(
     run,
     previous = [],
     history = [],
-    dashboardHref,
   }: {
     readonly family?: string;
     readonly run?: string;
     readonly previous?: readonly PreviousRun[];
     readonly history?: readonly LighthouseHistoryReport[];
-    readonly dashboardHref?: string | undefined;
   } = {},
 ): string {
   const numbered = (text: string): string => (run === undefined || family === 'roadmap' ? text : `#${run} ${text}`);
@@ -1003,16 +1001,10 @@ export function renderMarkdownPage(
   const isRoadmap = family === 'roadmap';
 
   const safeBack = safeHref(back) ?? '../';
-  const safeDashboard = safeHref(dashboardHref);
-
-  const dashboardBanner =
-    safeDashboard === undefined
-      ? ''
-      : `\n<div class="report-actions"><a class="report-action report-action-primary" href="${escape(safeDashboard)}"><span>Open interactive dashboard</span><span class="report-action-arrow" aria-hidden="true">↗</span></a></div>`;
 
   return page(
     numbered(title),
-    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>${dashboardBanner}\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
+    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
     `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${REPORT_SHELL_STYLE}${hasBenchChart ? REPORT_CHART_STYLE : ''}${historyTooltips ? LIGHTHOUSE_HISTORY_STYLE : ''}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );
@@ -1313,22 +1305,16 @@ if (import.meta.main) {
         const dashboardHtml = buildFamilyDashboard({
           family,
           markdown,
+          run,
           assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
         });
 
         if (dashboardHtml !== undefined) {
-          mkdirSync(join(dir, 'dashboard'), { recursive: true });
-          writeFileSync(join(dir, 'dashboard', 'index.html'), dashboardHtml);
+          writeFileSync(join(dir, 'markdown.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
+          writeFileSync(join(dir, 'index.html'), dashboardHtml);
+        } else {
+          writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
         }
-
-        writeFileSync(
-          join(dir, 'index.html'),
-          renderMarkdownPage(title, markdown, '../', {
-            family,
-            run,
-            dashboardHref: dashboardHtml === undefined ? undefined : 'dashboard/',
-          }),
-        );
 
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
@@ -1382,26 +1368,26 @@ if (import.meta.main) {
       const dashboardHtml = buildFamilyDashboard({
         family,
         markdown: newestMarkdown,
+        run: newest,
+        previousRuns: previous,
+        history,
         assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
       });
 
-      rmSync(join(dir, 'dashboard'), { recursive: true, force: true });
+      rmSync(join(dir, 'markdown.html'), { force: true });
 
       if (dashboardHtml !== undefined) {
-        mkdirSync(join(dir, 'dashboard'), { recursive: true });
-        writeFileSync(join(dir, 'dashboard', 'index.html'), dashboardHtml);
+        writeFileSync(
+          join(dir, 'markdown.html'),
+          renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+        );
+        writeFileSync(join(dir, 'index.html'), dashboardHtml);
+      } else {
+        writeFileSync(
+          join(dir, 'index.html'),
+          renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+        );
       }
-
-      writeFileSync(
-        join(dir, 'index.html'),
-        renderMarkdownPage(title, newestMarkdown, '../', {
-          family,
-          run: newest,
-          previous,
-          history,
-          dashboardHref: dashboardHtml === undefined ? undefined : 'dashboard/',
-        }),
-      );
 
       const latest = readRun(newest);
 
