@@ -57,6 +57,7 @@ function CastagnaWalker(): ReactNode {
     const timer = setTimeout(
       () => {
         const rightward = lastRightward.current === undefined ? Math.random() < 0.5 : !lastRightward.current;
+
         const view = {
           scrollY: window.scrollY,
           screen: document.documentElement.clientHeight,
