@@ -575,7 +575,9 @@ function unexpected(
   };
 }
 
-/** Code without its whitespace, to compare two writings of one value. */
+/** Code without its non-literal whitespace, to compare two writings of one value without collapsing spaces in strings. */
 function squeeze(code: string): string {
-  return code.replaceAll(/\s+/g, '');
+  return code.replaceAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\s+/g, (token) =>
+    /^\s+$/.test(token) ? '' : token,
+  );
 }

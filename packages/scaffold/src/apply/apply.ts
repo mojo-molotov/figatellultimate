@@ -202,7 +202,7 @@ function mergeManifest(
   const added: [string, string][] = [];
 
   for (const { name, command, feature } of plan.scripts.filter((script) => !installed.has(script.feature))) {
-    const found = scripts[name];
+    const found = Object.hasOwn(scripts, name) ? scripts[name] : undefined;
 
     if (found === undefined) {
       added.push([name, command]);

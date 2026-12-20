@@ -50,8 +50,9 @@ export function createNodeFiles(root: string): FilePort {
     }
 
     const target = resolve(base, ...parts);
+    const prefix = base.endsWith(sep) ? base : `${base}${sep}`;
 
-    if (target === base || !target.startsWith(`${base}${sep}`)) {
+    if (target === base || !target.startsWith(prefix)) {
       throw new Error(`Scaffold path points outside the project root: ${JSON.stringify(path)}.`);
     }
 
@@ -59,7 +60,8 @@ export function createNodeFiles(root: string): FilePort {
   };
 
   const rejectLinks = async (target: string): Promise<void> => {
-    const parts = target.slice(base.length + 1).split(sep);
+    const prefix = base.endsWith(sep) ? base : `${base}${sep}`;
+    const parts = target.slice(prefix.length).split(sep);
     let current = base;
 
     for (const part of parts) {
