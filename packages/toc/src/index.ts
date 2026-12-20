@@ -243,7 +243,8 @@ function anchored(atLine: readonly number[], atZone: readonly number[], anchor: 
 
     if (index === anchor.index) return Math.min(position, anchor.scroll);
 
-    if (reachable[index] === true) return Math.max(atZone[index] ?? position, anchor.scroll + TOLERANCE * 2);
+    if (reachable[index] === true)
+      return Math.min(maxScroll, Math.max(atZone[index] ?? position, anchor.scroll + TOLERANCE * 2));
 
     rank += 1;
 
@@ -358,7 +359,7 @@ export function activeHeading(state: ReadingState): Reading {
   if (target !== undefined) {
     // Landed here: the anchor of the headings after it; the reading there is the heading itself.
     const land = (): Reading => {
-      const at = { index: target, scroll: state.scroll };
+      const at = { index: target, scroll: Math.max(0, Math.min(state.maxScroll, state.scroll)) };
 
       return { active: target, target, baseline: reading({ ...state, anchor: at }), anchor: at, done: true };
     };
@@ -375,7 +376,8 @@ export function activeHeading(state: ReadingState): Reading {
       // Not landed yet (the hash on load, out of sight): held until the scroll reaches it, then landed there, as
       // after a click, even when the reading would already be past it (near the end of a page).
       if (state.baseline === undefined) {
-        const reached = direction === 'down' ? candidate >= target : candidate <= target;
+        const visible = top >= 0 && top < state.viewport;
+        const reached = visible || (direction === 'down' ? candidate >= target : top < 0 && candidate <= target);
 
         return reached ? land() : { active: target, target, baseline: undefined, anchor, done: true };
       }
