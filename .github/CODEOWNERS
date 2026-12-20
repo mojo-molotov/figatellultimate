@@ -1,0 +1,44 @@
+# Code owners for figatellultimate
+# Review this file whenever a new package is added under packages/.
+
+# Default owner
+* @mojo-molotov
+
+# Sensitive areas: release, security, CI/CD workflows, and repository governance
+/.github/ @mojo-molotov
+/.github/workflows/ @mojo-molotov
+/.changeset/ @mojo-molotov
+/SECURITY.md @mojo-molotov
+/CODE_OF_CONDUCT.md @mojo-molotov
+/CONTRIBUTING.md @mojo-molotov
+/SUPPORT.md @mojo-molotov
+/package.json @mojo-molotov
+/pnpm-lock.yaml @mojo-molotov
+/knip.config.ts @mojo-molotov
+/.dependency-cruiser.mjs @mojo-molotov
+/.dependency-cruiser.example.mjs @mojo-molotov
+
+# Tooling and example application
+/tooling/ @mojo-molotov
+/examples/ @mojo-molotov
+
+# Published workspace packages (public API and manifests)
+/packages/cli/ @mojo-molotov
+/packages/codegen/ @mojo-molotov
+/packages/content-collections/ @mojo-molotov
+/packages/core/ @mojo-molotov
+/packages/create-figatellultimate/ @mojo-molotov
+/packages/dismiss/ @mojo-molotov
+/packages/facets/ @mojo-molotov
+/packages/fs-node/ @mojo-molotov
+/packages/messages/ @mojo-molotov
+/packages/next16/ @mojo-molotov
+/packages/pagefind/ @mojo-molotov
+/packages/scaffold/ @mojo-molotov
+/packages/search/ @mojo-molotov
+/packages/site/ @mojo-molotov
+/packages/themes/ @mojo-molotov
+/packages/toc/ @mojo-molotov
+/packages/ui/ @mojo-molotov
+/packages/use-intl/ @mojo-molotov
+/packages/visual-effects/ @mojo-molotov
