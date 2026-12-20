@@ -32,6 +32,22 @@ export interface NextUrlOptions extends PagedNames {
   readonly first?: string | undefined;
 }
 
+const normalizePath = (value: string): string => (value.length > 1 ? value.replace(/(?<!\/)\/+$/, '') : value);
+
+/** Compares two pathname+query hrefs ignoring a trailing slash on the pathname (for `trailingSlash: true`). */
+function sameLocation(a: string, b: string): boolean {
+  const split = (href: string): readonly [string, string] => {
+    const queryAt = href.indexOf('?');
+
+    return queryAt === -1 ? [normalizePath(href), ''] : [normalizePath(href.slice(0, queryAt)), href.slice(queryAt)];
+  };
+
+  const [pathA, queryA] = split(a);
+  const [pathB, queryB] = split(b);
+
+  return pathA === pathB && queryA === queryB;
+}
+
 /**
  * The App Router's URL adapter of faceted collections.
  *
@@ -95,7 +111,7 @@ export function useNextUrl(options: NextUrlOptions = {}): UrlAdapter {
 
     // A location the listing never writes (typed, or a page in the path mixed with a selection): replaced by the
     // one it reads as, so that the address shows the view.
-    if (pagedHref(first, adapter.search, { segment, param }) !== `${pathname}${raw}`)
+    if (!sameLocation(pagedHref(first, adapter.search, { segment, param }), `${pathname}${raw}`))
       adapter.navigate(adapter.search, { mode: 'replace' });
   }, [adapter, first, segment, param, pathname, raw]);
 
@@ -128,9 +144,8 @@ export function usePagedLocaleLinks(
 
     if (listing === undefined || first === undefined) return links;
 
-    const normalize = (value: string): string => (value.length > 1 ? value.replace(/(?<!\/)\/+$/, '') : value);
-    const normalizedPath = normalize(pathname);
-    const normalizedFirst = normalize(first);
+    const normalizedPath = normalizePath(pathname);
+    const normalizedFirst = normalizePath(first);
     const pagePrefix = `${normalizedFirst === '/' ? '' : normalizedFirst}/${segment ?? 'page'}/`;
 
     if (normalizedPath !== normalizedFirst && !normalizedPath.startsWith(pagePrefix)) return links;
