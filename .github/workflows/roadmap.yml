@@ -6,6 +6,7 @@ on:
     branches: [dev]
     paths:
       - 'tooling/roadmap.ts'
+      - 'tooling/dashboards/**'
       - 'tooling/reports-index.ts'
       - '.github/workflows/roadmap.yml'
   schedule:

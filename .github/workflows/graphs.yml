@@ -7,6 +7,7 @@ on:
     paths:
       - 'packages/*/src/**'
       - 'tooling/dependency-graphs.ts'
+      - 'tooling/dashboards/**'
       - 'tooling/image-viewer.ts'
       - 'tooling/reports-index.ts'
       - '.github/workflows/graphs.yml'
