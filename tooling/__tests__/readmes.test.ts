@@ -17,8 +17,8 @@
  * Limitations: the readme-writing skill's `readme-examples.mts` compiles TypeScript examples on demand against the
  * generated example site. These tests run before that site is built.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -184,4 +184,29 @@ describe('the READMEs', () => {
   it.each(readmes)('$path: never addresses the reader @allure.label.tag:docs', ({ text }) => {
     expect(proseOf(text).match(/\b(?:you|your|yours)\b/gi) ?? []).toEqual([]);
   });
+
+  it.each(readmes)(
+    '$path: relative links and images resolve cleanly (and stay inside the package for npm) @allure.label.tag:docs',
+    ({ path, text }) => {
+      const baseDir = dirname(join(ROOT, path));
+      const inPackage = path.startsWith('packages/');
+      const broken: string[] = [];
+
+      for (const match of text.matchAll(/!?\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+        const target = match[1];
+
+        if (target === undefined || /^(?:https?:|mailto:|#)/.test(target)) continue;
+
+        const resolved = resolve(baseDir, target);
+
+        if (inPackage && resolved !== baseDir && !resolved.startsWith(`${baseDir}${sep}`)) {
+          broken.push(`${target} (escapes package directory)`);
+        } else if (!existsSync(resolved)) {
+          broken.push(`${target} (missing)`);
+        }
+      }
+
+      expect(broken).toEqual([]);
+    },
+  );
 });
