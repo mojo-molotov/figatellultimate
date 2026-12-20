@@ -1,0 +1,37 @@
+# Site, collection and article workflows
+
+Identify the requested change and the URLs, languages and existing edits to preserve. In a Git checkout, run `git status --short` before editing. Use the lockfile and the scripts in `package.json` to choose the package manager and checks. The examples use npm.
+
+Once the site exists, run its local CLI from the site root, for example `npm exec -- figatellultimate inspect --json`. Its `result` describes the configuration. Check it against the MDX files, the schema in `content-collections.ts` and the affected routes. Repeat the inspection after changing the configuration.
+
+## Site
+
+| Task | Inputs and action | Check |
+| --- | --- | --- |
+| Create | Choose the target directory, origin, sections, locales and default language. Run `npm create figatellultimate@latest my-site` with the chosen directory name and answer the prompts. | Inspect the generated site. Compare the configured languages and origin with the request and open each home URL in `result.locales.homes`. |
+| Refactor | Record current paths and public URLs. To give the default language its own folder, preview `figatellultimate migrate notation explicit`. Review the moves and redirects before repeating the command with `--write`. | Compare the new paths and URLs with the plan. Open translated pages and test any redirects in the app. A file move can leave the URL unchanged. |
+| Adjust | To add search, preview the edits with `figatellultimate add --dry-run search`. Check for conflicts with custom files, run `figatellultimate add search` and follow the install instructions. | After the production build, run `node scripts/search.ts` if the build script omits it. Search for a known title in each indexed locale and open the result. |
+
+## Collection
+
+| Task | Inputs and action | Check |
+| --- | --- | --- |
+| Create | Choose the source folder, URL base, path grammar and required fields. Define the schema in `content-collections.ts` and the [collection](content.md) in `figatellultimate.config.ts`. Add one entry and connect the [route](nextjs.md) if the collection serves pages. | Compare the inspected path and URL patterns with the intended ones. Build and open the entry from its listing, or check its [generated getter](generated.md) for an unmounted collection. |
+| Refactor | Before moving a folder or changing a URL base, inventory the entries, translations, inbound links and message keys. Map old URLs to new ones, then update the declaration, files and consumers together. | Compare entry counts by locale. Test representative new URLs and verify that old links still reach the intended entries. |
+| Adjust | For a new taxonomy term, read the allowed keys and required messages. Add the term to the taxonomy, supply labels in each locale and use its key in one entry. | Inspect the terms again. Check the entry and its translated label wherever the app displays it. |
+
+## Article
+
+| Task | Inputs and action | Check |
+| --- | --- | --- |
+| Create | Confirm the audience, locale, slug and draft status. Use the collection's path pattern, frontmatter schema, allowed components and a neighboring article to write the MDX file. | Preview the intended URL and check the title, links, images and listing visibility. Check required translations. |
+| Refactor | For a move or split, find translations, inbound links, relative assets and series membership. Update paths, references and navigation together. Plan redirects for changed public URLs. | Follow old links, open the new pages and verify the reading order in each affected language. |
+| Adjust | Trace the field through `shared` and any `inherit` chain. Edit the source for a shared change or override the field in the translation for a local change. | Preview the edited article and any translations that inherit the field. Check that explicit overrides survive. |
+
+## Verification
+
+Run `figatellultimate check --json` for production diagnostics and add `--mode development` to include drafts. Review `problems` and `notes` for errors, warnings and skipped checks. Fix errors in the source files and rerun the checks.
+
+In a scaffolded site, preview changes with `npm run dev`. Stop the dev server before running `npm run typecheck` and `npm run build`. Use `npm start` to test the production URLs and confirm that drafts stay out of listings and search.
+
+Review `git diff` and `git status --short` before handing back the work. Read any new files separately. Report the changes, URLs tested, command results, remaining warnings and anything you could not verify.
