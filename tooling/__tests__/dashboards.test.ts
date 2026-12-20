@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildFamilyDashboard } from '../dashboards/index.ts';
 import { safeJson } from '../dashboards/kit.ts';
-import { renderMarkdownPage } from '../reports-index.ts';
 
 const tempDirs: string[] = [];
 
@@ -121,8 +120,32 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Workspace Map');
     expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
-    expect(html).toContain('Cycles &amp; Rules');
+    expect(html).not.toContain('Violations &amp; Cycles');
     expect(html).toContain('architecture.md');
+  });
+
+  it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.com/cli' },
+            { id: 'packages/core', label: 'core', group: 'core', href: 'https://example.com/core' },
+          ],
+          arrows: [{ from: 'packages/cli', to: 'packages/core' }],
+          cycles: [['packages/cli', 'packages/core']],
+        },
+        packages: [],
+        violations: [{ from: 'a', to: 'b', rule: { name: 'no-cycle', severity: 'error' } }],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Violations &amp; Cycles');
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
@@ -148,18 +171,5 @@ describe('custom report dashboards', () => {
     expect(exHtml).toContain('Example App Acceptance');
     expect(rmHtml).toContain('Roadmap Portfolio');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
-  });
-
-  it('links to the dashboard from renderMarkdownPage only when dashboardHref is provided', () => {
-    const withLink = renderMarkdownPage('Bench', '# Bench', '../', {
-      family: 'benchmarks',
-      dashboardHref: 'dashboard/',
-    });
-
-    const withoutLink = renderMarkdownPage('Bench', '# Bench', '../', { family: 'benchmarks' });
-
-    expect(withLink).toContain('href="dashboard/"');
-    expect(withLink).toContain('Open interactive dashboard');
-    expect(withoutLink).not.toContain('Open interactive dashboard');
   });
 });

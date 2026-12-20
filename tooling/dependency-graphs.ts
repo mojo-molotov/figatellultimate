@@ -523,6 +523,9 @@ export function architectureMarkdown(
     (arrow) => `  ${mermaidId(arrow.from)} ${arrow.types ? '-.->' : '-->'} ${mermaidId(arrow.to)}`,
   );
 
+  const hasCycles = workspace.raw.cycles.length > 0;
+  const hasViolations = violations.length > 0;
+
   return [
     '# Architecture (generated)',
     '',
@@ -535,14 +538,8 @@ export function architectureMarkdown(
     '## Size and coupling',
     '',
     ...couplingTable([workspace]),
-    '',
-    '## Dependency cycles',
-    '',
-    ...cyclesMarkdown([workspace]),
-    '',
-    '## Boundary violations',
-    '',
-    ...violationsMarkdown(violations),
+    ...(hasCycles ? ['', '## Dependency cycles', '', ...cyclesMarkdown([workspace])] : []),
+    ...(hasViolations ? ['', '## Boundary violations', '', ...violationsMarkdown(violations)] : []),
     '',
     '## Packages',
     '',
@@ -611,6 +608,10 @@ export function galleryReport(
 ): string {
   const image = ({ name }: DependencyGraph): string => `![${name}](files/${name}.svg)`;
 
+  const allGraphs = [workspace, ...packages];
+  const hasCycles = allGraphs.some((graph) => graph.raw.cycles.length > 0);
+  const hasViolations = violations.length > 0;
+
   return [
     '# Dependency graphs',
     '',
@@ -633,15 +634,9 @@ export function galleryReport(
     '',
     '## Size and coupling',
     '',
-    ...couplingTable([workspace, ...packages]),
-    '',
-    '## Dependency cycles',
-    '',
-    ...cyclesMarkdown([workspace, ...packages]),
-    '',
-    '## Boundary violations',
-    '',
-    ...violationsMarkdown(violations),
+    ...couplingTable(allGraphs),
+    ...(hasCycles ? ['', '## Dependency cycles', '', ...cyclesMarkdown(allGraphs)] : []),
+    ...(hasViolations ? ['', '## Boundary violations', '', ...violationsMarkdown(violations)] : []),
     '',
     '## package by package',
     '',

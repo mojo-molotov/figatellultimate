@@ -854,13 +854,11 @@ export function renderMarkdownPage(
     run,
     previous = [],
     history = [],
-    dashboardHref,
   }: {
     readonly family?: string;
     readonly run?: string;
     readonly previous?: readonly PreviousRun[];
     readonly history?: readonly LighthouseHistoryReport[];
-    readonly dashboardHref?: string | undefined;
   } = {},
 ): string {
   const numbered = (text: string): string => (run === undefined || family === 'roadmap' ? text : `#${run} ${text}`);
@@ -1003,16 +1001,10 @@ export function renderMarkdownPage(
   const isRoadmap = family === 'roadmap';
 
   const safeBack = safeHref(back) ?? '../';
-  const safeDashboard = safeHref(dashboardHref);
-
-  const dashboardBanner =
-    safeDashboard === undefined
-      ? ''
-      : `\n<div class="report-actions"><a class="report-action report-action-primary" href="${escape(safeDashboard)}"><span>Open interactive dashboard</span><span class="report-action-arrow" aria-hidden="true">↗</span></a></div>`;
 
   return page(
     numbered(title),
-    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>${dashboardBanner}\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
+    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
     `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${REPORT_SHELL_STYLE}${hasBenchChart ? REPORT_CHART_STYLE : ''}${historyTooltips ? LIGHTHOUSE_HISTORY_STYLE : ''}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );

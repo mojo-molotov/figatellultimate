@@ -49,3 +49,15 @@ jobs:
           extra-dir: dependency-graphs/files
           extra-name: files
           keep: '1'
+      - name: Fail if boundary violations or dependency cycles were found
+        run: |
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const data = JSON.parse(readFileSync('dependency-graphs/files/graphs.json', 'utf8'));
+            const violations = Array.isArray(data.violations) ? data.violations.length : 0;
+            const cycles = [data.workspace, ...(data.packages ?? [])].reduce((n, g) => n + (g?.cycles?.length ?? 0), 0);
+            if (violations > 0 || cycles > 0) {
+              console.error('::error::Found ' + violations + ' boundary violation(s) and ' + cycles + ' dependency cycle(s). Inspect the published graphs report.');
+              process.exit(1);
+            }
+          "

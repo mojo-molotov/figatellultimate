@@ -5,7 +5,7 @@
  * (layered internal file-dependency SVG + table for all 17 packages), Coupling Matrix (cross-highlighted heatmap +
  * Instability Index), Cycles & Rules, and Rendered/Raw `architecture.md`.
  */
-import { arr, f, renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
 interface WsNode {
   readonly id: string;
@@ -1131,15 +1131,36 @@ export function renderGraphsDashboard(
   if (nodesCount === 0) return undefined;
 
   const edgesCount = arr(f(workspace, 'arrows')).length;
-  const cyclesCount = arr(f(workspace, 'cycles')).length;
+  const pkgs = arr(f(rawJson, 'packages'));
+  const pkgsCount = pkgs.length;
+  const totalFiles = pkgs.reduce<number>((sum, p) => sum + arr(f(p, 'nodes')).length, 0);
+  const layersCount = new Set(arr(f(workspace, 'nodes')).map((n) => str(f(n, 'group')))).size;
+
+  const cyclesCount =
+    arr(f(workspace, 'cycles')).length + pkgs.reduce<number>((sum, p) => sum + arr(f(p, 'cycles')).length, 0);
+
   const violationsCount = arr(f(rawJson, 'violations')).length;
-  const pkgsCount = arr(f(rawJson, 'packages')).length;
+  const hasProblems = cyclesCount > 0 || violationsCount > 0;
 
   const kpis: DashboardKpi[] = [
-    { label: 'Workspace packages', value: String(nodesCount), sub: 'Grouped by architecture layer', tone: 'accent' },
-    { label: 'Direct dependencies', value: String(edgesCount), sub: `${String(pkgsCount)} internal graphs` },
-    { label: 'Dependency cycles', value: String(cyclesCount), tone: cyclesCount === 0 ? 'ok' : 'bad' },
-    { label: 'Boundary violations', value: String(violationsCount), tone: violationsCount === 0 ? 'ok' : 'bad' },
+    {
+      label: 'Workspace packages',
+      value: String(nodesCount),
+      sub: `${String(layersCount)} architecture layers`,
+      tone: 'accent',
+    },
+    { label: 'Direct dependencies', value: String(edgesCount), sub: 'Across workspace packages' },
+    { label: 'Internal modules', value: String(totalFiles), sub: `${String(pkgsCount)} package graphs`, tone: 'ok' },
+    ...(hasProblems
+      ? [
+          {
+            label: 'Violations & cycles',
+            value: String(violationsCount + cyclesCount),
+            sub: `${String(violationsCount)} violations · ${String(cyclesCount)} cycles`,
+            tone: 'bad' as const,
+          },
+        ]
+      : []),
   ];
 
   return renderDashboardPage({
@@ -1153,7 +1174,9 @@ export function renderGraphsDashboard(
       { id: 'map', label: 'Workspace Map', badge: String(nodesCount) },
       { id: 'explorer', label: 'Package Explorer', badge: String(pkgsCount) },
       { id: 'matrix', label: 'Coupling Matrix' },
-      { id: 'health', label: 'Cycles & Rules', badge: String(cyclesCount + violationsCount) },
+      ...(hasProblems
+        ? [{ id: 'health', label: 'Violations & Cycles', badge: String(cyclesCount + violationsCount) }]
+        : []),
       { id: 'arch', label: 'architecture.md' },
     ],
     kpis,
