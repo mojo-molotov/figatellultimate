@@ -13,6 +13,7 @@
  *     structured-data.ts  structuredDataOf, breadcrumbListOf, personOf, jsonLd
  *     feed.ts             rssOf
  *     sitemap.ts          sitemapXmlOf
+ *     manifest.ts         webManifestOf
  *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
  *     agents.ts           agentCatalogOf (ARD, AI Catalog)
  *     shared.ts           absolute URLs, dates, robots, XML text, cssString
@@ -100,6 +101,7 @@ export {
   sitemapXmlOf,
   type SitemapIndexEntry,
 } from './sitemap.js';
+export { webManifestOf, type WebManifest, type WebManifestIcon, type WebManifestInput } from './manifest.js';
 export {
   archiveOf,
   groupArchiveItems,
