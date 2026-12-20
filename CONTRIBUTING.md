@@ -43,7 +43,7 @@ For deeper guidance on repository conventions, see the skills in `.claude/skills
 
 - `dev` is the integration branch. Branch off `dev` and open pull requests against `dev`.
 - `main` holds released versions only. Do not push directly to `dev` or `main`.
-- Use descriptive branch prefixes: `fix/<slug>`, `feat/<slug>`, `docs/<slug>`, `chore/<slug>`, `ci/<slug>`, or `test/<slug>`.
+- Name topic branches `feature/<name>` or `fix/<name>` in lowercase letters, digits, and hyphens.
 - Pull requests are squash-merged into `dev`.
 
 ## Commit messages
