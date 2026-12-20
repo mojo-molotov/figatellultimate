@@ -4,7 +4,7 @@ name: Scaffolding
 # registry (Verdaccio), a site created from it with a combination of answers, installed, built and typechecked; then
 # `figatellultimate add` on that site, built again, then once more with Cache Components and partial prefetching, as
 # `create-next-app` sets a new project. The combinations cover each section, brick, notation, theme and
-# palette, a locale without interface texts of its own, npm and pnpm, at least once (pairwise rather than every product):
+# palette, a locale without interface texts of its own, and each supported package manager at least once (pairwise rather than every product):
 # checked by `packages/create-figatellultimate/src/__tests__/scaffold-workflow.test.ts`.
 # Linux only: the commands are the same on every OS, and the CLI's surface runs on Windows on each pull request.
 on:
@@ -44,6 +44,14 @@ jobs:
             create: --sections blog --locales fr,en
             add: landing
             manager: pnpm
+          - name: Yarn
+            create: --sections blog --locales en --no-tailwind --package-manager yarn
+            add: landing
+            manager: yarn
+          - name: Bun
+            create: --sections blog --locales en --no-tailwind --package-manager bun
+            add: landing
+            manager: bun
     # The local registry is set only on the steps that install from it: pnpm's setup runs before it starts.
     env:
       CREATE: ${{ matrix.create }}
@@ -63,6 +71,29 @@ jobs:
       # The scaffolder bakes the versions it installs at build: the workspace's own, published below.
       - name: Build the workspace packages
         run: pnpm build
+      - name: Install the selected package manager
+        if: matrix.manager == 'yarn' || matrix.manager == 'bun'
+        run: |
+          case "$MANAGER" in
+            yarn) package=@yarnpkg/cli-dist@4.9.2 ;;
+            bun) package=bun@1.2.22 ;;
+          esac
+          npm install --prefix "$RUNNER_TEMP/manager" --no-audit --no-fund "$package"
+          echo "$RUNNER_TEMP/manager/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Record the manager used outside the workspace
+        working-directory: ${{ runner.temp }}
+        run: |
+          version=$("$MANAGER" --version)
+          echo "MANAGER_VERSION=$version" >> "$GITHUB_ENV"
+          case "$MANAGER" in
+            yarn|bun) echo "CREATOR=figatellultimate" >> "$GITHUB_ENV" ;;
+            *) echo "CREATOR=figatellultimate@latest" >> "$GITHUB_ENV" ;;
+          esac
+          if [ "$MANAGER" = yarn ]; then
+            echo "YARN_NODE_LINKER=node-modules" >> "$GITHUB_ENV"
+            echo "YARN_ENABLE_IMMUTABLE_INSTALLS=false" >> "$GITHUB_ENV"
+            echo "YARN_UNSAFE_HTTP_WHITELIST=localhost" >> "$GITHUB_ENV"
+          fi
       - name: Start the local registry
         run: |
           npx --yes verdaccio@7.1.3 --config .github/verdaccio.yaml --listen 4873 &
@@ -84,12 +115,14 @@ jobs:
           npm_config_registry: http://localhost:4873/
           # pnpm reads its own variable only.
           pnpm_config_registry: http://localhost:4873/
+          YARN_NPM_REGISTRY_SERVER: http://localhost:4873/
+          BUN_CONFIG_REGISTRY: http://localhost:4873/
         run: |
           set -o pipefail
           mkdir -p "${{ runner.temp }}/scaffolding-report"
-          # shellcheck disable=SC2086 # the answers are flags, split on purpose
           if [ "$MANAGER" = npm ]; then set -- --; fi
-          time "$MANAGER" create figatellultimate@latest site "$@" $CREATE --yes 2>&1 | tee "${{ runner.temp }}/scaffolding-report/create.log"
+          # shellcheck disable=SC2086 # the answers are flags, split on purpose
+          time "$MANAGER" create "$CREATOR" site "$@" $CREATE --yes 2>&1 | tee "${{ runner.temp }}/scaffolding-report/create.log"
       - id: build
         name: Build and typecheck it
         working-directory: ${{ runner.temp }}/site
@@ -109,10 +142,11 @@ jobs:
         env:
           npm_config_registry: http://localhost:4873/
           pnpm_config_registry: http://localhost:4873/
+          YARN_NPM_REGISTRY_SERVER: http://localhost:4873/
+          BUN_CONFIG_REGISTRY: http://localhost:4873/
         run: |
           set -o pipefail
-          if [ "$MANAGER" = npm ]; then run=(npx); else run=(pnpm exec); fi
-          time "${run[@]}" figatellultimate add $ADD 2>&1 | tee "${{ runner.temp }}/scaffolding-report/add.log"
+          time ./node_modules/.bin/figatellultimate add $ADD 2>&1 | tee "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" install 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" run build 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" run typecheck 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
@@ -175,11 +209,17 @@ jobs:
           {
             echo "# Scaffolding: ${{ matrix.name }}"
             echo
+            echo "- package manager: $MANAGER $MANAGER_VERSION"
+            if [ "$MANAGER" = yarn ]; then
+              echo "- Yarn uses node-modules, permits a new lockfile in CI and allows HTTP for localhost."
+            elif [ "$MANAGER" = bun ]; then
+              echo "- Bun uses the local registry and its npm login."
+            fi
             echo "- results: $results"
             echo
             echo "| Step | Command | Result |"
             echo "| --- | --- | --- |"
-            echo "| Create the site | \`$MANAGER create figatellultimate@latest site ${{ matrix.create }}\` | $create_result |"
+            echo "| Create the site | \`$MANAGER create $CREATOR site ${{ matrix.create }}\` | $create_result |"
             echo "| Build and typecheck | \`$MANAGER run build && $MANAGER run typecheck\` | $build_result |"
             echo "| Edit, break and repair a page while it runs | \`$MANAGER run dev\` | $dev_result |"
             echo "| Add, install, rebuild and typecheck | \`figatellultimate add ${{ matrix.add }} && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
