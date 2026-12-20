@@ -1282,6 +1282,19 @@ for (const locale of locales) {
   );
   check(feed.includes(`<language>${locale}</language>`), `feed ${locale}: no language`);
 
+  const jsonFeedFile = join(app, locale, 'feed.json.body');
+  const jsonFeedRaw = existsSync(jsonFeedFile) ? readFileSync(jsonFeedFile, 'utf8') : '';
+  const jsonFeedParsed: unknown = jsonFeedRaw === '' ? undefined : JSON.parse(jsonFeedRaw);
+
+  check(
+    isRecord(jsonFeedParsed) &&
+      jsonFeedParsed['version'] === 'https://jsonfeed.org/version/1.1' &&
+      jsonFeedParsed['language'] === locale &&
+      Array.isArray(jsonFeedParsed['items']) &&
+      jsonFeedParsed['items'].length === links.length,
+    `feed.json ${locale}: missing, invalid version/language, or item count mismatch`,
+  );
+
   // Each item filed as the site files it: its tags, then its category and subcategory, then its series, every title
   // read from the app's messages.
   const messages = locale === 'fr' ? fr : en;

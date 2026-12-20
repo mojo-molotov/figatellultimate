@@ -620,6 +620,23 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(feedXml).toContain('<title>TypeScript Intro</title>');
     expect(feedXml).toContain('Ada Lovelace');
 
+    expect(blogRoutes.jsonFeedRoute.generateStaticParams()).toEqual([{ locale: 'en' }]);
+
+    const jsonFeedRes = await blogRoutes.jsonFeedRoute.GET(new Request('https://example.com/en/feed.json'), {
+      params: Promise.resolve({ locale: 'en' }),
+    });
+
+    expect(jsonFeedRes.status).toBe(200);
+    expect(jsonFeedRes.headers.get('content-type')).toBe('application/feed+json; charset=utf-8');
+
+    const jsonFeed: unknown = await jsonFeedRes.json();
+
+    expect(jsonFeed).toMatchObject({
+      version: 'https://jsonfeed.org/version/1.1',
+      language: 'en',
+      items: [expect.objectContaining({ title: 'TypeScript Intro', authors: [{ name: 'Ada Lovelace' }] })],
+    });
+
     expect(blogRoutes.oembedRoute.generateStaticParams()).toEqual([
       { locale: 'en', url: ['blog', 'guides', 'ts-intro'] },
     ]);

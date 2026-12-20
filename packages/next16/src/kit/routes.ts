@@ -16,6 +16,7 @@ import {
   aiCatalogRoute,
   ardRoute,
   blogFeedRoute,
+  blogJsonFeedRoute,
   llmsFullRoute,
   llmsMarkdownRoute,
   llmsTxtRoute,
@@ -755,6 +756,8 @@ export interface NextBlogRoutesKit<
   readonly seriesOfPost: (post: Post) => Promise<BlogPostSeries<Series> | undefined>;
   /** Ready-to-export `app/[locale]/feed.xml/route.ts` handlers. */
   readonly feedRoute: LocaleTextRoute<L>;
+  /** Ready-to-export `app/[locale]/feed.json/route.ts` handlers. */
+  readonly jsonFeedRoute: LocaleTextRoute<L>;
   /** Ready-to-export `app/[locale]/oembed/[...url]/route.ts` handlers. */
   readonly oembedRoute: {
     readonly generateStaticParams: () => { readonly locale: L; readonly url: string[] }[];
@@ -924,7 +927,7 @@ export function createNextBlogRoutes<
     });
   }
 
-  const feedRoute = blogFeedRoute({
+  const feedOptions = {
     locales: locales.list,
     index,
     urls: urls.mounted,
@@ -935,7 +938,7 @@ export function createNextBlogRoutes<
     findFolder: findFolderByUrl,
     collection,
     base,
-    forLocale: async (locale) => {
+    forLocale: async (locale: L) => {
       const t = await i18n.getTranslations(locale);
 
       const tagLabels = new Map<string, string>(
@@ -949,13 +952,17 @@ export function createNextBlogRoutes<
       return {
         title: t('ui.feed.title'),
         description: t('ui.feed.description'),
-        label: (key) => t(key),
-        tag: (key) => tagLabels.get(key) ?? key,
-        series: (key) => seriesLabels.get(key) ?? key,
-        authors: async (keys) => (await authorsOf(narrowTerms(keys, authors.terms), locale)).map(({ name }) => name),
+        label: (key: K) => t(key),
+        tag: (key: string) => tagLabels.get(key) ?? key,
+        series: (key: string) => seriesLabels.get(key) ?? key,
+        authors: async (keys: readonly string[]) =>
+          (await authorsOf(narrowTerms(keys, authors.terms), locale)).map(({ name }) => name),
       };
     },
-  });
+  };
+
+  const feedRoute = blogFeedRoute(feedOptions);
+  const jsonFeedRoute = blogJsonFeedRoute(feedOptions);
 
   const oembedRoute = createOembedRoute({
     locales: locales.list,
@@ -1003,6 +1010,7 @@ export function createNextBlogRoutes<
     sectionDataOf,
     seriesOfPost,
     feedRoute,
+    jsonFeedRoute,
     oembedRoute,
     blogListingRoute,
     authorListingRoute,
