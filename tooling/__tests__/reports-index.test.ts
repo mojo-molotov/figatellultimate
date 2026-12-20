@@ -728,4 +728,36 @@ describe('safeHref', () => {
     expect(reportHtml).toContain(":root[data-theme='dark']");
     expect(reportHtml).toContain(":root:not([data-theme='light'])");
   });
+
+  it('keeps custom report HTML, inline styles, and inline scripts within explicit size budgets', () => {
+    const bytes = (text: string): number => Buffer.byteLength(text, 'utf8');
+
+    const styleBytes = (html: string): number =>
+      [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].reduce((sum, m) => sum + bytes(m[1] ?? ''), 0);
+
+    const scriptBytes = (html: string): number =>
+      [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].reduce((sum, m) => sum + bytes(m[1] ?? ''), 0);
+
+    const roadmapHtml = renderMarkdownPage(
+      'Roadmap',
+      '# Roadmap\n\n| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| Alpha | Short summary here | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      '../',
+      { family: 'roadmap', run: '1' },
+    );
+
+    expect(styleBytes(roadmapHtml)).toBeLessThanOrEqual(16 * 1024);
+    expect(scriptBytes(roadmapHtml)).toBeLessThanOrEqual(12 * 1024);
+    expect(bytes(roadmapHtml)).toBeLessThanOrEqual(32 * 1024);
+
+    const lhMarkdown = '## Desktop\n\n| Page | Perf |\n| --- | ---: |\n| `/docs` | 99 |\n';
+
+    const lhHtml = renderMarkdownPage('Lighthouse', lhMarkdown, '../', {
+      family: 'lighthouse',
+      history: [{ name: '1', markdown: lhMarkdown }],
+    });
+
+    expect(styleBytes(lhHtml)).toBeLessThanOrEqual(16 * 1024);
+    expect(scriptBytes(lhHtml)).toBeLessThanOrEqual(12 * 1024);
+    expect(bytes(lhHtml)).toBeLessThanOrEqual(32 * 1024);
+  });
 });
