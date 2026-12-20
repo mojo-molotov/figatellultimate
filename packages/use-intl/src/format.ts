@@ -22,16 +22,28 @@ import format, { type CompiledMessage } from 'icu-minify/format';
 
 import type { ArgsOf, Precompiled, RegisteredTable } from './types.js';
 
-/** Built once per locale and options: the same message formats many times (every change of a filter). */
+const MAX_FORMATTER_CACHE = 256;
+
+const cacheKey = (args: readonly unknown[]): string =>
+  JSON.stringify(args, (_, value: unknown) => (value === undefined ? '__fig_undefined__' : value));
+
+/** Built once per locale and options (bounded FIFO): the same message formats many times (every change of a filter). */
 function memo<A extends unknown[], T>(make: (...args: A) => T): (...args: A) => T {
   const made = new Map<string, T>();
 
   return (...args) => {
-    const key = JSON.stringify(args);
+    const key = cacheKey(args);
     let value = made.get(key);
 
     if (value === undefined) {
       value = make(...args);
+
+      if (made.size >= MAX_FORMATTER_CACHE) {
+        const oldest = made.keys().next().value;
+
+        if (oldest !== undefined) made.delete(oldest);
+      }
+
       made.set(key, value);
     }
 
@@ -66,7 +78,6 @@ const FORMATS = {
   },
   number: {
     integer: { maximumFractionDigits: 0 },
-    currency: { style: 'currency' },
     percent: { style: 'percent' },
   },
 } as const satisfies {
@@ -176,19 +187,21 @@ function valuesFor(
   values: Readonly<Record<string, unknown>>,
 ): Record<string, string | number | boolean | Date> {
   const dates = datesOf(message);
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- null-prototype map avoids prototype lookups in icu-minify.
+  const out = Object.create(null) as Record<string, string | number | boolean | Date>;
 
-  return Object.fromEntries(
-    Object.entries(values).flatMap(([name, value]): [string, string | number | boolean | Date][] => {
-      if (typeof value === 'number' && dates.has(name)) return [[name, new Date(value)]];
+  for (const [name, value] of Object.entries(values)) {
+    if (typeof value === 'number' && dates.has(name)) out[name] = new Date(value);
+    else if (
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean' ||
+      value instanceof Date
+    )
+      out[name] = value;
+  }
 
-      return typeof value === 'string' ||
-        typeof value === 'number' ||
-        typeof value === 'boolean' ||
-        value instanceof Date
-        ? [[name, value]]
-        : [];
-    }),
-  );
+  return out;
 }
 
 /**
