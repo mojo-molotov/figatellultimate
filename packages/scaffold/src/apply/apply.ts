@@ -19,6 +19,8 @@
  *     - A conflict leaves the folder untouched, and a dry run writes nothing.
  *     - A second application writes nothing, and the user's versions are kept.
  */
+import { readFile } from 'node:fs/promises';
+
 import { err, ok, type Result } from '@figatellultimate/core';
 import type { SourceFile } from 'ts-morph';
 
@@ -84,13 +86,28 @@ export async function applyPlan<Id extends string>(
     return original.get(path);
   };
 
+  // The package build ships just the selected example covers beside the bundled module.
+  const covers = new URL(
+    import.meta.url.endsWith('.ts') ? '../../../../examples/next/public/covers/' : './',
+    import.meta.url,
+  );
+
   for (const file of plan.files.filter((planned) => !installed.has(planned.feature))) {
     const existing = await read(file.path);
 
-    if (existing !== undefined && existing !== file.content) {
-      conflicts.push({ code: 'file-exists', data: { feature: file.feature, file: file.path }, fragment: file.content });
+    const content =
+      typeof file.content === 'string'
+        ? file.content
+        : await readFile(new URL(`placeholder-${file.content.cover}.jpeg`, covers), 'base64');
+
+    if (existing !== undefined && existing !== content) {
+      conflicts.push({
+        code: 'file-exists',
+        data: { feature: file.feature, file: file.path },
+        fragment: typeof file.content === 'string' ? content : file.path,
+      });
     } else {
-      next.set(file.path, file.content);
+      next.set(file.path, content);
     }
   }
 

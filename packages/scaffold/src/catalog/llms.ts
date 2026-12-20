@@ -35,6 +35,7 @@ export const llms: Feature<'llms'> = defineFeature({
     { path: 'app/[locale]/llms.txt/route.ts', content: route('txt', '../../../') },
     { path: 'app/[locale]/llms-full.txt/route.ts', content: route('full', '../../../') },
     { path: 'app/[locale]/llms/[[...url]]/route.ts', content: route('markdown', '../../../../') },
+    { path: 'public/covers/placeholder-77.jpeg', content: { cover: '77' } },
     ...docsPages(selection),
   ],
   edits: ({ selection }) => [
@@ -78,22 +79,24 @@ function docsPages(selection: Selection): PlannedFile[] {
     const first = french
       ? [
           'Premiers pas',
-          'Une page lue par les modèles de langue.',
-          'Cette page figure dans `/llms.txt` et se lit en Markdown à `/docs/getting-started.md`.',
+          'Publier une première page et la retrouver dans l’index Markdown du site.',
+          'Modifiez cette page dans `content/pages`, puis enregistrez le fichier. Retrouvez-la dans `/llms.txt` et consultez sa version Markdown à `/docs/getting-started.md`.',
         ]
       : [
           'Getting started',
-          'A page read by language models.',
-          'This page is listed in `/llms.txt` and read as Markdown at `/docs/getting-started.md`.',
+          'Publish your first page and find it in the site’s Markdown index.',
+          'Edit this page under `content/pages` and save the file. Find it in `/llms.txt` and read its Markdown version at `/docs/getting-started.md`.',
         ];
 
     return [
       { path: `content/pages/${folder}docs/index.mdx`, content: mdx(index) },
-      { path: `content/pages/${folder}docs/getting-started.mdx`, content: mdx(first) },
+      { path: `content/pages/${folder}docs/getting-started.mdx`, content: mdx(first, '/covers/placeholder-77.jpeg') },
     ];
   });
 }
 
-function mdx([title, description, body]: readonly string[]): string {
-  return `---\ntitle: '${title ?? ''}'\nmetadescription: '${description ?? ''}'\n---\n\n# ${title ?? ''}\n\n${body ?? ''}\n`;
+function mdx([title, description, body]: readonly string[], cover?: string): string {
+  const image = cover === undefined ? '' : `featuredPictureUrl: ${cover}\n`;
+
+  return `---\ntitle: '${title ?? ''}'\nmetadescription: '${description ?? ''}'\n${image}---\n\n# ${title ?? ''}\n\n${body ?? ''}\n`;
 }

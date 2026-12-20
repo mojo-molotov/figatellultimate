@@ -7,6 +7,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tooling/scaffold-versions.ts",
         "$TURBO_ROOT$/packages/*/package.json",
+        "$TURBO_ROOT$/examples/next/public/covers/placeholder-{1,2,77}.jpeg",
         "$TURBO_ROOT$/examples/next/package.json"
       ]
     },
@@ -15,6 +16,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tooling/scaffold-versions.ts",
         "$TURBO_ROOT$/packages/*/package.json",
+        "$TURBO_ROOT$/examples/next/public/covers/placeholder-{1,2,77}.jpeg",
         "$TURBO_ROOT$/examples/next/package.json",
         "$TURBO_ROOT$/examples/next/messages/**"
       ]

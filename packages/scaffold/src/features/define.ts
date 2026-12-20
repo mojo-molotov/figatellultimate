@@ -31,7 +31,7 @@ export type FeatureKind = 'section' | 'addon';
 /** A file a feature writes: its POSIX path relative to the project's root, and its content. */
 export interface PlannedFile {
   readonly path: string;
-  readonly content: string;
+  readonly content: string | { readonly cover: '1' | '2' | '77' };
 }
 
 /** What the user chose, once checked: the project's name, the features asked for, and the locales. */
