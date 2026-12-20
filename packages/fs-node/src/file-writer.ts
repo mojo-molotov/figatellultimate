@@ -43,6 +43,7 @@ export interface FileWriter {
 
 function assertInsideOutput(path: string): void {
   const valid =
+    !path.includes('\0') &&
     !path.startsWith('/') &&
     !path.includes('\\') &&
     path.split('/').every((part) => part !== '..' && part !== '' && part !== '.');

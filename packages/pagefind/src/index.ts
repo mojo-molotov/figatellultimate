@@ -52,7 +52,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { access, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 
 import * as pagefind from 'pagefind';
 
@@ -201,6 +201,18 @@ async function foreignNames(outputDirectory: string): Promise<string[]> {
  * Writes every locale's bundle into one sibling staging directory and swaps it into `outputDirectory` with backup and
  * rollback so stale locales are removed and an I/O error never clobbers the last valid index.
  */
+function assertContained(root: string, segment: string, label: string): string {
+  if (segment.includes('\0')) throw new TypeError(`${label} must not contain null bytes.`);
+
+  const base = resolve(root);
+  const prefix = base.endsWith(sep) ? base : `${base}${sep}`;
+  const destination = resolve(base, segment);
+
+  if (!destination.startsWith(prefix)) throw new TypeError(`${label} escapes its output directory: "${segment}".`);
+
+  return destination;
+}
+
 async function writeBundles(
   outputDirectory: string,
   bundles: readonly {
@@ -217,18 +229,23 @@ async function writeBundles(
 
   try {
     for (const bundle of bundles) {
-      const localeDirectory = join(staging, bundle.locale);
+      const localeDirectory = assertContained(staging, bundle.locale, 'Pagefind locale');
 
       await mkdir(localeDirectory, { recursive: true });
 
-      const folders = new Set(bundle.files.map((file) => dirname(join(localeDirectory, file.path))));
+      const destinations = bundle.files.map((file) => ({
+        destination: assertContained(localeDirectory, file.path, 'Pagefind file path'),
+        content: file.content,
+      }));
+
+      const folders = new Set(destinations.map((item) => dirname(item.destination)));
 
       for (const path of folders) await mkdir(path, { recursive: true });
 
-      const queue = bundle.files.values();
+      const queue = destinations.values();
 
       const write = async (): Promise<void> => {
-        for (const file of queue) await writeFile(join(localeDirectory, file.path), file.content);
+        for (const file of queue) await writeFile(file.destination, file.content);
       };
 
       await Promise.all(Array.from({ length: WRITTEN_TOGETHER }, write));
