@@ -1,10 +1,10 @@
 /**
- * Dedicated interactive Performance & Profiling Studio (`benchmarks/index.html`).
+ * Dedicated mobile-first Performance & Profiling Studio (`benchmarks/index.html`).
  *
- * Modular tabs: Overview (Pipeline Time Share bar, Duration vs Peak Memory scatter with Log/Linear + Focus zoom +
- * SVG export, CPU parallelism), Duration & Spread (Step A vs B comparator, Min–IQR–Median–Max whisker plot with
- * numbered hyperfine run dots `timesMs`, full table), Attribution & Savings (baseline, workers, caches, runner
- * hardware), Memory, and Speedscope Flame Graphs.
+ * Modular tabs: Overview (Pipeline Time Share bar, airy Duration vs Peak Memory scatter with Log/Linear + Focus zoom
+ * + SVG export, CPU parallelism), Duration & Spread (Step A vs B comparator, mobile-first Min–IQR–Median–Max whisker
+ * plot with numbered hyperfine run dots `timesMs`, full table), Attribution & Savings (baseline, workers, caches,
+ * runner hardware), Memory, and Speedscope Flame Graphs.
  */
 import {
   arr,
@@ -21,26 +21,27 @@ const fmtSec = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
 const fmtMib = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
 const BENCH_STYLE = `
-.share-bar{display:flex;gap:2px;height:14px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:12px 0 10px}
-.share-seg{height:100%;min-width:3px;cursor:default}
-.share-legend{display:flex;flex-wrap:wrap;gap:14px;font:500 12px var(--mono);color:var(--fg-soft)}
-.share-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
-.whisker-row{display:grid;grid-template-columns:minmax(160px,280px) minmax(0,1fr) 136px;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:12px}
+.share-bar{display:flex;gap:3px;height:20px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:16px 0 14px}
+.share-seg{height:100%;min-width:4px;cursor:default}
+.share-legend{display:flex;flex-wrap:wrap;gap:12px 20px;font:500 13.5px var(--mono);color:var(--fg-soft)}
+.share-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:middle}
+.whisker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:14px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
 .whisker-row:last-child{border-bottom:0}
-.whisker-track{position:relative;height:20px;background:var(--surface-alt);border-radius:var(--r-sm)}
-.whisker-line{position:absolute;top:50%;height:1.5px;background:var(--muted);transform:translateY(-50%)}
-.whisker-box{position:absolute;top:22%;height:56%;background:var(--accent-soft);border:1.5px solid var(--accent);border-radius:2px}
-.whisker-med{position:absolute;top:12%;height:76%;width:2px;background:var(--accent);transform:translateX(-50%)}
-.whisker-dot{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:var(--fg);opacity:.72;transform:translate(-50%,-50%);cursor:pointer}
-.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.insight-card{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.insight-val{font:600 22px var(--mono);font-variant-numeric:tabular-nums}
-.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
-.profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.profile-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.whisker-track{grid-column:1/-1;order:3;position:relative;height:26px;background:var(--surface-alt);border-radius:var(--r-sm)}
+.whisker-line{position:absolute;top:50%;height:2px;background:var(--muted);transform:translateY(-50%)}
+.whisker-box{position:absolute;top:22%;height:56%;background:var(--accent-soft);border:1.5px solid var(--accent);border-radius:3px}
+.whisker-med{position:absolute;top:10%;height:80%;width:2.5px;background:var(--accent);transform:translateX(-50%)}
+.whisker-dot{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;background:var(--fg);opacity:.78;transform:translate(-50%,-50%);cursor:pointer}
+.insight-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.insight-card{padding:18px 20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.insight-val{font:600 26px var(--mono);font-variant-numeric:tabular-nums}
+.cmp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+.profile-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.profile-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .profile-card:hover{border-color:var(--accent);text-decoration:none}
-.profile-title{font:600 13px var(--mono);color:var(--fg)}
-@media(max-width:720px){.whisker-row{grid-template-columns:minmax(0,1fr) auto}.whisker-track{grid-column:1/-1}}
+.profile-title{font:600 14.5px var(--mono);color:var(--fg)}
+@media(min-width:640px){.insight-grid,.cmp-grid,.profile-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+@media(min-width:760px){.whisker-row{grid-template-columns:minmax(220px,310px) minmax(0,1fr) 156px;gap:16px}.whisker-track{grid-column:auto;order:0}}
 `;
 
 function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
@@ -61,7 +62,6 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
   const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
 
-  // Stacked Pipeline Time Share bar across step buckets.
   const totalMean = Math.max(
     1,
     steps.reduce((acc, s) => acc + s.meanMs, 0),
@@ -141,16 +141,16 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
 
   sCtls.append(logBtn, zoomBtn, expBtn);
   sHead.append(rt.el('h2', undefined, 'Duration vs Peak Memory'), sCtls);
-  const svgWrap = rt.el('div');
+  const svgWrap = rt.el('div', 'chart-scroll');
 
   const drawScatter = (): void => {
     const sub = hideNext ? steps.filter((s) => !/^next build/i.test(s.label)) : steps;
-    const w = 560;
-    const h = 300;
-    const padL = 56;
-    const padR = 24;
-    const padT = 18;
-    const padB = 38;
+    const w = 680;
+    const h = 380;
+    const padL = 72;
+    const padR = 32;
+    const padT = 26;
+    const padB = 46;
     const mapX = (v: number): number => (logScale ? Math.log10(Math.max(500, v)) : v);
     const mapY = (v: number): number => (logScale ? Math.log10(Math.max(100 * 1024 * 1024, v)) : v);
     const xs = sub.map((s) => mapX(s.medianMs));
@@ -159,7 +159,12 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
     const maxX = Math.max(minX + 0.1, ...xs);
     const minY = logScale ? Math.min(...ys) : 0;
     const maxY = Math.max(minY + 0.1, ...ys);
-    const svg = rt.svg('svg', { viewBox: `0 0 ${String(w)} ${String(h)}`, class: 'svg-chart' });
+
+    const svg = rt.svg('svg', {
+      viewBox: `0 0 ${String(w)} ${String(h)}`,
+      class: 'svg-chart',
+      style: 'min-width:520px',
+    });
 
     for (let i = 0; i <= 4; i += 1) {
       const y = padT + ((h - padT - padB) * i) / 4;
@@ -177,11 +182,11 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
       );
 
       const t = rt.svg('text', {
-        x: String(padL - 8),
+        x: String(padL - 10),
         y: String(y + 4),
         'text-anchor': 'end',
         fill: 'var(--muted)',
-        'font-size': '10',
+        'font-size': '12.5',
         'font-family': 'var(--mono)',
       });
 
@@ -196,7 +201,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
         y: String(h - 14),
         'text-anchor': 'middle',
         fill: 'var(--muted)',
-        'font-size': '10',
+        'font-size': '12.5',
         'font-family': 'var(--mono)',
       });
 
@@ -211,11 +216,11 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
       const dot = rt.svg('circle', {
         cx: cx.toFixed(1),
         cy: cy.toFixed(1),
-        r: String(Math.max(5.5, Math.min(12, 5 + s.cvPct * 0.4))),
+        r: String(Math.max(7, Math.min(14, 6 + s.cvPct * 0.45))),
         fill: s.cvPct > 5 ? 'var(--warn)' : /^next build/i.test(s.label) ? 'var(--fg)' : 'var(--accent)',
         'fill-opacity': '0.88',
         stroke: 'var(--surface)',
-        'stroke-width': '1.8',
+        'stroke-width': '2',
         style: 'cursor:pointer',
       });
 
@@ -260,7 +265,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   cpuCard.append(rt.el('h2', undefined, 'Parallelism & CPU Efficiency'));
   const barList = rt.el('div', 'bar-list');
 
-  barList.style.marginTop = '12px';
+  barList.style.marginTop = '16px';
 
   const cpuSteps = steps
     .filter((s) => s.cpuMs > 0 && s.medianMs > 0)
@@ -418,7 +423,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   const whiskerBox = rt.el('div');
   const tableWrap = rt.el('div', 'table-wrap');
 
-  tableWrap.style.marginTop = '16px';
+  tableWrap.style.marginTop = '20px';
 
   const draw = (): void => {
     const q = search.value.trim().toLowerCase();
@@ -449,7 +454,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
       line.style.left = `${lp.toFixed(1)}%`;
       line.style.width = `${Math.max(1, rp - lp).toFixed(1)}%`;
       box.style.left = `${bl.toFixed(1)}%`;
-      box.style.width = `${Math.max(1.2, br - bl).toFixed(1)}%`;
+      box.style.width = `${Math.max(1.4, br - bl).toFixed(1)}%`;
       med.style.left = `${((s.medianMs / max) * 100).toFixed(1)}%`;
       track.append(line, box, med);
 
@@ -615,7 +620,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
   const card = rt.el('section', 'card');
 
   card.append(rt.el('h2', undefined, 'Key Attribution & Cache Savings'));
-  grid.style.marginTop = '12px';
+  grid.style.marginTop = '16px';
   card.append(grid);
   attrPanel.append(card);
 
@@ -626,7 +631,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
     const maxB = Math.max(1, ...caches.map((c) => c.bytes));
     const bl = rt.el('div', 'bar-list');
 
-    bl.style.marginTop = '12px';
+    bl.style.marginTop = '16px';
 
     for (const c of [...caches].sort((a, b) => b.bytes - a.bytes))
       bl.append(
@@ -705,7 +710,7 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
     const maxM = Math.max(1, ...byM.map((x) => x.peakBytes));
     const bl = rt.el('div', 'bar-list');
 
-    bl.style.marginTop = '12px';
+    bl.style.marginTop = '16px';
 
     for (const s of byM)
       bl.append(
@@ -775,7 +780,11 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
 /** Parses `files/benchmark.json` into the Performance & Profiling Studio HTML. */
 export function renderBenchmarksDashboard(
   rawJson: unknown,
-  options: { readonly run?: string | undefined; readonly previousRuns?: readonly PreviousRunLink[] | undefined } = {},
+  options: {
+    readonly run?: string | undefined;
+    readonly backRoot?: string | undefined;
+    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  } = {},
 ): string | undefined {
   const rawMeasurements = arr(f(rawJson, 'measurements'));
 
@@ -876,6 +885,7 @@ export function renderBenchmarksDashboard(
         ? `Pipeline share, scatter, numbered run dots, step comparator, cache savings, hardware drift, and Speedscope profiles (${String(posts)} posts/locale).`
         : 'Pipeline share, scatter, numbered run dots, step comparator, attribution, memory, and Speedscope flame graphs.',
     run: options.run,
+    backRoot: options.backRoot,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'duration', label: 'Duration & Spread', badge: String(steps.length) },
@@ -886,11 +896,7 @@ export function renderBenchmarksDashboard(
     kpis,
     data: { steps, baseline, caches, envs, profiles },
     extraStyle: BENCH_STYLE,
-    links: [
-      { label: 'Raw JSON', href: 'files/benchmark.json' },
-      { label: 'Legacy overview', href: 'files/report/' },
-      { label: 'Markdown report', href: 'markdown.html' },
-    ],
+    links: [{ label: 'Raw JSON', href: 'files/benchmark.json' }],
     previousRuns: options.previousRuns,
     clientFns: [mountBenchOverview, mountBenchDuration, mountBenchAttribution, mountBenchMemoryAndProfiles],
   });

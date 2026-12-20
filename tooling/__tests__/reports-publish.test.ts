@@ -306,4 +306,52 @@ describe('reports publication', () => {
     expect(workflow).toContain('standalone-dir: benchmark-report/report');
     expect(workflow).toContain('standalone-name: report');
   });
+
+  it('publishes interactive dashboards without emitting markdown.html and deletes stale markdown.html', () => {
+    const root = temporaryDirectory();
+    const site = join(root, 'site');
+    const dir = join(site, 'roadmap');
+    const md = join(root, 'roadmap.md');
+
+    write(
+      md,
+      '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Core](https://example.test/m1) | Ship core | `████` 2 / 4 (50%) | 2 open |\n',
+    );
+    write(join(dir, 'markdown.html'), 'stale legacy markdown page');
+
+    execFileSync(
+      process.execPath,
+      [
+        join(ROOT, 'tooling', 'reports-index.ts'),
+        'page',
+        '--site',
+        site,
+        '--family',
+        'roadmap',
+        '--title',
+        'Roadmap',
+        '--markdown',
+        md,
+        '--dir',
+        dir,
+        '--keep',
+        '1',
+      ],
+      {
+        env: {
+          ...process.env,
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_RUN_ID: '9001',
+          GITHUB_RUN_NUMBER: '1',
+          GITHUB_SHA: 'abc123',
+        },
+      },
+    );
+
+    const indexHtml = readFileSync(join(dir, 'index.html'), 'utf8');
+
+    expect(indexHtml).toContain('Roadmap Portfolio');
+    expect(indexHtml).not.toContain('markdown.html');
+    expect(() => readFileSync(join(dir, 'markdown.html'))).toThrow();
+  });
 });

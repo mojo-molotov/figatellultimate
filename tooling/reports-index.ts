@@ -1309,12 +1309,11 @@ if (import.meta.main) {
           assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
         });
 
-        if (dashboardHtml !== undefined) {
-          writeFileSync(join(dir, 'markdown.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
-          writeFileSync(join(dir, 'index.html'), dashboardHtml);
-        } else {
-          writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
-        }
+        rmSync(join(dir, 'markdown.html'), { force: true });
+        writeFileSync(
+          join(dir, 'index.html'),
+          dashboardHtml ?? renderMarkdownPage(title, markdown, '../', { family, run }),
+        );
 
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
@@ -1325,7 +1324,6 @@ if (import.meta.main) {
       rmSync(own, { recursive: true, force: true });
       mkdirSync(own, { recursive: true });
       writeFileSync(join(own, 'report.md'), markdown);
-      writeFileSync(join(own, 'index.html'), renderMarkdownPage(title, markdown, '../../', { family, run }));
       writeFileSync(
         join(own, 'meta.json'),
         `${JSON.stringify(markdownMeta({ family, title, frequency: values.frequency, markdown, counts, env: process.env, now }), null, 2)}\n`,
@@ -1357,6 +1355,30 @@ if (import.meta.main) {
           ? kept.map((name) => ({ name, markdown: readFileSync(join(runs, name, 'report.md'), 'utf8') }))
           : [];
 
+      for (const name of kept) {
+        const runDir = join(runs, name);
+        const runMdPath = join(runDir, 'report.md');
+
+        if (!existsSync(runMdPath)) continue;
+
+        const runMd = readFileSync(runMdPath, 'utf8');
+        const runAssets = join(runDir, assetsName);
+
+        const runDash = buildFamilyDashboard({
+          family,
+          markdown: runMd,
+          run: name,
+          backRoot: '../../../',
+          assetsDir: existsSync(runAssets) ? runAssets : undefined,
+        });
+
+        rmSync(join(runDir, 'markdown.html'), { force: true });
+        writeFileSync(
+          join(runDir, 'index.html'),
+          runDash ?? renderMarkdownPage(title, runMd, '../../', { family, run: name }),
+        );
+      }
+
       const latestAssets = join(runs, newest, assetsName);
 
       rmSync(rootAssets, { recursive: true, force: true });
@@ -1375,19 +1397,10 @@ if (import.meta.main) {
       });
 
       rmSync(join(dir, 'markdown.html'), { force: true });
-
-      if (dashboardHtml !== undefined) {
-        writeFileSync(
-          join(dir, 'markdown.html'),
-          renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
-        );
-        writeFileSync(join(dir, 'index.html'), dashboardHtml);
-      } else {
-        writeFileSync(
-          join(dir, 'index.html'),
-          renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
-        );
-      }
+      writeFileSync(
+        join(dir, 'index.html'),
+        dashboardHtml ?? renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+      );
 
       const latest = readRun(newest);
 

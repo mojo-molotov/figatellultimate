@@ -17,6 +17,7 @@ export interface BuildDashboardInput {
   readonly markdown: string;
   readonly assetsDir?: string | undefined;
   readonly run?: string | undefined;
+  readonly backRoot?: string | undefined;
   readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly history?: readonly { readonly name: string; readonly markdown: string }[] | undefined;
 }
@@ -44,11 +45,11 @@ function readTextFile(path: string): string | undefined {
 /**
  * Generates the dedicated interactive dashboard HTML for supported custom report families.
  *
- * @param input - Family identifier, Markdown report content, optional `files/` dir, run number, and previous runs.
+ * @param input - Family identifier, Markdown report content, optional `files/` dir, run number, back root, and runs.
  * @returns Complete HTML document string, or `undefined` when the family has no dedicated dashboard or lacks data.
  */
 export function buildFamilyDashboard(input: BuildDashboardInput): string | undefined {
-  const opts = { run: input.run, previousRuns: input.previousRuns };
+  const opts = { run: input.run, backRoot: input.backRoot, previousRuns: input.previousRuns };
 
   switch (input.family) {
     case 'benchmarks': {

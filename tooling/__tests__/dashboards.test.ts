@@ -62,6 +62,8 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Flame Graphs');
     expect(html).toContain('data-dash-theme');
     expect(html).toContain('fig-report-theme');
+    expect(html).not.toContain('markdown.html');
+    expect(html).not.toContain('Legacy overview');
   });
 
   it('builds a dedicated load dashboard from load-test.json', () => {
@@ -118,9 +120,11 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
+    expect(html).toContain('Mermaid Flow');
     expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
     expect(html).not.toContain('Violations &amp; Cycles');
+    expect(html).not.toContain('markdown.html');
     expect(html).toContain('architecture.md');
   });
 
@@ -168,8 +172,11 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    expect(lhHtml).not.toContain('markdown.html');
     expect(exHtml).toContain('Example App Acceptance');
+    expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
+    expect(rmHtml).not.toContain('markdown.html');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
   });
 });

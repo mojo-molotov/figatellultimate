@@ -1,10 +1,10 @@
 /**
- * Dedicated interactive Core Web Vitals & Audit Observatory (`lighthouse/index.html`).
+ * Dedicated mobile-first Core Web Vitals & Audit Observatory (`lighthouse/index.html`).
  *
- * Modular tabs: Overview (Desktop & Mobile hairline rings, Desktop vs Mobile paired dumbbell chart with metric
- * switcher `Perf | A11y | BP | SEO`, priority alerts), Vitals Matrix (all-column click-to-sort heatmap via
+ * Modular tabs: Overview (Desktop & Mobile large hairline rings, metric-switchable `Perf | A11y | BP | SEO` Desktop
+ * vs Mobile paired dumbbell chart, priority alerts), Vitals Matrix (all-column click-to-sort heatmap via
  * `rt.sortableHead`), Findings (root causes grouped by audit), Images (downloaded `/_next/image` weight audit with
- * thumbnails), and Trends (multi-run SVG polyline chart + bars when kept runs >= 2).
+ * thumbnails), and Trends (spacious multi-run SVG polyline chart + bars when kept runs >= 2).
  */
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
@@ -43,21 +43,22 @@ interface LighthouseImage {
 }
 
 const LH_STYLE = `
-.rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media(max-width:600px){.rings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cell-ok{background:var(--ok-soft);color:var(--ok);font-weight:600}
 .cell-warn{background:var(--warn-soft);color:var(--warn);font-weight:600}
 .cell-bad{background:var(--bad-soft);color:var(--bad);font-weight:600}
-.alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:2px solid var(--bad);background:var(--bg);margin-bottom:8px}
-.cause-card{padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:8px}
-.thumb{width:38px;height:38px;object-fit:contain;border-radius:var(--r-sm);border:1px solid var(--border-soft);background:var(--surface-alt)}
-.dumb-row{display:grid;grid-template-columns:minmax(140px,260px) minmax(0,1fr) 128px;align-items:center;gap:12px;padding:5px 0;font-size:12px}
-.dumb-track{position:relative;height:10px;background:var(--surface-alt);border-radius:var(--r-sm)}
-.dumb-line{position:absolute;top:50%;height:2px;background:var(--border);transform:translateY(-50%)}
-.dumb-dot{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%)}
-.legend-inline{display:flex;align-items:center;gap:12px;font:500 12px var(--mono);color:var(--muted);margin-bottom:8px}
-.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
-@media(max-width:720px){.dumb-row{grid-template-columns:minmax(0,1fr) auto}.dumb-track{grid-column:1/-1}}
+.alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:3px solid var(--bad);background:var(--bg);margin-bottom:10px;font-size:14px}
+.cause-card{padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:12px;font-size:14px;line-height:1.55}
+.thumb{width:44px;height:44px;object-fit:contain;border-radius:var(--r-sm);border:1px solid var(--border-soft);background:var(--surface-alt)}
+.dumb-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:12px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
+.dumb-row:last-child{border-bottom:0}
+.dumb-track{grid-column:1/-1;order:3;position:relative;height:16px;background:var(--surface-alt);border-radius:var(--r-sm)}
+.dumb-line{position:absolute;top:50%;height:2.5px;background:var(--border);transform:translateY(-50%)}
+.dumb-dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--surface)}
+.legend-inline{display:flex;align-items:center;gap:16px;font:500 13.5px var(--mono);color:var(--muted);margin-bottom:12px}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+@media(min-width:640px){.rings{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:760px){.dumb-row{grid-template-columns:minmax(220px,310px) minmax(0,1fr) 150px;gap:16px}.dumb-track{grid-column:auto;order:0}}
 `;
 
 const parseScore = (raw: string): number | null => {
@@ -200,7 +201,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     );
     const rings = rt.el('div', 'rings');
 
-    rings.style.marginTop = '12px';
+    rings.style.marginTop = '16px';
     rings.append(
       rt.ring('Performance', avgOf(sub, 'perf')),
       rt.ring('Accessibility', avgOf(sub, 'a11y')),
@@ -313,7 +314,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     alertCard.append(rt.el('h2', undefined, 'Priority Alerts (Perf / A11y / BP < 90)'));
     const box = rt.el('div');
 
-    box.style.marginTop = '12px';
+    box.style.marginTop = '16px';
 
     for (const r of issues) {
       const div = rt.el('div', 'alert-row');
@@ -540,7 +541,7 @@ function mountLhFindings(rt: DashRuntime, raw: unknown): void {
 
     const box = rt.el('div');
 
-    box.style.marginTop = '12px';
+    box.style.marginTop = '16px';
 
     for (const [audit, g] of [...grouped.entries()].sort(
       (a, b) => a[1].score - b[1].score || b[1].items.length - a[1].items.length,
@@ -548,7 +549,7 @@ function mountLhFindings(rt: DashRuntime, raw: unknown): void {
       const c = rt.el('div', 'cause-card');
       const ch = rt.el('div', 'card-head');
 
-      ch.style.marginBottom = '6px';
+      ch.style.marginBottom = '8px';
       ch.append(
         rt.el('strong', undefined, audit),
         rt.el(
@@ -672,15 +673,21 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
 
     if (trendRuns.length >= 2) {
       const ordered = [...trendRuns].reverse();
-      const sw = 960;
-      const sh = 200;
-      const padL = 42;
-      const padR = 24;
-      const padT = 18;
-      const padB = 28;
-      const svg = rt.svg('svg', { viewBox: `0 0 ${String(sw)} ${String(sh)}`, class: 'svg-chart' });
+      const sw = 920;
+      const sh = 260;
+      const padL = 52;
+      const padR = 32;
+      const padT = 24;
+      const padB = 42;
+      const wrap = rt.el('div', 'chart-scroll');
 
-      svg.style.margin = '12px 0';
+      wrap.style.margin = '16px 0';
+
+      const svg = rt.svg('svg', {
+        viewBox: `0 0 ${String(sw)} ${String(sh)}`,
+        class: 'svg-chart',
+        style: 'min-width:560px',
+      });
 
       for (const tick of [50, 75, 90, 100]) {
         const y = padT + (1 - (tick - 40) / 60) * (sh - padT - padB);
@@ -692,22 +699,38 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
             y1: y.toFixed(1),
             y2: y.toFixed(1),
             stroke: tick === 90 ? 'var(--border)' : 'var(--border-soft)',
-            'stroke-dasharray': tick === 90 ? '3 3' : '',
+            'stroke-dasharray': tick === 90 ? '4 4' : '',
           }),
         );
 
         const lbl = rt.svg('text', {
-          x: String(padL - 6),
-          y: (y + 3).toFixed(1),
+          x: String(padL - 10),
+          y: (y + 4).toFixed(1),
           'text-anchor': 'end',
           fill: 'var(--muted)',
-          'font-size': '10',
+          'font-size': '13',
           'font-family': 'var(--mono)',
         });
 
         lbl.textContent = String(tick);
         svg.append(lbl);
       }
+
+      ordered.forEach((r, idx) => {
+        const x = padL + (idx / Math.max(1, ordered.length - 1)) * (sw - padL - padR);
+
+        const xl = rt.svg('text', {
+          x: x.toFixed(1),
+          y: String(sh - 12),
+          'text-anchor': 'middle',
+          fill: 'var(--muted)',
+          'font-size': '12.5',
+          'font-family': 'var(--mono)',
+        });
+
+        xl.textContent = `#${r.run}`;
+        svg.append(xl);
+      });
 
       const drawSeries = (vals: readonly number[], color: string, name: string): void => {
         const pts = vals.map(
@@ -741,12 +764,13 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         'var(--accent)',
         'Mobile Perf',
       );
-      card.append(svg);
+      wrap.append(svg);
+      card.append(wrap);
     }
 
     const bl = rt.el('div', 'bar-list');
 
-    bl.style.marginTop = '12px';
+    bl.style.marginTop = '16px';
 
     for (const tr of trendRuns)
       bl.append(
@@ -768,6 +792,7 @@ export function renderLighthouseDashboard(
   markdown: string,
   options: {
     readonly run?: string | undefined;
+    readonly backRoot?: string | undefined;
     readonly previousRuns?: readonly PreviousRunLink[] | undefined;
     readonly history?: readonly { readonly name: string; readonly markdown: string }[] | undefined;
   } = {},
@@ -829,11 +854,11 @@ export function renderLighthouseDashboard(
     subtitle:
       'Desktop & Mobile score rings, metric-switchable dumbbell comparison, grouped findings, image audit, and multi-run trends.',
     run: options.run,
+    backRoot: options.backRoot,
     tabs,
     kpis,
     data: { rows, findings, images, trends },
     extraStyle: LH_STYLE,
-    links: [{ label: 'Markdown report', href: 'markdown.html' }],
     previousRuns: options.previousRuns,
     clientFns: [mountLhOverview, mountLhMatrix, mountLhFindings, mountLhImagesAndTrends],
   });

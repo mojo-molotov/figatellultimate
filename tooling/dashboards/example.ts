@@ -1,5 +1,5 @@
 /**
- * Dedicated interactive Example App Acceptance Studio (`example/index.html`).
+ * Dedicated mobile-first Example App Acceptance Studio (`example/index.html`).
  *
  * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (overlaid Raw vs Gzip bars + table),
  * Criteria Explorer (click-to-sort via `rt.sortableHead` + search + area filter), and Matrix Diff (side-by-side
@@ -37,10 +37,11 @@ interface ExampleRun {
 }
 
 const EXAMPLE_STYLE = `
-.matrix-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.gz-track{position:relative;height:10px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
+.matrix-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.gz-track{grid-column:1/-1;order:3;position:relative;height:14px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
 .gz-raw{position:absolute;inset:0 auto 0 0;background:var(--border);border-radius:var(--r-sm)}
 .gz-zip{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:var(--r-sm)}
+@media(min-width:760px){.gz-track{grid-column:auto;order:0}}
 `;
 
 const parseNum = (raw: string): number => {
@@ -247,7 +248,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const sortedA = [...areas.entries()].sort((a, b) => b[1].checks - a[1].checks);
       const maxC = Math.max(1, ...sortedA.map(([, v]) => v.checks));
 
-      aList.style.marginTop = '12px';
+      aList.style.marginTop = '16px';
 
       for (const [area, st] of sortedA)
         aList.append(
@@ -267,7 +268,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const lList = rt.el('div', 'bar-list');
       const maxU = Math.max(1, ...run.locales.map((l) => l.urls));
 
-      lList.style.marginTop = '12px';
+      lList.style.marginTop = '16px';
 
       for (const l of run.locales)
         lList.append(
@@ -297,7 +298,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const bars = rt.el('div', 'bar-list');
       const maxR = Math.max(1, ...run.artifacts.map((a) => a.rawKib));
 
-      bars.style.margin = '12px 0 16px';
+      bars.style.margin = '16px 0 20px';
 
       for (const a of run.artifacts) {
         const saved = a.rawKib > 0 ? ((1 - a.gzipKib / a.rawKib) * 100).toFixed(0) : '0';
@@ -478,7 +479,7 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   card.append(rt.el('h2', undefined, 'Cross-Matrix Comparison (OS × Cache Components)'));
   const wrap = rt.el('div', 'table-wrap');
 
-  wrap.style.marginTop = '12px';
+  wrap.style.marginTop = '16px';
   const table = rt.el('table');
   const thead = rt.el('thead');
   const hr = rt.el('tr');
@@ -525,7 +526,11 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
 /** Renders the interactive Example App Acceptance Studio HTML from concatenated matrix Markdown. */
 export function renderExampleDashboard(
   markdown: string,
-  options: { readonly run?: string | undefined; readonly previousRuns?: readonly PreviousRunLink[] | undefined } = {},
+  options: {
+    readonly run?: string | undefined;
+    readonly backRoot?: string | undefined;
+    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  } = {},
 ): string | undefined {
   const runs = parseExampleRuns(markdown);
   const first = runs[0];
@@ -564,6 +569,7 @@ export function renderExampleDashboard(
     title: 'Example App Acceptance',
     subtitle: `Switch across ${String(runs.length)} matrix run(s), inspect OS/Cache Components parity, and explore all acceptance criteria.`,
     run: options.run,
+    backRoot: options.backRoot,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'artifacts', label: 'Artifacts', badge: String(first.artifacts.length) },
@@ -573,7 +579,6 @@ export function renderExampleDashboard(
     kpis,
     data: { runs },
     extraStyle: EXAMPLE_STYLE,
-    links: [{ label: 'Markdown report', href: 'markdown.html' }],
     previousRuns: options.previousRuns,
     clientFns: [mountExampleApp, mountExampleDiff],
   });
