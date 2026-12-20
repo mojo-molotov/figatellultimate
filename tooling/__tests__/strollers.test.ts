@@ -9,7 +9,7 @@
  * Key design decision: the rule is pure, the randomness passed in, so that properties drive it with every draw;
  * the walk itself (the animation, the reduced-motion stop) is checked in Chromium by the example's `example:browse`.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as fc from 'fast-check';
@@ -127,6 +127,17 @@ describe("the example's strolling Corsicamons", () => {
   it.each(Object.entries(STROLLERS))('walks %s with moods of its sheet', (who, { moods }) => {
     for (const mood of moods) {
       expect(existsSync(join(SPRITES, who, 'big', `${mood}.png`)), `${who}/big/${mood}.png`).toBe(true);
+    }
+  });
+
+  it('measures the layout viewport instead of window.innerHeight when spawning walkers', () => {
+    const componentsDir = join(import.meta.dirname, '..', '..', 'examples', 'next', 'components');
+
+    for (const file of ['corsicamon-parade.tsx', 'castagna-stroll.tsx', 'corsicamon-walk.tsx']) {
+      const source = readFileSync(join(componentsDir, file), 'utf8');
+
+      expect(source, file).not.toContain('window.innerHeight');
+      expect(source, file).toContain('document.documentElement.clientHeight');
     }
   });
 });

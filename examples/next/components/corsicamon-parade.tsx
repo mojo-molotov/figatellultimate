@@ -74,7 +74,11 @@ function ParadeWalkers(): ReactNode {
 
       if (next === null) return;
 
-      const view = { scrollY: window.scrollY, screen: window.innerHeight, height: walkerHeight(window.innerWidth) };
+      const view = {
+        scrollY: window.scrollY,
+        screen: document.documentElement.clientHeight,
+        height: walkerHeight(document.documentElement.clientWidth),
+      };
 
       const walk = {
         ...next,
