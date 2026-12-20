@@ -14,8 +14,11 @@
 
 import { env } from 'node:process';
 
-// CI covers Linux and Windows, and the weekly macOS workflow covers macOS.
-const OS = { linux: 'Linux', win32: 'Windows', darwin: 'macOS' };
+// Allure offers every configured environment in the menu, even without results. The publisher sets FAMILY.
+// Local runs can come from either matrix.
+const ci = { linux: 'Linux', win32: 'Windows' };
+const macos = { darwin: 'macOS' };
+const OS = env.FAMILY === 'ci' ? ci : env.FAMILY === 'macos' ? macos : { ...ci, ...macos };
 const NODES = ['24', '26'];
 
 const has = (labels, name, value) => labels.some((label) => label.name === name && label.value === value);

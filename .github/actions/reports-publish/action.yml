@@ -88,6 +88,11 @@ runs:
         KEEP: ${{ inputs.keep }}
       run: |
         history=".allure-reports/_history/$FAMILY.jsonl.gz"
+        # Start a new CI trend after the macOS split. Subsequent runs reuse the Linux and Windows history.
+        if [ "$FAMILY" = "ci" ]; then
+          rm -f "$history"
+          history=".allure-reports/_history/ci.linux-windows.jsonl.gz"
+        fi
         rm -rf history.jsonl allure-report ".allure-reports/$FAMILY"
         if [ "$KEEP" = "1" ]; then
           rm -f "$history"
