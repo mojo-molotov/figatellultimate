@@ -82,6 +82,7 @@ export interface DashboardPageOptions {
   readonly extraStyle?: string | undefined;
   readonly links?: readonly { readonly label: string; readonly href: string }[] | undefined;
   readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  readonly externalScripts?: readonly { readonly src: string; readonly integrity: string }[] | undefined;
 }
 
 /** Server-side safe JSON property helpers shared across all dashboard modules. */
@@ -503,6 +504,8 @@ function initDashboardShell(): void {
       themeBtn.textContent = mode === 'dark' ? 'Light' : 'Dark';
       themeBtn.setAttribute('aria-pressed', String(mode === 'dark'));
     }
+
+    window.dispatchEvent(new CustomEvent('dash:theme', { detail: mode }));
   };
 
   let stored: string | null;
@@ -676,6 +679,13 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     )
     .join('');
 
+  const externalScriptTags = (options.externalScripts ?? [])
+    .map(
+      (sc) =>
+        `<script defer src="${escapeHtml(sc.src)}" integrity="${escapeHtml(sc.integrity)}" crossorigin="anonymous"></script>`,
+    )
+    .join('\n');
+
   const helpersCode = (options.clientHelpers ?? []).map((fn) => fn.toString()).join('\n');
   const appBoot = `(()=>{const __rt=(${createDashRuntime.toString()})();const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}');${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
 
@@ -686,6 +696,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(options.run === undefined ? options.title : `#${options.run} ${options.title}`)}</title>
 <style>${DASHBOARD_STYLE}${options.extraStyle ?? ''}</style>
+${externalScriptTags}
 </head>
 <body>
 <div class="shell">

@@ -121,6 +121,8 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
     expect(html).toContain('Mermaid Flow');
+    expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
+    expect(html).toContain('integrity="sha384-');
     expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
     expect(html).not.toContain('Violations &amp; Cycles');

@@ -553,6 +553,100 @@ function drawMermaidFlowchartSvg(
   return svg;
 }
 
+const MERMAID_CDN_URL = 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js';
+const MERMAID_CDN_SRI = 'sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F';
+
+function renderMermaidLib(
+  container: HTMLElement,
+  code: string,
+  opts: {
+    readonly dir?: 'LR' | 'TD' | undefined;
+    readonly zoom?: number | undefined;
+    readonly onSvg?: ((node: SVGElement) => void) | undefined;
+  } = {},
+): void {
+  const apply = (): void => {
+    const lib: unknown = Reflect.get(window, 'mermaid');
+
+    if (typeof lib !== 'object' || lib === null) return;
+
+    const init: unknown = Reflect.get(lib, 'initialize');
+    const render: unknown = Reflect.get(lib, 'render');
+
+    if (typeof init !== 'function' || typeof render !== 'function') return;
+
+    const cs = getComputedStyle(document.documentElement);
+    const css = (v: string, fb: string): string => cs.getPropertyValue(v).trim() || fb;
+
+    Reflect.apply(init, lib, [
+      {
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'base',
+        themeVariables: {
+          fontFamily: css('--mono', 'ui-monospace, monospace'),
+          fontSize: '15px',
+          background: css('--bg', '#f7f7f6'),
+          primaryColor: css('--surface', '#ffffff'),
+          primaryTextColor: css('--fg', '#141312'),
+          primaryBorderColor: css('--border', '#d4d2ce'),
+          lineColor: css('--ink-bar', '#45423e'),
+          secondaryColor: css('--surface-alt', '#ececeb'),
+          tertiaryColor: css('--surface', '#ffffff'),
+          edgeLabelBackground: css('--bg', '#f7f7f6'),
+        },
+        flowchart: {
+          nodeSpacing: 52,
+          rankSpacing: 86,
+          padding: 18,
+          curve: 'basis',
+          useMaxWidth: false,
+          htmlLabels: false,
+        },
+      },
+    ]);
+
+    const directed =
+      opts.dir === undefined ? code : code.replace(/^(flowchart|graph)\s+(LR|RL|TD|TB)\b/im, `$1 ${opts.dir}`);
+
+    const uid = `mmd_${String(Math.floor(Math.random() * 1e9))}`;
+
+    void Promise.resolve<unknown>(Reflect.apply(render, lib, [uid, directed]))
+      .then((res: unknown) => {
+        const rawSvg: unknown = typeof res === 'object' && res !== null ? Reflect.get(res, 'svg') : undefined;
+
+        if (typeof rawSvg !== 'string') return;
+
+        const doc = new DOMParser().parseFromString(rawSvg, 'image/svg+xml');
+        const root = doc.documentElement;
+
+        if (root.tagName.toLowerCase() !== 'svg') return;
+
+        const imported = document.importNode(root, true);
+
+        if (!(imported instanceof SVGElement)) return;
+
+        const vb = imported.getAttribute('viewBox')?.split(/\s+/).map(Number) ?? [];
+        const baseW = Number.isFinite(vb[2]) && (vb[2] ?? 0) > 0 ? (vb[2] ?? 960) : 960;
+        const zoom = opts.zoom ?? 1;
+
+        imported.setAttribute('class', 'svg-chart');
+        imported.style.width = `${String(Math.round(baseW * zoom))}px`;
+        imported.style.minWidth = `${String(Math.round(baseW * zoom))}px`;
+        imported.style.maxWidth = 'none';
+        container.textContent = '';
+        container.append(imported);
+        opts.onSvg?.(imported);
+      })
+      .catch(() => {
+        // Keep the built-in zero-dependency SVG fallback if Mermaid fails.
+      });
+  };
+
+  if (typeof Reflect.get(window, 'mermaid') === 'object') apply();
+  else window.addEventListener('load', apply, { once: true });
+}
+
 function renderWorkspaceInspector(
   rt: DashRuntime,
   inspector: HTMLElement,
@@ -1740,7 +1834,8 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
       lrBtn.setAttribute('aria-pressed', String(dir === 'LR'));
       tdBtn.setAttribute('aria-pressed', String(dir === 'TD'));
       zReset.textContent = `${String(Math.round(zoom * 100))}%`;
-      latestSvg = drawMermaidFlowchartSvg(rt, code, {
+
+      const fallbackSvg = drawMermaidFlowchartSvg(rt, code, {
         dirOverride: dir,
         zoom,
         selectedId,
@@ -1749,9 +1844,23 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
           draw();
         },
       });
+
+      latestSvg = fallbackSvg;
       canvas.textContent = '';
-      canvas.append(latestSvg);
+      canvas.append(fallbackSvg);
+
+      if (selectedId.length === 0) {
+        renderMermaidLib(canvas, code, {
+          dir,
+          zoom,
+          onSvg: (node) => {
+            latestSvg = node;
+          },
+        });
+      }
     };
+
+    window.addEventListener('dash:theme', draw);
 
     lrBtn.addEventListener('click', () => {
       dir = 'LR';
@@ -1848,7 +1957,7 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
         if (lang === 'mermaid') {
           const mh = rt.el('div', 'card-head');
           const mCtls = rt.el('div', 'controls');
-          const svgNode = drawMermaidFlowchartSvg(rt, code);
+          let activeSvg: SVGElement = drawMermaidFlowchartSvg(rt, code);
           const openBtn = rt.el('button', 'ctl-btn', 'Open in Mermaid Flow →');
           const expSvg = rt.el('button', 'ctl-btn', 'Export SVG');
 
@@ -1859,7 +1968,7 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           });
           expSvg.type = 'button';
           expSvg.addEventListener('click', () => {
-            rt.exportSvg(svgNode, 'architecture-mermaid.svg');
+            rt.exportSvg(activeSvg, 'architecture-mermaid.svg');
           });
           mCtls.append(
             openBtn,
@@ -1869,7 +1978,18 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           mh.append(rt.el('span', 'chip chip-neutral', 'Mermaid diagram (rendered)'), mCtls);
           const canvas = rt.el('div', 'svg-canvas');
 
-          canvas.append(svgNode);
+          canvas.append(activeSvg);
+
+          const renderInline = (): void => {
+            renderMermaidLib(canvas, code, {
+              onSvg: (node) => {
+                activeSvg = node;
+              },
+            });
+          };
+
+          renderInline();
+          window.addEventListener('dash:theme', renderInline);
           const det = rt.el('details', 'mermaid-details');
 
           det.append(rt.el('summary', undefined, 'View Mermaid source'), rt.el('pre', 'doc-pre', code));
@@ -1995,6 +2115,7 @@ export function renderGraphsDashboard(
     extraStyle: GRAPHS_STYLE,
     links: [{ label: 'Raw JSON', href: 'files/graphs.json' }],
     previousRuns: options.previousRuns,
+    externalScripts: [{ src: MERMAID_CDN_URL, integrity: MERMAID_CDN_SRI }],
     clientHelpers: [
       bfsReach,
       shortestPath,
@@ -2005,6 +2126,7 @@ export function renderGraphsDashboard(
       parseMermaidFlowchart,
       layoutMermaidNodes,
       drawMermaidFlowchartSvg,
+      renderMermaidLib,
       renderWorkspaceInspector,
       drawWorkspaceSvg,
       drawPackageFileSvg,
