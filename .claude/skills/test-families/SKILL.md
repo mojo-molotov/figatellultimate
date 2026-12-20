@@ -40,6 +40,14 @@ The browser family replays component files unchanged in Chromium, Firefox and We
 
 Before pushing a component change, run its file in the browsers: `pnpm test:browser packages/ui/src/__tests__/x.test.tsx`.
 
+### Mobile viewport height
+
+Choose the measurement for the behavior being tested. Use an element’s `clientHeight` for its own overflow, and compare the root’s `clientHeight` with its `scrollHeight` for document travel. For a stable minimum page height, use `svh`. For a dialog or menu that must fit as browser bars move, use `dvh` with the equivalent `vh` fallback first. If zoom or the on-screen keyboard matters, record `visualViewport.height` and `offsetTop` alongside the layout measurements.
+
+For an object anchored in the page, compare its document position (`getBoundingClientRect().top + scrollY`) before and after the bars retract. Use the same height reference for initial placement and subsequent positioning. Record `innerHeight`, root `clientHeight`, scroll position and viewport width at each transition. A change in height alone does not establish that the window was resized.
+
+On a phone, scroll down and back up with the bars expanded and collapsed. Repeat after rotating and zooming. For navigation, record the outgoing position, destination URL and hash, then the position after layout settles and after Back. Report the browser, device and input method. Desktop viewport resizing exercises the resize path but cannot reproduce mobile browser chrome.
+
 ## A process and its signals
 
 The CLI family runs the built binary in a real process through cli-testing-library (`render(process.execPath, [BIN, ...args])`), so it needs `pnpm build` first; `pnpm test:cli` runs it through Turborepo, which builds.
