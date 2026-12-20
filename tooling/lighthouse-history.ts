@@ -146,15 +146,20 @@ function samplesOf(report: LighthouseHistoryReport, mode: 'desktop' | 'mobile'):
   const lines = report.markdown.split(/\r?\n/);
   const heading = `## ${mode === 'desktop' ? 'Desktop' : 'Mobile'}`;
   const section = lines.findIndex((line) => line === heading);
-  const header = lines.findIndex((line, index) => index > section && section !== -1 && line.startsWith('| Page |'));
 
-  if (header === -1) return [];
+  if (section === -1) return [];
 
-  const columns = cells(lines[header] ?? '');
+  const nextSection = lines.findIndex((line, index) => index > section && line.startsWith('## '));
+  const sectionLines = lines.slice(section + 1, nextSection === -1 ? lines.length : nextSection);
+  const headerOffset = sectionLines.findIndex((line) => line.startsWith('| Page |'));
+
+  if (headerOffset === -1) return [];
+
+  const columns = cells(sectionLines[headerOffset] ?? '');
   const pageColumn = columns.indexOf('Page');
   const samples: Sample[] = [];
 
-  for (const line of lines.slice(header + 2)) {
+  for (const line of sectionLines.slice(headerOffset + 2)) {
     if (!line.startsWith('|')) break;
 
     const values = cells(line);
