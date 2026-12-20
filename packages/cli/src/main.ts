@@ -65,7 +65,7 @@ import { mapBlocks, projectMap } from './pipeline/inspect.js';
 import { runMigrate } from './pipeline/migrate.js';
 import { runSearch, type SearchDiagnostic } from './pipeline/search.js';
 import { createSerializedRunner } from './pipeline/serialize.js';
-import { createFancyUi, createJsonUi, createPlainUi, type Ui } from './output/ui.js';
+import { createFancyUi, createJsonUi, createPlainUi, createQuietUi, type Ui } from './output/ui.js';
 
 /**
  * Where the command line prints, and what tests inject.
@@ -779,7 +779,9 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
 
   const asked = parsed.kind === 'command' ? parsed.command : parsed.kind === 'usage-error' ? parsed : undefined;
 
-  if (asked?.json !== true) return run(fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout), parsed, io, fancy);
+  const baseUi = fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout);
+
+  if (asked?.json !== true) return run(asked?.quiet === true ? createQuietUi(baseUi) : baseUi, parsed, io, fancy);
 
   const { ui, report } = createJsonUi();
   const exitCode = await withStdoutKept(io.stdout, () => run(ui, parsed, io, false));

@@ -223,3 +223,36 @@ export function createJsonUi(): {
     report: (command, exitCode) => ({ command, ok: exitCode === 0, exitCode, problems, notes, result }),
   };
 }
+
+/**
+ * Wraps a UI so only errors are printed (`-q, --quiet`): progress, info, warnings, blocks, and summaries are omitted.
+ *
+ * @param ui - The underlying terminal or plain UI.
+ * @returns A quiet UI that preserves error reporting and suppresses non-error output.
+ *
+ * @example
+ * const quiet = createQuietUi(createPlainUi(process.stdout));
+ */
+export function createQuietUi(ui: Ui): Ui {
+  const nothing = (): void => undefined;
+
+  return {
+    style: ui.style,
+    intro: nothing,
+    phase: () => ({ done: nothing, failed: nothing, cancel: nothing }),
+    block: nothing,
+    problems: (title, lines, found) => {
+      if (found.some((problem) => problem.severity === 'error')) ui.problems(title, lines, found);
+    },
+    problem: (found) => {
+      ui.problem(found);
+    },
+    result: nothing,
+    info: nothing,
+    warn: nothing,
+    error: (message) => {
+      ui.error(message);
+    },
+    outro: nothing,
+  };
+}
