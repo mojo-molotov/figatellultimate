@@ -112,7 +112,7 @@ export const safeJson = (value: unknown): string =>
 
 /** Shared mobile-first CSS design system: Scandola warm stone/terracotta, generous scale, readable type. */
 const DASHBOARD_STYLE = `
-:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#9a5b13;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px}
+:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#864b0f;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px}
 @media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
 :root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
 *{box-sizing:border-box}
@@ -234,6 +234,9 @@ function createDashRuntime(): DashRuntime {
     const node = document.createElement(tag);
 
     if (cls !== undefined && cls.length > 0) node.className = cls;
+
+    // Let keyboard users pan wide data tables and charts with the arrow keys.
+    if (cls === 'table-wrap' || cls === 'chart-scroll' || cls === 'svg-canvas') node.tabIndex = 0;
 
     if (text !== undefined) node.textContent = text;
 

@@ -78,7 +78,7 @@ const GRAPHS_STYLE = `
 .pkg-sidebar{display:none;gap:6px;max-height:680px;overflow-y:auto}
 .pkg-item{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 13.5px var(--mono);cursor:pointer;text-align:left}
 .pkg-item:hover{border-color:var(--border);background:var(--surface-alt)}
-.pkg-item[aria-selected='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.pkg-item[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .file-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;margin-bottom:16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font-size:14px}
 .mermaid-details{margin-top:14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .mermaid-details summary{padding:10px 14px;cursor:pointer;font:500 13.5px var(--sans);color:var(--fg-soft);user-select:none}
@@ -444,7 +444,7 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
   let fitWidth = false;
 
   out.setAttribute('aria-label', 'Zoom out');
-  reset.setAttribute('aria-label', 'Reset zoom');
+  reset.title = 'Reset zoom';
   plus.setAttribute('aria-label', 'Zoom in');
 
   const apply = (value?: number): void => {
@@ -467,6 +467,7 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
     fit.setAttribute('aria-pressed', String(fitWidth));
     svg.style.width = svg.style.minWidth = `${String(Math.floor(base * scale))}px`;
     reset.textContent = `${String(Math.round(scale * 100))}%`;
+    reset.setAttribute('aria-label', `${reset.textContent} Reset zoom`);
     out.disabled = scale <= 0.25;
     plus.disabled = scale >= 2;
   };
@@ -1603,7 +1604,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       const b = rt.el('button', 'pkg-item');
 
       b.type = 'button';
-      b.setAttribute('aria-selected', String(p.name === activeName));
+      b.setAttribute('aria-pressed', String(p.name === activeName));
       b.append(rt.el('span', undefined, p.name), rt.el('span', undefined, String(p.nodes.length)));
       b.addEventListener('click', () => {
         activeName = p.name;
@@ -2088,11 +2089,14 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           mh.append(rt.el('span', 'chip chip-neutral', 'Mermaid diagram (rendered)'), mCtls);
           const canvas = rt.el('div', 'svg-canvas');
 
+          activeSvg.setAttribute('role', 'img');
+          activeSvg.setAttribute('aria-label', 'Workspace dependency flow');
           canvas.append(activeSvg);
 
           const renderInline = (): void => {
             renderMermaidLib(canvas, code, {
               onSvg: (node) => {
+                node.setAttribute('aria-label', 'Workspace dependency flow');
                 activeSvg = node;
               },
             });

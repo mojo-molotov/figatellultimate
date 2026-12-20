@@ -182,6 +182,8 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   const search = rt.el('input', 'search-input');
   const sortSel = rt.el('select', 'select-input');
 
+  sortSel.setAttribute('aria-label', 'Sort budgets');
+
   search.type = 'search';
   search.placeholder = 'Filter budgets (/)...';
 

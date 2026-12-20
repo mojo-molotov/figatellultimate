@@ -363,6 +363,8 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
   const ctls = rt.el('div', 'controls');
   const search = rt.el('input', 'search-input');
   const modeSel = rt.el('select', 'select-input');
+
+  modeSel.setAttribute('aria-label', 'Audit device');
   const lowBtn = rt.el('button', 'ctl-btn', 'Only < 90');
 
   search.type = 'search';

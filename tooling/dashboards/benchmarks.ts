@@ -327,7 +327,11 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     const cmpHead = rt.el('div', 'card-head');
     const cmpCtls = rt.el('div', 'controls');
     const selA = rt.el('select', 'select-input');
+
+    selA.setAttribute('aria-label', 'Benchmark step A');
     const selB = rt.el('select', 'select-input');
+
+    selB.setAttribute('aria-label', 'Benchmark step B');
 
     steps.forEach((s, i) => {
       const oA = rt.el('option', undefined, s.label);
@@ -399,6 +403,8 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   const ctls = rt.el('div', 'controls');
   const search = rt.el('input', 'search-input');
   const sortSel = rt.el('select', 'select-input');
+
+  sortSel.setAttribute('aria-label', 'Sort benchmark steps');
   let hideNext = false;
   const zoomBtn = rt.el('button', 'ctl-btn', 'Hide next build');
 

@@ -296,7 +296,11 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
   const ctls = rt.el('div', 'controls');
   const search = rt.el('input', 'search-input');
   const statusSel = rt.el('select', 'select-input');
+
+  statusSel.setAttribute('aria-label', 'Filter milestones by status');
   const sortSel = rt.el('select', 'select-input');
+
+  sortSel.setAttribute('aria-label', 'Sort milestones');
 
   search.type = 'search';
   search.placeholder = 'Filter milestones (/)...';

@@ -369,6 +369,8 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const search = rt.el('input', 'search-input');
       const areaSel = rt.el('select', 'select-input');
 
+      areaSel.setAttribute('aria-label', 'Filter criteria by area');
+
       search.type = 'search';
       search.placeholder = 'Search criteria (/)...';
       const allO = rt.el('option', undefined, 'All areas');
