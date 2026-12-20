@@ -847,23 +847,32 @@ export function renderMarkdownPage(
     }
 
     if (line === '<details>' || line === '</details>') html.push(line);
-    else if (line.startsWith('<summary>') || (line.startsWith('<details><summary>') && line.endsWith('</summary>')))
-      html.push(line);
-    else if (/^`{3,}/.test(line)) {
+    else if (/^<summary>([\s\S]*)<\/summary>$/.test(line)) {
+      const label = /^<summary>([\s\S]*)<\/summary>$/.exec(line)?.[1] ?? '';
+
+      html.push(`<summary>${escape(label)}</summary>`);
+    } else if (/^<details><summary>([\s\S]*)<\/summary>$/.test(line)) {
+      const label = /^<details><summary>([\s\S]*)<\/summary>$/.exec(line)?.[1] ?? '';
+
+      html.push(`<details><summary>${escape(label)}</summary>`);
+    } else if (/^`{3,}/.test(line)) {
       const fence = /^(`{3,})/.exec(line)?.[1] ?? '```';
       const end = lines.findIndex((candidate, index) => index > i && candidate.trim() === fence);
       const content = preformattedText(lines.slice(i + 1, end === -1 ? lines.length : end));
 
       html.push(`<pre>${content}</pre>`);
       i = end === -1 ? lines.length - 1 : end;
-    } else if (line === '<pre>' || (line.startsWith('<details><summary>') && line.endsWith('<pre>'))) {
+    } else if (line === '<pre>' || /^<details><summary>([\s\S]*)<\/summary><pre>$/.test(line)) {
+      const match = /^<details><summary>([\s\S]*)<\/summary><pre>$/.exec(line);
+      const opening = match === null ? '<pre>' : `<details><summary>${escape(match[1] ?? '')}</summary><pre>`;
+
       const end = lines.findIndex(
         (candidate, index) => index > i && (candidate === '</pre>' || candidate === '</pre></details>'),
       );
 
       const content = preformattedText(lines.slice(i + 1, end === -1 ? lines.length : end));
 
-      html.push(`${line}${content}${lines[end] ?? '</pre>'}`);
+      html.push(`${opening}${content}${lines[end] ?? '</pre>'}`);
       i = end === -1 ? lines.length - 1 : end;
     } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
     else if (acceptance) {

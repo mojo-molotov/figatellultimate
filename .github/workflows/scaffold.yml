@@ -127,8 +127,19 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           mkdir -p scaffolding-report
-          print_log() {
-            if [ -f "$1" ]; then cat "$1"; else echo 'No console output — step did not run.'; fi
+          print_fenced() {
+            node -e "
+              const fs = require('node:fs');
+              const text = fs.existsSync(process.argv[1]) ? fs.readFileSync(process.argv[1], 'utf8') : 'No console output — step did not run.';
+              const longest = Math.max(2, ...[...text.matchAll(/\`+/g)].map((m) => m[0].length));
+              const fence = '\`'.repeat(longest + 1);
+              process.stdout.write(fence + '\n' + text + (text.endsWith('\n') ? '' : '\n') + fence + '\n');
+            " "$1"
+          }
+          emit_log_section() {
+            printf '<details><summary>%s</summary>\n\n' "$1"
+            print_fenced "$2"
+            printf '\n</details>\n'
           }
           passed=0
           failed=0
@@ -177,28 +188,17 @@ jobs:
           printf '{"passed":%s,"failed":%s,"skipped":%s}\n' "$passed" "$failed" "$skipped" > scaffolding-report/results.json
           {
             echo
-            echo '<details><summary>Console output — create</summary><pre>'
-            print_log scaffolding-report/create.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — build and typecheck</summary><pre>'
-            print_log scaffolding-report/build.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — edit a page while it runs</summary><pre>'
-            print_log scaffolding-report/dev.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>'
-            print_log scaffolding-report/add.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — Cache Components and partial prefetching</summary><pre>'
-            print_log scaffolding-report/modes.log
-            echo '</pre></details>'
-            echo '<details><summary>Generated project tree</summary><pre>'
+            emit_log_section 'Console output — create' scaffolding-report/create.log
+            emit_log_section 'Console output — build and typecheck' scaffolding-report/build.log
+            emit_log_section 'Console output — edit a page while it runs' scaffolding-report/dev.log
+            emit_log_section 'Console output — add, install, rebuild and typecheck' scaffolding-report/add.log
+            emit_log_section 'Console output — Cache Components and partial prefetching' scaffolding-report/modes.log
             if [ -d site ]; then
-              node "${{ github.workspace }}/tooling/project-tree.ts" site
+              node "${{ github.workspace }}/tooling/project-tree.ts" site > scaffolding-report/tree.log
             else
-              echo 'The project directory was not created.'
+              echo 'The project directory was not created.' > scaffolding-report/tree.log
             fi
-            echo '</pre></details>'
+            emit_log_section 'Generated project tree' scaffolding-report/tree.log
           } >> scaffolding-report/report.md
           cat scaffolding-report/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
