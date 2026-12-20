@@ -551,21 +551,26 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     });
 
     await project.create(path, '---\ntitle: Materialized\n---\n# {unavailable}\n');
-    let notify = (): void => undefined;
-
-    const changed = new Promise<void>((resolve) => {
-      notify = resolve;
-    });
+    let changes = 0;
 
     const watcher = await source.watch?.(() => {
-      notify();
+      changes += 1;
     });
 
     try {
       expect((await load(source, options)).diagnostics.map(({ code }) => code)).toContain('unsupported-mdx-expression');
 
-      await project.create(path, '---\ntitle: Materialized\n---\n# Result {1 + 2}\n');
-      await changed;
+      const before = changes;
+
+      await vi.waitFor(
+        async () => {
+          // Written again until seen: the native watcher takes a while after subscribing before it reports events.
+          await project.create(path, '---\ntitle: Materialized\n---\n# Result {1 + 2}\n');
+          await wait(100);
+          expect(changes).toBeGreaterThan(before);
+        },
+        { timeout: 30_000, interval: 100 },
+      );
 
       const { documents, diagnostics } = await load(source, options);
       const document = documents.find((item) => item.sourcePath === sourcePath);
