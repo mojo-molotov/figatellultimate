@@ -499,8 +499,6 @@ describe('AppearancePicker', () => {
   it.skipIf(inBrowser)(
     'keeps the page as it is when a stylesheet fails, remembers nothing, and loads it again on the next try',
     async () => {
-      // The browser reports the failed request in the console: expected here.
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const { user, trigger } = renderPicker({ stylesheetBase: '/themes/' });
 
       await user.click(trigger);
