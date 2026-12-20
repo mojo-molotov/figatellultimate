@@ -2,7 +2,7 @@
 /// <reference lib="dom" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { lighthouseHistoryTooltips } from '../lighthouse-history.ts';
+import { lighthouseHistoryTooltips, renderLighthouseHistory } from '../lighthouse-history.ts';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -39,5 +39,24 @@ describe('the Lighthouse history tooltips', () => {
 
     document.querySelector('rect')?.dispatchEvent(new MouseEvent('pointerenter'));
     expect(document.querySelector<HTMLDivElement>('.history-tooltip')?.hidden).toBe(true);
+  });
+});
+
+describe('renderLighthouseHistory', () => {
+  it('does not read mobile table rows when the desktop section has no page table', () => {
+    const markdown = [
+      '## Desktop',
+      '',
+      'Desktop audit did not complete.',
+      '',
+      '## Mobile',
+      '',
+      '| Page | Perf | LCP | TBT | CLS | imgWasted |',
+      '| --- | ---: | ---: | ---: | ---: | ---: |',
+      '| `/docs` | 91 | 1.2 s | 50 ms | 0.01 | 0 KiB |',
+    ].join('\n');
+
+    expect(renderLighthouseHistory([{ name: '42', markdown }], 'desktop')).toBe('');
+    expect(renderLighthouseHistory([{ name: '42', markdown }], 'mobile')).toContain('/docs');
   });
 });
