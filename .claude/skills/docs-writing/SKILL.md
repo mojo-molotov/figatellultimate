@@ -9,6 +9,8 @@ Text on a project's site has two jobs: tell a reader what the thing is, and let 
 
 It does not cover code comments and JSDoc: in a repository with a `CLAUDE.md`, those follow it.
 
+Before outlining an article, [check the evidence and plan an independent structure](references/claims-and-originality.md). Repeat the review on the final wording in each language. Flag claims that need evidence or qualification, reject invented citations and rewrite passages that track a source too closely.
+
 ## Work in this order
 
 1. **Read before writing.** Read the page, every other page of its section and its other-language mirror. Note the vocabulary the project already uses for its concepts and reuse it; a doc that renames things confuses more than a clumsy one.

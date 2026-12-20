@@ -9,6 +9,8 @@ A home page is read in seconds, by someone deciding whether the project is for t
 
 The docs-writing skill still applies to every sentence (no slop, no inflation, French typography, the mascots' rules): this skill decides what the page says and in which order. The research behind it is in `references/research.md`.
 
+Apply the [claims and originality review](../docs-writing/references/claims-and-originality.md) to promises, comparisons, testimonials and FAQ answers. Verify each claim against the product or an attributable source. Drop unsupported numbers and invented quotes. Check that the pitch and examples stand apart from the pages studied.
+
 ## One thing per place
 
 Each piece of information has one page, and the home page is not the documentation's summary.
