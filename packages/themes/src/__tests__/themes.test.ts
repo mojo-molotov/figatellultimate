@@ -531,6 +531,15 @@ describe('scandola.css, the layout', () => {
   const rules = rulesOf(source);
   const gate = gateOf('scandola');
 
+  it('keeps the ordinary card shadow when there is no cover', () => {
+    const card = rules.find((rule) =>
+      rule.selector.endsWith("[data-slot='entry-card']:not(:has([data-slot='entry-card-media']))"),
+    );
+
+    expect(card?.body).toContain('grid-template-rows: 1fr');
+    expect(card?.body).not.toContain('inset');
+  });
+
   it('takes its exact night tints from its own palette, and derives them from the tokens under another one', () => {
     const palette = sourceOf('palette-scandola');
 

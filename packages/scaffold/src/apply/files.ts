@@ -28,7 +28,7 @@ export interface FilePort {
  * The file port of a folder on disk.
  *
  * @param root - The project's folder.
- * @returns The port, reading and writing UTF-8.
+ * @returns The port, using base64 for JPEG covers and UTF-8 for text.
  *
  * @example
  * const result = await applyPlan(plan, createNodeFiles(process.cwd()));
@@ -86,7 +86,7 @@ export function createNodeFiles(root: string): FilePort {
       await rejectLinks(target);
 
       try {
-        return await readFile(target, 'utf8');
+        return await readFile(target, path.endsWith('.jpeg') ? 'base64' : 'utf8');
       } catch (error) {
         if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
 
@@ -99,7 +99,7 @@ export function createNodeFiles(root: string): FilePort {
       await rejectLinks(target);
       await mkdir(dirname(target), { recursive: true });
       await rejectLinks(target);
-      await writeFile(target, content, 'utf8');
+      await writeFile(target, content, path.endsWith('.jpeg') ? 'base64' : 'utf8');
     },
   };
 }

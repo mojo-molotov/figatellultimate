@@ -162,8 +162,8 @@ Options:
       --locales <list>         Locale codes, e.g. fr,en (default: fr,en)
       --default-locale <code>  The locale served at the root (default: the first)
       --origin <url>           The site's public address (default: a placeholder to change before publishing)
-      --theme <name>           maquis or scandola (default: maquis)
-      --palette <name>         maquis, calanque or scandola (default: the theme's own)
+      --theme <name>           centered or full (default: centered)
+      --palette <name>         maquis, calanque or scandola (default: the layout's own)
       --notation <name>        implicit: the default locale's content at the root of each collection;
                                explicit: in its own folder (default: implicit)
       --[no-]tailwind          Tailwind CSS v4 on the design tokens (default: on)
