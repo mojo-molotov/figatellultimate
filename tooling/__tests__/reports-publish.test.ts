@@ -306,4 +306,152 @@ describe('reports publication', () => {
     expect(workflow).toContain('standalone-dir: benchmark-report/report');
     expect(workflow).toContain('standalone-name: report');
   });
+
+  it('retains ten scalar benchmark points and only the latest set of profiles', () => {
+    const site = temporaryDirectory();
+    const dir = join(site, 'benchmarks');
+    const assets = join(site, 'input');
+    const md = join(site, 'report.md');
+    const history = join(dir, 'files', 'benchmark-history.json');
+
+    const page = (run: number, ms: number): void => {
+      rmSync(assets, { recursive: true, force: true });
+      write(join(assets, 'profiles', `${String(run)}.json`), 'private profile contents');
+      write(join(assets, 'speedscope', 'index.html'), String(run));
+      write(
+        join(assets, 'benchmark.json'),
+        JSON.stringify({
+          workload: { posts: 2500 },
+          measurements: [
+            { label: 'figatellultimate build', timing: { medianMs: ms }, samples: ['raw samples'], peakPssBytes: 1234 },
+          ],
+          profiles: [{ path: 'profiles/large.json' }],
+        }),
+      );
+      execFileSync(
+        process.execPath,
+        [
+          join(ROOT, 'tooling', 'reports-index.ts'),
+          'page',
+          '--site',
+          site,
+          '--family',
+          'benchmarks',
+          '--title',
+          'Benchmarks',
+          '--dir',
+          dir,
+          '--assets',
+          assets,
+          '--markdown',
+          md,
+          '--keep',
+          '1',
+        ],
+        {
+          env: {
+            ...process.env,
+            GITHUB_REPOSITORY: 'owner/repo',
+            GITHUB_SHA: 'abc',
+            GITHUB_RUN_NUMBER: String(run),
+            GITHUB_RUN_ID: String(run),
+          },
+        },
+      );
+    };
+
+    write(md, '# Benchmarks');
+    page(1, 100);
+    expect(readFileSync(join(dir, 'index.html'), 'utf8')).not.toContain('id="tab-trends"');
+    rmSync(history); // Simulate the single-run publication that predates the archive.
+    page(2, 200);
+    expect(readFileSync(join(dir, 'index.html'), 'utf8')).toContain('id="tab-trends"');
+    expect(JSON.parse(readFileSync(history, 'utf8'))).toMatchObject([
+      { run: '1', coldMs: 100 },
+      { run: '2', coldMs: 200 },
+    ]);
+
+    const previous = Array.from({ length: 11 }, (_, i) => ({
+      run: String(i + 1),
+      published: '2026-01-02T00:00:00Z',
+      posts: 2500,
+      coldMs: 300,
+      samples: ['drop me'],
+    }));
+
+    write(history, JSON.stringify(previous));
+
+    page(11, 450);
+    const raw = readFileSync(history, 'utf8');
+    const snapshots: unknown = JSON.parse(raw);
+
+    expect(snapshots).toHaveLength(10);
+    expect(snapshots).toContainEqual(
+      expect.objectContaining({ run: '11', coldMs: 450, nextMs: null, peakBytes: 1234 }),
+    );
+    expect(raw).not.toMatch(/samples|profiles|speedscope|"run":"1"/);
+    expect(raw.length).toBeLessThan(2500);
+    expect(readFileSync(join(dir, 'files', 'profiles', '11.json'), 'utf8')).toContain('profile contents');
+    expect(() => readFileSync(join(dir, 'files', 'profiles', '2.json'))).toThrow();
+    expect(() => readFileSync(join(dir, 'runs', '10', 'index.html'))).toThrow();
+  });
+
+  it('publishes interactive dashboards without emitting markdown.html and deletes stale markdown.html', () => {
+    const root = temporaryDirectory();
+    const site = join(root, 'site');
+    const dir = join(site, 'roadmap');
+    const md = join(root, 'roadmap.md');
+
+    write(
+      md,
+      '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Core](https://example.test/m1) | Ship core | `████` 2 / 4 (50%) | 2 open |\n',
+    );
+    write(join(dir, 'markdown.html'), 'stale legacy markdown page');
+    const previous = join(dir, 'runs', '1');
+
+    write(join(previous, 'report.md'), readFileSync(md, 'utf8').replace('Ship core', 'Earlier goal'));
+    write(join(previous, 'markdown.html'), 'old run');
+
+    execFileSync(
+      process.execPath,
+      [
+        join(ROOT, 'tooling', 'reports-index.ts'),
+        'page',
+        '--site',
+        site,
+        '--family',
+        'roadmap',
+        '--title',
+        'Roadmap',
+        '--markdown',
+        md,
+        '--dir',
+        dir,
+        '--keep',
+        '2',
+      ],
+      {
+        env: {
+          ...process.env,
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_RUN_ID: '9001',
+          GITHUB_RUN_NUMBER: '2',
+          GITHUB_SHA: 'abc123',
+        },
+      },
+    );
+
+    const indexHtml = readFileSync(join(dir, 'index.html'), 'utf8');
+
+    const oldHtml = readFileSync(join(previous, 'index.html'), 'utf8');
+
+    expect(oldHtml).toContain('data-dash-app');
+    expect(oldHtml).toContain('Earlier goal');
+    expect(oldHtml).toContain('href="../../../"');
+    expect(() => readFileSync(join(previous, 'markdown.html'))).toThrow();
+    expect(indexHtml).toContain('Ship core');
+    expect(indexHtml).toContain('Roadmap Portfolio');
+    expect(indexHtml).not.toContain('markdown.html');
+    expect(() => readFileSync(join(dir, 'markdown.html'))).toThrow();
+  });
 });

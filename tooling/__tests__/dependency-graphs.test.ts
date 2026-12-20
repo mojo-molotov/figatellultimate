@@ -6,6 +6,7 @@ import {
   drawGraph,
   findCycles,
   galleryReport,
+  graphCheck,
   graphSummary,
   type Import,
 } from '../dependency-graphs.ts';
@@ -24,6 +25,19 @@ const box = (id: string) => ({ id, label: `${id}.ts`, group: '', href: `https://
 
 /** Graphviz's place: the DOT it is given, inside an SVG. */
 const render = (dot: string): string => `<svg width="10pt" viewBox="0 0 10 10">\n${dot}\n</svg>`;
+
+describe('published architecture check', () => {
+  const clean = drawGraph('workspace', ['a', 'b'].map(box), importsOf('a>b'), render);
+  const cyclic = drawGraph('core', ['a', 'b'].map(box), importsOf('a>b b>a'), render);
+  const violation = { from: 'a', to: 'b', rule: { name: 'boundary', severity: 'error' } };
+
+  it('counts exactly one result across the workspace and every package', () => {
+    expect(graphCheck([clean], []).counts).toEqual({ passed: 1 });
+    expect(graphCheck([clean], [violation]).counts).toEqual({ failed: 1 });
+    expect(graphCheck([clean, cyclic], []).counts).toEqual({ failed: 1 });
+    expect(graphCheck([cyclic, clean], [violation, violation]).counts).toEqual({ failed: 1 });
+  });
+});
 
 describe('the dependency graphs', () => {
   it.each([

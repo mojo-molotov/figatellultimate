@@ -62,6 +62,8 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Flame Graphs');
     expect(html).toContain('data-dash-theme');
     expect(html).toContain('fig-report-theme');
+    expect(html).not.toContain('markdown.html');
+    expect(html).not.toContain('Legacy overview');
   });
 
   it('builds a dedicated load dashboard from load-test.json', () => {
@@ -118,10 +120,26 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
+    expect(html).toContain('>Passed<');
+    expect(html).toContain('Mermaid Flow');
+    expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
+    expect(html).toContain('integrity="sha384-');
     expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
     expect(html).not.toContain('Violations &amp; Cycles');
+    expect(html).not.toContain('markdown.html');
     expect(html).toContain('architecture.md');
+  });
+
+  it('does not report a passing check when the cycle data is missing', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({ workspace: { nodes: [{ id: 'a' }] }, packages: [], violations: [] }),
+    );
+
+    expect(buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
   });
 
   it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
@@ -146,6 +164,7 @@ describe('custom report dashboards', () => {
     const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
 
     expect(html).toContain('Violations &amp; Cycles');
+    expect(html).toContain('>Failed<');
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
@@ -168,8 +187,11 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    expect(lhHtml).not.toContain('markdown.html');
     expect(exHtml).toContain('Example App Acceptance');
+    expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
+    expect(rmHtml).not.toContain('markdown.html');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
   });
 });

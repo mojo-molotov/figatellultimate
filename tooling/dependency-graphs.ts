@@ -645,6 +645,13 @@ export function galleryReport(
   ].join('\n');
 }
 
+/** One architecture check per run, even when several packages fail it. */
+export function graphCheck(graphs: readonly DependencyGraph[], violations: readonly CruiseViolation[]) {
+  const cycles = graphs.reduce((total, graph) => total + graph.raw.cycles.length, 0);
+
+  return { cycles, counts: violations.length + cycles > 0 ? { failed: 1 } : { passed: 1 } };
+}
+
 if (import.meta.main) {
   const out = process.argv[2] ?? join('.tmp', 'dependency-graphs');
   const viz = await instance();
@@ -733,5 +740,11 @@ if (import.meta.main) {
     architectureMarkdown(workspace, readPackageManifests(found), violations),
   );
   writeFileSync(join(out, 'report.md'), galleryReport(workspace, packages, violations));
+  const { cycles, counts } = graphCheck([workspace, ...packages], violations);
+
+  writeFileSync(join(out, 'counts.json'), JSON.stringify(counts));
+  process.stdout.write(
+    `${String(violations.length)} boundary violation(s) and ${String(cycles)} dependency cycle(s)\n`,
+  );
   process.stdout.write(`${String(packages.length + 1)} graphs written to ${out}\n`);
 }

@@ -1,10 +1,10 @@
 /**
- * Dedicated interactive Load & Wire-Budget Observatory (`load/index.html`).
+ * Dedicated mobile-first Load & Wire-Budget Observatory (`load/index.html`).
  *
  * Modular tabs: Overview (tightest budgets, build times, generated sizes & runner telemetry), Budgets (clickable risk
  * summary strip, category buttons, 100% ceiling marker, sort & search), Wire Navigation (interactive stacked series
  * chart), Pages & Assets (stacked HTML + JS Gzip/Raw chart + table), and Pagination (Scandola two-series paired
- * latency bars + hoverable click-burst sparklines).
+ * latency bars + spacious labeled click-burst sparklines).
  */
 import {
   arr,
@@ -17,23 +17,26 @@ import {
   type PreviousRunLink,
 } from './kit.ts';
 
-const fmtKb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} kB`;
+const fmtKb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
 
 const LOAD_STYLE = `
-.stack-track{display:flex;height:10px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
+.stack-track{grid-column:1/-1;order:3;display:flex;height:14px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
 .stack-seg{height:100%}
-.legend-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.series-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--bg);font:500 12px var(--mono);color:var(--fg);cursor:pointer}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.series-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--bg);font:500 13.5px var(--mono);color:var(--fg);cursor:pointer}
 .series-btn[aria-pressed='false']{opacity:.38}
-.swatch{width:8px;height:8px;border-radius:2px}
-.pag-card{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:12px}
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
-.stat-tile{padding:10px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
-.risk-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.risk-tile{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 12px var(--sans);cursor:pointer;text-align:left}
+.swatch{width:10px;height:10px;border-radius:2px}
+.pag-card{padding:18px 20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:16px}
+.ctl-btn[hidden]{display:none}
+.card h2+.ctl-btn,.ctl-btn:not([hidden])+.bar-list{margin-top:12px}
+.stat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
+.stat-tile{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:grid;gap:4px}
+.risk-strip{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:16px}
+.risk-tile{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:10px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 14px var(--sans);cursor:pointer;text-align:left}
 .risk-tile:hover{border-color:var(--border);background:var(--surface-alt)}
 .risk-tile[aria-pressed='true']{border-color:var(--fg);background:var(--surface-alt)}
-@media(max-width:640px){.risk-strip{grid-template-columns:1fr}}
+@media(min-width:640px){.stat-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.risk-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:760px){.stack-track{grid-column:auto;order:0}}
 `;
 
 function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
@@ -46,7 +49,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
     .map((t) => ({ step: rt.s(rt.f(t, 'step')), seconds: rt.n(rt.f(t, 'seconds')) }));
 
   const budgets = rt.arr(rt.f(raw, 'budgets')).map((b) => ({
-    label: rt.s(rt.f(b, 'label')),
+    label: rt.s(rt.f(b, 'label')).replace('(kB)', '(KiB)'),
     measured: rt.n(rt.f(b, 'measured')),
     atMost: rt.n(rt.f(b, 'atMost')),
   }));
@@ -57,7 +60,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
   bCard.append(rt.el('h2', undefined, 'Tightest Budgets'));
   const bList = rt.el('div', 'bar-list');
 
-  bList.style.marginTop = '12px';
+  bList.style.marginTop = '16px';
 
   for (const b of budgets
     .map((x) => ({ ...x, pct: x.atMost > 0 ? (x.measured / x.atMost) * 100 : 100 }))
@@ -78,6 +81,18 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
     bList.append(row);
   }
 
+  const nearLimit = budgets.filter((b) => b.measured > b.atMost || (b.atMost > 0 && b.measured >= 0.95 * b.atMost));
+
+  if (nearLimit.length > 0) {
+    const review = rt.el('button', 'ctl-btn', `Review ≥ 95% (${String(nearLimit.length)}) →`);
+
+    review.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'budgets' }));
+      window.dispatchEvent(new Event('load:review'));
+    });
+    bCard.append(review);
+  }
+
   bCard.append(bList);
 
   const tCard = rt.el('section', 'card');
@@ -86,7 +101,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
   const maxT = Math.max(1, ...times.map((t) => t.seconds));
   const tList = rt.el('div', 'bar-list');
 
-  tList.style.marginTop = '12px';
+  tList.style.marginTop = '16px';
 
   for (const t of [...times].sort((a, b) => b.seconds - a.seconds))
     tList.append(
@@ -117,7 +132,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
       ['Generated bytes', `${(rt.n(rt.f(sizes, 'generatedBytes')) / (1024 * 1024)).toFixed(1)} MiB`],
       [
         'Client script files',
-        `${String(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'files')))} (${(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'bytes')) / 1024).toFixed(0)} kB)`,
+        `${String(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'files')))} (${(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'bytes')) / 1024).toFixed(0)} KiB)`,
       ],
       ['Runner CPU', rt.s(rt.f(env, 'cpuModel'), '—')],
       ['Runtime', `${rt.s(rt.f(env, 'platform'))} · ${rt.s(rt.f(env, 'nodeVersion'))}`],
@@ -141,7 +156,7 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   if (budgetsPanel === null) return;
 
   const budgets = rt.arr(rt.f(raw, 'budgets')).map((b) => ({
-    label: rt.s(rt.f(b, 'label')),
+    label: rt.s(rt.f(b, 'label')).replace('(kB)', '(KiB)'),
     measured: rt.n(rt.f(b, 'measured')),
     atMost: rt.n(rt.f(b, 'atMost')),
   }));
@@ -166,6 +181,8 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   const controls = rt.el('div', 'controls');
   const search = rt.el('input', 'search-input');
   const sortSel = rt.el('select', 'select-input');
+
+  sortSel.setAttribute('aria-label', 'Sort budgets');
 
   search.type = 'search';
   search.placeholder = 'Filter budgets (/)...';
@@ -194,7 +211,7 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   const tightCount = enriched.filter((b) => b.measured <= b.atMost && b.pct >= 75).length;
   const safeCount = enriched.length - overCount - tightCount;
 
-  let riskMode: 'all' | 'over' | 'tight' | 'safe' = 'all';
+  let riskMode: 'all' | 'over' | 'tight' | 'safe' | 'review' = 'all';
   const riskStrip = rt.el('div', 'risk-strip');
 
   const riskBtns = (
@@ -233,9 +250,25 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     return b;
   });
 
+  const clearReview = rt.el('button', 'ctl-btn', 'Showing ≥ 95% · Clear filter');
+
+  clearReview.addEventListener('click', () => {
+    riskMode = 'all';
+    draw();
+  });
+  window.addEventListener('load:review', () => {
+    riskMode = 'review';
+    search.value = '';
+    activeCat = 'All';
+    sortSel.value = 'tightest';
+    draw();
+    clearReview.focus();
+  });
   const body = rt.el('div', 'bar-list');
 
   const draw = (): void => {
+    clearReview.hidden = riskMode !== 'review';
+
     for (const b of riskBtns) b.setAttribute('aria-pressed', String(b.dataset['risk'] === riskMode));
 
     for (const b of catBtns) b.setAttribute('aria-pressed', String(b.dataset['cat'] === activeCat));
@@ -245,13 +278,15 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     const filtered = enriched
       .filter((b) => (activeCat === 'All' || b.cat === activeCat) && b.label.toLowerCase().includes(q))
       .filter((b) =>
-        riskMode === 'over'
-          ? b.measured > b.atMost
-          : riskMode === 'tight'
-            ? b.measured <= b.atMost && b.pct >= 75
-            : riskMode === 'safe'
-              ? b.measured <= b.atMost && b.pct < 75
-              : true,
+        riskMode === 'review'
+          ? b.measured > b.atMost || (b.atMost > 0 && b.pct >= 95)
+          : riskMode === 'over'
+            ? b.measured > b.atMost
+            : riskMode === 'tight'
+              ? b.measured <= b.atMost && b.pct >= 75
+              : riskMode === 'safe'
+                ? b.measured <= b.atMost && b.pct < 75
+                : true,
       );
 
     if (sortSel.value === 'tightest') filtered.sort((a, b) => b.pct - a.pct);
@@ -291,14 +326,15 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     head,
     riskStrip,
     catBar,
+    clearReview,
     body,
-    rt.el('p', 'card-note', 'Click a risk bucket to filter. Vertical hairline marks the 100% ceiling.'),
+    rt.el('p', 'card-note', 'Tap a risk bucket to filter. Vertical hairline marks the 100% ceiling.'),
   );
   budgetsPanel.append(card);
 }
 
 function mountLoadNav(rt: DashRuntime, raw: unknown): void {
-  const kb = (b: number): string => `${(b / 1024).toFixed(1)} kB`;
+  const kb = (b: number): string => `${(b / 1024).toFixed(1)} KiB`;
 
   const nav = rt.arr(rt.f(raw, 'navigation')).map((step) => {
     const bytes = rt.f(step, 'bytes');
@@ -332,7 +368,7 @@ function mountLoadNav(rt: DashRuntime, raw: unknown): void {
     const active = new Set(series.map((s) => s.key));
     const legend = rt.el('div', 'legend-row');
 
-    legend.style.marginTop = '12px';
+    legend.style.marginTop = '16px';
     const chart = rt.el('div', 'bar-list');
 
     const drawNav = (): void => {
@@ -392,7 +428,7 @@ function mountLoadNav(rt: DashRuntime, raw: unknown): void {
 }
 
 function mountLoadPages(rt: DashRuntime, raw: unknown): void {
-  const kb = (b: number): string => `${(b / 1024).toFixed(1)} kB`;
+  const kb = (b: number): string => `${(b / 1024).toFixed(1)} KiB`;
 
   const pages = rt.arr(rt.f(raw, 'pages')).map((p) => ({
     url: rt.s(rt.f(p, 'url')),
@@ -419,7 +455,7 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
     const chartBox = rt.el('div', 'bar-list');
     const wrap = rt.el('div', 'table-wrap');
 
-    wrap.style.marginTop = '16px';
+    wrap.style.marginTop = '20px';
 
     const drawPages = (): void => {
       rawBtn.setAttribute('aria-pressed', String(!gzipMode));
@@ -532,7 +568,7 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
         const diff = item.wiMed - item.woMed;
         const ph = rt.el('div', 'card-head');
 
-        ph.style.marginBottom = '8px';
+        ph.style.marginBottom = '12px';
         ph.append(
           rt.el('span', 'mono', item.url),
           rt.el(
@@ -564,19 +600,57 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
         const clicksLen = Math.max(item.woClicks.length, item.wiClicks.length);
 
         if (clicksLen > 1) {
-          const sw = 460;
-          const sh = 64;
+          const sw = 640;
+          const sh = 136;
+          const padL = 56;
+          const padR = 20;
+          const padT = 16;
+          const padB = 28;
+          const wrap = rt.el('div', 'chart-scroll');
+
+          wrap.style.marginTop = '14px';
 
           const svg = rt.svg('svg', {
             viewBox: `0 0 ${String(sw)} ${String(sh)}`,
             class: 'svg-chart',
-            style: 'margin-top:10px;max-width:480px',
+            style: 'min-width:460px;max-width:680px',
           });
+
+          for (const [val, y] of [
+            [maxMs, padT],
+            [maxMs / 2, padT + (sh - padT - padB) / 2],
+            [0, sh - padB],
+          ] as const) {
+            svg.append(
+              rt.svg('line', {
+                x1: String(padL),
+                x2: String(sw - padR),
+                y1: y.toFixed(1),
+                y2: y.toFixed(1),
+                stroke: 'var(--border-soft)',
+              }),
+            );
+
+            const lbl = rt.svg('text', {
+              x: String(padL - 8),
+              y: (y + 4).toFixed(1),
+              'text-anchor': 'end',
+              fill: 'var(--muted)',
+              'font-size': '11.5',
+              'font-family': 'var(--mono)',
+            });
+
+            lbl.textContent = `${String(Math.round(val))} ms`;
+            svg.append(lbl);
+          }
 
           const plot = (vals: readonly number[], color: string, name: string): void => {
             const pts = vals.map(
               (v, i) =>
-                [(i / Math.max(1, vals.length - 1)) * (sw - 20) + 10, sh - 10 - (v / maxMs) * (sh - 20)] as const,
+                [
+                  padL + (i / Math.max(1, vals.length - 1)) * (sw - padL - padR),
+                  sh - padB - (v / maxMs) * (sh - padT - padB),
+                ] as const,
             );
 
             rt.plotSeries(
@@ -589,7 +663,8 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
 
           plot(item.woClicks, 'var(--ink-bar)', 'Without batches');
           plot(item.wiClicks, 'var(--accent)', 'With batches');
-          pc.append(svg);
+          wrap.append(svg);
+          pc.append(wrap);
         }
 
         card.append(pc);
@@ -603,7 +678,11 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
 /** Renders the interactive Load & Wire-Budget Observatory HTML from `files/load-test.json`. */
 export function renderLoadDashboard(
   rawJson: unknown,
-  options: { readonly run?: string | undefined; readonly previousRuns?: readonly PreviousRunLink[] | undefined } = {},
+  options: {
+    readonly run?: string | undefined;
+    readonly backRoot?: string | undefined;
+    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  } = {},
 ): string | undefined {
   const times = arr(f(rawJson, 'times'));
   const budgets = arr(f(rawJson, 'budgets'));
@@ -612,6 +691,14 @@ export function renderLoadDashboard(
 
   const posts = num(f(rawJson, 'posts'));
   const passed = budgets.filter((b) => num(f(b, 'measured')) <= num(f(b, 'atMost'))).length;
+
+  const tight = budgets.filter((b) => {
+    const limit = num(f(b, 'atMost'));
+    const measured = num(f(b, 'measured'));
+
+    return limit > 0 && measured >= 0.95 * limit && measured <= limit;
+  }).length;
+
   const totalBuildSec = times.reduce<number>((sum, item) => sum + num(f(item, 'seconds')), 0);
   const searchBytes = num(f(f(rawJson, 'sizes'), 'searchIndexBytes'));
   const env = f(rawJson, 'environment');
@@ -620,21 +707,34 @@ export function renderLoadDashboard(
   const kpis: DashboardKpi[] = [
     {
       label: 'Budgets passing',
-      value: `${String(passed)} / ${String(budgets.length)}`,
-      tone: passed === budgets.length ? 'ok' : 'bad',
-      sub: passed === budgets.length ? 'All within limits' : 'Check Budgets tab',
+      tab: 'budgets',
+      value: budgets.length === 0 ? '—' : `${String(passed)} / ${String(budgets.length)}`,
+      tone: budgets.length === 0 ? 'neutral' : passed === budgets.length ? 'ok' : 'bad',
+      sub: budgets.length === 0 ? 'No data' : passed === budgets.length ? 'All within limits' : 'Check Budgets tab',
     },
-    { label: 'Workload size', value: `${String(posts)} posts`, sub: 'Generated per locale', tone: 'accent' },
-    { label: 'Combined step time', value: `${totalBuildSec.toFixed(1)} s`, sub: envChip },
-    { label: 'Search index', value: fmtKb(searchBytes), sub: str(f(rawJson, 'measuredAt')).slice(0, 10) || undefined },
+    { label: 'Workload size', value: `${String(posts)} posts`, sub: 'Generated per locale' },
+    {
+      label: 'Combined step time',
+      tab: 'overview',
+      value: times.length > 0 ? `${totalBuildSec.toFixed(1)} s` : '—',
+      sub: envChip,
+    },
+    {
+      label: 'Search index',
+      value: searchBytes > 0 ? fmtKb(searchBytes) : '—',
+      sub: str(f(rawJson, 'measuredAt')).slice(0, 10) || undefined,
+    },
   ];
 
   return renderDashboardPage({
     family: 'load',
     title: `Load test (${String(posts)} posts)`,
     subtitle:
-      'Risk-bucketed budgets, generated site telemetry, stacked wire transfers, page payloads, and click-burst latency sparklines.',
+      budgets.length === 0
+        ? 'No budget measurements available.'
+        : `${String(budgets.length - passed)} over budget · ${String(tight)} within 5% of the limit. Review the tightest budgets first.`,
     run: options.run,
+    backRoot: options.backRoot,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'budgets', label: 'Budgets', badge: `${String(passed)}/${String(budgets.length)}` },
@@ -645,10 +745,7 @@ export function renderLoadDashboard(
     kpis,
     data: rawJson,
     extraStyle: LOAD_STYLE,
-    links: [
-      { label: 'Raw JSON', href: 'files/load-test.json' },
-      { label: 'Markdown report', href: 'markdown.html' },
-    ],
+    links: [{ label: 'Raw JSON', href: 'files/load-test.json' }],
     previousRuns: options.previousRuns,
     clientFns: [mountLoadOverview, mountLoadBudgets, mountLoadNav, mountLoadPages, mountLoadPagination],
   });

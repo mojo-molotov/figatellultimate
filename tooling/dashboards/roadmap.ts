@@ -1,9 +1,9 @@
 /**
- * Dedicated interactive Milestone Portfolio Dashboard (`roadmap/index.html`).
+ * Dedicated mobile-first Milestone Portfolio Dashboard (`roadmap/index.html`).
  *
- * Modular tabs: Overview (completion ring, status bar, Progress × Remaining Effort quadrant scatter, closest
- * milestones to ship), Board (filterable/searchable/sortable cards with expandable summaries), Comparison Chart,
- * and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
+ * Modular tabs: Overview (completion ring, status distribution bar, spacious Progress × Remaining Effort quadrant
+ * scatter, closest milestones to ship), Board (filterable/searchable/sortable cards with expandable summaries),
+ * Comparison Chart, and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
  */
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
@@ -18,20 +18,21 @@ interface RoadmapMilestone {
 }
 
 const ROADMAP_STYLE = `
-.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-.m-card{background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.m-title{font-weight:600;font-size:14px;color:var(--fg)}
-.m-summary{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
-.m-meta{display:flex;justify-content:space-between;font:500 12px var(--mono);color:var(--muted)}
-.ring-hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.dist-bar{display:flex;gap:2px;height:10px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:12px 0}
+.board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.m-card{background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.m-title{font-weight:600;font-size:15.5px;line-height:1.35;color:var(--fg)}
+.m-summary{margin:0;font-size:14px;color:var(--muted);line-height:1.55}
+.m-meta{display:flex;justify-content:space-between;font:500 13px var(--mono);color:var(--muted)}
+.ring-hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.dist-bar{display:flex;gap:3px;height:14px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:16px 0}
 .dist-seg{height:100%}
-.dist-legend{display:flex;flex-wrap:wrap;gap:12px;font:500 12px var(--mono);color:var(--muted)}
-.dist-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
-.sum-toggle{align-self:flex-start;padding:0;border:0;background:transparent;color:var(--accent);font:500 12px var(--sans);cursor:pointer}
+.dist-legend{display:flex;flex-wrap:wrap;gap:12px 18px;font:500 13.5px var(--mono);color:var(--muted)}
+.dist-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.sum-toggle{align-self:flex-start;padding:4px 0;border:0;background:transparent;color:var(--accent);font:500 13.5px var(--sans);cursor:pointer}
 .sum-toggle:hover{text-decoration:underline}
-.qw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:2px solid var(--ok);background:var(--bg);margin-bottom:6px}
+.qw-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:3px solid var(--ok);background:var(--bg);margin-bottom:10px;font-size:14.5px}
+@media(min-width:640px){.board-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
 `;
 
 function parseRoadmapMilestones(markdown: string): readonly RoadmapMilestone[] {
@@ -93,8 +94,8 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   progCard.append(rt.el('h2', undefined, 'Portfolio Completion'));
   const hero = rt.el('div', 'ring-hero');
 
-  hero.style.marginTop = '12px';
-  hero.append(rt.ring('Overall', overallPct, 100, '%'));
+  hero.style.marginTop = '16px';
+  hero.append(rt.ring('Overall', overallPct, 116, '%'));
   const detail = rt.el('div');
 
   detail.append(
@@ -135,24 +136,30 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
   progCard.append(hero, distBar, distLeg);
 
-  // Interactive Progress × Remaining Effort quadrant scatter plot.
   const quadCard = rt.el('section', 'card');
 
   quadCard.append(
     rt.el('h2', undefined, 'Progress vs Remaining Effort'),
-    rt.el('p', 'card-note', 'Bottom-right = closest quick wins · Dot size = total issues · Click a dot to open.'),
+    rt.el('p', 'card-note', 'Bottom-right = closest quick wins · Dot size = total issues · Tap a dot to open.'),
   );
-  const w = 520;
-  const h = 230;
-  const padL = 40;
-  const padR = 20;
-  const padT = 18;
-  const padB = 30;
+  const w = 640;
+  const h = 310;
+  const padL = 52;
+  const padR = 28;
+  const padT = 26;
+  const padB = 40;
   const maxRem = Math.max(5, ...milestones.map((m) => m.remaining));
   const maxTot = Math.max(1, ...milestones.map((m) => m.total));
-  const svg = rt.svg('svg', { viewBox: `0 0 ${String(w)} ${String(h)}`, class: 'svg-chart' });
+  const svgWrap = rt.el('div', 'chart-scroll');
 
-  svg.style.marginTop = '10px';
+  svgWrap.style.marginTop = '14px';
+
+  const svg = rt.svg('svg', {
+    viewBox: `0 0 ${String(w)} ${String(h)}`,
+    class: 'svg-chart',
+    style: 'min-width:460px',
+  });
+
   const midX = padL + (w - padL - padR) * 0.5;
   const midY = padT + (h - padT - padB) * 0.5;
 
@@ -163,7 +170,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
       y1: String(padT),
       y2: String(h - padB),
       stroke: 'var(--border)',
-      'stroke-dasharray': '3 3',
+      'stroke-dasharray': '4 4',
     }),
     rt.svg('line', {
       x1: String(padL),
@@ -171,25 +178,25 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
       y1: midY.toFixed(1),
       y2: midY.toFixed(1),
       stroke: 'var(--border)',
-      'stroke-dasharray': '3 3',
+      'stroke-dasharray': '4 4',
     }),
   );
 
   for (const [tx, ty, txt, anchor] of [
-    [padL + 6, padT + 12, 'Heavy lift', 'start'],
-    [w - padR - 6, midY + 14, 'Quick wins', 'end'],
-    [padL, h - 8, '0%', 'start'],
-    [midX, h - 8, '50%', 'middle'],
-    [w - padR, h - 8, '100%', 'end'],
-    [padL - 6, padT + 4, String(maxRem), 'end'],
-    [padL - 6, h - padB, '0', 'end'],
+    [padL + 8, padT + 14, 'Heavy lift', 'start'],
+    [w - padR - 8, midY + 18, 'Quick wins', 'end'],
+    [padL, h - 10, '0%', 'start'],
+    [midX, h - 10, '50%', 'middle'],
+    [w - padR, h - 10, '100%', 'end'],
+    [padL - 10, padT + 4, String(maxRem), 'end'],
+    [padL - 10, h - padB, '0', 'end'],
   ] as const) {
     const t = rt.svg('text', {
       x: String(tx),
       y: String(ty),
       'text-anchor': anchor,
       fill: 'var(--muted)',
-      'font-size': '10',
+      'font-size': '12.5',
       'font-family': 'var(--mono)',
     });
 
@@ -200,7 +207,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   for (const m of milestones) {
     const cx = padL + (m.pct / 100) * (w - padL - padR);
     const cy = padT + (1 - m.remaining / maxRem) * (h - padT - padB);
-    const r = 4.5 + (m.total / maxTot) * 6.5;
+    const r = 6 + (m.total / maxTot) * 8;
 
     const fill =
       m.pct === 100 && m.total > 0
@@ -214,9 +221,9 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
       cy: cy.toFixed(1),
       r: r.toFixed(1),
       fill,
-      'fill-opacity': '0.85',
+      'fill-opacity': '0.86',
       stroke: 'var(--surface)',
-      'stroke-width': '1.5',
+      'stroke-width': '2',
       style: m.href.length > 0 ? 'cursor:pointer' : 'cursor:default',
     });
 
@@ -237,7 +244,8 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
     svg.append(dot);
   }
 
-  quadCard.append(svg);
+  svgWrap.append(svg);
+  quadCard.append(svgWrap);
   grid.append(progCard, quadCard);
   panel.append(grid);
 
@@ -251,7 +259,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
     qCard.append(rt.el('h2', undefined, 'Almost Done — Closest Milestones to Ship'));
     const box = rt.el('div');
 
-    box.style.marginTop = '12px';
+    box.style.marginTop = '16px';
 
     for (const m of almostDone) {
       const row = rt.el('div', 'qw-row');
@@ -288,7 +296,11 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
   const ctls = rt.el('div', 'controls');
   const search = rt.el('input', 'search-input');
   const statusSel = rt.el('select', 'select-input');
+
+  statusSel.setAttribute('aria-label', 'Filter milestones by status');
   const sortSel = rt.el('select', 'select-input');
+
+  sortSel.setAttribute('aria-label', 'Sort milestones');
 
   search.type = 'search';
   search.placeholder = 'Filter milestones (/)...';
@@ -424,7 +436,7 @@ function mountRoadmapCompare(rt: DashRuntime, raw: unknown): void {
   card.append(rt.el('h2', undefined, 'Completion Comparison Across All Milestones'));
   const bl = rt.el('div', 'bar-list');
 
-  bl.style.marginTop = '12px';
+  bl.style.marginTop = '16px';
 
   for (const m of [...milestones].sort((a, b) => b.pct - a.pct))
     bl.append(
@@ -460,7 +472,7 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
   card.append(rt.el('h2', undefined, 'Sortable Milestone Table'));
   const wrap = rt.el('div', 'table-wrap');
 
-  wrap.style.marginTop = '12px';
+  wrap.style.marginTop = '16px';
   let sKey = 'pct';
   let sAsc = false;
 
@@ -546,7 +558,11 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
 /** Renders the interactive Milestone Portfolio Dashboard HTML from roadmap Markdown. */
 export function renderRoadmapDashboard(
   markdown: string,
-  options: { readonly run?: string | undefined; readonly previousRuns?: readonly PreviousRunLink[] | undefined } = {},
+  options: {
+    readonly run?: string | undefined;
+    readonly backRoot?: string | undefined;
+    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  } = {},
 ): string | undefined {
   const milestones = parseRoadmapMilestones(markdown);
 
@@ -558,24 +574,45 @@ export function renderRoadmapDashboard(
   const completed = milestones.filter((m) => m.total > 0 && m.closed === m.total).length;
   const remaining = totalIssues - totalClosed;
 
+  const closest = milestones
+    .filter((m) => m.remaining > 0 && m.closed > 0)
+    .sort((a, b) => a.remaining - b.remaining || b.pct - a.pct)[0];
+
   const kpis: DashboardKpi[] = [
     {
       label: 'Overall progress',
+      tab: 'comparison',
       value: `${String(overallPct)}%`,
       sub: `${String(totalClosed)} / ${String(totalIssues)} closed`,
-      tone: 'accent',
     },
-    { label: 'Completed milestones', value: `${String(completed)} / ${String(milestones.length)}`, tone: 'ok' },
-    { label: 'Remaining open issues', value: String(remaining), tone: remaining === 0 ? 'ok' : 'warn' },
-    { label: 'Active milestones', value: String(milestones.filter((m) => m.pct > 0 && m.pct < 100).length) },
+    {
+      label: 'Completed milestones',
+      tab: 'table',
+      value: `${String(completed)} / ${String(milestones.length)}`,
+      tone: 'ok',
+    },
+    {
+      label: 'Remaining open issues',
+      tab: 'board',
+      value: String(remaining),
+      tone: remaining === 0 ? 'ok' : 'neutral',
+    },
+    {
+      label: 'Active milestones',
+      tab: 'board',
+      value: String(milestones.filter((m) => m.pct > 0 && m.pct < 100).length),
+    },
   ];
 
   return renderDashboardPage({
     family: 'roadmap',
     title: 'Roadmap Portfolio',
     subtitle:
-      'Overall completion ring, progress vs effort quadrant, closest milestones to ship, filterable board, and sortable table.',
+      closest === undefined
+        ? 'Track milestones and open issues.'
+        : `Closest to completion · ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
     run: options.run,
+    backRoot: options.backRoot,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'board', label: 'Board', badge: String(milestones.length) },
@@ -585,7 +622,6 @@ export function renderRoadmapDashboard(
     kpis,
     data: { milestones },
     extraStyle: ROADMAP_STYLE,
-    links: [{ label: 'Markdown report', href: 'markdown.html' }],
     previousRuns: options.previousRuns,
     clientFns: [mountRoadmapOverview, mountRoadmapBoard, mountRoadmapCompare, mountRoadmapTable],
   });

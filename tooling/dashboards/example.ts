@@ -1,5 +1,5 @@
 /**
- * Dedicated interactive Example App Acceptance Studio (`example/index.html`).
+ * Dedicated mobile-first Example App Acceptance Studio (`example/index.html`).
  *
  * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (overlaid Raw vs Gzip bars + table),
  * Criteria Explorer (click-to-sort via `rt.sortableHead` + search + area filter), and Matrix Diff (side-by-side
@@ -37,10 +37,11 @@ interface ExampleRun {
 }
 
 const EXAMPLE_STYLE = `
-.matrix-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.gz-track{position:relative;height:10px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
+.matrix-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.gz-track{grid-column:1/-1;order:3;position:relative;height:14px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
 .gz-raw{position:absolute;inset:0 auto 0 0;background:var(--border);border-radius:var(--r-sm)}
 .gz-zip{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:var(--r-sm)}
+@media(min-width:760px){.gz-track{grid-column:auto;order:0}}
 `;
 
 const parseNum = (raw: string): number => {
@@ -179,22 +180,14 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       left.append(btn);
     });
 
-    const sig = (r: (typeof runs)[number]): string => {
-      const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
-      const checks = r.criteria.reduce((sum, c) => sum + c.checks, 0);
-      const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib ?? 0;
-
-      return `${String(passed)}/${String(r.criteria.length)}:${String(checks)}:${String(r.mountedUrls)}:${js.toFixed(1)}`;
-    };
-
-    const parityOk = new Set(runs.map(sig)).size === 1;
+    const parityOk = rt.arr(rt.f(raw, 'differences')).length === 0;
 
     bar.append(left);
 
     if (parityOk) {
-      bar.append(rt.el('span', 'chip chip-ok', `All ${String(runs.length)} runs identical`));
+      bar.append(rt.el('span', 'chip chip-ok', `All ${String(runs.length)} runs match on reported metrics`));
     } else {
-      const diffBtn = rt.el('button', 'ctl-btn', 'Matrix drift detected · Inspect diff →');
+      const diffBtn = rt.el('button', 'ctl-btn', 'Compare differences →');
 
       diffBtn.type = 'button';
       diffBtn.addEventListener('click', () => {
@@ -227,13 +220,28 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
     const passed = run.criteria.filter((c) => /pass/i.test(c.result)).length;
     const jsArt = run.artifacts.find((a) => /javascript/i.test(a.artifact));
 
-    if (kpis[0] !== undefined) kpis[0].textContent = `${String(passed)} / ${String(run.criteria.length)}`;
+    if (kpis[0] !== undefined) {
+      kpis[0].textContent = run.criteria.length === 0 ? '—' : `${String(passed)} / ${String(run.criteria.length)}`;
+      kpis[0]
+        .closest('.kpi')
+        ?.setAttribute(
+          'data-tone',
+          run.criteria.length === 0 ? 'neutral' : passed === run.criteria.length ? 'ok' : 'bad',
+        );
+    }
+
+    const routes = kpis[2]?.parentElement?.querySelector('.kpi-sub');
+    const chunks = kpis[3]?.parentElement?.querySelector('.kpi-sub');
+
+    if (routes) routes.textContent = `${run.staticRoutes.toLocaleString()} static routes`;
+
+    if (chunks) chunks.textContent = jsArt === undefined ? 'No data' : `${String(jsArt.files)} chunks`;
 
     if (kpis[1] !== undefined) kpis[1].textContent = run.criteria.reduce((s, c) => s + c.checks, 0).toLocaleString();
 
     if (kpis[2] !== undefined) kpis[2].textContent = run.mountedUrls.toLocaleString();
 
-    if (kpis[3] !== undefined && jsArt !== undefined) kpis[3].textContent = `${jsArt.gzipKib.toFixed(1)} KiB`;
+    if (kpis[3] !== undefined) kpis[3].textContent = jsArt === undefined ? '—' : `${jsArt.gzipKib.toFixed(1)} KiB`;
 
     const ov = document.getElementById('panel-overview');
 
@@ -247,7 +255,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const sortedA = [...areas.entries()].sort((a, b) => b[1].checks - a[1].checks);
       const maxC = Math.max(1, ...sortedA.map(([, v]) => v.checks));
 
-      aList.style.marginTop = '12px';
+      aList.style.marginTop = '16px';
 
       for (const [area, st] of sortedA)
         aList.append(
@@ -267,7 +275,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const lList = rt.el('div', 'bar-list');
       const maxU = Math.max(1, ...run.locales.map((l) => l.urls));
 
-      lList.style.marginTop = '12px';
+      lList.style.marginTop = '16px';
 
       for (const l of run.locales)
         lList.append(
@@ -297,7 +305,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const bars = rt.el('div', 'bar-list');
       const maxR = Math.max(1, ...run.artifacts.map((a) => a.rawKib));
 
-      bars.style.margin = '12px 0 16px';
+      bars.style.margin = '16px 0 20px';
 
       for (const a of run.artifacts) {
         const saved = a.rawKib > 0 ? ((1 - a.gzipKib / a.rawKib) * 100).toFixed(0) : '0';
@@ -367,6 +375,8 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const ctls = rt.el('div', 'controls');
       const search = rt.el('input', 'search-input');
       const areaSel = rt.el('select', 'select-input');
+
+      areaSel.setAttribute('aria-label', 'Filter criteria by area');
 
       search.type = 'search';
       search.placeholder = 'Search criteria (/)...';
@@ -478,7 +488,7 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   card.append(rt.el('h2', undefined, 'Cross-Matrix Comparison (OS × Cache Components)'));
   const wrap = rt.el('div', 'table-wrap');
 
-  wrap.style.marginTop = '12px';
+  wrap.style.marginTop = '16px';
   const table = rt.el('table');
   const thead = rt.el('thead');
   const hr = rt.el('tr');
@@ -500,8 +510,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   for (const r of runs) {
     const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
     const checks = r.criteria.reduce((s, c) => s + c.checks, 0);
-    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib ?? 0;
-    const html = r.artifacts.find((a) => /html/i.test(a.artifact))?.gzipKib ?? 0;
+    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib;
+    const html = r.artifacts.find((a) => /html/i.test(a.artifact))?.gzipKib;
     const tr = rt.el('tr');
 
     tr.append(
@@ -510,8 +520,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
       rt.el('td', 'num', checks.toLocaleString()),
       rt.el('td', 'num', r.mountedUrls.toLocaleString()),
       rt.el('td', 'num', r.staticRoutes.toLocaleString()),
-      rt.el('td', 'num', `${js.toFixed(1)} KiB`),
-      rt.el('td', 'num', `${html.toFixed(1)} KiB`),
+      rt.el('td', 'num', js === undefined ? '—' : `${js.toFixed(1)} KiB`),
+      rt.el('td', 'num', html === undefined ? '—' : `${html.toFixed(1)} KiB`),
     );
     tbody.append(tr);
   }
@@ -519,13 +529,70 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   table.append(thead, tbody);
   wrap.append(table);
   card.append(wrap);
+  const differences = rt.arr(rt.f(raw, 'differences'));
+
+  if (differences.length > 0) {
+    const diff = rt.el('table');
+    const labels = rt.el('tr');
+    const container = rt.el('div', 'table-wrap');
+
+    labels.append(rt.el('th', undefined, 'Changed metric'));
+
+    for (const r of runs) labels.append(rt.el('th', undefined, r.label));
+
+    diff.append(labels);
+
+    for (const d of differences) {
+      const row = rt.el('tr');
+
+      row.append(rt.el('td', undefined, rt.s(rt.f(d, 'name'))));
+
+      for (const value of rt.arr(rt.f(d, 'values'))) row.append(rt.el('td', 'mono', rt.s(value, '—')));
+
+      diff.append(row);
+    }
+
+    container.append(diff);
+    card.append(rt.el('h3', undefined, 'Differences by metric'), container);
+  }
+
   panel.append(card);
+}
+
+function matrixDifferences(runs: readonly ExampleRun[]) {
+  const columns = runs.map((r) => {
+    const fields = new Map<string, string>([
+      ['Mounted URLs', String(r.mountedUrls)],
+      ['Static routes', String(r.staticRoutes)],
+    ]);
+
+    for (const c of r.criteria) fields.set(`${c.area} · ${c.criterion}`, `${c.result} · ${String(c.checks)} checks`);
+
+    for (const a of r.artifacts) {
+      fields.set(`Artifact · ${a.artifact} · files`, String(a.files));
+      fields.set(`Artifact · ${a.artifact} · raw`, `${a.rawKib.toFixed(1)} KiB`);
+      fields.set(`Artifact · ${a.artifact} · gzip`, `${a.gzipKib.toFixed(1)} KiB`);
+    }
+
+    return fields;
+  });
+
+  return [...new Set(columns.flatMap((column) => [...column.keys()]))]
+    .map((name) => ({
+      name,
+      values: columns.map((column) => column.get(name) ?? '—'),
+    }))
+    .filter((row) => new Set(row.values).size > 1);
 }
 
 /** Renders the interactive Example App Acceptance Studio HTML from concatenated matrix Markdown. */
 export function renderExampleDashboard(
   markdown: string,
-  options: { readonly run?: string | undefined; readonly previousRuns?: readonly PreviousRunLink[] | undefined } = {},
+  options: {
+    readonly run?: string | undefined;
+    readonly backRoot?: string | undefined;
+    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  } = {},
 ): string | undefined {
   const runs = parseExampleRuns(markdown);
   const first = runs[0];
@@ -533,18 +600,34 @@ export function renderExampleDashboard(
   if (first === undefined) return undefined;
 
   const totalChecks = first.criteria.reduce((sum, c) => sum + c.checks, 0);
+  const differences = matrixDifferences(runs);
+  const failed = runs.filter((r) => r.criteria.some((c) => !/pass/i.test(c.result))).length;
+
+  const summary =
+    failed > 0
+      ? `Acceptance checks did not pass in ${String(failed)} of ${String(runs.length)} runs.`
+      : runs.some((r) => r.criteria.length === 0)
+        ? 'Acceptance results are missing for at least one run.'
+        : differences.length === 0
+          ? 'All reported acceptance checks pass.'
+          : differences.every((row) => row.name.startsWith('Artifact ·'))
+            ? 'Acceptance checks and route counts match. Only generated artifacts differ.'
+            : 'All reported checks pass. Compare the differences in routes, checks and artifacts.';
+
   const passed = first.criteria.filter((c) => /pass/i.test(c.result)).length;
   const jsArtifact = first.artifacts.find((a) => /javascript/i.test(a.artifact));
 
   const kpis: DashboardKpi[] = [
     {
       label: 'Criteria passing',
+      tab: 'criteria',
       value: `${String(passed)} / ${String(first.criteria.length)}`,
       tone: passed === first.criteria.length ? 'ok' : 'bad',
     },
-    { label: 'Total assertions', value: totalChecks.toLocaleString(), tone: 'accent' },
+    { label: 'Total assertions', tab: 'diff', value: totalChecks.toLocaleString() },
     {
       label: 'Mounted URLs',
+      tab: 'overview',
       value: first.mountedUrls.toLocaleString(),
       sub: `${first.staticRoutes.toLocaleString()} static routes`,
     },
@@ -553,6 +636,7 @@ export function renderExampleDashboard(
       : [
           {
             label: 'Client JS (gzip)',
+            tab: 'artifacts',
             value: `${jsArtifact.gzipKib.toFixed(1)} KiB`,
             sub: `${String(jsArtifact.files)} chunks`,
           },
@@ -562,8 +646,9 @@ export function renderExampleDashboard(
   return renderDashboardPage({
     family: 'example',
     title: 'Example App Acceptance',
-    subtitle: `Switch across ${String(runs.length)} matrix run(s), inspect OS/Cache Components parity, and explore all acceptance criteria.`,
+    subtitle: summary,
     run: options.run,
+    backRoot: options.backRoot,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'artifacts', label: 'Artifacts', badge: String(first.artifacts.length) },
@@ -571,9 +656,8 @@ export function renderExampleDashboard(
       ...(runs.length > 1 ? [{ id: 'diff', label: 'Matrix Diff', badge: String(runs.length) }] : []),
     ],
     kpis,
-    data: { runs },
+    data: { runs, differences },
     extraStyle: EXAMPLE_STYLE,
-    links: [{ label: 'Markdown report', href: 'markdown.html' }],
     previousRuns: options.previousRuns,
     clientFns: [mountExampleApp, mountExampleDiff],
   });

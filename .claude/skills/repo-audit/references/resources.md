@@ -76,6 +76,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
 | `readme-writing` | whether the READMEs are short and true |
+| `report-dashboards` | whether dashboard decisions, comparisons, accessibility and retention match the published data |
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `single-source` | what is written twice, what disagrees |
