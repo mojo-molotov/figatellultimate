@@ -1,8 +1,8 @@
 # @figatellultimate/site
 
-Framework-free site helpers for figatellultimate: metadata, sitemap, breadcrumbs, structured data, feeds, llms.txt and the blog's listings.
+Generate metadata, sitemaps, feeds and structured data from figatellultimate content.
 
-They read the generated modules and return plain data, for any framework to render; `@figatellultimate/next16` is built on them.
+The helpers return plain data for any framework. The Next.js adapter uses them to build its routes.
 
 ## Installation
 
@@ -14,12 +14,15 @@ Node.js 24 or later, ESM only.
 
 ## Usage
 
+Run `figatellultimate build` to generate the URL helpers. This example reads the settings from `site.ts` and looks up a documentation entry.
+
 ```ts
 import { metadataOf, sitemapOf } from '@figatellultimate/site';
 
 import { findByUrl, metadataFields, mountedUrls } from '#figatellultimate/urls';
+import { site } from './site';
 
-const found = await findByUrl('/en/docs');
+const found = await findByUrl('/en/docs/installation');
 if (found?.kind !== 'entry') throw new Error('Expected a documentation entry');
 
 const metadata = metadataOf(found.entry, metadataFields[found.collection], site);

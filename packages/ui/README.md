@@ -1,8 +1,8 @@
 # @figatellultimate/ui
 
-A minimal design system for figatellultimate sites: a navbar generated from the content, a locale switcher, an appearance picker and one stylesheet of tokens.
+Add React navigation, locale controls and content components to a figatellultimate site.
 
-It also holds entry cards, a breadcrumb, a table of contents, code blocks, callouts and an image zoom. Every part carries a `data-slot` and is styled by tokens, so a theme of `@figatellultimate/themes` or the app changes its look.
+Import the shared stylesheet once. Customize components with CSS tokens and `data-slot` selectors.
 
 ## Installation
 
@@ -13,6 +13,8 @@ pnpm add @figatellultimate/ui react react-dom
 Node.js 24 or later, ESM only.
 
 ## Usage
+
+Run `figatellultimate build` to generate the navigation. Supply the active locale, the current URL and a translation function `t` from the app.
 
 ```tsx
 import { Navbar } from '@figatellultimate/ui';

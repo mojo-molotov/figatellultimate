@@ -1,8 +1,8 @@
 # @figatellultimate/toc
 
-The table of contents of figatellultimate: the tree of an entry's headings and the heading being read, without the DOM.
+Build a table of contents and identify the current heading without accessing the DOM.
 
-`TableOfContents` of `@figatellultimate/ui` renders it; the model is separate so that any component can.
+Render the tree with a custom component or use `TableOfContents` from `@figatellultimate/ui`.
 
 ## Installation
 

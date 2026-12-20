@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/cli",
   "version": "0.1.0",
-  "description": "The figatellultimate command: builds and checks the content, watches it, indexes the built site for search, adds features and migrates locales.",
+  "description": "Build, validate and watch figatellultimate content from the command line.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

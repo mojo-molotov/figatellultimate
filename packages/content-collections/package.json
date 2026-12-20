@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/content-collections",
   "version": "0.1.0",
-  "description": "The Content Collections adapter of figatellultimate: frontmatter, schemas and MDX by Content Collections, structure and diagnostics by figatellultimate.",
+  "description": "Load Content Collections documents into figatellultimate for validation and site generation.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

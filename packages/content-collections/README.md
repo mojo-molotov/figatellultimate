@@ -1,6 +1,8 @@
 # @figatellultimate/content-collections
 
-The Content Collections adapter of figatellultimate: frontmatter, schemas and MDX by Content Collections, structure and diagnostics by figatellultimate.
+Load Content Collections documents into figatellultimate for validation and site generation.
+
+Define the frontmatter schema in `content-collections.ts`, then connect that file to the site through `createContentCollectionsSource`.
 
 ## Installation
 
@@ -11,6 +13,8 @@ pnpm add -D @figatellultimate/content-collections @content-collections/core
 Node.js 24 or later, ESM only.
 
 ## Usage
+
+Install `valibot` with `pnpm add -D valibot` for the example schema. Put each part in the file named in its comment and pass `source` to the site configuration.
 
 ```ts
 // content-collections.ts
