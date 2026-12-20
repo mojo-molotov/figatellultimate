@@ -128,6 +128,14 @@ function boundaryConfigs(root: string): Linter.Config[] {
           'error',
           { name: 'process', message: 'Universal packages must not read `process`: inject the environment.' },
         ],
+        'no-restricted-properties': [
+          'error',
+          {
+            object: 'globalThis',
+            property: 'process',
+            message: 'Universal packages must not read `globalThis.process`: inject the environment.',
+          },
+        ],
       };
     }
 

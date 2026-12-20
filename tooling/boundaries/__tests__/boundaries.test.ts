@@ -93,6 +93,7 @@ describe('boundary rules (negative fixtures)', () => {
 
   it('forbids reading `process` in core', () => {
     expect(eslintRuleIds(`${CORE}/reads-process.ts`)).toContain('no-restricted-globals');
+    expect(eslintRuleIds(`${CORE}/reads-globalthis-process.ts`)).toContain('no-restricted-properties');
   });
 
   it('forbids import cycles in ESLint and dependency-cruiser', () => {
