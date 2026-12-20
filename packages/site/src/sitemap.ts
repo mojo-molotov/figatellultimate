@@ -40,7 +40,7 @@ export interface SitemapIndexEntry {
  */
 export function sitemapChunksOf(
   entries: readonly SitemapEntry[],
-  maxUrls = SITEMAP_MAX_URLS,
+  maxUrls: number = SITEMAP_MAX_URLS,
 ): readonly (readonly SitemapEntry[])[] {
   if (!Number.isSafeInteger(maxUrls) || maxUrls < 1) {
     throw new RangeError(`Expected maxUrls to be a positive safe integer, received ${String(maxUrls)}.`);
