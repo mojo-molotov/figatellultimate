@@ -34,6 +34,8 @@ For deeper guidance on repository conventions, see the skills in `.claude/skills
 
 ## Choosing, claiming, and finishing an issue
 
+Write issues, pull requests, and **all comments** on them in **English** (even if you discuss the task with a collaborator in another language).
+
 1. Pick an open issue from the [issue tracker](https://github.com/mojo-molotov/figatellultimate/issues) or the project roadmap (newcomers can start with [`good first issue`](docs/contributing/good-first-issues.md) candidates).
 2. Comment on the issue to say you are working on it (or ask to be assigned) so work is not duplicated.
 3. Keep pull requests focused on one logical change. Link the issue with `Closes #<number>` (or `Refs #<number>` when manual verification remains).

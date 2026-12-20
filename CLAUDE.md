@@ -62,6 +62,8 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 ### From a GitHub issue to a verified change
 
+**Language:** write GitHub issues, pull requests, and **all comments** on them in **English**, even when the conversation with the user is in another language.
+
 **Pick one issue** from the [roadmap](https://github.com/users/mojo-molotov/projects/3). Check the scope, blockers, assignee and linked pull requests for work already underway. For each **Done when** item, identify something a reviewer can check. Move the card to **In Progress** when work starts.
 
 **Route the task** through the [skills table](#skills). For example, a component regression starts with the component's header and tests, then [test-upkeep](.claude/skills/test-upkeep/SKILL.md) and [test-families](.claude/skills/test-families/SKILL.md). Follow [gitflow](.claude/skills/gitflow/SKILL.md) for a branch from current `dev`. Run the [local checks](#local-work) below and record the failing case and the result after the fix.
