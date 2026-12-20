@@ -34,7 +34,7 @@ export function readVersions(url: URL = new URL('versions.json', import.meta.url
     throw new MissingVersionsError(`No versions table at ${url.href}: build the package first.`, { cause: error });
   }
 
-  if (typeof parsed !== 'object' || parsed === null) {
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new MissingVersionsError(`The versions table at ${url.href} is not an object.`);
   }
 

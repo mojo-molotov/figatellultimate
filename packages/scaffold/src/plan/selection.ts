@@ -219,7 +219,7 @@ function readAppearance(
   }
 
   // An unknown theme has no palette of its own: the default's stands in, its theme already reported.
-  const shown = palette ?? OWN_PALETTE[chosen] ?? DEFAULT_THEME;
+  const shown = palette ?? (Object.hasOwn(OWN_PALETTE, chosen) ? OWN_PALETTE[chosen] : undefined) ?? DEFAULT_THEME;
 
   if (!PALETTES.includes(shown)) {
     errors.push({

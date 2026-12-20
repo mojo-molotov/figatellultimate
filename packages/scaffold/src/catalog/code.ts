@@ -66,7 +66,7 @@ export function printKey(key: string): string {
 }
 
 function printString(text: string): string {
-  return `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'").replaceAll('\n', '\\n')}'`;
+  return `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'").replaceAll('\r', '\\r').replaceAll('\n', '\\n')}'`;
 }
 
 function isList(value: readonly Printable[] | { readonly [key: string]: Printable }): value is readonly Printable[] {
