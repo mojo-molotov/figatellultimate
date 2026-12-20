@@ -5,8 +5,10 @@ import type {
   HealthIssue,
   HealthProjectItem,
   HealthTrackingIssue,
+  MissingFieldsFinding,
   ProjectHealthInput,
   ProjectHealthReport,
+  TrackingDriftFinding,
 } from '../project-health.ts';
 
 describe('checkProjectHealth', () => {
@@ -57,14 +59,20 @@ describe('checkProjectHealth', () => {
       trackingIssues: [{ number: 50, plannedSubIssues: [5, 8], actualSubIssues: [5, 12] }],
     });
 
+    const expectedMissing: readonly MissingFieldsFinding[] = [
+      { issueNumber: 5, missing: ['Horizon'] },
+      { issueNumber: 99, missing: ['Horizon'] },
+    ];
+
+    const expectedDrift: readonly TrackingDriftFinding[] = [
+      { trackingIssue: 50, missingFromPlan: [12], missingFromSubIssues: [8] },
+    ];
+
     expect(report).toEqual({
       missingFromProject: [12],
-      missingFields: [
-        { issueNumber: 5, missing: ['Horizon'] },
-        { issueNumber: 99, missing: ['Horizon'] },
-      ],
+      missingFields: expectedMissing,
       orphanedItems: [7, 99],
-      trackingDrift: [{ trackingIssue: 50, missingFromPlan: [12], missingFromSubIssues: [8] }],
+      trackingDrift: expectedDrift,
     });
   });
 });
