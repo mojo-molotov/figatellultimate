@@ -28,7 +28,7 @@ jobs:
             create: --sections blog,landing --locales fr,en
             add: locale it
           - name: pages only
-            create: --sections= --locales en --no-search --no-llms --no-tailwind --theme scandola
+            create: --sections= --locales en --no-search --no-llms --no-tailwind --theme full
             add: blog search
           - name: blog, explicit notation
             create: >-
@@ -37,7 +37,7 @@ jobs:
             add: tailwind landing
           - name: landing pages
             create: >-
-              --sections landing --locales fr --no-search --no-llms --origin https://example.org --theme scandola
+              --sections landing --locales fr --no-search --no-llms --origin https://example.org --theme full
               --palette maquis
             add: llms
           # pnpm refuses the build scripts nobody reviewed: the site has to bring its own settings.

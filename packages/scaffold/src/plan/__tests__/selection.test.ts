@@ -28,7 +28,7 @@ describe('readSelection', () => {
         locales: ['fr', 'en'],
         defaultLocale: 'fr',
         origin: PLACEHOLDER_ORIGIN,
-        theme: 'maquis',
+        theme: 'centered',
         palette: 'maquis',
         notation: 'implicit',
       },
@@ -43,7 +43,7 @@ describe('readSelection', () => {
       locales: ['fr', 'EN'],
       defaultLocale: 'fe',
       origin: 'my-site.dev',
-      theme: 'scandol',
+      theme: 'ful',
       palette: 'calanques',
       notation: 'explicite',
     });
@@ -55,7 +55,7 @@ describe('readSelection', () => {
       { code: 'invalid-locale', data: { locale: 'EN' }, suggestions: ['en'] },
       { code: 'unknown-default-locale', data: { locale: 'fe', locales: ['fr', 'EN'] }, suggestions: ['fr'] },
       { code: 'invalid-origin', data: { origin: 'my-site.dev' }, suggestions: ['https://my-site.dev'] },
-      { code: 'unknown-theme', data: { theme: 'scandol', known: THEMES }, suggestions: ['scandola'] },
+      { code: 'unknown-theme', data: { theme: 'ful', known: THEMES }, suggestions: ['full'] },
       { code: 'unknown-palette', data: { palette: 'calanques', known: PALETTES }, suggestions: ['calanque'] },
       {
         code: 'unknown-notation',
@@ -66,6 +66,8 @@ describe('readSelection', () => {
   });
 
   it.each<[string, SelectionInput, string]>([
+    ['maquis as a layout', { ...VALID, theme: 'maquis' }, 'unknown-theme'],
+    ['scandola as a layout', { ...VALID, theme: 'scandola' }, 'unknown-theme'],
     ['no section', { ...VALID, features: ['search'] }, 'no-section'],
     ['no locale', { ...VALID, locales: [] }, 'no-locale'],
     ['a name npm refuses', { ...VALID, name: '_private' }, 'invalid-project-name'],
@@ -79,9 +81,9 @@ describe('readSelection', () => {
   });
 
   it('takes the theme’s own palette when none is given', () => {
-    const result = readSelection(REGISTRY, { ...VALID, theme: 'scandola' });
+    const result = readSelection(REGISTRY, { ...VALID, theme: 'full' });
 
-    expect(result.ok ? [result.value.theme, result.value.palette] : []).toEqual(['scandola', 'scandola']);
+    expect(result.ok ? [result.value.theme, result.value.palette] : []).toEqual(['full', 'scandola']);
   });
 
   it('keeps an origin as its bare form, without the trailing slash', () => {

@@ -231,7 +231,7 @@ describe('the catalog', () => {
   it.each([
     [{}, ['maquis', 'palette-maquis'], undefined],
     [
-      { theme: 'scandola', palette: 'calanque' },
+      { theme: 'full', palette: 'calanque' },
       ['scandola', 'palette-calanque'],
       "layouts: ['scandola', 'maquis'],\n  palettes: ['calanque', 'maquis', 'scandola'],\n  ownPalette: { ...THEME_OWN_PALETTE, scandola: 'calanque' },",
     ],

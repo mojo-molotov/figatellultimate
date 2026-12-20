@@ -37,7 +37,7 @@
  *     - The result builds and typechecks.
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
-import { OWN_PALETTE, PALETTES, PLACEHOLDER_ORIGIN, THEMES } from '../plan/selection.js';
+import { layoutId, OWN_PALETTE, PALETTES, PLACEHOLDER_ORIGIN, THEMES } from '../plan/selection.js';
 
 import { printValue } from './code.js';
 import { localeLabel } from './locales.js';
@@ -333,7 +333,7 @@ export const config = { matcher: ['/((?!_next|.*\\\\..*).*)'] };
  * the tokens' bridge and its utilities, in layers above every figatellultimate one.
  */
 function globalsCss({ theme, palette }: Selection, tailwind: boolean): string {
-  const css = GLOBALS_CSS.replace('THEME', theme).replace('PALETTE', palette);
+  const css = GLOBALS_CSS.replace('THEME', layoutId(theme)).replace('PALETTE', palette);
 
   if (!tailwind) return css;
 
@@ -355,13 +355,15 @@ function site({ name, theme, palette }: Selection): string {
     printValue([chosen, ...all.filter((other) => other !== chosen)]);
 
   const own =
-    palette === OWN_PALETTE[theme] ? '' : `\n  ownPalette: { ...THEME_OWN_PALETTE, ${theme}: ${printValue(palette)} },`;
+    palette === OWN_PALETTE[theme]
+      ? ''
+      : `\n  ownPalette: { ...THEME_OWN_PALETTE, ${layoutId(theme)}: ${printValue(palette)} },`;
 
   return named
     .replace('import { THEME_APPEARANCE,', `import { THEME_APPEARANCE,${own === '' ? '' : ' THEME_OWN_PALETTE,'}`)
     .replace(
       '  ...THEME_APPEARANCE,\n',
-      `  ...THEME_APPEARANCE,\n  layouts: ${first(theme, THEMES)},\n  palettes: ${first(palette, PALETTES)},${own}\n`,
+      `  ...THEME_APPEARANCE,\n  layouts: ${first(layoutId(theme), THEMES.map(layoutId))},\n  palettes: ${first(palette, PALETTES)},${own}\n`,
     );
 }
 

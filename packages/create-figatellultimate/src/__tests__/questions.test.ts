@@ -28,7 +28,7 @@ describe('gather', () => {
   });
 
   it('asks the rest when it is customized, never a question a flag answered', async () => {
-    const prompts = scriptedPrompts([true, '', 'scandola', 'calanque', ['search'], 'explicit']);
+    const prompts = scriptedPrompts([true, '', 'full', 'calanque', ['search'], 'explicit']);
 
     const gathered = await gather(
       { directory: 'site', sections: [], locales: ['de'], tailwind: false, yes: false },
@@ -45,11 +45,13 @@ describe('gather', () => {
         locales: ['de'],
         defaultLocale: undefined,
         origin: undefined,
-        theme: 'scandola',
+        theme: 'full',
         palette: 'calanque',
         notation: 'explicit',
       },
     });
+    expect(prompts.asked).toContain('Which layout should the site use by default?');
+    expect(prompts.asked).toContain('Which color palette should the site use by default?');
     expect(prompts.asked).not.toContain('Which locales? (comma-separated codes)');
   });
 

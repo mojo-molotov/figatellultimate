@@ -9,7 +9,7 @@
  * Key design decisions:
  *     - The essentials are always asked when left out; the rest behind one question, "Customize the rest?", whose
  *       answer no keeps the defaults: a person wanting a site now answers four questions.
- *     - The defaults are the example site's: every section and brick, French then English, the `maquis` theme, the
+ *     - The defaults are the example site's: every section and brick, French then English, the centered layout, the
  *       placeholder origin, the implicit notation.
  *     - Outside a terminal nothing is asked: an essential left out without `--yes` is a usage error naming its
  *       flag, so a script never hangs on a question nobody sees.
@@ -236,7 +236,7 @@ async function customize(args: CreateArgs, ask: Prompts | undefined): Promise<Re
 
   if (ask === undefined || !open) return defaults;
 
-  const wanted = await ask.confirm({ message: 'Customize the rest? (address, theme, bricks…)', initialValue: false });
+  const wanted = await ask.confirm({ message: 'Customize the rest? (address, layout, bricks…)', initialValue: false });
 
   if (wanted === CANCELLED) return CANCELLED;
 
@@ -262,7 +262,7 @@ async function askRest(
   const theme =
     args.theme ??
     (await ask.select({
-      message: 'Which theme?',
+      message: 'Which layout should the site use by default?',
       options: THEMES.map((value) => ({ value, label: value })),
       initialValue: THEMES[0],
     }));
@@ -272,7 +272,7 @@ async function askRest(
   const palette =
     args.palette ??
     (await ask.select({
-      message: 'Which palette?',
+      message: 'Which color palette should the site use by default?',
       options: PALETTES.map((value) => ({ value, label: value })),
       initialValue: Object.hasOwn(OWN_PALETTE, theme) ? OWN_PALETTE[theme] : undefined,
     }));
