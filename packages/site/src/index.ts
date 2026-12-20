@@ -14,6 +14,7 @@
  *     feed.ts             rssOf
  *     sitemap.ts          sitemapXmlOf
  *     manifest.ts         webManifestOf
+ *     security.ts         contentSecurityPolicyOf, securityHeadersOf
  *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
  *     agents.ts           agentCatalogOf (ARD, AI Catalog)
  *     shared.ts           absolute URLs, dates, robots, XML text, cssString
@@ -112,6 +113,12 @@ export {
   type SitemapIndexEntry,
 } from './sitemap.js';
 export { webManifestOf, type WebManifest, type WebManifestIcon, type WebManifestInput } from './manifest.js';
+export {
+  contentSecurityPolicyOf,
+  securityHeadersOf,
+  type CspDirectives,
+  type SecurityHeadersOptions,
+} from './security.js';
 export {
   archiveOf,
   groupArchiveItems,
