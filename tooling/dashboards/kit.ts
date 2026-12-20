@@ -19,6 +19,7 @@ interface DashboardTab {
 }
 
 export interface DashboardKpi {
+  readonly tab?: string | undefined;
   readonly label: string;
   readonly value: string;
   readonly sub?: string | undefined;
@@ -136,11 +137,20 @@ button,input,select{font-family:inherit}
 .ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .hero{margin-bottom:20px}
 .hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
-.hero-sub{margin:8px 0 0;color:var(--muted);font-size:15px;line-height:1.55;max-width:68ch}
+.hero-sub{margin:8px 0 0;color:var(--fg-soft);font-size:15px;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
+.kpi{position:relative;text-align:left;border:0;color:inherit}
+button.kpi{cursor:pointer}
+button.kpi:hover,button.kpi:focus-visible{background:var(--surface-alt);outline-offset:-3px}
+button.kpi .kpi-label{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.kpi-arrow{font:500 16px/1 var(--sans);color:var(--muted)}
+button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--accent)}
+.kpi-value,.kpi-sub{display:block;overflow-wrap:anywhere}
+.sortable button{padding:0;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
+@media(min-width:1024px){.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:32px}.hero-sub{margin:0;border-left:2px solid var(--border);padding-left:22px}}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border-soft);border:1px solid var(--border-soft);border-radius:var(--r-lg);margin-bottom:24px;overflow:hidden}
-.kpi{padding:16px 18px;background:var(--surface)}
+.kpi{padding:16px 18px;background:var(--surface);display:flex;flex-direction:column;align-items:stretch}
 .kpi:last-child:nth-child(odd){grid-column:1/-1}
-.kpi-label{font:500 13px/1.35 var(--sans);color:var(--muted)}
+.kpi-label{display:block;font:500 13px/1.35 var(--sans);color:var(--muted)}
 .kpi-value{margin-top:6px;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
 .kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
 .kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
@@ -151,7 +161,7 @@ button,input,select{font-family:inherit}
 .tab[aria-selected='true']{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
 .tab-badge{font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
 .tab[aria-selected='true'] .tab-badge{color:var(--accent)}
-.panel[hidden]{display:none}
+.panel{scroll-margin-top:60px}.panel[hidden]{display:none}
 .grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:24px}
 .card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:20px;margin-bottom:24px;min-width:0}
 .card-head{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-bottom:20px}
@@ -200,10 +210,10 @@ tbody tr:hover{background:var(--surface-alt)}
 .run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}
 .foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .foot kbd{padding:2px 6px;border:1px solid var(--border);border-radius:4px;font:500 12px var(--mono);background:var(--surface)}
-@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between}.kpi{padding:14px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
+@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.crumbs a,.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.card{padding:16px}.kpi{padding:14px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
 @media(forced-colors:active){.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
 @media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.search-input,.select-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
-@media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}.bar-row{display:grid;grid-template-columns:minmax(0,38%) minmax(60px,1fr) auto;gap:16px}.bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-track{order:0}}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}.bar-row{display:grid;grid-template-columns:minmax(0,38%) minmax(60px,1fr) auto;gap:16px}.bar-label{white-space:normal}.bar-track{order:0}}
 @media(min-width:1024px){body{font-size:16px}.shell{padding:32px 40px 88px}.card{padding:28px 32px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{
   :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
@@ -340,7 +350,7 @@ function createDashRuntime(): DashRuntime {
     const fill = el('span', tone === undefined || tone.length === 0 ? 'bar-fill' : `bar-fill ${tone}`);
 
     lbl.title = label;
-    fill.style.width = `${Math.min(100, Math.max(pct > 0 ? 1.5 : 0, pct)).toFixed(1)}%`;
+    fill.style.width = `${Math.min(100, Math.max(0, pct)).toFixed(1)}%`;
     track.append(fill);
 
     if (markerPct !== undefined) {
@@ -440,13 +450,25 @@ function createDashRuntime(): DashRuntime {
     for (const col of cols) {
       const isActive = col.key !== undefined && col.key === activeKey;
       const cls = `${col.num === true ? 'num' : ''}${col.key !== undefined ? ' sortable' : ''}`.trim();
-      const th = el('th', cls, isActive ? `${col.label} ${asc ? '▲' : '▼'}` : col.label);
+      const th = el('th', cls, col.label);
+
+      if (isActive) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
 
       if (col.key !== undefined) {
         const key = col.key;
 
+        const button = el('button', undefined, isActive ? `${col.label} ${asc ? '▲' : '▼'}` : col.label);
+
+        button.type = 'button';
+        button.dataset['sort'] = key;
+        th.replaceChildren(button);
         th.addEventListener('click', () => {
+          const panel = th.closest('[role="tabpanel"]');
+          const restore = document.activeElement === button;
+
           onSort(key);
+
+          if (restore) panel?.querySelector<HTMLButtonElement>(`[data-sort="${CSS.escape(key)}"]`)?.focus();
         });
       }
 
@@ -464,17 +486,25 @@ function createDashRuntime(): DashRuntime {
     color: string,
     onTip: (idx: number) => string,
   ): void => {
-    if (pts.length < 2) return;
+    // A missing value breaks the line. Keep isolated observations visible as dots.
+    const segment: string[] = [];
 
-    node.append(
-      svg('polyline', {
-        points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '),
-        fill: 'none',
-        stroke: color,
-        'stroke-width': '2.4',
-      }),
-    );
+    const drawSegment = (): void => {
+      if (segment.length >= 2)
+        node.append(svg('polyline', { points: segment.join(' '), fill: 'none', stroke: color, 'stroke-width': '2.4' }));
+
+      segment.length = 0;
+    };
+
+    for (const [x, y] of pts) {
+      if (Number.isFinite(y)) segment.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      else drawSegment();
+    }
+
+    drawSegment();
     pts.forEach((p, idx) => {
+      if (!Number.isFinite(p[1])) return;
+
       const dot = svg('circle', {
         cx: p[0].toFixed(1),
         cy: p[1].toFixed(1),
@@ -523,7 +553,7 @@ function initDashboardShell(): void {
 
     if (themeBtn !== null) {
       themeBtn.textContent = mode === 'dark' ? 'Light' : 'Dark';
-      themeBtn.setAttribute('aria-pressed', String(mode === 'dark'));
+      themeBtn.title = mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
     }
 
     window.dispatchEvent(new CustomEvent('dash:theme', { detail: mode }));
@@ -589,6 +619,16 @@ function initDashboardShell(): void {
 
     window.dispatchEvent(new CustomEvent('dash:tab', { detail: id }));
   };
+
+  for (const kpi of document.querySelectorAll<HTMLButtonElement>('.kpi[data-view]'))
+    kpi.addEventListener('click', () => {
+      const id = kpi.dataset['view'];
+
+      if (id === undefined) return;
+
+      activate(id, true);
+      document.querySelector('.tabs')?.scrollIntoView({ block: 'start' });
+    });
 
   window.addEventListener('dash:goto', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail);
@@ -688,10 +728,16 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     .join('');
 
   const kpiHtml = options.kpis
-    .map(
-      (kpi) =>
-        `<div class="kpi" data-tone="${escapeHtml(kpi.tone ?? 'neutral')}"><div class="kpi-label">${escapeHtml(kpi.label)}</div><div class="kpi-value">${escapeHtml(kpi.value)}</div>${kpi.sub === undefined ? '' : `<div class="kpi-sub">${escapeHtml(kpi.sub)}</div>`}</div>`,
-    )
+    .map((kpi) => {
+      const target = allTabs.find((tab) => tab.id === kpi.tab);
+      const tone = escapeHtml(kpi.tone ?? 'neutral');
+      const arrow = target === undefined ? '' : '<span aria-hidden="true" class="kpi-arrow">↗</span>';
+      const content = `<span class="kpi-label">${escapeHtml(kpi.label)}${arrow}</span><span class="kpi-value">${escapeHtml(kpi.value)}</span>${kpi.sub === undefined ? '' : `<span class="kpi-sub">${escapeHtml(kpi.sub)}</span>`}`;
+
+      return target === undefined
+        ? `<div class="kpi" data-tone="${tone}">${content}</div>`
+        : `<button type="button" class="kpi" data-tone="${tone}" data-view="${escapeHtml(target.id)}" aria-controls="panel-${escapeHtml(target.id)}" title="Open ${escapeHtml(target.label)}">${content}</button>`;
+    })
     .join('');
 
   const tabButtons = allTabs
@@ -748,7 +794,7 @@ ${externalScriptTags}
     </nav>
     <div class="top-actions">
       ${navLinks}
-      <button type="button" class="theme-btn" data-dash-theme aria-pressed="false">Dark</button>
+      <button type="button" class="theme-btn" data-dash-theme>Dark</button>
     </div>
   </header>
   <section class="hero">

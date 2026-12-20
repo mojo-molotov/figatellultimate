@@ -574,23 +574,43 @@ export function renderRoadmapDashboard(
   const completed = milestones.filter((m) => m.total > 0 && m.closed === m.total).length;
   const remaining = totalIssues - totalClosed;
 
+  const closest = milestones
+    .filter((m) => m.remaining > 0 && m.closed > 0)
+    .sort((a, b) => a.remaining - b.remaining || b.pct - a.pct)[0];
+
   const kpis: DashboardKpi[] = [
     {
       label: 'Overall progress',
+      tab: 'comparison',
       value: `${String(overallPct)}%`,
       sub: `${String(totalClosed)} / ${String(totalIssues)} closed`,
-      tone: 'accent',
     },
-    { label: 'Completed milestones', value: `${String(completed)} / ${String(milestones.length)}`, tone: 'ok' },
-    { label: 'Remaining open issues', value: String(remaining), tone: remaining === 0 ? 'ok' : 'warn' },
-    { label: 'Active milestones', value: String(milestones.filter((m) => m.pct > 0 && m.pct < 100).length) },
+    {
+      label: 'Completed milestones',
+      tab: 'table',
+      value: `${String(completed)} / ${String(milestones.length)}`,
+      tone: 'ok',
+    },
+    {
+      label: 'Remaining open issues',
+      tab: 'board',
+      value: String(remaining),
+      tone: remaining === 0 ? 'ok' : 'neutral',
+    },
+    {
+      label: 'Active milestones',
+      tab: 'board',
+      value: String(milestones.filter((m) => m.pct > 0 && m.pct < 100).length),
+    },
   ];
 
   return renderDashboardPage({
     family: 'roadmap',
     title: 'Roadmap Portfolio',
     subtitle:
-      'Overall completion ring, progress vs effort quadrant, closest milestones to ship, filterable board, and sortable table.',
+      closest === undefined
+        ? 'Track milestones and open issues.'
+        : `Closest to completion · ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
     run: options.run,
     backRoot: options.backRoot,
     tabs: [

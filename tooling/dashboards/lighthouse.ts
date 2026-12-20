@@ -180,13 +180,13 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     a11y: gn(rt.f(r, 'a11y')),
     bp: gn(rt.f(r, 'bp')),
     seo: gn(rt.f(r, 'seo')),
-    cls: rt.s(rt.f(r, 'cls')),
+    htmlHref: rt.s(rt.f(r, 'htmlHref')),
   }));
 
-  const avgOf = (sub: typeof rows, k: 'perf' | 'a11y' | 'bp' | 'seo'): number => {
+  const avgOf = (sub: typeof rows, k: 'perf' | 'a11y' | 'bp' | 'seo'): number | null => {
     const ns = sub.map((r) => r[k]).filter((v): v is number => v !== null);
 
-    return ns.length === 0 ? 0 : ns.reduce((a, b) => a + b, 0) / ns.length;
+    return ns.length === 0 ? null : ns.reduce((a, b) => a + b, 0) / ns.length;
   };
 
   const grid = rt.el('div', 'grid-2');
@@ -204,12 +204,18 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     const rings = rt.el('div', 'rings');
 
     rings.style.marginTop = '16px';
-    rings.append(
-      rt.ring('Performance', avgOf(sub, 'perf')),
-      rt.ring('Accessibility', avgOf(sub, 'a11y')),
-      rt.ring('Best Practices', avgOf(sub, 'bp')),
-      rt.ring('SEO', avgOf(sub, 'seo')),
-    );
+
+    for (const [key, label] of [
+      ['perf', 'Performance'],
+      ['a11y', 'Accessibility'],
+      ['bp', 'Best Practices'],
+      ['seo', 'SEO'],
+    ] as const) {
+      const score = avgOf(sub, key);
+
+      rings.append(score === null ? rt.el('div', 'ring-card', `${label} · No score`) : rt.ring(label, score));
+    }
+
     card.append(rings);
     grid.append(card);
   }
@@ -323,13 +329,25 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
 
       div.append(
         rt.el('span', 'mono', `[${r.mode}] ${r.page}`),
-        rt.el('span', 'chip chip-bad', `Perf ${String(r.perf ?? '—')} · CLS ${r.cls} · SEO ${String(r.seo ?? '—')}`),
+        rt.el(
+          'span',
+          'chip chip-bad',
+          `Perf ${String(r.perf ?? '—')} · A11y ${String(r.a11y ?? '—')} · BP ${String(r.bp ?? '—')}`,
+        ),
       );
+
+      if (r.htmlHref.startsWith('files/')) {
+        const audit = rt.el('a', 'pill-link', 'Open audit ↗');
+
+        audit.href = r.htmlHref;
+        div.append(audit);
+      }
+
       box.append(div);
     }
 
     alertCard.append(box);
-    panel.append(alertCard);
+    panel.prepend(alertCard);
   }
 }
 
@@ -396,9 +414,9 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
     { label: 'A11y', key: 'a11y', num: true },
     { label: 'BP', key: 'bp', num: true },
     { label: 'SEO', key: 'seo', num: true },
-    { label: 'FCP', num: true },
-    { label: 'LCP', num: true },
-    { label: 'TBT', num: true },
+    { label: 'FCP', key: 'fcp', num: true },
+    { label: 'LCP', key: 'lcp', num: true },
+    { label: 'TBT', key: 'tbt', num: true },
     { label: 'CLS', key: 'cls', num: true },
     { label: 'Report' },
   ] as const;
@@ -406,15 +424,19 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
   const valOf = (r: (typeof rows)[number], k: string): number | string => {
     if (k === 'page') return r.page;
 
-    if (k === 'cls') return Number.parseFloat(r.cls) || 0;
+    if (k === 'cls' || k === 'fcp' || k === 'lcp' || k === 'tbt') {
+      const value = Number.parseFloat(r[k]);
 
-    if (k === 'a11y') return r.a11y ?? 999;
+      return /[0-9\s]s$/.test(r[k]) ? value * 1000 : value;
+    }
 
-    if (k === 'bp') return r.bp ?? 999;
+    if (k === 'a11y') return r.a11y ?? Number.NaN;
 
-    if (k === 'seo') return r.seo ?? 999;
+    if (k === 'bp') return r.bp ?? Number.NaN;
 
-    return r.perf ?? 999;
+    if (k === 'seo') return r.seo ?? Number.NaN;
+
+    return r.perf ?? Number.NaN;
   };
 
   const draw = (): void => {
@@ -431,6 +453,11 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
     filtered.sort((a, b) => {
       const av = valOf(a, sortKey);
       const bv = valOf(b, sortKey);
+
+      if (Number.isNaN(av)) return Number.isNaN(bv) ? 0 : 1;
+
+      if (Number.isNaN(bv)) return -1;
+
       const cmp = typeof av === 'string' && typeof bv === 'string' ? av.localeCompare(bv) : Number(av) - Number(bv);
 
       return sortAsc ? cmp : -cmp;
@@ -454,14 +481,14 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       const tr = rt.el('tr');
       const tdLinks = rt.el('td');
 
-      if (r.htmlHref.length > 0) {
+      if (r.htmlHref.startsWith('files/')) {
         const a = rt.el('a', undefined, 'HTML');
 
         a.href = r.htmlHref;
         tdLinks.append(a);
       }
 
-      if (r.jsonHref.length > 0) {
+      if (r.jsonHref.startsWith('files/')) {
         if (tdLinks.childNodes.length > 0) tdLinks.append(' · ');
 
         const a = rt.el('a', undefined, 'JSON');
@@ -622,7 +649,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
       thead.append(hr);
       const tbody = rt.el('tbody');
 
-      for (const im of filtered.slice(0, 80)) {
+      for (const im of filtered) {
         const tr = rt.el('tr');
         const tdP = rt.el('td');
 
@@ -642,7 +669,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
           rt.el('td', 'mono', im.file),
           rt.el('td', 'num', `${String(im.width)} px`),
           rt.el('td', 'mono', im.mime),
-          rt.el('td', 'num', `${im.kb.toFixed(1)} kB`),
+          rt.el('td', 'num', `${im.kb.toFixed(1)} KiB`),
         );
         tbody.append(tr);
       }
@@ -660,11 +687,13 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
 
   const trendsPanel = document.getElementById('panel-trends');
 
+  const scoreText = (score: number): string => (Number.isFinite(score) ? String(Math.round(score)) : '—');
+
   const trendRuns = rt.arr(rt.f(raw, 'trends')).map((t) => ({
     run: rt.s(rt.f(t, 'run')),
-    dPerf: rt.n(rt.f(t, 'dPerf')),
-    mPerf: rt.n(rt.f(t, 'mPerf')),
-    dSeo: rt.n(rt.f(t, 'dSeo')),
+    dPerf: rt.n(rt.f(t, 'dPerf'), Number.NaN),
+    mPerf: rt.n(rt.f(t, 'mPerf'), Number.NaN),
+    dSeo: rt.n(rt.f(t, 'dSeo'), Number.NaN),
   }));
 
   if (trendsPanel !== null) {
@@ -693,8 +722,8 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         style: 'min-width:560px',
       });
 
-      for (const tick of [50, 75, 90, 100]) {
-        const y = padT + (1 - (tick - 40) / 60) * (sh - padT - padB);
+      for (const tick of [0, 25, 50, 75, 90, 100]) {
+        const y = padT + (1 - tick / 100) * (sh - padT - padB);
 
         svg.append(
           rt.svg('line', {
@@ -741,7 +770,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
           (v, i) =>
             [
               padL + (i / Math.max(1, vals.length - 1)) * (sw - padL - padR),
-              padT + (1 - (Math.max(40, Math.min(100, v)) - 40) / 60) * (sh - padT - padB),
+              padT + (1 - v / 100) * (sh - padT - padB),
             ] as const,
         );
 
@@ -749,7 +778,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
           svg,
           pts,
           color,
-          (idx) => `Run #${ordered[idx]?.run ?? ''}\n${name}: ${String(Math.round(vals[idx] ?? 0))}`,
+          (idx) => `Run #${ordered[idx]?.run ?? ''} · ${name} ${scoreText(vals[idx] ?? Number.NaN)}`,
         );
       };
 
@@ -780,9 +809,9 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
       bl.append(
         rt.barRow(
           `Run #${tr.run} (Desktop)`,
-          tr.dPerf,
-          `Perf ${String(Math.round(tr.dPerf))} · Mobile ${String(Math.round(tr.mPerf))} · SEO ${String(Math.round(tr.dSeo))}`,
-          tr.dPerf >= 90 ? 'ok' : 'warn',
+          Number.isFinite(tr.dPerf) ? tr.dPerf : 0,
+          `Perf ${scoreText(tr.dPerf)} · Mobile ${scoreText(tr.mPerf)} · SEO ${scoreText(tr.dSeo)}`,
+          !Number.isFinite(tr.dPerf) ? '' : tr.dPerf >= 90 ? 'ok' : 'warn',
         ),
       );
 
@@ -805,14 +834,15 @@ export function renderLighthouseDashboard(
 
   if (rows.length === 0) return undefined;
 
-  const avg = (list: readonly (number | null)[]): number => {
+  const avg = (list: readonly (number | null)[]): number | null => {
     const ns = list.filter((v): v is number => v !== null);
 
-    return ns.length === 0 ? 0 : ns.reduce((a, b) => a + b, 0) / ns.length;
+    return ns.length === 0 ? null : ns.reduce((a, b) => a + b, 0) / ns.length;
   };
 
   const avgPerf = avg(rows.map((r) => r.perf));
   const avgA11y = avg(rows.map((r) => r.a11y));
+  const worst = rows.filter((r) => r.perf !== null).sort((a, b) => (a.perf ?? 100) - (b.perf ?? 100))[0];
   const below90 = rows.filter((r) => (r.perf ?? 100) < 90).length;
   const pagesCount = new Set(rows.map((r) => r.page)).size;
 
@@ -830,16 +860,23 @@ export function renderLighthouseDashboard(
   const kpis: DashboardKpi[] = [
     {
       label: 'Avg Performance',
-      value: String(Math.round(avgPerf)),
-      tone: avgPerf >= 90 ? 'ok' : 'warn',
+      tab: 'matrix',
+      value: avgPerf === null ? '—' : String(Math.round(avgPerf)),
+      tone: avgPerf === null ? 'neutral' : avgPerf >= 90 ? 'ok' : 'warn',
       sub: 'Desktop & mobile',
     },
-    { label: 'Avg Accessibility', value: String(Math.round(avgA11y)), tone: avgA11y >= 90 ? 'ok' : 'warn' },
-    { label: 'Audited pages', value: String(pagesCount), sub: `${String(rows.length)} total runs`, tone: 'accent' },
+    {
+      label: 'Avg Accessibility',
+      tab: 'matrix',
+      value: avgA11y === null ? '—' : String(Math.round(avgA11y)),
+      tone: avgA11y === null ? 'neutral' : avgA11y >= 90 ? 'ok' : 'warn',
+    },
+    { label: 'Audited pages', tab: 'matrix', value: String(pagesCount), sub: `${String(rows.length)} total runs` },
     {
       label: 'Perf < 90 alerts',
-      value: String(below90),
-      tone: below90 === 0 ? 'ok' : 'bad',
+      tab: 'matrix',
+      value: avgPerf === null ? '—' : String(below90),
+      tone: avgPerf === null ? 'neutral' : below90 === 0 ? 'ok' : 'bad',
       sub: `${String(findings.length)} findings · ${String(images.length)} images`,
     },
   ];
@@ -856,7 +893,9 @@ export function renderLighthouseDashboard(
     family: 'lighthouse',
     title: 'Lighthouse Core Web Vitals',
     subtitle:
-      'Desktop & Mobile score rings, metric-switchable dumbbell comparison, grouped findings, image audit, and multi-run trends.',
+      worst === undefined
+        ? 'Performance scores unavailable.'
+        : `Lowest performance score · ${String(worst.perf)} on ${worst.mode} for ${worst.page.split('?')[0] ?? worst.page}${worst.page.includes('?') ? ' (filtered)' : ''}.`,
     run: options.run,
     backRoot: options.backRoot,
     tabs,

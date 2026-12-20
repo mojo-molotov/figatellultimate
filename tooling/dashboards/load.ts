@@ -28,7 +28,7 @@ const LOAD_STYLE = `
 .swatch{width:10px;height:10px;border-radius:2px}
 .pag-card{padding:18px 20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:16px}
 .ctl-btn[hidden]{display:none}
-.card-note+.ctl-btn,.ctl-btn:not([hidden])+.bar-list{margin-top:12px}
+.card h2+.ctl-btn,.ctl-btn:not([hidden])+.bar-list{margin-top:12px}
 .stat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
 .stat-tile{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:grid;gap:4px}
 .risk-strip{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:16px}
@@ -49,7 +49,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
     .map((t) => ({ step: rt.s(rt.f(t, 'step')), seconds: rt.n(rt.f(t, 'seconds')) }));
 
   const budgets = rt.arr(rt.f(raw, 'budgets')).map((b) => ({
-    label: rt.s(rt.f(b, 'label')),
+    label: rt.s(rt.f(b, 'label')).replace('(kB)', '(KiB)'),
     measured: rt.n(rt.f(b, 'measured')),
     atMost: rt.n(rt.f(b, 'atMost')),
   }));
@@ -90,7 +90,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
       window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'budgets' }));
       window.dispatchEvent(new Event('load:review'));
     });
-    bCard.append(rt.el('p', 'card-note', 'These budgets have 5% or less headroom.'), review);
+    bCard.append(review);
   }
 
   bCard.append(bList);
@@ -156,7 +156,7 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   if (budgetsPanel === null) return;
 
   const budgets = rt.arr(rt.f(raw, 'budgets')).map((b) => ({
-    label: rt.s(rt.f(b, 'label')),
+    label: rt.s(rt.f(b, 'label')).replace('(kB)', '(KiB)'),
     measured: rt.n(rt.f(b, 'measured')),
     atMost: rt.n(rt.f(b, 'atMost')),
   }));
@@ -691,6 +691,14 @@ export function renderLoadDashboard(
 
   const posts = num(f(rawJson, 'posts'));
   const passed = budgets.filter((b) => num(f(b, 'measured')) <= num(f(b, 'atMost'))).length;
+
+  const tight = budgets.filter((b) => {
+    const limit = num(f(b, 'atMost'));
+    const measured = num(f(b, 'measured'));
+
+    return limit > 0 && measured >= 0.95 * limit && measured <= limit;
+  }).length;
+
   const totalBuildSec = times.reduce<number>((sum, item) => sum + num(f(item, 'seconds')), 0);
   const searchBytes = num(f(f(rawJson, 'sizes'), 'searchIndexBytes'));
   const env = f(rawJson, 'environment');
@@ -699,19 +707,32 @@ export function renderLoadDashboard(
   const kpis: DashboardKpi[] = [
     {
       label: 'Budgets passing',
-      value: `${String(passed)} / ${String(budgets.length)}`,
-      tone: passed === budgets.length ? 'ok' : 'bad',
-      sub: passed === budgets.length ? 'All within limits' : 'Check Budgets tab',
+      tab: 'budgets',
+      value: budgets.length === 0 ? '—' : `${String(passed)} / ${String(budgets.length)}`,
+      tone: budgets.length === 0 ? 'neutral' : passed === budgets.length ? 'ok' : 'bad',
+      sub: budgets.length === 0 ? 'No data' : passed === budgets.length ? 'All within limits' : 'Check Budgets tab',
     },
-    { label: 'Workload size', value: `${String(posts)} posts`, sub: 'Generated per locale', tone: 'accent' },
-    { label: 'Combined step time', value: `${totalBuildSec.toFixed(1)} s`, sub: envChip },
-    { label: 'Search index', value: fmtKb(searchBytes), sub: str(f(rawJson, 'measuredAt')).slice(0, 10) || undefined },
+    { label: 'Workload size', value: `${String(posts)} posts`, sub: 'Generated per locale' },
+    {
+      label: 'Combined step time',
+      tab: 'overview',
+      value: times.length > 0 ? `${totalBuildSec.toFixed(1)} s` : '—',
+      sub: envChip,
+    },
+    {
+      label: 'Search index',
+      value: searchBytes > 0 ? fmtKb(searchBytes) : '—',
+      sub: str(f(rawJson, 'measuredAt')).slice(0, 10) || undefined,
+    },
   ];
 
   return renderDashboardPage({
     family: 'load',
     title: `Load test (${String(posts)} posts)`,
-    subtitle: 'Check build and transfer budgets, compare page sizes and inspect pagination latency.',
+    subtitle:
+      budgets.length === 0
+        ? 'No budget measurements available.'
+        : `${String(budgets.length - passed)} over budget · ${String(tight)} within 5% of the limit. Review the tightest budgets first.`,
     run: options.run,
     backRoot: options.backRoot,
     tabs: [

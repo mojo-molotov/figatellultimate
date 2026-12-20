@@ -2216,14 +2216,20 @@ export function renderGraphsDashboard(
   const kpis: DashboardKpi[] = [
     {
       label: 'Workspace packages',
+      tab: 'map',
       value: String(nodesCount),
       sub: `${String(layersCount)} architecture layers`,
-      tone: 'accent',
     },
-    { label: 'Direct dependencies', value: String(edgesCount), sub: 'Across workspace packages' },
-    { label: 'Internal modules', value: String(totalFiles), sub: `${String(pkgsCount)} package graphs` },
+    { label: 'Direct dependencies', tab: 'matrix', value: String(edgesCount), sub: 'Across workspace packages' },
+    {
+      label: 'Internal modules',
+      tab: 'explorer',
+      value: String(totalFiles),
+      sub: `${String(pkgsCount)} package graphs`,
+    },
     {
       label: 'Architecture check',
+      tab: 'health',
       value: hasProblems ? 'Failed' : complete ? 'Passed' : 'Unknown',
       sub: complete ? `${String(violationsCount)} violations · ${String(cyclesCount)} cycles` : 'Incomplete check data',
       tone: hasProblems ? 'bad' : complete ? 'ok' : 'warn',
@@ -2233,7 +2239,11 @@ export function renderGraphsDashboard(
   return renderDashboardPage({
     family: 'graphs',
     title: 'Architecture & Dependency Explorer',
-    subtitle: 'Trace imports between packages, inspect individual files and check for dependency cycles.',
+    subtitle: hasProblems
+      ? 'Open the failed check to locate the packages and files involved.'
+      : complete
+        ? 'No dependency cycles or boundary violations found. Select a package to inspect its imports.'
+        : 'Some check results are missing. Inspect the raw graph before drawing conclusions.',
     run: options.run,
     backRoot: options.backRoot,
     tabs: [

@@ -180,22 +180,14 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       left.append(btn);
     });
 
-    const sig = (r: (typeof runs)[number]): string => {
-      const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
-      const checks = r.criteria.reduce((sum, c) => sum + c.checks, 0);
-      const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib ?? 0;
-
-      return `${String(passed)}/${String(r.criteria.length)}:${String(checks)}:${String(r.mountedUrls)}:${js.toFixed(1)}`;
-    };
-
-    const parityOk = new Set(runs.map(sig)).size === 1;
+    const parityOk = rt.arr(rt.f(raw, 'differences')).length === 0;
 
     bar.append(left);
 
     if (parityOk) {
-      bar.append(rt.el('span', 'chip chip-ok', `All ${String(runs.length)} runs identical`));
+      bar.append(rt.el('span', 'chip chip-ok', `All ${String(runs.length)} runs match on reported metrics`));
     } else {
-      const diffBtn = rt.el('button', 'ctl-btn', 'Matrix drift detected · Inspect diff →');
+      const diffBtn = rt.el('button', 'ctl-btn', 'Compare differences →');
 
       diffBtn.type = 'button';
       diffBtn.addEventListener('click', () => {
@@ -228,13 +220,28 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
     const passed = run.criteria.filter((c) => /pass/i.test(c.result)).length;
     const jsArt = run.artifacts.find((a) => /javascript/i.test(a.artifact));
 
-    if (kpis[0] !== undefined) kpis[0].textContent = `${String(passed)} / ${String(run.criteria.length)}`;
+    if (kpis[0] !== undefined) {
+      kpis[0].textContent = run.criteria.length === 0 ? '—' : `${String(passed)} / ${String(run.criteria.length)}`;
+      kpis[0]
+        .closest('.kpi')
+        ?.setAttribute(
+          'data-tone',
+          run.criteria.length === 0 ? 'neutral' : passed === run.criteria.length ? 'ok' : 'bad',
+        );
+    }
+
+    const routes = kpis[2]?.parentElement?.querySelector('.kpi-sub');
+    const chunks = kpis[3]?.parentElement?.querySelector('.kpi-sub');
+
+    if (routes) routes.textContent = `${run.staticRoutes.toLocaleString()} static routes`;
+
+    if (chunks) chunks.textContent = jsArt === undefined ? 'No data' : `${String(jsArt.files)} chunks`;
 
     if (kpis[1] !== undefined) kpis[1].textContent = run.criteria.reduce((s, c) => s + c.checks, 0).toLocaleString();
 
     if (kpis[2] !== undefined) kpis[2].textContent = run.mountedUrls.toLocaleString();
 
-    if (kpis[3] !== undefined && jsArt !== undefined) kpis[3].textContent = `${jsArt.gzipKib.toFixed(1)} KiB`;
+    if (kpis[3] !== undefined) kpis[3].textContent = jsArt === undefined ? '—' : `${jsArt.gzipKib.toFixed(1)} KiB`;
 
     const ov = document.getElementById('panel-overview');
 
@@ -503,8 +510,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   for (const r of runs) {
     const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
     const checks = r.criteria.reduce((s, c) => s + c.checks, 0);
-    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib ?? 0;
-    const html = r.artifacts.find((a) => /html/i.test(a.artifact))?.gzipKib ?? 0;
+    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib;
+    const html = r.artifacts.find((a) => /html/i.test(a.artifact))?.gzipKib;
     const tr = rt.el('tr');
 
     tr.append(
@@ -513,8 +520,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
       rt.el('td', 'num', checks.toLocaleString()),
       rt.el('td', 'num', r.mountedUrls.toLocaleString()),
       rt.el('td', 'num', r.staticRoutes.toLocaleString()),
-      rt.el('td', 'num', `${js.toFixed(1)} KiB`),
-      rt.el('td', 'num', `${html.toFixed(1)} KiB`),
+      rt.el('td', 'num', js === undefined ? '—' : `${js.toFixed(1)} KiB`),
+      rt.el('td', 'num', html === undefined ? '—' : `${html.toFixed(1)} KiB`),
     );
     tbody.append(tr);
   }
@@ -522,7 +529,60 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   table.append(thead, tbody);
   wrap.append(table);
   card.append(wrap);
+  const differences = rt.arr(rt.f(raw, 'differences'));
+
+  if (differences.length > 0) {
+    const diff = rt.el('table');
+    const labels = rt.el('tr');
+    const container = rt.el('div', 'table-wrap');
+
+    labels.append(rt.el('th', undefined, 'Changed metric'));
+
+    for (const r of runs) labels.append(rt.el('th', undefined, r.label));
+
+    diff.append(labels);
+
+    for (const d of differences) {
+      const row = rt.el('tr');
+
+      row.append(rt.el('td', undefined, rt.s(rt.f(d, 'name'))));
+
+      for (const value of rt.arr(rt.f(d, 'values'))) row.append(rt.el('td', 'mono', rt.s(value, '—')));
+
+      diff.append(row);
+    }
+
+    container.append(diff);
+    card.append(rt.el('h3', undefined, 'Differences by metric'), container);
+  }
+
   panel.append(card);
+}
+
+function matrixDifferences(runs: readonly ExampleRun[]) {
+  const columns = runs.map((r) => {
+    const fields = new Map<string, string>([
+      ['Mounted URLs', String(r.mountedUrls)],
+      ['Static routes', String(r.staticRoutes)],
+    ]);
+
+    for (const c of r.criteria) fields.set(`${c.area} · ${c.criterion}`, `${c.result} · ${String(c.checks)} checks`);
+
+    for (const a of r.artifacts) {
+      fields.set(`Artifact · ${a.artifact} · files`, String(a.files));
+      fields.set(`Artifact · ${a.artifact} · raw`, `${a.rawKib.toFixed(1)} KiB`);
+      fields.set(`Artifact · ${a.artifact} · gzip`, `${a.gzipKib.toFixed(1)} KiB`);
+    }
+
+    return fields;
+  });
+
+  return [...new Set(columns.flatMap((column) => [...column.keys()]))]
+    .map((name) => ({
+      name,
+      values: columns.map((column) => column.get(name) ?? '—'),
+    }))
+    .filter((row) => new Set(row.values).size > 1);
 }
 
 /** Renders the interactive Example App Acceptance Studio HTML from concatenated matrix Markdown. */
@@ -540,18 +600,34 @@ export function renderExampleDashboard(
   if (first === undefined) return undefined;
 
   const totalChecks = first.criteria.reduce((sum, c) => sum + c.checks, 0);
+  const differences = matrixDifferences(runs);
+  const failed = runs.filter((r) => r.criteria.some((c) => !/pass/i.test(c.result))).length;
+
+  const summary =
+    failed > 0
+      ? `Acceptance checks did not pass in ${String(failed)} of ${String(runs.length)} runs.`
+      : runs.some((r) => r.criteria.length === 0)
+        ? 'Acceptance results are missing for at least one run.'
+        : differences.length === 0
+          ? 'All reported acceptance checks pass.'
+          : differences.every((row) => row.name.startsWith('Artifact ·'))
+            ? 'Acceptance checks and route counts match. Only generated artifacts differ.'
+            : 'All reported checks pass. Compare the differences in routes, checks and artifacts.';
+
   const passed = first.criteria.filter((c) => /pass/i.test(c.result)).length;
   const jsArtifact = first.artifacts.find((a) => /javascript/i.test(a.artifact));
 
   const kpis: DashboardKpi[] = [
     {
       label: 'Criteria passing',
+      tab: 'criteria',
       value: `${String(passed)} / ${String(first.criteria.length)}`,
       tone: passed === first.criteria.length ? 'ok' : 'bad',
     },
-    { label: 'Total assertions', value: totalChecks.toLocaleString(), tone: 'accent' },
+    { label: 'Total assertions', tab: 'diff', value: totalChecks.toLocaleString() },
     {
       label: 'Mounted URLs',
+      tab: 'overview',
       value: first.mountedUrls.toLocaleString(),
       sub: `${first.staticRoutes.toLocaleString()} static routes`,
     },
@@ -560,6 +636,7 @@ export function renderExampleDashboard(
       : [
           {
             label: 'Client JS (gzip)',
+            tab: 'artifacts',
             value: `${jsArtifact.gzipKib.toFixed(1)} KiB`,
             sub: `${String(jsArtifact.files)} chunks`,
           },
@@ -569,7 +646,7 @@ export function renderExampleDashboard(
   return renderDashboardPage({
     family: 'example',
     title: 'Example App Acceptance',
-    subtitle: `Switch across ${String(runs.length)} matrix run(s), inspect OS/Cache Components parity, and explore all acceptance criteria.`,
+    subtitle: summary,
     run: options.run,
     backRoot: options.backRoot,
     tabs: [
@@ -579,7 +656,7 @@ export function renderExampleDashboard(
       ...(runs.length > 1 ? [{ id: 'diff', label: 'Matrix Diff', badge: String(runs.length) }] : []),
     ],
     kpis,
-    data: { runs },
+    data: { runs, differences },
     extraStyle: EXAMPLE_STYLE,
     previousRuns: options.previousRuns,
     clientFns: [mountExampleApp, mountExampleDiff],

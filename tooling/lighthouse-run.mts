@@ -565,7 +565,7 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
         const preview = image.preview === undefined ? '-' : `![${image.name}](files/${image.preview})`;
 
         console.log(
-          `| \`${r.path}\` | ${preview} | ${image.name} | \`${image.sourcePath}\` | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${String(image.kb)} kB | [${image.url}](${image.url}) |`,
+          `| \`${r.path}\` | ${preview} | ${image.name} | \`${image.sourcePath}\` | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${String(image.kb)} KiB | [${image.url}](${image.url}) |`,
         );
       }
     }
