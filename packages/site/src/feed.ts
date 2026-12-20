@@ -1,5 +1,5 @@
 /**
- * RSS 2.0 feeds, one per collection and locale, from the entries the app loads.
+ * RSS 2.0 and JSON Feed 1.1 feeds, one per collection and locale, from the entries the app loads.
  *
  * Key design decisions:
  *     - RSS 2.0, the most widely read format; the description of each entry, not its full content, its French
@@ -98,6 +98,96 @@ export function selectFeedEntries<T extends SiteEntryWithData>(
       return a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0;
     })
     .slice(0, limit !== undefined && Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 20);
+}
+
+/** A JSON Feed 1.1 author entry. */
+export interface JsonFeedAuthor {
+  readonly name: string;
+}
+
+/** A JSON Feed 1.1 item produced by `jsonFeedOf` / `jsonFeedOfSelection`. */
+export interface JsonFeedItem {
+  readonly id: string;
+  readonly url: string;
+  readonly title?: string | undefined;
+  readonly summary?: string | undefined;
+  readonly date_published?: string | undefined;
+  readonly authors?: readonly JsonFeedAuthor[] | undefined;
+  readonly tags?: readonly string[] | undefined;
+  readonly language: string;
+}
+
+/** A JSON Feed 1.1 document produced by `jsonFeedOf` / `jsonFeedOfSelection`. */
+export interface JsonFeed {
+  readonly version: 'https://jsonfeed.org/version/1.1';
+  readonly title: string;
+  readonly home_page_url: string;
+  readonly feed_url?: string | undefined;
+  readonly description: string;
+  readonly language: string;
+  readonly items: readonly JsonFeedItem[];
+}
+
+/**
+ * Serializes an already selected feed as JSON Feed 1.1, keeping French spacing untouched.
+ *
+ * @param input - The channel, fields, site and localized authors/categories.
+ * @param dated - The entries retained by `selectFeedEntries`.
+ * @returns A frozen JSON Feed 1.1 object without selecting or limiting a second time.
+ *
+ * @example
+ * const feed = jsonFeedOfSelection(input, selectFeedEntries(input.entries, input.fields, input.limit));
+ */
+export function jsonFeedOfSelection(input: FeedInput, dated: readonly FeedSelection[]): JsonFeed {
+  const { channel, fields, site } = input;
+  const absolute = absoluteOn(site);
+
+  const read = (entry: SiteEntryWithData, field: string | undefined): unknown =>
+    field === undefined ? undefined : entry.data[field];
+
+  const items: readonly JsonFeedItem[] = dated.map(({ entry, date }) => {
+    const link = absolute(entry.url);
+    const title = text(read(entry, fields.title));
+    const summary = text(read(entry, fields.description));
+    const authors = (input.authors?.(entry) ?? []).map((name): JsonFeedAuthor => Object.freeze({ name }));
+    const tags = input.categories?.(entry) ?? texts(read(entry, fields.tags)) ?? [];
+
+    return Object.freeze({
+      id: link,
+      url: link,
+      ...(title === undefined ? {} : { title }),
+      ...(summary === undefined ? {} : { summary }),
+      ...(date === undefined ? {} : { date_published: date.toISOString() }),
+      ...(authors.length === 0 ? {} : { authors: Object.freeze(authors) }),
+      ...(tags.length === 0 ? {} : { tags: Object.freeze([...tags]) }),
+      language: channel.locale,
+    });
+  });
+
+  return Object.freeze({
+    version: 'https://jsonfeed.org/version/1.1',
+    title: channel.title,
+    home_page_url: absolute(channel.url),
+    ...(channel.feed === undefined ? {} : { feed_url: absolute(channel.feed) }),
+    description: channel.description,
+    language: channel.locale,
+    items: Object.freeze(items),
+  });
+}
+
+/**
+ * A JSON Feed 1.1 document of a collection (or filtered subset) in one locale.
+ *
+ * @param input - The channel, loaded entries in any order, their collection's fields, the site, and optionally
+ *   their categories, authors, and item limit (default 20).
+ * @returns A deterministic, frozen JSON Feed 1.1 object ready for `Response.json(...)`.
+ *
+ * @example
+ * const feed = jsonFeedOf({ channel, entries: posts, fields: metadataFields.blog, site });
+ * return Response.json(feed, { headers: { 'content-type': 'application/feed+json; charset=utf-8' } });
+ */
+export function jsonFeedOf(input: FeedInput): JsonFeed {
+  return jsonFeedOfSelection(input, selectFeedEntries(input.entries, input.fields, input.limit));
 }
 
 /**

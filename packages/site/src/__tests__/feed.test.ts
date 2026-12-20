@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { rssOf } from '../index.js';
+import { jsonFeedOf, rssOf } from '../index.js';
 import type { MetadataFields, Site, SiteEntryWithData } from '../types.js';
 
 const site: Site = { origin: 'https://example.com', name: 'figatellultimate', defaultLocale: 'fr' };
@@ -158,5 +158,84 @@ describe('rssOf', () => {
     });
 
     expect(values(xml, 'description')).toContain(typeset);
+  });
+});
+
+describe('jsonFeedOf', () => {
+  const jsonChannel = {
+    title: 'Blog',
+    description: 'Les nouvelles',
+    url: '/blog',
+    feed: '/feed.json',
+    locale: 'fr',
+  };
+
+  const entries = [
+    entry('old', { date: '2026-01-01' }),
+    entry('new', { date: '2026-03-01', tags: ['release'] }),
+    entry('hidden', { date: '2026-04-01', robots: 'noindex' }),
+    entry('middle', { date: '2026-02-01' }),
+  ];
+
+  it('produces a deterministic frozen JSON Feed 1.1 document newest first @allure.label.tag:content', () => {
+    const feed = jsonFeedOf({ channel: jsonChannel, entries, fields, site, authors: () => ['Gustave'] });
+
+    expect(feed).toEqual({
+      version: 'https://jsonfeed.org/version/1.1',
+      title: 'Blog',
+      home_page_url: 'https://example.com/blog',
+      feed_url: 'https://example.com/feed.json',
+      description: 'Les nouvelles',
+      language: 'fr',
+      items: [
+        {
+          id: 'https://example.com/blog/news/new',
+          url: 'https://example.com/blog/news/new',
+          title: 'new',
+          summary: 'About new',
+          date_published: '2026-03-01T00:00:00.000Z',
+          authors: [{ name: 'Gustave' }],
+          tags: ['release'],
+          language: 'fr',
+        },
+        {
+          id: 'https://example.com/blog/news/middle',
+          url: 'https://example.com/blog/news/middle',
+          title: 'middle',
+          summary: 'About middle',
+          date_published: '2026-02-01T00:00:00.000Z',
+          authors: [{ name: 'Gustave' }],
+          language: 'fr',
+        },
+        {
+          id: 'https://example.com/blog/news/old',
+          url: 'https://example.com/blog/news/old',
+          title: 'old',
+          summary: 'About old',
+          date_published: '2026-01-01T00:00:00.000Z',
+          authors: [{ name: 'Gustave' }],
+          language: 'fr',
+        },
+      ],
+    });
+    expect(Object.isFrozen(feed)).toBe(true);
+    expect(Object.isFrozen(feed.items)).toBe(true);
+    expect(Object.isFrozen(feed.items[0])).toBe(true);
+    expect(jsonFeedOf({ channel: jsonChannel, entries: [...entries].reverse(), fields, site })).toEqual(
+      jsonFeedOf({ channel: jsonChannel, entries, fields, site }),
+    );
+  });
+
+  it('preserves French non-breaking spaces in summaries @allure.label.tag:content', () => {
+    const typeset = 'Tout sur Pietra\u00a0: son habitat\u202f!';
+
+    const feed = jsonFeedOf({
+      channel: jsonChannel,
+      entries: [entry('typeset', { date: '2026-01-01', description: typeset })],
+      fields,
+      site,
+    });
+
+    expect(feed.items[0]?.summary).toBe(typeset);
   });
 });

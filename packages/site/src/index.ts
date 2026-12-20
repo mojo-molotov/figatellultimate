@@ -93,7 +93,16 @@ export {
   type Person,
   type SeriesRef,
 } from './structured-data.js';
-export { rssOf, type FeedChannel, type FeedInput } from './feed.js';
+export {
+  jsonFeedOf,
+  jsonFeedOfSelection,
+  rssOf,
+  type FeedChannel,
+  type FeedInput,
+  type JsonFeed,
+  type JsonFeedAuthor,
+  type JsonFeedItem,
+} from './feed.js';
 export {
   SITEMAP_MAX_URLS,
   sitemapChunksOf,
