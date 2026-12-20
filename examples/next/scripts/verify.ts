@@ -415,13 +415,28 @@ check(
 );
 check(french.includes('data-slot="pagination"'), '/blog/empire/decrees: no pagination');
 
-// The site's icon (`app/icon.svg`): linked from every page, served.
+// The site's icon (`app/icon.svg`): linked from every page, served, and referenced by `manifest.webmanifest`.
 suite.group('Metadata', 'Site icon');
 check(
   /<link rel="icon" href="\/icon\.svg[^"]*"[^>]*type="image\/svg\+xml"/.test(htmlOf('/blog') ?? '') &&
     existsSync(join(app, 'icon.svg.body')),
   '/blog: no site icon',
 );
+
+{
+  const manifestFile = join(app, 'manifest.webmanifest.body');
+  const raw = existsSync(manifestFile) ? readFileSync(manifestFile, 'utf8') : '';
+  const parsed: unknown = raw === '' ? undefined : JSON.parse(raw);
+
+  check(
+    isRecord(parsed) &&
+      parsed['name'] === (site.name ?? 'figatellultimate') &&
+      parsed['start_url'] === '/' &&
+      Array.isArray(parsed['icons']) &&
+      parsed['icons'].some((icon: unknown) => isRecord(icon) && icon['src'] === '/icon.svg'),
+    'manifest.webmanifest: missing, invalid, or missing /icon.svg entry',
+  );
+}
 
 const sitemap = readFileSync(join(app, 'sitemap.xml.body'), 'utf8');
 
