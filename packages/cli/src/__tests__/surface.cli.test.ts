@@ -126,7 +126,7 @@ describe('figatellultimate: help and usage', () => {
     expect(code).toBe(0);
     expect(output).toContain(USAGE);
 
-    for (const command of ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add'])
+    for (const command of ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add', 'completions'])
       expect(output).toMatch(`\n  ${command} `);
   });
 

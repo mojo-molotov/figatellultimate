@@ -1,0 +1,220 @@
+/**
+ * Shell completion generators for `figatellultimate`: bash, zsh, fish, and PowerShell, all derived from one command
+ * and option specification (`CompletionSpec`) so completions never drift from `args.ts`.
+ */
+
+/** Supported shell targets for `figatellultimate completions`. */
+export const SHELLS = ['bash', 'zsh', 'fish', 'powershell'] as const;
+
+/** A supported shell target name. */
+export type Shell = (typeof SHELLS)[number];
+
+/** One CLI option entry derived from `OPTIONS` in `args.ts`. */
+export interface CompletionOption {
+  readonly long: string;
+  readonly short?: string | undefined;
+  readonly takesValue: boolean;
+}
+
+/** Single source of truth used to emit completions for every shell. */
+export interface CompletionSpec {
+  readonly program: string;
+  readonly commands: readonly string[];
+  readonly options: readonly CompletionOption[];
+  readonly modes: readonly string[];
+  readonly migrations: readonly string[];
+  readonly notations: readonly string[];
+  readonly shells: readonly string[];
+}
+
+const isShell = (value: string): value is Shell => SHELLS.some((shell) => shell === value);
+
+/**
+ * Checks whether a string is a supported shell name.
+ *
+ * @param value - Candidate shell name from CLI arguments.
+ * @returns `true` when `value` is one of `bash`, `zsh`, `fish`, or `powershell`.
+ *
+ * @example
+ * isSupportedShell('zsh'); // true
+ */
+export function isSupportedShell(value: string): value is Shell {
+  return isShell(value);
+}
+
+function bashScript(spec: CompletionSpec): string {
+  const { program, commands, options, modes, migrations, notations, shells } = spec;
+
+  const flags = options.flatMap((opt) =>
+    opt.short === undefined ? [`--${opt.long}`] : [`-${opt.short}`, `--${opt.long}`],
+  );
+
+  return `# Bash completion for ${program}
+_${program}_completions() {
+  local cur prev cmd
+  cur="\${COMP_WORDS[COMP_CWORD]}"
+  prev="\${COMP_WORDS[COMP_CWORD-1]}"
+  cmd="\${COMP_WORDS[1]}"
+
+  case "$prev" in
+    -m|--mode)
+      COMPREPLY=( $(compgen -W "${modes.join(' ')}" -- "$cur") )
+      return 0
+      ;;
+  esac
+
+  if [[ $COMP_CWORD -eq 1 ]]; then
+    COMPREPLY=( $(compgen -W "${commands.join(' ')} ${flags.join(' ')}" -- "$cur") )
+    return 0
+  fi
+
+  case "$cmd" in
+    completions)
+      if [[ $COMP_CWORD -eq 2 ]]; then
+        COMPREPLY=( $(compgen -W "${shells.join(' ')}" -- "$cur") )
+        return 0
+      fi
+      ;;
+    migrate)
+      if [[ $COMP_CWORD -eq 2 ]]; then
+        COMPREPLY=( $(compgen -W "${migrations.join(' ')}" -- "$cur") )
+        return 0
+      fi
+      if [[ $COMP_CWORD -eq 3 && "\${COMP_WORDS[2]}" == "notation" ]]; then
+        COMPREPLY=( $(compgen -W "${notations.join(' ')}" -- "$cur") )
+        return 0
+      fi
+      ;;
+  esac
+
+  COMPREPLY=( $(compgen -W "${flags.join(' ')}" -- "$cur") )
+}
+complete -F _${program}_completions ${program}`;
+}
+
+function zshScript(spec: CompletionSpec): string {
+  const { program, commands, options, modes, migrations, notations, shells } = spec;
+  const commandList = commands.join(' ');
+  const modeList = modes.join(' ');
+  const migrationList = migrations.join(' ');
+  const notationList = notations.join(' ');
+  const shellList = shells.join(' ');
+
+  const optLines = options.map((opt) => {
+    const names = opt.short === undefined ? `'--${opt.long}'` : `'{-${opt.short},--${opt.long}}'`;
+    const suffix = opt.long === 'mode' ? `:mode:(${modeList})` : opt.takesValue ? ':value:' : '';
+
+    return `    ${names}'[${opt.long}]${suffix}'`;
+  });
+
+  return `#compdef ${program}
+_${program}() {
+  local -a commands
+  commands=(${commandList})
+
+  _arguments -C \\
+${optLines.join(' \\\n')} \\
+    '1:command:(${commandList})' \\
+    '*::arg:->args'
+
+  case "$state" in
+    args)
+      case "$words[1]" in
+        completions)
+          compadd ${shellList}
+          ;;
+        migrate)
+          if (( CURRENT == 2 )); then
+            compadd ${migrationList}
+          elif (( CURRENT == 3 )) && [[ "$words[2]" == "notation" ]]; then
+            compadd ${notationList}
+          fi
+          ;;
+      esac
+      ;;
+  esac
+}
+_${program} "$@"`;
+}
+
+function fishScript(spec: CompletionSpec): string {
+  const { program, commands, options, modes, migrations, notations, shells } = spec;
+  const lines = [`# Fish completion for ${program}`];
+
+  for (const cmd of commands) {
+    lines.push(`complete -c ${program} -n '__fish_use_subcommand' -a '${cmd}'`);
+  }
+
+  lines.push(
+    `complete -c ${program} -n '__fish_seen_subcommand_from completions' -a '${shells.join(' ')}'`,
+    `complete -c ${program} -n '__fish_seen_subcommand_from migrate' -a '${migrations.join(' ')}'`,
+    `complete -c ${program} -n '__fish_seen_subcommand_from notation' -a '${notations.join(' ')}'`,
+  );
+
+  for (const opt of options) {
+    const shortArg = opt.short === undefined ? '' : ` -s ${opt.short}`;
+    const valueArg = opt.long === 'mode' ? ` -r -a '${modes.join(' ')}'` : opt.takesValue ? ' -r' : '';
+
+    lines.push(`complete -c ${program}${shortArg} -l ${opt.long}${valueArg}`);
+  }
+
+  return lines.join('\n');
+}
+
+function powershellScript(spec: CompletionSpec): string {
+  const { program, commands, options, modes, migrations, notations, shells } = spec;
+  const quote = (items: readonly string[]): string => items.map((item) => `'${item}'`).join(', ');
+
+  const flags = options.flatMap((opt) =>
+    opt.short === undefined ? [`--${opt.long}`] : [`-${opt.short}`, `--${opt.long}`],
+  );
+
+  return `# PowerShell completion for ${program}
+Register-ArgumentCompleter -Native -CommandName '${program}' -ScriptBlock {
+  param($wordToComplete, $commandAst, $cursorPosition)
+  $tokens = @($commandAst.CommandElements | ForEach-Object { $_.Extent.Text })
+  $prev = if ($tokens.Count -ge 2) { $tokens[$tokens.Count - 2] } else { '' }
+  $candidates = @()
+
+  if ($prev -eq '-m' -or $prev -eq '--mode') {
+    $candidates = @(${quote(modes)})
+  } elseif ($tokens.Count -le 2 -and -not $wordToComplete.StartsWith('-')) {
+    $candidates = @(${quote(commands)})
+  } elseif ($tokens.Count -ge 2 -and $tokens[1] -eq 'completions') {
+    $candidates = @(${quote(shells)})
+  } elseif ($tokens.Count -ge 2 -and $tokens[1] -eq 'migrate' -and $tokens.Count -eq 3) {
+    $candidates = @(${quote(migrations)})
+  } elseif ($tokens.Count -ge 3 -and $tokens[1] -eq 'migrate' -and $tokens[2] -eq 'notation') {
+    $candidates = @(${quote(notations)})
+  } else {
+    $candidates = @(${quote(flags)})
+  }
+
+  $candidates | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
+    [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+  }
+}`;
+}
+
+/**
+ * Generates a shell completion script from the CLI specification.
+ *
+ * @param shell - Target shell (`bash`, `zsh`, `fish`, or `powershell`).
+ * @param spec - Command and option specification derived from `args.ts`.
+ * @returns The completion script text ready to source or save.
+ *
+ * @example
+ * const script = generateCompletions('bash', spec);
+ */
+export function generateCompletions(shell: Shell, spec: CompletionSpec): string {
+  switch (shell) {
+    case 'bash':
+      return bashScript(spec);
+    case 'zsh':
+      return zshScript(spec);
+    case 'fish':
+      return fishScript(spec);
+    case 'powershell':
+      return powershellScript(spec);
+  }
+}
