@@ -17,10 +17,4 @@ Create a new ADR before merging changes that:
 2. Open a pull request against `dev` with status `Proposed`.
 3. Once accepted and merged, treat the record as **immutable**. To change a decision, add a new ADR that marks the earlier one as `Superseded by NNNN`.
 
-## Index
-
-| ADR                                                                        | Title                                     | Status   |
-| -------------------------------------------------------------------------- | ----------------------------------------- | -------- |
-| [0001](0001-layered-package-architecture.md)                               | Layered package architecture              | Accepted |
-| [0002](0002-gitflow-and-changesets.md)                                     | Gitflow, Conventional Commits, Changesets | Accepted |
-| [0003](0003-studio-architecture.md)                                        | figatellultimate Studio architecture      | Proposed |
+Browse the [numbered records](./) for earlier decisions. Check each record’s status before relying on it.
