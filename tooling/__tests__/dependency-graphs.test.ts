@@ -4,6 +4,7 @@ import {
   architectureMarkdown,
   arrowsOf,
   drawGraph,
+  findCycles,
   galleryReport,
   graphSummary,
   type Import,
@@ -144,5 +145,59 @@ describe('the dependency graphs', () => {
         { label: 'b', count: 1 },
       ],
     });
+  });
+
+  it('detects acyclic, self-loop, and multi-node dependency cycles and marks them non-color-only', () => {
+    expect(findCycles(['a', 'b', 'c'], importsOf('a>b b>c'))).toEqual([]);
+    expect(findCycles(['a', 'b'], importsOf('a>a a>b'))).toEqual([['a']]);
+    expect(findCycles(['a', 'b', 'c', 'd'], importsOf('a>b b>c c>a c>d'))).toEqual([['a', 'b', 'c']]);
+
+    const cyclic = drawGraph('pkg', ['a', 'b'].map(box), importsOf('a>b b>a'), render);
+
+    expect(cyclic.raw.cycles).toEqual([['a', 'b']]);
+    expect(cyclic.svg).toContain('cycle');
+    expect(cyclic.svg).toContain('style=bold');
+    expect(cyclic.svg).toContain('label="cycle"');
+  });
+
+  it('renders clean and multi-severity dependency-cruiser violations with source links', () => {
+    const clean = drawGraph('workspace', ['a', 'b'].map(box), importsOf('a>b'), render);
+    const cleanMd = galleryReport(clean, []);
+
+    expect(cleanMd).toContain('No dependency-cruiser boundary violations detected.');
+
+    const violations = [
+      {
+        from: 'packages/core/src/a.ts',
+        to: 'packages/ui/src/b.ts',
+        rule: { name: 'no-core-to-ui', severity: 'error' },
+      },
+      {
+        from: 'packages/site/src/c.ts',
+        to: 'packages/cli/src/d.ts',
+        rule: { name: 'warn-site-to-cli', severity: 'warn' },
+      },
+    ];
+
+    const flagged = drawGraph(
+      'pkg',
+      [
+        { id: 'packages/core/src/a.ts', label: 'a.ts', group: '', href: 'https://example.org/a' },
+        { id: 'packages/ui/src/b.ts', label: 'b.ts', group: '', href: 'https://example.org/b' },
+      ],
+      [{ from: 'packages/core/src/a.ts', to: 'packages/ui/src/b.ts', types: false, exports: false }],
+      render,
+      violations,
+    );
+
+    expect(flagged.svg).toContain('label="violation"');
+
+    const md = galleryReport(flagged, [], violations);
+
+    expect(md).toContain('`[error]`');
+    expect(md).toContain('`no-core-to-ui`');
+    expect(md).toContain('`[warn]`');
+    expect(md).toContain('`warn-site-to-cli`');
+    expect(md).toContain('https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/a.ts');
   });
 });
