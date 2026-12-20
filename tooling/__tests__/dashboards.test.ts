@@ -57,7 +57,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
 
-    expect(html).toContain('Performance studio');
+    expect(html).toContain('Pipeline Time Share');
     expect(html).toContain('Duration &amp; Spread');
     expect(html).toContain('Flame Graphs');
     expect(html).toContain('data-dash-theme');
@@ -84,7 +84,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'load', markdown: '', assetsDir: dir });
 
-    expect(html).toContain('Load observatory');
+    expect(html).toContain('Load test (2500 posts)');
     expect(html).toContain('Wire Navigation');
     expect(html).toContain('1 / 1');
   });

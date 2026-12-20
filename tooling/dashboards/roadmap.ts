@@ -1,8 +1,9 @@
 /**
  * Dedicated interactive Milestone Portfolio Dashboard (`roadmap/index.html`).
  *
- * Modular tabs: Overview (completion ring, status distribution bar, quick-win spotlight, largest open backlogs),
- * Board (filterable/searchable/sortable cards with expandable summaries), Comparison Chart, and click-to-sort Table.
+ * Modular tabs: Overview (completion ring, status bar, Progress × Remaining Effort quadrant scatter, closest
+ * milestones to ship), Board (filterable/searchable/sortable cards with expandable summaries), Comparison Chart,
+ * and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
  */
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
@@ -17,19 +18,20 @@ interface RoadmapMilestone {
 }
 
 const ROADMAP_STYLE = `
-.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19.5rem,1fr));gap:.85rem}
-.m-card{background:var(--bg);border:1px solid var(--border-soft);border-radius:13px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.55rem}
-.m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
-.m-title{font-weight:700;font-size:.94rem;color:var(--fg)}
-.m-summary{margin:0;font-size:.8rem;color:var(--muted);line-height:1.45}
-.m-meta{display:flex;justify-content:space-between;font:600 .75rem var(--mono);color:var(--muted)}
-.ring-hero{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
-.dist-bar{display:flex;height:1.15rem;border-radius:999px;overflow:hidden;background:var(--surface-alt);margin:.85rem 0}
+.board-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.m-card{background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.m-title{font-weight:600;font-size:14px;color:var(--fg)}
+.m-summary{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.m-meta{display:flex;justify-content:space-between;font:500 12px var(--mono);color:var(--muted)}
+.ring-hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.dist-bar{display:flex;gap:2px;height:10px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:12px 0}
 .dist-seg{height:100%}
-.dist-legend{display:flex;flex-wrap:wrap;gap:.85rem;font:600 .76rem var(--mono);color:var(--muted)}
-.dist-dot{display:inline-block;width:.65rem;height:.65rem;border-radius:3px;margin-right:.35rem;vertical-align:middle}
-.sum-toggle{align-self:flex-start;padding:0;border:0;background:transparent;color:var(--accent);font:600 .74rem var(--sans);cursor:pointer}
-.qw-row{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.55rem .8rem;border-radius:10px;border:1px solid color-mix(in srgb,var(--ok) 30%,transparent);background:var(--ok-soft);margin-bottom:.45rem}
+.dist-legend{display:flex;flex-wrap:wrap;gap:12px;font:500 12px var(--mono);color:var(--muted)}
+.dist-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.sum-toggle{align-self:flex-start;padding:0;border:0;background:transparent;color:var(--accent);font:500 12px var(--sans);cursor:pointer}
+.sum-toggle:hover{text-decoration:underline}
+.qw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:2px solid var(--ok);background:var(--bg);margin-bottom:6px}
 `;
 
 function parseRoadmapMilestones(markdown: string): readonly RoadmapMilestone[] {
@@ -91,8 +93,8 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   progCard.append(rt.el('h2', undefined, 'Portfolio Completion'));
   const hero = rt.el('div', 'ring-hero');
 
-  hero.style.marginTop = '.85rem';
-  hero.append(rt.ring('Overall', overallPct, 106));
+  hero.style.marginTop = '12px';
+  hero.append(rt.ring('Overall', overallPct, 100, '%'));
   const detail = rt.el('div');
 
   detail.append(
@@ -133,20 +135,110 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
   progCard.append(hero, distBar, distLeg);
 
-  const remCard = rt.el('section', 'card');
+  // Interactive Progress × Remaining Effort quadrant scatter plot.
+  const quadCard = rt.el('section', 'card');
 
-  remCard.append(rt.el('h2', undefined, 'Largest Remaining Backlogs'));
-  const remList = rt.el('div', 'bar-list');
-  const topRem = [...milestones].sort((a, b) => b.remaining - a.remaining).slice(0, 7);
-  const maxRem = Math.max(1, ...topRem.map((m) => m.remaining));
+  quadCard.append(
+    rt.el('h2', undefined, 'Progress vs Remaining Effort'),
+    rt.el('p', 'card-note', 'Bottom-right = closest quick wins · Dot size = total issues · Click a dot to open.'),
+  );
+  const w = 520;
+  const h = 230;
+  const padL = 40;
+  const padR = 20;
+  const padT = 18;
+  const padB = 30;
+  const maxRem = Math.max(5, ...milestones.map((m) => m.remaining));
+  const maxTot = Math.max(1, ...milestones.map((m) => m.total));
+  const svg = rt.svg('svg', { viewBox: `0 0 ${String(w)} ${String(h)}`, class: 'svg-chart' });
 
-  remList.style.marginTop = '.85rem';
+  svg.style.marginTop = '10px';
+  const midX = padL + (w - padL - padR) * 0.5;
+  const midY = padT + (h - padT - padB) * 0.5;
 
-  for (const m of topRem)
-    remList.append(rt.barRow(m.title, (m.remaining / maxRem) * 100, `${String(m.remaining)} open`, 'warn'));
+  svg.append(
+    rt.svg('line', {
+      x1: midX.toFixed(1),
+      x2: midX.toFixed(1),
+      y1: String(padT),
+      y2: String(h - padB),
+      stroke: 'var(--border)',
+      'stroke-dasharray': '3 3',
+    }),
+    rt.svg('line', {
+      x1: String(padL),
+      x2: String(w - padR),
+      y1: midY.toFixed(1),
+      y2: midY.toFixed(1),
+      stroke: 'var(--border)',
+      'stroke-dasharray': '3 3',
+    }),
+  );
 
-  remCard.append(remList);
-  grid.append(progCard, remCard);
+  for (const [tx, ty, txt, anchor] of [
+    [padL + 6, padT + 12, 'Heavy lift', 'start'],
+    [w - padR - 6, midY + 14, 'Quick wins', 'end'],
+    [padL, h - 8, '0%', 'start'],
+    [midX, h - 8, '50%', 'middle'],
+    [w - padR, h - 8, '100%', 'end'],
+    [padL - 6, padT + 4, String(maxRem), 'end'],
+    [padL - 6, h - padB, '0', 'end'],
+  ] as const) {
+    const t = rt.svg('text', {
+      x: String(tx),
+      y: String(ty),
+      'text-anchor': anchor,
+      fill: 'var(--muted)',
+      'font-size': '10',
+      'font-family': 'var(--mono)',
+    });
+
+    t.textContent = txt;
+    svg.append(t);
+  }
+
+  for (const m of milestones) {
+    const cx = padL + (m.pct / 100) * (w - padL - padR);
+    const cy = padT + (1 - m.remaining / maxRem) * (h - padT - padB);
+    const r = 4.5 + (m.total / maxTot) * 6.5;
+
+    const fill =
+      m.pct === 100 && m.total > 0
+        ? 'var(--ok)'
+        : m.remaining > 0 && (m.pct >= 65 || m.remaining <= 5)
+          ? 'var(--accent)'
+          : 'var(--ink-bar)';
+
+    const dot = rt.svg('circle', {
+      cx: cx.toFixed(1),
+      cy: cy.toFixed(1),
+      r: r.toFixed(1),
+      fill,
+      'fill-opacity': '0.85',
+      stroke: 'var(--surface)',
+      'stroke-width': '1.5',
+      style: m.href.length > 0 ? 'cursor:pointer' : 'cursor:default',
+    });
+
+    dot.addEventListener('mousemove', (ev) => {
+      if (ev instanceof MouseEvent)
+        rt.tip(
+          ev,
+          `${m.title}\n${String(m.closed)} / ${String(m.total)} closed (${String(m.pct)}%) · ${String(m.remaining)} open`,
+        );
+    });
+    dot.addEventListener('mouseleave', rt.hideTip);
+
+    if (m.href.length > 0)
+      dot.addEventListener('click', () => {
+        window.open(m.href, '_blank', 'noopener');
+      });
+
+    svg.append(dot);
+  }
+
+  quadCard.append(svg);
+  grid.append(progCard, quadCard);
   panel.append(grid);
 
   const almostDone = milestones
@@ -159,7 +251,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
     qCard.append(rt.el('h2', undefined, 'Almost Done — Closest Milestones to Ship'));
     const box = rt.el('div');
 
-    box.style.marginTop = '.8rem';
+    box.style.marginTop = '12px';
 
     for (const m of almostDone) {
       const row = rt.el('div', 'qw-row');
@@ -167,7 +259,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
       if (titleEl instanceof HTMLAnchorElement) titleEl.href = m.href;
 
-      row.append(titleEl, rt.el('span', 'chip chip-ok', `${String(m.pct)}% · only ${String(m.remaining)} open`));
+      row.append(titleEl, rt.el('span', 'chip chip-ok', `${String(m.pct)}% · ${String(m.remaining)} open`));
       box.append(row);
     }
 
@@ -176,7 +268,11 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   }
 }
 
-function mountRoadmapBoardCompareAndTable(rt: DashRuntime, raw: unknown): void {
+function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
+  const board = document.getElementById('panel-board');
+
+  if (board === null) return;
+
   const milestones = rt.arr(rt.f(raw, 'milestones')).map((m) => ({
     title: rt.s(rt.f(m, 'title')),
     href: rt.s(rt.f(m, 'href')),
@@ -187,240 +283,264 @@ function mountRoadmapBoardCompareAndTable(rt: DashRuntime, raw: unknown): void {
     remaining: rt.n(rt.f(m, 'remaining')),
   }));
 
-  const board = document.getElementById('panel-board');
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const ctls = rt.el('div', 'controls');
+  const search = rt.el('input', 'search-input');
+  const statusSel = rt.el('select', 'select-input');
+  const sortSel = rt.el('select', 'select-input');
 
-  if (board !== null) {
-    const card = rt.el('section', 'card');
-    const head = rt.el('div', 'card-head');
-    const ctls = rt.el('div', 'controls');
-    const search = rt.el('input', 'search-input');
-    const statusSel = rt.el('select', 'select-input');
-    const sortSel = rt.el('select', 'select-input');
+  search.type = 'search';
+  search.placeholder = 'Filter milestones (/)...';
 
-    search.type = 'search';
-    search.placeholder = 'Filter milestones (/)...';
+  for (const [v, l] of [
+    ['all', 'Status: All'],
+    ['active', 'Active'],
+    ['near', '≥ 75%'],
+    ['done', 'Complete'],
+    ['planned', 'Not started'],
+  ] as const) {
+    const opt = rt.el('option', undefined, l);
 
-    for (const [v, l] of [
-      ['all', 'Status: All'],
-      ['active', 'Active'],
-      ['near', '≥ 75%'],
-      ['done', 'Complete'],
-      ['planned', 'Not started'],
-    ] as const) {
-      const opt = rt.el('option', undefined, l);
-
-      opt.value = v;
-      statusSel.append(opt);
-    }
-
-    for (const [v, l] of [
-      ['progress-desc', 'Sort: Most progress'],
-      ['progress-asc', 'Sort: Least progress'],
-      ['remaining', 'Sort: Most remaining'],
-      ['alpha', 'Sort: A → Z'],
-    ] as const) {
-      const opt = rt.el('option', undefined, l);
-
-      opt.value = v;
-      sortSel.append(opt);
-    }
-
-    ctls.append(search, statusSel, sortSel);
-    head.append(rt.el('h2', undefined, 'Milestone Board'), ctls);
-    const grid = rt.el('div', 'board-grid');
-
-    const draw = (): void => {
-      const q = search.value.trim().toLowerCase();
-
-      const list = milestones
-        .filter((m) => `${m.title} ${m.summary}`.toLowerCase().includes(q))
-        .filter((m) =>
-          statusSel.value === 'done'
-            ? m.pct === 100 && m.total > 0
-            : statusSel.value === 'near'
-              ? m.pct >= 75 && m.pct < 100
-              : statusSel.value === 'active'
-                ? m.pct > 0 && m.pct < 100
-                : statusSel.value === 'planned'
-                  ? m.pct === 0
-                  : true,
-        );
-
-      if (sortSel.value === 'progress-desc') list.sort((a, b) => b.pct - a.pct);
-      else if (sortSel.value === 'progress-asc') list.sort((a, b) => a.pct - b.pct);
-      else if (sortSel.value === 'remaining') list.sort((a, b) => b.remaining - a.remaining);
-      else list.sort((a, b) => a.title.localeCompare(b.title));
-
-      grid.textContent = '';
-
-      if (list.length === 0) {
-        grid.append(rt.el('div', 'empty', 'No milestones match this filter.'));
-
-        return;
-      }
-
-      for (const m of list) {
-        const mc = rt.el('article', 'm-card');
-        const mh = rt.el('div', 'm-head');
-        const tEl = m.href.length > 0 ? rt.el('a', 'm-title', m.title) : rt.el('span', 'm-title', m.title);
-
-        if (tEl instanceof HTMLAnchorElement) tEl.href = m.href;
-
-        mh.append(
-          tEl,
-          rt.el(
-            'span',
-            `chip ${m.pct === 100 ? 'chip-ok' : m.pct >= 50 ? 'chip-accent' : 'chip-warn'}`,
-            `${String(m.pct)}%`,
-          ),
-        );
-        mc.append(mh);
-
-        if (m.summary.length > 72) {
-          const sumP = rt.el('p', 'm-summary', `${m.summary.slice(0, 70)}…`);
-          const tog = rt.el('button', 'sum-toggle', 'View more');
-          let open = false;
-
-          tog.type = 'button';
-          tog.addEventListener('click', () => {
-            open = !open;
-            sumP.textContent = open ? m.summary : `${m.summary.slice(0, 70)}…`;
-            tog.textContent = open ? 'Show less' : 'View more';
-          });
-          mc.append(sumP, tog);
-        } else mc.append(rt.el('p', 'm-summary', m.summary));
-
-        const track = rt.el('div', 'bar-track');
-        const fill = rt.el('span', `bar-fill ${m.pct === 100 ? 'ok' : m.pct >= 50 ? '' : 'warn'}`);
-
-        fill.style.width = `${String(Math.max(m.pct > 0 ? 3 : 0, m.pct))}%`;
-        track.append(fill);
-        const meta = rt.el('div', 'm-meta');
-
-        meta.append(
-          rt.el('span', undefined, `${String(m.closed)} / ${String(m.total)} closed`),
-          rt.el('span', undefined, `${String(m.remaining)} open`),
-        );
-        mc.append(track, meta);
-        grid.append(mc);
-      }
-    };
-
-    search.addEventListener('input', draw);
-    statusSel.addEventListener('change', draw);
-    sortSel.addEventListener('change', draw);
-    draw();
-    card.append(head, grid);
-    board.append(card);
+    opt.value = v;
+    statusSel.append(opt);
   }
 
-  const compare = document.getElementById('panel-comparison');
+  for (const [v, l] of [
+    ['progress-desc', 'Sort: Most progress'],
+    ['progress-asc', 'Sort: Least progress'],
+    ['remaining', 'Sort: Most remaining'],
+    ['alpha', 'Sort: A → Z'],
+  ] as const) {
+    const opt = rt.el('option', undefined, l);
 
-  if (compare !== null) {
-    const card = rt.el('section', 'card');
+    opt.value = v;
+    sortSel.append(opt);
+  }
 
-    card.append(rt.el('h2', undefined, 'Completion Comparison Across All Milestones'));
-    const bl = rt.el('div', 'bar-list');
+  ctls.append(search, statusSel, sortSel);
+  head.append(rt.el('h2', undefined, 'Milestone Board'), ctls);
+  const grid = rt.el('div', 'board-grid');
 
-    bl.style.marginTop = '.85rem';
+  const draw = (): void => {
+    const q = search.value.trim().toLowerCase();
 
-    for (const m of [...milestones].sort((a, b) => b.pct - a.pct))
-      bl.append(
-        rt.barRow(
-          m.title,
-          m.pct,
-          `${String(m.closed)}/${String(m.total)} (${String(m.pct)}%)`,
-          m.pct === 100 ? 'ok' : m.pct >= 50 ? '' : 'warn',
-        ),
+    const list = milestones
+      .filter((m) => `${m.title} ${m.summary}`.toLowerCase().includes(q))
+      .filter((m) =>
+        statusSel.value === 'done'
+          ? m.pct === 100 && m.total > 0
+          : statusSel.value === 'near'
+            ? m.pct >= 75 && m.pct < 100
+            : statusSel.value === 'active'
+              ? m.pct > 0 && m.pct < 100
+              : statusSel.value === 'planned'
+                ? m.pct === 0
+                : true,
       );
 
-    card.append(bl);
-    compare.append(card);
-  }
+    if (sortSel.value === 'progress-desc') list.sort((a, b) => b.pct - a.pct);
+    else if (sortSel.value === 'progress-asc') list.sort((a, b) => a.pct - b.pct);
+    else if (sortSel.value === 'remaining') list.sort((a, b) => b.remaining - a.remaining);
+    else list.sort((a, b) => a.title.localeCompare(b.title));
 
+    grid.textContent = '';
+
+    if (list.length === 0) {
+      grid.append(rt.el('div', 'empty', 'No milestones match this filter.'));
+
+      return;
+    }
+
+    for (const m of list) {
+      const mc = rt.el('article', 'm-card');
+      const mh = rt.el('div', 'm-head');
+      const tEl = m.href.length > 0 ? rt.el('a', 'm-title', m.title) : rt.el('span', 'm-title', m.title);
+
+      if (tEl instanceof HTMLAnchorElement) tEl.href = m.href;
+
+      mh.append(
+        tEl,
+        rt.el(
+          'span',
+          `chip ${m.pct === 100 ? 'chip-ok' : m.pct >= 50 ? 'chip-accent' : 'chip-neutral'}`,
+          `${String(m.pct)}%`,
+        ),
+      );
+      mc.append(mh);
+
+      if (m.summary.length > 72) {
+        const sumP = rt.el('p', 'm-summary', `${m.summary.slice(0, 70)}…`);
+        const tog = rt.el('button', 'sum-toggle', 'View more');
+        let open = false;
+
+        tog.type = 'button';
+        tog.addEventListener('click', () => {
+          open = !open;
+          sumP.textContent = open ? m.summary : `${m.summary.slice(0, 70)}…`;
+          tog.textContent = open ? 'Show less' : 'View more';
+        });
+        mc.append(sumP, tog);
+      } else mc.append(rt.el('p', 'm-summary', m.summary));
+
+      const track = rt.el('div', 'bar-track');
+      const fill = rt.el('span', `bar-fill ${m.pct === 100 ? 'ok' : m.pct >= 50 ? 'accent' : ''}`);
+
+      fill.style.width = `${String(Math.max(m.pct > 0 ? 3 : 0, m.pct))}%`;
+      track.append(fill);
+      const meta = rt.el('div', 'm-meta');
+
+      meta.append(
+        rt.el('span', undefined, `${String(m.closed)} / ${String(m.total)} closed`),
+        rt.el('span', undefined, `${String(m.remaining)} open`),
+      );
+      mc.append(track, meta);
+      grid.append(mc);
+    }
+  };
+
+  search.addEventListener('input', draw);
+  statusSel.addEventListener('change', draw);
+  sortSel.addEventListener('change', draw);
+  draw();
+  card.append(head, grid);
+  board.append(card);
+}
+
+function mountRoadmapCompare(rt: DashRuntime, raw: unknown): void {
+  const compare = document.getElementById('panel-comparison');
+
+  if (compare === null) return;
+
+  const milestones = rt.arr(rt.f(raw, 'milestones')).map((m) => ({
+    title: rt.s(rt.f(m, 'title')),
+    closed: rt.n(rt.f(m, 'closed')),
+    total: rt.n(rt.f(m, 'total')),
+    pct: rt.n(rt.f(m, 'pct')),
+  }));
+
+  const card = rt.el('section', 'card');
+
+  card.append(rt.el('h2', undefined, 'Completion Comparison Across All Milestones'));
+  const bl = rt.el('div', 'bar-list');
+
+  bl.style.marginTop = '12px';
+
+  for (const m of [...milestones].sort((a, b) => b.pct - a.pct))
+    bl.append(
+      rt.barRow(
+        m.title,
+        m.pct,
+        `${String(m.closed)}/${String(m.total)} (${String(m.pct)}%)`,
+        m.pct === 100 ? 'ok' : m.pct >= 50 ? 'accent' : '',
+      ),
+    );
+
+  card.append(bl);
+  compare.append(card);
+}
+
+function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
   const tablePanel = document.getElementById('panel-table');
 
-  if (tablePanel !== null) {
-    const card = rt.el('section', 'card');
+  if (tablePanel === null) return;
 
-    card.append(rt.el('h2', undefined, 'Sortable Milestone Table'));
-    const wrap = rt.el('div', 'table-wrap');
+  const milestones = rt.arr(rt.f(raw, 'milestones')).map((m) => ({
+    title: rt.s(rt.f(m, 'title')),
+    href: rt.s(rt.f(m, 'href')),
+    summary: rt.s(rt.f(m, 'summary')),
+    closed: rt.n(rt.f(m, 'closed')),
+    total: rt.n(rt.f(m, 'total')),
+    pct: rt.n(rt.f(m, 'pct')),
+    remaining: rt.n(rt.f(m, 'remaining')),
+  }));
 
-    wrap.style.marginTop = '.85rem';
-    let sKey: 'title' | 'pct' | 'closed' | 'remaining' = 'pct';
-    let sAsc = false;
+  const card = rt.el('section', 'card');
 
-    const drawTbl = (): void => {
-      const sorted = [...milestones].sort((a, b) => {
-        const cmp = sKey === 'title' ? a.title.localeCompare(b.title) : a[sKey] - b[sKey];
+  card.append(rt.el('h2', undefined, 'Sortable Milestone Table'));
+  const wrap = rt.el('div', 'table-wrap');
 
-        return sAsc ? cmp : -cmp;
-      });
+  wrap.style.marginTop = '12px';
+  let sKey = 'pct';
+  let sAsc = false;
 
-      const table = rt.el('table');
-      const thead = rt.el('thead');
-      const hr = rt.el('tr');
+  const cols = [
+    { label: 'Milestone', key: 'title' },
+    { label: 'Summary' },
+    { label: 'Progress', key: 'pct', num: true },
+    { label: 'Remaining', key: 'remaining', num: true },
+  ] as const;
 
-      for (const [lbl, k, isN] of [
-        ['Milestone', 'title', false],
-        ['Summary', undefined, false],
-        ['Closed', 'closed', true],
-        ['Open', 'remaining', true],
-        ['Progress', 'pct', true],
-      ] as const) {
-        const th = rt.el(
-          'th',
-          `${isN ? 'num' : ''}${k !== undefined ? ' sortable' : ''}`.trim(),
-          k === sKey ? `${lbl} ${sAsc ? '▲' : '▼'}` : lbl,
-        );
+  const drawTbl = (): void => {
+    const sorted = [...milestones].sort((a, b) => {
+      const cmp =
+        sKey === 'title'
+          ? a.title.localeCompare(b.title)
+          : sKey === 'remaining'
+            ? a.remaining - b.remaining
+            : a.pct - b.pct;
 
-        if (k !== undefined)
-          th.addEventListener('click', () => {
-            if (sKey === k) sAsc = !sAsc;
-            else {
-              sKey = k;
-              sAsc = k === 'title';
-            }
+      return sAsc ? cmp : -cmp;
+    });
 
-            drawTbl();
-          });
+    const table = rt.el('table');
 
-        hr.append(th);
+    const thead = rt.sortableHead(cols, sKey, sAsc, (key) => {
+      if (sKey === key) sAsc = !sAsc;
+      else {
+        sKey = key;
+        sAsc = key === 'title';
       }
 
-      thead.append(hr);
-      const tbody = rt.el('tbody');
+      drawTbl();
+    });
 
-      for (const m of sorted) {
-        const tr = rt.el('tr');
-        const tdM = rt.el('td');
+    const tbody = rt.el('tbody');
 
-        if (m.href.length > 0) {
-          const a = rt.el('a', undefined, m.title);
+    for (const m of sorted) {
+      const tr = rt.el('tr');
+      const tdM = rt.el('td');
 
-          a.href = m.href;
-          tdM.append(a);
-        } else tdM.textContent = m.title;
+      if (m.href.length > 0) {
+        const a = rt.el('a', undefined, m.title);
 
-        tr.append(
-          tdM,
-          rt.el('td', 'muted', m.summary),
-          rt.el('td', 'num', String(m.closed)),
-          rt.el('td', 'num', String(m.remaining)),
-          rt.el('td', 'num', `${String(m.pct)}%`),
-        );
-        tbody.append(tr);
-      }
+        a.href = m.href;
+        tdM.append(a);
+      } else tdM.textContent = m.title;
 
-      table.append(thead, tbody);
-      wrap.textContent = '';
-      wrap.append(table);
-    };
+      const tdS = rt.el('td', 'muted');
 
-    drawTbl();
-    card.append(wrap);
-    tablePanel.append(card);
-  }
+      if (m.summary.length > 72) {
+        const span = rt.el('span', undefined, `${m.summary.slice(0, 70)}… `);
+        const tog = rt.el('button', 'sum-toggle', '(view more)');
+        let open = false;
+
+        tog.type = 'button';
+        tog.addEventListener('click', () => {
+          open = !open;
+          span.textContent = open ? `${m.summary} ` : `${m.summary.slice(0, 70)}… `;
+          tog.textContent = open ? '(show less)' : '(view more)';
+        });
+        tdS.append(span, tog);
+      } else tdS.textContent = m.summary;
+
+      tr.append(
+        tdM,
+        tdS,
+        rt.el('td', 'num', `${String(m.closed)} / ${String(m.total)} (${String(m.pct)}%)`),
+        rt.el('td', 'num', `${String(m.remaining)} open`),
+      );
+      tbody.append(tr);
+    }
+
+    table.append(thead, tbody);
+    wrap.textContent = '';
+    wrap.append(table);
+  };
+
+  drawTbl();
+  card.append(wrap);
+  tablePanel.append(card);
 }
 
 /** Renders the interactive Milestone Portfolio Dashboard HTML from roadmap Markdown. */
@@ -454,8 +574,7 @@ export function renderRoadmapDashboard(
     family: 'roadmap',
     title: 'Roadmap Portfolio',
     subtitle:
-      'Overall completion ring, quick-win spotlight, filterable milestone board, comparison chart, and sortable table.',
-    badge: 'Portfolio view',
+      'Overall completion ring, progress vs effort quadrant, closest milestones to ship, filterable board, and sortable table.',
     run: options.run,
     tabs: [
       { id: 'overview', label: 'Overview' },
@@ -468,6 +587,6 @@ export function renderRoadmapDashboard(
     extraStyle: ROADMAP_STYLE,
     links: [{ label: 'Markdown report', href: 'markdown.html' }],
     previousRuns: options.previousRuns,
-    clientFns: [mountRoadmapOverview, mountRoadmapBoardCompareAndTable],
+    clientFns: [mountRoadmapOverview, mountRoadmapBoard, mountRoadmapCompare, mountRoadmapTable],
   });
 }

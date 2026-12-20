@@ -1,9 +1,10 @@
 /**
  * Dedicated interactive Architecture & Dependency Explorer (`graphs/index.html`).
  *
- * Modular tabs: Workspace Map (layered SVG + Direct/Transitive blast radius + zoom + SVG export), Package Explorer
- * (layered internal file-dependency SVG + table for all 17 packages), Coupling Matrix (cross-highlighted heatmap +
- * Instability Index), Cycles & Rules, and Rendered/Raw `architecture.md`.
+ * Modular tabs: Workspace Map (layered SVG + Direct/Transitive blast radius + Shortest Path A -> B tracer + zoom +
+ * SVG export), Package Explorer (layered internal file-dependency SVG + table for all packages), Coupling Matrix
+ * (cross-highlighted heatmap + Instability Index), Violations & Cycles (shown only when non-empty), and Rendered/Raw
+ * `architecture.md`.
  */
 import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
@@ -33,38 +34,42 @@ interface PkgFileArrow {
 }
 
 const GRAPHS_STYLE = `
-.arch-grid{display:grid;grid-template-columns:minmax(0,1fr) 21.5rem;gap:1rem;align-items:start}
+.arch-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
 @media(max-width:1024px){.arch-grid{grid-template-columns:minmax(0,1fr)}}
-.svg-canvas{border:1px solid var(--border-soft);border-radius:12px;background:radial-gradient(circle at 1px 1px,var(--border-soft) 1px,transparent 0) 0 0/22px 22px,var(--bg);overflow:auto;max-height:660px}
-.svg-canvas.compact{max-height:400px;margin-bottom:1rem}
+.svg-canvas{border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:auto;max-height:660px}
+.svg-canvas.compact{max-height:400px;margin-bottom:16px}
 .svg-node{cursor:pointer}.svg-node text{pointer-events:none;font-family:var(--mono)}.svg-edge{fill:none;pointer-events:none}
-.inspector{padding:1.05rem 1.15rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);position:sticky;top:4.8rem}
-.inspector h3{margin:0;font:700 1.05rem var(--mono)}
-.stat-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.8rem 0}
-.stat-box{padding:.55rem .6rem;border-radius:10px;background:var(--surface);border:1px solid var(--border-soft);text-align:center}
-.stat-num{font:700 1.05rem var(--mono)}.stat-lbl{font:700 .64rem var(--mono);color:var(--muted);text-transform:uppercase}
-.dep-list{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .85rem}
-.mini-node{padding:.26rem .58rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface);color:var(--fg);font:600 .73rem var(--mono);cursor:pointer}
+.inspector{padding:16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);position:sticky;top:56px}
+.inspector h3{margin:0;font:600 16px var(--mono)}
+.stat-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat-box{padding:8px 6px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--border-soft);text-align:center}
+.stat-num{font:600 16px var(--mono);font-variant-numeric:tabular-nums}.stat-lbl{font:500 11px var(--sans);color:var(--muted);margin-top:2px}
+.dep-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.mini-node{padding:3px 8px;border:1px solid var(--border-soft);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);font:500 12px var(--mono);cursor:pointer}
 .mini-node.out{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
 .mini-node.in{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
-.layer-pills{display:flex;flex-wrap:wrap;gap:.38rem;margin-bottom:.85rem}
-.layer-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.26rem .62rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--bg);font:700 .71rem var(--mono);color:var(--fg-soft);cursor:pointer}
-.layer-pill .dot{width:.58rem;height:.58rem;border-radius:999px}.layer-pill[aria-pressed='false']{opacity:.38}
+.mini-node.path{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.path-box{padding:10px 12px;margin:0 0 12px;border:1px solid var(--border-soft);border-left:2px solid var(--accent);border-radius:var(--r-sm);background:var(--surface)}
+.path-trail{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;font:500 12px var(--mono)}
+.layer-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.layer-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--bg);font:500 12px var(--mono);color:var(--fg-soft);cursor:pointer}
+.layer-btn .swatch{width:8px;height:8px;border-radius:2px}.layer-btn[aria-pressed='false']{opacity:.38}
 .matrix-table{border-collapse:separate;border-spacing:2px}
-.matrix-table th,.matrix-table td{padding:.28rem .32rem;text-align:center;font:600 .69rem var(--mono);border:0;border-radius:4px}
-.matrix-table td.has-edge{background:var(--accent);color:#fff}.matrix-table td.diag{background:var(--surface-alt)}
-.matrix-table th.hl,.matrix-table td.hl{background:var(--accent-soft);color:var(--fg)}.matrix-table td.has-edge.hl{background:var(--accent-2);color:#fff}
-.doc-pre{margin:0;padding:1.1rem 1.25rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);font:500 .8rem/1.55 var(--mono);overflow-x:auto;white-space:pre-wrap}
-.doc-render{display:grid;gap:.8rem;font-size:.87rem;line-height:1.6}
-.doc-render h1,.doc-render h2,.doc-render h3{margin:.45rem 0 .15rem;letter-spacing:-.02em}
-.doc-render h1{font-size:1.3rem}.doc-render h2{font-size:1.04rem;padding-top:.45rem;border-top:1px solid var(--border-soft)}
+.matrix-table th,.matrix-table td{padding:4px 5px;text-align:center;font:500 11px var(--mono);border:0;border-radius:var(--r-sm)}
+.matrix-table td.has-edge{background:var(--accent);color:var(--accent-fg)}.matrix-table td.diag{background:var(--surface-alt)}
+.matrix-table th.hl,.matrix-table td.hl{background:var(--accent-soft);color:var(--fg)}.matrix-table td.has-edge.hl{background:var(--fg);color:var(--bg)}
+.doc-pre{margin:0;padding:16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:400 12.5px/1.55 var(--mono);overflow-x:auto;white-space:pre-wrap}
+.doc-render{display:grid;gap:12px;font-size:13.5px;line-height:1.6}
+.doc-render h1,.doc-render h2,.doc-render h3{margin:8px 0 2px;letter-spacing:-.018em}
+.doc-render h1{font-size:19px}.doc-render h2{font-size:15px;padding-top:8px;border-top:1px solid var(--border-soft)}
 .doc-render p{margin:0;color:var(--fg-soft)}
-.pkg-split{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1rem;align-items:start}
+.pkg-split{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:900px){.pkg-split{grid-template-columns:minmax(0,1fr)}}
-.pkg-sidebar{display:grid;gap:.32rem;max-height:600px;overflow-y:auto}
-.pkg-item{display:flex;justify-content:space-between;align-items:center;padding:.45rem .7rem;border:1px solid var(--border-soft);border-radius:9px;background:var(--bg);color:var(--fg);font:600 .78rem var(--mono);cursor:pointer;text-align:left}
-.pkg-item[aria-selected='true']{background:var(--accent);border-color:var(--accent);color:#fff}
-.file-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;padding:.65rem .9rem;margin-bottom:.85rem;border:1px solid var(--border-soft);border-radius:10px;background:var(--bg);font-size:.8rem}
+.pkg-sidebar{display:grid;gap:4px;max-height:600px;overflow-y:auto}
+.pkg-item{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 12px var(--mono);cursor:pointer;text-align:left}
+.pkg-item:hover{border-color:var(--border);background:var(--surface-alt)}
+.pkg-item[aria-selected='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.file-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font-size:12px}
 `;
 
 function bfsReach(start: string, adj: ReadonlyMap<string, readonly string[]>, deep: boolean): Map<string, number> {
@@ -89,11 +94,48 @@ function bfsReach(start: string, adj: ReadonlyMap<string, readonly string[]>, de
   return dist;
 }
 
+function shortestPath(start: string, goal: string, adj: ReadonlyMap<string, readonly string[]>): readonly string[] {
+  if (start.length === 0 || goal.length === 0 || start === goal) return [];
+
+  const prev = new Map<string, string>([[start, '']]);
+  const q: string[] = [start];
+
+  while (q.length > 0) {
+    const cur = q.shift();
+
+    if (cur === undefined) break;
+
+    if (cur === goal) {
+      const out: string[] = [];
+      let p = cur;
+
+      while (p.length > 0) {
+        out.push(p);
+        p = prev.get(p) ?? '';
+      }
+
+      return out.reverse();
+    }
+
+    for (const nxt of adj.get(cur) ?? []) {
+      if (prev.has(nxt)) continue;
+
+      prev.set(nxt, cur);
+      q.push(nxt);
+    }
+  }
+
+  return [];
+}
+
 function renderWorkspaceInspector(
   rt: DashRuntime,
   inspector: HTMLElement,
   sel: WsNode | undefined,
   opts: {
+    readonly targetId: string;
+    readonly pathNodes: readonly string[];
+    readonly pathReversed: boolean;
     readonly outD: ReadonlyMap<string, number>;
     readonly inD: ReadonlyMap<string, number>;
     readonly dOut: number;
@@ -102,6 +144,7 @@ function renderWorkspaceInspector(
     readonly labelById: ReadonlyMap<string, string>;
     readonly pkgNames: ReadonlySet<string>;
     readonly onPick: (id: string) => void;
+    readonly onClearTarget: () => void;
   },
 ): void {
   inspector.textContent = '';
@@ -109,7 +152,7 @@ function renderWorkspaceInspector(
   if (sel === undefined) {
     inspector.append(
       rt.el('h3', undefined, 'All packages'),
-      rt.el('p', 'card-note', 'Click a package node to inspect its dependencies and blast radius.'),
+      rt.el('p', 'card-note', 'Select a package node to inspect its dependencies, blast radius, or trace a path.'),
     );
 
     return;
@@ -118,21 +161,66 @@ function renderWorkspaceInspector(
   const deps = [...opts.outD.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
   const cons = [...opts.inD.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
   const inst = opts.dOut + opts.dIn === 0 ? 0 : opts.dOut / (opts.dOut + opts.dIn);
-  const chip = rt.el('span', 'chip chip-accent', sel.group);
+  const chip = rt.el('span', 'chip chip-neutral', sel.group);
 
-  chip.style.marginTop = '.35rem';
+  chip.style.marginTop = '6px';
   inspector.append(rt.el('h3', undefined, sel.label), chip);
   const stats = rt.el('div', 'stat-mini');
 
   for (const [v, l] of [
     [String(deps.length), opts.transitive ? 'Reach' : 'Fan-out'],
     [String(cons.length), opts.transitive ? 'Blast' : 'Fan-in'],
-    [inst.toFixed(2), 'Instab.'],
+    [inst.toFixed(2), 'Instability'],
   ] as const) {
     const b = rt.el('div', 'stat-box');
 
     b.append(rt.el('div', 'stat-num', v), rt.el('div', 'stat-lbl', l));
     stats.append(b);
+  }
+
+  inspector.append(stats);
+
+  if (opts.targetId.length > 0 && opts.targetId !== sel.id) {
+    const pBox = rt.el('div', 'path-box');
+    const pHead = rt.el('div', 'card-head');
+    const clrBtn = rt.el('button', 'ctl-btn', 'Clear');
+    const tLbl = opts.labelById.get(opts.targetId) ?? opts.targetId;
+
+    pHead.style.marginBottom = '0';
+    clrBtn.type = 'button';
+    clrBtn.addEventListener('click', opts.onClearTarget);
+    pHead.append(
+      rt.el(
+        'span',
+        'kpi-label',
+        opts.pathNodes.length > 0
+          ? `${opts.pathReversed ? 'Reverse path' : 'Shortest path'} (${String(opts.pathNodes.length - 1)} hops)`
+          : `Path to ${tLbl}`,
+      ),
+      clrBtn,
+    );
+    pBox.append(pHead);
+
+    if (opts.pathNodes.length === 0) {
+      pBox.append(rt.el('p', 'card-note', `No directed dependency path between ${sel.label} and ${tLbl}.`));
+    } else {
+      const trail = rt.el('div', 'path-trail');
+
+      opts.pathNodes.forEach((id, idx) => {
+        if (idx > 0) trail.append(rt.el('span', 'muted', '→'));
+
+        const btn = rt.el('button', 'mini-node path', opts.labelById.get(id) ?? id);
+
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          opts.onPick(id);
+        });
+        trail.append(btn);
+      });
+      pBox.append(trail);
+    }
+
+    inspector.append(pBox);
   }
 
   const makeList = (items: readonly [string, number][], cls: string, emptyMsg: string): HTMLElement => {
@@ -159,7 +247,6 @@ function renderWorkspaceInspector(
   };
 
   inspector.append(
-    stats,
     rt.el('div', 'kpi-label', `Depends on (${String(deps.length)})`),
     makeList(deps, 'out', 'Leaf package'),
     rt.el('div', 'kpi-label', `Used by (${String(cons.length)})`),
@@ -201,6 +288,7 @@ function drawWorkspaceSvg(
   visArrows: readonly WsArrow[],
   opts: {
     readonly selectedId: string;
+    readonly pathNodes: readonly string[];
     readonly query: string;
     readonly transitive: boolean;
     readonly zoom: number;
@@ -222,43 +310,62 @@ function drawWorkspaceSvg(
   }
 
   const maxCols = Math.max(1, ...[...rowMap.values()].map((items) => items.length));
-  const nw = 148;
-  const nh = 38;
-  const gx = 24;
-  const gy = 64;
-  const padX = 108;
-  const sw = Math.max(820, padX + maxCols * (nw + gx) + 40);
-  const sh = Math.max(360, 88 + rowMap.size * nh + Math.max(0, rowMap.size - 1) * gy);
+  const nw = 132;
+  const nh = 34;
+  const gx = 14;
+  const gy = 54;
+  const padX = 86;
+  const sw = Math.max(760, padX + maxCols * (nw + gx) + 24);
+  const sh = Math.max(320, 64 + rowMap.size * nh + Math.max(0, rowMap.size - 1) * gy);
   const pos = new Map<string, { x: number; y: number }>();
 
   const svg = rt.svg('svg', {
     viewBox: `0 0 ${String(sw)} ${String(sh)}`,
     class: 'svg-chart',
-    style: `width:${String(Math.round(sw * opts.zoom))}px;max-width:none`,
+    style: opts.zoom === 1 ? 'width:100%' : `width:${String(Math.round(sw * opts.zoom))}px;max-width:none`,
   });
 
   rt.arrowDefs(svg, 'ws');
   let rIdx = 0;
 
   for (const [layer, items] of rowMap.entries()) {
-    const y = 44 + rIdx * (nh + gy);
-    const sx = padX + (sw - padX - 40 - (items.length * nw + (items.length - 1) * gx)) / 2;
+    const y = 30 + rIdx * (nh + gy);
+    const sx = padX + (sw - padX - 24 - (items.length * nw + (items.length - 1) * gx)) / 2;
+
+    if (rIdx > 0) {
+      svg.append(
+        rt.svg('line', {
+          x1: '16',
+          x2: String(sw - 24),
+          y1: String(y - gy / 2),
+          y2: String(y - gy / 2),
+          stroke: 'var(--border-soft)',
+          'stroke-dasharray': '3 4',
+        }),
+      );
+    }
 
     const lbl = rt.svg('text', {
       x: '16',
-      y: String(y + 23),
+      y: String(y + 21),
       fill: layerColor(layer),
       'font-size': '11',
-      'font-weight': '700',
+      'font-weight': '600',
     });
 
-    lbl.textContent = layer.toUpperCase();
+    lbl.textContent = layer;
     svg.append(lbl);
     items.forEach((it, col) => pos.set(it.id, { x: sx + col * (nw + gx), y }));
     rIdx += 1;
   }
 
   const hasSel = opts.selectedId.length > 0 && pos.has(opts.selectedId);
+  const hasPath = opts.pathNodes.length >= 2;
+  const pathNodeSet = new Set(opts.pathNodes);
+  const pathEdgeSet = new Set<string>();
+
+  for (let i = 0; i < opts.pathNodes.length - 1; i += 1)
+    pathEdgeSet.add(`${opts.pathNodes[i] ?? ''}→${opts.pathNodes[i + 1] ?? ''}`);
 
   for (const a of visArrows) {
     const p1 = pos.get(a.from);
@@ -266,11 +373,17 @@ function drawWorkspaceSvg(
 
     if (p1 === undefined || p2 === undefined) continue;
 
+    const isPath = hasPath && pathEdgeSet.has(`${a.from}→${a.to}`);
+
     const isOut =
-      hasSel && (a.from === opts.selectedId || (opts.transitive && opts.outD.has(a.from) && opts.outD.has(a.to)));
+      !hasPath &&
+      hasSel &&
+      (a.from === opts.selectedId || (opts.transitive && opts.outD.has(a.from) && opts.outD.has(a.to)));
 
     const isIn =
-      hasSel && (a.to === opts.selectedId || (opts.transitive && opts.inD.has(a.from) && opts.inD.has(a.to)));
+      !hasPath &&
+      hasSel &&
+      (a.to === opts.selectedId || (opts.transitive && opts.inD.has(a.from) && opts.inD.has(a.to)));
 
     const x1 = p1.x + nw / 2;
     const x2 = p2.x + nw / 2;
@@ -282,15 +395,30 @@ function drawWorkspaceSvg(
       ? `M${x1.toFixed(1)},${y1.toFixed(1)} Q${((x1 + x2) / 2).toFixed(1)},${(y1 - 28).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`
       : `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
 
+    const active = isPath || isOut || isIn;
+    let stroke = 'var(--border)';
+    let marker = 'url(#ws-muted)';
+
+    if (isPath) {
+      stroke = 'var(--accent)';
+      marker = 'url(#ws-path)';
+    } else if (isOut) {
+      stroke = 'var(--ok)';
+      marker = 'url(#ws-out)';
+    } else if (isIn) {
+      stroke = 'var(--warn)';
+      marker = 'url(#ws-in)';
+    }
+
     svg.append(
       rt.svg('path', {
         d,
         class: 'svg-edge',
-        stroke: isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)',
-        'stroke-width': isOut || isIn ? '2.1' : '1.2',
+        stroke,
+        'stroke-width': isPath ? '2.4' : active ? '2' : '1.1',
         'stroke-dasharray': a.types ? '4 3' : '',
-        opacity: !hasSel ? '0.45' : isOut || isIn ? '0.92' : '0.09',
-        'marker-end': isOut ? 'url(#ws-out)' : isIn ? 'url(#ws-in)' : 'url(#ws-muted)',
+        opacity: !hasSel && !hasPath ? '0.45' : active ? '0.94' : '0.09',
+        'marker-end': marker,
       }),
     );
   }
@@ -301,50 +429,62 @@ function drawWorkspaceSvg(
     if (p === undefined) continue;
 
     const isSel = hasSel && item.id === opts.selectedId;
-    const outH = opts.outD.get(item.id);
-    const inH = opts.inD.get(item.id);
+    const onPath = hasPath && pathNodeSet.has(item.id);
+    const outH = hasPath ? undefined : opts.outD.get(item.id);
+    const inH = hasPath ? undefined : opts.inD.get(item.id);
 
     const dim =
-      (hasSel && !isSel && outH === undefined && inH === undefined) ||
+      (hasPath && !onPath) ||
+      (!hasPath && hasSel && !isSel && outH === undefined && inH === undefined) ||
       (opts.query.length > 0 && !item.label.toLowerCase().includes(opts.query));
+
+    let fill = 'var(--surface)';
+    let border = layerColor(item.group);
+    let swNode = '1.2';
+
+    if (isSel) {
+      fill = 'var(--fg)';
+      border = 'var(--fg)';
+      swNode = '2';
+    } else if (onPath) {
+      fill = 'var(--accent-soft)';
+      border = 'var(--accent)';
+      swNode = '2';
+    } else if (outH !== undefined) {
+      fill = 'var(--ok-soft)';
+      border = 'var(--ok)';
+      swNode = '2';
+    } else if (inH !== undefined) {
+      fill = 'var(--warn-soft)';
+      border = 'var(--warn)';
+      swNode = '2';
+    }
 
     const g = rt.svg('g', {
       class: 'svg-node',
       transform: `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`,
-      opacity: dim ? '0.42' : '1',
+      opacity: dim ? '0.38' : '1',
     });
 
     g.append(
       rt.svg('rect', {
         width: String(nw),
         height: String(nh),
-        rx: '10',
-        fill: isSel
-          ? layerColor(item.group)
-          : outH !== undefined
-            ? 'var(--ok-soft)'
-            : inH !== undefined
-              ? 'var(--warn-soft)'
-              : 'var(--surface)',
-        stroke: isSel
-          ? layerColor(item.group)
-          : outH !== undefined
-            ? 'var(--ok)'
-            : inH !== undefined
-              ? 'var(--warn)'
-              : layerColor(item.group),
-        'stroke-width': isSel || outH !== undefined || inH !== undefined ? '2.2' : '1.4',
+        rx: '6',
+        fill,
+        stroke: border,
+        'stroke-width': swNode,
       }),
     );
     const hop = outH ?? inH;
 
     const t = rt.svg('text', {
       x: String(nw / 2),
-      y: '23',
+      y: '21',
       'text-anchor': 'middle',
       fill: isSel ? 'var(--bg)' : 'var(--fg)',
       'font-size': '11',
-      'font-weight': '700',
+      'font-weight': '600',
     });
 
     t.textContent = `${item.label.length > 15 ? `${item.label.slice(0, 14)}…` : item.label}${opts.transitive && hop !== undefined && hop > 1 ? ` ·${String(hop)}h` : ''}`;
@@ -474,10 +614,10 @@ function drawPackageFileSvg(
       rt.svg('rect', {
         width: String(nw),
         height: String(nh),
-        rx: '8',
-        fill: isSel ? 'var(--accent)' : isOut ? 'var(--ok-soft)' : isIn ? 'var(--warn-soft)' : 'var(--surface)',
-        stroke: isSel ? 'var(--accent)' : isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)',
-        'stroke-width': isSel || isOut || isIn ? '2' : '1.2',
+        rx: '6',
+        fill: isSel ? 'var(--fg)' : isOut ? 'var(--ok-soft)' : isIn ? 'var(--warn-soft)' : 'var(--surface)',
+        stroke: isSel ? 'var(--fg)' : isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)',
+        'stroke-width': isSel || isOut || isIn ? '1.8' : '1.1',
       }),
     );
 
@@ -540,10 +680,15 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
   left.append(
     rt.el('h2', undefined, 'Workspace Dependency Architecture'),
-    rt.el('p', 'card-note', 'Click any package to highlight fan-out/fan-in. Toggle Transitive for full blast radius.'),
+    rt.el(
+      'p',
+      'card-note',
+      'Click a package to highlight fan-out/fan-in, toggle Transitive for full blast radius, or pick a Path target.',
+    ),
   );
   const toolbar = rt.el('div', 'controls');
   const search = rt.el('input', 'search-input');
+  const pathSel = rt.el('select', 'select-input');
   const transBtn = rt.el('button', 'ctl-btn', 'Transitive');
   const edgeBtn = rt.el('button', 'ctl-btn', 'Type/export');
   const zOut = rt.el('button', 'ctl-btn', '−');
@@ -554,20 +699,33 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
   search.type = 'search';
   search.placeholder = 'Find package (/)...';
+  pathSel.setAttribute('aria-label', 'Trace shortest path to target package');
+  const emptyOpt = rt.el('option', undefined, 'Path to: none');
+
+  emptyOpt.value = '';
+  pathSel.append(emptyOpt);
+
+  for (const n of [...nodes].sort((a, b) => a.label.localeCompare(b.label))) {
+    const opt = rt.el('option', undefined, `Path to: ${n.label}`);
+
+    opt.value = n.id;
+    pathSel.append(opt);
+  }
 
   for (const b of [transBtn, edgeBtn, zOut, zReset, zIn, expBtn, resetBtn]) b.type = 'button';
 
   transBtn.setAttribute('aria-pressed', 'false');
   edgeBtn.setAttribute('aria-pressed', 'true');
-  toolbar.append(search, transBtn, edgeBtn, zOut, zReset, zIn, expBtn, resetBtn);
+  toolbar.append(search, pathSel, transBtn, edgeBtn, zOut, zReset, zIn, expBtn, resetBtn);
   head.append(left, toolbar);
 
-  const layerBar = rt.el('div', 'layer-pills');
+  const layerBar = rt.el('div', 'layer-bar');
   const activeLayers = new Set(layerOrder);
   let showSpecial = true;
   let transitive = false;
   let zoom = 1;
   let selectedId = nodes.find((n) => n.label === 'cli')?.id ?? nodes[0]?.id ?? '';
+  let targetId = '';
   let latestSvg: SVGElement | undefined;
 
   const grid = rt.el('div', 'arch-grid');
@@ -593,9 +751,26 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     const hasSel = selectedId.length > 0 && visSet.has(selectedId);
     const outD = hasSel ? bfsReach(selectedId, outAdj, transitive) : new Map<string, number>();
     const inD = hasSel ? bfsReach(selectedId, inAdj, transitive) : new Map<string, number>();
+    let pathNodes: readonly string[] = [];
+    let pathReversed = false;
+
+    if (hasSel && targetId.length > 0 && targetId !== selectedId && visSet.has(targetId)) {
+      const fwd = shortestPath(selectedId, targetId, outAdj);
+
+      if (fwd.length > 0) pathNodes = fwd;
+      else {
+        const rev = shortestPath(targetId, selectedId, outAdj);
+
+        if (rev.length > 0) {
+          pathNodes = rev;
+          pathReversed = true;
+        }
+      }
+    }
 
     latestSvg = drawWorkspaceSvg(rt, visNodes, visArrows, {
       selectedId,
+      pathNodes,
       query: search.value.trim().toLowerCase(),
       transitive,
       zoom,
@@ -615,6 +790,9 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     const sel = nodes.find((n) => n.id === selectedId);
 
     renderWorkspaceInspector(rt, inspector, sel, {
+      targetId,
+      pathNodes,
+      pathReversed,
       outD,
       inD,
       dOut: sel === undefined ? 0 : (outAdj.get(sel.id) ?? []).length,
@@ -626,19 +804,24 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
         selectedId = id;
         draw();
       },
+      onClearTarget: () => {
+        targetId = '';
+        pathSel.value = '';
+        draw();
+      },
     });
   };
 
   for (const layer of layerOrder) {
     if (!nodes.some((n) => n.group === layer)) continue;
 
-    const btn = rt.el('button', 'layer-pill');
-    const dot = rt.el('span', 'dot');
+    const btn = rt.el('button', 'layer-btn');
+    const sw = rt.el('span', 'swatch');
 
     btn.type = 'button';
     btn.setAttribute('aria-pressed', 'true');
-    dot.style.background = `var(--g-${layer})`;
-    btn.append(dot, layer);
+    sw.style.background = `var(--g-${layer})`;
+    btn.append(sw, layer);
     btn.addEventListener('click', () => {
       if (activeLayers.has(layer) && activeLayers.size > 1) activeLayers.delete(layer);
       else activeLayers.add(layer);
@@ -650,6 +833,10 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   }
 
   search.addEventListener('input', draw);
+  pathSel.addEventListener('change', () => {
+    targetId = pathSel.value;
+    draw();
+  });
   transBtn.addEventListener('click', () => {
     transitive = !transitive;
     transBtn.setAttribute('aria-pressed', String(transitive));
@@ -677,6 +864,8 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   });
   resetBtn.addEventListener('click', () => {
     selectedId = '';
+    targetId = '';
+    pathSel.value = '';
     search.value = '';
     zoom = 1;
     draw();
@@ -779,7 +968,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'div',
         'mono',
-        `${pkg.name} · ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} imports · ${String(pkg.cycles)} cycles`,
+        `${pkg.name} · ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} imports${pkg.cycles > 0 ? ` · ${String(pkg.cycles)} cycles` : ''}`,
       ),
       subCtls,
     );
@@ -886,11 +1075,11 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
 
     card.append(
       rt.el('h2', undefined, 'Workspace Coupling Matrix'),
-      rt.el('p', 'card-note', 'Row imports column. Hover any cell to cross-highlight row & column.'),
+      rt.el('p', 'card-note', 'Row imports column. Hover any cell to cross-highlight row and column.'),
     );
     const wrap = rt.el('div', 'table-wrap');
 
-    wrap.style.marginTop = '.85rem';
+    wrap.style.marginTop = '12px';
     const sorted = [...nodes].sort((a, b) => a.label.localeCompare(b.label));
     const edgeSet = new Set(arrows.filter((a) => a.from !== a.to).map((a) => `${a.from}→${a.to}`));
     const table = rt.el('table', 'matrix-table');
@@ -956,7 +1145,7 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     );
     const barList = rt.el('div', 'bar-list');
 
-    barList.style.marginTop = '.85rem';
+    barList.style.marginTop = '12px';
 
     for (const r of sorted
       .map((n) => {
@@ -971,7 +1160,7 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
           r.label,
           r.i * 100,
           `${r.i.toFixed(2)} (${String(r.ce)}/${String(r.ca)})`,
-          r.i <= 0.3 ? 'ok' : r.i >= 0.8 ? 'warn' : '',
+          r.i <= 0.3 ? 'ok' : r.i >= 0.8 ? 'accent' : '',
         ),
       );
     }
@@ -986,14 +1175,10 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
   if (healthPanel !== null) {
     const card = rt.el('section', 'card');
 
-    card.append(rt.el('h2', undefined, 'Cycles & Boundary Violations'));
-
-    if (cycles.length === 0 && violations.length === 0)
-      card.append(
-        rt.el('div', 'empty', 'All clean: 0 workspace dependency cycles and 0 architectural boundary violations.'),
-      );
-    else card.append(rt.el('pre', 'doc-pre', JSON.stringify({ cycles, violations }, null, 2)));
-
+    card.append(
+      rt.el('h2', undefined, 'Cycles & Boundary Violations'),
+      rt.el('pre', 'doc-pre', JSON.stringify({ cycles, violations }, null, 2)),
+    );
     healthPanel.append(card);
   }
 }
@@ -1060,9 +1245,9 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
         if (lang === 'mermaid') {
           const mh = rt.el('div', 'card-head');
 
-          mh.style.marginBottom = '.4rem';
+          mh.style.marginBottom = '6px';
           mh.append(
-            rt.el('span', 'chip chip-accent', 'MERMAID DIAGRAM'),
+            rt.el('span', 'chip chip-neutral', 'Mermaid diagram'),
             rt.copyBtn('Copy Mermaid', () => code),
           );
           box.append(mh);
@@ -1167,8 +1352,7 @@ export function renderGraphsDashboard(
     family: 'graphs',
     title: 'Architecture & Dependency Explorer',
     subtitle:
-      'Interactive layered dependency graph, transitive blast-radius analysis, per-package file graphs, coupling matrix, and rendered architecture.md.',
-    badge: 'Architecture studio',
+      'Layered dependency graph, shortest-path tracer, transitive blast radius, per-package file graphs, coupling matrix, and generated architecture.md.',
     run: options.run,
     tabs: [
       { id: 'map', label: 'Workspace Map', badge: String(nodesCount) },
@@ -1187,7 +1371,7 @@ export function renderGraphsDashboard(
       { label: 'Markdown report', href: 'markdown.html' },
     ],
     previousRuns: options.previousRuns,
-    clientHelpers: [bfsReach, renderWorkspaceInspector, drawWorkspaceSvg, drawPackageFileSvg],
+    clientHelpers: [bfsReach, shortestPath, renderWorkspaceInspector, drawWorkspaceSvg, drawPackageFileSvg],
     clientFns: [mountWorkspaceMap, mountPackageExplorer, mountCouplingAndHealth, mountArchDoc],
   });
 }

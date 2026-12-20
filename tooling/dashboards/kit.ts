@@ -1,13 +1,15 @@
 /**
  * Unified zero-dependency dashboard shell and modular client runtime (`DashRuntime`) for all custom report dashboards.
  *
- * Key design decisions:
- *     - Every custom report (`graphs`, `benchmarks`, `load`, `lighthouse`, `example`, `roadmap`) shares one visual
- *       grammar: synced light/dark palette (`localStorage['fig-report-theme']`), 1-click cross-family switcher,
- *       translucent sticky tab bar with keyboard/hash nav, global `/` search focus, and standalone SVG export.
- *     - Shared DOM, SVG, tooltip, ring, bar, and clipboard primitives live once in `createDashRuntime` so individual
- *       tab mount functions stay small, readable, duplication-free, and well under Qlty's complexity ceiling.
- *     - Embedded JSON escapes `<`, `>`, `&`, U+2028, and U+2029 so report text can never break out of `<script>`.
+ * Visual direction (`unslop` × `figatellultimate` Scandola editorial palette):
+ *     - Grounded in `@figatellultimate/themes/palette-scandola.css`: warm stone paper (`#f7f7f6`) and near-black ink
+ *       (`#141312`) with Corsican terracotta (`#b33814`) in light mode; warm charcoal (`#131110`) and parchment
+ *       (`#f3ede4`) with apricot (`#f08c54`) in dark mode — synced via `localStorage['fig-report-theme']`.
+ *     - Quiet chrome: zero gradients, zero glows, zero radial washes, zero pill bloat, strict 4px spacing scale,
+ *       nested radii (`8px` sheet -> `6px` control -> `3px` bar), sentence-case labels, tabular figures, flat hairline
+ *       KPI band, and underline tab navigation so the primary chart commands the first viewport.
+ *     - Shared DOM, SVG, tooltip, sortable-header, ring, bar, and clipboard helpers live once in `createDashRuntime`
+ *       so individual tab functions stay compact, duplication-free, and well under Qlty's complexity ceiling.
  */
 
 interface DashboardTab {
@@ -28,6 +30,12 @@ export interface PreviousRunLink {
   readonly published?: string | undefined;
 }
 
+interface SortableColumn {
+  readonly label: string;
+  readonly key?: string | undefined;
+  readonly num?: boolean | undefined;
+}
+
 /** Shared browser runtime passed to each modular tab mount function. */
 export interface DashRuntime {
   readonly f: (obj: unknown, key: string) => unknown;
@@ -42,18 +50,28 @@ export interface DashRuntime {
   readonly exportSvg: (node: SVGElement, filename: string) => void;
   readonly copyBtn: (label: string, getText: () => string) => HTMLButtonElement;
   readonly barRow: (label: string, pct: number, valueText: string, tone?: string, markerPct?: number) => HTMLElement;
-  readonly ring: (label: string, pct: number, size?: number) => HTMLElement;
+  readonly ring: (label: string, pct: number, size?: number, suffix?: string) => HTMLElement;
   readonly arrowDefs: (svg: SVGElement, prefix: string) => void;
+  readonly sortableHead: (
+    cols: readonly SortableColumn[],
+    activeKey: string,
+    asc: boolean,
+    onSort: (key: string) => void,
+  ) => HTMLTableSectionElement;
+  readonly plotSeries: (
+    node: SVGElement,
+    pts: readonly (readonly [number, number])[],
+    color: string,
+    onTip: (idx: number) => string,
+  ) => void;
 }
 
-/** One modular tab mount function serialized cleanly into the dashboard page. */
 type ClientMountFn = (rt: DashRuntime, data: unknown) => void;
 
 export interface DashboardPageOptions {
   readonly family: string;
   readonly title: string;
   readonly subtitle: string;
-  readonly badge?: string | undefined;
   readonly run?: string | undefined;
   readonly backRoot?: string | undefined;
   readonly tabs: readonly DashboardTab[];
@@ -91,92 +109,92 @@ export const safeJson = (value: unknown): string =>
     .replaceAll('\u2028', '\\u2028')
     .replaceAll('\u2029', '\\u2029');
 
-/** Shared CSS design system across all 6 interactive dashboards (light + dark). */
+/** Shared CSS design system: Scandola warm stone/terracotta, strict 4px scale, quiet chrome, tabular figures. */
 const DASHBOARD_STYLE = `
-:root{color-scheme:light dark;--bg:#f4f6fb;--surface:#ffffff;--surface-alt:#eef2f7;--fg:#0f172a;--fg-soft:#334155;--muted:#64748b;--border:#cbd5e1;--border-soft:#e2e8f0;--accent:#2563eb;--accent-soft:rgba(37,99,235,.12);--accent-2:#7c3aed;--ok:#059669;--ok-soft:rgba(5,150,105,.13);--warn:#d97706;--warn-soft:rgba(217,119,6,.15);--bad:#dc2626;--bad-soft:rgba(220,38,38,.13);--g-core:#2563eb;--g-runtime:#7c3aed;--g-kit:#0891b2;--g-adapter:#d97706;--g-tooling:#059669;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);--shadow-md:0 6px 20px rgba(15,23,42,.08);--shadow-lg:0 16px 40px rgba(15,23,42,.14);--r:14px}
-@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#090d16;--surface:#101726;--surface-alt:#172033;--fg:#f1f5f9;--fg-soft:#cbd5e1;--muted:#94a3b8;--border:#334155;--border-soft:#1e293b;--accent:#60a5fa;--accent-soft:rgba(96,165,250,.15);--accent-2:#a78bfa;--ok:#34d399;--ok-soft:rgba(52,211,153,.14);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--bad:#f87171;--bad-soft:rgba(248,113,113,.15);--g-core:#60a5fa;--g-runtime:#a78bfa;--g-kit:#22d3ee;--g-adapter:#fbbf24;--g-tooling:#34d399;--shadow:0 1px 3px rgba(0,0,0,.4);--shadow-md:0 8px 24px rgba(0,0,0,.45);--shadow-lg:0 20px 48px rgba(0,0,0,.6)}}
-:root[data-theme='dark']{--bg:#090d16;--surface:#101726;--surface-alt:#172033;--fg:#f1f5f9;--fg-soft:#cbd5e1;--muted:#94a3b8;--border:#334155;--border-soft:#1e293b;--accent:#60a5fa;--accent-soft:rgba(96,165,250,.15);--accent-2:#a78bfa;--ok:#34d399;--ok-soft:rgba(52,211,153,.14);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--bad:#f87171;--bad-soft:rgba(248,113,113,.15);--g-core:#60a5fa;--g-runtime:#a78bfa;--g-kit:#22d3ee;--g-adapter:#fbbf24;--g-tooling:#34d399;--shadow:0 1px 3px rgba(0,0,0,.4);--shadow-md:0 8px 24px rgba(0,0,0,.45);--shadow-lg:0 20px 48px rgba(0,0,0,.6)}
+:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#6b6762;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#9a5b13;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:8px;--r-md:6px;--r-sm:3px}
+@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#9e9384;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
+:root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#9e9384;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(70rem 28rem at 50% -12rem,var(--accent-soft),transparent 70%),var(--bg);color:var(--fg);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 button{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.shell{max-width:1440px;margin:0 auto;padding:1.1rem 1.5rem 4rem}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:.85rem;flex-wrap:wrap;margin-bottom:1.15rem}
-.crumbs{display:flex;align-items:center;gap:.45rem;font:600 .78rem var(--mono);color:var(--muted)}
-.crumbs a{display:inline-flex;align-items:center;gap:.3rem;color:var(--fg-soft);padding:.3rem .65rem;border-radius:9px;border:1px solid var(--border-soft);background:var(--surface);box-shadow:var(--shadow)}
-.crumbs a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none}
-.fam-switch{padding:.28rem .6rem;border-radius:9px;border:1px solid var(--border-soft);background:var(--surface);color:var(--fg);font:600 .76rem var(--mono);cursor:pointer;box-shadow:var(--shadow)}
-.fam-switch:hover{border-color:var(--accent)}
-.top-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
-.pill-link,.theme-btn,.ctl-btn{display:inline-flex;align-items:center;gap:.38rem;padding:.38rem .78rem;border:1px solid var(--border-soft);border-radius:999px;background:var(--surface);color:var(--fg-soft);font:600 .76rem var(--sans);cursor:pointer;box-shadow:var(--shadow)}
-.pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--accent);background:var(--surface-alt);text-decoration:none}
-.ctl-btn[aria-pressed='true']{background:var(--accent);border-color:var(--accent);color:#fff}
-.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.15rem}
-.hero-meta{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.42rem}
-.hero-badge{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .62rem;border-radius:999px;font:700 .68rem var(--mono);text-transform:uppercase;letter-spacing:.06em;background:var(--accent-soft);color:var(--accent)}
-.hero-run{display:inline-flex;align-items:center;padding:.2rem .58rem;border-radius:999px;font:600 .7rem var(--mono);border:1px solid var(--border-soft);background:var(--surface);color:var(--muted)}
-.hero h1{margin:0;font-size:clamp(1.55rem,2.8vw,2.2rem);letter-spacing:-.035em;line-height:1.1}
-.hero-sub{margin:.32rem 0 0;color:var(--muted);font-size:.92rem;max-width:74ch}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.8rem;margin-bottom:1.2rem}
-.kpi{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r);padding:.95rem 1.15rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
-.kpi::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:var(--kpi-color,var(--border-soft))}
-.kpi[data-tone='ok']{--kpi-color:var(--ok)}.kpi[data-tone='warn']{--kpi-color:var(--warn)}.kpi[data-tone='bad']{--kpi-color:var(--bad)}.kpi[data-tone='accent']{--kpi-color:var(--accent)}
-.kpi-label{font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.kpi-value{margin-top:.28rem;font:700 1.6rem/1.1 var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.kpi-sub{margin-top:.25rem;font-size:.77rem;color:var(--muted)}
-.tabs{position:sticky;top:.55rem;z-index:30;display:flex;gap:.3rem;overflow-x:auto;padding:.35rem;margin:0 0 1.25rem;border:1px solid var(--border-soft);border-radius:14px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);box-shadow:var(--shadow-md)}
-.tab{flex:none;display:inline-flex;align-items:center;gap:.42rem;padding:.48rem .92rem;border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 .83rem var(--sans);cursor:pointer;white-space:nowrap}
-.tab:hover{color:var(--fg);background:var(--surface-alt)}
-.tab[aria-selected='true']{background:var(--accent);color:#fff;box-shadow:0 2px 10px var(--accent-soft)}
-.tab-badge{font:700 .69rem var(--mono);padding:.06rem .42rem;border-radius:999px;background:color-mix(in srgb,currentColor 16%,transparent)}
+.shell{max-width:1360px;margin:0 auto;padding:20px 24px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--border-soft);margin-bottom:20px}
+.crumbs{display:flex;align-items:center;gap:8px;font:500 13px var(--mono);color:var(--muted)}
+.crumbs a{color:var(--fg-soft);padding:4px 8px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--surface)}
+.crumbs a:hover{color:var(--fg);border-color:var(--border);text-decoration:none}
+.fam-switch{padding:4px 8px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--surface);color:var(--fg);font:500 13px var(--mono);cursor:pointer}
+.fam-switch:hover{border-color:var(--border)}
+.run-tag{font:500 12px var(--mono);color:var(--muted);padding-left:4px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill-link,.theme-btn,.ctl-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);color:var(--fg-soft);font:500 12px var(--sans);cursor:pointer}
+.pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--border);background:var(--surface-alt);text-decoration:none}
+.ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.hero{margin-bottom:16px}
+.hero h1{margin:0;font:500 clamp(22px,2.4vw,28px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
+.hero-sub{margin:4px 0 0;color:var(--muted);font-size:13px;max-width:74ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);margin-bottom:20px;overflow:hidden}
+.kpi{padding:14px 16px;border-right:1px solid var(--border-soft)}
+.kpi:last-child{border-right:0}
+.kpi-label{font:500 12px/1.3 var(--sans);color:var(--muted)}
+.kpi-value{margin-top:4px;font:600 22px/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
+.kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
+.kpi-sub{margin-top:2px;font:400 12px/1.3 var(--sans);color:var(--muted)}
+.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 0 20px;padding-top:4px}
+.tab{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px 10px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);font:500 13px var(--sans);cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected='true']{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.tab-badge{font:500 11px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tab[aria-selected='true'] .tab-badge{color:var(--accent)}
 .panel[hidden]{display:none}
-.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:1rem;margin-bottom:1rem}
-.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r);padding:1.15rem 1.25rem;box-shadow:var(--shadow);margin-bottom:1rem;min-width:0}
-.card-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.85rem}
-.card h2{margin:0;font-size:.98rem;font-weight:700;letter-spacing:-.015em}
-.card-note{margin:.2rem 0 0;font-size:.79rem;color:var(--muted)}
-.controls{display:flex;align-items:center;gap:.42rem;flex-wrap:wrap}
-.search-input,.select-input{padding:.38rem .72rem;border:1px solid var(--border-soft);border-radius:9px;background:var(--bg);color:var(--fg);font:500 .8rem var(--sans);min-width:10rem}
-.table-wrap{overflow-x:auto;border:1px solid var(--border-soft);border-radius:11px}
-table{width:100%;border-collapse:collapse;font-size:.81rem}
-th,td{padding:.52rem .7rem;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:middle}
-th{background:var(--surface-alt);font-size:.69rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap;user-select:none}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:16px 20px;margin-bottom:16px;min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card h2{margin:0;font:600 15px/1.3 var(--sans);color:var(--fg)}
+.card-note{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.search-input,.select-input{height:30px;padding:0 10px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:400 12px var(--sans);min-width:140px}
+.table-wrap{overflow-x:auto;border:1px solid var(--border-soft);border-radius:var(--r-md)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+th{background:var(--surface-alt);font:500 12px var(--sans);color:var(--muted);white-space:nowrap;user-select:none}
 th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 th.sortable{cursor:pointer}
 th.sortable:hover{color:var(--fg)}
 tbody tr:last-child td{border-bottom:0}
-tbody tr:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
-.mono{font-family:var(--mono)}
+tbody tr:hover{background:var(--surface-alt)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
-.chip{display:inline-flex;align-items:center;gap:.25rem;padding:.14rem .5rem;border-radius:999px;font:700 .71rem var(--mono);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:var(--r-sm);font:500 11px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip-ok{background:var(--ok-soft);color:var(--ok)}
 .chip-warn{background:var(--warn-soft);color:var(--warn)}
 .chip-bad{background:var(--bad-soft);color:var(--bad)}
 .chip-accent{background:var(--accent-soft);color:var(--accent)}
-.bar-list{display:grid;gap:.58rem}
-.bar-row{display:grid;grid-template-columns:minmax(10rem,18rem) minmax(0,1fr) auto;align-items:center;gap:.75rem;font-size:.81rem}
-.bar-row.interactive{cursor:default;padding:.2rem .35rem;margin:0 -.35rem;border-radius:8px}
+.chip-neutral{background:var(--surface-alt);color:var(--fg-soft)}
+.bar-list{display:grid;gap:8px}
+.bar-row{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr) auto;align-items:center;gap:12px;font-size:12px;min-height:24px}
+.bar-row.interactive{padding:2px 6px;margin:0 -6px;border-radius:var(--r-sm)}
 .bar-row.interactive:hover{background:var(--surface-alt)}
-.bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:.77rem;color:var(--fg-soft)}
-.bar-track{height:.76rem;border-radius:999px;background:var(--surface-alt);overflow:hidden;position:relative}
-.bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-.bar-fill.ok{background:var(--ok)}.bar-fill.warn{background:var(--warn)}.bar-fill.bad{background:var(--bad)}
-.bar-val{font:600 .77rem var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg)}
-.bar-marker{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--fg);opacity:.45}
-.ring-card{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:.9rem .5rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg)}
-.ring-label{font:700 .7rem var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center}
+.bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px var(--mono);color:var(--fg-soft)}
+.bar-track{height:8px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden;position:relative}
+.bar-fill{display:block;height:100%;border-radius:var(--r-sm);background:var(--ink-bar)}
+.bar-fill.accent{background:var(--accent)}.bar-fill.ok{background:var(--ok)}.bar-fill.warn{background:var(--warn)}.bar-fill.bad{background:var(--bad)}
+.bar-val{font:500 12px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg)}
+.bar-marker{position:absolute;top:0;bottom:0;width:1.5px;background:var(--fg);opacity:.55}
+.ring-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.ring-label{font:500 12px var(--sans);color:var(--muted);text-align:center}
 .svg-chart{display:block;width:100%;height:auto}
-.tip{position:fixed;z-index:80;pointer-events:none;max-width:24rem;padding:.55rem .78rem;border-radius:10px;background:var(--fg);color:var(--surface);font:600 .75rem/1.45 var(--mono);box-shadow:var(--shadow-lg);white-space:pre-line}
+.tip{position:fixed;z-index:80;pointer-events:none;max-width:340px;padding:8px 10px;border-radius:var(--r-md);background:var(--fg);color:var(--bg);font:500 12px/1.45 var(--mono);white-space:pre-line}
 .tip[hidden]{display:none}
-.empty{padding:2rem 1rem;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px;font-size:.86rem}
-.runs-list{display:grid;gap:.5rem}
-.run-row{display:flex;justify-content:space-between;align-items:center;padding:.65rem .9rem;border:1px solid var(--border-soft);border-radius:10px;background:var(--bg);font:600 .82rem var(--mono)}
-.run-row:hover{border-color:var(--accent);text-decoration:none}
-.foot{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--border-soft);color:var(--muted);font-size:.77rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-@media(max-width:720px){.shell{padding:.8rem .85rem 3rem}.bar-row{grid-template-columns:minmax(0,1fr) auto}.bar-track{grid-column:1/-1}}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:var(--r-md);font-size:13px}
+.runs-list{display:grid;gap:6px}
+.run-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:500 13px var(--mono);color:var(--fg)}
+.run-row:hover{border-color:var(--border);text-decoration:none}
+.foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.foot kbd{padding:1px 5px;border:1px solid var(--border);border-radius:3px;font:500 11px var(--mono);background:var(--surface)}
+@media(max-width:720px){.shell{padding:12px 16px 48px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi{border-bottom:1px solid var(--border-soft)}.bar-row{grid-template-columns:minmax(0,1fr) auto}.bar-track{grid-column:1/-1}}
 `;
 
 function createDashRuntime(): DashRuntime {
@@ -213,8 +231,8 @@ function createDashRuntime(): DashRuntime {
 
     tipEl.textContent = text;
     tipEl.hidden = false;
-    tipEl.style.left = `${String(Math.min(window.innerWidth - 200, Math.max(12, ev.clientX + 12)))}px`;
-    tipEl.style.top = `${String(Math.min(window.innerHeight - 60, Math.max(12, ev.clientY - 12)))}px`;
+    tipEl.style.left = `${String(Math.min(window.innerWidth - 220, Math.max(12, ev.clientX + 12)))}px`;
+    tipEl.style.top = `${String(Math.min(window.innerHeight - 64, Math.max(12, ev.clientY - 12)))}px`;
   };
 
   const hideTip = (): void => {
@@ -234,12 +252,14 @@ function createDashRuntime(): DashRuntime {
       '--surface',
       '--surface-alt',
       '--fg',
+      '--fg-soft',
       '--muted',
       '--border',
       '--border-soft',
       '--accent',
+      '--accent-fg',
       '--accent-soft',
-      '--accent-2',
+      '--ink-bar',
       '--ok',
       '--ok-soft',
       '--warn',
@@ -278,10 +298,10 @@ function createDashRuntime(): DashRuntime {
     btn.type = 'button';
     btn.addEventListener('click', () => {
       void navigator.clipboard.writeText(getText()).then(() => {
-        btn.textContent = 'Copied!';
+        btn.textContent = 'Copied';
         setTimeout(() => {
           btn.textContent = label;
-        }, 1500);
+        }, 1400);
       });
     });
 
@@ -295,7 +315,7 @@ function createDashRuntime(): DashRuntime {
     const fill = el('span', tone === undefined || tone.length === 0 ? 'bar-fill' : `bar-fill ${tone}`);
 
     lbl.title = label;
-    fill.style.width = `${Math.min(100, Math.max(pct > 0 ? 2 : 0, pct)).toFixed(1)}%`;
+    fill.style.width = `${Math.min(100, Math.max(pct > 0 ? 1.5 : 0, pct)).toFixed(1)}%`;
     track.append(fill);
 
     if (markerPct !== undefined) {
@@ -310,47 +330,47 @@ function createDashRuntime(): DashRuntime {
     return row;
   };
 
-  const ring = (label: string, pct: number, size = 84): HTMLElement => {
+  const ring = (label: string, pct: number, size = 80, suffix = ''): HTMLElement => {
     const wrap = el('div', 'ring-card');
     const r = 34;
     const circ = 2 * Math.PI * r;
     const color = pct >= 90 ? 'var(--ok)' : pct >= 50 ? 'var(--warn)' : 'var(--bad)';
-    const sNode = svg('svg', { viewBox: '0 0 88 88', width: String(size), height: String(size) });
+    const sNode = svg('svg', { viewBox: '0 0 84 84', width: String(size), height: String(size) });
 
     sNode.append(
       svg('circle', {
-        cx: '44',
-        cy: '44',
+        cx: '42',
+        cy: '42',
         r: String(r),
         fill: 'none',
         stroke: 'var(--surface-alt)',
-        'stroke-width': '8',
+        'stroke-width': '5',
       }),
       svg('circle', {
-        cx: '44',
-        cy: '44',
+        cx: '42',
+        cy: '42',
         r: String(r),
         fill: 'none',
         stroke: color,
-        'stroke-width': '8',
+        'stroke-width': '5',
         'stroke-linecap': 'round',
         'stroke-dasharray': circ.toFixed(1),
         'stroke-dashoffset': (circ * (1 - Math.max(0, Math.min(100, pct)) / 100)).toFixed(1),
-        transform: 'rotate(-90 44 44)',
+        transform: 'rotate(-90 42 42)',
       }),
     );
 
     const t = svg('text', {
-      x: '44',
-      y: '49',
+      x: '42',
+      y: '47',
       'text-anchor': 'middle',
       fill: 'var(--fg)',
       'font-family': 'var(--mono)',
-      'font-size': '18',
-      'font-weight': '700',
+      'font-size': '17',
+      'font-weight': '600',
     });
 
-    t.textContent = String(Math.round(pct));
+    t.textContent = `${String(Math.round(pct))}${suffix}`;
     sNode.append(t);
     wrap.append(sNode, el('span', 'ring-label', label));
 
@@ -364,14 +384,15 @@ function createDashRuntime(): DashRuntime {
       [`${prefix}-muted`, 'var(--border)'],
       [`${prefix}-out`, 'var(--ok)'],
       [`${prefix}-in`, 'var(--warn)'],
+      [`${prefix}-path`, 'var(--accent)'],
     ] as const) {
       const m = svg('marker', {
         id,
         viewBox: '0 0 10 10',
         refX: '9',
         refY: '5',
-        markerWidth: '6',
-        markerHeight: '6',
+        markerWidth: '5.5',
+        markerHeight: '5.5',
         orient: 'auto-start-reverse',
       });
 
@@ -382,7 +403,87 @@ function createDashRuntime(): DashRuntime {
     node.append(defs);
   };
 
-  return { f, s, n, b, arr, el, svg, tip, hideTip, exportSvg, copyBtn, barRow, ring, arrowDefs };
+  const sortableHead = (
+    cols: readonly SortableColumn[],
+    activeKey: string,
+    asc: boolean,
+    onSort: (key: string) => void,
+  ): HTMLTableSectionElement => {
+    const thead = el('thead');
+    const hr = el('tr');
+
+    for (const col of cols) {
+      const isActive = col.key !== undefined && col.key === activeKey;
+      const cls = `${col.num === true ? 'num' : ''}${col.key !== undefined ? ' sortable' : ''}`.trim();
+      const th = el('th', cls, isActive ? `${col.label} ${asc ? '▲' : '▼'}` : col.label);
+
+      if (col.key !== undefined) {
+        const key = col.key;
+
+        th.addEventListener('click', () => {
+          onSort(key);
+        });
+      }
+
+      hr.append(th);
+    }
+
+    thead.append(hr);
+
+    return thead;
+  };
+
+  const plotSeries = (
+    node: SVGElement,
+    pts: readonly (readonly [number, number])[],
+    color: string,
+    onTip: (idx: number) => string,
+  ): void => {
+    if (pts.length < 2) return;
+
+    node.append(
+      svg('polyline', {
+        points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '),
+        fill: 'none',
+        stroke: color,
+        'stroke-width': '1.9',
+      }),
+    );
+    pts.forEach((p, idx) => {
+      const dot = svg('circle', {
+        cx: p[0].toFixed(1),
+        cy: p[1].toFixed(1),
+        r: '3.4',
+        fill: color,
+        style: 'cursor:pointer',
+      });
+
+      dot.addEventListener('mousemove', (ev) => {
+        if (ev instanceof MouseEvent) tip(ev, onTip(idx));
+      });
+      dot.addEventListener('mouseleave', hideTip);
+      node.append(dot);
+    });
+  };
+
+  return {
+    f,
+    s,
+    n,
+    b,
+    arr,
+    el,
+    svg,
+    tip,
+    hideTip,
+    exportSvg,
+    copyBtn,
+    barRow,
+    ring,
+    arrowDefs,
+    sortableHead,
+    plotSeries,
+  };
 }
 
 function initDashboardShell(): void {
@@ -505,7 +606,7 @@ function initDashboardShell(): void {
 }
 
 /**
- * Renders a complete self-contained interactive dashboard HTML document.
+ * Renders a complete self-contained interactive dashboard HTML document in the Scandola editorial style.
  *
  * @param options - Dashboard metadata, tabs, KPIs, embedded JSON data, and modular client mount functions.
  * @returns Complete HTML document string.
@@ -520,12 +621,12 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
       : [...options.tabs, { id: 'runs', label: 'Runs', badge: String(prevRuns.length) }];
 
   const familyChoices = [
-    ['graphs', 'graphs — Architecture'],
-    ['benchmarks', 'benchmarks — Performance'],
-    ['load', 'load — Budgets & Wire'],
-    ['lighthouse', 'lighthouse — Web Vitals'],
-    ['example', 'example — Acceptance'],
-    ['roadmap', 'roadmap — Portfolio'],
+    ['graphs', 'graphs'],
+    ['benchmarks', 'benchmarks'],
+    ['load', 'load'],
+    ['lighthouse', 'lighthouse'],
+    ['example', 'example'],
+    ['roadmap', 'roadmap'],
   ] as const;
 
   const switcherOptions = familyChoices
@@ -556,7 +657,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
   const runsContent =
     prevRuns.length === 0
       ? ''
-      : `<section class="card"><div class="card-head"><h2>Previous Runs</h2></div><div class="runs-list">${prevRuns
+      : `<section class="card"><div class="card-head"><h2>Previous runs</h2></div><div class="runs-list">${prevRuns
           .map(
             (r) =>
               `<a class="run-row" href="runs/${escapeHtml(r.name)}/"><span>#${escapeHtml(r.name)}</span><span class="muted">${escapeHtml(r.published === undefined ? '' : r.published.slice(0, 16).replace('T', ' '))}</span></a>`,
@@ -585,9 +686,10 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 <div class="shell">
   <header class="topbar">
     <nav class="crumbs" aria-label="Breadcrumb">
-      <a href="${escapeHtml(backRoot)}">← All reports</a>
+      <a href="${escapeHtml(backRoot)}">All reports</a>
       <span aria-hidden="true">/</span>
-      <select class="fam-switch" data-dash-switch aria-label="Switch report dashboard">${switcherOptions}</select>
+      <select class="fam-switch" data-dash-switch aria-label="Switch report">${switcherOptions}</select>
+      ${options.run === undefined ? '' : `<span class="run-tag">#${escapeHtml(options.run)}</span>`}
     </nav>
     <div class="top-actions">
       ${navLinks}
@@ -595,22 +697,16 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     </div>
   </header>
   <section class="hero">
-    <div>
-      <div class="hero-meta">
-        ${options.badge === undefined ? '' : `<span class="hero-badge">${escapeHtml(options.badge)}</span>`}
-        ${options.run === undefined ? '' : `<span class="hero-run">Run #${escapeHtml(options.run)}</span>`}
-      </div>
-      <h1>${escapeHtml(options.title)}</h1>
-      <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
-    </div>
+    <h1>${escapeHtml(options.title)}</h1>
+    <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
   </section>
   <section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
-  <nav class="tabs" role="tablist" aria-label="Dashboard views">${tabButtons}</nav>
+  <nav class="tabs" role="tablist" aria-label="Views">${tabButtons}</nav>
   <main id="dash-main">${tabPanels}</main>
   <div class="tip" id="dash-tip" hidden></div>
   <footer class="foot">
     <span>figatellultimate · ${escapeHtml(options.family)}</span>
-    <span>Press <code>/</code> to search · <a href="${escapeHtml(backRoot)}">Reports index</a></span>
+    <span><kbd>/</kbd> search · <a href="${escapeHtml(backRoot)}">Reports index</a></span>
   </footer>
 </div>
 <script type="application/json" id="dash-data">${safeJson(options.data)}</script>

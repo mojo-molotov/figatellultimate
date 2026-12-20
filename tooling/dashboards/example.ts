@@ -1,9 +1,9 @@
 /**
  * Dedicated interactive Example App Acceptance Studio (`example/index.html`).
  *
- * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (paired Raw vs Gzip bars + table),
- * Criteria Explorer (click-to-sort + search + area filter), and Matrix Diff (side-by-side comparison across all
- * OS / Cache Components matrix runs), plus a live top Matrix Run switcher.
+ * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (overlaid Raw vs Gzip bars + table),
+ * Criteria Explorer (click-to-sort via `rt.sortableHead` + search + area filter), and Matrix Diff (side-by-side
+ * comparison across all OS / Cache Components matrix runs), plus a live Matrix Run switcher with parity indicator.
  */
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
@@ -35,6 +35,13 @@ interface ExampleRun {
   readonly mountedUrls: number;
   readonly staticRoutes: number;
 }
+
+const EXAMPLE_STYLE = `
+.matrix-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.gz-track{position:relative;height:10px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
+.gz-raw{position:absolute;inset:0 auto 0 0;background:var(--border);border-radius:var(--r-sm)}
+.gz-zip{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:var(--r-sm)}
+`;
 
 const parseNum = (raw: string): number => {
   const n = Number(raw.replace(/[^\d.]/g, ''));
@@ -151,10 +158,10 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
   let activeRun = 0;
 
   if (runs.length > 1) {
-    const bar = rt.el('div', 'controls');
+    const bar = rt.el('div', 'matrix-bar');
+    const left = rt.el('div', 'controls');
 
-    bar.style.marginBottom = '.9rem';
-    bar.append(rt.el('span', 'kpi-label', 'Matrix run:'));
+    left.append(rt.el('span', 'kpi-label', 'Matrix run:'));
     runs.forEach((run, idx) => {
       const btn = rt.el('button', 'ctl-btn', run.label);
 
@@ -164,13 +171,38 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       btn.addEventListener('click', () => {
         activeRun = idx;
 
-        for (const b of bar.querySelectorAll<HTMLButtonElement>('[data-run-idx]'))
+        for (const b of left.querySelectorAll<HTMLButtonElement>('[data-run-idx]'))
           b.setAttribute('aria-pressed', String(b.dataset['runIdx'] === String(idx)));
 
         renderRun();
       });
-      bar.append(btn);
+      left.append(btn);
     });
+
+    const sig = (r: (typeof runs)[number]): string => {
+      const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
+      const checks = r.criteria.reduce((sum, c) => sum + c.checks, 0);
+      const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib ?? 0;
+
+      return `${String(passed)}/${String(r.criteria.length)}:${String(checks)}:${String(r.mountedUrls)}:${js.toFixed(1)}`;
+    };
+
+    const parityOk = new Set(runs.map(sig)).size === 1;
+
+    bar.append(left);
+
+    if (parityOk) {
+      bar.append(rt.el('span', 'chip chip-ok', `All ${String(runs.length)} runs identical`));
+    } else {
+      const diffBtn = rt.el('button', 'ctl-btn', 'Matrix drift detected · Inspect diff →');
+
+      diffBtn.type = 'button';
+      diffBtn.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'diff' }));
+      });
+      bar.append(diffBtn);
+    }
+
     document.querySelector('.tabs')?.before(bar);
   }
 
@@ -215,7 +247,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const sortedA = [...areas.entries()].sort((a, b) => b[1].checks - a[1].checks);
       const maxC = Math.max(1, ...sortedA.map(([, v]) => v.checks));
 
-      aList.style.marginTop = '.85rem';
+      aList.style.marginTop = '12px';
 
       for (const [area, st] of sortedA)
         aList.append(
@@ -235,7 +267,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const lList = rt.el('div', 'bar-list');
       const maxU = Math.max(1, ...run.locales.map((l) => l.urls));
 
-      lList.style.marginTop = '.85rem';
+      lList.style.marginTop = '12px';
 
       for (const l of run.locales)
         lList.append(
@@ -243,6 +275,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
             l.locale.toUpperCase(),
             (l.urls / maxU) * 100,
             `${l.urls.toLocaleString()} URLs · ${l.blog.toLocaleString()} blog`,
+            'accent',
           ),
         );
 
@@ -257,24 +290,39 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       art.textContent = '';
       const card = rt.el('section', 'card');
 
-      card.append(rt.el('h2', undefined, 'Generated Artifacts (Raw vs Gzip)'));
+      card.append(
+        rt.el('h2', undefined, 'Generated Artifacts (Raw vs Gzip)'),
+        rt.el('p', 'card-note', 'Stone outer bar = raw size · Terracotta inner bar = gzip transfer size.'),
+      );
       const bars = rt.el('div', 'bar-list');
       const maxR = Math.max(1, ...run.artifacts.map((a) => a.rawKib));
 
-      bars.style.margin = '.85rem 0 1.2rem';
+      bars.style.margin = '12px 0 16px';
 
       for (const a of run.artifacts) {
         const saved = a.rawKib > 0 ? ((1 - a.gzipKib / a.rawKib) * 100).toFixed(0) : '0';
+        const row = rt.el('div', 'bar-row interactive');
+        const track = rt.el('div', 'gz-track');
+        const rawBar = rt.el('span', 'gz-raw');
+        const zipBar = rt.el('span', 'gz-zip');
 
-        bars.append(
-          rt.barRow(
-            a.artifact,
-            (a.gzipKib / maxR) * 100,
-            `${a.gzipKib.toFixed(1)} / ${a.rawKib.toFixed(1)} KiB (−${saved}%)`,
-            'ok',
-            (a.rawKib / maxR) * 100,
-          ),
+        rawBar.style.width = `${Math.max(1.5, (a.rawKib / maxR) * 100).toFixed(1)}%`;
+        zipBar.style.width = `${Math.max(a.gzipKib > 0 ? 1.5 : 0, (a.gzipKib / maxR) * 100).toFixed(1)}%`;
+        track.append(rawBar, zipBar);
+        row.addEventListener('mousemove', (ev) => {
+          if (ev instanceof MouseEvent)
+            rt.tip(
+              ev,
+              `${a.artifact}\nRaw: ${a.rawKib.toFixed(1)} KiB · Gzip: ${a.gzipKib.toFixed(1)} KiB (−${saved}%)`,
+            );
+        });
+        row.addEventListener('mouseleave', rt.hideTip);
+        row.append(
+          rt.el('span', 'bar-label', a.artifact),
+          track,
+          rt.el('span', 'bar-val', `${a.gzipKib.toFixed(1)} / ${a.rawKib.toFixed(1)} KiB (−${saved}%)`),
         );
+        bars.append(row);
       }
 
       const wrap = rt.el('div', 'table-wrap');
@@ -337,8 +385,15 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       ctls.append(search, areaSel);
       head.append(rt.el('h2', undefined, 'Acceptance Criteria Explorer'), ctls);
       const wrap = rt.el('div', 'table-wrap');
-      let sortCol: 'area' | 'criterion' | 'checks' = 'checks';
+      let sortCol = 'checks';
       let sortAsc = false;
+
+      const cols = [
+        { label: 'Area', key: 'area' },
+        { label: 'Criterion', key: 'criterion' },
+        { label: 'Checks', key: 'checks', num: true },
+        { label: 'Result' },
+      ] as const;
 
       const drawT = (): void => {
         const q = search.value.trim().toLowerCase();
@@ -348,41 +403,27 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
           .filter((c) => `${c.area} ${c.criterion}`.toLowerCase().includes(q));
 
         list.sort((a, b) => {
-          const cmp = sortCol === 'checks' ? a.checks - b.checks : a[sortCol].localeCompare(b[sortCol]);
+          const cmp =
+            sortCol === 'checks'
+              ? a.checks - b.checks
+              : sortCol === 'area'
+                ? a.area.localeCompare(b.area)
+                : a.criterion.localeCompare(b.criterion);
 
           return sortAsc ? cmp : -cmp;
         });
         const table = rt.el('table');
-        const thead = rt.el('thead');
-        const hr = rt.el('tr');
 
-        for (const [lbl, k, isN] of [
-          ['Area', 'area', false],
-          ['Criterion', 'criterion', false],
-          ['Checks', 'checks', true],
-          ['Result', undefined, false],
-        ] as const) {
-          const th = rt.el(
-            'th',
-            `${isN ? 'num' : ''}${k !== undefined ? ' sortable' : ''}`.trim(),
-            k === sortCol ? `${lbl} ${sortAsc ? '▲' : '▼'}` : lbl,
-          );
+        const thead = rt.sortableHead(cols, sortCol, sortAsc, (key) => {
+          if (sortCol === key) sortAsc = !sortAsc;
+          else {
+            sortCol = key;
+            sortAsc = key !== 'checks';
+          }
 
-          if (k !== undefined)
-            th.addEventListener('click', () => {
-              if (sortCol === k) sortAsc = !sortAsc;
-              else {
-                sortCol = k;
-                sortAsc = k !== 'checks';
-              }
+          drawT();
+        });
 
-              drawT();
-            });
-
-          hr.append(th);
-        }
-
-        thead.append(hr);
         const tbody = rt.el('tbody');
 
         for (const c of list) {
@@ -437,21 +478,21 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   card.append(rt.el('h2', undefined, 'Cross-Matrix Comparison (OS × Cache Components)'));
   const wrap = rt.el('div', 'table-wrap');
 
-  wrap.style.marginTop = '.85rem';
+  wrap.style.marginTop = '12px';
   const table = rt.el('table');
   const thead = rt.el('thead');
   const hr = rt.el('tr');
 
   for (const h of [
-    'Matrix Run',
+    'Matrix run',
     'Criteria',
     'Assertions',
     'Mounted URLs',
-    'Static Routes',
+    'Static routes',
     'Client JS (gz)',
     'HTML (gz)',
   ])
-    hr.append(rt.el('th', h === 'Matrix Run' ? undefined : 'num', h));
+    hr.append(rt.el('th', h === 'Matrix run' ? undefined : 'num', h));
 
   thead.append(hr);
   const tbody = rt.el('tbody');
@@ -521,8 +562,7 @@ export function renderExampleDashboard(
   return renderDashboardPage({
     family: 'example',
     title: 'Example App Acceptance',
-    subtitle: `Switch across ${String(runs.length)} matrix run(s), compare OS/Cache Components parity, and explore all acceptance criteria.`,
-    badge: 'Acceptance studio',
+    subtitle: `Switch across ${String(runs.length)} matrix run(s), inspect OS/Cache Components parity, and explore all acceptance criteria.`,
     run: options.run,
     tabs: [
       { id: 'overview', label: 'Overview' },
@@ -532,6 +572,7 @@ export function renderExampleDashboard(
     ],
     kpis,
     data: { runs },
+    extraStyle: EXAMPLE_STYLE,
     links: [{ label: 'Markdown report', href: 'markdown.html' }],
     previousRuns: options.previousRuns,
     clientFns: [mountExampleApp, mountExampleDiff],

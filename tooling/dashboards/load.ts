@@ -1,9 +1,10 @@
 /**
  * Dedicated interactive Load & Wire-Budget Observatory (`load/index.html`).
  *
- * Modular tabs: Overview (tightest budgets, build times, generated sizes & runner telemetry), Budgets (category pills,
- * 100% ceiling marker, sort & search), Wire Navigation (interactive stacked series chart), Pages & Assets (stacked
- * HTML + JS Gzip/Raw chart + table), and Pagination (paired latency bars + hoverable click-burst sparklines).
+ * Modular tabs: Overview (tightest budgets, build times, generated sizes & runner telemetry), Budgets (clickable risk
+ * summary strip, category buttons, 100% ceiling marker, sort & search), Wire Navigation (interactive stacked series
+ * chart), Pages & Assets (stacked HTML + JS Gzip/Raw chart + table), and Pagination (Scandola two-series paired
+ * latency bars + hoverable click-burst sparklines).
  */
 import {
   arr,
@@ -19,21 +20,125 @@ import {
 const fmtKb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} kB`;
 
 const LOAD_STYLE = `
-.stack-track{display:flex;height:.95rem;border-radius:999px;background:var(--surface-alt);overflow:hidden}
+.stack-track{display:flex;height:10px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
 .stack-seg{height:100%}
-.legend-row{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.85rem}
-.series-pill{display:inline-flex;align-items:center;gap:.38rem;padding:.24rem .62rem;border-radius:999px;border:1px solid var(--border-soft);background:var(--bg);font:600 .73rem var(--mono);color:var(--fg);cursor:pointer}
-.series-pill[aria-pressed='false']{opacity:.38}
-.swatch{width:.62rem;height:.62rem;border-radius:3px}
-.pag-card{padding:.9rem 1rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);margin-bottom:.75rem}
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.75rem;margin-top:.85rem}
-.stat-tile{padding:.75rem .9rem;border:1px solid var(--border-soft);border-radius:11px;background:var(--bg)}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.series-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--bg);font:500 12px var(--mono);color:var(--fg);cursor:pointer}
+.series-btn[aria-pressed='false']{opacity:.38}
+.swatch{width:8px;height:8px;border-radius:2px}
+.pag-card{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:12px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+.stat-tile{padding:10px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.risk-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.risk-tile{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 12px var(--sans);cursor:pointer;text-align:left}
+.risk-tile:hover{border-color:var(--border);background:var(--surface-alt)}
+.risk-tile[aria-pressed='true']{border-color:var(--fg);background:var(--surface-alt)}
+@media(max-width:640px){.risk-strip{grid-template-columns:1fr}}
 `;
 
-function mountLoadOverviewAndBudgets(rt: DashRuntime, raw: unknown): void {
+function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
+  const overview = document.getElementById('panel-overview');
+
+  if (overview === null) return;
+
   const times = rt
     .arr(rt.f(raw, 'times'))
     .map((t) => ({ step: rt.s(rt.f(t, 'step')), seconds: rt.n(rt.f(t, 'seconds')) }));
+
+  const budgets = rt.arr(rt.f(raw, 'budgets')).map((b) => ({
+    label: rt.s(rt.f(b, 'label')),
+    measured: rt.n(rt.f(b, 'measured')),
+    atMost: rt.n(rt.f(b, 'atMost')),
+  }));
+
+  const grid = rt.el('div', 'grid-2');
+  const bCard = rt.el('section', 'card');
+
+  bCard.append(rt.el('h2', undefined, 'Tightest Budgets'));
+  const bList = rt.el('div', 'bar-list');
+
+  bList.style.marginTop = '12px';
+
+  for (const b of budgets
+    .map((x) => ({ ...x, pct: x.atMost > 0 ? (x.measured / x.atMost) * 100 : 100 }))
+    .sort((a, b2) => b2.pct - a.pct)
+    .slice(0, 7)) {
+    const row = rt.barRow(
+      b.label,
+      b.pct,
+      `${b.pct.toFixed(0)}%`,
+      b.measured > b.atMost ? 'bad' : b.pct >= 75 ? 'warn' : 'ok',
+    );
+
+    row.addEventListener('mousemove', (ev) => {
+      if (ev instanceof MouseEvent)
+        rt.tip(ev, `${b.label}\nMeasured: ${b.measured.toFixed(1)} / Limit: ${b.atMost.toFixed(1)}`);
+    });
+    row.addEventListener('mouseleave', rt.hideTip);
+    bList.append(row);
+  }
+
+  bCard.append(bList);
+
+  const tCard = rt.el('section', 'card');
+
+  tCard.append(rt.el('h2', undefined, 'Build & Command Times'));
+  const maxT = Math.max(1, ...times.map((t) => t.seconds));
+  const tList = rt.el('div', 'bar-list');
+
+  tList.style.marginTop = '12px';
+
+  for (const t of [...times].sort((a, b) => b.seconds - a.seconds))
+    tList.append(
+      rt.barRow(
+        t.step,
+        (t.seconds / maxT) * 100,
+        `${t.seconds.toFixed(2)} s`,
+        t.step.includes('build') ? 'accent' : '',
+      ),
+    );
+
+  tCard.append(tList);
+  grid.append(bCard, tCard);
+  overview.append(grid);
+
+  const sizes = rt.f(raw, 'sizes');
+  const env = rt.f(raw, 'environment');
+
+  if (sizes !== undefined || env !== undefined) {
+    const tele = rt.el('section', 'card');
+
+    tele.append(rt.el('h2', undefined, 'Generated Site & Runner Telemetry'));
+    const sg = rt.el('div', 'stat-grid');
+
+    const items: [string, string][] = [
+      ['Blog files', rt.n(rt.f(sizes, 'blogFiles')).toLocaleString()],
+      ['Typed getter calls', rt.n(rt.f(sizes, 'typedGetterCalls')).toLocaleString()],
+      ['Generated bytes', `${(rt.n(rt.f(sizes, 'generatedBytes')) / (1024 * 1024)).toFixed(1)} MiB`],
+      [
+        'Client script files',
+        `${String(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'files')))} (${(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'bytes')) / 1024).toFixed(0)} kB)`,
+      ],
+      ['Runner CPU', rt.s(rt.f(env, 'cpuModel'), '—')],
+      ['Runtime', `${rt.s(rt.f(env, 'platform'))} · ${rt.s(rt.f(env, 'nodeVersion'))}`],
+    ];
+
+    for (const [k, v] of items) {
+      const tile = rt.el('div', 'stat-tile');
+
+      tile.append(rt.el('div', 'kpi-label', k), rt.el('div', 'mono', v));
+      sg.append(tile);
+    }
+
+    tele.append(sg);
+    overview.append(tele);
+  }
+}
+
+function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
+  const budgetsPanel = document.getElementById('panel-budgets');
+
+  if (budgetsPanel === null) return;
 
   const budgets = rt.arr(rt.f(raw, 'budgets')).map((b) => ({
     label: rt.s(rt.f(b, 'label')),
@@ -56,190 +161,140 @@ function mountLoadOverviewAndBudgets(rt: DashRuntime, raw: unknown): void {
     return 'Other';
   };
 
-  const overview = document.getElementById('panel-overview');
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const controls = rt.el('div', 'controls');
+  const search = rt.el('input', 'search-input');
+  const sortSel = rt.el('select', 'select-input');
 
-  if (overview !== null) {
-    const grid = rt.el('div', 'grid-2');
-    const bCard = rt.el('section', 'card');
+  search.type = 'search';
+  search.placeholder = 'Filter budgets (/)...';
 
-    bCard.append(rt.el('h2', undefined, 'Tightest Budgets'));
-    const bList = rt.el('div', 'bar-list');
+  for (const [v, l] of [
+    ['tightest', 'Sort: Tightest'],
+    ['headroom', 'Sort: Most headroom'],
+    ['alpha', 'Sort: Name'],
+  ] as const) {
+    const opt = rt.el('option', undefined, l);
 
-    bList.style.marginTop = '.8rem';
+    opt.value = v;
+    sortSel.append(opt);
+  }
 
-    for (const b of budgets
-      .map((x) => ({ ...x, pct: x.atMost > 0 ? (x.measured / x.atMost) * 100 : 100 }))
-      .sort((a, b2) => b2.pct - a.pct)
-      .slice(0, 7)) {
-      const row = rt.barRow(
-        b.label,
-        b.pct,
-        `${b.pct.toFixed(0)}%`,
-        b.measured > b.atMost ? 'bad' : b.pct >= 75 ? 'warn' : 'ok',
+  controls.append(search, sortSel);
+  head.append(rt.el('h2', undefined, 'Budget Utilization'), controls);
+
+  const enriched = budgets.map((b) => ({
+    ...b,
+    cat: catOf(b.label),
+    pct: b.atMost > 0 ? (b.measured / b.atMost) * 100 : 100,
+  }));
+
+  const overCount = enriched.filter((b) => b.measured > b.atMost).length;
+  const tightCount = enriched.filter((b) => b.measured <= b.atMost && b.pct >= 75).length;
+  const safeCount = enriched.length - overCount - tightCount;
+
+  let riskMode: 'all' | 'over' | 'tight' | 'safe' = 'all';
+  const riskStrip = rt.el('div', 'risk-strip');
+
+  const riskBtns = (
+    [
+      ['over', 'Over budget', overCount, 'bad'],
+      ['tight', 'Tight (75–100%)', tightCount, 'warn'],
+      ['safe', 'Safe (< 75%)', safeCount, 'ok'],
+    ] as const
+  ).map(([mode, label, count, tone]) => {
+    const btn = rt.el('button', 'risk-tile');
+
+    btn.type = 'button';
+    btn.dataset['risk'] = mode;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.append(rt.el('span', undefined, label), rt.el('span', `chip chip-${tone}`, String(count)));
+    btn.addEventListener('click', () => {
+      riskMode = riskMode === mode ? 'all' : mode;
+      draw();
+    });
+    riskStrip.append(btn);
+
+    return btn;
+  });
+
+  const cats = ['All', 'Build', 'HTML', 'JS', 'Navigation', 'Other'];
+  let activeCat = 'All';
+  const catBar = rt.el('div', 'legend-row');
+
+  const catBtns = cats.map((c) => {
+    const b = rt.el('button', 'ctl-btn', c);
+
+    b.type = 'button';
+    b.dataset['cat'] = c;
+    catBar.append(b);
+
+    return b;
+  });
+
+  const body = rt.el('div', 'bar-list');
+
+  const draw = (): void => {
+    for (const b of riskBtns) b.setAttribute('aria-pressed', String(b.dataset['risk'] === riskMode));
+
+    for (const b of catBtns) b.setAttribute('aria-pressed', String(b.dataset['cat'] === activeCat));
+
+    const q = search.value.trim().toLowerCase();
+
+    const filtered = enriched
+      .filter((b) => (activeCat === 'All' || b.cat === activeCat) && b.label.toLowerCase().includes(q))
+      .filter((b) =>
+        riskMode === 'over'
+          ? b.measured > b.atMost
+          : riskMode === 'tight'
+            ? b.measured <= b.atMost && b.pct >= 75
+            : riskMode === 'safe'
+              ? b.measured <= b.atMost && b.pct < 75
+              : true,
       );
 
-      row.addEventListener('mousemove', (ev) => {
-        if (ev instanceof MouseEvent)
-          rt.tip(ev, `${b.label}\nMeasured: ${b.measured.toFixed(1)} / Limit: ${b.atMost.toFixed(1)}`);
-      });
-      row.addEventListener('mouseleave', rt.hideTip);
-      bList.append(row);
+    if (sortSel.value === 'tightest') filtered.sort((a, b) => b.pct - a.pct);
+    else if (sortSel.value === 'headroom') filtered.sort((a, b) => a.pct - b.pct);
+    else filtered.sort((a, b) => a.label.localeCompare(b.label));
+
+    body.textContent = '';
+
+    if (filtered.length === 0) {
+      body.append(rt.el('div', 'empty', 'No budgets match the current filter.'));
+
+      return;
     }
 
-    bCard.append(bList);
+    for (const b of filtered)
+      body.append(
+        rt.barRow(
+          b.label,
+          (b.pct / 110) * 100,
+          `${b.measured.toFixed(1)} / ${b.atMost.toFixed(1)} (${b.pct.toFixed(0)}%)`,
+          b.measured > b.atMost ? 'bad' : b.pct >= 75 ? 'warn' : 'ok',
+          (100 / 110) * 100,
+        ),
+      );
+  };
 
-    const tCard = rt.el('section', 'card');
-
-    tCard.append(rt.el('h2', undefined, 'Build & Command Times'));
-    const maxT = Math.max(1, ...times.map((t) => t.seconds));
-    const tList = rt.el('div', 'bar-list');
-
-    tList.style.marginTop = '.8rem';
-
-    for (const t of [...times].sort((a, b) => b.seconds - a.seconds))
-      tList.append(rt.barRow(t.step, (t.seconds / maxT) * 100, `${t.seconds.toFixed(2)} s`));
-
-    tCard.append(tList);
-    grid.append(bCard, tCard);
-    overview.append(grid);
-
-    // Generated artifact & environment telemetry card.
-    const sizes = rt.f(raw, 'sizes');
-    const env = rt.f(raw, 'environment');
-
-    if (sizes !== undefined || env !== undefined) {
-      const tele = rt.el('section', 'card');
-
-      tele.append(rt.el('h2', undefined, 'Generated Site & Runner Telemetry'));
-      const sg = rt.el('div', 'stat-grid');
-
-      const items: [string, string][] = [
-        ['Blog files', rt.n(rt.f(sizes, 'blogFiles')).toLocaleString()],
-        ['Typed getter calls', rt.n(rt.f(sizes, 'typedGetterCalls')).toLocaleString()],
-        ['Generated bytes', `${(rt.n(rt.f(sizes, 'generatedBytes')) / (1024 * 1024)).toFixed(1)} MiB`],
-        [
-          'Client script files',
-          `${String(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'files')))} (${(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'bytes')) / 1024).toFixed(0)} kB)`,
-        ],
-        ['Runner CPU', rt.s(rt.f(env, 'cpuModel'), '—')],
-        ['Runtime', `${rt.s(rt.f(env, 'platform'))} · ${rt.s(rt.f(env, 'nodeVersion'))}`],
-      ];
-
-      for (const [k, v] of items) {
-        const tile = rt.el('div', 'stat-tile');
-
-        tile.append(rt.el('div', 'kpi-label', k), rt.el('div', 'mono', v));
-        sg.append(tile);
-      }
-
-      tele.append(sg);
-      overview.append(tele);
-    }
-  }
-
-  const budgetsPanel = document.getElementById('panel-budgets');
-
-  if (budgetsPanel !== null) {
-    const card = rt.el('section', 'card');
-    const head = rt.el('div', 'card-head');
-    const controls = rt.el('div', 'controls');
-    const search = rt.el('input', 'search-input');
-    const modeSel = rt.el('select', 'select-input');
-    const sortSel = rt.el('select', 'select-input');
-
-    search.type = 'search';
-    search.placeholder = 'Filter budgets (/)...';
-
-    for (const [v, l] of [
-      ['all', 'Show: All'],
-      ['tight', 'Show: Tight (≥ 75%)'],
-      ['over', 'Show: Over budget'],
-    ] as const) {
-      const opt = rt.el('option', undefined, l);
-
-      opt.value = v;
-      modeSel.append(opt);
-    }
-
-    for (const [v, l] of [
-      ['tightest', 'Sort: Tightest'],
-      ['headroom', 'Sort: Most headroom'],
-      ['alpha', 'Sort: Name'],
-    ] as const) {
-      const opt = rt.el('option', undefined, l);
-
-      opt.value = v;
-      sortSel.append(opt);
-    }
-
-    controls.append(search, modeSel, sortSel);
-    head.append(rt.el('h2', undefined, 'Budget Utilization'), controls);
-
-    const cats = ['All', 'Build', 'HTML', 'JS', 'Navigation', 'Other'];
-    let activeCat = 'All';
-    const catBar = rt.el('div', 'legend-row');
-
-    const catBtns = cats.map((c) => {
-      const b = rt.el('button', 'ctl-btn', c);
-
-      b.type = 'button';
-      b.dataset['cat'] = c;
-      catBar.append(b);
-
-      return b;
+  for (const b of catBtns)
+    b.addEventListener('click', () => {
+      activeCat = b.dataset['cat'] ?? 'All';
+      draw();
     });
 
-    const body = rt.el('div', 'bar-list');
-
-    const draw = (): void => {
-      for (const b of catBtns) b.setAttribute('aria-pressed', String(b.dataset['cat'] === activeCat));
-
-      const q = search.value.trim().toLowerCase();
-
-      const filtered = budgets
-        .map((b) => ({ ...b, cat: catOf(b.label), pct: b.atMost > 0 ? (b.measured / b.atMost) * 100 : 100 }))
-        .filter((b) => (activeCat === 'All' || b.cat === activeCat) && b.label.toLowerCase().includes(q))
-        .filter((b) =>
-          modeSel.value === 'over' ? b.measured > b.atMost : modeSel.value === 'tight' ? b.pct >= 75 : true,
-        );
-
-      if (sortSel.value === 'tightest') filtered.sort((a, b) => b.pct - a.pct);
-      else if (sortSel.value === 'headroom') filtered.sort((a, b) => a.pct - b.pct);
-      else filtered.sort((a, b) => a.label.localeCompare(b.label));
-
-      body.textContent = '';
-
-      if (filtered.length === 0) {
-        body.append(rt.el('div', 'empty', 'No budgets match the current filter.'));
-
-        return;
-      }
-
-      for (const b of filtered)
-        body.append(
-          rt.barRow(
-            b.label,
-            (b.pct / 110) * 100,
-            `${b.measured.toFixed(1)} / ${b.atMost.toFixed(1)} (${b.pct.toFixed(0)}%)`,
-            b.measured > b.atMost ? 'bad' : b.pct >= 75 ? 'warn' : 'ok',
-            (100 / 110) * 100,
-          ),
-        );
-    };
-
-    for (const b of catBtns)
-      b.addEventListener('click', () => {
-        activeCat = b.dataset['cat'] ?? 'All';
-        draw();
-      });
-
-    search.addEventListener('input', draw);
-    modeSel.addEventListener('change', draw);
-    sortSel.addEventListener('change', draw);
-    draw();
-    card.append(head, catBar, body, rt.el('p', 'card-note', 'Vertical marker shows the 100% budget ceiling.'));
-    budgetsPanel.append(card);
-  }
+  search.addEventListener('input', draw);
+  sortSel.addEventListener('change', draw);
+  draw();
+  card.append(
+    head,
+    riskStrip,
+    catBar,
+    body,
+    rt.el('p', 'card-note', 'Click a risk bucket to filter. Vertical hairline marks the 100% ceiling.'),
+  );
+  budgetsPanel.append(card);
 }
 
 function mountLoadNav(rt: DashRuntime, raw: unknown): void {
@@ -269,15 +324,15 @@ function mountLoadNav(rt: DashRuntime, raw: unknown): void {
     const series = [
       { key: 'HTML' as const, color: 'var(--g-core)' },
       { key: 'RSC' as const, color: 'var(--g-adapter)' },
-      { key: 'JS' as const, color: 'var(--g-tooling)' },
-      { key: 'image' as const, color: 'var(--g-runtime)' },
-      { key: 'other' as const, color: 'var(--muted)' },
+      { key: 'JS' as const, color: 'var(--accent)' },
+      { key: 'image' as const, color: 'var(--g-kit)' },
+      { key: 'other' as const, color: 'var(--border)' },
     ];
 
     const active = new Set(series.map((s) => s.key));
     const legend = rt.el('div', 'legend-row');
 
-    legend.style.marginTop = '.75rem';
+    legend.style.marginTop = '12px';
     const chart = rt.el('div', 'bar-list');
 
     const drawNav = (): void => {
@@ -313,7 +368,7 @@ function mountLoadNav(rt: DashRuntime, raw: unknown): void {
     };
 
     for (const it of series) {
-      const btn = rt.el('button', 'series-pill');
+      const btn = rt.el('button', 'series-btn');
       const sw = rt.el('span', 'swatch');
 
       btn.type = 'button';
@@ -364,7 +419,7 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
     const chartBox = rt.el('div', 'bar-list');
     const wrap = rt.el('div', 'table-wrap');
 
-    wrap.style.marginTop = '1rem';
+    wrap.style.marginTop = '16px';
 
     const drawPages = (): void => {
       rawBtn.setAttribute('aria-pressed', String(!gzipMode));
@@ -386,9 +441,9 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
         const sJ = rt.el('span', 'stack-seg');
 
         sH.style.width = `${((h / maxTot) * 100).toFixed(2)}%`;
-        sH.style.background = 'var(--g-core)';
+        sH.style.background = 'var(--ink-bar)';
         sJ.style.width = `${((j / maxTot) * 100).toFixed(2)}%`;
-        sJ.style.background = 'var(--g-tooling)';
+        sJ.style.background = 'var(--accent)';
         track.append(sH, sJ);
         track.addEventListener('mousemove', (ev) => {
           if (ev instanceof MouseEvent) rt.tip(ev, `${p.url}\nHTML: ${kb(h)} · JS: ${kb(j)}`);
@@ -435,7 +490,7 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
       drawPages();
     });
     drawPages();
-    card.append(head, chartBox, wrap);
+    card.append(head, chartBox, rt.el('p', 'card-note', 'Stone = HTML · Terracotta = Client JS.'), wrap);
     pagesPanel.append(card);
   }
 }
@@ -464,6 +519,7 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
 
     card.append(
       rt.el('h2', undefined, `Pagination Click Latency (${String(rt.n(rt.f(pag, 'serverDelayMs')))} ms server delay)`),
+      rt.el('p', 'card-note', 'Stone = without batches · Terracotta = with batches · Hairline = worst click.'),
     );
 
     if (listings.length === 0) {
@@ -476,7 +532,7 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
         const diff = item.wiMed - item.woMed;
         const ph = rt.el('div', 'card-head');
 
-        ph.style.marginBottom = '.55rem';
+        ph.style.marginBottom = '8px';
         ph.append(
           rt.el('span', 'mono', item.url),
           rt.el(
@@ -492,14 +548,14 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
             'Without batches',
             (item.woMed / maxMs) * 100,
             `med ${item.woMed.toFixed(0)} ms · worst ${item.woWorst.toFixed(0)} ms`,
-            'warn',
+            '',
             (item.woWorst / maxMs) * 100,
           ),
           rt.barRow(
             'With batches',
             (item.wiMed / maxMs) * 100,
             `med ${item.wiMed.toFixed(0)} ms · worst ${item.wiWorst.toFixed(0)} ms`,
-            'ok',
+            'accent',
             (item.wiWorst / maxMs) * 100,
           ),
         );
@@ -509,49 +565,30 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
 
         if (clicksLen > 1) {
           const sw = 460;
-          const sh = 62;
+          const sh = 64;
 
           const svg = rt.svg('svg', {
             viewBox: `0 0 ${String(sw)} ${String(sh)}`,
             class: 'svg-chart',
-            style: 'margin-top:.6rem;max-width:480px',
+            style: 'margin-top:10px;max-width:480px',
           });
 
           const plot = (vals: readonly number[], color: string, name: string): void => {
-            if (vals.length < 2) return;
-
             const pts = vals.map(
-              (v, i) => [(i / (vals.length - 1)) * (sw - 20) + 10, sh - 10 - (v / maxMs) * (sh - 20)] as const,
+              (v, i) =>
+                [(i / Math.max(1, vals.length - 1)) * (sw - 20) + 10, sh - 10 - (v / maxMs) * (sh - 20)] as const,
             );
 
-            svg.append(
-              rt.svg('polyline', {
-                points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '),
-                fill: 'none',
-                stroke: color,
-                'stroke-width': '2',
-              }),
+            rt.plotSeries(
+              svg,
+              pts,
+              color,
+              (idx) => `${name} · Click #${String(idx + 1)}: ${(vals[idx] ?? 0).toFixed(0)} ms`,
             );
-            pts.forEach((p, idx) => {
-              const dot = rt.svg('circle', {
-                cx: p[0].toFixed(1),
-                cy: p[1].toFixed(1),
-                r: '3.5',
-                fill: color,
-                style: 'cursor:pointer',
-              });
-
-              dot.addEventListener('mousemove', (ev) => {
-                if (ev instanceof MouseEvent)
-                  rt.tip(ev, `${name} · Click #${String(idx + 1)}: ${(vals[idx] ?? 0).toFixed(0)} ms`);
-              });
-              dot.addEventListener('mouseleave', rt.hideTip);
-              svg.append(dot);
-            });
           };
 
-          plot(item.woClicks, 'var(--warn)', 'Without batches');
-          plot(item.wiClicks, 'var(--ok)', 'With batches');
+          plot(item.woClicks, 'var(--ink-bar)', 'Without batches');
+          plot(item.wiClicks, 'var(--accent)', 'With batches');
           pc.append(svg);
         }
 
@@ -596,8 +633,7 @@ export function renderLoadDashboard(
     family: 'load',
     title: `Load test (${String(posts)} posts)`,
     subtitle:
-      'Category-filtered budget gauges, site telemetry, stacked wire transfer, page payloads, and interactive click-burst sparklines.',
-    badge: 'Load observatory',
+      'Risk-bucketed budgets, generated site telemetry, stacked wire transfers, page payloads, and click-burst latency sparklines.',
     run: options.run,
     tabs: [
       { id: 'overview', label: 'Overview' },
@@ -614,6 +650,6 @@ export function renderLoadDashboard(
       { label: 'Markdown report', href: 'markdown.html' },
     ],
     previousRuns: options.previousRuns,
-    clientFns: [mountLoadOverviewAndBudgets, mountLoadNav, mountLoadPages, mountLoadPagination],
+    clientFns: [mountLoadOverview, mountLoadBudgets, mountLoadNav, mountLoadPages, mountLoadPagination],
   });
 }

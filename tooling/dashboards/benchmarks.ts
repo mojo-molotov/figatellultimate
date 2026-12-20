@@ -1,9 +1,10 @@
 /**
  * Dedicated interactive Performance & Profiling Studio (`benchmarks/index.html`).
  *
- * Modular tabs: Overview (Duration vs Peak Memory scatter with Log/Linear + Focus zoom + SVG export, CPU parallelism),
- * Duration & Spread (Min–IQR–Median–Max whisker plot with individual hyperfine run dots `timesMs` + Step A vs B
- * comparator + full table), Attribution & Savings (baseline, workers, caches, runner hardware), Memory, Flame Graphs.
+ * Modular tabs: Overview (Pipeline Time Share bar, Duration vs Peak Memory scatter with Log/Linear + Focus zoom +
+ * SVG export, CPU parallelism), Duration & Spread (Step A vs B comparator, Min–IQR–Median–Max whisker plot with
+ * numbered hyperfine run dots `timesMs`, full table), Attribution & Savings (baseline, workers, caches, runner
+ * hardware), Memory, and Speedscope Flame Graphs.
  */
 import {
   arr,
@@ -20,21 +21,25 @@ const fmtSec = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
 const fmtMib = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
 const BENCH_STYLE = `
-.whisker-row{display:grid;grid-template-columns:minmax(10rem,18rem) minmax(0,1fr) 9rem;align-items:center;gap:.75rem;padding:.42rem 0;border-bottom:1px solid var(--border-soft);font-size:.8rem}
+.share-bar{display:flex;gap:2px;height:14px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:12px 0 10px}
+.share-seg{height:100%;min-width:3px;cursor:default}
+.share-legend{display:flex;flex-wrap:wrap;gap:14px;font:500 12px var(--mono);color:var(--fg-soft)}
+.share-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.whisker-row{display:grid;grid-template-columns:minmax(160px,280px) minmax(0,1fr) 136px;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:12px}
 .whisker-row:last-child{border-bottom:0}
-.whisker-track{position:relative;height:1.45rem;background:var(--surface-alt);border-radius:8px}
-.whisker-line{position:absolute;top:50%;height:2px;background:var(--muted);transform:translateY(-50%);border-radius:999px}
-.whisker-box{position:absolute;top:24%;height:52%;background:var(--accent-soft);border:1.5px solid var(--accent);border-radius:4px}
-.whisker-med{position:absolute;top:14%;height:72%;width:2.5px;background:var(--accent-2);transform:translateX(-50%);border-radius:999px}
-.whisker-dot{position:absolute;top:50%;width:6px;height:6px;border-radius:999px;background:var(--fg);opacity:.65;transform:translate(-50%,-50%)}
-.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:.85rem}
-.insight-card{padding:1rem 1.15rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;gap:.35rem}
-.insight-val{font:700 1.45rem var(--mono)}
-.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.75rem;margin-top:.85rem}
-.profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.75rem}
-.profile-card{display:flex;flex-direction:column;gap:.38rem;padding:.95rem 1.05rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg)}
+.whisker-track{position:relative;height:20px;background:var(--surface-alt);border-radius:var(--r-sm)}
+.whisker-line{position:absolute;top:50%;height:1.5px;background:var(--muted);transform:translateY(-50%)}
+.whisker-box{position:absolute;top:22%;height:56%;background:var(--accent-soft);border:1.5px solid var(--accent);border-radius:2px}
+.whisker-med{position:absolute;top:12%;height:76%;width:2px;background:var(--accent);transform:translateX(-50%)}
+.whisker-dot{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:var(--fg);opacity:.72;transform:translate(-50%,-50%);cursor:pointer}
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.insight-card{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.insight-val{font:600 22px var(--mono);font-variant-numeric:tabular-nums}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.profile-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .profile-card:hover{border-color:var(--accent);text-decoration:none}
-.profile-title{font:700 .85rem var(--mono);color:var(--fg)}
+.profile-title{font:600 13px var(--mono);color:var(--fg)}
 @media(max-width:720px){.whisker-row{grid-template-columns:minmax(0,1fr) auto}.whisker-track{grid-column:1/-1}}
 `;
 
@@ -55,6 +60,71 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
 
   const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
   const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
+
+  // Stacked Pipeline Time Share bar across step buckets.
+  const totalMean = Math.max(
+    1,
+    steps.reduce((acc, s) => acc + s.meanMs, 0),
+  );
+
+  const buckets = [
+    { label: 'figatellultimate', color: 'var(--accent)', ms: 0, count: 0 },
+    { label: 'next build', color: 'var(--fg)', ms: 0, count: 0 },
+    { label: 'typecheck', color: 'var(--ink-bar)', ms: 0, count: 0 },
+    { label: 'other steps', color: 'var(--border)', ms: 0, count: 0 },
+  ];
+
+  for (const s of steps) {
+    const l = s.label.toLowerCase();
+
+    const target = l.includes('figatell')
+      ? buckets[0]
+      : l.includes('next build')
+        ? buckets[1]
+        : l.includes('typecheck') || l.includes('tsc')
+          ? buckets[2]
+          : buckets[3];
+
+    if (target !== undefined) {
+      target.ms += s.meanMs;
+      target.count += 1;
+    }
+  }
+
+  const shareCard = rt.el('section', 'card');
+
+  shareCard.append(
+    rt.el('h2', undefined, 'Pipeline Time Share'),
+    rt.el('p', 'card-note', 'Proportional share of total sequential mean time across tool families.'),
+  );
+  const shareBar = rt.el('div', 'share-bar');
+  const shareLegend = rt.el('div', 'share-legend');
+
+  for (const b of buckets) {
+    if (b.ms <= 0) continue;
+
+    const pct = (b.ms / totalMean) * 100;
+    const seg = rt.el('span', 'share-seg');
+
+    seg.style.width = `${pct.toFixed(2)}%`;
+    seg.style.background = b.color;
+    seg.addEventListener('mousemove', (ev) => {
+      if (ev instanceof MouseEvent)
+        rt.tip(ev, `${b.label}\n${fmtS(b.ms)} (${pct.toFixed(1)}%) across ${String(b.count)} step(s)`);
+    });
+    seg.addEventListener('mouseleave', rt.hideTip);
+    shareBar.append(seg);
+
+    const leg = rt.el('span');
+    const dot = rt.el('span', 'share-dot');
+
+    dot.style.background = b.color;
+    leg.append(dot, `${b.label} ${pct.toFixed(0)}% (${fmtS(b.ms)})`);
+    shareLegend.append(leg);
+  }
+
+  shareCard.append(shareBar, shareLegend);
+  panel.append(shareCard);
 
   const grid = rt.el('div', 'grid-2');
   const sCard = rt.el('section', 'card');
@@ -141,11 +211,11 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
       const dot = rt.svg('circle', {
         cx: cx.toFixed(1),
         cy: cy.toFixed(1),
-        r: String(Math.max(6, Math.min(13, 5 + s.cvPct * 0.45))),
-        fill: s.cvPct > 5 ? 'var(--warn)' : /^next build/i.test(s.label) ? 'var(--accent-2)' : 'var(--accent)',
-        'fill-opacity': '0.86',
+        r: String(Math.max(5.5, Math.min(12, 5 + s.cvPct * 0.4))),
+        fill: s.cvPct > 5 ? 'var(--warn)' : /^next build/i.test(s.label) ? 'var(--fg)' : 'var(--accent)',
+        'fill-opacity': '0.88',
         stroke: 'var(--surface)',
-        'stroke-width': '2',
+        'stroke-width': '1.8',
         style: 'cursor:pointer',
       });
 
@@ -182,7 +252,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   sCard.append(
     sHead,
     svgWrap,
-    rt.el('p', 'card-note', 'Purple = next build · Blue = figatellultimate/tools · Amber = CV > 5%.'),
+    rt.el('p', 'card-note', 'Terracotta = figatellultimate/tools · Ink = next build · Amber = CV > 5%.'),
   );
 
   const cpuCard = rt.el('section', 'card');
@@ -190,7 +260,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   cpuCard.append(rt.el('h2', undefined, 'Parallelism & CPU Efficiency'));
   const barList = rt.el('div', 'bar-list');
 
-  barList.style.marginTop = '.85rem';
+  barList.style.marginTop = '12px';
 
   const cpuSteps = steps
     .filter((s) => s.cpuMs > 0 && s.medianMs > 0)
@@ -199,7 +269,12 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   const maxR = Math.max(1, ...cpuSteps.map((s) => s.ratio));
 
   for (const s of [...cpuSteps].sort((a, b) => b.ratio - a.ratio).slice(0, 9)) {
-    const row = rt.barRow(s.label, (s.ratio / maxR) * 100, `${s.ratio.toFixed(2)}×`, s.ratio >= 2 ? 'ok' : '');
+    const row = rt.barRow(
+      s.label,
+      (s.ratio / maxR) * 100,
+      `${s.ratio.toFixed(2)}×`,
+      s.ratio >= 2 ? 'ok' : s.label.includes('figatell') ? 'accent' : '',
+    );
 
     row.addEventListener('mousemove', (ev) => {
       if (ev instanceof MouseEvent)
@@ -242,7 +317,6 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
   const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
 
-  // Interactive Step A vs Step B comparator.
   if (steps.length >= 2) {
     const cmpCard = rt.el('section', 'card');
     const cmpHead = rt.el('div', 'card-head');
@@ -340,11 +414,11 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   }
 
   ctls.append(search, sortSel, zoomBtn);
-  head.append(rt.el('h2', undefined, 'Min – IQR – Median – Max Spread (with individual run dots)'), ctls);
+  head.append(rt.el('h2', undefined, 'Min – IQR – Median – Max Spread'), ctls);
   const whiskerBox = rt.el('div');
   const tableWrap = rt.el('div', 'table-wrap');
 
-  tableWrap.style.marginTop = '1rem';
+  tableWrap.style.marginTop = '16px';
 
   const draw = (): void => {
     const q = search.value.trim().toLowerCase();
@@ -379,18 +453,26 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
       med.style.left = `${((s.medianMs / max) * 100).toFixed(1)}%`;
       track.append(line, box, med);
 
-      for (const runMs of s.timesMs) {
+      s.timesMs.forEach((runMs, idx) => {
         const dot = rt.el('span', 'whisker-dot');
 
         dot.style.left = `${((runMs / max) * 100).toFixed(1)}%`;
+        dot.addEventListener('mousemove', (ev) => {
+          ev.stopPropagation();
+
+          if (ev instanceof MouseEvent) rt.tip(ev, `${s.label}\nRun #${String(idx + 1)}: ${fmtS(runMs)}`);
+        });
+        dot.addEventListener('mouseleave', rt.hideTip);
         track.append(dot);
-      }
+      });
+
+      const numbered = s.timesMs.map((v, i) => `#${String(i + 1)}: ${fmtS(v)}`).join(', ');
 
       track.addEventListener('mousemove', (ev) => {
         if (ev instanceof MouseEvent)
           rt.tip(
             ev,
-            `${s.label}\nMin: ${fmtS(s.minMs)} · Med: ${fmtS(s.medianMs)} · Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${s.timesMs.map(fmtS).join(', ')}`,
+            `${s.label}\nMin: ${fmtS(s.minMs)} · Med: ${fmtS(s.medianMs)} · Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
           );
       });
       track.addEventListener('mouseleave', rt.hideTip);
@@ -444,13 +526,15 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   panel.append(card);
 }
 
-function mountBenchAttributionAndRest(rt: DashRuntime, raw: unknown): void {
+function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
+  const attrPanel = document.getElementById('panel-attribution');
+
+  if (attrPanel === null) return;
+
   const steps = rt.arr(rt.f(raw, 'steps')).map((x) => ({
     label: rt.s(rt.f(x, 'label')),
     medianMs: rt.n(rt.f(x, 'medianMs')),
     stddevMs: rt.n(rt.f(x, 'stddevMs')),
-    peakBytes: rt.n(rt.f(x, 'peakBytes')),
-    memoryLabel: rt.s(rt.f(x, 'memoryLabel')),
   }));
 
   const caches = rt.arr(rt.f(raw, 'caches')).map((x) => ({
@@ -468,150 +552,149 @@ function mountBenchAttributionAndRest(rt: DashRuntime, raw: unknown): void {
     node: rt.s(rt.f(x, 'node')),
   }));
 
+  const bRaw = rt.f(raw, 'baseline');
+  const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
+  const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
+  const grid = rt.el('div', 'insight-grid');
+  const byLbl = (l: string) => steps.find((s) => s.label === l);
+  const cold = byLbl('figatellultimate build');
+  const noW = byLbl('figatellultimate build (--no-workers)');
+  const warm = byLbl('figatellultimate build (warm, no-op)');
+  const nextB = byLbl('next build');
+
+  if (nextB !== undefined && typeof bRaw === 'object' && bRaw !== null) {
+    const bMed = rt.n(rt.f(bRaw, 'medianMs'));
+    const diff = nextB.medianMs - bMed;
+    const spread = nextB.stddevMs + rt.n(rt.f(bRaw, 'stddevMs'));
+    const noisy = Math.abs(diff) <= spread;
+    const c = rt.el('div', 'insight-card');
+
+    c.append(
+      rt.el('div', 'kpi-label', 'Wrapper attribution (next build vs baseline)'),
+      rt.el('div', 'insight-val', `${diff >= 0 ? '+' : '−'}${fmtS(Math.abs(diff))}`),
+      rt.el(
+        'span',
+        `chip ${noisy ? 'chip-warn' : diff <= 0 ? 'chip-ok' : 'chip-bad'}`,
+        noisy ? `Within noise (±${fmtS(spread)})` : `${((diff / Math.max(1, bMed)) * 100).toFixed(1)}%`,
+      ),
+      rt.el('div', 'muted', `${fmtS(nextB.medianMs)} with vs ${fmtS(bMed)} baseline`),
+    );
+    grid.append(c);
+  }
+
+  if (cold !== undefined && noW !== undefined) {
+    const saved = noW.medianMs - cold.medianMs;
+    const c = rt.el('div', 'insight-card');
+
+    c.append(
+      rt.el('div', 'kpi-label', 'Workers speedup'),
+      rt.el('div', 'insight-val', `${saved >= 0 ? '−' : '+'}${fmtS(Math.abs(saved))}`),
+      rt.el(
+        'span',
+        `chip ${saved >= 0 ? 'chip-ok' : 'chip-bad'}`,
+        `${((saved / Math.max(1, noW.medianMs)) * 100).toFixed(1)}% faster`,
+      ),
+      rt.el('div', 'muted', `${fmtS(cold.medianMs)} vs ${fmtS(noW.medianMs)}`),
+    );
+    grid.append(c);
+  }
+
+  if (cold !== undefined && warm !== undefined) {
+    const saved = cold.medianMs - warm.medianMs;
+    const c = rt.el('div', 'insight-card');
+
+    c.append(
+      rt.el('div', 'kpi-label', 'Warm cache speedup'),
+      rt.el('div', 'insight-val', `${(cold.medianMs / Math.max(1, warm.medianMs)).toFixed(1)}×`),
+      rt.el('span', 'chip chip-ok', `${((saved / Math.max(1, cold.medianMs)) * 100).toFixed(1)}% saved`),
+      rt.el('div', 'muted', `${fmtS(warm.medianMs)} warm vs ${fmtS(cold.medianMs)} cold`),
+    );
+    grid.append(c);
+  }
+
+  const card = rt.el('section', 'card');
+
+  card.append(rt.el('h2', undefined, 'Key Attribution & Cache Savings'));
+  grid.style.marginTop = '12px';
+  card.append(grid);
+  attrPanel.append(card);
+
+  if (caches.length > 0) {
+    const cc = rt.el('section', 'card');
+
+    cc.append(rt.el('h2', undefined, 'Tracked Build Cache Footprint'));
+    const maxB = Math.max(1, ...caches.map((c) => c.bytes));
+    const bl = rt.el('div', 'bar-list');
+
+    bl.style.marginTop = '12px';
+
+    for (const c of [...caches].sort((a, b) => b.bytes - a.bytes))
+      bl.append(
+        rt.barRow(`${c.name} (${c.path})`, (c.bytes / maxB) * 100, `${fmtM(c.bytes)} · ${String(c.files)} files`, 'ok'),
+      );
+
+    cc.append(bl);
+    attrPanel.append(cc);
+  }
+
+  if (envs.length > 0) {
+    const ec = rt.el('section', 'card');
+    const cpus = new Set(envs.map((e) => e.cpu));
+    const eh = rt.el('div', 'card-head');
+
+    eh.append(
+      rt.el('h2', undefined, 'Runner Hardware & Shard Environments'),
+      rt.el(
+        'span',
+        `chip ${cpus.size > 1 ? 'chip-warn' : 'chip-ok'}`,
+        cpus.size > 1 ? `${String(cpus.size)} distinct CPUs across shards` : 'Identical hardware',
+      ),
+    );
+    const wrap = rt.el('div', 'table-wrap');
+    const table = rt.el('table');
+    const thead = rt.el('thead');
+    const hr = rt.el('tr');
+
+    for (const h of ['Shard', 'CPU model', 'Cores', 'RAM', 'Node'])
+      hr.append(rt.el('th', h === 'Cores' || h === 'RAM' ? 'num' : undefined, h));
+
+    thead.append(hr);
+    const tbody = rt.el('tbody');
+
+    for (const e of envs) {
+      const tr = rt.el('tr');
+
+      tr.append(
+        rt.el('td', 'mono', e.shard),
+        rt.el('td', undefined, e.cpu),
+        rt.el('td', 'num', String(e.cores)),
+        rt.el('td', 'num', `${e.ramGb.toFixed(1)} GB`),
+        rt.el('td', 'mono', e.node),
+      );
+      tbody.append(tr);
+    }
+
+    table.append(thead, tbody);
+    wrap.append(table);
+    ec.append(eh, wrap);
+    attrPanel.append(ec);
+  }
+}
+
+function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
+  const steps = rt.arr(rt.f(raw, 'steps')).map((x) => ({
+    label: rt.s(rt.f(x, 'label')),
+    peakBytes: rt.n(rt.f(x, 'peakBytes')),
+    memoryLabel: rt.s(rt.f(x, 'memoryLabel')),
+  }));
+
   const profiles = rt.arr(rt.f(raw, 'profiles')).map((x) => ({
     label: rt.s(rt.f(x, 'label')),
     kind: rt.s(rt.f(x, 'kind')),
     path: rt.s(rt.f(x, 'path')),
   }));
 
-  const bRaw = rt.f(raw, 'baseline');
-  const fmtS = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
   const fmtM = (b: number): string => `${(b / (1024 * 1024)).toFixed(1)} MiB`;
-
-  const attrPanel = document.getElementById('panel-attribution');
-
-  if (attrPanel !== null) {
-    const grid = rt.el('div', 'insight-grid');
-    const byLbl = (l: string) => steps.find((s) => s.label === l);
-    const cold = byLbl('figatellultimate build');
-    const noW = byLbl('figatellultimate build (--no-workers)');
-    const warm = byLbl('figatellultimate build (warm, no-op)');
-    const nextB = byLbl('next build');
-
-    if (nextB !== undefined && typeof bRaw === 'object' && bRaw !== null) {
-      const bMed = rt.n(rt.f(bRaw, 'medianMs'));
-      const diff = nextB.medianMs - bMed;
-      const spread = nextB.stddevMs + rt.n(rt.f(bRaw, 'stddevMs'));
-      const noisy = Math.abs(diff) <= spread;
-      const c = rt.el('div', 'insight-card');
-
-      c.append(
-        rt.el('div', 'kpi-label', 'Wrapper attribution (next build vs baseline)'),
-        rt.el('div', 'insight-val', `${diff >= 0 ? '+' : '−'}${fmtS(Math.abs(diff))}`),
-        rt.el(
-          'span',
-          `chip ${noisy ? 'chip-warn' : diff <= 0 ? 'chip-ok' : 'chip-bad'}`,
-          noisy ? `Within noise (±${fmtS(spread)})` : `${((diff / Math.max(1, bMed)) * 100).toFixed(1)}%`,
-        ),
-        rt.el('div', 'muted', `${fmtS(nextB.medianMs)} with vs ${fmtS(bMed)} baseline`),
-      );
-      grid.append(c);
-    }
-
-    if (cold !== undefined && noW !== undefined) {
-      const saved = noW.medianMs - cold.medianMs;
-      const c = rt.el('div', 'insight-card');
-
-      c.append(
-        rt.el('div', 'kpi-label', 'Workers speedup'),
-        rt.el('div', 'insight-val', `${saved >= 0 ? '−' : '+'}${fmtS(Math.abs(saved))}`),
-        rt.el(
-          'span',
-          `chip ${saved >= 0 ? 'chip-ok' : 'chip-bad'}`,
-          `${((saved / Math.max(1, noW.medianMs)) * 100).toFixed(1)}% faster`,
-        ),
-        rt.el('div', 'muted', `${fmtS(cold.medianMs)} vs ${fmtS(noW.medianMs)}`),
-      );
-      grid.append(c);
-    }
-
-    if (cold !== undefined && warm !== undefined) {
-      const saved = cold.medianMs - warm.medianMs;
-      const c = rt.el('div', 'insight-card');
-
-      c.append(
-        rt.el('div', 'kpi-label', 'Warm cache speedup'),
-        rt.el('div', 'insight-val', `${(cold.medianMs / Math.max(1, warm.medianMs)).toFixed(1)}×`),
-        rt.el('span', 'chip chip-ok', `${((saved / Math.max(1, cold.medianMs)) * 100).toFixed(1)}% saved`),
-        rt.el('div', 'muted', `${fmtS(warm.medianMs)} warm vs ${fmtS(cold.medianMs)} cold`),
-      );
-      grid.append(c);
-    }
-
-    const card = rt.el('section', 'card');
-
-    card.append(rt.el('h2', undefined, 'Key Attribution & Cache Savings'));
-    grid.style.marginTop = '.85rem';
-    card.append(grid);
-    attrPanel.append(card);
-
-    if (caches.length > 0) {
-      const cc = rt.el('section', 'card');
-
-      cc.append(rt.el('h2', undefined, 'Tracked Build Cache Footprint'));
-      const maxB = Math.max(1, ...caches.map((c) => c.bytes));
-      const bl = rt.el('div', 'bar-list');
-
-      bl.style.marginTop = '.85rem';
-
-      for (const c of [...caches].sort((a, b) => b.bytes - a.bytes))
-        bl.append(
-          rt.barRow(
-            `${c.name} (${c.path})`,
-            (c.bytes / maxB) * 100,
-            `${fmtM(c.bytes)} · ${String(c.files)} files`,
-            'ok',
-          ),
-        );
-
-      cc.append(bl);
-      attrPanel.append(cc);
-    }
-
-    if (envs.length > 0) {
-      const ec = rt.el('section', 'card');
-      const cpus = new Set(envs.map((e) => e.cpu));
-      const eh = rt.el('div', 'card-head');
-
-      eh.append(
-        rt.el('h2', undefined, 'Runner Hardware & Shard Environments'),
-        rt.el(
-          'span',
-          `chip ${cpus.size > 1 ? 'chip-warn' : 'chip-ok'}`,
-          cpus.size > 1 ? `${String(cpus.size)} distinct CPUs across shards` : 'Identical hardware',
-        ),
-      );
-      const wrap = rt.el('div', 'table-wrap');
-      const table = rt.el('table');
-      const thead = rt.el('thead');
-      const hr = rt.el('tr');
-
-      for (const h of ['Shard', 'CPU Model', 'Cores', 'RAM', 'Node'])
-        hr.append(rt.el('th', h === 'Cores' || h === 'RAM' ? 'num' : undefined, h));
-
-      thead.append(hr);
-      const tbody = rt.el('tbody');
-
-      for (const e of envs) {
-        const tr = rt.el('tr');
-
-        tr.append(
-          rt.el('td', 'mono', e.shard),
-          rt.el('td', undefined, e.cpu),
-          rt.el('td', 'num', String(e.cores)),
-          rt.el('td', 'num', `${e.ramGb.toFixed(1)} GB`),
-          rt.el('td', 'mono', e.node),
-        );
-        tbody.append(tr);
-      }
-
-      table.append(thead, tbody);
-      wrap.append(table);
-      ec.append(eh, wrap);
-      attrPanel.append(ec);
-    }
-  }
-
   const memPanel = document.getElementById('panel-memory');
 
   if (memPanel !== null) {
@@ -622,7 +705,7 @@ function mountBenchAttributionAndRest(rt: DashRuntime, raw: unknown): void {
     const maxM = Math.max(1, ...byM.map((x) => x.peakBytes));
     const bl = rt.el('div', 'bar-list');
 
-    bl.style.marginTop = '.85rem';
+    bl.style.marginTop = '12px';
 
     for (const s of byM)
       bl.append(
@@ -630,7 +713,7 @@ function mountBenchAttributionAndRest(rt: DashRuntime, raw: unknown): void {
           s.label,
           (s.peakBytes / maxM) * 100,
           `${fmtM(s.peakBytes)} (${s.memoryLabel})`,
-          /^next build/i.test(s.label) ? 'warn' : '',
+          /^next build/i.test(s.label) ? 'accent' : '',
         ),
       );
 
@@ -669,7 +752,7 @@ function mountBenchAttributionAndRest(rt: DashRuntime, raw: unknown): void {
 
         a.href = `files/speedscope/index.html#profileURL=${encodeURIComponent(`../${p.path}`)}&title=${encodeURIComponent(`${p.label} (${p.kind})`)}`;
         a.append(
-          rt.el('span', `chip ${p.kind === 'cpu' ? 'chip-accent' : 'chip-warn'}`, p.kind.toUpperCase()),
+          rt.el('span', `chip ${p.kind === 'cpu' ? 'chip-accent' : 'chip-neutral'}`, p.kind.toUpperCase()),
           rt.el('span', 'profile-title', p.label),
           rt.el('span', 'muted', 'Open in Speedscope →'),
         );
@@ -790,9 +873,8 @@ export function renderBenchmarksDashboard(
     title,
     subtitle:
       posts > 0
-        ? `Performance studio for ${String(posts)} posts/locale — run dots, step comparator, log/linear scatter, worker speedup, hardware drift, and Speedscope flame graphs.`
-        : 'Performance studio — run dots, step comparator, scatter, attribution, memory, and Speedscope flame graphs.',
-    badge: 'Performance studio',
+        ? `Pipeline share, scatter, numbered run dots, step comparator, cache savings, hardware drift, and Speedscope profiles (${String(posts)} posts/locale).`
+        : 'Pipeline share, scatter, numbered run dots, step comparator, attribution, memory, and Speedscope flame graphs.',
     run: options.run,
     tabs: [
       { id: 'overview', label: 'Overview' },
@@ -810,6 +892,6 @@ export function renderBenchmarksDashboard(
       { label: 'Markdown report', href: 'markdown.html' },
     ],
     previousRuns: options.previousRuns,
-    clientFns: [mountBenchOverview, mountBenchDuration, mountBenchAttributionAndRest],
+    clientFns: [mountBenchOverview, mountBenchDuration, mountBenchAttribution, mountBenchMemoryAndProfiles],
   });
 }
