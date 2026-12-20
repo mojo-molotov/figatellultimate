@@ -54,6 +54,7 @@ import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
+import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
 import { ROADMAP_HTML, ROADMAP_STYLE } from './roadmap.ts';
 import {
   LIGHTHOUSE_HISTORY_STYLE,
@@ -292,7 +293,7 @@ export const REPORT_THEME_CSS = `
   --warn-fg: #78350f;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0f1117;
     --surface: #161922;
     --surface-alt: #1e2230;
@@ -310,6 +311,28 @@ export const REPORT_THEME_CSS = `
     --warn-border: #d97706;
     --warn-fg: #fde68a;
   }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1117;
+  --surface: #161922;
+  --surface-alt: #1e2230;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+  --border-soft: #252b3b;
+  --link: #93c5fd;
+  --action-primary: #2563eb;
+  --passed: #4ade80;
+  --failed: #f87171;
+  --broken: #fb923c;
+  --skipped: #94a3b8;
+  --warn-bg: #3b2a0a;
+  --warn-border: #d97706;
+  --warn-fg: #fde68a;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -975,9 +998,9 @@ export function renderMarkdownPage(
 
   return page(
     numbered(title),
-    `<p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
+    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
-    `${MARKDOWN_REPORT_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
+    `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );
 }
 
