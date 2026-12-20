@@ -18,6 +18,7 @@ on:
         Scaffolding,
         Watch lab,
         Graphs,
+        Roadmap,
       ]
     types: [completed]
 

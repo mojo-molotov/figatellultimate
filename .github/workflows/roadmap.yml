@@ -1,0 +1,50 @@
+name: Roadmap
+
+# Generates the public roadmap from GitHub milestones (`pnpm roadmap`) and publishes it beside the reports.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'tooling/roadmap.ts'
+      - 'tooling/reports-index.ts'
+      - '.github/workflows/roadmap.yml'
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  roadmap:
+    name: Roadmap
+    if: github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: reports/roadmap
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate the roadmap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm roadmap roadmap
+      - uses: ./.github/actions/reports-publish
+        with:
+          family: roadmap
+          title: Roadmap
+          frequency: daily
+          markdown: roadmap/report.md
+          keep: '1'
