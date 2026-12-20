@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { architectureMarkdown, arrowsOf, drawGraph, galleryReport, type Import } from '../dependency-graphs.ts';
+import {
+  architectureMarkdown,
+  arrowsOf,
+  drawGraph,
+  galleryReport,
+  graphSummary,
+  type Import,
+} from '../dependency-graphs.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
 /** Imports written `a>b`: `a~b` for types only, `a=b` for `export … from`. */
@@ -108,5 +115,34 @@ describe('the dependency graphs', () => {
     expect(md).toContain('| `@figatellultimate/core` | `pure` | Core model. | — |');
     expect(md).toContain('```mermaid\nflowchart LR');
     expect(md).toContain('packages_cli --> packages_core');
+    expect(md).toContain('## Size and coupling');
+  });
+
+  it('summarizes visible nodes, arrows, type-only arrows, and coupling hubs', () => {
+    const graph = drawGraph(
+      'workspace',
+      [
+        { id: 'a', label: 'a', group: 'tooling', href: 'https://example.org/a' },
+        { id: 'b', label: 'b', group: 'runtime', href: 'https://example.org/b' },
+        { id: 'c', label: 'c', group: 'core', href: 'https://example.org/c' },
+      ],
+      [
+        { from: 'a', to: 'c', types: false, exports: false },
+        { from: 'b', to: 'c', types: true, exports: false },
+      ],
+      render,
+    );
+
+    expect(graphSummary(graph)).toEqual({
+      name: 'workspace',
+      nodes: 3,
+      arrows: 2,
+      typeOnlyArrows: 1,
+      topIncoming: [{ label: 'c', count: 2 }],
+      topOutgoing: [
+        { label: 'a', count: 1 },
+        { label: 'b', count: 1 },
+      ],
+    });
   });
 });
