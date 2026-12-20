@@ -1,8 +1,8 @@
 # @figatellultimate/codegen
 
-The code generator of figatellultimate: turns the analyzed content into the typed modules of .figatellultimate/.
+Generate typed TypeScript modules from analyzed figatellultimate content.
 
-The modules hold the collection getters, the URLs, the navigation, the taxonomies and the messages' types. `figatellultimate build` runs it; a project calls it directly only to drive the generation itself.
+The CLI runs this step during `figatellultimate build`. Use `emit` directly to control where the build writes collection getters, URLs and navigation.
 
 ## Installation
 
@@ -13,6 +13,8 @@ pnpm add -D @figatellultimate/codegen
 Node.js 24 or later, ESM only.
 
 ## Usage
+
+Install the example’s file writer with `pnpm add -D @figatellultimate/fs-node`. Set `outputDirectory` to the generated module directory.
 
 ```ts
 import { emit } from '@figatellultimate/codegen';

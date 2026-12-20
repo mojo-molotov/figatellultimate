@@ -1,8 +1,8 @@
 # @figatellultimate/scaffold
 
-The scaffolding engine of figatellultimate: the features a project is made of, declared as data, resolved into a plan of files and packages.
+Plan and apply project files and dependencies for a selection of figatellultimate features.
 
-`npm create figatellultimate` and `figatellultimate add` run it. A conflict with an existing file is reported before anything is written.
+Both `npm create figatellultimate` and `figatellultimate add` use this engine. Resolve a plan to inspect the proposed changes before applying them.
 
 ## Installation
 

@@ -1,13 +1,13 @@
 # @figatellultimate/search
 
-Local search for figatellultimate sites over Pagefind bundles: a headless client, a React hook and an accessible search dialog.
+Search a figatellultimate site in the browser with Pagefind and optional React controls.
 
-It searches the bundles `figatellultimate search` writes, one per locale, in the browser: no server.
+Generate the localized bundles with `figatellultimate search` before serving the site. The browser loads the bundle for the selected locale.
 
 ## Installation
 
 ```sh
-pnpm add @figatellultimate/search react react-dom
+pnpm add @figatellultimate/search
 ```
 
 Node.js 24 or later, ESM only.

@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/visual-effects",
   "version": "0.1.0",
-  "description": "Decorative effects for figatellultimate sites: a glow under the cursor, sparkles in the margins, cards lit under the mouse, on desktops only.",
+  "description": "Add React effects such as cursor glow, margin sparkles and animated cards to a figatellultimate site.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

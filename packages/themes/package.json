@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/themes",
   "version": "0.1.0",
-  "description": "Themes for figatellultimate sites: a base, layouts and palettes, one stylesheet each, over the design system and the effects.",
+  "description": "Combine layout and color stylesheets for figatellultimate sites.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",
