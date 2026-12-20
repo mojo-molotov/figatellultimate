@@ -212,6 +212,8 @@ function activateRays(instance: Instance): void {
       opacity: 0,
       phase: 'expanding',
     };
+    element.style.opacity = '0';
+    element.style.scale = '0';
     positionRays(instance);
     element.setAttribute('data-active', '');
   } else instance.rays.phase = 'expanding';
