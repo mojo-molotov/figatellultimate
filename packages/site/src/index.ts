@@ -93,7 +93,13 @@ export {
   type SeriesRef,
 } from './structured-data.js';
 export { rssOf, type FeedChannel, type FeedInput } from './feed.js';
-export { sitemapXmlOf } from './sitemap.js';
+export {
+  SITEMAP_MAX_URLS,
+  sitemapChunksOf,
+  sitemapIndexXmlOf,
+  sitemapXmlOf,
+  type SitemapIndexEntry,
+} from './sitemap.js';
 export {
   archiveOf,
   groupArchiveItems,
