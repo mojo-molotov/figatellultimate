@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { resolveLastModified } from '../last-modified.ts';
-import type { LastModifiedCandidates, ResolvedLastModified } from '../last-modified.ts';
+import type { LastModifiedCandidates, LastModifiedSource, ResolvedLastModified } from '../last-modified.ts';
 
 describe('resolveLastModified', () => {
   it('prefers frontmatter over git and filesystem, and git over filesystem', () => {
@@ -12,8 +12,9 @@ describe('resolveLastModified', () => {
     };
 
     const fromFrontmatter: ResolvedLastModified | undefined = resolveLastModified(all);
+    const expectedSource: LastModifiedSource = 'frontmatter';
 
-    expect(fromFrontmatter).toEqual({ date: '2026-10-01', source: 'frontmatter' });
+    expect(fromFrontmatter).toEqual({ date: '2026-10-01', source: expectedSource });
     expect(Object.isFrozen(fromFrontmatter)).toBe(true);
     expect(resolveLastModified({ git: '2026-11-15', filesystem: '2026-12-20' })).toEqual({
       date: '2026-11-15',
