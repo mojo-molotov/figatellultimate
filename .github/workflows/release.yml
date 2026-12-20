@@ -146,13 +146,13 @@ jobs:
           artifact-ids: ${{ needs.pack.outputs.pack-dir-artifact-id }}
           path: ${{ runner.temp }}/pack
       - name: Check each tarball's manifest and files
-        run: node .claude/skills/npm-release/scripts/check-tarballs.mts "$RUNNER_TEMP/pack"
+        run: node tooling/release/check-tarballs.mts "$RUNNER_TEMP/pack"
       # From a throwaway registry, in a folder of its own: every entry imported and typed, every command run. What
       # `--with` adds is what a user's project has: React's types, and the optional peers some entries need.
       - name: Install the packages as a user does, and try them
         run: >-
-          node .claude/skills/npm-release/scripts/local-registry.mts "$RUNNER_TEMP/pack" --
-          node .claude/skills/npm-release/scripts/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins
+          node tooling/release/local-registry.mts "$RUNNER_TEMP/pack" --
+          node tooling/release/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins
           --with @types/react@19 --with @types/react-dom@19 --with use-intl@4 --with icu-minify@4
           --with shiki@4 --with @shikijs/rehype@4 --with @wrksz/themes@2
 

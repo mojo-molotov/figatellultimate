@@ -5,7 +5,7 @@
  *     - POSIX installations link the command directly to its JavaScript entry; Windows keeps the npm package beside the
  *       `.cmd` launcher. Resolving both forms lets `process.execPath` run them with separate, unconcatenated arguments.
  *
- * Invariants, checked by `../../../../tooling/__tests__/github-actions.test.ts`:
+ * Invariants, checked by `../__tests__/github-actions.test.ts`:
  *     - Both resolved entry points exist on every CI platform, Windows included.
  */
 import { existsSync, realpathSync } from 'node:fs';
