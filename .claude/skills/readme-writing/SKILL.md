@@ -64,6 +64,16 @@ node .claude/skills/readme-writing/scripts/readme-examples.mts        # compile 
 
 Run `pnpm build` and `pnpm --filter figatellultimate-example-next example:typecheck` first. The script compiles each published README’s TypeScript blocks in memory against the built packages and the example’s generated modules. It supplies typed project inputs and reports unresolved imports and unknown names. The CLI and scaffolder use shell examples. Run the check after changing a package’s API and before a release.
 
+## Check the npm page in isolation
+
+Apply the [historical npm examples](references/sources.md#historical-npm-pages) to each published package.
+
+1. Read the title and description alone. Name the task and environment. If the answer requires the next paragraph, revise the manifest and opening together.
+2. Trace the first example’s imports against the install command. Explain extra packages needed only by that example beside it. Keep optional React dependencies out of a headless client’s basic command. For a CLI installed locally, include the package manager’s executable runner.
+3. Identify the first observable result, such as a generated file or matching keys. Name the source of project inputs. A successful compilation in the example app can hide undeclared imports, so check the script’s supplied context as well. Keep real imports in the snippet.
+4. Check entry points against published exports. Point readers to the first relevant API, leaving option lists to the reference. Verify the final license against the manifest.
+5. Run the README tests and the snippet compiler above. Exercise shell examples separately against a built binary in a disposable project.
+
 ## Judgment passes
 
 Read the README once for each:
