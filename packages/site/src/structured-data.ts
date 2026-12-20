@@ -1,6 +1,6 @@
 /**
  * schema.org structured data, as pure functions returning frozen objects: an entry (its collection's declared type),
- * a breadcrumb, a person; and their safe serialization for a `<script>`.
+ * a breadcrumb, a person, a series, a collection page; and their safe serialization for a `<script>`.
  *
  * Key design decisions:
  *     - The type is declared on the collection (`metadata.schema`), never inferred from Open Graph: a collection may
@@ -212,6 +212,59 @@ export function creativeWorkSeriesOf(
                 }),
               ),
             ),
+    }),
+  });
+}
+
+/**
+ * A `CollectionPage`, e.g. for a folder, blog index, archive or term page listing entries.
+ *
+ * @param collection - The page's name, URL, optional description, locale and listed items in order.
+ * @param site - The site's origin and optional name.
+ * @returns A frozen `CollectionPage` with absolute URLs, plain-space description and an optional `ItemList`
+ *   `mainEntity`; empty properties are left out.
+ *
+ * @example
+ * collectionPageOf({ name: 'Blog', url: '/blog', items: [{ name: 'Launch', url: '/blog/launch' }] }, site);
+ */
+export function collectionPageOf(
+  collection: {
+    readonly name: string;
+    readonly url: string;
+    readonly description?: string | undefined;
+    readonly locale?: string | undefined;
+    readonly items?: readonly { readonly name: string; readonly url: string; readonly position?: number | undefined }[];
+  },
+  site: Site,
+): StructuredData {
+  const absolute = absoluteOn(site);
+  const items = collection.items ?? [];
+
+  return Object.freeze({
+    '@context': CONTEXT,
+    '@type': 'CollectionPage',
+    ...defined({
+      name: collection.name,
+      url: absolute(collection.url),
+      description: collection.description === undefined ? undefined : plainSpaces(collection.description),
+      inLanguage: collection.locale,
+      mainEntity:
+        items.length === 0
+          ? undefined
+          : Object.freeze({
+              '@type': 'ItemList',
+              numberOfItems: items.length,
+              itemListElement: Object.freeze(
+                items.map((item, index) =>
+                  Object.freeze({
+                    '@type': 'ListItem',
+                    position: item.position ?? index + 1,
+                    name: item.name,
+                    url: absolute(item.url),
+                  }),
+                ),
+              ),
+            }),
     }),
   });
 }
