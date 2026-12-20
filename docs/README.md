@@ -34,6 +34,7 @@ Architecture tables and the Mermaid dependency flow diagram are **generated auto
 - [`operations/branch-protection.md`](operations/branch-protection.md) — required CI checks and versioned GitHub API snapshots
 - [`operations/dependencies.md`](operations/dependencies.md) — Dependabot cadence, cooldown, major checklist, and security path
 - [`operations/releases.md`](operations/releases.md) — SemVer/deprecation policy, rollback, and partial-publication recovery
+- [`operations/reports-audit.md`](operations/reports-audit.md) — custom reports hierarchy, navigation/tabs evaluation, and accessibility audit
 
 ### Guides (`guides/`)
 
