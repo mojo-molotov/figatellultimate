@@ -47,6 +47,8 @@ const LH_STYLE = `
 .cell-ok{background:var(--ok-soft);color:var(--ok);font-weight:600}
 .cell-warn{background:var(--warn-soft);color:var(--warn);font-weight:600}
 .cell-bad{background:var(--bad-soft);color:var(--bad);font-weight:600}
+.alert-row,.cause-card{overflow-wrap:anywhere}
+.alert-row .chip,.cause-card .chip{white-space:normal}
 .alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:3px solid var(--bad);background:var(--bg);margin-bottom:10px;font-size:14px}
 .cause-card{padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:12px;font-size:14px;line-height:1.55}
 .thumb{width:44px;height:44px;object-fit:contain;border-radius:var(--r-sm);border:1px solid var(--border-soft);background:var(--surface-alt)}

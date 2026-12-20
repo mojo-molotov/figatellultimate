@@ -42,6 +42,8 @@ interface GraphPos {
 const GRAPHS_STYLE = `
 .svg-canvas{border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}
 .svg-canvas.compact{max-height:520px;margin-bottom:20px}
+.svg-canvas [role="button"]{cursor:pointer;outline-offset:3px}
+.svg-canvas [role="button"]:focus-visible{outline:2px solid var(--accent)}
 .svg-node{cursor:pointer}.svg-node text{pointer-events:none;font-family:var(--mono)}.svg-edge{fill:none;pointer-events:none}
 .pan-hint{margin:8px 0 0;font-size:13px;color:var(--muted)}
 .inspector{margin-top:20px;padding:20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:grid;gap:20px}
@@ -67,7 +69,7 @@ const GRAPHS_STYLE = `
 .matrix-table td.has-edge{background:var(--accent);color:var(--accent-fg)}.matrix-table td.diag{background:var(--surface-alt)}
 .matrix-table th.hl,.matrix-table td.hl{background:var(--accent-soft);color:var(--fg)}.matrix-table td.has-edge.hl{background:var(--fg);color:var(--bg)}
 .doc-pre{margin:0;padding:18px 20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:400 13.5px/1.65 var(--mono);overflow-x:auto;white-space:pre-wrap}
-.doc-render{display:grid;gap:16px;font-size:15px;line-height:1.65}
+.doc-render{display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;gap:16px;font-size:15px;line-height:1.65}
 .doc-render h1,.doc-render h2,.doc-render h3{margin:10px 0 4px;letter-spacing:-.018em}
 .doc-render h1{font-size:22px}.doc-render h2{font-size:18px;padding-top:12px;border-top:1px solid var(--border-soft)}
 .doc-render p{margin:0;color:var(--fg-soft)}
@@ -432,6 +434,19 @@ function layoutMermaidNodes(
   return { pos, sw, sh: Math.max(380, curY + 52) };
 }
 
+function bindFlowNode(node: SVGElement, label: string, pick: () => void): void {
+  node.setAttribute('role', 'button');
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('aria-label', label);
+  node.addEventListener('click', pick);
+  node.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+
+    event.preventDefault();
+    pick();
+  });
+}
+
 function drawMermaidFlowchartSvg(
   rt: DashRuntime,
   code: string,
@@ -534,7 +549,9 @@ function drawMermaidFlowchartSvg(
     if (opts.onPick !== undefined) {
       const pick = opts.onPick;
 
-      g.addEventListener('click', () => {
+      g.setAttribute('aria-pressed', String(isSel));
+      g.setAttribute('data-id', node.id);
+      bindFlowNode(g, node.label, () => {
         pick(node.id);
       });
     }
@@ -556,6 +573,45 @@ function drawMermaidFlowchartSvg(
 const MERMAID_CDN_URL = 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js';
 const MERMAID_CDN_SRI = 'sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F';
 
+/** Mermaid 13 annotates each edge with its source and target. Keep selection on the rendered layout. */
+function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) => void): void {
+  const nodes = [...svg.querySelectorAll<SVGElement>('g.node[data-id]')];
+  const edges = [...svg.querySelectorAll<SVGElement>('g.edge[data-ast]')];
+
+  const highlight = (id: string): void => {
+    selected = id;
+    const visible = new Set([id]);
+
+    for (const edge of edges) {
+      const pair = (edge.dataset['ast'] ?? '').slice(2).split('>');
+      const active = pair.includes(id);
+
+      if (active) for (const peer of pair) visible.add(peer);
+
+      edge.style.opacity = id === '' || active ? '1' : '0.08';
+    }
+
+    for (const node of nodes) {
+      const key = node.dataset['id'] ?? '';
+
+      node.setAttribute('aria-pressed', String(id === key));
+      node.style.opacity = id === '' || visible.has(key) ? '1' : '0.3';
+      node.style.outline = id === key ? '2px solid var(--accent)' : '';
+    }
+  };
+
+  for (const node of nodes) {
+    const id = node.dataset['id'] ?? '';
+
+    bindFlowNode(node, node.textContent.trim() || id, () => {
+      highlight(selected === id ? '' : id);
+      onSelect(selected);
+    });
+  }
+
+  highlight(selected);
+}
+
 function renderMermaidLib(
   container: HTMLElement,
   code: string,
@@ -565,7 +621,12 @@ function renderMermaidLib(
     readonly onSvg?: ((node: SVGElement) => void) | undefined;
   } = {},
 ): void {
+  // A subsequent zoom, theme or orientation change supersedes any pending render.
+  const fallback = container.firstElementChild;
+
   const apply = (): void => {
+    if (!container.isConnected || container.firstElementChild !== fallback) return;
+
     const lib: unknown = Reflect.get(window, 'mermaid');
 
     if (typeof lib !== 'object' || lib === null) return;
@@ -615,7 +676,7 @@ function renderMermaidLib(
       .then((res: unknown) => {
         const rawSvg: unknown = typeof res === 'object' && res !== null ? Reflect.get(res, 'svg') : undefined;
 
-        if (typeof rawSvg !== 'string') return;
+        if (typeof rawSvg !== 'string' || !container.isConnected || container.firstElementChild !== fallback) return;
 
         const doc = new DOMParser().parseFromString(rawSvg, 'image/svg+xml');
         const root = doc.documentElement;
@@ -643,7 +704,7 @@ function renderMermaidLib(
       });
   };
 
-  if (typeof Reflect.get(window, 'mermaid') === 'object') apply();
+  if (typeof Reflect.get(window, 'mermaid') === 'object') queueMicrotask(apply);
   else window.addEventListener('load', apply, { once: true });
 }
 
@@ -849,7 +910,7 @@ function drawWorkspaceSvg(
   }
 
   const pos = new Map<string, GraphPos>();
-  const laneMeta: { readonly layer: string; readonly y: number; readonly sepY?: number }[] = [];
+  const laneMeta: { readonly layer: string; readonly y: number; readonly sepY: number | undefined }[] = [];
   let curY = 88;
 
   lanes.forEach((lane, lIdx) => {
@@ -1849,15 +1910,16 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
       canvas.textContent = '';
       canvas.append(fallbackSvg);
 
-      if (selectedId.length === 0) {
-        renderMermaidLib(canvas, code, {
-          dir,
-          zoom,
-          onSvg: (node) => {
-            latestSvg = node;
-          },
-        });
-      }
+      renderMermaidLib(canvas, code, {
+        dir,
+        zoom,
+        onSvg: (node) => {
+          latestSvg = node;
+          traceMermaid(node, selectedId, (id) => {
+            selectedId = id;
+          });
+        },
+      });
     };
 
     window.addEventListener('dash:theme', draw);
@@ -1989,7 +2051,7 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           };
 
           renderInline();
-          window.addEventListener('dash:theme', renderInline);
+
           const det = rt.el('details', 'mermaid-details');
 
           det.append(rt.el('summary', undefined, 'View Mermaid source'), rt.el('pre', 'doc-pre', code));
@@ -2032,6 +2094,9 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
     body.append(view);
   };
 
+  window.addEventListener('dash:theme', () => {
+    if (!rawMode) draw();
+  });
   renderBtn.addEventListener('click', () => {
     rawMode = false;
     draw();
@@ -2125,6 +2190,8 @@ export function renderGraphsDashboard(
       routeLrEdges,
       parseMermaidFlowchart,
       layoutMermaidNodes,
+      bindFlowNode,
+      traceMermaid,
       drawMermaidFlowchartSvg,
       renderMermaidLib,
       renderWorkspaceInspector,
