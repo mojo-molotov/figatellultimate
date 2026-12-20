@@ -12,6 +12,8 @@
  *     - Milestones are sorted by ascending number with open, closed, and total counts matching the source data.
  */
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** One GitHub milestone summarized for the roadmap table. */
 export interface MilestoneInfo {
@@ -77,12 +79,20 @@ export function formatRoadmap(milestones: readonly MilestoneInfo[]): string {
 }
 
 if (import.meta.main) {
+  const out = process.argv[2];
+
   const stdout = execFileSync('gh', ['api', 'repos/mojo-molotov/figatellultimate/milestones?state=all&per_page=100'], {
     encoding: 'utf8',
   });
 
   const parsed: unknown = JSON.parse(stdout);
-  const milestones = parseMilestones(parsed);
+  const markdown = formatRoadmap(parseMilestones(parsed));
 
-  process.stdout.write(formatRoadmap(milestones));
+  if (out !== undefined) {
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, 'report.md'), markdown);
+    process.stdout.write(`Roadmap written to ${join(out, 'report.md')}\n`);
+  } else {
+    process.stdout.write(markdown);
+  }
 }
