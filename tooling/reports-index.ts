@@ -53,6 +53,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { buildFamilyDashboard } from './dashboards/index.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
 import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
@@ -853,11 +854,13 @@ export function renderMarkdownPage(
     run,
     previous = [],
     history = [],
+    dashboardHref,
   }: {
     readonly family?: string;
     readonly run?: string;
     readonly previous?: readonly PreviousRun[];
     readonly history?: readonly LighthouseHistoryReport[];
+    readonly dashboardHref?: string | undefined;
   } = {},
 ): string {
   const numbered = (text: string): string => (run === undefined || family === 'roadmap' ? text : `#${run} ${text}`);
@@ -1000,10 +1003,16 @@ export function renderMarkdownPage(
   const isRoadmap = family === 'roadmap';
 
   const safeBack = safeHref(back) ?? '../';
+  const safeDashboard = safeHref(dashboardHref);
+
+  const dashboardBanner =
+    safeDashboard === undefined
+      ? ''
+      : `\n<div class="report-actions"><a class="report-action report-action-primary" href="${escape(safeDashboard)}"><span>Open interactive dashboard</span><span class="report-action-arrow" aria-hidden="true">↗</span></a></div>`;
 
   return page(
     numbered(title),
-    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
+    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>${dashboardBanner}\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
     `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${REPORT_SHELL_STYLE}${hasBenchChart ? REPORT_CHART_STYLE : ''}${historyTooltips ? LIGHTHOUSE_HISTORY_STYLE : ''}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );
@@ -1298,9 +1307,28 @@ if (import.meta.main) {
 
         rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
 
         if (assets !== undefined && existsSync(assets)) cpSync(assets, rootAssets, { recursive: true });
+
+        const dashboardHtml = buildFamilyDashboard({
+          family,
+          markdown,
+          assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
+        });
+
+        if (dashboardHtml !== undefined) {
+          mkdirSync(join(dir, 'dashboard'), { recursive: true });
+          writeFileSync(join(dir, 'dashboard', 'index.html'), dashboardHtml);
+        }
+
+        writeFileSync(
+          join(dir, 'index.html'),
+          renderMarkdownPage(title, markdown, '../', {
+            family,
+            run,
+            dashboardHref: dashboardHtml === undefined ? undefined : 'dashboard/',
+          }),
+        );
 
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
@@ -1343,21 +1371,37 @@ if (import.meta.main) {
           ? kept.map((name) => ({ name, markdown: readFileSync(join(runs, name, 'report.md'), 'utf8') }))
           : [];
 
-      writeFileSync(
-        join(dir, 'index.html'),
-        renderMarkdownPage(title, readFileSync(join(runs, newest, 'report.md'), 'utf8'), '../', {
-          family,
-          run: newest,
-          previous,
-          history,
-        }),
-      );
-
       const latestAssets = join(runs, newest, assetsName);
 
       rmSync(rootAssets, { recursive: true, force: true });
 
       if (existsSync(latestAssets)) cpSync(latestAssets, rootAssets, { recursive: true });
+
+      const newestMarkdown = readFileSync(join(runs, newest, 'report.md'), 'utf8');
+
+      const dashboardHtml = buildFamilyDashboard({
+        family,
+        markdown: newestMarkdown,
+        assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
+      });
+
+      rmSync(join(dir, 'dashboard'), { recursive: true, force: true });
+
+      if (dashboardHtml !== undefined) {
+        mkdirSync(join(dir, 'dashboard'), { recursive: true });
+        writeFileSync(join(dir, 'dashboard', 'index.html'), dashboardHtml);
+      }
+
+      writeFileSync(
+        join(dir, 'index.html'),
+        renderMarkdownPage(title, newestMarkdown, '../', {
+          family,
+          run: newest,
+          previous,
+          history,
+          dashboardHref: dashboardHtml === undefined ? undefined : 'dashboard/',
+        }),
+      );
 
       const latest = readRun(newest);
 
