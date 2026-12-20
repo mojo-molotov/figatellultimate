@@ -24,6 +24,7 @@ Architecture tables and the Mermaid dependency flow diagram are **generated auto
 
 ### Contributing (`contributing/`)
 
+- [`contributing/agent-workflows.md`](contributing/agent-workflows.md) — rules for agent runs, handoffs, backlog-only mode, and skill authoring
 - [`contributing/good-first-issues.md`](contributing/good-first-issues.md) — selection and preparation rules for `good first issue`
 - [`contributing/planning.md`](contributing/planning.md) — milestones, tracking issues, waves, priorities (`P0`–`P3`), evidence levels, and backlog limits
 - [`contributing/triage.md`](contributing/triage.md) — triage routine, labels, and reversible stale policy
