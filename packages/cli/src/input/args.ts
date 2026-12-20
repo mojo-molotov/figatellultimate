@@ -42,6 +42,8 @@ export interface Command {
   readonly workers?: number | undefined;
   /** `build`, `check`, `inspect` and `search` only: one JSON report instead of text. */
   readonly json?: true | undefined;
+  /** Suppresses non-error output (progress, info, warnings, and summaries). */
+  readonly quiet?: true | undefined;
   /** `migrate` only: what to migrate to, and whether to apply the plan. */
   readonly migration?: { readonly target: MigrationTarget; readonly write: boolean } | undefined;
   /** `dev` only: the command it starts once the content is built (`next dev`), its arguments as given. */
@@ -67,6 +69,8 @@ interface UsageError {
   readonly command?: CommandName;
   /** Whether the arguments ask for JSON, which a program reads even when they are wrong. */
   readonly json: boolean;
+  /** Whether the arguments ask for quiet output. */
+  readonly quiet?: true | undefined;
 }
 
 /**
@@ -91,6 +95,7 @@ const OPTIONS = {
   workers: { type: 'string', short: 'w' },
   'no-workers': { type: 'boolean' },
   json: { type: 'boolean' },
+  quiet: { type: 'boolean', short: 'q' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -186,6 +191,8 @@ function parse(argv: readonly string[]): ParsedArgs {
   if (!REPORTING.includes(name) && values.json === true)
     return usageError('The --json option only applies to build, check, inspect and search.');
 
+  if (values.json === true && values.quiet === true) return usageError('Choose --json or --quiet, not both.');
+
   if (!COMPILING.includes(name) && (values.workers !== undefined || values['no-workers'] === true))
     return usageError('The --workers and --no-workers options only apply to build, check, watch and dev.');
 
@@ -256,6 +263,7 @@ function parse(argv: readonly string[]): ParsedArgs {
         config,
         mode,
         ...(values.json === true ? { json: true } : {}),
+        ...(values.quiet === true ? { quiet: true } : {}),
         ...(values['no-unused'] === true ? { unused: false } : {}),
         ...(values.workers === undefined ? {} : { workers: Number(values.workers) }),
         ...(values['no-workers'] === true ? { workers: 0 } : {}),
@@ -283,6 +291,7 @@ function parse(argv: readonly string[]): ParsedArgs {
       mode,
       search: { sites, out, localeFolders },
       ...(values.json === true ? { json: true } : {}),
+      ...(values.quiet === true ? { quiet: true } : {}),
     },
   };
 }
@@ -421,6 +430,7 @@ Options:
       --no-workers      build, check, watch, dev: compile on the main thread only
       --json            build, check, inspect, search: print one JSON report, the errors of usage and configuration
                         included, instead of text
+  -q, --quiet           Suppress progress, info, warnings, and summaries; print errors only
       --dry-run         add: list the files it would create and change, write nothing
   -h, --help            Show this help
   -v, --version         Show the version`;

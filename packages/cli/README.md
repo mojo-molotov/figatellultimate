@@ -27,6 +27,24 @@ figatellultimate completions zsh             # print completions (bash, zsh, fis
 
 `figatellultimate --help` lists every option.
 
+## Output modes
+
+- **Terminal UI** (default in an interactive TTY outside CI): spinners, grouped notes, and ANSI colors via `node:util` `styleText`.
+- **Plain text** (automatic in CI, redirected pipes, or when `NO_COLOR` is set): unstyled lines safe for logs on macOS, Linux, and Windows.
+- **`-q, --quiet`**: suppresses progress, info, warnings, and summaries; prints errors only.
+- **`--json`** (`build`, `check`, `inspect`, `search`): emits one JSON document at the end of the run, including usage and configuration errors (mutually exclusive with `--quiet`).
+
+## Exit codes
+
+| Code | Meaning                                                                                                   |
+| ---- | --------------------------------------------------------------------------------------------------------- |
+| `0`  | Success (no errors).                                                                                      |
+| `1`  | Content or analysis errors found.                                                                         |
+| `2`  | Invalid CLI usage or configuration.                                                                       |
+| `3`  | Unexpected failure.                                                                                       |
+
+`dev` exits with the child command's exit code when the command stops on its own.
+
 ## Entries
 
 | Entry | Holds |
