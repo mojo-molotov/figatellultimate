@@ -67,9 +67,7 @@ export function formatRoadmap(milestones: readonly MilestoneInfo[]): string {
   });
 
   return [
-    '# Roadmap (generated)',
-    '',
-    'Generated automatically from GitHub milestones by `pnpm roadmap` (`tooling/roadmap.ts`). Do not edit by hand.',
+    '# Roadmap',
     '',
     '| Milestone | Progress | Remaining | Summary |',
     '| --- | ---: | ---: | --- |',
