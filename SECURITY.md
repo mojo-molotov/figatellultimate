@@ -13,3 +13,7 @@ Only the latest release of each package receives security fixes.
 ## Vulnerable dependencies
 
 A vulnerability in a dependency is best reported to its own project. Report it here too when figatellultimate makes it exploitable.
+
+## Threat model
+
+See [docs/guides/threat-model.md](docs/guides/threat-model.md) for assets, trust boundaries, existing controls, and open security work.
