@@ -54,6 +54,7 @@ import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
+import { ROADMAP_HTML, ROADMAP_STYLE } from './roadmap.ts';
 import {
   LIGHTHOUSE_HISTORY_STYLE,
   LIGHTHOUSE_HISTORY_TOOLTIPS,
@@ -836,7 +837,7 @@ export function renderMarkdownPage(
     readonly history?: readonly LighthouseHistoryReport[];
   } = {},
 ): string {
-  const numbered = (text: string): string => (run === undefined ? text : `#${run} ${text}`);
+  const numbered = (text: string): string => (run === undefined || family === 'roadmap' ? text : `#${run} ${text}`);
   const html: string[] = [];
   const lines = markdown.split(/\r?\n/);
   let historyMode: 'desktop' | 'mobile' | undefined;
@@ -968,14 +969,15 @@ export function renderMarkdownPage(
 
   const viewer = html.some((block) => block.includes('<figure><a'));
   const historyTooltips = html.some((block) => block.includes('class="history-chart"'));
+  const isRoadmap = family === 'roadmap';
 
   const safeBack = safeHref(back) ?? '../';
 
   return page(
     numbered(title),
-    `<p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}`,
+    `<p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
-    `${MARKDOWN_REPORT_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}`,
+    `${MARKDOWN_REPORT_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );
 }
 

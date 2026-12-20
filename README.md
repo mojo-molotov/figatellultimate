@@ -42,9 +42,12 @@ For the project architecture, visit the [dependency graphs](https://mojo-molotov
 
 - [RSS feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
 - [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
-- [Roadmap](https://mojo-molotov.github.io/figatellultimate/roadmap/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
+
+## Roadmap
+
+For milestone progress generated daily from GitHub milestones, visit the [roadmap](https://mojo-molotov.github.io/figatellultimate/roadmap/) page.
 
 ## Contributing
 

@@ -686,4 +686,21 @@ describe('safeHref', () => {
     expect(html).toContain('<a href="../">../</a>');
     expect(html).not.toContain('javascript:');
   });
+
+  it('omits #run prefix and adds sorting and summary toggles for the roadmap family', () => {
+    const html = renderMarkdownPage(
+      'Roadmap',
+      '# Roadmap\n\n| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| Alpha | One two three four five six seven eight | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      '../',
+      { family: 'roadmap', run: '42' },
+    );
+
+    expect(html).toContain('<title>Roadmap</title>');
+    expect(html).toContain('<h1>Roadmap</h1>');
+    expect(html).not.toContain('#42 Roadmap');
+    expect(html).toContain('roadmap-controls');
+    expect(html).toContain('(view more)');
+    expect(html).toContain('Most progress');
+    expect(html).toContain('Least progress');
+  });
 });
