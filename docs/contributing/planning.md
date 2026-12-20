@@ -29,9 +29,19 @@ Record why an issue exists in its notes (with a link to the report, file, or use
 - **measured:** backed by a benchmark, Lighthouse score, coverage report, or scanner finding.
 - **assumed:** hypothesis to validate before committing to large implementation effort.
 
+## Planning horizons: Now, Next and Later (`#416`)
+
+**Priority** answers *how important* an issue is (`P0`–`P3`). **Horizon** answers *when* the team commits to working on it (`Now`, `Next`, `Later`). The two fields stay separate: a `P2` quick win may sit in `Now`, while an important `P1` initiative waiting on a prerequisite may stay in `Next`.
+
+| Horizon | Purpose | Maximum size | Entry criteria | Exit criteria |
+| --- | --- | --- | --- | --- |
+| **Now** | Active commitments being executed in the current batch. | **≤ 10** items per lane | Clear scope, concrete "Done when", no unresolved blocker, and aligned with an active milestone or user need. | Merged to `dev`, closed as already done, or explicitly moved back to `Next`/`Later` with a note. |
+| **Next** | Well-scoped work queued to pull once a `Now` slot opens. | **≤ 25** items | Validated problem statement, clear milestone, and estimated effort (`effort:S` or `effort:M`). | Pulled into `Now`, consolidated into a smaller/larger issue, or demoted to `Later`. |
+| **Later** | Valid ideas, long-horizon research, and icebox items. | Uncapped | Worth remembering, but not committed to right now. | Re-evaluated during milestone triage and promoted to `Next` before work begins. |
+
+Issues in **Later** are **not** worked on without a deliberate review moving them to `Next` or `Now`.
+
 ## Backlog limits and icebox (`#420`)
 
-- **Now:** keep small and focused (target **≤ 10** active items per lane).
-- **Next:** queued, well-scoped items ready to pull (target **≤ 25** items).
-- **Icebox:** valid ideas that are not active move out of `Now`/`Next` into an icebox horizon (or `Later`) so the active backlog stays readable without losing context.
-- Exceeding a limit triggers a brief pruning review before adding new work.
+- Exceeding the **Now** or **Next** limit triggers a brief pruning review before adding new work.
+- Valid items that are no longer active move into **Later** (icebox) so the active backlog stays readable without losing context.
