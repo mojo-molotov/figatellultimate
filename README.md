@@ -45,6 +45,10 @@ For the project architecture, visit the [dependency graphs](https://mojo-molotov
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to set up the repository and open a pull request, [SUPPORT.md](SUPPORT.md) for questions and bug reports, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations, and [SECURITY.md](SECURITY.md) for reporting vulnerabilities privately.
+
 ## License
 
 [MIT](LICENSE)
