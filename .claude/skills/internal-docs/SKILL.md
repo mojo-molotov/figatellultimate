@@ -1,6 +1,6 @@
 ---
 name: internal-docs
-description: Organize, write, and maintain internal repository documentation under docs/ without duplicating public site docs or hand-maintaining generated architecture files.
+description: Use this skill whenever organizing, writing, or maintaining internal repository documentation under docs/ without duplicating public site docs or hand-maintaining generated architecture files.
 ---
 
 # Internal documentation (`docs/`)

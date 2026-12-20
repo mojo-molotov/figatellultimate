@@ -31,6 +31,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `home-copywriting` | write the home page or a landing page |
+| `internal-docs` | organize or update internal docs under `docs/` |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
