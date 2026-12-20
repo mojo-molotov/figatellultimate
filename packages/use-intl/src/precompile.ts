@@ -81,7 +81,8 @@ export function precompiled<K extends Extract<keyof RegisteredTable, string>>(
 ): Precompiled<K> {
   let node: PrecompiledMessages | CompiledMessage | undefined = messages;
 
-  for (const part of key.split('.')) node = typeof node === 'object' && !Array.isArray(node) ? node[part] : undefined;
+  for (const part of key.split('.'))
+    node = typeof node === 'object' && !Array.isArray(node) && Object.hasOwn(node, part) ? node[part] : undefined;
 
   if (typeof node !== 'string' && !Array.isArray(node)) throw new Error(`"${key}" is not a message.`);
 
