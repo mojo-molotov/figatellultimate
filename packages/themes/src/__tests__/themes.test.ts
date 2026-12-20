@@ -480,6 +480,18 @@ describe.each([
       expect(contrast(border, tokens['--fig-surface'] ?? bg), '--fig-control-border on surface').toBeGreaterThanOrEqual(
         3,
       );
+
+      for (const [fgName, bgName] of [
+        ['--fig-accent-fg', '--fig-accent'],
+        ['--fig-muted', '--fig-surface'],
+        ['--fig-mark-fg', '--fig-mark-bg'],
+      ] as const) {
+        const fg = tokens[fgName] ?? '';
+        const pairBg = tokens[bgName] ?? '';
+
+        if (/^#[0-9a-f]{6}$/.test(fg) && /^#[0-9a-f]{6}$/.test(pairBg))
+          expect(contrast(fg, pairBg), `${fgName} on ${bgName}`).toBeGreaterThanOrEqual(4.5);
+      }
     },
   );
 
