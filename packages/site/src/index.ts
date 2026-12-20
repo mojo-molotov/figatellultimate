@@ -79,6 +79,7 @@ import {
   text,
   texts,
   w3cDate,
+  withoutTrailingSlash,
 } from './shared.js';
 import { breadcrumbListOf } from './structured-data.js';
 
@@ -262,9 +263,17 @@ export function metadataOf(
 
   if (image !== undefined) openGraph.images = Object.freeze([absolute(image)]);
 
-  if (type === 'article' && publishedTime !== undefined) openGraph.publishedTime = publishedTime;
+  if (type === 'article' && publishedTime !== undefined) {
+    const normalized = w3cDate(publishedTime);
 
-  if (type === 'article' && modifiedTime !== undefined) openGraph.modifiedTime = modifiedTime;
+    if (normalized !== undefined) openGraph.publishedTime = normalized;
+  }
+
+  if (type === 'article' && modifiedTime !== undefined) {
+    const normalized = w3cDate(modifiedTime);
+
+    if (normalized !== undefined) openGraph.modifiedTime = normalized;
+  }
 
   if (type === 'article' && authors.length > 0) openGraph.authors = Object.freeze(authors.map((author) => author.name));
 
@@ -349,7 +358,7 @@ export function sitemapOf(urls: readonly SiteEntry[], site: Site): readonly Site
   const listed = ({ url, indexed, canonical }: SiteEntry): boolean =>
     indexed !== false && (canonical === undefined || !isElsewhere(absolute(canonical), absolute(url)));
 
-  const excluded = new Set(urls.filter((item) => !listed(item)).map(({ url }) => absolute(url)));
+  const excluded = new Set(urls.filter((item) => !listed(item)).map(({ url }) => withoutTrailingSlash(absolute(url))));
 
   return Object.freeze(
     urls
@@ -357,7 +366,9 @@ export function sitemapOf(urls: readonly SiteEntry[], site: Site): readonly Site
       .sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))
       .map((item) => {
         const alternates = Object.fromEntries(
-          Object.entries(absoluteAlternates(item, absolute)).filter(([, url]) => !excluded.has(url)),
+          Object.entries(absoluteAlternates(item, absolute)).filter(
+            ([, url]) => !excluded.has(withoutTrailingSlash(url)),
+          ),
         );
 
         const xDefault = alternates[site.defaultLocale];
