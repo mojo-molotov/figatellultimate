@@ -102,8 +102,14 @@ async function removeEmptyFolders(directory: string, removedFiles: readonly stri
   for (const folder of [...folders].sort((a, b) => b.split('/').length - a.split('/').length)) {
     const absolute = join(directory, ...folder.split('/'));
 
-    // `rmdir` only ever removes an empty folder.
-    if ((await readdir(absolute)).length === 0) await rmdir(absolute);
+    try {
+      // `rmdir` only ever removes an empty folder.
+      if ((await readdir(absolute)).length === 0) await rmdir(absolute);
+    } catch (error) {
+      if (errorCode(error) === 'ENOENT') continue;
+
+      throw error;
+    }
   }
 }
 
