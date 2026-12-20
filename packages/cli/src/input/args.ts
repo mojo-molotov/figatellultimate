@@ -6,13 +6,15 @@ import { parseArgs } from 'node:util';
 
 import { suggest, type MigrationTarget } from '@figatellultimate/core';
 
+import { SHELLS, isSupportedShell, type CompletionSpec, type Shell } from './completions.js';
+
 /**
  * Which content a run keeps: `production` excludes drafts and test content, `development` keeps them.
  *
  */
 export type Mode = 'production' | 'development';
 
-const COMMANDS = ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add'] as const;
+const COMMANDS = ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add', 'completions'] as const;
 const MIGRATIONS = ['default-locale', 'notation'] as const;
 const NOTATIONS = ['implicit', 'explicit'] as const;
 
@@ -46,6 +48,8 @@ export interface Command {
   readonly run?: readonly string[] | undefined;
   /** `add` only: what to add (features by name, a locale, or a menu when none), and whether to write nothing. */
   readonly add?: { readonly target: AddTarget; readonly dryRun: boolean } | undefined;
+  /** `completions` only: the shell script to print. */
+  readonly shell?: Shell | undefined;
 }
 
 /** What `add` adds: features of the scaffolder's catalog, a locale, or the ones picked from a menu. */
@@ -167,7 +171,7 @@ function parse(argv: readonly string[]): ParsedArgs {
   if (name === 'dev' && extra.length > 0)
     return usageError(`Unexpected argument "${extra.join(' ')}": the command dev starts goes after --.`);
 
-  if (name !== 'migrate' && name !== 'add' && extra.length > 0)
+  if (name !== 'migrate' && name !== 'add' && name !== 'completions' && extra.length > 0)
     return usageError(`Unexpected argument "${extra.join(' ')}".`);
 
   if (name !== 'dev' && run !== undefined) return usageError('Only dev starts a command, written after --.');
@@ -201,6 +205,18 @@ function parse(argv: readonly string[]): ParsedArgs {
   const config = values.config ?? DEFAULT_CONFIG;
 
   if (config.trim() === '') return usageError('The --config option needs a path.');
+
+  if (name === 'completions') {
+    const [shell, ...rest] = extra;
+
+    if (shell === undefined) return usageError('Missing shell name.', SHELLS);
+
+    if (rest.length > 0) return usageError(`Unexpected argument "${rest.join(' ')}".`);
+
+    if (!isSupportedShell(shell)) return usageError(`Unknown shell "${shell}".`, suggest(shell, SHELLS));
+
+    return { kind: 'command', command: { name, config, mode, shell } };
+  }
 
   if (name === 'add') {
     const target = addTarget(extra);
@@ -348,6 +364,30 @@ Options:
   -h, --help     Show this help`;
 }
 
+/**
+ * Builds the single-source completion specification from the CLI's command and option tables.
+ *
+ * @returns The specification consumed by shell completion generators.
+ *
+ * @example
+ * const spec = completionSpec();
+ */
+export function completionSpec(): CompletionSpec {
+  return {
+    program: 'figatellultimate',
+    commands: COMMANDS,
+    options: Object.entries(OPTIONS).map(([long, def]) => ({
+      long,
+      ...('short' in def ? { short: def.short } : {}),
+      takesValue: def.type === 'string',
+    })),
+    modes: MODES,
+    migrations: MIGRATIONS,
+    notations: NOTATIONS,
+    shells: SHELLS,
+  };
+}
+
 /** The help text: every command and option, printed by `--help` and after a usage error. */
 export const HELP: string = `Usage: figatellultimate <command> [options]
 
@@ -363,6 +403,7 @@ Commands:
   migrate  default-locale <locale> | notation <implicit|explicit>: print the plan; --write applies it
   add      [feature...] | locale <code>: add sections and bricks (blog, landing, search, llms, tailwind) or a
            locale to a project; without one, a menu of those missing
+  completions <bash|zsh|fish|powershell>: print shell completion script
 
 Options:
   -c, --config <path>   Config file (default: ${DEFAULT_CONFIG})

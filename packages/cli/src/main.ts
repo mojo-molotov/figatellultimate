@@ -54,7 +54,8 @@ import type { Writable } from 'node:stream';
 import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 import type { ReadingMemo } from '@figatellultimate/codegen';
 
-import { addHelp, HELP, parseCli, type Command, type ParsedArgs } from './input/args.js';
+import { addHelp, completionSpec, HELP, parseCli, type Command, type ParsedArgs } from './input/args.js';
+import { generateCompletions } from './input/completions.js';
 import { loadConfig, type LoadedConfig } from './input/load-config.js';
 import type { NextSettings } from './input/next-app.js';
 import { countDiagnostics, fresh, problemsOf, reported, reportLines } from './output/report.js';
@@ -856,6 +857,10 @@ async function run(ui: Ui, parsed: ParsedArgs, io: MainIo, fancy: boolean): Prom
               choose: io.choose ?? (fancy ? chooseInTerminal(io.stdout) : undefined),
               versions: io.versions,
             });
+          case 'completions':
+            io.stdout.write(`${generateCompletions(parsed.command.shell ?? 'bash', completionSpec())}\n`);
+
+            return EXIT.ok;
           default:
             return await runCommand(ui, parsed.command, cwd, io.next);
         }

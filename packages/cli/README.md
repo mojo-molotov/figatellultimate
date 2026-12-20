@@ -22,6 +22,7 @@ figatellultimate dev -- next dev             # watch, and next dev once the cont
 figatellultimate search --site .next/server/app --out public/pagefind --locale-folders
 figatellultimate add search                  # add a feature to the project
 figatellultimate migrate default-locale en   # print the plan; --write applies it
+figatellultimate completions zsh             # print completions (bash, zsh, fish, powershell)
 ```
 
 `figatellultimate --help` lists every option.

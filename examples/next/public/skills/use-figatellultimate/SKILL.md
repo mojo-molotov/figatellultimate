@@ -69,7 +69,7 @@ Requirements: Node 24 or later (the config is TypeScript, loaded through Node's 
 | Package or entry                                                                     | Role                                                                           |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | `create-figatellultimate`                                                            | `npm create figatellultimate`: a new site.                                     |
-| `@figatellultimate/cli`                                                              | The `figatellultimate` command: build, check, inspect, watch, dev, search, migrate, add. |
+| `@figatellultimate/cli`                                                              | The `figatellultimate` command: build, check, inspect, watch, dev, search, migrate, add, completions. |
 | `@figatellultimate/cli/next`                                                         | `withFigatellultimateNext`: the content built by `next dev` and `next build`.  |
 | `@figatellultimate/core`                                                             | The pure core: configuration, path grammars, URLs, diagnostics.                |
 | `@figatellultimate/content-collections`                                              | The adapter of Content Collections, and its MDX plugins.                       |
@@ -104,4 +104,5 @@ The generated code is wired once in `package.json`: `"imports": { "#figatellulti
 - **Add a collection**: declare it in `content-collections.ts` (schema, `withFigatellultimate`) and in `figatellultimate.config.ts` (`entry`, `base`, `grammar`, `metadata`); build, then import `#figatellultimate/<collection>`.
 - **Give one entry a page of its own**: a `page.tsx` at its URL under `app/`, built by the kit's `own` from the generated getter; the entry stays in listings, sitemap and search (`references/nextjs.md`).
 - **Change the default language or the notation**: `figatellultimate migrate default-locale <locale>` or `figatellultimate migrate notation explicit`; never move many files by hand (`references/content.md`).
+- **Generate shell completions**: `figatellultimate completions <bash|zsh|fish|powershell>`.
 - **Fix a diagnostic**: read its file, cause and fix line; it often suggests the closest valid name. Rebuild until none is left.
