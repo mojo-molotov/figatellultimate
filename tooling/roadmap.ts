@@ -56,22 +56,42 @@ export function parseMilestones(raw: unknown): readonly MilestoneInfo[] {
   return list.sort((a, b) => a.number - b.number);
 }
 
-/** Formats milestones as a Markdown roadmap with completion counts and percentages. */
+/** Renders a fixed-width Unicode progress bar for Markdown tables. */
+export function progressBar(closed: number, total: number, width = 10): string {
+  const ratio = total <= 0 ? 0 : Math.min(1, Math.max(0, closed / total));
+  const filled = Math.round(ratio * width);
+
+  return `${'█'.repeat(filled)}${'░'.repeat(width - filled)}`;
+}
+
+/** Formats milestones as a Markdown roadmap with completion counts, progress bars, and a global total row. */
 export function formatRoadmap(milestones: readonly MilestoneInfo[]): string {
+  let totalOpen = 0;
+  let totalClosed = 0;
+
   const rows = milestones.map((m) => {
     const total = m.openIssues + m.closedIssues;
     const pct = total === 0 ? 0 : Math.round((m.closedIssues / total) * 100);
     const label = m.url.length > 0 ? `[${m.title}](${m.url})` : m.title;
 
-    return `| ${label} | ${String(m.closedIssues)} / ${String(total)} (${String(pct)}%) | ${String(m.openIssues)} open | ${m.description} |`;
+    totalOpen += m.openIssues;
+    totalClosed += m.closedIssues;
+
+    return `| ${label} | ${m.description} | \`${progressBar(m.closedIssues, total)}\` ${String(m.closedIssues)} / ${String(total)} (${String(pct)}%) | ${String(m.openIssues)} open |`;
   });
+
+  const grandTotal = totalOpen + totalClosed;
+  const grandPct = grandTotal === 0 ? 0 : Math.round((totalClosed / grandTotal) * 100);
+
+  const totalRow = `| **Total** | Overall roadmap progress. | \`${progressBar(totalClosed, grandTotal)}\` **${String(totalClosed)} / ${String(grandTotal)} (${String(grandPct)}%)** | **${String(totalOpen)} open** |`;
 
   return [
     '# Roadmap',
     '',
-    '| Milestone | Progress | Remaining | Summary |',
-    '| --- | ---: | ---: | --- |',
+    '| Milestone | Summary | Progress | Remaining |',
+    '| --- | --- | --- | ---: |',
     ...rows,
+    totalRow,
     '',
   ].join('\n');
 }
