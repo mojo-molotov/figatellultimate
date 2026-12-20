@@ -80,6 +80,7 @@
       "outputs": ["coverage/**"]
     },
     "test:cli": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tooling/__tests__/fixtures/offline.mjs"],
       "dependsOn": ["build", "^build"]
     },
     "//#test:tooling": {

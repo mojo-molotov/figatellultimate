@@ -10,6 +10,8 @@
 
 For full documentation, visit [figatellultimate.vercel.app](https://figatellultimate.vercel.app/).
 
+The CLI and scaffolder collect no usage telemetry. See [what runs locally and when tools may connect](docs/guides/telemetry.md).
+
 ## Architecture
 
 For the project architecture, visit the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/) page.

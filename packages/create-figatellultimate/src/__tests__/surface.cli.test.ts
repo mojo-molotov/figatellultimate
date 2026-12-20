@@ -17,7 +17,8 @@ import { cleanup, render } from 'cli-testing-library';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-const BIN = join(PACKAGE, 'dist', 'bin.js');
+const OFFLINE = new URL('../../../../tooling/__tests__/fixtures/offline.mjs', import.meta.url).href;
+const BIN = ['--import', OFFLINE, join(PACKAGE, 'dist', 'bin.js')];
 const folder = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
 
 afterEach(cleanup);
@@ -41,7 +42,7 @@ function exampleVersion(name: string): unknown {
 async function createFigatellultimate(...args: string[]): Promise<{ readonly code: number; readonly output: string }> {
   await folder.create('.keep', '');
 
-  const instance = await render(process.execPath, [BIN, ...args], {
+  const instance = await render(process.execPath, [...BIN, ...args], {
     cwd: folder.basePath,
     spawnOpts: { env: { ...process.env, NO_COLOR: '1', CI: '1' } },
   });
