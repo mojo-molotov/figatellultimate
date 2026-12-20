@@ -15,6 +15,7 @@ const config: KnipConfig = {
         'tooling/release/{check-tarballs,local-registry,smoke-consumer}.mts',
         'tooling/site-dev.ts',
         'tooling/site-modes.ts',
+        'tooling/lighthouse-run.mts',
         'allurerc.mjs',
         '.claude/skills/*/scripts/*.mts',
       ],
