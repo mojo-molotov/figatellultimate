@@ -16,7 +16,7 @@
  *     - The shown heart changes every `every` milliseconds, never to itself.
  *     - The timer stops on unmount.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { REDUCED_MOTION_MEDIA } from './media.js';
 
@@ -67,9 +67,17 @@ interface Slots {
 export function Hearts({ label, values = HEARTS, every = 10_000, random = Math.random }: HeartsProps): ReactNode {
   const first = values[0] ?? '❤️';
   const [state, setState] = useState<Slots>({ slots: [first, first], shown: 0 });
+  const valuesRef = useRef(values);
+  const randomRef = useRef(random);
+  const count = values.length;
 
   useEffect(() => {
-    if (values.length <= 1 || !Number.isFinite(every) || every <= 0) return undefined;
+    valuesRef.current = values;
+    randomRef.current = random;
+  }, [values, random]);
+
+  useEffect(() => {
+    if (count <= 1 || !Number.isFinite(every) || every <= 0) return undefined;
 
     const reduced = window.matchMedia(REDUCED_MOTION_MEDIA);
 
@@ -78,7 +86,7 @@ export function Hearts({ label, values = HEARTS, every = 10_000, random = Math.r
 
       setState(({ slots, shown }) => {
         const hidden = shown === 0 ? 1 : 0;
-        const next = nextHeart(values, slots[shown], random());
+        const next = nextHeart(valuesRef.current, slots[shown], randomRef.current());
 
         return { slots: hidden === 0 ? [next, slots[1]] : [slots[0], next], shown: hidden };
       });
@@ -87,7 +95,7 @@ export function Hearts({ label, values = HEARTS, every = 10_000, random = Math.r
     return () => {
       clearInterval(timer);
     };
-  }, [values, every, random]);
+  }, [count, every]);
 
   return (
     <span data-slot="hearts">
