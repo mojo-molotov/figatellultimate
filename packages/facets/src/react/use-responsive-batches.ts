@@ -276,7 +276,8 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
         () => {
           if (!mountedRef.current || id !== requestId.current) return 'superseded';
 
-          setFailed(nextScrollIndex + 2);
+          if (nextScrollIndex >= 0) setFailed(nextScrollIndex + 2);
+
           setStatus('error');
 
           return 'failed';
