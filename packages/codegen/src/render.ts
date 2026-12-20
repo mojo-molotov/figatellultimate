@@ -176,9 +176,48 @@ export function render(
 
   project.removeSourceFile(file);
 
-  // One pass over the module without its data, which is never searched: content can hold any text.
-  const withData = (js: string): string =>
-    js.replace(new RegExp(`${DATA}(\\d+)__`, 'g'), (_, index: string) => data[Number(index)] ?? 'undefined');
+  // One AST pass over identifier nodes only: string/template literals, regexes, and comments are never searched.
+  const PLACEHOLDER = new RegExp(`^${DATA}(\\d+)__$`);
+
+  const withData = (js: string): string => {
+    if (data.length === 0) return js;
+
+    const source = ts.createSourceFile(`${base}.js`, js, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+    const replacements: { readonly start: number; readonly end: number; readonly value: string }[] = [];
+
+    const visit = (node: ts.Node): void => {
+      if (ts.isIdentifier(node)) {
+        const match = PLACEHOLDER.exec(node.text);
+
+        if (match !== null)
+          replacements.push({
+            start: node.getStart(source),
+            end: node.getEnd(),
+            value: data[Number(match[1])] ?? 'undefined',
+          });
+
+        return;
+      }
+
+      ts.forEachChild(node, visit);
+    };
+
+    visit(source);
+
+    if (replacements.length === 0) return js;
+
+    const out: string[] = [];
+    let cursor = 0;
+
+    for (const replacement of replacements) {
+      out.push(js.slice(cursor, replacement.start), replacement.value);
+      cursor = replacement.end;
+    }
+
+    out.push(js.slice(cursor));
+
+    return out.join('');
+  };
 
   if (output === 'data') return [{ path: `${base}.js`, contents: `${HEADER}${withData(text)}` }];
 

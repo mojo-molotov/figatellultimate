@@ -28,12 +28,18 @@ export interface CollectionModel {
 export const pascal = (name: string): string => `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 
 /**
- * A TypeScript literal for any serializable value: JSON is a valid JavaScript expression (no string patching).
+ * A TypeScript literal for any serializable value: JSON is a valid JavaScript expression. When the JSON contains a
+ * `"__proto__"` object key, wraps it in `JSON.parse(...)` so evaluating the literal creates an own data property
+ * instead of invoking `Object.prototype.__proto__`.
  *
  * @param value - A JSON-serializable value.
- * @returns Its JSON text.
+ * @returns Its JavaScript literal expression.
  */
-export const literal = (value: unknown): string => JSON.stringify(value);
+export function literal(value: unknown): string {
+  const json = JSON.stringify(value);
+
+  return json.includes('"__proto__":') ? `JSON.parse(${JSON.stringify(json)})` : json;
+}
 
 /**
  * Code-unit order: generated output never depends on the machine's locale.
