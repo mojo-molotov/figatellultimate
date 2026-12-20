@@ -86,6 +86,7 @@ import { breadcrumbListOf } from './structured-data.js';
 
 export {
   breadcrumbListOf,
+  collectionPageOf,
   creativeWorkSeriesOf,
   jsonLd,
   personOf,

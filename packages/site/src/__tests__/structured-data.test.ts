@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { breadcrumbListOf, creativeWorkSeriesOf, jsonLd, personOf, seriesOf, structuredDataOf } from '../index.js';
+import {
+  breadcrumbListOf,
+  collectionPageOf,
+  creativeWorkSeriesOf,
+  jsonLd,
+  personOf,
+  seriesOf,
+  structuredDataOf,
+} from '../index.js';
 import type { MetadataFields, Site, SiteEntryWithData } from '../types.js';
 
 const site: Site = { origin: 'https://example.com', name: 'figatellultimate', defaultLocale: 'fr' };
@@ -161,6 +169,51 @@ describe('personOf', () => {
       image: 'https://example.com/authors/gustave.svg',
       description: 'Writes the core',
       sameAs: ['https://github.com/gustave'],
+    });
+  });
+});
+
+describe('collectionPageOf', () => {
+  it('describes a collection page with plain-space description and ordered ItemList @allure.label.tag:seo', () => {
+    const result = collectionPageOf(
+      {
+        name: 'Blog',
+        url: '/en/blog',
+        description: 'Latest news\u00a0: notes\u202f!',
+        locale: 'en',
+        items: [
+          { name: 'Launch', url: '/en/blog/launch' },
+          { name: 'Release', url: '/en/blog/release', position: 4 },
+        ],
+      },
+      site,
+    );
+
+    expect(result).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Blog',
+      url: 'https://example.com/en/blog',
+      description: 'Latest news : notes !',
+      inLanguage: 'en',
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: 2,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Launch', url: 'https://example.com/en/blog/launch' },
+          { '@type': 'ListItem', position: 4, name: 'Release', url: 'https://example.com/en/blog/release' },
+        ],
+      },
+    });
+    expect(Object.isFrozen(result)).toBe(true);
+  });
+
+  it('omits empty optional properties including mainEntity when items are empty @allure.label.tag:seo', () => {
+    expect(collectionPageOf({ name: 'Docs', url: '/docs' }, site)).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Docs',
+      url: 'https://example.com/docs',
     });
   });
 });
