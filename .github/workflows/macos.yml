@@ -38,7 +38,7 @@ jobs:
       - name: Test the built CLI
         run: pnpm test:cli
       - name: Upload the Allure results
-        if: always()
+        if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: allure-results-macos-${{ matrix.node }}

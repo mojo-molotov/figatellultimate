@@ -424,12 +424,30 @@ describe('GitHub Actions', () => {
     ).toEqual([]);
   });
 
-  it('only publishes the CI report on pushes to dev, never on other branches', () => {
-    const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  it('uploads Allure results and coverage only on the dev runs that publish them', () => {
+    const publishers = files
+      .map((file) => ({ file, source: readFileSync(file, 'utf8') }))
+      .filter(({ source }) => source.includes('path: allure-results'));
 
-    expect(ci).toMatch(
-      /report:[\s\S]*?if:\s*[^\n]*github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/dev'/,
-    );
+    // Include all six families, even when a test fails and its partial results are all that is available.
+    expect(publishers.length).toBeGreaterThanOrEqual(6);
+
+    for (const { file, source } of publishers) {
+      const ci = file === join(ROOT, '.github', 'workflows', 'ci.yml');
+      const dev = "github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'";
+      const publish = ci ? `github.event_name != 'pull_request' && ${dev}` : dev;
+      const [tests = '', report = ''] = source.split(/^ {2}report:$/m);
+      const uploads = tests.split(/^ {6}- /m).filter((step) => step.includes('uses: actions/upload-artifact@'));
+
+      const guards = (folder: string) =>
+        uploads.filter((step) => step.includes(`path: ${folder}/`)).map((step) => /^ {8}if: (.+)$/m.exec(step)?.[1]);
+
+      expect(/^ {4}if: (.+)$/m.exec(report)?.[1], file).toBe(`always() && ${publish}`);
+      expect(guards('allure-results'), file).toEqual([`always() && ${publish}`]);
+      expect(guards('coverage'), file).toEqual(
+        ci ? [`matrix.os == 'ubuntu-latest' && matrix.node == 26 && ${publish}`] : [],
+      );
+    }
   });
 
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
