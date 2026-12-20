@@ -43,7 +43,7 @@ const getNoBody = (): undefined => undefined;
 export function Confetti({ active = false, sunburst = true }: ConfettiProps): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const rays = useRef<HTMLDivElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
   const controller = useRef<ConfettiController | undefined>(undefined);
 
   const portal = useSyncExternalStore(subscribeNever, getBody, getNoBody);
@@ -62,7 +62,7 @@ export function Confetti({ active = false, sunburst = true }: ConfettiProps): Re
 
   useEffect(() => {
     const element = canvas.current;
-    const anchor = viewport.current?.parentElement;
+    const anchor = marker.current?.parentElement;
 
     if (reduced || element === null || anchor == null) return;
 
@@ -73,6 +73,7 @@ export function Confetti({ active = false, sunburst = true }: ConfettiProps): Re
 
   return (
     <>
+      <span ref={marker} hidden aria-hidden="true" />
       {sunburst && portal !== undefined
         ? createPortal(
             <div data-slot="sunburst-viewport" aria-hidden="true">
@@ -81,9 +82,14 @@ export function Confetti({ active = false, sunburst = true }: ConfettiProps): Re
             portal,
           )
         : null}
-      <div ref={viewport} data-slot="confetti-viewport" aria-hidden="true">
-        <canvas ref={canvas} data-slot="confetti" aria-hidden="true" />
-      </div>
+      {portal !== undefined
+        ? createPortal(
+            <div data-slot="confetti-viewport" aria-hidden="true">
+              <canvas ref={canvas} data-slot="confetti" aria-hidden="true" />
+            </div>,
+            portal,
+          )
+        : null}
     </>
   );
 }
