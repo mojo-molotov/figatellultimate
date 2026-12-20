@@ -8,5 +8,6 @@ For help using figatellultimate, start with the [site documentation](../examples
 - [Evaluate editorial sources](guides/editorial-sources.md) and [review search guidance](guides/search-guidance.md).
 - [Propose an architecture decision](adr/README.md) or [inspect the dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/). Run `pnpm graphs` to regenerate the architecture locally.
 - [Check the no-telemetry policy](guides/telemetry.md).
+- [Review the accessibility statement](guides/accessibility.md).
 - [Maintain the repository](operations/) or [prepare a release](operations/releases.md).
 - [Adopt figatellultimate in an existing Next.js app](guides/adopt-existing-nextjs.md).

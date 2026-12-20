@@ -1,0 +1,20 @@
+# Accessibility statement
+
+Generated sites and the [example app](../../examples/next/) target **WCAG 2.2 Level AA** conformance for the layout, navigation and interactive components shipped by figatellultimate.
+
+## What is checked automatically
+
+- **Lighthouse.** A [scheduled workflow](../../.github/workflows/lighthouse.yml) runs `tooling/lighthouse-run.mts` against the deployed example app (`https://figatellultimate.vercel.app`) every Monday using pinned Chromium via Playwright. Reports are published on the [Lighthouse report page](https://mojo-molotov.github.io/figatellultimate/lighthouse/).
+- **Browser tests.** End-to-end and browser workflows verify rendered pages and navigation flows across supported engines.
+
+Lighthouse scores are currently informational: they are surfaced in the workflow summary and quality reports rather than blocking every pull request.
+
+## Known limits
+
+- Automated audits only catch a subset of WCAG 2.2 AA criteria. Keyboard focus order, screen-reader announcements, color contrast in custom themes and meaningful alternative text for authored media still require manual review.
+- A freshly scaffolded site from `create-figatellultimate` does not yet run a dedicated `axe-core` accessibility suite in CI.
+- Content authors control headings, link labels, table headers and image descriptions; sites built on figatellultimate must verify their own content and custom components.
+
+## Reporting accessibility barriers
+
+If you encounter an accessibility issue in the example app, the CLI output or generated components, open an issue describing the page, browser or assistive technology used, and the expected behavior. See [SUPPORT.md](../../SUPPORT.md) for reporting details.
