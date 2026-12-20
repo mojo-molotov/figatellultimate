@@ -20,7 +20,7 @@
  *     - A flag is never asked again, and `--yes` takes every default.
  *     - Outside a terminal, the missing flags are named; a cancelled question stops the run.
  */
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
 
 import { isLocaleCode } from '@figatellultimate/core';
 import { OWN_PALETTE, PALETTES, THEMES, type SelectionInput } from '@figatellultimate/scaffold';
@@ -131,7 +131,7 @@ export async function gather(args: CreateArgs, prompts: Prompts | undefined, cwd
     kind: 'answers',
     directory,
     input: {
-      name: basename(directory === '.' ? cwd : directory),
+      name: basename(resolve(cwd, directory)),
       features: ['pages', ...sections, ...bricks],
       locales,
       defaultLocale,
@@ -195,12 +195,14 @@ async function askDefaultLocale(
   ask: Prompts | undefined,
   locales: readonly string[],
 ): Promise<string | undefined | typeof CANCELLED> {
-  if (ask === undefined || locales.length < 2) return undefined;
+  const unique = [...new Set(locales)];
+
+  if (ask === undefined || unique.length < 2) return undefined;
 
   return ask.select({
     message: 'Which locale is served at the root?',
-    options: locales.map((locale) => ({ value: locale, label: locale })),
-    initialValue: locales[0],
+    options: unique.map((locale) => ({ value: locale, label: locale })),
+    initialValue: unique[0],
   });
 }
 
@@ -272,7 +274,7 @@ async function askRest(
     (await ask.select({
       message: 'Which palette?',
       options: PALETTES.map((value) => ({ value, label: value })),
-      initialValue: OWN_PALETTE[theme],
+      initialValue: Object.hasOwn(OWN_PALETTE, theme) ? OWN_PALETTE[theme] : undefined,
     }));
 
   if (palette === CANCELLED) return CANCELLED;

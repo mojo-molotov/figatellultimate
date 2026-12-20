@@ -17,7 +17,7 @@
  *     - The answers and the files, in process, with scripted prompts and a disposable folder (`main.test.ts`).
  *     - The surface, against the built binary in a real process (`surface.cli.test.ts`).
  */
-import { readdirSync } from 'node:fs';
+import { lstatSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { relative, resolve as resolvePath } from 'node:path';
 import type { Writable } from 'node:stream';
@@ -215,8 +215,19 @@ function version(): string {
 function isEmptyOrMissing(folder: string): boolean {
   try {
     return readdirSync(folder).length === 0;
-  } catch {
-    return true;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      try {
+        lstatSync(folder);
+
+        // Exists as a dangling symlink.
+        return false;
+      } catch (statError) {
+        return statError instanceof Error && 'code' in statError && statError.code === 'ENOENT';
+      }
+    }
+
+    return false;
   }
 }
 

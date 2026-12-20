@@ -93,10 +93,12 @@ export function parseCreateArgs(argv: readonly string[]): ParsedCreateArgs {
     const option = /'(-{1,2}[^' ]+)/.exec(message)?.[1];
     const names = Object.keys(OPTIONS).map((name) => `--${name}`);
 
+    const flag = option?.replace(/=.*$/, '');
+
     return {
       kind: 'usage-error',
       message: option === undefined ? message : `Unknown or malformed option ${option}.`,
-      suggestions: option === undefined ? [] : suggest(option.replace(/=.*$/, ''), names),
+      suggestions: flag === undefined || names.includes(flag) ? [] : suggest(flag, names),
     };
   }
 
