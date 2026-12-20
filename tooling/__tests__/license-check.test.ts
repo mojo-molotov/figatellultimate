@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkLicenses } from '../license-check.ts';
-import type { LicenseCheckReport, PackageLicense } from '../license-check.ts';
+import type { DisallowedLicenseFinding, LicenseCheckReport, PackageLicense } from '../license-check.ts';
 
 describe('checkLicenses', () => {
   it('approves packages whose licenses are in the allowlist and freezes the report', () => {
@@ -32,12 +32,14 @@ describe('checkLicenses', () => {
       ['MIT', 'Apache-2.0'],
     );
 
+    const expectedDisallowed: readonly DisallowedLicenseFinding[] = [
+      { name: 'gamma', license: 'BSD-3-Clause' },
+      { name: 'zeta', license: 'GPL-3.0-only' },
+    ];
+
     expect(report).toEqual({
       missing: ['alpha', 'beta'],
-      disallowed: [
-        { name: 'gamma', license: 'BSD-3-Clause' },
-        { name: 'zeta', license: 'GPL-3.0-only' },
-      ],
+      disallowed: expectedDisallowed,
       ok: false,
     });
   });
