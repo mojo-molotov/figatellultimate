@@ -10,7 +10,7 @@ export const SHELLS = ['bash', 'zsh', 'fish', 'powershell'] as const;
 export type Shell = (typeof SHELLS)[number];
 
 /** One CLI option entry derived from `OPTIONS` in `args.ts`. */
-export interface CompletionOption {
+interface CompletionOption {
   readonly long: string;
   readonly short?: string | undefined;
   readonly takesValue: boolean;
