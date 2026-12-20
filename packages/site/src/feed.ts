@@ -89,12 +89,15 @@ export function selectFeedEntries<T extends SiteEntryWithData>(
 
       return { entry, date: value === undefined ? undefined : parseDate(value) };
     })
-    .sort(
-      (a, b) =>
-        (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity) ||
-        (a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0),
-    )
-    .slice(0, Math.max(0, limit ?? 20));
+    .sort((a, b) => {
+      const aTime = a.date?.getTime() ?? -Infinity;
+      const bTime = b.date?.getTime() ?? -Infinity;
+
+      if (aTime !== bTime) return bTime - aTime;
+
+      return a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0;
+    })
+    .slice(0, limit !== undefined && Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 20);
 }
 
 /**
