@@ -39,6 +39,9 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-chart { min-width: 0; }
 .history-chart figcaption { border-top: 0; border-bottom: 1px solid var(--border-soft); font-weight: 700; }
 .history-chart svg { display: block; width: 100%; height: auto; max-height: 22rem; padding: 0.4rem; }
+.history-data { border-top: 1px solid var(--border-soft); padding: 0.4rem 0.75rem 0.65rem; font-size: 0.8rem; }
+.history-data > summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 0.2rem 0; }
+.history-data .scroll { margin: 0.45rem 0 0; }
 .history-rule { stroke: var(--border-soft); stroke-width: 1; }
 .history-tick { fill: var(--muted); font-size: 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .history-bar { fill: var(--series); }
@@ -57,19 +60,31 @@ export const LIGHTHOUSE_HISTORY_STYLE = `
 .history-series-10 { --series: #a21caf; }
 .history-series-11 { --series: #0f766e; }
 @media (prefers-color-scheme: dark) {
-  .history-series-0 { --series: #6f8fff; }
-  .history-series-1 { --series: #b969e0; }
-  .history-series-2 { --series: #3cb44b; }
-  .history-series-3 { --series: #ffe119; }
-  .history-series-4 { --series: #c05a6a; }
-  .history-series-5 { --series: #42d4f4; }
-  .history-series-6 { --series: #f58231; }
-  .history-series-7 { --series: #b5b56b; }
-  .history-series-8 { --series: #dcbeff; }
-  .history-series-9 { --series: #ffd8b1; }
-  .history-series-10 { --series: #469990; }
-  .history-series-11 { --series: #aaffc3; }
+  :root:not([data-theme='light']) .history-series-0 { --series: #6f8fff; }
+  :root:not([data-theme='light']) .history-series-1 { --series: #b969e0; }
+  :root:not([data-theme='light']) .history-series-2 { --series: #3cb44b; }
+  :root:not([data-theme='light']) .history-series-3 { --series: #ffe119; }
+  :root:not([data-theme='light']) .history-series-4 { --series: #c05a6a; }
+  :root:not([data-theme='light']) .history-series-5 { --series: #42d4f4; }
+  :root:not([data-theme='light']) .history-series-6 { --series: #f58231; }
+  :root:not([data-theme='light']) .history-series-7 { --series: #b5b56b; }
+  :root:not([data-theme='light']) .history-series-8 { --series: #dcbeff; }
+  :root:not([data-theme='light']) .history-series-9 { --series: #ffd8b1; }
+  :root:not([data-theme='light']) .history-series-10 { --series: #469990; }
+  :root:not([data-theme='light']) .history-series-11 { --series: #aaffc3; }
 }
+:root[data-theme='dark'] .history-series-0 { --series: #6f8fff; }
+:root[data-theme='dark'] .history-series-1 { --series: #b969e0; }
+:root[data-theme='dark'] .history-series-2 { --series: #3cb44b; }
+:root[data-theme='dark'] .history-series-3 { --series: #ffe119; }
+:root[data-theme='dark'] .history-series-4 { --series: #c05a6a; }
+:root[data-theme='dark'] .history-series-5 { --series: #42d4f4; }
+:root[data-theme='dark'] .history-series-6 { --series: #f58231; }
+:root[data-theme='dark'] .history-series-7 { --series: #b5b56b; }
+:root[data-theme='dark'] .history-series-8 { --series: #dcbeff; }
+:root[data-theme='dark'] .history-series-9 { --series: #ffd8b1; }
+:root[data-theme='dark'] .history-series-10 { --series: #469990; }
+:root[data-theme='dark'] .history-series-11 { --series: #aaffc3; }
 `;
 
 /** The exact value of a bar, in a floating tooltip on devices with a precise hover pointer. */
@@ -188,7 +203,12 @@ function formatted(sample: Sample): string {
   return unit === '' ? value : `${value} ${unit}`;
 }
 
-function chart(samples: readonly Sample[], runs: readonly string[], metric: Metric): string {
+function chart(
+  samples: readonly Sample[],
+  runs: readonly string[],
+  metric: Metric,
+  tablePages?: readonly string[],
+): string {
   const measured = samples.filter((sample) => sample.metric.key === metric.key);
 
   if (measured.length === 0) return '';
@@ -258,7 +278,27 @@ function chart(samples: readonly Sample[], runs: readonly string[], metric: Metr
     }
   }
 
-  return `<figure class="history-chart"><figcaption>${escape(label)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-label="${escape(label)} by page across Lighthouse runs">${marks.join('')}</svg></figure>`;
+  const valueByRunAndPage = new Map(measured.map((sample) => [`${sample.run}\0${sample.page}`, sample]));
+  const rowsForTable = tablePages ?? pages;
+  const headerCells = ['<th>Page</th>', ...runs.map((run) => `<th class="num">#${escape(run)}</th>`)].join('');
+
+  const bodyRows = rowsForTable
+    .map((page) => {
+      const cells = runs
+        .map((run) => {
+          const sample = valueByRunAndPage.get(`${run}\0${page}`);
+
+          return `<td class="num">${sample === undefined ? '—' : escape(formatted(sample))}</td>`;
+        })
+        .join('');
+
+      return `<tr><td><code>${escape(page)}</code></td>${cells}</tr>`;
+    })
+    .join('');
+
+  const table = `<details class="history-data"><summary>Data table</summary><div class="scroll"><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div></details>`;
+
+  return `<figure class="history-chart"><figcaption>${escape(label)}</figcaption><svg viewBox="0 0 ${String(width)} ${String(height)}" role="img" aria-label="${escape(label)} by page across Lighthouse runs">${marks.join('')}</svg>${table}</figure>`;
 }
 
 /**
@@ -278,11 +318,10 @@ export function renderLighthouseHistory(
   const ordered = [...reports].sort((a, b) => Number(a.name) - Number(b.name));
   const runs = ordered.map((report) => report.name);
   const samples = ordered.flatMap((report) => samplesOf(report, mode));
-  const charts = METRICS.map((metric) => chart(samples, runs, metric)).filter((html) => html !== '');
+  const pages = [...new Set(samples.map((sample) => sample.page))].sort();
+  const charts = METRICS.map((metric) => chart(samples, runs, metric, pages)).filter((html) => html !== '');
 
   if (charts.length === 0) return '';
-
-  const pages = [...new Set(samples.map((sample) => sample.page))].sort();
 
   const legend = pages
     .map(

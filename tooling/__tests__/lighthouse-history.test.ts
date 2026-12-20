@@ -59,4 +59,23 @@ describe('renderLighthouseHistory', () => {
     expect(renderLighthouseHistory([{ name: '42', markdown }], 'desktop')).toBe('');
     expect(renderLighthouseHistory([{ name: '42', markdown }], 'mobile')).toContain('/docs');
   });
+
+  it('renders an accessible data-table alternative inside every chart exposing exact values without hover', () => {
+    const markdown = [
+      '## Desktop',
+      '',
+      '| Page | Perf | LCP | TBT | CLS | imgWasted |',
+      '| --- | ---: | ---: | ---: | ---: | ---: |',
+      '| `/docs` | 91 | 1.2 s | 50 ms | 0.0100 | 0 KiB |',
+      '| `/blog` | 88 | — | 120 ms | 0.0200 | 12 KiB |',
+    ].join('\n');
+
+    const html = renderLighthouseHistory([{ name: '42', markdown }], 'desktop');
+
+    expect(html).toContain('<details class="history-data"><summary>Data table</summary>');
+    expect(html).toContain('<th class="num">#42</th>');
+    expect(html).toContain('<td><code>/docs</code></td><td class="num">91</td>');
+    expect(html).toContain('<td><code>/blog</code></td><td class="num">88</td>');
+    expect(html).toContain('<td class="num">—</td>');
+  });
 });

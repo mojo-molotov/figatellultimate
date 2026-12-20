@@ -510,7 +510,9 @@ describe('renderMarkdownPage', () => {
 
       const definitions = [...colored.matchAll(new RegExp(`\\.${series} \\{ --series: (#[\\da-f]{6}); \\}`, 'g'))];
 
-      expect(definitions).toHaveLength(2);
+      // Light default, system dark (@media prefers-color-scheme), and explicit [data-theme='dark'] override.
+      expect(definitions).toHaveLength(3);
+      expect(definitions[2]?.[1]).toBe(definitions[1]?.[1]);
       darkColors.push(definitions[1]?.[1] ?? '');
     }
 
@@ -702,5 +704,28 @@ describe('safeHref', () => {
     expect(html).toContain('(view more)');
     expect(html).toContain('Most progress');
     expect(html).toContain('Least progress');
+  });
+
+  it('protects the raw root index from custom report theme controls and preserves directory-listing columns', () => {
+    const indexHtml = renderIndex([{ family: 'ci', title: 'CI', frequency: 'push' }]);
+
+    expect(indexHtml).toContain('<th>Name</th>');
+    expect(indexHtml).toContain('<th>Last modified</th>');
+    expect(indexHtml).toContain('<th>Results</th>');
+    expect(indexHtml).toContain('<th>Commit</th>');
+    expect(indexHtml).toContain('<th>Run</th>');
+    expect(indexHtml).toContain('<th>Frequency</th>');
+    expect(indexHtml).not.toContain('data-report-theme-toggle');
+    expect(indexHtml).not.toContain('fig-report-theme');
+    expect(indexHtml).not.toContain('report-topbar');
+  });
+
+  it('adds an explicit light/dark theme toggle to custom Markdown report pages', () => {
+    const reportHtml = renderMarkdownPage('Benchmarks', '# Benchmarks\n\nSummary.', '../');
+
+    expect(reportHtml).toContain('data-report-theme-toggle');
+    expect(reportHtml).toContain('fig-report-theme');
+    expect(reportHtml).toContain(":root[data-theme='dark']");
+    expect(reportHtml).toContain(":root:not([data-theme='light'])");
   });
 });
