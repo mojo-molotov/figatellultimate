@@ -760,4 +760,26 @@ describe('safeHref', () => {
     expect(scriptBytes(lhHtml)).toBeLessThanOrEqual(12 * 1024);
     expect(bytes(lhHtml)).toBeLessThanOrEqual(32 * 1024);
   });
+
+  it('adds visual shell polish and interactive chart/table views to custom reports without altering the raw root index', () => {
+    const benchmarkHtml = renderMarkdownPage(
+      'Benchmarks',
+      '# Benchmarks\n\n- **Sequential mean duration**: 12.34 s\n\n## Measurements\n\n| Step | Mean |\n| --- | ---: |\n| cold | 10.00 s |\n| warm | 2.34 s |\n\n## Trend vs previous run\n\n| Step | Previous median | Current median | Δ median |\n| --- | ---: | ---: | ---: |\n| cold | 9.50 s | 10.00 s | +0.50 s (+5.3%) |\n',
+      '../',
+      { family: 'benchmarks', run: '42' },
+    );
+
+    expect(benchmarkHtml).toContain('data-report-shell');
+    expect(benchmarkHtml).toContain('report-bench-chart');
+    expect(benchmarkHtml).toContain('report-view-switch');
+    expect(benchmarkHtml).toContain('report-delta-pos');
+    expect(benchmarkHtml).toContain('report-kpis');
+    expect(benchmarkHtml).not.toContain('<script>');
+
+    const indexHtml = renderIndex([{ family: 'benchmarks', title: 'Benchmarks' }]);
+
+    expect(indexHtml).not.toContain('data-report-shell');
+    expect(indexHtml).not.toContain('report-kpis');
+    expect(indexHtml).not.toContain('report-bench-chart');
+  });
 });

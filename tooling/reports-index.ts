@@ -54,6 +54,7 @@ import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
+import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
 import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
 import { ROADMAP_HTML, ROADMAP_STYLE } from './roadmap.ts';
 import {
@@ -565,7 +566,6 @@ footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 @container (max-width: 28ch) {
   .footer-brand, .footer-sign { white-space: normal; }
 }
-${LIGHTHOUSE_HISTORY_STYLE}
 `;
 
 const page = (title: string, body: string, footer: string, style: string): string =>
@@ -992,15 +992,20 @@ export function renderMarkdownPage(
 
   const viewer = html.some((block) => block.includes('<figure><a'));
   const historyTooltips = html.some((block) => block.includes('class="history-chart"'));
+
+  const hasBenchChart = html.some(
+    (block) => block.includes('<th>Step</th>') || />(?:Δ|Delta|Difference|Diff)\b/i.test(block),
+  );
+
   const isRoadmap = family === 'roadmap';
 
   const safeBack = safeHref(back) ?? '../';
 
   return page(
     numbered(title),
-    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
+    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
-    `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
+    `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${REPORT_SHELL_STYLE}${hasBenchChart ? REPORT_CHART_STYLE : ''}${historyTooltips ? LIGHTHOUSE_HISTORY_STYLE : ''}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );
 }
 
