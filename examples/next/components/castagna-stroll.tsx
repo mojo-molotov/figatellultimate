@@ -57,7 +57,11 @@ function CastagnaWalker(): ReactNode {
     const timer = setTimeout(
       () => {
         const rightward = lastRightward.current === undefined ? Math.random() < 0.5 : !lastRightward.current;
-        const view = { scrollY: window.scrollY, screen: window.innerHeight, height: walkerHeight(window.innerWidth) };
+        const view = {
+          scrollY: window.scrollY,
+          screen: document.documentElement.clientHeight,
+          height: walkerHeight(document.documentElement.clientWidth),
+        };
 
         lastRightward.current = rightward;
         setWalk({ who: 'castagna', rightward, top: walkerTop([], view, Math.random), duration: CROSSING });
