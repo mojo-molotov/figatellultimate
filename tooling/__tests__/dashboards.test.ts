@@ -1,0 +1,156 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { buildFamilyDashboard } from '../dashboards/index.ts';
+import { safeJson } from '../dashboards/kit.ts';
+import { renderMarkdownPage } from '../reports-index.ts';
+
+const tempDirs: string[] = [];
+
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'fig-dash-'));
+
+  tempDirs.push(dir);
+
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+
+    if (dir !== undefined) rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('custom report dashboards', () => {
+  it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
+    const encoded = safeJson({ msg: '</script><img src=x onerror=1>&test' });
+
+    expect(encoded).not.toContain('</script>');
+    expect(encoded).toContain('\\u003c/script\\u003e');
+    expect(encoded).toContain('\\u0026test');
+  });
+
+  it('builds a dedicated benchmarks dashboard from benchmark.json', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'benchmark.json'),
+      JSON.stringify({
+        title: 'Benchmarks',
+        workload: { posts: 100 },
+        measurements: [
+          {
+            label: 'figatellultimate build',
+            durationMs: 12000,
+            peakRssBytes: 256 * 1024 * 1024,
+            timing: { runs: 3, medianMs: 11800, stddevMs: 300, cvPct: 2.5, iqrMs: 250, minMs: 11500, maxMs: 12400 },
+          },
+        ],
+        caches: [{ name: 'Compiled', path: '.cache', bytes: 1024 * 1024, files: 12 }],
+        profiles: [{ label: 'build', kind: 'cpu', path: 'profiles/build.cpuprofile' }],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Performance studio');
+    expect(html).toContain('Duration &amp; Spread');
+    expect(html).toContain('Flame Graphs');
+    expect(html).toContain('data-dash-theme');
+    expect(html).toContain('fig-report-theme');
+  });
+
+  it('builds a dedicated load dashboard from load-test.json', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'load-test.json'),
+      JSON.stringify({
+        measuredAt: '2026-12-20T00:00:00Z',
+        posts: 2500,
+        times: [{ step: 'build', seconds: 32.1 }],
+        sizes: { searchIndexBytes: 51200 },
+        pages: [{ url: '/', htmlBytes: 20000, htmlGzipBytes: 5000, scriptsBytes: 100000, scriptsGzipBytes: 30000 }],
+        navigation: [
+          { step: 'open /', rscRequests: 2, bytes: { HTML: 5000, RSC: 4000, JS: 20000, image: 1000, other: 0 } },
+        ],
+        budgets: [{ label: 'typecheck (s)', measured: 5, atMost: 10 }],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'load', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Load observatory');
+    expect(html).toContain('Wire Navigation');
+    expect(html).toContain('1 / 1');
+  });
+
+  it('builds a dedicated graphs dashboard from graphs.json', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.com/cli' },
+            { id: 'packages/core', label: 'core', group: 'core', href: 'https://example.com/core' },
+          ],
+          arrows: [{ from: 'packages/cli', to: 'packages/core' }],
+          cycles: [],
+        },
+        packages: [{ name: 'cli', nodes: ['a.ts'], arrows: [], cycles: [] }],
+        violations: [],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Architecture &amp; Dependency Explorer');
+    expect(html).toContain('Coupling Matrix');
+    expect(html).toContain('Cycles &amp; Violations');
+  });
+
+  it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
+    const lhHtml = buildFamilyDashboard({
+      family: 'lighthouse',
+      markdown:
+        '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html) · [JSON](files/docs.json) |\n',
+    });
+
+    const exHtml = buildFamilyDashboard({
+      family: 'example',
+      markdown:
+        '## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+    });
+
+    const rmHtml = buildFamilyDashboard({
+      family: 'roadmap',
+      markdown:
+        '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+    });
+
+    expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    expect(exHtml).toContain('Example App Acceptance');
+    expect(rmHtml).toContain('Roadmap Portfolio');
+    expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
+  });
+
+  it('links to the dashboard from renderMarkdownPage only when dashboardHref is provided', () => {
+    const withLink = renderMarkdownPage('Bench', '# Bench', '../', {
+      family: 'benchmarks',
+      dashboardHref: 'dashboard/',
+    });
+
+    const withoutLink = renderMarkdownPage('Bench', '# Bench', '../', { family: 'benchmarks' });
+
+    expect(withLink).toContain('href="dashboard/"');
+    expect(withLink).toContain('Open interactive dashboard');
+    expect(withoutLink).not.toContain('Open interactive dashboard');
+  });
+});
