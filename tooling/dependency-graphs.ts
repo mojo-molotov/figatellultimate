@@ -47,6 +47,12 @@ const COLORS = [
   ['#475569', '#cbd5e1'],
 ] as const;
 
+const CruiseViolationSchema = v.object({
+  from: v.string(),
+  to: v.string(),
+  rule: v.object({ name: v.string(), severity: v.string() }),
+});
+
 /** What dependency-cruiser answers, the fields read here. */
 const Cruise = v.object({
   modules: v.array(
@@ -55,7 +61,19 @@ const Cruise = v.object({
       dependencies: v.array(v.object({ resolved: v.string(), dependencyTypes: v.array(v.string()) })),
     }),
   ),
+  summary: v.optional(
+    v.object({
+      violations: v.optional(v.array(CruiseViolationSchema)),
+    }),
+  ),
 });
+
+/** A dependency-cruiser boundary violation reported in the gallery. */
+export interface CruiseViolation {
+  readonly from: string;
+  readonly to: string;
+  readonly rule: { readonly name: string; readonly severity: string };
+}
 
 /** An import, from a file (or a package) to another. */
 export interface Import {
@@ -87,6 +105,7 @@ export interface DependencyGraph {
     readonly name: string;
     readonly nodes: readonly Box[];
     readonly arrows: readonly Import[];
+    readonly cycles: readonly (readonly string[])[];
   };
 }
 
@@ -202,12 +221,137 @@ const labelText = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 /**
+ * Detects dependency cycles (strongly connected components of size > 1 and self-loops) using Tarjan's algorithm.
+ *
+ * @param nodeIds - Node identifiers to inspect.
+ * @param imports - Directed edges between nodes.
+ * @returns Sorted list of cycles; each cycle is a sorted list of participating node IDs.
+ *
+ * @example
+ * findCycles(['a', 'b'], [{ from: 'a', to: 'b', types: false, exports: false }, { from: 'b', to: 'a', types: false, exports: false }]); // [['a', 'b']]
+ */
+export function findCycles(nodeIds: readonly string[], imports: readonly Import[]): readonly (readonly string[])[] {
+  const adjacency = new Map<string, Set<string>>();
+  const selfLoops = new Set<string>();
+
+  for (const id of nodeIds) adjacency.set(id, new Set());
+
+  for (const { from, to } of imports) {
+    if (!adjacency.has(from) || !adjacency.has(to)) continue;
+
+    if (from === to) selfLoops.add(from);
+    else adjacency.get(from)?.add(to);
+  }
+
+  let index = 0;
+  const indices = new Map<string, number>();
+  const lowlink = new Map<string, number>();
+  const onStack = new Set<string>();
+  const stack: string[] = [];
+  const cycles: string[][] = [];
+
+  const strongConnect = (node: string): void => {
+    indices.set(node, index);
+    lowlink.set(node, index);
+    index += 1;
+    stack.push(node);
+    onStack.add(node);
+
+    for (const next of adjacency.get(node) ?? []) {
+      if (!indices.has(next)) {
+        strongConnect(next);
+        lowlink.set(node, Math.min(lowlink.get(node) ?? 0, lowlink.get(next) ?? 0));
+      } else if (onStack.has(next)) {
+        lowlink.set(node, Math.min(lowlink.get(node) ?? 0, indices.get(next) ?? 0));
+      }
+    }
+
+    if (lowlink.get(node) === indices.get(node)) {
+      const component: string[] = [];
+
+      for (let member = stack.pop(); member !== undefined; member = stack.pop()) {
+        onStack.delete(member);
+        component.push(member);
+
+        if (member === node) break;
+      }
+
+      if (component.length > 1) {
+        cycles.push(component.sort());
+      } else if (component.length === 1 && selfLoops.has(component[0] ?? '')) {
+        cycles.push(component);
+      }
+    }
+  };
+
+  for (const id of [...nodeIds].sort()) {
+    if (!indices.has(id)) strongConnect(id);
+  }
+
+  return cycles.sort((a, b) => (a[0] ?? '').localeCompare(b[0] ?? ''));
+}
+
+function edgeKey(from: string, to: string): string {
+  return `${from}\0${to}`;
+}
+
+function cycleEdgesOf(cycles: readonly (readonly string[])[]): ReadonlySet<string> {
+  const membersByNode = new Map<string, number>();
+
+  cycles.forEach((component, idx) => {
+    for (const node of component) membersByNode.set(node, idx);
+  });
+
+  const result = new Set<string>();
+
+  for (const [a, idxA] of membersByNode.entries()) {
+    for (const [b, idxB] of membersByNode.entries()) {
+      if (idxA === idxB) result.add(edgeKey(a, b));
+    }
+  }
+
+  return result;
+}
+
+function githubSourceUrl(path: string): string {
+  return `${REPOSITORY}/blob/dev/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+function violationsMarkdown(violations: readonly CruiseViolation[]): readonly string[] {
+  if (violations.length === 0) return ['No dependency-cruiser boundary violations detected.'];
+
+  const rows = violations.map(
+    (v) =>
+      `| \`[${v.rule.severity}]\` | \`${v.rule.name}\` | [\`${v.from}\`](${githubSourceUrl(v.from)}) | \`${v.to}\` |`,
+  );
+
+  return ['| Severity | Rule | From | To |', '| --- | --- | --- | --- |', ...rows];
+}
+
+function cyclesMarkdown(graphs: readonly DependencyGraph[]): readonly string[] {
+  const rows = graphs.map((graph) => {
+    const labels = new Map(graph.raw.nodes.map((node) => [node.id, node.label]));
+    const count = graph.raw.cycles.length;
+
+    const detail =
+      count === 0
+        ? 'none'
+        : graph.raw.cycles.map((cycle) => cycle.map((id) => `\`${labels.get(id) ?? id}\``).join(' ⇄ ')).join('; ');
+
+    return `| \`${graph.name}\` | ${count === 0 ? 'No' : `Yes (${String(count)})`} | ${detail} |`;
+  });
+
+  return ['| Graph | Cycles | Participating nodes |', '| --- | --- | --- |', ...rows];
+}
+
+/**
  * Draws a graph.
  *
  * @param name - What it shows: a package's folder name.
  * @param boxes - Its files, or its packages.
  * @param imports - Every import between them.
  * @param render - Graphviz: an SVG from a DOT.
+ * @param violations - Optional dependency-cruiser violations to highlight non-color-only on matching arrows.
  * @returns The graph, in colors that follow the reader's theme.
  *
  * @example
@@ -218,12 +362,21 @@ export function drawGraph(
   boxes: readonly Box[],
   imports: readonly Import[],
   render: (dot: string) => string,
+  violations: readonly CruiseViolation[] = [],
 ): DependencyGraph {
   const { arrows, entries } = arrowsOf(imports);
   const shown = boxes.filter(({ id }) => !entries.has(id));
   const groups = [...new Set(shown.map(({ group }) => group))].sort();
   const indexes = new Map(shown.map(({ id }, index) => [id, index]));
   const colors = new Map(shown.map(({ id, group }) => [id, groups.indexOf(group)]));
+
+  const cycles = findCycles(
+    boxes.map(({ id }) => id),
+    imports,
+  );
+
+  const cycleEdges = cycleEdgesOf(cycles);
+  const violationEdges = new Set(violations.map((v) => edgeKey(v.from, v.to)));
 
   const dot = [
     'digraph {',
@@ -237,8 +390,18 @@ export function drawGraph(
     }),
     ...arrows.map(({ from, to, types }) => {
       const ends = `of${String(indexes.get(from) ?? '')} of${String(indexes.get(to) ?? '')}`;
+      const isCycle = cycleEdges.has(edgeKey(from, to));
+      const isViolation = violationEdges.has(edgeKey(from, to));
+      const extraClasses = `${isCycle ? ' cycle' : ''}${isViolation ? ' violation' : ''}`;
+      const tags = [...(isCycle ? ['cycle'] : []), ...(isViolation ? ['violation'] : [])];
 
-      return `${quoted(from)} -> ${quoted(to)} [class="c${String(colors.get(from) ?? 0)} ${ends}"${types ? ', style=dashed' : ''}];`;
+      const attrs = [
+        `class="c${String(colors.get(from) ?? 0)} ${ends}${extraClasses}"`,
+        ...(types ? ['style=dashed'] : isCycle || isViolation ? ['style=bold', 'penwidth=2.5'] : []),
+        ...(tags.length > 0 ? [`label=${quoted(tags.join(', '))}`] : []),
+      ];
+
+      return `${quoted(from)} -> ${quoted(to)} [${attrs.join(', ')}];`;
     }),
     '}',
   ].join('\n');
@@ -247,7 +410,7 @@ export function drawGraph(
     name,
     svg: render(dot).replace(/(<svg\b[^>]*>)/, `$1\n${styleOf(shown.length, groups.length)}`),
     nodes: shown.length,
-    raw: { name, nodes: shown, arrows },
+    raw: { name, nodes: shown, arrows, cycles },
   };
 }
 
@@ -340,7 +503,11 @@ function couplingTable(graphs: readonly DependencyGraph[]): readonly string[] {
  * @example
  * writeFileSync(join(out, 'files', 'architecture.md'), architectureMarkdown(workspace, manifests));
  */
-export function architectureMarkdown(workspace: DependencyGraph, manifests: readonly PackageManifestInfo[]): string {
+export function architectureMarkdown(
+  workspace: DependencyGraph,
+  manifests: readonly PackageManifestInfo[],
+  violations: readonly CruiseViolation[] = [],
+): string {
   const sorted = [...manifests].sort((a, b) => a.name.localeCompare(b.name));
 
   const tableRows = sorted.map((pkg) => {
@@ -368,6 +535,14 @@ export function architectureMarkdown(workspace: DependencyGraph, manifests: read
     '## Size and coupling',
     '',
     ...couplingTable([workspace]),
+    '',
+    '## Dependency cycles',
+    '',
+    ...cyclesMarkdown([workspace]),
+    '',
+    '## Boundary violations',
+    '',
+    ...violationsMarkdown(violations),
     '',
     '## Packages',
     '',
@@ -429,7 +604,11 @@ function readPackageManifests(
  * @example
  * writeFileSync('report.md', galleryReport(workspace, packages));
  */
-export function galleryReport(workspace: DependencyGraph, packages: readonly DependencyGraph[]): string {
+export function galleryReport(
+  workspace: DependencyGraph,
+  packages: readonly DependencyGraph[],
+  violations: readonly CruiseViolation[] = [],
+): string {
   const image = ({ name }: DependencyGraph): string => `![${name}](files/${name}.svg)`;
 
   return [
@@ -439,6 +618,7 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     '',
     '- **An arrow** means “uses”: `a.ts` → `b.ts` says that `a.ts` imports `b.ts`.',
     '- **A dashed arrow** imports TypeScript types only: nothing is left of it when the code runs.',
+    '- **A bold labeled arrow** (`cycle`, `violation`) marks a dependency cycle or boundary violation.',
     '- **A color** is a folder. In the first graph, it is the role of the package.',
     '- **Not shown**: the tests, and the `index.ts` files that only export the others.',
     '',
@@ -454,6 +634,14 @@ export function galleryReport(workspace: DependencyGraph, packages: readonly Dep
     '## Size and coupling',
     '',
     ...couplingTable([workspace, ...packages]),
+    '',
+    '## Dependency cycles',
+    '',
+    ...cyclesMarkdown([workspace, ...packages]),
+    '',
+    '## Boundary violations',
+    '',
+    ...violationsMarkdown(violations),
     '',
     '## package by package',
     '',
@@ -478,7 +666,8 @@ if (import.meta.main) {
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
 
-  const { modules } = v.parse(Cruise, JSON.parse(cruised));
+  const { modules, summary } = v.parse(Cruise, JSON.parse(cruised));
+  const violations: readonly CruiseViolation[] = summary?.violations ?? [];
 
   const imports = modules.flatMap(({ source, dependencies }) =>
     dependencies.map(({ resolved, dependencyTypes }): Import => ({
@@ -501,9 +690,12 @@ if (import.meta.main) {
       group: role,
       href: `${REPOSITORY}/tree/dev/${dir}`,
     })),
-    // A package that exports another's modules uses it, as any other import does.
-    imports.map(({ from, to, types }) => ({ from: packageOf(from), to: packageOf(to), types, exports: false })),
+    // A package that exports another's modules uses it, as any other import does; intra-package imports are not package self-cycles.
+    imports
+      .map(({ from, to, types }) => ({ from: packageOf(from), to: packageOf(to), types, exports: false }))
+      .filter(({ from, to }) => from !== to),
     render,
+    violations.map((item) => ({ ...item, from: packageOf(item.from), to: packageOf(item.to) })),
   );
 
   const packages = found
@@ -527,6 +719,7 @@ if (import.meta.main) {
           }),
         imports.filter(({ from, to }) => from.startsWith(root) && to.startsWith(root)),
         render,
+        violations.filter(({ from, to }) => from.startsWith(root) && to.startsWith(root)),
       );
     })
     // Nothing to draw between fewer than two files.
@@ -538,9 +731,12 @@ if (import.meta.main) {
 
   writeFileSync(
     join(out, 'files', 'graphs.json'),
-    `${JSON.stringify({ workspace: workspace.raw, packages: packages.map(({ raw }) => raw) }, null, 2)}\n`,
+    `${JSON.stringify({ workspace: workspace.raw, packages: packages.map(({ raw }) => raw), violations }, null, 2)}\n`,
   );
-  writeFileSync(join(out, 'files', 'architecture.md'), architectureMarkdown(workspace, readPackageManifests(found)));
-  writeFileSync(join(out, 'report.md'), galleryReport(workspace, packages));
+  writeFileSync(
+    join(out, 'files', 'architecture.md'),
+    architectureMarkdown(workspace, readPackageManifests(found), violations),
+  );
+  writeFileSync(join(out, 'report.md'), galleryReport(workspace, packages, violations));
   process.stdout.write(`${String(packages.length + 1)} graphs written to ${out}\n`);
 }
