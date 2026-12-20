@@ -7,6 +7,7 @@ import {
   metaOf,
   renderIndex,
   renderMarkdownPage,
+  safeHref,
   type ReportMeta,
 } from '../reports-index.ts';
 
@@ -666,5 +667,23 @@ describe('keptRuns', () => {
 
   it('drops nothing while there are fewer runs than it keeps', () => {
     expect(keptRuns(['3', '2'], 5)).toEqual({ kept: ['3', '2'], dropped: [] });
+  });
+});
+
+describe('safeHref', () => {
+  it('rejects backslash-prefixed and scheme URLs while allowing safe relative and http(s) URLs', () => {
+    expect(safeHref('/\\evil.com')).toBeUndefined();
+    expect(safeHref('\\\\evil.com')).toBeUndefined();
+    expect(safeHref('//evil.com')).toBeUndefined();
+    expect(safeHref('javascript:alert(1)')).toBeUndefined();
+    expect(safeHref('../runs/12/')).toBe('../runs/12/');
+    expect(safeHref('https://example.com/report')).toBe('https://example.com/report');
+  });
+
+  it('falls back to ../ when renderMarkdownPage receives an unsafe back link', () => {
+    const html = renderMarkdownPage('Load test', '# Load test', 'javascript:alert(1)');
+
+    expect(html).toContain('<a href="../">../</a>');
+    expect(html).not.toContain('javascript:');
   });
 });

@@ -131,12 +131,22 @@ function reportCounts(value: unknown): Counts {
   return nonEmpty(counts);
 }
 
+const SAFE_FAMILY = /^[a-z0-9-]+$/;
+const SAFE_RUN = /^\d+$/;
+
+function assertFamily(family: string): string {
+  if (!SAFE_FAMILY.test(family)) throw new Error(`Invalid report family "${family}": expected /^[a-z0-9-]+$/.`);
+
+  return family;
+}
+
 function writeMetadata(site: string, meta: ReportMeta): void {
+  const family = assertFamily(meta.family);
   const history = join(site, '_history');
 
   mkdirSync(history, { recursive: true });
-  writeFileSync(join(history, `${meta.family}.json`), `${JSON.stringify(meta, null, 2)}\n`);
-  writeFileSync(join(history, `${meta.family}.title`), `${meta.title}\n`);
+  writeFileSync(join(history, `${family}.json`), `${JSON.stringify(meta, null, 2)}\n`);
+  writeFileSync(join(history, `${family}.title`), `${meta.title}\n`);
 }
 
 /**
@@ -557,13 +567,14 @@ ${body}
 const dateOf = (iso: string | undefined): string =>
   iso === undefined ? '-' : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
-/** Allows only `http(s)://` URLs or safe relative paths (rejecting protocol-relative `//` and schemes like `javascript:`). */
-function safeHref(href: string | undefined): string | undefined {
+/** Allows only `http(s)://` URLs or safe relative paths (rejecting protocol-relative `//`, `/\`, `\\`, and schemes like `javascript:`). */
+export function safeHref(href: string | undefined): string | undefined {
   if (href === undefined) return undefined;
 
   const trimmed = href.trim();
 
-  if (trimmed === '' || trimmed.startsWith('//')) return undefined;
+  if (trimmed === '' || trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.startsWith('\\'))
+    return undefined;
 
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
 
@@ -958,9 +969,11 @@ export function renderMarkdownPage(
   const viewer = html.some((block) => block.includes('<figure><a'));
   const historyTooltips = html.some((block) => block.includes('class="history-chart"'));
 
+  const safeBack = safeHref(back) ?? '../';
+
   return page(
     numbered(title),
-    `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}`,
+    `<p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}`,
     FOOTER_HTML,
     `${MARKDOWN_REPORT_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}`,
   );
@@ -1086,7 +1099,17 @@ function siteReports(site: string): ReportMeta[] {
   return [...families].map((family): ReportMeta => {
     const json = join(history, `${family}.json`);
     const title = join(history, `${family}.title`);
-    const recorded: unknown = existsSync(json) ? JSON.parse(readFileSync(json, 'utf8')) : undefined;
+    let recorded: unknown;
+
+    if (existsSync(json)) {
+      try {
+        recorded = JSON.parse(readFileSync(json, 'utf8'));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        process.stderr.write(`Skipping corrupt report metadata ${json}: ${message}\n`);
+      }
+    }
 
     return (
       metaOf(recorded, family) ?? { family, title: existsSync(title) ? readFileSync(title, 'utf8').trim() : family }
@@ -1211,10 +1234,13 @@ if (import.meta.main) {
         throw new Error('page needs --dir: a folder of its own, which it empties.');
 
       const title = values.title ?? '';
-      const family = values.family ?? 'run';
+      const family = assertFamily(values.family ?? 'run');
       const markdown = readFileSync(values.markdown ?? '', 'utf8');
       const runs = join(dir, 'runs');
       const run = process.env['GITHUB_RUN_NUMBER'] ?? '0';
+
+      if (!SAFE_RUN.test(run)) throw new Error(`Invalid GITHUB_RUN_NUMBER "${run}": expected digits only.`);
+
       const own = join(runs, run);
       const assets = values.assets;
       const assetsName = values['assets-name'] ?? 'files';
@@ -1223,6 +1249,10 @@ if (import.meta.main) {
         values.counts === undefined ? undefined : reportCounts(JSON.parse(readFileSync(values.counts, 'utf8')));
 
       const keep = Number(values.keep ?? '5');
+
+      if (!Number.isSafeInteger(keep) || keep < 1)
+        throw new Error(`Invalid --keep "${String(values.keep)}": expected a positive integer.`);
+
       const rootAssets = join(dir, assetsName);
 
       if (keep <= 1) {
