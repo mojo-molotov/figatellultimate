@@ -1,18 +1,20 @@
 /**
- * The example's lint: unused variables, Tailwind v4 canonical/correctness checks, and the workspace's airy-code,
- * no-useless-fragment and no-environment-detection rules; the rest is checked by its `next build` and `example:verify`.
+ * The app, components and libraries use type-aware TypeScript and React Hooks checks. Run example:typecheck first
+ * so the generated content modules and Next.js route helpers exist. Scripts and configuration share the workspace
+ * conventions and unused variable checks. Tailwind rules cover every TSX file.
  */
 import { join } from 'node:path';
 
-import type { Linter } from 'eslint';
+import { defineConfig } from 'eslint/config';
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
-import { parser, plugin } from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
+import { configs, parser, plugin } from 'typescript-eslint';
 
 import { airy } from '../../tooling/boundaries/airy.ts';
 import { environment } from '../../tooling/boundaries/environment.ts';
 import { fragments } from '../../tooling/boundaries/fragments.ts';
 
-const config: Linter.Config[] = [
+const config = defineConfig([
   // Relative to where ESLint runs (the workspace's root, or here): at any depth.
   {
     ignores: [
@@ -29,6 +31,11 @@ const config: Linter.Config[] = [
     languageOptions: { parser },
     plugins: { '@typescript-eslint': plugin },
     rules: { '@typescript-eslint/no-unused-vars': 'error' },
+  },
+  {
+    files: ['**/{app,components,lib}/**/*.{ts,tsx}'],
+    extends: [configs.recommendedTypeChecked, reactHooks.configs.flat['recommended-latest']],
+    languageOptions: { parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname } },
   },
   {
     files: ['**/*.tsx'],
@@ -51,6 +58,6 @@ const config: Linter.Config[] = [
   airy(['**/*.{ts,tsx}']),
   fragments(['**/*.tsx']),
   environment(['**/*.{ts,tsx}']),
-];
+]);
 
 export default config;

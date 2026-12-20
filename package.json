@@ -32,7 +32,7 @@
     "graphs": "node tooling/dependency-graphs.ts",
     "vercel:leftovers": "node tooling/vercel-leftovers.ts",
     "styling:breaks": "node tooling/styling-breaks.ts",
-    "check": "pnpm format:check && pnpm lint && pnpm depcruise && pnpm knip && pnpm typecheck && pnpm typecheck:coverage && pnpm test && pnpm build && pnpm --filter figatellultimate-example-next example:typecheck && pnpm test:cli && pnpm lint:packages",
+    "check": "pnpm format:check && pnpm --filter figatellultimate-example-next example:typecheck && pnpm lint && pnpm depcruise && pnpm knip && pnpm typecheck && pnpm typecheck:coverage && pnpm test && pnpm build && pnpm test:cli && pnpm lint:packages",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:tooling": "vitest run --project tooling"
   },
