@@ -36,15 +36,20 @@ export const absoluteOn =
 export const absoluteUrl = (site: Site, path: string): string => absoluteOn(site)(path);
 
 /**
+ * Removes trailing slashes (except immediately after a protocol's `//`) so equivalent URLs compare equal.
+ *
+ * @param address - The URL to normalize.
+ * @returns The URL without trailing slashes.
+ */
+export const withoutTrailingSlash = (address: string): string => address.replace(/(?<!\/)\/+$/, '');
+
+/**
  * Whether an address is another page than the one given: a trailing slash makes no difference.
  *
  * @param address - The address to compare, absolute.
  * @param own - The page's own address, absolute.
  * @returns `true` when they name two pages.
  */
-/** Removes trailing slashes (except immediately after a protocol's `//`) so equivalent URLs compare equal. */
-export const withoutTrailingSlash = (address: string): string => address.replace(/(?<!\/)\/+$/, '');
-
 export const isElsewhere = (address: string, own: string): boolean =>
   withoutTrailingSlash(address) !== withoutTrailingSlash(own);
 
