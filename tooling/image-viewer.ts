@@ -136,6 +136,29 @@ export function viewImages(root: Document): void {
 
       if (!(svg instanceof SVGSVGElement)) throw new Error(`${href}: not an SVG`);
 
+      // Preserve Graphviz links and styles while stripping active content before mounting the graph.
+      for (const element of [svg, ...svg.querySelectorAll('*')]) {
+        if (
+          ['script', 'foreignobject', 'animate', 'animatemotion', 'animatetransform', 'set'].includes(
+            element.localName.toLowerCase(),
+          )
+        ) {
+          element.remove();
+          continue;
+        }
+
+        for (const attribute of Array.from(element.attributes)) {
+          const name = attribute.localName.toLowerCase();
+
+          if (
+            name.startsWith('on') ||
+            (name === 'href' && !/^https?:$/.test(new URL(attribute.value, href).protocol))
+          ) {
+            element.removeAttributeNode(attribute);
+          }
+        }
+      }
+
       const { width, height } = svg.viewBox.baseVal;
 
       if (width <= 0 || height <= 0) throw new Error(`${href}: missing viewBox`);
