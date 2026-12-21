@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lintMarkdownContent } from '../content-lint.ts';
+import { collectMarkdownFiles, formatContentLintReport, lintMarkdownContent } from '../content-lint.ts';
 import type { ContentLintIssue } from '../content-lint.ts';
 
 describe('lintMarkdownContent', () => {
@@ -34,5 +34,13 @@ describe('lintMarkdownContent', () => {
       { line: 5, rule: 'multiple-h1', message: 'Document contains more than one top-level (#) heading.' },
       { line: 7, rule: 'missing-image-alt', message: 'Markdown image is missing descriptive alt text.' },
     ]);
+  });
+
+  it('collects markdown files and formats lint diagnostics', () => {
+    expect(collectMarkdownFiles('tooling/content-lint.ts')).toEqual([]);
+    expect(formatContentLintReport([{ file: 'a.md', issues: [] }])).toBe('No content lint issues found.\n');
+    expect(
+      formatContentLintReport([{ file: 'a.md', issues: [{ line: 2, rule: 'heading-skip', message: 'Skipped.' }] }]),
+    ).toBe('a.md:2 [heading-skip] Skipped.\n');
   });
 });
