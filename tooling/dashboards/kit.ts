@@ -891,9 +891,10 @@ function initDashboardShell(mobile: MediaQueryList): void {
   };
 
   /**
-   * Its field starts wide enough for the whole placeholder and the hint (the wrapper's ch, at 15px, is wider than the
-   * input's, at 14px), and shrinks with the row: a width the input itself took from a percentage would fall back to
-   * its default size inside a field sized by its content.
+   * Its field is wide enough for the whole placeholder and the hint (the wrapper's ch, at 15px, is wider than the
+   * input's, at 14px), never wider than its row. The minimum goes on the field, a width along every axis (a flex
+   * basis would set its height in a column), and not on the input, whose percentage would fall back to its default
+   * size inside a field sized by its content.
    */
   const sizeField = (input: HTMLInputElement): void => {
     // Named here, where it is sized: a field a tab mounts later is decorated before any other pass.
@@ -901,7 +902,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
     const field = input.parentElement;
 
     if (field?.classList.contains('search-field') === true)
-      field.style.flexBasis = `calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'})`;
+      field.style.minWidth = `min(100%, calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'}))`;
   };
 
   const decorateSearchInputs = (): void => {
