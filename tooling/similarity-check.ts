@@ -9,6 +9,10 @@
  *     - Disjoint prose produces ratio `0` and never triggers `flagged`.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 /** Frozen overlap report returned by `checkSourceOverlap`. */
 export interface OverlapReport {
   readonly ratio: number;
@@ -70,4 +74,50 @@ export function checkSourceOverlap(draft: string, source: string, options: Overl
     matchedShingles: Object.freeze(matched),
     flagged: ratio >= threshold,
   });
+}
+
+/** Formats an `OverlapReport` as readable plain text with matched shingles. */
+export function formatOverlapReport(report: OverlapReport): string {
+  const pct = (report.ratio * 100).toFixed(1);
+  const status = report.flagged ? 'FLAGGED' : 'OK';
+  const lines: string[] = [`${status}: ${pct}% n-gram overlap (${String(report.matchedShingles.length)} match(es)).`];
+
+  for (const shingle of report.matchedShingles) {
+    lines.push(`- "${shingle}"`);
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      draft: { type: 'string' },
+      source: { type: 'string' },
+      'shingle-size': { type: 'string', default: '5' },
+      threshold: { type: 'string', default: '0.25' },
+    },
+  });
+
+  if (values.draft === undefined || values.source === undefined) {
+    process.stderr.write(
+      'Usage: node tooling/similarity-check.ts --draft <file> --source <file> [--shingle-size 5] [--threshold 0.25]\n',
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const report = checkSourceOverlap(readFileSync(values.draft, 'utf8'), readFileSync(values.source, 'utf8'), {
+    shingleSize: Number(values['shingle-size']),
+    threshold: Number(values.threshold),
+  });
+
+  process.stdout.write(formatOverlapReport(report));
+
+  if (report.flagged) process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
