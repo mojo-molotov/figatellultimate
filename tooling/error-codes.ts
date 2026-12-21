@@ -146,6 +146,7 @@ function main(): void {
 
   const entries = parseErrorCatalog(JSON.parse(readFileSync(values.catalog, 'utf8')));
   const validation = validateErrorCatalog(entries);
+
   const missingDocs =
     values.docs === undefined ? [] : checkErrorDocsCoverage(entries, readFileSync(values.docs, 'utf8'));
 
