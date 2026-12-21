@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextRetryDelayMs, readCachedLink, writeCachedLink } from '../link-check-cache.ts';
+import {
+  extractExternalUrls,
+  nextRetryDelayMs,
+  readCachedLink,
+  shouldRetryStatus,
+  writeCachedLink,
+} from '../link-check-cache.ts';
 import type { LinkCheckCache, LinkCheckCacheEntry } from '../link-check-cache.ts';
 
 describe('link-check-cache', () => {
@@ -30,5 +36,22 @@ describe('link-check-cache', () => {
     expect(() => nextRetryDelayMs(-1, 250, 2_000)).toThrow(RangeError);
     expect(() => nextRetryDelayMs(0, 0, 2_000)).toThrow(RangeError);
     expect(() => nextRetryDelayMs(0, 500, 200)).toThrow(RangeError);
+  });
+
+  it('classifies retryable statuses and extracts external markdown URLs outside fences', () => {
+    expect(shouldRetryStatus(429)).toBe(true);
+    expect(shouldRetryStatus(503)).toBe(true);
+    expect(shouldRetryStatus(404)).toBe(false);
+    expect(shouldRetryStatus(200)).toBe(false);
+
+    const md = [
+      'See [B](https://b.example) and [A](https://a.example) and [Dup](https://a.example).',
+      '[Local](/docs/intro)',
+      '```md',
+      '[Ignored](https://ignored.example)',
+      '```',
+    ].join('\n');
+
+    expect(extractExternalUrls(md)).toEqual(['https://a.example', 'https://b.example']);
   });
 });
