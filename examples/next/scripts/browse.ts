@@ -2761,6 +2761,53 @@ scenario('Listings', 'Pagination menu size and keyboard access', async (browser)
   }
 });
 
+// Regression check for #222: opening a filtered split-index listing must not collapse `<ol data-slot="listing-cards">`
+// before the index and card chunks arrive (which pulled the footer into the viewport and caused CLS 0.77).
+scenario('Listings', 'Filtered registry initial load CLS', async (browser) => {
+  const path =
+    '/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13';
+
+  for (const [label, viewport] of [
+    ['desktop', { width: 1350, height: 940 }],
+    ['mobile', { width: 412, height: 823 }],
+  ] as const) {
+    const page = await browser.newPage({ viewport });
+
+    await page.addInitScript(() => {
+      const store = { cls: 0 };
+
+      Object.defineProperty(window, '__figClsCheck', { value: store, configurable: true });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if ('hadRecentInput' in entry && entry.hadRecentInput) continue;
+
+          if ('value' in entry && typeof entry.value === 'number') store.cls += entry.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+
+    await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => document.documentElement.dataset['filteredListing'] === undefined);
+    await page.waitForTimeout(300);
+
+    const { cls, cardsCount } = await page.evaluate(() => {
+      const store: unknown = Reflect.get(window, '__figClsCheck');
+
+      const clsValue =
+        typeof store === 'object' && store !== null && 'cls' in store && typeof store.cls === 'number' ? store.cls : 0;
+
+      return {
+        cls: clsValue,
+        cardsCount: document.querySelectorAll('[data-slot="listing-cards"] > li').length,
+      };
+    });
+
+    check(cardsCount > 0, `${path} (${label}): expected filtered cards to render, got ${String(cardsCount)}`);
+    check(cls <= 0.01, `${path} (${label}): CLS ${cls.toFixed(4)} exceeded budget 0.01`);
+    await page.close();
+  }
+});
+
 // Switching locale preserves the visitor's appearance (the Calanque palette stays when moving from `/docs` to
 // `/en/docs`, never reset to the default by the `[locale]` layout re-rendering `<html>`).
 scenario('Appearance', 'Locale navigation preserves appearance', async (_browser, open) => {

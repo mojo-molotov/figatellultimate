@@ -46,9 +46,13 @@ import {
   type PostItem,
   type SectionData,
 } from '@figatellultimate/site/blog';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 
 import { loadFolderBatch, loadListingBatch, loadListingChunk, loadListingIndex } from './blog-loaders.js';
+
+const subscribeFilteredListing = (): (() => void) => () => {};
+const readFilteredListingLoading = (): boolean => document.documentElement.dataset['filteredListing'] === 'loading';
+const serverFilteredListingLoading = (): boolean => false;
 
 /** Translated labels for `BlogListingView`. */
 export interface BlogListingViewLabels {
@@ -137,13 +141,6 @@ export function BlogListingView({
 
   const selecting = !isDefaultView(url.search);
   const failed = paged !== undefined && index === undefined && error !== undefined;
-
-  useEffect(() => {
-    if (selecting && index === undefined) return;
-
-    delete document.documentElement.dataset['filteredListing'];
-  }, [selecting, index]);
-
   const size = index?.chunk;
   const positions = useMemo(() => new Map(index?.items.map((item, position) => [item.url, position])), [index]);
 
@@ -173,11 +170,38 @@ export function BlogListingView({
     [paged, size],
   );
 
+  const neededChunks = chunksFor(binding.view.keys);
+
   const {
     chunks,
     error: chunkError,
     retry: retryChunks,
-  } = useIndexChunks({ load: loadChunk, needed: chunksFor(binding.view.keys), ahead: chunksFor(next) });
+  } = useIndexChunks({ load: loadChunk, needed: neededChunks, ahead: chunksFor(next) });
+
+  const hasAllCards =
+    index !== undefined &&
+    (size === undefined || neededChunks.every((chunk) => chunks.has(chunk)) || chunkError !== undefined);
+
+  const ready = !selecting || failed || hasAllCards;
+
+  // During initial filtered load (`filteredListingScript`), keep the SSR page's hidden cards in flow until the split
+  // index and needed card chunks arrive so `<ol data-slot="listing-cards">` never collapses to 0px and pulls the footer
+  // into the viewport.
+  const hasFilteredLoadingAttr = useSyncExternalStore(
+    subscribeFilteredListing,
+    readFilteredListingLoading,
+    serverFilteredListingLoading,
+  );
+
+  const holdSsrLayout = !ready && hasFilteredLoadingAttr;
+
+  const visibleKeys = holdSsrLayout ? items.map((item) => item.url) : binding.view.keys;
+
+  useEffect(() => {
+    if (!ready) return;
+
+    delete document.documentElement.dataset['filteredListing'];
+  }, [ready]);
 
   const dataOf = (key: string): CardData | undefined => {
     const position = positions.get(key);
@@ -195,11 +219,7 @@ export function BlogListingView({
         <PageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />
       </div>
       <div data-slot="listing-controls" onPointerEnter={prefetch} onFocus={prefetch}>
-        <p
-          data-slot="listing-total"
-          role="status"
-          aria-busy={paged !== undefined && index === undefined && selecting && !failed}
-        >
+        <p data-slot="listing-total" role="status" aria-busy={paged !== undefined && !ready}>
           {labels.total(binding.view.total)}
         </p>
         <SortSelect binding={binding} labels={labels.sort} dir={dir} />
@@ -227,7 +247,7 @@ export function BlogListingView({
         <BatchFailure labels={labels.failure} onRetry={retryChunks} />
       ) : null}
       <ol data-slot="listing-cards">
-        {binding.view.keys.map((key, rank) => (
+        {visibleKeys.map((key, rank) => (
           <li key={key}>{renderCard(key, rank, dataOf(key))}</li>
         ))}
       </ol>
