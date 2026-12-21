@@ -199,6 +199,35 @@ describe('custom report dashboards', () => {
     expect(rmHtml).toContain('Roadmap Portfolio');
     expect(rmHtml).not.toMatch(/view more/i);
     expect(rmHtml).not.toContain('markdown.html');
+
+    const scHtml = buildFamilyDashboard({
+      family: 'scaffolding',
+      markdown: [
+        '# Scaffolding: pnpm — blog',
+        '',
+        '- package manager: pnpm 10.0.0',
+        '- results: 4 passed, 1 failed',
+        '',
+        '| Step | Command | Result |',
+        '| --- | --- | --- |',
+        '| Create the site | `pnpm create figatellultimate site` | ✓ |',
+        '| Build and typecheck | `pnpm run build` | ✖ |',
+        '',
+        '<details><summary>Console output — build and typecheck</summary>',
+        '',
+        '```',
+        'Build failed',
+        '```',
+        '',
+        '</details>',
+      ].join('\n'),
+    });
+
+    expect(scHtml).toContain('Scaffolding Matrix');
+    expect(scHtml).toContain('pnpm — blog');
+    expect(scHtml).toContain('Build failed');
+    expect(scHtml).toContain('Step Matrix');
+    expect(scHtml).not.toContain('markdown.html');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
   });
 });
