@@ -8,7 +8,7 @@ import {
   type ExpectedPackage,
   type PackageVerificationResult,
   type PublishedVerificationReport,
-} from '../release/verify-published.mts';
+} from '../verify-published.mts';
 
 describe('verify-published CLI helpers', () => {
   it('reads public workspace packages sorted by name and excludes private ones', () => {

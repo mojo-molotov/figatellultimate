@@ -91,16 +91,40 @@ const PENDING_CALLER = [
 const isTestCode = (path: string): boolean => /\.test(-d)?\.tsx?$/.test(path) || path.includes('/__tests__/');
 const stemOf = (path: string): string => basename(path).replace(/\.m?ts$/, '');
 
-/** Repository modules a relative import of `file` points to, among `modules`. */
-function importsOf(file: string, modules: ReadonlySet<string>): string[] {
-  const source = readFileSync(join(ROOT, file), 'utf8');
-  const specifiers = [...source.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)];
+/** A type-only import or export statement, which runs nothing. */
+const TYPE_IMPORT = /^\s*(?:import|export)\s+type\b[^;]*;/gm;
 
-  return specifiers
-    .map((match) => posix.normalize(posix.join(posix.dirname(file), match[1] ?? '')))
-    .flatMap((path) => [path, `${path}.ts`, `${path}.mts`, path.replace(/\.js$/, '.ts')])
-    .filter((path) => modules.has(path));
+/** The source of a file without its comments. */
+const codeOf = (file: string): string =>
+  readFileSync(join(ROOT, file), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+
+/** A module of types alone, which a type-only import serves as fully as a module runs. */
+const typesOnly = (module: string): boolean =>
+  !/^export\s+(?:default|async|const|let|function|class|enum|\{|\*)/m.test(codeOf(module));
+
+/**
+ * Repository modules a relative import of `file` points to, among `modules`. A commented import runs nothing, nor
+ * does a type-only one, but toward a module of types alone.
+ */
+function importsOf(file: string, modules: ReadonlySet<string>): string[] {
+  const source = codeOf(file);
+
+  const targets = (text: string): string[] =>
+    [...text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)]
+      .map((match) => posix.normalize(posix.join(posix.dirname(file), match[1] ?? '')))
+      .flatMap((path) => [path, `${path}.ts`, `${path}.mts`, path.replace(/\.js$/, '.ts')])
+      .filter((path) => modules.has(path));
+
+  return [
+    ...targets(source.replace(TYPE_IMPORT, '')),
+    ...targets([...source.matchAll(TYPE_IMPORT)].map((match) => match[0]).join('\n')).filter(typesOnly),
+  ];
 }
+
+/** Modules whose own test is the check they serve: it runs them on the repository itself. */
+const CHECKED_BY_OWN_TEST = new Set(['tooling/slots.ts']);
 
 /**
  * The `tooling/` paths a file runs. Prose does not count, only what executes: a manifest's scripts, the non-comment
@@ -117,9 +141,12 @@ function callsIn(path: string, isCode: boolean): string[] {
 
   if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
 
-  const lines = readFileSync(join(ROOT, path), 'utf8')
+  const lines = (isScript ? codeOf(path).replace(TYPE_IMPORT, '') : readFileSync(join(ROOT, path), 'utf8'))
     .split(/\r?\n/)
-    .filter((line) => !(isWorkflow && /^\s*#/.test(line)) && !(isScript && /^\s*(?:\/\/|\/?\*)/.test(line)));
+    .filter((line) => !(isScript && /^\s*(?:\/\/|\/?\*)/.test(line)))
+    // A workflow's comments and its trigger filters (`paths:` entries, a bare path in a list) run nothing.
+    .map((line) => (isWorkflow ? line.replace(/(^|\s)#.*$/, '') : line))
+    .filter((line) => !(isWorkflow && new RegExp(String.raw`^\s*-\s*['"]?${PATH}['"]?\s*$`).test(line)));
 
   const pattern = isGuide
     ? new RegExp(String.raw`\bnode\s+(?:\.\.\/)*(${PATH})`, 'g')
@@ -154,13 +181,23 @@ function uncalledToolingModules(): string[] {
   const modules = new Set(code.filter((path) => /^tooling\/.*\.m?ts$/.test(path) && !isTestCode(path)));
   const named = new Set(files.flatMap((path) => callsIn(path, code.includes(path))));
 
-  const ownTest = (module: string, test: string): boolean =>
-    [`${stemOf(module)}.`, `${stemOf(module)}-`].some((prefix) => basename(test).startsWith(prefix));
+  // A test or helper is a module's own when it sits in the module's sibling `__tests__` and is named after it, the
+  // longest stem winning: `project-health-summary.test.ts` belongs to `project-health-summary.ts`, not `project-health.ts`.
+  const ownerOf = (test: string): string | undefined =>
+    [...modules]
+      .filter(
+        (module) =>
+          posix.dirname(test) === `${posix.dirname(module)}/__tests__` &&
+          [`${stemOf(module)}.`, `${stemOf(module)}-`].some((prefix) => basename(test).startsWith(prefix)),
+      )
+      .sort((a, b) => stemOf(b).length - stemOf(a).length)[0];
+
+  const ownTest = (module: string, test: string): boolean => ownerOf(test) === module;
 
   const reached = new Set<string>();
 
   const queue = [
-    ...[...modules].filter((module) => named.has(module)),
+    ...[...modules].filter((module) => named.has(module) || CHECKED_BY_OWN_TEST.has(module)),
     ...code
       .filter((path) => !modules.has(path))
       .flatMap((path) => importsOf(path, modules).filter((module) => !(isTestCode(path) && ownTest(module, path)))),
