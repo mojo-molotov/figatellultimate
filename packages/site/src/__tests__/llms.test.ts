@@ -50,12 +50,18 @@ describe('pageUrlOfMarkdown', () => {
     expect(pageUrlOfMarkdown(url)).toBeUndefined();
   });
 
-  it.each(['/../secret.md', '/docs/%2e%2e/secret.md', '/docs/./cli.md', '//evil.com/cli.md', '/docs//cli.md'])(
-    'gives nothing for %j, which leaves the page it names @allure.label.severity:critical',
-    (url) => {
-      expect(pageUrlOfMarkdown(url)).toBeUndefined();
-    },
-  );
+  it.each([
+    '/../secret.md',
+    '/docs/%2e%2e/secret.md',
+    '/docs/./cli.md',
+    '//evil.com/cli.md',
+    '/docs//cli.md',
+    '/docs\\..\\secret.md',
+    '/docs/cli?raw.md',
+    '/docs/cli#top.md',
+  ])('gives nothing for %j, which leaves the page it names @allure.label.severity:critical', (url) => {
+    expect(pageUrlOfMarkdown(url)).toBeUndefined();
+  });
 });
 
 describe('llmsTxtOf', () => {
@@ -285,5 +291,6 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     expect(markdownRouteOf('/en/docs/cli', options)).toBe('/en/llms/docs/cli');
     expect(markdownRouteOf('/en', options)).toBe('/en/llms');
     expect(markdownRouteOf('/docs/cli', { ...options, base: '/md/' })).toBe('/fr/md/docs/cli');
+    expect(markdownRouteOf('/docs/cli', { ...options, base: '/' })).toBe('/fr/docs/cli');
   });
 });

@@ -130,12 +130,14 @@ describe('useNextUrl', () => {
     },
   );
 
-  it('leaves alone a location the listing writes @allure.label.tag:navigation', () => {
+  it('leaves alone a location the listing writes, with or without a trailing slash (`trailingSlash: true`) @allure.label.tag:navigation', () => {
     const replace = vi.spyOn(window.history, 'replaceState');
 
     for (const [pathname, search] of [
       ['/blog/news/page/2', ''],
       ['/blog/news', 'tags=bot&page=2'],
+      ['/blog/news/page/2/', ''],
+      ['/blog/news/', 'tags=bot&page=2'],
     ] as const) {
       at.pathname = pathname;
       at.search = search;

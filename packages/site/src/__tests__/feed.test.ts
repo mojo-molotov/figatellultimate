@@ -68,8 +68,14 @@ describe('rssOf', () => {
     expect(values(xml, 'category')).toEqual(['Version']);
   });
 
-  it('keeps the newest ones up to its limit @allure.label.tag:content', () => {
+  it('keeps the newest ones up to its limit, a whole number, the default one for a limit that is none @allure.label.tag:content', () => {
     expect(values(rssOf({ channel, entries, fields, site, limit: 1 }), 'title')).toEqual(['Blog', 'new']);
+    expect(values(rssOf({ channel, entries, fields, site, limit: 1.9 }), 'title')).toEqual(['Blog', 'new']);
+    expect(values(rssOf({ channel, entries, fields, site, limit: Number.NaN }), 'title')).toEqual(
+      values(rssOf({ channel, entries, fields, site }), 'title'),
+    );
+    // Precondition: the default limit keeps more than one.
+    expect(values(rssOf({ channel, entries, fields, site }), 'title').length).toBeGreaterThan(2);
   });
 
   it('does not let a newer robots:none entry consume the limit @allure.label.tag:content', () => {
