@@ -41,6 +41,9 @@ These rules hold on all seven dashboards and the reports' pages; `tooling/__test
 
 - No em dash (`—`) and no middle dot (`·`), in labels, notes, tooltips and the data the producers write. Write a colon, a comma, a slash or `n/a` for a missing value. Fix the producer rather than the renderer: when its text changes, reset the report branches and run the workflows again (report-reset) instead of parsing the old format.
 - No hover on a phone: write `:hover` rules as usual, and `hoverOnly` (kit, also applied by `reports-index.ts`) moves them into `@media (hover:hover) and (pointer:fine)`. A state that matters is shown without hovering.
+- The hero is one block on every screen: the title, then its sentence beneath it, never two columns.
+- One gutter, `--gutter` (16px), between the cards of a grid, between a card head and what follows it, and between controls; a grid inside a card uses it too. Cards in a row are as high as the tallest, their bottom parts (a progress bar, a meta line) aligned: push them down with `margin-bottom:auto` on what sits above.
+- A run's date carries its zone, `2026-12-21 02:48 (UTC)` (`runDate`, shared with the reports' pages). On a phone, the previous runs are centered cards, the number above the date.
 - A chart's legend is illustrated: `rt.legend` draws each item's mark (square, dot, line, dashed line) in its color beside its meaning, chips in a row on a desktop and one per line on a phone. Never a sentence of `Color = meaning`.
 
 ## Make the seven dashboards work on a phone
