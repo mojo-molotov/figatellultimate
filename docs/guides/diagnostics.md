@@ -54,6 +54,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `extension-mismatch` | `content-collections.ts` and `figatellultimate.config.ts` disagree on supported extensions. | Align the extension list in both configuration files. |
 | `cannot-list-directory` | A collection directory could not be listed. | Verify the directory path and permissions in the content source config. |
 | `long-article` | An article exceeds the configured length threshold. | Split it into shorter articles (optionally grouped in a series). |
+| `shallow-git-history` | Entries take their modification date from git, but the build runs on a shallow clone. | Fetch the whole history before building (`fetch-depth: 0`, `GIT_DEPTH: 0`, `git fetch --unshallow`), or write the date in the frontmatter. |
 
 ## Taxonomies and related entries
 

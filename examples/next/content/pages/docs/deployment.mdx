@@ -45,6 +45,21 @@ Son journal contient le même message que votre terminal&nbsp;:
       → add `title:` to the frontmatter
 ```
 
+### Dates de modification
+
+Quand le frontmatter d’un article ne donne pas `updated`, sa date de modification vient du dernier commit de son fichier, pour le sitemap et les métadonnées de la page.  
+La plupart des hébergeurs et des services de CI ne clonent pourtant qu’un commit, qui daterait tous les fichiers du même jour, donc le build laisse ces dates de côté et affiche un avertissement `shallow-git-history`.
+
+Récupérez tout l’historique avant le build&nbsp;:
+
+| Service         | Réglage                                                |
+| --------------- | ------------------------------------------------------ |
+| GitHub Actions  | `fetch-depth: 0` dans l’étape `actions/checkout`       |
+| GitLab CI       | la variable `GIT_DEPTH: 0`                             |
+| Autre hébergeur | `git fetch --unshallow &&` devant la commande de build |
+
+La date de publication, qui ordonne les listes, reste celle du champ `date`&nbsp;: corriger une faute six mois plus tard ne fait remonter aucun article.
+
 ### Caches
 
 Entre deux builds, figatellultimate et Next.js gardent ce qui n’a pas changé.  

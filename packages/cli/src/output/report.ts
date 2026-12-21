@@ -172,6 +172,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
             ? `the folder "${d.data.path}" shows its newest entry's image: none declared in folderPages.images`
             : `the folder "${d.data.path}" shows no image: none declared in folderPages.images, and its entries have no image field`,
       };
+    case 'shallow-git-history':
+      return {
+        message: `${String(d.data.entries)} ${d.data.entries === 1 ? 'entry takes its' : 'entries take their'} modification date from git, but this clone is shallow: git holds one commit, so the date is left out`,
+        hint: `fetch the whole history before building (\`fetch-depth: 0\` in actions/checkout, \`GIT_DEPTH: 0\` on GitLab, \`git fetch --unshallow\` elsewhere)${d.data.field === null ? '' : `, or write \`${d.data.field}:\` in the frontmatter`}`,
+      };
     case 'unused-reservation':
       return {
         message: `the reservation ${quote(d.data.pattern)} matches no entry`,

@@ -51,13 +51,33 @@ describe('readGitLastModifiedMap', () => {
     expect(batch.dates.get('content/b.mdx')).toBe('2026-12-20T10:00:00Z');
     expect(batch.dates.get('content/c.mdx')).toBe('2026-11-01T08:00:00Z');
 
-    const shallow = readGitLastModifiedMap('/repo', {
-      run: (args) => (args[1] === '--is-shallow-repository' ? 'true\n' : ''),
+    expect([...batch.tracked]).toEqual(['content/a.mdx', 'content/b.mdx', 'content/c.mdx']);
+
+    // A shallow clone dates every file with its one commit: no date, but the files it tracks, root-relative.
+    const shallow = readGitLastModifiedMap('/repo/site', {
+      run: (args) => {
+        if (args[1] === '--is-shallow-repository') return 'true\n';
+
+        if (args[1] === '--show-toplevel') return '/repo\n';
+
+        return args[0] === 'ls-files'
+          ? 'site/content/a.mdx\u0000site\\content\\b.mdx\u0000'
+          : '\u001e2026-12-21T00:00:00Z\nx\n';
+      },
     });
 
     expect(shallow.shallow).toBe(true);
-    expect(shallow.root).toBeUndefined();
+    expect(shallow.root).toBe('/repo');
     expect(shallow.dates.size).toBe(0);
+    expect([...shallow.tracked]).toEqual(['site/content/a.mdx', 'site/content/b.mdx']);
+
+    const none = readGitLastModifiedMap('/nowhere', {
+      run: () => {
+        throw new Error('not a git repository');
+      },
+    });
+
+    expect(none).toEqual({ root: undefined, shallow: false, dates: new Map(), tracked: new Set() });
   });
 });
 
