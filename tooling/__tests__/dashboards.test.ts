@@ -70,6 +70,7 @@ describe('custom report dashboards', () => {
     expect(footer).not.toContain('<kbd>/</kbd>');
     expect(html).toContain('search-info');
     expect(html).toContain('Press / to focus search');
+    expect(html).toContain('.tabs>.more-list{max-height:none;overflow:visible}');
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
     expect(html).not.toContain('Legacy overview');
@@ -243,6 +244,8 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Find package or file path');
     expect(html).toContain('Filter files by full path');
+    expect(html).toContain('.search-results[hidden],.search-results:empty{display:none}');
+    expect(html).toContain('Escape to dismiss');
     expect(html).toContain('Isolate');
     expect(html).toContain('Transitive');
     expect(html).toContain('Copy link');
@@ -294,6 +297,8 @@ describe('custom report dashboards', () => {
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
     expect(lhHtml).toContain('Best Practices');
+    expect(lhHtml).toContain('.dumb-dot.equal::after');
+    expect(lhHtml).toContain('--separation');
     expect(lhHtml).not.toContain('markdown.html');
     expect(exHtml).toContain('Example App Acceptance');
     expect(exHtml).not.toContain('markdown.html');
