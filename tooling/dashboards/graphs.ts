@@ -96,11 +96,12 @@ const GRAPHS_STYLE = `
 .adj-details{margin-top:16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .adj-details summary{padding:10px 14px;cursor:pointer;font:500 13.5px var(--sans);color:var(--fg-soft);user-select:none}
 .adj-details .table-wrap{border-top:1px solid var(--border-soft);padding:10px}
-.search-results{margin:10px 0 0;padding:8px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);display:grid;gap:6px;max-height:260px;overflow-y:auto}
+.search-results[hidden],.search-results:empty{display:none}
+.search-results{margin:0 0 20px;padding:8px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);display:grid;gap:6px;max-height:260px;overflow-y:auto}
 .search-hit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:38px;padding:6px 10px;border:1px solid var(--border-soft);border-radius:var(--r-sm);background:var(--bg);color:var(--fg);font:500 13px var(--mono);text-align:left;cursor:pointer}
 .search-hit:hover,.search-hit:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
 .search-hit .pkg-tag{color:var(--muted);font-size:12px;white-space:nowrap}
-.notice-bar{margin:10px 0 0;padding:10px 14px;border:1px solid var(--warn);border-left-width:3px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--warn);font:500 13.5px var(--sans)}
+.notice-bar{margin:0 0 20px;padding:10px 14px;border:1px solid var(--warn);border-left-width:3px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--warn);font:500 13.5px var(--sans)}
 .edge-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:var(--r-sm);font:500 11.5px var(--sans);background:var(--surface-alt);color:var(--muted)}
 .edge-tag.bad{background:var(--bad-soft,var(--warn-soft));color:var(--bad,var(--warn))}
 @media(min-width:860px){.inspector-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.pan-hint{display:none}}
@@ -1437,6 +1438,7 @@ function buildAdjacencyDetails(
 }
 
 function bindSearchListKeys(input: HTMLInputElement, box: HTMLElement): void {
+  input.dataset['help'] = 'Use ↑ and ↓ to browse results, Enter to select and Escape to dismiss.';
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') box.hidden = true;
     else if (ev.key === 'ArrowDown' && !box.hidden) {

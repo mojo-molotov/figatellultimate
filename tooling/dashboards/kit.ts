@@ -160,7 +160,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .kpi-value{margin-top:6px;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
 .kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
 .kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
-.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:clip;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 16px 0}
+.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 16px 0}
 .tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
 .tab:focus-visible{outline-offset:-3px}
 .tab:hover{color:var(--fg)}
@@ -176,7 +176,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .search-field{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1 1 160px;max-width:100%}
 .search-input,.select-input{min-height:40px;padding:0 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:400 14px var(--sans);min-width:0;flex:1 1 160px;max-width:100%}
-.search-field>.search-input{flex:1 1 auto;min-width:0}
+.search-field>:is(.search-input,.select-input){flex:1 1 auto;min-width:0}
 .search-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
 .search-info:hover,.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}
 .card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
@@ -241,6 +241,8 @@ tbody tr:hover{background:var(--surface-alt)}
 .more-list{position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 24px);max-height:50dvh;overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 6px 24px #0002}
 .more-list:popover-open{display:grid;gap:6px}
 .more-list button{justify-content:flex-start}
+.tabs>.more-list{max-height:none;overflow:visible}
+@media(max-height:500px) and (min-width:540px){.tabs>.more-list:popover-open{grid-template-columns:repeat(2,auto)}}
 @media${MOBILE_QUERY}{
 .tip,.search-info{display:none}
 .topbar{padding-right:46px}
@@ -249,7 +251,7 @@ tbody tr:hover{background:var(--surface-alt)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
 @media(forced-colors:active){.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>.search-input{min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
+@media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
   .bar-list>*{grid-column:1/-1}
@@ -699,6 +701,16 @@ function initDashboardRows(): void {
       for (const button of buttons) if (list.contains(button)) button.tabIndex = 0;
     });
 
+    if (isTabs)
+      list.addEventListener('toggle', () => {
+        if (!list.matches(':popover-open')) return;
+
+        const bounds = list.getBoundingClientRect();
+
+        list.style.bottom = 'auto';
+        list.style.top = String(Math.max(8, Math.min(bounds.top, window.innerHeight - bounds.height - 8))) + 'px';
+      });
+
     window.addEventListener('dash:tab', () => {
       if (isTabs || row.clientWidth) fit();
     });
@@ -727,7 +739,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
   const showSearchTip = (anchor: HTMLElement): void => {
     if (tipEl === null || mobile.matches) return;
 
-    tipEl.textContent = SEARCH_TIP;
+    tipEl.textContent = anchor.getAttribute('aria-label');
     tipEl.hidden = false;
     const rect = anchor.getBoundingClientRect();
     const width = tipEl.offsetWidth || 180;
@@ -746,7 +758,30 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
   const decorateSearchInputs = (): void => {
     for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
-      if (input.parentElement?.classList.contains('search-field') === true) continue;
+      const parent = input.parentElement;
+
+      if (
+        parent === null ||
+        parent.classList.contains('search-field') ||
+        parent.querySelector(':scope > .search-field')
+      )
+        continue;
+
+      const fields = parent.querySelectorAll<HTMLElement>(':scope > .search-input, :scope > .select-input');
+      const last = fields[fields.length - 1];
+
+      if (!last) continue;
+
+      const hints = new Set<string>();
+
+      for (const field of fields) {
+        const label = field.getAttribute('aria-label');
+
+        if (field === input) hints.add(label ? `${label} · ${SEARCH_TIP}` : SEARCH_TIP);
+        else if (label) hints.add(label);
+
+        if (field.dataset['help']) hints.add(field.dataset['help']);
+      }
 
       const wrap = document.createElement('span');
 
@@ -756,7 +791,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
       info.type = 'button';
       info.className = 'search-info';
       info.textContent = 'i';
-      info.setAttribute('aria-label', SEARCH_TIP);
+      info.setAttribute('aria-label', [...hints].join('\n'));
       info.addEventListener('mouseenter', () => {
         showSearchTip(info);
       });
@@ -766,12 +801,8 @@ function initDashboardShell(mobile: MediaQueryList): void {
       info.addEventListener('mouseleave', hideSearchTip);
       info.addEventListener('blur', hideSearchTip);
 
-      const parent = input.parentElement;
-
-      if (parent === null) continue;
-
-      parent.insertBefore(wrap, input);
-      wrap.append(input, info);
+      last.before(wrap);
+      wrap.append(last, info);
     }
   };
 
