@@ -253,3 +253,12 @@ export {
   type PresetNavigationItem,
 } from './declarations/presets.js';
 export { createUrlBuilder, InvalidUrlOptionsError, type UrlBuilder, type UrlOptions } from './paths/url.js';
+export {
+  findUnredirectedRenames,
+  formatRedirectsFile,
+  formatVercelRedirects,
+  validateRedirects,
+  type RedirectIssue,
+  type RedirectIssueKind,
+  type VercelRedirect,
+} from './paths/redirects.js';
