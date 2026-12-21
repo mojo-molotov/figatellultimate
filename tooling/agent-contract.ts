@@ -10,6 +10,9 @@
  *     - Incompatible major schema versions return `unsupported-version` without throwing.
  */
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 /** Current supported major schema version for generated agent contracts. */
 export const AGENT_CONTRACT_SCHEMA_VERSION = '1.0.0';
@@ -88,4 +91,59 @@ export function checkAgentContract(
   }
 
   return Object.freeze({ status: 'fresh', expectedHash, actualHash, ok: true });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON `AgentContract` object without type assertions. */
+export function parseAgentContract(raw: unknown): AgentContract {
+  if (!isRecord(raw)) throw new TypeError('Expected agent contract to be a JSON object.');
+
+  const schemaVersion = raw['schemaVersion'];
+  const configHash = raw['configHash'];
+  const payload = raw['payload'];
+
+  if (typeof schemaVersion !== 'string' || typeof configHash !== 'string' || !isRecord(payload)) {
+    throw new TypeError('Expected string "schemaVersion", string "configHash", and object "payload".');
+  }
+
+  return Object.freeze({ schemaVersion, configHash, payload: Object.freeze({ ...payload }) });
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      contract: { type: 'string' },
+      config: { type: 'string' },
+      'supported-version': { type: 'string', default: AGENT_CONTRACT_SCHEMA_VERSION },
+    },
+  });
+
+  if (values.contract === undefined || values.config === undefined) {
+    process.stderr.write(
+      'Usage: node tooling/agent-contract.ts --contract <contract.json> --config <config.json> [--supported-version 1.0.0]\n',
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const contract = parseAgentContract(JSON.parse(readFileSync(values.contract, 'utf8')));
+  const configRaw: unknown = JSON.parse(readFileSync(values.config, 'utf8'));
+
+  if (!isRecord(configRaw)) {
+    throw new TypeError('Expected current configuration to be a JSON object.');
+  }
+
+  const result = checkAgentContract(contract, configRaw, values['supported-version']);
+
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+
+  if (!result.ok) process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
