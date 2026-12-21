@@ -132,6 +132,17 @@ for (const item of mountedUrls) {
       : html.includes(`hrefLang="x-default" href="${absolute(xDefault)}"`),
     `${item.url}: wrong x-default`,
   );
+
+  // Reciprocity: every advertised translation alternate must exist and link back to this URL for `item.locale`.
+  for (const [locale, targetUrl] of Object.entries(item.alternates)) {
+    const target = mountedUrls.find((candidate) => candidate.url === targetUrl);
+
+    check(
+      target !== undefined && target.alternates[item.locale] === item.url,
+      `${item.url}: alternate ${locale} (${String(targetUrl)}) is missing or non-reciprocal`,
+    );
+  }
+
   suite.group('Metadata', 'Open Graph and publication dates');
   check(html.includes(`<meta property="og:url" content="${absolute(item.url)}"`), `${item.url}: missing og:url`);
   check(

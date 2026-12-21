@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { validateCanonicalHreflang } from '../../canonical-hreflang.ts';
 import {
   buildReaders,
   crawlSitemap,
@@ -139,6 +140,7 @@ describe('interoperability: the sitemap in a crawler', () => {
   it('only leads it to pages that answer, open to search engines, each its own canonical @allure.label.severity:critical @allure.label.tag:seo', async () => {
     const pages = await crawlSitemap(site.origin);
     const faults: string[] = [];
+    const localized: { url: string; locale: string; canonical?: string; alternates: Record<string, string> }[] = [];
 
     // Precondition: there are pages to open.
     expect(pages.length).toBeGreaterThan(40);
@@ -146,12 +148,25 @@ describe('interoperability: the sitemap in a crawler', () => {
     for (const { url } of pages) {
       const { status, html } = await site.open(url);
       const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
+      const locale = /<html[^>]*\blang="([^"]+)"/.exec(html)?.[1] ?? '';
+
+      const alternates = Object.fromEntries(
+        [...html.matchAll(/<link[^>]*rel="alternate"[^>]*hrefLang="([^"]+)"[^>]*href="([^"]+)"/gi)].map((match) => [
+          match[1] ?? '',
+          match[2] ?? '',
+        ]),
+      );
 
       if (status !== 200) faults.push(`${url} answers ${String(status)}`);
       else if (canonical !== url) faults.push(`${url} names ${canonical ?? 'no page'} as its canonical`);
       else if (/<meta name="robots" content="[^"]*noindex/.test(html)) faults.push(`${url} is noindex`);
+
+      if (locale !== '') {
+        localized.push({ url, locale, ...(canonical === undefined ? {} : { canonical }), alternates });
+      }
     }
 
     expect(faults).toEqual([]);
+    expect(validateCanonicalHreflang(localized)).toEqual([]);
   });
 });
