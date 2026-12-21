@@ -2,11 +2,12 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import { buildFamilyDashboard } from '../dashboards/index.ts';
-import { hoverOnly, safeJson } from '../dashboards/kit.ts';
+import { hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -80,6 +81,30 @@ describe('custom report dashboards', () => {
     ],
   ])('moves hover styles under a fine pointer without reordering the cascade: %s', (_case, css, expected) => {
     expect(hoverOnly(css)).toBe(expected);
+  });
+
+  it.each([
+    ['from the bar stuck at the top of a long page, back up to the bar’s place', 2400, 380, 380],
+    ['from the bar in its place, nowhere', 120, 380, undefined],
+    ['from exactly the bar’s place, nowhere', 380, 380, undefined],
+    ['from a page scrolled less than a pixel past it, nowhere', 380.4, 380, undefined],
+    ['from below a bar placed at the very top, to the top', 900, -3, 0],
+  ])('switches tab %s', (_case, scrollY, barTop, expected) => {
+    expect(tabScrollTarget(scrollY, barTop)).toBe(expected);
+  });
+
+  it('never scrolls the page down on a tab switch', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 1e6, noNaN: true }),
+        fc.double({ min: -1e3, max: 1e6, noNaN: true }),
+        (y, top) => {
+          const target = tabScrollTarget(y, top);
+
+          return target === undefined || (target >= 0 && target < Math.round(y));
+        },
+      ),
+    );
   });
 
   it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
@@ -386,6 +411,14 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    // A tab switch reads the scroll before the panels change, then goes up to the never-sticking mark before the bar.
+    expect(lhHtml).toContain('<span class="tabs-place" aria-hidden="true"></span>\n  <nav class="tabs"');
+    expect(lhHtml).toContain('<script data-dash-shell>function tabScrollTarget(');
+    expect(lhHtml).toMatch(/scroll === ['"]up['"] \? tabScrollTarget\(fromY, top\)/);
+    // A tab goes up only; a KPI, above the bar, still brings the view it opens to the screen.
+    expect(lhHtml).toMatch(/activate\(id, false, ['"]up['"]\)/);
+    expect(lhHtml).toMatch(/activate\(id, true, ['"]reveal['"]\)/);
+    expect(lhHtml).not.toMatch(/\.tabs['"]\)\?\.scrollIntoView/);
     // A run dated with its zone, one without a date marked so; on a phone, each run a centered card.
     expect(lhHtml).toContain('<span>#41</span><span class="muted">2026-12-21 02:48 (UTC)</span>');
     expect(lhHtml).toContain('<span>#40</span><span class="muted">-</span>');
