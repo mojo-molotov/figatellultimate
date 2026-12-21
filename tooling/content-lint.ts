@@ -14,6 +14,10 @@
  *     - Returned issue arrays are frozen and include 1-based line numbers.
  */
 
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 /** One structure or accessibility issue detected in a Markdown document. */
 export interface ContentLintIssue {
   readonly line: number;
@@ -101,4 +105,62 @@ export function lintMarkdownContent(markdown: string): readonly ContentLintIssue
   }
 
   return Object.freeze(issues);
+}
+
+/** Collects `.md` and `.mdx` file paths recursively under a file or directory target. */
+export function collectMarkdownFiles(target: string): readonly string[] {
+  const root = resolve(target);
+  const info = statSync(root);
+
+  if (info.isFile()) {
+    return root.endsWith('.md') || root.endsWith('.mdx') ? Object.freeze([root]) : Object.freeze([]);
+  }
+
+  const out: string[] = [];
+
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const full = join(root, entry.name);
+
+    if (entry.isDirectory()) {
+      out.push(...collectMarkdownFiles(full));
+    } else if (entry.name.endsWith('.md') || entry.name.endsWith('.mdx')) {
+      out.push(full);
+    }
+  }
+
+  out.sort();
+
+  return Object.freeze(out);
+}
+
+/** Formats lint findings across files as concise line-oriented diagnostics. */
+export function formatContentLintReport(
+  results: readonly { readonly file: string; readonly issues: readonly ContentLintIssue[] }[],
+): string {
+  const lines: string[] = [];
+
+  for (const result of results) {
+    for (const issue of result.issues) {
+      lines.push(`${result.file}:${String(issue.line)} [${issue.rule}] ${issue.message}`);
+    }
+  }
+
+  return lines.length === 0 ? 'No content lint issues found.\n' : `${lines.join('\n')}\n`;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const targets = process.argv.slice(2);
+
+  if (targets.length === 0) {
+    process.stderr.write('Usage: node tooling/content-lint.ts <file-or-dir>...\n');
+    process.exitCode = 1;
+  } else {
+    const files = targets.flatMap((target) => collectMarkdownFiles(target));
+    const results = files.map((file) => ({ file, issues: lintMarkdownContent(readFileSync(file, 'utf8')) }));
+    const hasIssues = results.some((result) => result.issues.length > 0);
+
+    process.stdout.write(formatContentLintReport(results));
+
+    if (hasIssues) process.exitCode = 1;
+  }
 }
