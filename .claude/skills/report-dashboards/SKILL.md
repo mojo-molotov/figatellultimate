@@ -43,6 +43,8 @@ These rules hold on all seven dashboards and the reports' pages; `tooling/__test
 - No hover on a phone: write `:hover` rules as usual, and `hoverOnly` (kit, also applied by `reports-index.ts`) moves them into `@media (hover:hover) and (pointer:fine)`. A state that matters is shown without hovering.
 - The hero is one block on every screen: the title, then its sentence beneath it, never two columns.
 - One gutter, `--gutter` (16px), between the cards of a grid, between a card head and what follows it, and between controls; a grid inside a card uses it too. Cards in a row are as high as the tallest, their bottom parts (a progress bar, a meta line) aligned: push them down with `margin-bottom:auto` on what sits above.
+- Nothing widens the page: a grid or flex item holding a `<pre>`, a long command or an open `<details>` gets `min-width:0`, so its content scrolls inside it. Measure `scrollWidth - clientWidth` of the document at 360px with every accordion open: 0.
+- State labels (passed, failed, partial) are capitalized the same way, share one width and one inset, the card's own label included, so they line up on one vertical axis.
 - A run's date carries its zone, `2026-12-21 02:48 (UTC)` (`runDate`, shared with the reports' pages). On a phone, the previous runs are centered cards, the number above the date.
 - A chart's legend is illustrated: `rt.legend` draws each item's mark (square, dot, line, dashed line) in its color beside its meaning, chips in a row on a desktop and one per line on a phone. Never a sentence of `Color = meaning`.
 

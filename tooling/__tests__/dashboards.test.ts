@@ -431,6 +431,13 @@ describe('custom report dashboards', () => {
     for (const page of [lhHtml, exHtml, rmHtml, scHtml]) expectDashboardRules(page);
 
     expect(scHtml).toContain('Build failed');
+    // An open console output scrolls inside its card, never the page; every state label is capitalized, as wide as
+    // the others and at the same inset, the scenario's own included.
+    expect(scHtml).toContain('.sc-grid>*,.sc-steps>*,.sc-logs>*,.sc-step>*{min-width:0}');
+    expect(scHtml).toContain('margin:0;overflow-wrap:anywhere}\n.sc-step>span:first-child{overflow-wrap:anywhere}');
+    expect(scHtml).toContain('justify-content:center;min-width:64px');
+    expect(scHtml).toContain('margin-bottom:12px;padding-inline:10px}');
+    expect(scHtml).not.toContain('badge(step.status,');
     expect(scHtml).toContain('Step Matrix');
     expect(scHtml).toContain('All managers');
     expect(scHtml).toContain('Failed only');
