@@ -40,3 +40,16 @@ gh issue comment "$issue" --body-file "$review/report.md"
 ```
 
 Check both returned links and the current head. After a push or an issue edit, regenerate and verify again. Use a closing keyword only once every criterion has verified evidence on both threads and CI is green. Respect review holds and merge permissions independently. After an authorized merge confirm the change on `dev`, verify any required deployment, then check the issue and project status. Propose repeatable lessons with evidence and follow **gitflow** for cleanup.
+
+## What counts as evidence
+
+- **A test proves a fix only if it fails without it.** Revert the fix locally (keep a copy with `command cp -f`), run the test, see it fail, restore the fix, and say so in the pull request. A test that passes either way is decoration.
+- **The author's word is not evidence.** "Tests pass" in a summary, a checklist ticked by the author, or CI green on another commit verify nothing; the command, its output and the commit do.
+- **Acceptance criteria are amended in the open.** When a criterion cannot be met as written (a tool cannot do what it names), append an `## Amended (<date>)` section to the issue with the reason and the replacement, keeping the original text. Never rewrite a criterion to fit the work after the fact.
+- **The status of the work lives on GitHub.** Assignee and project status when starting, a comment saying what exists and what remains when stopping. A local handoff or notes file is not where the next session or the maintainer will look, and it goes stale.
+
+## Working safely in the shell
+
+- One branch at a time in one checkout: commit (even a `wip` commit, rewritten before pushing) before switching branches. Uncommitted changes follow `git switch` to the next branch. Use a separate worktree for work that must go on in parallel.
+- `rm` and `cp` may be interactive aliases on the maintainer's machine: use `command rm -f` and `command cp -f` in scripts and probes.
+- Run long commands such as `pnpm check` with the tool's background mode, never with a trailing `&`, and do not change the working tree until they finish.

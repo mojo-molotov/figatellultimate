@@ -39,7 +39,8 @@ Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged
    The title becomes the commit on `dev`: a Conventional Commits header.
 
 3. Wait for CI (the ci-triage skill). CodeRabbit reviews only when a comment asks it to (`@coderabbitai review`), and each review costs money: never write that comment unless the user asks for it. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
-4. Merge once every check is green: `gh pr merge <n> --squash --delete-branch`, then `git switch dev && git pull`, and check that no dead branch is left (below).
+4. Before merging, get an independent review of the diff: run `/code-review <n>` on the pull request and fix or answer each finding in a comment on it. The author's own reading, a green CI or a passing local check do not replace it.
+5. Merge once the review is answered and every check is green, one pull request at a time, pinned to the reviewed head: `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, then `git switch dev && git pull`, and check that no dead branch is left (below). Merging several pull requests in the same minute is a batch nobody read.
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
 
@@ -145,7 +146,8 @@ git branch --force dev origin/dev
 ## Guardrails
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
-- Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
+- Never merge with a failing or pending check, never with `--admin`, never without an answered review of the diff.
+- While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.
 - Push and merge when the user asks for it, or has said once and for all that finished work goes out.
