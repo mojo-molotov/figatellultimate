@@ -561,6 +561,12 @@ describe('styles.css', () => {
     expect(CSS).toMatch(/\[data-slot\]:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--fig-accent\)/);
   });
 
+  it('stretches pager links to equal height with vertically centered content and keeps progress centered @allure.label.tag:layout', () => {
+    expect(propertiesOf("[data-slot='pager']")['align-items']).toBe('stretch');
+    expect(propertiesOf("[data-slot='pager-link']")['align-content']).toBe('center');
+    expect(propertiesOf("[data-slot='pager-progress']")['align-self']).toBe('center');
+  });
+
   it('bundles all partials into the fig.ui cascade layer via Lightning CSS', () => {
     const bundled = Buffer.from(bundle({ filename: ENTRY_PATH, minify: false }).code).toString('utf8');
 
