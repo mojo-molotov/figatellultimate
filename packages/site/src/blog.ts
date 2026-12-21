@@ -15,6 +15,12 @@ import type { MetadataFields, Site } from './types.js';
 
 export type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
 export { SORTS, listingFacets, postsEngine, type BlogTermFields, type Facet, type PostItem } from './blog-facets.js';
+export {
+  suggestRelatedArticles,
+  type ArticleSummary,
+  type RelatedArticle,
+  type SuggestRelatedOptions,
+} from './related.js';
 
 /** Minimal post shape accepted by blog listing projections, driven by configured `MetadataFields`. */
 export interface BlogListingPost {
