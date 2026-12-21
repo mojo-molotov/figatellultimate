@@ -8,7 +8,7 @@ import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate
 import { archiveOf, type ArchiveYear } from './archive.js';
 import type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
 import type { BlogTermFields, PostItem } from './blog-facets.js';
-import { rssOfSelection, selectFeedEntries } from './feed.js';
+import { jsonFeedOfSelection, rssOfSelection, selectFeedEntries, type FeedInput, type JsonFeed } from './feed.js';
 import { seriesOf, type SeriesNavigation } from './index.js';
 import { parseDate, text } from './shared.js';
 import type { MetadataFields, Site } from './types.js';
@@ -575,19 +575,12 @@ export interface BlogRssOptions<L extends string, FLabel extends string = string
   readonly limit?: number | undefined;
 }
 
-/**
- * Builds a locale's RSS 2.0 XML feed directly from a generated blog index, translating tags, folder hierarchy, series
- * and authors without manual entry remapping.
- *
- * @param options - Locale, generated index, metadata fields, site, channel info and localized formatters.
- * @returns The serialized RSS 2.0 XML string.
- *
- * @example
- * const xml = await blogRssOf({ locale, index: blogIndex, fields: metadataFields.blog, site, channel, tag, authors });
- */
-export async function blogRssOf<L extends string, FLabel extends string = string>(
+async function prepareBlogFeed<L extends string, FLabel extends string = string>(
   options: BlogRssOptions<L, FLabel>,
-): Promise<string> {
+): Promise<{
+  readonly input: FeedInput;
+  readonly selected: ReturnType<typeof selectFeedEntries>;
+}> {
   const {
     locale,
     index,
@@ -661,19 +654,54 @@ export async function blogRssOf<L extends string, FLabel extends string = string
           ),
         );
 
-  return rssOfSelection(
-    {
-      channel: { ...channel, locale },
-      entries: selected.map(({ entry }) => entry),
-      fields,
-      site,
-      ...(authorsByUrl === undefined ? {} : { authors: (entry) => authorsByUrl.get(entry.url) ?? [] }),
-      ...(tag !== undefined || findFolder !== undefined || series !== undefined
-        ? { categories: (entry) => categoriesByUrl.get(entry.url) ?? [] }
-        : {}),
-    },
-    selected,
-  );
+  const input: FeedInput = {
+    channel: { ...channel, locale },
+    entries: selected.map(({ entry }) => entry),
+    fields,
+    site,
+    ...(authorsByUrl === undefined ? {} : { authors: (entry) => authorsByUrl.get(entry.url) ?? [] }),
+    ...(tag !== undefined || findFolder !== undefined || series !== undefined
+      ? { categories: (entry) => categoriesByUrl.get(entry.url) ?? [] }
+      : {}),
+  };
+
+  return { input, selected };
+}
+
+/**
+ * Builds a locale's RSS 2.0 XML feed directly from a generated blog index, translating tags, folder hierarchy, series
+ * and authors without manual entry remapping.
+ *
+ * @param options - Locale, generated index, metadata fields, site, channel info and localized formatters.
+ * @returns The serialized RSS 2.0 XML string.
+ *
+ * @example
+ * const xml = await blogRssOf({ locale, index: blogIndex, fields: metadataFields.blog, site, channel, tag, authors });
+ */
+export async function blogRssOf<L extends string, FLabel extends string = string>(
+  options: BlogRssOptions<L, FLabel>,
+): Promise<string> {
+  const { input, selected } = await prepareBlogFeed(options);
+
+  return rssOfSelection(input, selected);
+}
+
+/**
+ * Builds a locale's JSON Feed 1.1 document directly from a generated blog index, reusing the same selection,
+ * localized categories/authors and French typography preservation as `blogRssOf`.
+ *
+ * @param options - Locale, generated index, metadata fields, site, channel info and localized formatters.
+ * @returns A frozen JSON Feed 1.1 object ready for JSON serialization.
+ *
+ * @example
+ * const feed = await blogJsonFeedOf({ locale, index: blogIndex, fields: metadataFields.blog, site, channel });
+ */
+export async function blogJsonFeedOf<L extends string, FLabel extends string = string>(
+  options: BlogRssOptions<L, FLabel>,
+): Promise<JsonFeed> {
+  const { input, selected } = await prepareBlogFeed(options);
+
+  return jsonFeedOfSelection(input, selected);
 }
 
 /** A post's resolved series: its key, localized title and description, series page URL, and ordered navigation. */

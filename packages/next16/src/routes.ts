@@ -38,7 +38,7 @@ import {
   type Site,
   type SiteEntry,
 } from '@figatellultimate/site';
-import { blogRssOf, type BlogFeedIndexItem, type BlogTermFields } from '@figatellultimate/site/blog';
+import { blogJsonFeedOf, blogRssOf, type BlogFeedIndexItem, type BlogTermFields } from '@figatellultimate/site/blog';
 // With its extension: `next` declares no `exports`, and an ES module resolved as `nodenext` needs the real file.
 import { NextResponse, type NextRequest } from 'next/server.js';
 
@@ -47,6 +47,7 @@ export const CONTENT_TYPES: {
   readonly text: string;
   readonly markdown: string;
   readonly rss: string;
+  readonly jsonFeed: string;
   readonly xml: string;
   readonly aiCatalog: string;
   readonly json: string;
@@ -55,6 +56,7 @@ export const CONTENT_TYPES: {
   text: 'text/plain; charset=utf-8',
   markdown: 'text/markdown; charset=utf-8',
   rss: 'application/rss+xml; charset=utf-8',
+  jsonFeed: 'application/feed+json; charset=utf-8',
   xml: 'application/xml; charset=utf-8',
   aiCatalog: 'application/ai-catalog+json; charset=utf-8',
   json: 'application/json; charset=utf-8',
@@ -503,17 +505,11 @@ export interface BlogFeedRouteOptions<L extends string, FLabel extends string = 
   readonly forLocale: (locale: L) => BlogFeedLocaleTexts<FLabel> | Promise<BlogFeedLocaleTexts<FLabel>>;
 }
 
-/**
- * Static RSS 2.0 feed route per locale for a blog collection (`app/[locale]/feed.xml/route.ts`).
- *
- * @param options - Locales, generated index, mounted URLs, metadata fields, site, URL helpers and locale formatters.
- * @returns `generateStaticParams` and `GET` handlers.
- *
- * @example
- * export const { generateStaticParams, GET } = blogFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });
- */
-export function blogFeedRoute<L extends string, FLabel extends string = string>(
+function blogFeedRouteOf<L extends string, FLabel extends string = string>(
   options: BlogFeedRouteOptions<L, FLabel>,
+  defaultSegment: string,
+  contentType: string,
+  render: (params: Parameters<typeof blogRssOf<L, FLabel>>[0]) => Promise<string>,
 ): LocaleTextRoute<L> {
   const {
     locales,
@@ -526,14 +522,14 @@ export function blogFeedRoute<L extends string, FLabel extends string = string>(
     findFolder,
     collection = 'blog',
     base = 'blog',
-    feedSegment = 'feed.xml',
+    feedSegment = defaultSegment,
     limit,
     forLocale,
   } = options;
 
   return localeTextRoute({
     locales,
-    contentType: CONTENT_TYPES.rss,
+    contentType,
     build: async (locale) => {
       const texts = await forLocale(locale);
 
@@ -543,7 +539,7 @@ export function blogFeedRoute<L extends string, FLabel extends string = string>(
             page.kind === 'folder' && page.collection === collection && page.locale === locale && page.key === '',
         )?.url ?? urlOf(locale);
 
-      return blogRssOf({
+      return render({
         locale,
         index,
         fields,
@@ -566,6 +562,38 @@ export function blogFeedRoute<L extends string, FLabel extends string = string>(
       });
     },
   });
+}
+
+/**
+ * Static RSS 2.0 feed route per locale for a blog collection (`app/[locale]/feed.xml/route.ts`).
+ *
+ * @param options - Locales, generated index, mounted URLs, metadata fields, site, URL helpers and locale formatters.
+ * @returns `generateStaticParams` and `GET` handlers.
+ *
+ * @example
+ * export const { generateStaticParams, GET } = blogFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });
+ */
+export function blogFeedRoute<L extends string, FLabel extends string = string>(
+  options: BlogFeedRouteOptions<L, FLabel>,
+): LocaleTextRoute<L> {
+  return blogFeedRouteOf(options, 'feed.xml', CONTENT_TYPES.rss, blogRssOf);
+}
+
+/**
+ * Static JSON Feed 1.1 route per locale for a blog collection (`app/[locale]/feed.json/route.ts`).
+ *
+ * @param options - Locales, generated index, mounted URLs, metadata fields, site, URL helpers and locale formatters.
+ * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8`.
+ *
+ * @example
+ * export const { generateStaticParams, GET } = blogJsonFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });
+ */
+export function blogJsonFeedRoute<L extends string, FLabel extends string = string>(
+  options: BlogFeedRouteOptions<L, FLabel>,
+): LocaleTextRoute<L> {
+  return blogFeedRouteOf(options, 'feed.json', CONTENT_TYPES.jsonFeed, async (params) =>
+    JSON.stringify(await blogJsonFeedOf(params)),
+  );
 }
 
 /** The handlers of a route without parameters, returned by `sitemapRoute`, `ardRoute` and `aiCatalogRoute`. */
