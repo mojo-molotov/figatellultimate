@@ -55,6 +55,7 @@ import { parseArgs } from 'node:util';
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
 import { buildFamilyDashboard, nextBenchmarkHistory } from './dashboards/index.ts';
+import { graphArchive } from './dashboards/graph-snapshots.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
 import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
@@ -1298,6 +1299,17 @@ if (import.meta.main) {
           now,
         });
 
+        const saveGraphs =
+          family === 'graphs' && assets !== undefined
+            ? graphArchive(
+                rootAssets,
+                assets,
+                meta,
+                process.env['GITHUB_SHA'],
+                Number(process.env['GRAPH_SNAPSHOT_LIMIT'] ?? '10'),
+              )
+            : undefined;
+
         // Keep one set of V8 profiles and a bounded scalar archive for benchmark trends.
         const snapshots =
           family === 'benchmarks' && assets !== undefined && existsSync(assets)
@@ -1308,6 +1320,8 @@ if (import.meta.main) {
         mkdirSync(dir, { recursive: true });
 
         if (assets !== undefined && existsSync(assets)) cpSync(assets, rootAssets, { recursive: true });
+
+        if (existsSync(rootAssets)) saveGraphs?.(rootAssets);
 
         if (snapshots.length > 0) writeFileSync(join(rootAssets, 'benchmark-history.json'), JSON.stringify(snapshots));
 
