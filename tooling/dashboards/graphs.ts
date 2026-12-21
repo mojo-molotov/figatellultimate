@@ -83,6 +83,16 @@ const GRAPHS_STYLE = `
 .mermaid-details{margin-top:14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .mermaid-details summary{padding:10px 14px;cursor:pointer;font:500 13.5px var(--sans);color:var(--fg-soft);user-select:none}
 .mermaid-details .doc-pre{border:0;border-top:1px solid var(--border-soft);border-radius:0 0 var(--r-md) var(--r-md)}
+.adj-details{margin-top:16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.adj-details summary{padding:10px 14px;cursor:pointer;font:500 13.5px var(--sans);color:var(--fg-soft);user-select:none}
+.adj-details .table-wrap{border-top:1px solid var(--border-soft);padding:10px}
+.search-results{margin:10px 0 0;padding:8px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);display:grid;gap:6px;max-height:260px;overflow-y:auto}
+.search-hit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:38px;padding:6px 10px;border:1px solid var(--border-soft);border-radius:var(--r-sm);background:var(--bg);color:var(--fg);font:500 13px var(--mono);text-align:left;cursor:pointer}
+.search-hit:hover,.search-hit:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.search-hit .pkg-tag{color:var(--muted);font-size:12px;white-space:nowrap}
+.notice-bar{margin:10px 0 0;padding:10px 14px;border:1px solid var(--warn);border-left-width:3px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--warn);font:500 13.5px var(--sans)}
+.edge-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:var(--r-sm);font:500 11.5px var(--sans);background:var(--surface-alt);color:var(--muted)}
+.edge-tag.bad{background:var(--bad-soft,var(--warn-soft));color:var(--bad,var(--warn))}
 @media(min-width:860px){.inspector-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.pan-hint{display:none}}
 @media(min-width:1024px){.pkg-split{grid-template-columns:240px minmax(0,1fr)}.pkg-mobile-sel{display:none}.pkg-sidebar{display:grid}}
 `;
@@ -1346,13 +1356,162 @@ function drawPackageFileSvg(
   return pkgSvg;
 }
 
+function graphUrlParams(): { readonly graph: string; readonly node: string; readonly tab: string } {
+  const params = new URLSearchParams(window.location.search);
+
+  return {
+    graph: params.get('graph') ?? '',
+    node: params.get('node') ?? '',
+    tab: window.location.hash.slice(1),
+  };
+}
+
+function setGraphUrlParams(tab: string, graph: string, node: string, replace: boolean): void {
+  const url = new URL(window.location.href);
+
+  if (graph.length > 0) url.searchParams.set('graph', graph);
+  else url.searchParams.delete('graph');
+
+  if (node.length > 0) url.searchParams.set('node', node);
+  else url.searchParams.delete('node');
+
+  url.hash = tab;
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+  if (next === current) return;
+
+  if (replace) window.history.replaceState(null, '', next);
+  else window.history.pushState(null, '', next);
+}
+
+interface AdjEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly out: readonly { readonly id: string; readonly label: string; readonly tags: readonly string[] }[];
+  readonly incoming: readonly { readonly id: string; readonly label: string; readonly tags: readonly string[] }[];
+  readonly flagged: readonly string[];
+}
+
+function buildAdjacencyDetails(
+  rt: DashRuntime,
+  summary: string,
+  entries: readonly AdjEntry[],
+  onPick: (id: string) => void,
+): HTMLDetailsElement {
+  const details = rt.el('details', 'adj-details');
+
+  details.append(rt.el('summary', undefined, summary));
+  const wrap = rt.el('div', 'table-wrap');
+  const table = rt.el('table');
+
+  table.setAttribute('aria-label', summary);
+  const thead = rt.el('thead');
+  const hr = rt.el('tr');
+
+  for (const h of ['Node (full path)', 'Outgoing relationships', 'Incoming relationships', 'Status'])
+    hr.append(rt.el('th', undefined, h));
+
+  thead.append(hr);
+  const tbody = rt.el('tbody');
+
+  const renderRefs = (
+    items: readonly { readonly id: string; readonly label: string; readonly tags: readonly string[] }[],
+    cls: string,
+  ): HTMLTableCellElement => {
+    const td = rt.el('td');
+
+    if (items.length === 0) {
+      td.append(rt.el('span', 'muted', 'None'));
+
+      return td;
+    }
+
+    const box = rt.el('div', 'dep-list');
+
+    for (const item of items) {
+      const btn = rt.el('button', `mini-node ${cls}`, item.label);
+
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `${item.label}${item.tags.length > 0 ? ` (${item.tags.join(', ')})` : ''}`);
+      btn.addEventListener('click', () => {
+        onPick(item.id);
+      });
+      box.append(btn);
+
+      for (const tag of item.tags) {
+        box.append(rt.el('span', tag === 'cycle' || tag === 'violation' ? 'edge-tag bad' : 'edge-tag', tag));
+      }
+    }
+
+    td.append(box);
+
+    return td;
+  };
+
+  for (const entry of entries) {
+    const tr = rt.el('tr');
+    const tdNode = rt.el('td', 'mono');
+    const pickBtn = rt.el('button', 'mini-node', entry.id);
+
+    pickBtn.type = 'button';
+    pickBtn.addEventListener('click', () => {
+      onPick(entry.id);
+    });
+    tdNode.append(pickBtn);
+    const tdStatus = rt.el('td');
+
+    if (entry.flagged.length === 0) tdStatus.append(rt.el('span', 'muted', 'OK'));
+    else {
+      for (const flag of entry.flagged) tdStatus.append(rt.el('span', 'edge-tag bad', flag));
+    }
+
+    tr.append(tdNode, renderRefs(entry.out, 'out'), renderRefs(entry.incoming, 'in'), tdStatus);
+    tbody.append(tr);
+  }
+
+  table.append(thead, tbody);
+  wrap.append(table);
+  details.append(wrap);
+
+  return details;
+}
+
+function bindSearchListKeys(input: HTMLInputElement, box: HTMLElement): void {
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') box.hidden = true;
+    else if (ev.key === 'ArrowDown' && !box.hidden) {
+      ev.preventDefault();
+      box.querySelector<HTMLButtonElement>('button')?.focus();
+    }
+  });
+  box.addEventListener('keydown', (ev) => {
+    const items = [...box.querySelectorAll<HTMLButtonElement>('button')];
+    const idx = items.findIndex((b) => b === document.activeElement);
+
+    if (ev.key === 'Escape') {
+      box.hidden = true;
+      input.focus();
+    } else if (ev.key === 'ArrowDown' && idx >= 0) {
+      ev.preventDefault();
+      items[(idx + 1) % items.length]?.focus();
+    } else if (ev.key === 'ArrowUp' && idx >= 0) {
+      ev.preventDefault();
+      items[(idx - 1 + items.length) % items.length]?.focus();
+    }
+  });
+}
+
 function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const panel = document.getElementById('panel-map');
 
   if (panel === null) return;
 
   const ws = rt.f(rt.f(raw, 'graph'), 'workspace');
-  const pkgNames = new Set(rt.arr(rt.f(rt.f(raw, 'graph'), 'packages')).map((p) => rt.s(rt.f(p, 'name'))));
+  const allPackages = rt.arr(rt.f(rt.f(raw, 'graph'), 'packages'));
+  const pkgNames = new Set(allPackages.map((p) => rt.s(rt.f(p, 'name'))));
+  const wsCycles = rt.arr(rt.f(ws, 'cycles')).map((c) => rt.arr(c).map((x) => rt.s(x)));
+  const allViolations = rt.arr(rt.f(rt.f(raw, 'graph'), 'violations'));
 
   const nodes: WsNode[] = rt.arr(rt.f(ws, 'nodes')).map((n) => ({
     id: rt.s(rt.f(n, 'id')),
@@ -1368,6 +1527,16 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     exports: rt.b(rt.f(a, 'exports')),
   }));
 
+  const fileSearchIndex = allPackages.flatMap((pkg) => {
+    const pkgName = rt.s(rt.f(pkg, 'name'));
+
+    return rt.arr(rt.f(pkg, 'nodes')).map((fn) => ({
+      pkg: pkgName,
+      id: rt.s(rt.f(fn, 'id')),
+      label: rt.s(rt.f(fn, 'label')),
+    }));
+  });
+
   const layerOrder = ['core', 'runtime', 'kit', 'adapter', 'tooling'];
   const labelById = new Map(nodes.map((n) => [n.id, n.label]));
 
@@ -1380,11 +1549,11 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     rt.el(
       'p',
       'card-note',
-      'Tap a package to inspect its fan-out and fan-in, toggle Transitive for full blast radius, or trace a shortest path.',
+      'Tap a package to inspect its fan-out and fan-in, toggle Transitive for full blast radius, or search any package or file path.',
     ),
   );
   const toolbar = rt.el('div', 'controls');
-  const search = rt.search('Find package');
+  const search = rt.search('Find package or file path');
   const pathSel = rt.el('select', 'select-input');
   const transBtn = rt.el('button', 'ctl-btn', 'Transitive');
   const edgeBtn = rt.el('button', 'ctl-btn', 'Type/export');
@@ -1392,6 +1561,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const canvas = rt.el('div', 'svg-canvas');
   const zoom = graphZoom(rt, canvas);
   const expBtn = rt.el('button', 'ctl-btn', 'Export SVG');
+  const copyLinkBtn = rt.copyBtn('Copy link', () => window.location.href);
   const resetBtn = rt.el('button', 'ctl-btn', 'Reset');
 
   pathSel.setAttribute('aria-label', 'Trace shortest path to target package');
@@ -1411,22 +1581,104 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
   transBtn.setAttribute('aria-pressed', 'false');
   edgeBtn.setAttribute('aria-pressed', 'true');
-  toolbar.append(search, pathSel, transBtn, edgeBtn, ...zoom.buttons, expBtn, resetBtn);
+  toolbar.append(search, pathSel, transBtn, edgeBtn, ...zoom.buttons, expBtn, copyLinkBtn, resetBtn);
   head.append(left, toolbar);
+
+  const searchHitsBox = rt.el('div', 'search-results');
+
+  searchHitsBox.setAttribute('role', 'listbox');
+  searchHitsBox.setAttribute('aria-label', 'Search results');
+  searchHitsBox.hidden = true;
+
+  const noticeBox = rt.el('div', 'notice-bar');
+
+  noticeBox.setAttribute('role', 'status');
+  noticeBox.hidden = true;
 
   const layerBar = rt.el('div', 'layer-bar');
   const activeLayers = new Set(layerOrder);
   let showSpecial = true;
   let transitive = false;
 
+  const initParams = graphUrlParams();
   let selectedId = nodes.find((n) => n.label === 'cli')?.id ?? nodes[0]?.id ?? '';
+  let noticeMsg = '';
+
+  if ((initParams.tab === '' || initParams.tab === 'map') && initParams.node.length > 0) {
+    if (nodes.some((n) => n.id === initParams.node)) selectedId = initParams.node;
+    else {
+      selectedId = '';
+      noticeMsg = `Package "${initParams.node}" was not found; showing the full workspace graph.`;
+    }
+  }
+
   let targetId = '';
   let latestSvg: SVGElement | undefined;
 
   const panHint = rt.el('p', 'pan-hint', 'Swipe horizontally to pan the full diagram. Tap any node to focus.');
   const inspector = rt.el('aside', 'inspector');
+  const adjContainer = rt.el('div');
+
+  const syncNotice = (): void => {
+    noticeBox.hidden = noticeMsg.length === 0;
+    noticeBox.textContent = noticeMsg;
+  };
+
+  const renderSearchHits = (q: string): void => {
+    searchHitsBox.textContent = '';
+
+    if (q.length === 0) {
+      searchHitsBox.hidden = true;
+
+      return;
+    }
+
+    const pkgMatches = nodes.filter((n) => `${n.label} ${n.id}`.toLowerCase().includes(q));
+    const fileMatches = fileSearchIndex.filter((fn) => `${fn.pkg} ${fn.label} ${fn.id}`.toLowerCase().includes(q));
+
+    if (pkgMatches.length === 0 && fileMatches.length === 0) {
+      searchHitsBox.hidden = false;
+      searchHitsBox.append(rt.el('div', 'muted', `No packages or files match "${search.value.trim()}".`));
+
+      return;
+    }
+
+    searchHitsBox.hidden = false;
+
+    for (const pm of pkgMatches.slice(0, 8)) {
+      const btn = rt.el('button', 'search-hit');
+
+      btn.type = 'button';
+      btn.setAttribute('role', 'option');
+      btn.append(rt.el('span', undefined, pm.id), rt.el('span', 'pkg-tag', `package · ${pm.group}`));
+      btn.addEventListener('click', () => {
+        selectedId = pm.id;
+        noticeMsg = '';
+        searchHitsBox.hidden = true;
+        setGraphUrlParams('map', 'workspace', pm.id, false);
+        draw();
+      });
+      searchHitsBox.append(btn);
+    }
+
+    for (const fm of fileMatches.slice(0, 12)) {
+      const btn = rt.el('button', 'search-hit');
+
+      btn.type = 'button';
+      btn.setAttribute('role', 'option');
+      btn.append(rt.el('span', undefined, fm.id), rt.el('span', 'pkg-tag', `file · ${fm.pkg}`));
+      btn.addEventListener('click', () => {
+        searchHitsBox.hidden = true;
+        setGraphUrlParams('explorer', fm.pkg, fm.id, false);
+        window.dispatchEvent(new CustomEvent('graphs:open', { detail: { pkg: fm.pkg, node: fm.id } }));
+        window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'explorer' }));
+      });
+      searchHitsBox.append(btn);
+    }
+  };
 
   const draw = (): void => {
+    syncNotice();
     const visNodes = nodes.filter((n) => activeLayers.has(n.group));
     const visSet = new Set(visNodes.map((n) => n.id));
 
@@ -1462,10 +1714,12 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
       }
     }
 
+    const query = search.value.trim().toLowerCase();
+
     latestSvg = drawWorkspaceSvg(rt, visNodes, visArrows, {
       selectedId,
       pathNodes,
-      query: search.value.trim().toLowerCase(),
+      query,
       transitive,
       outAdj,
       inAdj,
@@ -1473,6 +1727,8 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
       inD,
       onToggleNode: (id) => {
         selectedId = selectedId === id ? '' : id;
+        noticeMsg = '';
+        setGraphUrlParams('map', 'workspace', selectedId, false);
         draw();
       },
     });
@@ -1496,6 +1752,8 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
       pkgNames,
       onPick: (id) => {
         selectedId = id;
+        noticeMsg = '';
+        setGraphUrlParams('map', 'workspace', id, false);
         draw();
       },
       onClearTarget: () => {
@@ -1504,6 +1762,61 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
         draw();
       },
     });
+
+    adjContainer.textContent = '';
+    const cycleSet = new Set(wsCycles.flat());
+    const violationSet = new Set<string>();
+
+    for (const v of allViolations) {
+      violationSet.add(rt.s(rt.f(v, 'from')));
+      violationSet.add(rt.s(rt.f(v, 'to')));
+    }
+
+    const wsEntries: AdjEntry[] = [...visNodes]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((n) => {
+        const out = visArrows
+          .filter((a) => a.from === n.id)
+          .map((a) => ({
+            id: a.to,
+            label: a.to,
+            tags: [
+              ...(a.types ? ['type-only'] : []),
+              ...(a.exports ? ['re-export'] : []),
+              ...(cycleSet.has(n.id) && cycleSet.has(a.to) ? ['cycle'] : []),
+            ],
+          }));
+
+        const incoming = visArrows
+          .filter((a) => a.to === n.id)
+          .map((a) => ({
+            id: a.from,
+            label: a.from,
+            tags: [
+              ...(a.types ? ['type-only'] : []),
+              ...(a.exports ? ['re-export'] : []),
+              ...(cycleSet.has(n.id) && cycleSet.has(a.from) ? ['cycle'] : []),
+            ],
+          }));
+
+        const flagged = [...(cycleSet.has(n.id) ? ['cycle'] : []), ...(violationSet.has(n.id) ? ['violation'] : [])];
+
+        return { id: n.id, label: n.label, out, incoming, flagged };
+      });
+
+    adjContainer.append(
+      buildAdjacencyDetails(
+        rt,
+        `Accessible textual adjacency view (${String(visNodes.length)} packages, ${String(visArrows.length)} relationships)`,
+        wsEntries,
+        (id) => {
+          selectedId = id;
+          noticeMsg = '';
+          setGraphUrlParams('map', 'workspace', id, false);
+          draw();
+        },
+      ),
+    );
   };
 
   for (const layer of layerOrder) {
@@ -1530,9 +1843,33 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     if (selectedId === '') return;
 
     selectedId = '';
+    noticeMsg = '';
+    setGraphUrlParams('map', 'workspace', '', false);
     draw();
   });
-  search.addEventListener('input', draw);
+  search.addEventListener('input', () => {
+    renderSearchHits(search.value.trim().toLowerCase());
+    draw();
+  });
+  bindSearchListKeys(search, searchHitsBox);
+  window.addEventListener('popstate', () => {
+    const p = graphUrlParams();
+
+    if (p.tab !== '' && p.tab !== 'map') return;
+
+    if (p.node.length === 0) {
+      selectedId = '';
+      noticeMsg = '';
+    } else if (nodes.some((n) => n.id === p.node)) {
+      selectedId = p.node;
+      noticeMsg = '';
+    } else {
+      selectedId = '';
+      noticeMsg = `Package "${p.node}" was not found; showing the full workspace graph.`;
+    }
+
+    draw();
+  });
   pathSel.addEventListener('change', () => {
     targetId = pathSel.value;
     draw();
@@ -1553,15 +1890,18 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   resetBtn.addEventListener('click', () => {
     selectedId = '';
     targetId = '';
+    noticeMsg = '';
     pathSel.value = '';
     search.value = '';
+    searchHitsBox.hidden = true;
+    setGraphUrlParams('map', 'workspace', '', false);
     zoom.restore();
 
     draw();
   });
 
   draw();
-  card.append(head, layerBar, canvas, panHint, inspector);
+  card.append(head, searchHitsBox, noticeBox, layerBar, canvas, panHint, inspector, adjContainer);
   panel.append(card);
 }
 
@@ -1580,19 +1920,50 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
         href: rt.s(rt.f(n, 'href')),
       })),
       arrows: rt.arr(rt.f(pkg, 'arrows')).map((a) => ({ from: rt.s(rt.f(a, 'from')), to: rt.s(rt.f(a, 'to')) })),
-      cycles: rt.arr(rt.f(pkg, 'cycles')).length,
+      cycles: rt.arr(rt.f(pkg, 'cycles')).map((c) => rt.arr(c).map((x) => rt.s(x))),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const pkgByName = new Map(packages.map((p) => [p.name, p]));
+  const initParams = graphUrlParams();
   let activeName = packages[0]?.name ?? '';
   let selectedFile = '';
+  let noticeMsg = '';
+
+  if (initParams.graph.length > 0 && initParams.graph !== 'workspace') {
+    const matchedPkg = pkgByName.get(initParams.graph);
+
+    if (matchedPkg !== undefined) {
+      activeName = matchedPkg.name;
+
+      if (initParams.node.length > 0) {
+        if (matchedPkg.nodes.some((n) => n.id === initParams.node)) selectedFile = initParams.node;
+        else noticeMsg = `Node "${initParams.node}" was not found in ${matchedPkg.name}; showing the package graph.`;
+      }
+    } else {
+      noticeMsg = `Package "${initParams.graph}" was not found; showing ${activeName}.`;
+    }
+  }
 
   const card = rt.el('section', 'card');
   const head = rt.el('div', 'card-head');
-  const fileSearch = rt.search('Filter files');
+  const headCtls = rt.el('div', 'controls');
+  const fileSearch = rt.search('Filter files by full path');
+  const copyLinkBtn = rt.copyBtn('Copy link', () => window.location.href);
 
-  head.append(rt.el('h2', undefined, 'Internal Package File Explorer'), fileSearch);
+  headCtls.append(fileSearch, copyLinkBtn);
+  head.append(rt.el('h2', undefined, 'Internal Package File Explorer'), headCtls);
+
+  const searchHitsBox = rt.el('div', 'search-results');
+
+  searchHitsBox.setAttribute('role', 'listbox');
+  searchHitsBox.setAttribute('aria-label', 'File search results across all packages');
+  searchHitsBox.hidden = true;
+
+  const noticeBox = rt.el('div', 'notice-bar');
+
+  noticeBox.setAttribute('role', 'status');
+  noticeBox.hidden = true;
 
   const mobileSel = rt.el('select', 'select-input pkg-mobile-sel');
 
@@ -1609,7 +1980,52 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   const sidebar = rt.el('div', 'pkg-sidebar');
   const content = rt.el('div');
 
+  const renderGlobalHits = (q: string): void => {
+    searchHitsBox.textContent = '';
+
+    if (q.length === 0) {
+      searchHitsBox.hidden = true;
+
+      return;
+    }
+
+    const hits = packages.flatMap((p) =>
+      p.nodes
+        .filter((fn) => `${p.name} ${fn.label} ${fn.id}`.toLowerCase().includes(q))
+        .map((fn) => ({ pkg: p.name, fn })),
+    );
+
+    searchHitsBox.hidden = false;
+
+    if (hits.length === 0) {
+      searchHitsBox.append(
+        rt.el('div', 'muted', `No files match "${fileSearch.value.trim()}" across workspace packages.`),
+      );
+
+      return;
+    }
+
+    for (const hit of hits.slice(0, 16)) {
+      const btn = rt.el('button', 'search-hit');
+
+      btn.type = 'button';
+      btn.setAttribute('role', 'option');
+      btn.append(rt.el('span', undefined, hit.fn.id), rt.el('span', 'pkg-tag', hit.pkg));
+      btn.addEventListener('click', () => {
+        activeName = hit.pkg;
+        selectedFile = hit.fn.id;
+        noticeMsg = '';
+        searchHitsBox.hidden = true;
+        setGraphUrlParams('explorer', activeName, selectedFile, false);
+        draw();
+      });
+      searchHitsBox.append(btn);
+    }
+  };
+
   const draw = (): void => {
+    noticeBox.hidden = noticeMsg.length === 0;
+    noticeBox.textContent = noticeMsg;
     mobileSel.value = activeName;
     sidebar.textContent = '';
 
@@ -1622,6 +2038,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       b.addEventListener('click', () => {
         activeName = p.name;
         selectedFile = '';
+        noticeMsg = '';
+        setGraphUrlParams('explorer', activeName, '', false);
         draw();
       });
       sidebar.append(b);
@@ -1651,6 +2069,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       fIn,
       onPickFile: (id) => {
         selectedFile = selectedFile === id ? '' : id;
+        noticeMsg = '';
+        setGraphUrlParams('explorer', activeName, selectedFile, false);
         draw();
       },
     });
@@ -1670,7 +2090,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'div',
         'mono',
-        `${pkg.name} · ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} imports${pkg.cycles > 0 ? ` · ${String(pkg.cycles)} cycles` : ''}`,
+        `${pkg.name} · ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} imports${pkg.cycles.length > 0 ? ` · ${String(pkg.cycles.length)} cycles` : ''}`,
       ),
       subCtls,
     );
@@ -1680,6 +2100,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       if (selectedFile === '') return;
 
       selectedFile = '';
+      noticeMsg = '';
+      setGraphUrlParams('explorer', activeName, '', false);
       draw();
     });
 
@@ -1714,11 +2136,14 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     const thead = rt.el('thead');
     const hr = rt.el('tr');
 
-    for (const h of ['File', 'Imports', 'Imported by', 'Source'])
+    for (const h of ['File (full path)', 'Imports', 'Imported by', 'Source'])
       hr.append(rt.el('th', h === 'Imports' || h === 'Imported by' ? 'num' : undefined, h));
 
     thead.append(hr);
     const tbody = rt.el('tbody');
+    const labelCounts = new Map<string, number>();
+
+    for (const fn of pkg.nodes) labelCounts.set(fn.label, (labelCounts.get(fn.label) ?? 0) + 1);
 
     for (const fn of pkg.nodes
       .filter((x) => `${x.label} ${x.id}`.toLowerCase().includes(q))
@@ -1728,6 +2153,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       tr.style.cursor = 'pointer';
       tr.addEventListener('click', () => {
         selectedFile = selectedFile === fn.id ? '' : fn.id;
+        noticeMsg = '';
+        setGraphUrlParams('explorer', activeName, selectedFile, false);
         draw();
       });
       const tdS = rt.el('td');
@@ -1742,8 +2169,10 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
         tdS.append(a);
       }
 
+      const display = (labelCounts.get(fn.label) ?? 0) > 1 ? fn.id : fn.id || fn.label;
+
       tr.append(
-        rt.el('td', 'mono', fn.label),
+        rt.el('td', 'mono', display),
         rt.el('td', 'num', String((fOut.get(fn.id) ?? []).length)),
         rt.el('td', 'num', String((fIn.get(fn.id) ?? []).length)),
         tdS,
@@ -1754,24 +2183,109 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     table.append(thead, tbody);
     wrap.append(table);
     content.append(wrap);
+
+    const cycleSet = new Set(pkg.cycles.flat());
+
+    const adjEntries: AdjEntry[] = [...pkg.nodes]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((fn) => ({
+        id: fn.id,
+        label: fn.id,
+        out: pkg.arrows
+          .filter((a) => a.from === fn.id && a.from !== a.to)
+          .map((a) => ({
+            id: a.to,
+            label: a.to,
+            tags: cycleSet.has(fn.id) && cycleSet.has(a.to) ? ['cycle'] : [],
+          })),
+        incoming: pkg.arrows
+          .filter((a) => a.to === fn.id && a.from !== a.to)
+          .map((a) => ({
+            id: a.from,
+            label: a.from,
+            tags: cycleSet.has(fn.id) && cycleSet.has(a.from) ? ['cycle'] : [],
+          })),
+        flagged: cycleSet.has(fn.id) ? ['cycle'] : [],
+      }));
+
+    content.append(
+      buildAdjacencyDetails(
+        rt,
+        `Accessible textual adjacency view for ${pkg.name} (${String(pkg.nodes.length)} files, ${String(pkg.arrows.length)} imports)`,
+        adjEntries,
+        (id) => {
+          selectedFile = id;
+          noticeMsg = '';
+          setGraphUrlParams('explorer', activeName, id, false);
+          draw();
+        },
+      ),
+    );
   };
 
   mobileSel.addEventListener('change', () => {
     activeName = mobileSel.value;
     selectedFile = '';
+    noticeMsg = '';
+    setGraphUrlParams('explorer', activeName, '', false);
     draw();
   });
   window.addEventListener('graphs:pkg', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
       activeName = ev.detail;
       selectedFile = '';
+      noticeMsg = '';
+      setGraphUrlParams('explorer', activeName, '', false);
       draw();
     }
   });
-  fileSearch.addEventListener('input', draw);
+  window.addEventListener('graphs:open', (ev) => {
+    if (ev instanceof CustomEvent) {
+      const detail: unknown = ev.detail;
+      const pkg = rt.s(rt.f(detail, 'pkg'));
+      const node = rt.s(rt.f(detail, 'node'));
+
+      if (pkgByName.has(pkg)) {
+        activeName = pkg;
+        selectedFile = node;
+        noticeMsg = '';
+        draw();
+      }
+    }
+  });
+  window.addEventListener('popstate', () => {
+    const p = graphUrlParams();
+
+    if (p.tab !== 'explorer') return;
+
+    if (p.graph.length > 0 && p.graph !== 'workspace') {
+      const matched = pkgByName.get(p.graph);
+
+      if (matched !== undefined) {
+        activeName = matched.name;
+
+        if (p.node.length === 0 || matched.nodes.some((n) => n.id === p.node)) {
+          selectedFile = p.node;
+          noticeMsg = '';
+        } else {
+          selectedFile = '';
+          noticeMsg = `Node "${p.node}" was not found in ${matched.name}; showing the package graph.`;
+        }
+      } else {
+        noticeMsg = `Package "${p.graph}" was not found; showing ${activeName}.`;
+      }
+
+      draw();
+    }
+  });
+  fileSearch.addEventListener('input', () => {
+    renderGlobalHits(fileSearch.value.trim().toLowerCase());
+    draw();
+  });
+  bindSearchListKeys(fileSearch, searchHitsBox);
   draw();
   split.append(mobileSel, sidebar, content);
-  card.append(head, split);
+  card.append(head, searchHitsBox, noticeBox, split);
   panel.append(card);
 }
 
@@ -2298,6 +2812,10 @@ export function renderGraphsDashboard(
       layoutMermaidNodes,
       graphZoom,
       bindFlowNode,
+      graphUrlParams,
+      setGraphUrlParams,
+      bindSearchListKeys,
+      buildAdjacencyDetails,
       traceMermaid,
       drawMermaidFlowchartSvg,
       renderMermaidLib,
