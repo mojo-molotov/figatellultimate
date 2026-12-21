@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveLastModified } from '../last-modified.ts';
-import type { LastModifiedCandidates, LastModifiedSource, ResolvedLastModified } from '../last-modified.ts';
+import { readGitLastModified, resolveLastModified } from '../last-modified.ts';
+import type {
+  GitLastModifiedOptions,
+  LastModifiedCandidates,
+  LastModifiedSource,
+  ResolvedLastModified,
+} from '../last-modified.ts';
 
 describe('resolveLastModified', () => {
   it('prefers frontmatter over git and filesystem, and git over filesystem', () => {
@@ -36,5 +41,32 @@ describe('resolveLastModified', () => {
     ).toEqual({ date: '2026-12-20T12:00:00Z', source: 'filesystem' });
 
     expect(resolveLastModified({ frontmatter: '', git: 'invalid' })).toBeUndefined();
+  });
+});
+
+describe('readGitLastModified', () => {
+  it('returns the commit ISO date for full clones and skips shallow clones or errors', () => {
+    const fullOptions: GitLastModifiedOptions = {
+      cwd: '/repo',
+      run: (args) => (args[0] === 'rev-parse' ? 'false\n' : '2026-12-20T10:00:00+01:00\n'),
+    };
+
+    expect(readGitLastModified('README.md', fullOptions)).toBe('2026-12-20T10:00:00+01:00');
+
+    expect(
+      readGitLastModified('README.md', {
+        cwd: '/repo',
+        run: (args) => (args[0] === 'rev-parse' ? 'true\n' : '2026-12-20T10:00:00+01:00\n'),
+      }),
+    ).toBeUndefined();
+
+    expect(
+      readGitLastModified('missing.md', {
+        cwd: '/repo',
+        run: () => {
+          throw new Error('git failed');
+        },
+      }),
+    ).toBeUndefined();
   });
 });
