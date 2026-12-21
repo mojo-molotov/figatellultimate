@@ -29,6 +29,12 @@ Give each view a question a maintainer can answer from the first screen. Write d
 - [Datawrapper’s small multiples](https://www.datawrapper.de/blog/small-multiple-line-charts) give overlapping trends separate space. Keep the same run order, name the metric and unit directly, label the endpoints and expose exact values in a table. Mark independent scales. Avoid comparing slopes across different units.
 - Use the Scandola tokens in `tooling/dashboards/kit.ts`. Reserve red for failure, amber for risk and green for verified success. Show the state in text too. A large number alone says nothing about severity.
 
+## Avoid duplicate navigation
+
+Across all seven dashboards, remove buttons that only dispatch `dash:goto` to a visible tab. For example, the Matrix Diff and Mermaid Flow tabs already provide the actions behind `Compare differences →` and `Open in Mermaid Flow →`. Keep the tabs, KPI links and URL hashes.
+
+Keep shortcuts that also select or filter content. In Graphs, `Explore files →` selects a package via `graphs:pkg`. In Load, `Review ≥ 95%` applies the budget filter via `load:review`.
+
 ## Make the seven dashboards work on a phone
 
 Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer for the content and controls that exercise it.

@@ -2637,20 +2637,14 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           const mh = rt.el('div', 'card-head');
           const mCtls = rt.el('div', 'controls');
           let activeSvg: SVGElement = drawMermaidFlowchartSvg(rt, code);
-          const openBtn = rt.el('button', 'ctl-btn', 'Open in Mermaid Flow →');
           const expSvg = rt.el('button', 'ctl-btn', 'Export SVG');
 
           mh.style.marginBottom = '10px';
-          openBtn.type = 'button';
-          openBtn.addEventListener('click', () => {
-            window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'mermaid' }));
-          });
           expSvg.type = 'button';
           expSvg.addEventListener('click', () => {
             rt.exportSvg(activeSvg, 'architecture-mermaid.svg');
           });
           mCtls.append(
-            openBtn,
             expSvg,
             rt.copyBtn('Copy Mermaid', () => code),
           );
