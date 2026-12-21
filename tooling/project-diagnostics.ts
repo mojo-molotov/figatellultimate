@@ -36,7 +36,7 @@ import {
 } from './doctor.ts';
 
 /** One Markdown document passed into `collectProjectDiagnostics`. */
-export interface ContentDocumentInput {
+interface ContentDocumentInput {
   readonly path: string;
   readonly content: string;
 }
