@@ -407,7 +407,10 @@ describe('custom report dashboards', () => {
     // A tab switch reads the scroll before the panels change, then goes up to the never-sticking mark before the bar.
     expect(lhHtml).toContain('<span class="tabs-place" aria-hidden="true"></span>\n  <nav class="tabs"');
     expect(lhHtml).toContain('<script data-dash-shell>function tabScrollTarget(');
-    expect(lhHtml).toMatch(/tabScrollTarget\(fromY, place\.getBoundingClientRect\(\)\.top \+ window\.scrollY\)/);
+    expect(lhHtml).toMatch(/scroll === ['"]up['"] \? tabScrollTarget\(fromY, top\)/);
+    // A tab goes up only; a KPI, above the bar, still brings the view it opens to the screen.
+    expect(lhHtml).toMatch(/activate\(id, false, ['"]up['"]\)/);
+    expect(lhHtml).toMatch(/activate\(id, true, ['"]reveal['"]\)/);
     expect(lhHtml).not.toMatch(/\.tabs['"]\)\?\.scrollIntoView/);
     // A run dated with its zone, one without a date marked so; on a phone, each run a centered card.
     expect(lhHtml).toContain('<span>#41</span><span class="muted">2026-12-21 02:48 (UTC)</span>');

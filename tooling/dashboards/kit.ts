@@ -1058,7 +1058,9 @@ function initDashboardShell(mobile: MediaQueryList): void {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const panels = [...document.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
 
-  const activate = (id: string, focusTab = false, scrollToTop = false): void => {
+  // `up`: a switch from the tabs, which goes back up to the tab's top only from below it, never down. `reveal`: a
+  // control elsewhere on the page (a KPI, a link to a view), which brings the bar to the top of the screen.
+  const activate = (id: string, focusTab = false, scroll: 'none' | 'up' | 'reveal' = 'none'): void => {
     // Read before the panels change: a shorter tab would already have pulled the page up.
     const fromY = window.scrollY;
 
@@ -1084,8 +1086,9 @@ function initDashboardShell(mobile: MediaQueryList): void {
     // Rendered with the HTML, it sits above anything a dashboard inserts before the bar (Example's matrix bar).
     const place = document.querySelector<HTMLElement>('.tabs-place');
 
-    if (scrollToTop && place !== null) {
-      const target = tabScrollTarget(fromY, place.getBoundingClientRect().top + window.scrollY);
+    if (scroll !== 'none' && place !== null) {
+      const top = place.getBoundingClientRect().top + window.scrollY;
+      const target = scroll === 'up' ? tabScrollTarget(fromY, top) : Math.max(0, Math.round(top));
 
       if (target !== undefined) window.scrollTo({ top: target });
     }
@@ -1099,18 +1102,18 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
       if (id === undefined) return;
 
-      activate(id, true, true);
+      activate(id, true, 'reveal');
     });
 
   window.addEventListener('dash:goto', (ev) => {
-    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail, false, true);
+    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail, false, 'reveal');
   });
 
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => {
       const id = tab.dataset['tab'];
 
-      if (id !== undefined) activate(id, false, true);
+      if (id !== undefined) activate(id, false, 'up');
     });
 
     tab.addEventListener('keydown', (event) => {
@@ -1126,7 +1129,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
       event.preventDefault();
       const nextId = tabs[target]?.dataset['tab'];
 
-      if (nextId !== undefined) activate(nextId, true, true);
+      if (nextId !== undefined) activate(nextId, true, 'up');
     });
   });
 
