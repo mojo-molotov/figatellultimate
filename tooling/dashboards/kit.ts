@@ -174,8 +174,12 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .card h2{margin:0;font:600 18px/1.3 var(--sans);color:var(--fg)}
 .card-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
 .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search-field{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1 1 160px;max-width:100%}
 .search-input,.select-input{min-height:40px;padding:0 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:400 14px var(--sans);min-width:0;flex:1 1 160px;max-width:100%}
-.card-head>.search-input,.card-head>.select-input{flex:none}
+.search-field>.search-input{flex:1 1 auto;min-width:0}
+.search-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
+.search-info:hover,.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}
+.card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{white-space:nowrap;padding:12px 14px;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:middle}
@@ -216,7 +220,6 @@ tbody tr:hover{background:var(--surface-alt)}
 .run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}
 .foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;flex-wrap:wrap}
 .foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
-.foot kbd{padding:2px 6px;border:1px solid var(--border);border-radius:4px;font:500 12px var(--mono);background:var(--surface)}
 @media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.card{padding:16px}.kpi{padding:14px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
 .topbar{position:relative;padding-right:82px;align-items:flex-start}
 .topbar .theme-btn{position:absolute;right:0;top:0}
@@ -239,14 +242,14 @@ tbody tr:hover{background:var(--surface-alt)}
 .more-list:popover-open{display:grid;gap:6px}
 .more-list button{justify-content:flex-start}
 @media${MOBILE_QUERY}{
-.tip,.search-hint{display:none}
+.tip,.search-info{display:none}
 .topbar{padding-right:46px}
 .theme-btn{width:40px;font-size:0;gap:0}
 .theme-btn::before{content:'☾';font:22px/1 var(--sans)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
 @media(forced-colors:active){.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.search-input,.select-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
+@media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>.search-input{min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
   .bar-list>*{grid-column:1/-1}
@@ -258,7 +261,7 @@ tbody tr:hover{background:var(--surface-alt)}
   :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
   body{print-color-adjust:exact;font-size:11pt}
   .shell{padding:0}.tabs{position:static;margin:0;padding:0}
-  .tab[aria-selected='false'],.theme-btn,.top-actions,.controls,.search-input,.select-input,.foot,.tip,.pan-hint,.ctl-btn,.pill-link,.layer-bar{display:none!important}
+  .tab[aria-selected='false'],.theme-btn,.top-actions,.controls,.search-field,.search-input,.search-info,.select-input,.foot,.tip,.pan-hint,.ctl-btn,.pill-link,.layer-bar{display:none!important}
   .hero-sub{display:none}.kpis{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.kpi,.card{padding:10px}
   .kpi-value{font-size:14pt}.grid-2{display:block}
   .table-wrap,.chart-scroll,.svg-canvas,.svg-canvas.compact{overflow:visible;max-height:none}
@@ -305,7 +308,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
 
     input.type = 'search';
     input.setAttribute('aria-label', label);
-    input.placeholder = label + (mobile.matches ? '...' : ' (/)...');
+    input.placeholder = `${label}...`;
 
     return input;
   };
@@ -718,9 +721,63 @@ function initDashboardRows(): void {
 }
 
 function initDashboardShell(mobile: MediaQueryList): void {
+  const tipEl = document.getElementById('dash-tip');
+  const SEARCH_TIP = 'Press / to focus search';
+
+  const showSearchTip = (anchor: HTMLElement): void => {
+    if (tipEl === null || mobile.matches) return;
+
+    tipEl.textContent = SEARCH_TIP;
+    tipEl.hidden = false;
+    const rect = anchor.getBoundingClientRect();
+    const width = tipEl.offsetWidth || 180;
+    const height = tipEl.offsetHeight || 36;
+    const x = Math.min(window.innerWidth - width - 12, Math.max(12, rect.left + rect.width / 2 - width / 2));
+    const above = rect.top - height - 8;
+    const y = above >= 12 ? above : Math.min(window.innerHeight - height - 12, rect.bottom + 8);
+
+    tipEl.style.left = `${String(x)}px`;
+    tipEl.style.top = `${String(Math.max(12, y))}px`;
+  };
+
+  const hideSearchTip = (): void => {
+    if (tipEl !== null) tipEl.hidden = true;
+  };
+
+  const decorateSearchInputs = (): void => {
+    for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
+      if (input.parentElement?.classList.contains('search-field') === true) continue;
+
+      const wrap = document.createElement('span');
+
+      wrap.className = 'search-field';
+      const info = document.createElement('button');
+
+      info.type = 'button';
+      info.className = 'search-info';
+      info.textContent = 'i';
+      info.setAttribute('aria-label', SEARCH_TIP);
+      info.addEventListener('mouseenter', () => {
+        showSearchTip(info);
+      });
+      info.addEventListener('focus', () => {
+        showSearchTip(info);
+      });
+      info.addEventListener('mouseleave', hideSearchTip);
+      info.addEventListener('blur', hideSearchTip);
+
+      const parent = input.parentElement;
+
+      if (parent === null) continue;
+
+      parent.insertBefore(wrap, input);
+      wrap.append(input, info);
+    }
+  };
+
   const updateInputs = (): void => {
     for (const input of document.querySelectorAll<HTMLInputElement>('.search-input'))
-      input.placeholder = (input.getAttribute('aria-label') ?? '') + (mobile.matches ? '...' : ' (/)...');
+      input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
 
     for (const node of document.querySelectorAll<HTMLElement>('[title],[data-tooltip]')) {
       if (mobile.matches && node.title) {
@@ -728,9 +785,20 @@ function initDashboardShell(mobile: MediaQueryList): void {
         node.removeAttribute('title');
       } else if (!mobile.matches && node.dataset['tooltip']) node.title = node.dataset['tooltip'];
     }
+
+    if (mobile.matches) hideSearchTip();
   };
 
   mobile.addEventListener('change', updateInputs);
+  const mainEl = document.getElementById('dash-main');
+
+  if (mainEl !== null) {
+    new MutationObserver(() => {
+      decorateSearchInputs();
+    }).observe(mainEl, { childList: true, subtree: true });
+  }
+
+  decorateSearchInputs();
   updateInputs();
 
   const key = 'fig-report-theme';
@@ -859,6 +927,12 @@ function initDashboardShell(mobile: MediaQueryList): void {
   });
 
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      hideSearchTip();
+
+      return;
+    }
+
     if (mobile.matches || event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
 
     const tag = document.activeElement?.tagName;
@@ -992,7 +1066,7 @@ ${externalScriptTags}
   <footer class="foot">
     <span>figatellultimate · ${escapeHtml(options.family)}</span>
     <div class="foot-actions">
-      <span><span class="search-hint"><kbd>/</kbd> search · </span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
+      <span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
       ${REPORT_GITHUB_LINK}
     </div>
   </footer>
