@@ -37,13 +37,19 @@ export interface CodeBlockLabels {
   readonly copied: string;
 }
 
-/** The code block's props: a `<pre>`'s, plus the labels. */
-export type CodeBlockProps = ComponentProps<'pre'> & { readonly labels: CodeBlockLabels };
+/** The code block's props: a `<pre>`'s, plus the labels and an optional filename header. */
+export type CodeBlockProps = ComponentProps<'pre'> & {
+  readonly labels: CodeBlockLabels;
+  /** Optional filename or label shown in a header bar above the code (excluded from copied text). */
+  readonly filename?: string | undefined;
+  /** Optional `data-filename` attribute forwarded from MDX/Shiki transformers. */
+  readonly 'data-filename'?: string | undefined;
+};
 
 /**
  * A code block with a copy button: the app's MDX `pre`.
  *
- * @param props - The labels, and the `<pre>`'s props, forwarded as is (Shiki's classes and styles included).
+ * @param props - The labels, optional `filename`, and the `<pre>`'s props, forwarded as is (Shiki's classes and styles included).
  * @returns The block and a button that copies its exact text. A copy is confirmed by the button's state
  *   (`data-state="copied"`, a check drawn by the stylesheet) and announced by a polite live region. A failed copy (no
  *   clipboard permission) announces nothing.
@@ -51,13 +57,14 @@ export type CodeBlockProps = ComponentProps<'pre'> & { readonly labels: CodeBloc
  * @example
  * const components = { pre: (props) => <CodeBlock {...props} labels={{ copy: 'Copier le code', copied: 'Code copié' }} /> };
  */
-export function CodeBlock({ labels, children, ...props }: CodeBlockProps): ReactNode {
+export function CodeBlock({ labels, filename, children, ...props }: CodeBlockProps): ReactNode {
   const pre = useRef<HTMLPreElement>(null);
   // In the Tab order only while it overflows (to scroll it with the keyboard), never for a highlighter's `tabindex`.
   const stop = useOverflowFocus(pre);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const mounted = useRef(true);
   const [state, setState] = useState<CopyState>('idle');
+  const resolvedFilename = filename ?? props['data-filename'];
 
   useEffect(() => {
     mounted.current = true;
@@ -90,7 +97,8 @@ export function CodeBlock({ labels, children, ...props }: CodeBlockProps): React
   };
 
   return (
-    <div data-slot="code-block">
+    <div data-slot="code-block" data-has-filename={resolvedFilename !== undefined ? '' : undefined}>
+      {resolvedFilename === undefined ? null : <div data-slot="code-block-header">{resolvedFilename}</div>}
       <pre {...props} ref={pre} tabIndex={stop} data-slot="code-block-pre">
         {children}
       </pre>

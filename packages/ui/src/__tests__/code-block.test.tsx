@@ -122,6 +122,25 @@ describe('CodeBlock', () => {
     expect(result.violations).toEqual([]);
   });
 
+  it('renders an optional filename header excluded from copied text and passes axe @allure.label.tag:accessibility', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <CodeBlock labels={LABELS} data-filename="next.config.ts">
+        <code>
+          <span className="line highlighted">{CODE}</span>
+        </code>
+      </CodeBlock>,
+    );
+
+    expect(document.querySelector('[data-slot="code-block-header"]')?.textContent).toBe('next.config.ts');
+    await user.click(screen.getByRole('button', { name: '«copier le code»' }));
+    expect(await navigator.clipboard.readText()).toBe(CODE);
+    const result = await axe.run(document.body, { rules: { region: { enabled: false } } });
+
+    expect(result.violations).toEqual([]);
+  });
+
   it('a new copy restarts the delay', async () => {
     const user = withFakeTimers();
 
