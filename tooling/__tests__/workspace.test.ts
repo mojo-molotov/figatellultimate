@@ -16,7 +16,8 @@
  * a workflow, a skill, a configuration or another module that has one): knip cannot tell, since the test files it
  * takes as entry points make their subject look used.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
 
 import ts from 'typescript';
@@ -86,7 +87,8 @@ const PENDING_CALLER = [
   'tooling/work-claim-check.ts',
 ];
 
-const isTestFile = (path: string): boolean => /\.test(-d)?\.tsx?$/.test(path);
+/** A test or a test helper. */
+const isTestCode = (path: string): boolean => /\.test(-d)?\.tsx?$/.test(path) || path.includes('/__tests__/');
 const stemOf = (path: string): string => basename(path).replace(/\.m?ts$/, '');
 
 /** Repository modules a relative import of `file` points to, among `modules`. */
@@ -101,17 +103,17 @@ function importsOf(file: string, modules: ReadonlySet<string>): string[] {
 }
 
 /**
- * The `tooling/` paths a file runs. Prose does not count, only what executes: a manifest's scripts, a workflow's
- * non-comment lines, a `node tooling/…` command in a skill or `CLAUDE.md`, and a string literal (`'tooling/x.ts'`,
- * `join(ROOT, 'tooling', 'x.ts')`) on a non-comment line of a script outside `tooling/`. `knip.config.ts` does not
- * count: listing an entry is not calling it.
+ * The `tooling/` paths a file runs. Prose does not count, only what executes: a manifest's scripts, the non-comment
+ * lines of a workflow or a git hook, a `node tooling/…` command in a skill or `CLAUDE.md`, and a string literal
+ * (`'tooling/x.ts'`, `join(ROOT, 'tooling', 'x.ts')`) on a non-comment line of a script outside `tooling/`, in
+ * TypeScript or JavaScript. `knip.config.ts` does not count: listing an entry is not calling it.
  */
 function callsIn(path: string, isCode: boolean): string[] {
   const PATH = String.raw`tooling\/[\w./-]+?\.m?ts\b`;
   const isManifest = /(^|\/)package\.json$/.test(path);
-  const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path);
+  const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path) || /^\.husky\/[^/_]+$/.test(path);
   const isGuide = /^\.claude\/skills\/.*\.md$/.test(path) || path === 'CLAUDE.md';
-  const isScript = isCode && !path.startsWith('tooling/') && !isTestFile(path) && path !== 'knip.config.ts';
+  const isScript = isCode && !path.startsWith('tooling/') && !isTestCode(path) && path !== 'knip.config.ts';
 
   if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
 
@@ -134,26 +136,26 @@ function callsIn(path: string, isCode: boolean): string[] {
 }
 
 /**
- * The `tooling/` modules nothing runs: not named by a manifest, a workflow, a skill or `CLAUDE.md`, not imported or named
- * by a file outside `tooling/` (configurations, the example's scripts), not imported by another module's test, and
- * not reached from one that is. A module's own tests (named after it) do not count: they prove it works, not that it
- * serves.
+ * The `tooling/` modules nothing runs: not named by a manifest, a workflow, a git hook, a skill or `CLAUDE.md`, not
+ * imported or named by code outside `tooling/` (configurations, the example's scripts), and not reached from one that
+ * is. Other modules' tests count: a module that checks the documentation or the site serves through them. A module's
+ * own tests and helpers (named after it) do not: they prove it works, not that it serves. The files are those git
+ * sees (tracked, or new and not ignored), so a local copy of the repository, such as a worktree, changes nothing.
  */
 function uncalledToolingModules(): string[] {
-  const files = [
-    ...readdirSync(ROOT, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name),
-    ...['tooling', 'packages', 'examples', '.github', '.claude'].flatMap((dir) => filesUnder(dir)),
-  ];
+  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => path !== '' && !path.endsWith('/') && existsSync(join(ROOT, path)));
 
-  const code = files.filter((path) => /\.(m?ts|tsx)$/.test(path) && !path.endsWith('.d.ts'));
-  const modules = new Set(code.filter((path) => path.startsWith('tooling/') && !path.includes('/__tests__/')));
+  const code = files.filter((path) => /\.(m?ts|tsx|[mc]?js)$/.test(path) && !path.endsWith('.d.ts'));
+  const modules = new Set(code.filter((path) => /^tooling\/.*\.m?ts$/.test(path) && !isTestCode(path)));
+  const named = new Set(files.flatMap((path) => callsIn(path, code.includes(path))));
 
   const ownTest = (module: string, test: string): boolean =>
     [`${stemOf(module)}.`, `${stemOf(module)}-`].some((prefix) => basename(test).startsWith(prefix));
-
-  const named = new Set(files.flatMap((path) => callsIn(path, code.includes(path))));
 
   const reached = new Set<string>();
 
@@ -161,7 +163,7 @@ function uncalledToolingModules(): string[] {
     ...[...modules].filter((module) => named.has(module)),
     ...code
       .filter((path) => !modules.has(path))
-      .flatMap((path) => importsOf(path, modules).filter((module) => !(isTestFile(path) && ownTest(module, path)))),
+      .flatMap((path) => importsOf(path, modules).filter((module) => !(isTestCode(path) && ownTest(module, path)))),
   ];
 
   for (let module = queue.pop(); module !== undefined; module = queue.pop()) {
