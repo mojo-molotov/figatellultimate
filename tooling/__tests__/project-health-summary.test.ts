@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatProjectSignalsMarkdown,
+  parseHealthSignals,
   summarizeProjectSignals,
   type HealthSignal,
   type HealthSignalStatus,
@@ -37,5 +38,13 @@ describe('project-health-summary', () => {
     expect(degraded.overall).toBe('degraded');
     expect(failing.overall).toBe('failing');
     expect(formatProjectSignalsMarkdown(failing)).toContain('# Operational health: `failing`');
+  });
+
+  it('parses valid health signal arrays and rejects malformed entries', () => {
+    const parsed = parseHealthSignals([{ area: 'ci', name: 'CI', status: 'passing' }]);
+
+    expect(parsed).toHaveLength(1);
+    expect(() => parseHealthSignals({})).toThrow(TypeError);
+    expect(() => parseHealthSignals([{ area: 'bad', name: 'CI', status: 'passing' }])).toThrow(TypeError);
   });
 });
