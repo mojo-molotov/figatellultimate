@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findAvoidedTerms,
   formatCalibrationBrief,
+  parseArticleCalibration,
   validateArticleCalibration,
   type ArticleCalibration,
   type AvoidedTermFinding,
@@ -65,5 +66,20 @@ describe('article-calibration', () => {
     );
 
     expect(findings).toEqual([{ line: 2, avoided: 'metadata spec', preferred: 'frontmatter schema' }]);
+  });
+
+  it('parses valid calibration specs and rejects malformed payloads', () => {
+    const parsed = parseArticleCalibration({
+      language: 'fr',
+      tone: 'clear',
+      readingLevel: 'beginner',
+      preferredTerms: { build: ['compilation'] },
+    });
+
+    expect(parsed.language).toBe('fr');
+    expect(() => parseArticleCalibration([])).toThrow(TypeError);
+    expect(() =>
+      parseArticleCalibration({ language: 'fr', tone: 'x', readingLevel: 'y', preferredTerms: { a: [1] } }),
+    ).toThrow(TypeError);
   });
 });

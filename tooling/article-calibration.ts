@@ -10,6 +10,10 @@
  *     - Returned validation results are frozen and inputs are never mutated.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 /** Target editorial calibration recorded on an article plan. */
 export interface ArticleCalibration {
   readonly language: string;
@@ -112,4 +116,78 @@ export function findAvoidedTerms(text: string, calibration: ArticleCalibration):
   }
 
   return Object.freeze(findings);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON `ArticleCalibration` spec without type assertions. */
+export function parseArticleCalibration(raw: unknown): ArticleCalibration {
+  if (!isRecord(raw)) throw new TypeError('Expected article calibration spec to be a JSON object.');
+
+  const language = raw['language'];
+  const tone = raw['tone'];
+  const readingLevel = raw['readingLevel'];
+  const termsRaw = raw['preferredTerms'] ?? {};
+
+  if (typeof language !== 'string' || typeof tone !== 'string' || typeof readingLevel !== 'string') {
+    throw new TypeError('Expected string "language", "tone", and "readingLevel" fields.');
+  }
+
+  if (!isRecord(termsRaw)) {
+    throw new TypeError('Expected "preferredTerms" to be a JSON object.');
+  }
+
+  const preferredTerms: Record<string, readonly string[]> = {};
+
+  for (const [key, value] of Object.entries(termsRaw)) {
+    if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+      throw new TypeError(`Expected preferredTerms["${key}"] to be an array of strings.`);
+    }
+
+    preferredTerms[key] = Object.freeze(value.filter((item): item is string => typeof item === 'string'));
+  }
+
+  return Object.freeze({ language, tone, readingLevel, preferredTerms: Object.freeze(preferredTerms) });
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      spec: { type: 'string' },
+      draft: { type: 'string' },
+    },
+  });
+
+  if (values.spec === undefined || values.spec.trim() === '') {
+    process.stderr.write('Usage: node tooling/article-calibration.ts --spec <calibration.json> [--draft <file>]\n');
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const calibration = parseArticleCalibration(JSON.parse(readFileSync(values.spec, 'utf8')));
+  const validation = validateArticleCalibration(calibration);
+  const avoided = values.draft === undefined ? [] : findAvoidedTerms(readFileSync(values.draft, 'utf8'), calibration);
+
+  if (validation.ok && avoided.length === 0) {
+    process.stdout.write(`${formatCalibrationBrief(calibration)}\n`);
+
+    return;
+  }
+
+  for (const issue of validation.issues) {
+    process.stdout.write(`- ${issue}\n`);
+  }
+
+  for (const finding of avoided) {
+    process.stdout.write(`- line ${String(finding.line)}: avoid "${finding.avoided}", prefer "${finding.preferred}"\n`);
+  }
+
+  process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
