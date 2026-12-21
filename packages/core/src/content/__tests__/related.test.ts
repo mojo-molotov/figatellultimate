@@ -1,3 +1,4 @@
+import { array, assert, constantFrom, property, record, stringMatching, uniqueArray } from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { defineCollection } from '../../declarations/collection.js';
@@ -177,5 +178,50 @@ describe('relatedOf', () => {
     // Precondition: the same entries are related where the collection declares it.
     expect(keysOf(entries)['fr:a']).toEqual(['b']);
     expect(keysOf(entries, plain)).toEqual({ 'fr:a': [], 'fr:b': [] });
+  });
+
+  const entrySpecArb = record({
+    key: stringMatching(/^[a-z0-9-]{1,10}$/),
+    tags: array(constantFrom('bot', 'release', 'rust', 'types'), { maxLength: 3 }),
+    authors: array(constantFrom('igor', 'nadia'), { maxLength: 2 }),
+    date: constantFrom('2025-01-01', '2026-01-01', '2026-06-01'),
+  });
+
+  it('produces identical results for any permutation of entries (stability property)', () => {
+    assert(
+      property(uniqueArray(entrySpecArb, { selector: (s) => s.key, maxLength: 8 }), (specs) => {
+        const built = specs.map((s) => entry(s.key, { tags: s.tags, authors: s.authors }, { date: s.date }));
+        const forward = keysOf(built);
+        const reversed = keysOf([...built].reverse());
+
+        expect(reversed).toEqual(forward);
+
+        for (const one of built) {
+          expect(forward[`fr:${one.descriptor.key}`]).not.toContain(one.descriptor.key);
+        }
+      }),
+    );
+  });
+
+  it('relates pairs symmetrically when limit covers the collection (symmetry property)', () => {
+    const unlimited = defineCollection({ ...collection, related: { weights: { tags: 2, authors: 1 }, limit: 20 } });
+
+    assert(
+      property(uniqueArray(entrySpecArb, { selector: (s) => s.key, maxLength: 6 }), (specs) => {
+        const built = specs.map((s) => entry(s.key, { tags: s.tags, authors: s.authors }, { date: s.date }));
+        const map = keysOf(built, unlimited);
+
+        for (const a of built) {
+          for (const b of built) {
+            if (a.descriptor.key === b.descriptor.key) continue;
+
+            const aHasB = (map[`fr:${a.descriptor.key}`] ?? []).includes(b.descriptor.key);
+            const bHasA = (map[`fr:${b.descriptor.key}`] ?? []).includes(a.descriptor.key);
+
+            expect(aHasB).toBe(bHasA);
+          }
+        }
+      }),
+    );
   });
 });
