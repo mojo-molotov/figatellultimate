@@ -172,6 +172,49 @@ describe('custom report dashboards', () => {
     expect(html).toContain('>Failed<');
   });
 
+  it('includes full-path search, URL deep-linking, and accessible textual adjacency views in graphs dashboard', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/codegen', label: 'codegen', group: 'tooling', href: 'https://example.com/codegen' },
+            { id: 'packages/next16', label: 'next16', group: 'kit', href: 'https://example.com/next16' },
+          ],
+          arrows: [{ from: 'packages/next16', to: 'packages/codegen', types: true }],
+          cycles: [],
+        },
+        packages: [
+          {
+            name: 'codegen',
+            nodes: [{ id: 'packages/codegen/src/routes.ts', label: 'routes.ts', href: '' }],
+            arrows: [],
+            cycles: [],
+          },
+          {
+            name: 'next16',
+            nodes: [{ id: 'packages/next16/src/kit/routes.ts', label: 'routes.ts', href: '' }],
+            arrows: [],
+            cycles: [],
+          },
+        ],
+        violations: [],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir }) ?? '';
+
+    expect(html).toContain('Find package or file path');
+    expect(html).toContain('Filter files by full path');
+    expect(html).toContain('Copy link');
+    expect(html).toContain('Accessible textual adjacency view');
+    expect(html).toContain('packages/codegen/src/routes.ts');
+    expect(html).toContain('packages/next16/src/kit/routes.ts');
+    expect(html).toContain('type-only');
+  });
+
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
