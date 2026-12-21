@@ -3,7 +3,6 @@
 Every content and message diagnostic emitted by `figatellultimate build`, `figatellultimate check`, and `figatellultimate watch` carries a stable code. Use this reference to understand why a diagnostic fired and how to fix it.
 
 > For JSON output with structured `code`, `severity`, `file`, `message`, and `hint` fields, pass `--json` to `figatellultimate build`, `check`, `inspect`, or `search`.
-> For cataloged `FIG-XXXX` helper validation, see [`tooling/error-codes.ts`](../../tooling/error-codes.ts).
 
 ## Paths, naming, and URLs
 

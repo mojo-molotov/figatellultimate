@@ -60,31 +60,6 @@ function filesUnder(dir: string): string[] {
   });
 }
 
-/**
- * Modules merged without a caller, waiting to be wired or removed. The test fails when one of them gains a caller, so
- * this list can only shrink; never add to it.
- */
-const PENDING_CALLER = [
-  'tooling/agent-metrics.ts',
-  'tooling/autonomy-gate.ts',
-  'tooling/citations.ts',
-  'tooling/diagnostics-report.ts',
-  'tooling/doc-versions.ts',
-  'tooling/error-codes.ts',
-  'tooling/generate-favicons.mts',
-  'tooling/horizon-triage.ts',
-  'tooling/lesson-record.ts',
-  'tooling/markdown-import.ts',
-  'tooling/project-diagnostics.ts',
-  'tooling/project-health-summary.ts',
-  'tooling/project-sync-plan.ts',
-  'tooling/release-notes.ts',
-  'tooling/release/verify-published.mts',
-  'tooling/search-rank.ts',
-  'tooling/skill-audit.ts',
-  'tooling/work-claim-check.ts',
-];
-
 /** A test or a test helper. */
 const isTestCode = (path: string): boolean => /\.test(-d)?\.tsx?$/.test(path) || path.includes('/__tests__/');
 const stemOf = (path: string): string => basename(path).replace(/\.m?ts$/, '');
@@ -249,7 +224,7 @@ function uncalledToolingModules(): string[] {
   const named = new Set(files.flatMap((path) => callsIn(path, code.includes(path))));
 
   // A test or helper is a module's own when it sits in the module's sibling `__tests__` and is named after it, the
-  // longest stem winning: `project-health-summary.test.ts` belongs to `project-health-summary.ts`, not `project-health.ts`.
+  // longest stem winning: `a-b.test.ts` belongs to `a-b.ts`, not `a.ts`.
   const ownerOf = (test: string): string | undefined =>
     [...modules]
       .filter(
@@ -287,7 +262,7 @@ describe('workspace invariants', () => {
     // Precondition: the scan sees the modules a workflow, a manifest and a configuration run.
     expect(uncalled).not.toContain('tooling/gitflow.ts');
     expect(uncalled).not.toContain('tooling/console.setup.ts');
-    expect(uncalled).toEqual([...PENDING_CALLER].sort());
+    expect(uncalled).toEqual([]);
   });
 
   it('keeps every test file in a sibling `__tests__` folder', () => {

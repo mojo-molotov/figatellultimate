@@ -490,9 +490,17 @@ describe('GitHub Actions', () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
     const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';
+    const published = jobs.find((job) => job.startsWith('  published:')) ?? '';
 
     // Precondition: the jobs were read.
-    expect(jobs.map((job) => job.trim().split(':')[0])).toEqual(['plan', 'version', 'pack', 'verify', 'publish']);
+    expect(jobs.map((job) => job.trim().split(':')[0])).toEqual([
+      'plan',
+      'version',
+      'pack',
+      'verify',
+      'publish',
+      'published',
+    ]);
 
     // A push would publish every package at 0.0.0: without a changeset, what npm does not have is to be published.
     expect(head).toMatch(/^on:\n {2}workflow_dispatch:\n/m);
@@ -522,6 +530,11 @@ describe('GitHub Actions', () => {
     for (const script of ['check-tarballs.mts', 'local-registry.mts', 'smoke-consumer.mts']) {
       expect(release).toContain(`node tooling/release/${script}`);
     }
+
+    // What npm serves is read back after the publish, by a job that holds no right to publish.
+    expect(published).toContain('needs: [publish]');
+    expect(published).toContain('node tooling/release/verify-published.mts');
+    expect(published).not.toContain('id-token');
 
     // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
     for (const script of ['local-registry.mts', 'smoke-consumer.mts']) {
