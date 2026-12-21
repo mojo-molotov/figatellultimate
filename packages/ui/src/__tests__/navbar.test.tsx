@@ -37,15 +37,22 @@ const inBrowser = !navigator.userAgent.includes('HappyDOM');
 function renderNavbar(current?: string, dir?: 'ltr' | 'rtl') {
   const user = userEvent.setup();
 
-  render(
+  const navbar = (at?: string) => (
     <header>
-      <Navbar items={ITEMS} current={current} t={translate} labels={LABELS} dir={dir}>
+      <Navbar items={ITEMS} current={at} t={translate} labels={LABELS} dir={dir}>
         <span>«extra»</span>
       </Navbar>
-    </header>,
+    </header>
   );
 
-  return { user };
+  const { rerender } = render(navbar(current));
+
+  /** The app moved to another page, as its router gives the navbar its new `current`. */
+  const navigate = (at: string): void => {
+    rerender(navbar(at));
+  };
+
+  return { user, navigate };
 }
 
 /**
@@ -519,8 +526,8 @@ describe('Navbar', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('the narrow-screen toggle says whether the list is shown @allure.label.tag:navigation', async () => {
-    const { user } = renderNavbar();
+  it('the narrow-screen toggle says whether the list is shown, and the list closes for good on another page @allure.label.tag:navigation', async () => {
+    const { user, navigate } = renderNavbar('/about');
     const toggle = screen.getByRole('button', { name: '«menu»' });
 
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -528,6 +535,11 @@ describe('Navbar', () => {
     await user.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('[data-slot="navbar"]')?.getAttribute('data-state')).toBe('open');
+    navigate('/blog');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // Back to the page it was opened on, through the history: it stays closed.
+    navigate('/about');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('renders no text of its own: every text and aria attribute comes from the content, the labels or the app @allure.label.tag:navigation', async () => {

@@ -180,7 +180,7 @@ describe('activeHeading: a followed heading (a click, the hash)', () => {
     ).toEqual({ active: 2, target: undefined, baseline: undefined, anchor: undefined, done: false });
   });
 
-  it('the hash on load, out of sight: held until the scroll reaches it', () => {
+  it('the hash on load, out of sight: held until the scroll reaches it, whichever way, and anchored within the page', () => {
     const pending = { phase: 'scroll', target: 2, direction: 'down', previous: 0 } as const;
 
     expect(activeHeading(state([-900, 300, 2000], pending))).toEqual({
@@ -196,6 +196,19 @@ describe('activeHeading: a followed heading (a click, the hash)', () => {
       target: 2,
       baseline: 2,
       anchor: { index: 2, scroll: 2000 },
+      done: true,
+    });
+    // Reached past the end of the page (a bounce): anchored where the page ends.
+    expect(activeHeading(state([-2500, -1000, 70], { ...pending, scroll: 10_240 })).anchor).toEqual({
+      index: 2,
+      scroll: 10_000,
+    });
+    // Scrolling up while it is still below the screen: not reached yet, still held.
+    expect(activeHeading(state([-900, 300, 2000], { ...pending, direction: 'up' }))).toEqual({
+      active: 2,
+      target: 2,
+      baseline: undefined,
+      anchor: undefined,
       done: true,
     });
   });
