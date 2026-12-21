@@ -134,6 +134,14 @@ describe('renderProjectTree', () => {
       expect(fromSvg(treeToSvg(tree))).toEqual(tree);
       expect(JSON.parse(treeToJson(tree))).toEqual(tree);
     }
+
+    // Inline in the page, the SVG's own styles reach only its own elements.
+    const svg = treeToSvg(read);
+    const selectors = [...(/<style>([^<]*)<\/style>/.exec(svg)?.[1] ?? '').matchAll(/([^{}]+)\{[^}]*\}/g)];
+
+    expect(svg).toMatch(/^<svg [^>]*class="project-tree"/);
+    expect(selectors.length).toBeGreaterThan(0);
+    expect(selectors.filter((rule) => !(rule[1] ?? '').startsWith('.project-tree '))).toEqual([]);
   });
 
   it.each([

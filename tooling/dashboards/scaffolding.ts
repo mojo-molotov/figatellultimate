@@ -9,12 +9,18 @@
  *
  * A scenario's "Generated project tree" log, the ASCII the workflow printed, is read back into a tree when the page
  * is written (`tree-views.ts`): after the log, the card shows it rendered by Mermaid, its Mermaid source in a nested
- * item, the tree as SVG, then downloads of the SVG, the ASCII, the Mermaid source and the JSON. Mermaid renders on the
- * first opening of its item, and its canvas shows the SVG until then, or if Mermaid fails to load.
+ * item, the tree as SVG, then downloads of the SVG, the ASCII, the Mermaid source and the JSON (`projectTreeItems`).
  */
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
-import { parseAsciiTree, treeToJson, treeToMermaid, treeToSvg } from './tree-views.ts';
+import {
+  parseAsciiTree,
+  projectTreeItems,
+  treeToJson,
+  treeToMermaid,
+  treeToSvg,
+  type TreeViews,
+} from './tree-views.ts';
 
 interface ScaffoldStep {
   readonly step: string;
@@ -25,13 +31,6 @@ interface ScaffoldStep {
 interface ScaffoldLog {
   readonly title: string;
   readonly content: string;
-}
-
-interface ScaffoldTree {
-  readonly ascii: string;
-  readonly mermaid: string;
-  readonly svg: string;
-  readonly json: string;
 }
 
 /** The title of the log that holds a scenario's generated project tree, as `scaffold.yml` writes it. */
@@ -46,10 +45,10 @@ interface ScaffoldScenario {
   readonly skipped: number;
   readonly steps: readonly ScaffoldStep[];
   readonly logs: readonly ScaffoldLog[];
-  readonly tree?: ScaffoldTree | undefined;
+  readonly tree?: TreeViews | undefined;
 }
 
-function treeViews(logs: readonly ScaffoldLog[]): ScaffoldTree | undefined {
+function treeViews(logs: readonly ScaffoldLog[]): TreeViews | undefined {
   const ascii = logs.find((log) => log.title === TREE_LOG)?.content;
   const tree = ascii === undefined ? undefined : parseAsciiTree(ascii);
 
@@ -214,106 +213,6 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     el.setAttribute('data-tone', tone);
 
     return el;
-  };
-
-  const parseSvg = (text: string): SVGElement | undefined => {
-    const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
-    const node = root.tagName.toLowerCase() === 'svg' ? document.importNode(root, true) : undefined;
-
-    return node instanceof SVGElement ? node : undefined;
-  };
-
-  const download = (text: string, filename: string, type: string): void => {
-    const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
-    const a = document.createElement('a');
-
-    a.href = url;
-    a.download = filename;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  const item = (title: string, ...content: Node[]): HTMLDetailsElement => {
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-
-    details.className = 'sc-log';
-    summary.textContent = title;
-    details.append(summary, ...content);
-
-    return details;
-  };
-
-  // The tree's views, after its ASCII log: the Mermaid render with its source, the SVG, then the four downloads.
-  const treeItems = (scenario: string, tree: ScaffoldTree): HTMLElement[] => {
-    const canvas = rt.el('div', 'sc-tree');
-    const fallback = parseSvg(tree.svg);
-
-    if (fallback !== undefined) canvas.append(fallback);
-
-    const source = document.createElement('pre');
-
-    source.textContent = tree.mermaid;
-    const mermaid = item('Generated project tree: Mermaid', canvas, item('Mermaid source', source));
-    let rendered = false;
-
-    mermaid.addEventListener('toggle', () => {
-      if (!mermaid.open || rendered) return;
-
-      rendered = true;
-      renderMermaidLib(canvas, tree.mermaid, {
-        spacing: { node: 10, rank: 48 },
-        onSvg: (svg) => {
-          svg.setAttribute('role', 'img');
-          svg.setAttribute('aria-label', `Generated project tree of ${scenario}, rendered by Mermaid`);
-          // A left-to-right tree puts its root halfway down a tall drawing: open the canvas on it.
-          const root = svg.querySelector('g.node');
-
-          if (root !== null) {
-            const top = root.getBoundingClientRect().top - canvas.getBoundingClientRect().top + canvas.scrollTop;
-
-            canvas.scrollTop = Math.max(0, top - canvas.clientHeight / 3);
-          }
-        },
-      });
-    });
-    const svgBox = rt.el('div', 'sc-tree');
-    const drawn = parseSvg(tree.svg);
-
-    if (drawn !== undefined) svgBox.append(drawn);
-
-    const stem = `${
-      scenario
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || 'project'
-    }-tree`;
-
-    const downloads = rt.el('div', 'sc-downloads');
-
-    downloads.setAttribute('role', 'group');
-    downloads.setAttribute('aria-label', `Download the generated project tree of ${scenario}`);
-    downloads.append(rt.el('span', undefined, 'Download the tree:'));
-
-    for (const [label, text, ext, type] of [
-      ['SVG', tree.svg, 'svg', 'image/svg+xml'],
-      ['ASCII', tree.ascii, 'txt', 'text/plain'],
-      ['Mermaid', tree.mermaid, 'mmd', 'text/plain'],
-      ['JSON', tree.json, 'json', 'application/json'],
-    ] as const) {
-      const button = rt.el('button', undefined, label);
-
-      button.type = 'button';
-      button.setAttribute('aria-label', `Download the tree as ${label}`);
-      button.addEventListener('click', () => {
-        download(text, `${stem}.${ext}`, type);
-      });
-      downloads.append(button);
-    }
-
-    return [mermaid, item('Generated project tree: SVG', svgBox), downloads];
   };
 
   const filtered = (): readonly ScaffoldScenario[] => {
@@ -501,7 +400,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
           logsWrap.append(details);
         }
 
-        if (item.tree !== undefined) logsWrap.append(...treeItems(item.name, item.tree));
+        if (item.tree !== undefined) logsWrap.append(...projectTreeItems(item.name, item.tree));
 
         card.append(logsWrap);
       }
@@ -697,7 +596,7 @@ export function renderScaffoldingDashboard(
     ],
     data: { scenarios },
     externalScripts: [MERMAID_SCRIPT],
-    clientHelpers: [renderMermaidLib],
+    clientHelpers: [renderMermaidLib, projectTreeItems],
     clientFns: [mountScaffoldingDashboard],
   });
 }

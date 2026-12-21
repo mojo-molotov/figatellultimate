@@ -15,11 +15,26 @@
  *     - The SVG reads the page's colors through CSS variables, with fallbacks that keep the downloaded file readable
  *       on its own.
  *
- * Invariants, checked by `__tests__/project-tree.test.ts`:
- *     - The ASCII, the Mermaid source, the SVG and the JSON of one tree describe the same tree.
- *     - Text that is not a tree as `renderAsciiTree` writes it reads as no tree.
+ *     - `projectTreeItems`, shipped to the page as text, builds the card's items: it renders Mermaid on the first
+ *       opening and again on each theme change, since Mermaid takes its colors once, from the page's variables.
+ *     - The SVG's styles are scoped to its own class: a `<style>` inside an inline SVG applies to the whole page.
+ *
+ * Invariants, checked by the test each one names:
+ *     - The ASCII, the Mermaid source, the SVG and the JSON of one tree describe the same tree
+ *       (`__tests__/project-tree.test.ts`).
+ *     - Text that is not a tree as `renderAsciiTree` writes it reads as no tree (`__tests__/project-tree.test.ts`).
+ *     - The SVG styles nothing outside itself (`__tests__/project-tree.test.ts`).
  */
 import type { TreeNode } from '../project-tree.ts';
+import { renderMermaidLib } from './mermaid.ts';
+
+/** A tree's four views, as the page ships them. */
+export interface TreeViews {
+  readonly ascii: string;
+  readonly mermaid: string;
+  readonly svg: string;
+  readonly json: string;
+}
 
 const BRANCH = /^((?:│ {3}| {4})*)(├── |└── )(.+)$/;
 
@@ -150,10 +165,11 @@ export function treeToSvg(node: TreeNode): string {
   });
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}" role="img" aria-label="Generated project tree, ${String(rows.length)} entries">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" class="project-tree" viewBox="0 0 ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}" role="img" aria-label="Generated project tree, ${String(rows.length)} entries">`,
     `<title>${escapeXml(node.name)}: generated project tree</title>`,
-    '<style>text{font:13px var(--mono,ui-monospace,monospace);fill:var(--fg,#141312);dominant-baseline:middle}' +
-      '.dir{font-weight:600}path{fill:none;stroke:var(--border,#b8b5b0);stroke-width:1.2}</style>',
+    '<style>.project-tree text{font:13px var(--mono,ui-monospace,monospace);fill:var(--fg,#141312);' +
+      'dominant-baseline:middle}.project-tree .dir{font-weight:600}' +
+      '.project-tree path{fill:none;stroke:var(--border,#b8b5b0);stroke-width:1.2}</style>',
     `<path d="${links.join('')}"/>`,
     ...texts,
     '</svg>',
@@ -170,4 +186,133 @@ export function treeToSvg(node: TreeNode): string {
  */
 export function treeToJson(node: TreeNode): string {
   return JSON.stringify(node, null, 2);
+}
+
+/**
+ * Builds a scenario card's tree items, in the page: the Mermaid render with its source in a nested item, the SVG,
+ * then the four downloads. Shipped as text (`clientHelpers`), so it reads nothing outside its body but
+ * `renderMermaidLib`, shipped beside it.
+ *
+ * @param scenario - The scenario's name, for labels and file names.
+ * @param tree - The tree's four views.
+ * @returns The elements to append after the tree's ASCII log.
+ * @example
+ * logs.append(...projectTreeItems('pnpm, blog', scenario.tree));
+ */
+export function projectTreeItems(scenario: string, tree: TreeViews): HTMLElement[] {
+  const parseSvg = (text: string): SVGElement | undefined => {
+    const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+    const node = root.tagName.toLowerCase() === 'svg' ? document.importNode(root, true) : undefined;
+
+    return node instanceof SVGElement ? node : undefined;
+  };
+
+  const box = (): HTMLElement => {
+    const div = document.createElement('div');
+    const drawn = parseSvg(tree.svg);
+
+    div.className = 'sc-tree';
+
+    if (drawn !== undefined) div.append(drawn);
+
+    return div;
+  };
+
+  const item = (title: string, ...content: Node[]): HTMLDetailsElement => {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+
+    details.className = 'sc-log';
+    summary.textContent = title;
+    details.append(summary, ...content);
+
+    return details;
+  };
+
+  const download = (text: string, filename: string, type: string): void => {
+    const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+    const a = document.createElement('a');
+
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const canvas = box();
+  const source = document.createElement('pre');
+
+  source.textContent = tree.mermaid;
+  const mermaid = item('Generated project tree: Mermaid', canvas, item('Mermaid source', source));
+
+  // The SVG stands in until Mermaid has drawn, and again before each new drawing: Mermaid keeps the container's
+  // first child as its fallback, and replaces it only if it is still there.
+  const render = (): void => {
+    canvas.replaceChildren(...box().childNodes);
+    renderMermaidLib(canvas, tree.mermaid, {
+      spacing: { node: 10, rank: 48 },
+      onSvg: (svg) => {
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', `Generated project tree of ${scenario}, rendered by Mermaid`);
+        // A left-to-right tree puts its root halfway down a tall drawing: open the canvas on it.
+        const root = svg.querySelector('g.node');
+
+        if (root !== null) {
+          const top = root.getBoundingClientRect().top - canvas.getBoundingClientRect().top + canvas.scrollTop;
+
+          canvas.scrollTop = Math.max(0, top - canvas.clientHeight / 3);
+        }
+      },
+    });
+  };
+
+  let rendered = false;
+
+  mermaid.addEventListener('toggle', () => {
+    if (!mermaid.open || rendered) return;
+
+    rendered = true;
+    render();
+  });
+  window.addEventListener('dash:theme', () => {
+    if (rendered && mermaid.isConnected) render();
+  });
+
+  const stem = `${
+    scenario
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'project'
+  }-tree`;
+
+  const downloads = document.createElement('div');
+
+  downloads.className = 'sc-downloads';
+  downloads.setAttribute('role', 'group');
+  downloads.setAttribute('aria-label', `Download the generated project tree of ${scenario}`);
+  const intro = document.createElement('span');
+
+  intro.textContent = 'Download the tree:';
+  downloads.append(intro);
+
+  for (const [label, text, ext, type] of [
+    ['SVG', tree.svg, 'svg', 'image/svg+xml'],
+    ['ASCII', tree.ascii, 'txt', 'text/plain'],
+    ['Mermaid', tree.mermaid, 'mmd', 'text/plain'],
+    ['JSON', tree.json, 'json', 'application/json'],
+  ] as const) {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.textContent = label;
+    button.setAttribute('aria-label', `Download the tree as ${label}`);
+    button.addEventListener('click', () => {
+      download(text, `${stem}.${ext}`, type);
+    });
+    downloads.append(button);
+  }
+
+  return [mermaid, item('Generated project tree: SVG', box()), downloads];
 }
