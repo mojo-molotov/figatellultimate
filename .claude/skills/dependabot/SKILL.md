@@ -33,8 +33,10 @@ Updates join `dev`, security updates included: it is the repository's default br
 4. **Merge one at a time, by squash, deleting the branch**:
 
    ```sh
-   gh pr merge <n> --squash --delete-branch
+   gh pr merge <n> --squash --delete-branch --match-head-commit "$(gh pr view <n> --json headRefOid --jq .headRefOid)"
    ```
+
+   The reading of step 2 is this pull request's review (the gitflow skill asks for one before every merge): pin the merge to the head that was read, and read again if Dependabot rebased it since.
 
    Dependabot and feature pull requests are merged by squash so each update is one commit on `dev`. `--delete-branch` keeps GitHub clean, with the repository's own setting that deletes a merged branch; a pull request closed without a merge may still leave its branch behind (step 6).
 

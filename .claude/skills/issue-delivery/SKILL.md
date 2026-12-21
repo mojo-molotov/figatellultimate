@@ -45,7 +45,7 @@ Check both returned links and the current head. After a push or an issue edit, r
 
 - **A test proves a fix only if it fails without it.** Revert the fix locally (keep a copy with `command cp -f`), run the test, see it fail, restore the fix, and say so in the pull request. A test that passes either way is decoration.
 - **The author's word is not evidence.** "Tests pass" in a summary, a checklist ticked by the author, or CI green on another commit verify nothing; the command, its output and the commit do.
-- **Acceptance criteria are amended in the open.** When a criterion cannot be met as written (a tool cannot do what it names), append an `## Amended (<date>)` section to the issue with the reason and the replacement, keeping the original text. Never rewrite a criterion to fit the work after the fact.
+- **Acceptance criteria are amended in the open.** When a criterion cannot be met as written (a tool cannot do what it names), replace its bullet under `## Done when` with the new criterion, since that section is all `tooling/issue-evidence.ts` reads, and add an `## Amended (<date>)` section quoting the original bullets and the reason. Never rewrite a criterion silently to fit the work after the fact.
 - **The status of the work lives on GitHub.** Assignee and project status when starting, a comment saying what exists and what remains when stopping. A local handoff or notes file is not where the next session or the maintainer will look, and it goes stale.
 
 ## Working safely in the shell
