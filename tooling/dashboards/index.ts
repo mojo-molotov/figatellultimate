@@ -59,6 +59,17 @@ function readTextFile(path: string): string | undefined {
   }
 }
 
+/** The families whose report is a dashboard of ours; every other one publishes an Allure report. */
+export const DASHBOARD_FAMILIES: ReadonlySet<string> = new Set([
+  'benchmarks',
+  'example',
+  'graphs',
+  'lighthouse',
+  'load',
+  'roadmap',
+  'scaffolding',
+]);
+
 /**
  * Generates the dedicated interactive dashboard HTML for supported custom report families.
  *

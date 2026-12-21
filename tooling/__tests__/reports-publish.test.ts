@@ -270,6 +270,7 @@ describe('reports publication', () => {
     cpSync(join(ROOT, 'tooling', 'report-theme.ts'), join(site, 'tooling', 'report-theme.ts'));
     cpSync(join(ROOT, 'tooling', 'roadmap.ts'), join(site, 'tooling', 'roadmap.ts'));
     cpSync(join(ROOT, 'tooling', 'dashboards'), join(site, 'tooling', 'dashboards'), { recursive: true });
+    cpSync(join(ROOT, 'tooling', 'assets'), join(site, 'tooling', 'assets'), { recursive: true });
 
     const assembled = execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load', 'example'], {
       cwd: site,
@@ -285,6 +286,10 @@ describe('reports publication', () => {
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="ci/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="load/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).not.toContain('href="example/"');
+    // The index's tile is published beside it, byte for byte.
+    expect(readFileSync(join(site, '.site', 'reports-tile.avif'))).toEqual(
+      readFileSync(join(ROOT, 'tooling', 'assets', 'reports-tile.avif')),
+    );
 
     expect(() =>
       execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load'], {
