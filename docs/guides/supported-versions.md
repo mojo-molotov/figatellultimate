@@ -23,7 +23,7 @@ Current runtime, framework and operating system versions exercised by CI in this
 | --- | --- |
 | **Linux** (`ubuntu-latest`) | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (Node `24` and `26`) |
 | **Windows** (`windows-latest`) | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (Node `24` and `26`) |
-| **macOS** | [`.github/workflows/macos.yml`](../../.github/workflows/macos.yml) |
+| **macOS** | [`.github/workflows/macos.yml`](../../.github/workflows/macos.yml) (Node `24` and `26`) |
 
 ## Security fixes
 
