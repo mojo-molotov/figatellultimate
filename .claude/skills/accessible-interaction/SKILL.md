@@ -1,0 +1,20 @@
+---
+name: accessible-interaction
+description: Use this skill whenever building or modifying UI components, interactive reports, navigation controls, focus handling, or keyboard/screen-reader behavior.
+---
+
+# Accessible Interaction
+
+Make every interactive experience operable by keyboard, touch, and assistive technologies across themes and viewports.
+
+## Rules
+
+1. **Use semantic HTML and native controls first:** prefer `<button>`, `<a>`, `<details>`, `<label>`, and native inputs over custom ARIA widgets.
+2. **Cover every input and sensory mode:** verify keyboard navigation, visible focus, touch target sizing, screen-reader names/announcements, contrast, and `prefers-reduced-motion`.
+3. **Never rely on color, hover, or geometry alone:** pair status colors and chart series with text labels, patterns, or accessible tables.
+4. **Verify light and dark themes plus responsive layouts:** check contrast and readability in both themes and narrow mobile viewports.
+5. **Pair automation with manual checks:** run `axe-core` and keyboard assertions where applicable, and note what still requires real assistive-technology verification.
+
+## Related skills
+
+- Read `report-dashboards` (`.claude/skills/report-dashboards/SKILL.md`) for accessibility rules specific to custom dashboards and charts.

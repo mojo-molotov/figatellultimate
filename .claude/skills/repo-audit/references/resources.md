@@ -59,14 +59,17 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 
 | Skill | Tells |
 | --- | --- |
+| `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
 | `architecture-review` | where the structure resists a change |
 | `benchmark-analysis` | what costs time or memory |
 | `change-sync` | whether behavior changes stay synchronized across code, tests, docs, and skills |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
 | `commits` | whether the history can be read |
+| `cross-platform` | whether scripts, paths, and tests stay portable across Windows, macOS, and Linux |
 | `dead-code-sweep` | whether dead code removals are backed by knip and repo search |
 | `dependabot` | updates and alerts waiting |
+| `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `home-copywriting` | whether the home page says what the project is |
@@ -79,12 +82,14 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `package-entry` | whether each entry is declared everywhere it must be |
 | `public-contract-safety` | whether exports, configs, CLI outputs, and schemas preserve compatibility |
 | `readme-writing` | whether the READMEs are short and true |
+| `regression-first` | whether bug fixes are reproduced and guarded by meaningful regression tests |
 | `report-dashboards` | whether dashboard decisions, comparisons, accessibility and retention match the published data |
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
 | `single-source` | what is written twice, what disagrees |
 | `test-families` | whether each test is where it catches the most |
+| `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |
 | `workflow-security` | what an outsider could do through CI |
 
