@@ -890,6 +890,18 @@ function initDashboardShell(mobile: MediaQueryList): void {
     if (tipEl !== null) tipEl.hidden = true;
   };
 
+  /**
+   * Its field starts wide enough for the whole placeholder and the hint (the wrapper's ch, at 15px, is wider than the
+   * input's, at 14px), and shrinks with the row: a width the input itself took from a percentage would fall back to
+   * its default size inside a field sized by its content.
+   */
+  const sizeField = (input: HTMLInputElement): void => {
+    const field = input.parentElement;
+
+    if (field?.classList.contains('search-field') === true)
+      field.style.flexBasis = `calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'})`;
+  };
+
   const decorateSearchInputs = (): void => {
     for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
       const parent = input.parentElement;
@@ -934,14 +946,14 @@ function initDashboardShell(mobile: MediaQueryList): void {
       // Inside the input it describes, on its right: never between two controls.
       input.before(wrap);
       wrap.append(input, info);
+      sizeField(input);
     }
   };
 
   const updateInputs = (): void => {
     for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
       input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
-      // Wide enough for its whole placeholder when the row has room, never wider than the row.
-      input.style.minWidth = `min(100%, calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'}))`;
+      sizeField(input);
     }
 
     for (const node of document.querySelectorAll<HTMLElement>('[title],[data-tooltip]')) {
