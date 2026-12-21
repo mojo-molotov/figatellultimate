@@ -13,7 +13,7 @@ const config: KnipConfig = {
       // The agent skills' scripts are run by hand (`node .claude/skills/<skill>/scripts/<script>.mts`).
       entry: [
         'tooling/**/*.test.ts',
-        'tooling/release/{check-tarballs,local-registry,sbom,smoke-consumer}.mts',
+        'tooling/release/{check-tarballs,local-registry,sbom,smoke-consumer,verify-published}.mts',
         'tooling/site-dev.ts',
         'tooling/site-modes.ts',
         'tooling/lighthouse-run.mts',
