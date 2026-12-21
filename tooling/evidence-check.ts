@@ -24,14 +24,23 @@ export interface EvidenceCheckReport {
 
 /** Extracts bullet items listed under the `## Done when` section of an issue body. */
 export function extractDoneWhenCriteria(issueBody: string): readonly string[] {
-  const section = /##\s+Done when\b([\s\S]*?)(\n##\s+|$)/i.exec(issueBody)?.[1] ?? '';
+  const clean = issueBody.replace(/<!--[\s\S]*?-->/g, '').replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '');
+
+  const section =
+    clean
+      .split(/^#{1,6}[ \t]+/m)
+      .slice(1)
+      .find((part) => part.split('\n')[0]?.trim().toLowerCase() === 'done when') ?? '';
+
   const items: string[] = [];
 
   for (const line of section.split(/\r?\n/)) {
-    const match = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line);
+    const match = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line);
 
     if (match?.[1] !== undefined) {
       items.push(match[1].trim());
+    } else if (items.length && /^\s+\S/.test(line)) {
+      items[items.length - 1] = (items.at(-1) ?? '') + ' ' + line.trim();
     }
   }
 

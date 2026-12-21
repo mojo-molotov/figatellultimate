@@ -9,7 +9,8 @@
 ## Verification
 
 <!-- Pair each Done when item with a command and result, a screenshot or a file.
-     Flag anything that still needs a reviewer or a check after merge. -->
+     Use tooling/issue-evidence.ts and the issue-delivery skill to review each criterion.
+     Record the same evidence on the issue and PR. Use Refs while human or deployment checks remain. -->
 
 - [ ] Tests cover the changed behavior and `pnpm check` passes.
 - [ ] The changeset matches the release impact.
