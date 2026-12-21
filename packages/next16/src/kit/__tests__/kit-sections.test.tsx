@@ -285,7 +285,7 @@ describe('@figatellultimate/next16/kit: sections', () => {
 
     visit();
     await screen.findByRole('button', { name: 'Paginate' });
-    expect(screen.getByRole('link', { name: 'Post /archive-batches/1' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Post /archive-batches/1' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Paginate' }));
     cleanup();
     fetchedUrls.length = 0;
