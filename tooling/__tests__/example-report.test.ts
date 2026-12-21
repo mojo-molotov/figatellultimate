@@ -42,6 +42,6 @@ describe('the Example app report', () => {
     expect(markdown).toContain(
       '<details><summary>Build the app</summary>\n\n```text\n> build\n✓ built\n```\n\n</details>',
     );
-    expect(markdown).toContain('No console output — step did not run.');
+    expect(markdown).toContain('No console output: the step did not run.');
   });
 });

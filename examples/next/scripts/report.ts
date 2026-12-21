@@ -115,7 +115,7 @@ export function renderExampleReport(input: ExampleReportInput): string {
   if (skipped > 0) results.push(`${String(skipped)} skipped`);
 
   const lines = [
-    `# Example app — ${input.os}`,
+    `# Example app: ${input.os}`,
     '',
     `- results: ${results.join(', ')}`,
     `- Node.js: ${input.node}`,
@@ -175,7 +175,7 @@ export function renderExampleReport(input: ExampleReportInput): string {
   lines.push('', '## Console output', '');
 
   for (const step of input.steps) {
-    const content = step.log || 'No console output — step did not run.';
+    const content = step.log || 'No console output: the step did not run.';
     const fence = codeFenceFor(content);
 
     lines.push(`<details><summary>${html(step.name)}</summary>`, '', `${fence}text`, content, fence, '', '</details>');

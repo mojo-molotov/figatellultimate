@@ -630,7 +630,7 @@ function drawMermaidFlowchartSvg(
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${node.label}\nOutgoing: ${String((outAdj.get(node.id) ?? []).length)} · Incoming: ${String((inAdj.get(node.id) ?? []).length)}`,
+          `${node.label}\nOutgoing: ${String((outAdj.get(node.id) ?? []).length)}, Incoming: ${String((inAdj.get(node.id) ?? []).length)}`,
         );
     });
     g.addEventListener('mouseleave', rt.hideTip);
@@ -1134,7 +1134,7 @@ function drawWorkspaceSvg(
 
     const maxChars = 24;
 
-    t.textContent = `${item.label.length > maxChars ? `${item.label.slice(0, maxChars - 1)}…` : item.label}${opts.transitive && hop !== undefined && hop > 1 ? ` ·${String(hop)}h` : ''}`;
+    t.textContent = `${item.label.length > maxChars ? `${item.label.slice(0, maxChars - 1)}…` : item.label}${opts.transitive && hop !== undefined && hop > 1 ? ` (${String(hop)}h)` : ''}`;
     g.append(t);
     g.setAttribute('data-id', item.id);
     g.setAttribute('aria-pressed', String(isSel));
@@ -1145,7 +1145,7 @@ function drawWorkspaceSvg(
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${item.label} (${item.group})\nOut: ${String((opts.outAdj.get(item.id) ?? []).length)} · In: ${String((opts.inAdj.get(item.id) ?? []).length)}`,
+          `${item.label} (${item.group})\nOut: ${String((opts.outAdj.get(item.id) ?? []).length)}, In: ${String((opts.inAdj.get(item.id) ?? []).length)}`,
         );
     });
     g.addEventListener('mouseleave', rt.hideTip);
@@ -1306,7 +1306,7 @@ function drawPackageFileSvg(
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${fn.id}\nImports: ${String((opts.fOut.get(fn.id) ?? []).length)} · Imported by: ${String((opts.fIn.get(fn.id) ?? []).length)}`,
+          `${fn.id}\nImports: ${String((opts.fOut.get(fn.id) ?? []).length)}, Imported by: ${String((opts.fIn.get(fn.id) ?? []).length)}`,
         );
     });
     g.addEventListener('mouseleave', rt.hideTip);
@@ -1613,7 +1613,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
       btn.type = 'button';
       btn.setAttribute('role', 'option');
-      btn.append(rt.el('span', undefined, pm.id), rt.el('span', 'pkg-tag', `package · ${pm.group}`));
+      btn.append(rt.el('span', undefined, pm.id), rt.el('span', 'pkg-tag', `package, ${pm.group}`));
       btn.addEventListener('click', () => {
         selectedId = pm.id;
         noticeMsg = '';
@@ -1629,7 +1629,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
       btn.type = 'button';
       btn.setAttribute('role', 'option');
-      btn.append(rt.el('span', undefined, fm.id), rt.el('span', 'pkg-tag', `file · ${fm.pkg}`));
+      btn.append(rt.el('span', undefined, fm.id), rt.el('span', 'pkg-tag', `file, ${fm.pkg}`));
       btn.addEventListener('click', () => {
         searchHitsBox.hidden = true;
         setGraphUrlParams('explorer', fm.pkg, fm.id, false);
@@ -2094,7 +2094,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'div',
         'mono',
-        `${pkg.name} · ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} imports${pkg.cycles.length > 0 ? ` · ${String(pkg.cycles.length)} cycles` : ''}`,
+        `${pkg.name}, ${String(pkg.nodes.length)} files, ${String(pkg.arrows.length)} imports${pkg.cycles.length > 0 ? `, ${String(pkg.cycles.length)} cycles` : ''}`,
       ),
       subCtls,
     );
@@ -2121,7 +2121,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
         rt.el(
           'span',
           'mono',
-          `${sel.id} · imports ${String((fOut.get(sel.id) ?? []).length)} · imported by ${String((fIn.get(sel.id) ?? []).length)}`,
+          `${sel.id}, imports ${String((fOut.get(sel.id) ?? []).length)}, imported by ${String((fIn.get(sel.id) ?? []).length)}`,
         ),
       );
 
@@ -2404,7 +2404,11 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
 
     instCard.append(
       rt.el('h2', undefined, 'Instability Index (Ce / (Ca + Ce))'),
-      rt.el('p', 'card-note', '0.00 = maximally stable core · 1.00 = pure consumer leaf.'),
+      rt.el(
+        'p',
+        'card-note',
+        'Instability from 0.00, a stable core every other package depends on, to 1.00, a leaf that only consumes.',
+      ),
     );
     const barList = rt.el('div', 'bar-list');
 
@@ -2494,11 +2498,11 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
 
     left.append(
       rt.el('h2', undefined, blocks.length === 1 ? 'Mermaid Dependency Flow' : `Mermaid Diagram #${String(bIdx + 1)}`),
-      rt.el(
-        'p',
-        'card-note',
-        'Rendered live from architecture.md. Solid arrows = runtime imports · dashed = type-only. Tap any box to trace.',
-      ),
+      rt.el('p', 'card-note', 'Rendered live from architecture.md. Select a box to trace what it reaches.'),
+      rt.legend([
+        { color: 'var(--fg-soft)', label: 'Runtime import', shape: 'line' },
+        { color: 'var(--fg-soft)', label: 'Type-only import', shape: 'dash' },
+      ]),
     );
 
     const lrBtn = rt.el('button', 'ctl-btn', 'Left → Right');
@@ -2705,7 +2709,8 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
       else if (line.startsWith('## ')) view.append(rt.el('h2', undefined, line.slice(3)));
       else if (line.startsWith('### ')) view.append(rt.el('h3', undefined, line.slice(4)));
       else if (line.trim().length > 0) {
-        // Only the three relative links emitted by architectureMarkdown are navigable.
+        // Only the three relative links emitted by architectureMarkdown are navigable; the one back to the dashboard
+        // is left out here, where it would only switch tab.
         const match = /^- \[([^\]]+)\]\((\.\.\/|workspace\.svg|graphs\.json)\)$/.exec(line);
 
         if (match === null) {
@@ -2713,9 +2718,11 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           continue;
         }
 
+        if (match[2] === '../') continue;
+
         const link = rt.el('a', 'pill-link', match[1]);
 
-        link.href = match[2] === '../' ? '#map' : `files/${match[2] ?? ''}`;
+        link.href = `files/${match[2] ?? ''}`;
         const prev = view.lastElementChild;
 
         const group =
@@ -2796,7 +2803,7 @@ export function renderGraphsDashboard(
       label: 'Architecture check',
       tab: 'health',
       value: hasProblems ? 'Failed' : complete ? 'Passed' : 'Unknown',
-      sub: complete ? `${String(violationsCount)} violations · ${String(cyclesCount)} cycles` : 'Incomplete check data',
+      sub: complete ? `${String(violationsCount)} violations, ${String(cyclesCount)} cycles` : 'Incomplete check data',
       tone: hasProblems ? 'bad' : complete ? 'ok' : 'warn',
     },
   ];

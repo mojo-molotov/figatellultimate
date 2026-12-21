@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import { buildFamilyDashboard } from '../dashboards/index.ts';
-import { safeJson } from '../dashboards/kit.ts';
+import { hoverOnly, safeJson } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -26,7 +26,62 @@ afterEach(() => {
   }
 });
 
+/**
+ * The rules every dashboard follows, whatever its data: no em dash and no middle dot anywhere on the page, and no
+ * hover style outside the fine-pointer media query, so a phone never shows one.
+ */
+function expectDashboardRules(html: string | undefined): void {
+  expect(html).toBeDefined();
+  expect(html).not.toContain('\u2014');
+  expect(html).not.toContain('\u00b7');
+
+  const css = [...(html ?? '').matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('');
+  const opening = '@media (hover:hover) and (pointer:fine){';
+  let outside = '';
+  let at = 0;
+
+  for (let start = css.indexOf(opening); start !== -1; start = css.indexOf(opening, at)) {
+    outside += css.slice(at, start);
+    let depth = 1;
+    let end = start + opening.length;
+
+    for (; depth > 0 && end < css.length; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+
+    at = end;
+  }
+
+  expect(css).toContain(':hover');
+  expect(`${outside}${css.slice(at)}`).not.toContain(':hover');
+}
+
 describe('custom report dashboards', () => {
+  const pointer = '@media (hover:hover) and (pointer:fine)';
+
+  it.each([
+    [
+      'a selected state written after its hover keeps winning',
+      '.item:hover{background:gray}.item[aria-pressed=true]{background:black}',
+      `${pointer}{.item:hover{background:gray}}.item[aria-pressed=true]{background:black}`,
+    ],
+    [
+      'a shared rule keeps its focus half in place',
+      'a:hover, a:focus-visible{color:red}b{color:blue}',
+      `a:focus-visible{color:red}${pointer}{a:hover{color:red}}b{color:blue}`,
+    ],
+    [
+      'two hover rules ending alike are both kept, in one media query',
+      '.list tr:hover{color:red}tr:hover{color:red}',
+      `${pointer}{.list tr:hover{color:red}tr:hover{color:red}}`,
+    ],
+    [
+      'a hover rule inside a media query stays inside it',
+      '@media(max-width:600px){a:hover{color:red}}',
+      `@media(max-width:600px){${pointer}{a:hover{color:red}}}`,
+    ],
+  ])('moves hover styles under a fine pointer without reordering the cascade: %s', (_case, css, expected) => {
+    expect(hoverOnly(css)).toBe(expected);
+  });
+
   it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
     const encoded = safeJson({ msg: '</script><img src=x onerror=1>&test' });
 
@@ -58,6 +113,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
 
+    expectDashboardRules(html);
     expect(html).toContain('Pipeline Time Share');
     expect(html).toContain('Duration &amp; Spread');
     expect(html).toContain('Flame Graphs');
@@ -96,6 +152,8 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'load', markdown: '', assetsDir: dir });
 
+    expectDashboardRules(html);
+    expect(html).not.toContain('Review \u2265 95%');
     expect(html).toContain('Load test (2500 posts)');
     expect(html).toContain('Wire Navigation');
     expect(html).toContain('1 / 1');
@@ -105,7 +163,7 @@ describe('custom report dashboards', () => {
     const markdown = ['Linux', 'Windows']
       .map((os, i) =>
         [
-          `# Example app — ${os}`,
+          `# Example app: ${os}`,
           '## Static acceptance',
           '| Area | Criterion | Checks | Result |',
           '| --- | --- | ---: | --- |',
@@ -148,6 +206,7 @@ describe('custom report dashboards', () => {
       assetsDir: dir,
     });
 
+    expectDashboardRules(html);
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
     expect(html).toContain('>Passed<');
@@ -280,7 +339,7 @@ describe('custom report dashboards', () => {
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
     const scores =
-      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html) · [JSON](files/docs.json) |\n';
+      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html), [JSON](files/docs.json) |\n';
 
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
@@ -309,7 +368,7 @@ describe('custom report dashboards', () => {
     const exHtml = buildFamilyDashboard({
       family: 'example',
       markdown:
-        '# Example app — Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+        '# Example app: Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
     });
 
     const rmHtml = buildFamilyDashboard({
@@ -333,7 +392,7 @@ describe('custom report dashboards', () => {
     const scHtml = buildFamilyDashboard({
       family: 'scaffolding',
       markdown: [
-        '# Scaffolding: pnpm — blog',
+        '# Scaffolding: pnpm, blog',
         '',
         '- package manager: pnpm 10.0.0',
         '- results: 4 passed, 1 failed',
@@ -343,7 +402,7 @@ describe('custom report dashboards', () => {
         '| Create the site | `pnpm create figatellultimate site` | ✓ |',
         '| Build and typecheck | `pnpm run build` | ✖ |',
         '',
-        '<details><summary>Console output — build and typecheck</summary>',
+        '<details><summary>Console output: build and typecheck</summary>',
         '',
         '```',
         'Build failed',
@@ -354,7 +413,10 @@ describe('custom report dashboards', () => {
     });
 
     expect(scHtml).toContain('Scaffolding Matrix');
-    expect(scHtml).toContain('pnpm — blog');
+    expect(scHtml).toContain('pnpm, blog');
+
+    for (const page of [lhHtml, exHtml, rmHtml, scHtml]) expectDashboardRules(page);
+
     expect(scHtml).toContain('Build failed');
     expect(scHtml).toContain('Step Matrix');
     expect(scHtml).toContain('All managers');

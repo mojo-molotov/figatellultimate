@@ -102,16 +102,16 @@ describe('the image viewer', () => {
     expect(dialog.open).toBe(true);
     expect(document.documentElement.style.overflow).toBe('hidden');
     expect(document.body.style.overflow).toBe('hidden');
-    expect(title()).toBe('2 / 3 · second');
+    expect(title()).toBe('2 / 3: second');
     expect(sourceHref()).toBe('https://example.org/second.svg');
 
     press('ArrowRight');
-    expect(title()).toBe('3 / 3 · third');
+    expect(title()).toBe('3 / 3: third');
     expect(sourceHref()).toBe('https://example.org/third.svg');
     press('ArrowRight');
-    expect(title()).toBe('1 / 3 · first');
+    expect(title()).toBe('1 / 3: first');
     press('ArrowLeft');
-    expect(title()).toBe('3 / 3 · third');
+    expect(title()).toBe('3 / 3: third');
 
     expect(rejectLoad).toHaveLength(4);
     rejectLoad[3]?.(new Error('The current request failed'));
