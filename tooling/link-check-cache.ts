@@ -93,3 +93,37 @@ export function nextRetryDelayMs(attempt: number, baseDelayMs: number, maxDelayM
 
   return Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
 }
+
+const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
+const FENCE = /^(?:`{3,}|~{3,})/;
+const MARKDOWN_URL = /\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g;
+
+/** Returns whether an HTTP status code warrants a polite retry (`429`, `502`, `503`, `504`). */
+export function shouldRetryStatus(status: number): boolean {
+  return RETRYABLE_STATUSES.has(status);
+}
+
+/** Extracts deduplicated, sorted external `http(s)` URLs from Markdown while ignoring fenced code blocks. */
+export function extractExternalUrls(markdown: string): readonly string[] {
+  const urls = new Set<string>();
+  let inFence = false;
+
+  for (const line of markdown.split(/\r?\n/)) {
+    if (FENCE.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+
+    if (inFence) continue;
+
+    MARKDOWN_URL.lastIndex = 0;
+
+    for (const match of line.matchAll(MARKDOWN_URL)) {
+      const url = match[1]?.trim();
+
+      if (url !== undefined && url !== '') urls.add(url);
+    }
+  }
+
+  return Object.freeze([...urls].sort());
+}
