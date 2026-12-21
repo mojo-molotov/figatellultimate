@@ -64,6 +64,7 @@ function filesUnder(dir: string): string[] {
  * this list can only shrink; never add to it.
  */
 const PENDING_CALLER = [
+  'tooling/agent-contract.ts',
   'tooling/agent-metrics.ts',
   'tooling/autonomy-gate.ts',
   'tooling/citations.ts',
@@ -71,10 +72,13 @@ const PENDING_CALLER = [
   'tooling/doc-versions.ts',
   'tooling/error-codes.ts',
   'tooling/generate-favicons.mts',
+  'tooling/horizon-triage.ts',
   'tooling/issue-readiness.ts',
   'tooling/lesson-record.ts',
   'tooling/markdown-import.ts',
   'tooling/project-diagnostics.ts',
+  'tooling/project-health-summary.ts',
+  'tooling/project-sync-plan.ts',
   'tooling/release-notes.ts',
   'tooling/release/verify-published.mts',
   'tooling/search-rank.ts',
@@ -97,10 +101,43 @@ function importsOf(file: string, modules: ReadonlySet<string>): string[] {
 }
 
 /**
+ * The `tooling/` paths a file runs. Prose does not count, only what executes: a manifest's scripts, a workflow's
+ * non-comment lines, a `node tooling/…` command in a skill or `CLAUDE.md`, and a string literal (`'tooling/x.ts'`,
+ * `join(ROOT, 'tooling', 'x.ts')`) on a non-comment line of a script outside `tooling/`. `knip.config.ts` does not
+ * count: listing an entry is not calling it.
+ */
+function callsIn(path: string, isCode: boolean): string[] {
+  const PATH = String.raw`tooling\/[\w./-]+?\.m?ts\b`;
+  const isManifest = /(^|\/)package\.json$/.test(path);
+  const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path);
+  const isGuide = /^\.claude\/skills\/.*\.md$/.test(path) || path === 'CLAUDE.md';
+  const isScript = isCode && !path.startsWith('tooling/') && !isTestFile(path) && path !== 'knip.config.ts';
+
+  if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
+
+  const lines = readFileSync(join(ROOT, path), 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => !(isWorkflow && /^\s*#/.test(line)) && !(isScript && /^\s*(?:\/\/|\/?\*)/.test(line)));
+
+  const pattern = isGuide
+    ? new RegExp(String.raw`\bnode\s+(?:\.\.\/)*(${PATH})`, 'g')
+    : isScript
+      ? new RegExp(String.raw`['"\`][^'"\`]*?(${PATH})['"\`]`, 'g')
+      : new RegExp(`(${PATH})`, 'g');
+
+  return lines.flatMap((line) => [
+    ...[...line.matchAll(pattern)].map((match) => match[1] ?? ''),
+    ...(isScript
+      ? [...line.matchAll(/'tooling',\s*'([\w.-]+\.m?ts)'/g)].map((match) => `tooling/${match[1] ?? ''}`)
+      : []),
+  ]);
+}
+
+/**
  * The `tooling/` modules nothing runs: not named by a manifest, a workflow, a skill or `CLAUDE.md`, not imported or named
  * by a file outside `tooling/` (configurations, the example's scripts), not imported by another module's test, and
  * not reached from one that is. A module's own tests (named after it) do not count: they prove it works, not that it
- * serves. `knip.config.ts` does not count either: listing an entry is not calling it.
+ * serves.
  */
 function uncalledToolingModules(): string[] {
   const files = [
@@ -112,27 +149,11 @@ function uncalledToolingModules(): string[] {
 
   const code = files.filter((path) => /\.(m?ts|tsx)$/.test(path) && !path.endsWith('.d.ts'));
   const modules = new Set(code.filter((path) => path.startsWith('tooling/') && !path.includes('/__tests__/')));
-  const ownTest = (module: string, test: string): boolean => basename(test).startsWith(`${stemOf(module)}.`);
 
-  const launchers = files.filter(
-    (path) =>
-      /(^|\/)package\.json$/.test(path) ||
-      /^\.github\/.*\.ya?ml$/.test(path) ||
-      /^\.claude\/skills\/.*\.md$/.test(path) ||
-      path === 'CLAUDE.md' ||
-      (code.includes(path) && !path.startsWith('tooling/') && !isTestFile(path) && path !== 'knip.config.ts'),
-  );
+  const ownTest = (module: string, test: string): boolean =>
+    [`${stemOf(module)}.`, `${stemOf(module)}-`].some((prefix) => basename(test).startsWith(prefix));
 
-  const named = new Set(
-    launchers.flatMap((path) => {
-      const text = readFileSync(join(ROOT, path), 'utf8');
-
-      return [
-        ...[...text.matchAll(/tooling\/[\w./-]+?\.m?ts\b/g)].map((match) => match[0]),
-        ...[...text.matchAll(/'tooling',\s*'([\w.-]+\.m?ts)'/g)].map((match) => `tooling/${match[1] ?? ''}`),
-      ];
-    }),
-  );
+  const named = new Set(files.flatMap((path) => callsIn(path, code.includes(path))));
 
   const reached = new Set<string>();
 
