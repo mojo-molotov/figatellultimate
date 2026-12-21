@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 
 import { GENERATED_HEADER } from '@figatellultimate/core';
 import { FileSystem } from '@japa/file-system';
+import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createNodeFileWriter } from '../index.js';
@@ -79,7 +80,43 @@ describe('createNodeFileWriter', () => {
     expect(entries.map((e) => e.basename)).not.toContainEqual(expect.stringContaining('.tmp'));
   });
 
-  it('rejects a generated path escaping the output folder (broken caller contract) @allure.label.severity:critical @allure.label.tag:security', async () => {
-    await expect(createNodeFileWriter(output).commit([generated('../escape.ts', 'x')])).rejects.toThrow(TypeError);
+  it('never writes outside its output folder, whatever the path: it writes inside or refuses @allure.label.severity:critical @allure.label.tag:security', async () => {
+    const segment = fc.constantFrom('a', 'b.ts', '.', '..', '', '\\', '\0', '/');
+    const path = fc.array(segment, { minLength: 1, maxLength: 6 }).map((parts) => parts.join('/'));
+    let accepted = 0;
+
+    await fc.assert(
+      fc.asyncProperty(path, async (candidate) => {
+        const target = join(project.basePath, randomUUID());
+        const writer = createNodeFileWriter(join(target, 'out'));
+
+        try {
+          await writer.commit([generated(candidate, 'x')]);
+          accepted += 1;
+          expect(relative(resolve(target, 'out'), resolve(target, 'out', candidate)).startsWith('..'), candidate).toBe(
+            false,
+          );
+        } catch (error) {
+          expect(error).toBeInstanceOf(TypeError);
+        }
+
+        const written = await readdir(target, { recursive: true }).catch(() => []);
+        const outside = written.filter((entry) => !`${entry}${sep}`.startsWith(`out${sep}`) && entry !== 'out');
+
+        expect(outside, candidate).toEqual([]);
+      }),
+    );
+
+    // Precondition: the draw contains paths the writer accepts, so the property is not only about refusals.
+    expect(accepted).toBeGreaterThan(0);
   });
+
+  it.each(['../escape.ts', '/escape.ts', 'a\\escape.ts', 'a/./escape.ts', 'a//escape.ts', 'a\0escape.ts'])(
+    'rejects a generated path that is not a relative POSIX path inside the output (%j) before writing anything @allure.label.severity:critical @allure.label.tag:security',
+    async (path) => {
+      const writer = createNodeFileWriter(output);
+
+      await expect(writer.commit([generated(path, 'x')])).rejects.toThrow(/relative POSIX paths inside the output/);
+    },
+  );
 });

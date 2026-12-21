@@ -11,4 +11,13 @@ describe('recordFrom', () => {
     expect(Object.isFrozen(record)).toBe(true);
     expectTypeOf(record).toEqualTypeOf<Readonly<Record<'fr' | 'en', string>>>();
   });
+
+  it('keeps `__proto__` as an own key, leaving prototypes untouched @allure.label.severity:critical @allure.label.tag:security', () => {
+    const record = recordFrom(['__proto__', 'fr'], (key) => ({ polluted: key }));
+
+    expect(Object.keys(record)).toEqual(['__proto__', 'fr']);
+    expect(Object.getOwnPropertyDescriptor(record, '__proto__')?.value).toEqual({ polluted: '__proto__' });
+    expect(Object.getPrototypeOf(record)).toBe(Object.prototype);
+    expect(Object.prototype).not.toHaveProperty('polluted');
+  });
 });

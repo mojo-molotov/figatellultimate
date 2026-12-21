@@ -89,6 +89,9 @@ const Found = v.optional(
   }),
 );
 
+/** Frontmatter as YAML or JSON parsing gives it: `__proto__` as an own key, not a prototype. */
+const HOSTILE_EXTRA: unknown = JSON.parse('{"__proto__": {"polluted": true}, "kept": 1}');
+
 const UrlsModule = v.looseObject({
   findByUrl: v.function(),
   mountedUrls: v.array(
@@ -128,6 +131,8 @@ beforeAll(async () => {
       data: {
         title: `Title of ${s.sourcePath}`,
         ...(s.sourcePath === 'docs/internal.mdx' ? { llmExclude: true } : {}),
+        // Hostile frontmatter: an own `__proto__` key, and a string shaped like the generator's data placeholder.
+        ...(s.sourcePath === 'about.mdx' ? { extra: HOSTILE_EXTRA, note: '__figatellultimate_data_0__' } : {}),
       },
       body: `Body of ${s.sourcePath}`,
     })),
@@ -170,6 +175,17 @@ describe('generated urls module, run', () => {
     expect((await urls.findByUrl('/en'))?.entry.url).toBe('/en');
     expect((await urls.findByUrl('/lp/promo-summer'))?.collection).toBe('landingPages');
     expect(await urls.findByUrl('/nope')).toBeUndefined();
+  });
+
+  it('gives back hostile frontmatter as written: an own `__proto__` key and placeholder-like text, no prototype touched @allure.label.severity:critical @allure.label.tag:security', async () => {
+    const data = (await urls.findByUrl('/about'))?.entry.data;
+    const extra: unknown = v.parse(v.object({ extra: v.unknown() }), data).extra;
+
+    expect(data).toMatchObject({ note: '__figatellultimate_data_0__' });
+    expect(typeof extra === 'object' && extra !== null ? Object.keys(extra) : []).toEqual(['__proto__', 'kept']);
+    expect(Object.getOwnPropertyDescriptor(extra, '__proto__')?.value).toEqual({ polluted: true });
+    expect(Object.getPrototypeOf(extra)).toBe(Object.prototype);
+    expect(Object.prototype).not.toHaveProperty('polluted');
   });
 
   it('lists every mounted URL once, leaving reserved entries to their dedicated routes @allure.label.severity:critical', async () => {

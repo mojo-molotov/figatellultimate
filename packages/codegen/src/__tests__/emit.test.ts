@@ -17,6 +17,7 @@ import { Project, ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 
 import { emit, type GeneratedFile, type ReadingMemo } from '../index.js';
+import { createProject, render } from '../render.js';
 
 const OUTPUT = '/project/.figatellultimate';
 
@@ -494,5 +495,22 @@ describe('the readings kept between generations', () => {
     expect(after).not.toEqual(before);
     expect(before).toEqual(emitted('short'));
     expect(after).toEqual(emitted(long));
+  });
+});
+
+describe('rendering data', () => {
+  it('replaces only the data placeholders, never text of the module shaped like one @allure.label.severity:critical @allure.label.tag:security', () => {
+    const [file] = render(createProject(), 'sample.ts', 'data', (module) => {
+      module.addVariableStatement({
+        isExported: true,
+        declarations: [
+          { name: 'text', initializer: "'__figatellultimate_data_0__'" },
+          { name: 'value', initializer: module.data('{ "answer": 42 }') },
+        ],
+      });
+    });
+
+    expect(file?.contents).toContain("text = '__figatellultimate_data_0__'");
+    expect(file?.contents).toContain('value = { "answer": 42 }');
   });
 });
