@@ -48,15 +48,21 @@ Son journal contient le même message que votre terminal&nbsp;:
 ### Dates de modification
 
 Quand le frontmatter d’un article ne donne pas `updated`, sa date de modification vient du dernier commit de son fichier, pour le sitemap et les métadonnées de la page.  
-La plupart des hébergeurs et des services de CI ne clonent pourtant qu’un commit, qui daterait tous les fichiers du même jour, donc le build laisse ces dates de côté et affiche un avertissement `shallow-git-history`.
+La plupart des hébergeurs et des services de CI ne clonent pourtant que les derniers commits. Un fichier modifié pour la dernière fois avant le plus ancien d’entre eux n’a donc pas de date connue, et le build affiche un avertissement `shallow-git-history`.
 
 Récupérez tout l’historique avant le build&nbsp;:
 
-| Service         | Réglage                                                |
-| --------------- | ------------------------------------------------------ |
-| GitHub Actions  | `fetch-depth: 0` dans l’étape `actions/checkout`       |
-| GitLab CI       | la variable `GIT_DEPTH: 0`                             |
-| Autre hébergeur | `git fetch --unshallow &&` devant la commande de build |
+| Service         | Réglage                                           |
+| --------------- | ------------------------------------------------- |
+| GitHub Actions  | `fetch-depth: 0` dans l’étape `actions/checkout`  |
+| GitLab CI       | la variable `GIT_DEPTH: 0`                        |
+| Autre hébergeur | la commande qui suit, devant la commande de build |
+
+```sh
+git fetch --unshallow || true
+```
+
+Sur un dépôt déjà complet, `git fetch --unshallow` échoue&nbsp;: `|| true` laisse alors le build continuer.
 
 La date de publication, qui ordonne les listes, reste celle du champ `date`&nbsp;: corriger une faute six mois plus tard ne fait remonter aucun article.
 

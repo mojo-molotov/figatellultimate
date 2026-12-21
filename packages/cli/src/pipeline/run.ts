@@ -233,9 +233,9 @@ interface GitDates {
 }
 
 /**
- * Reads the entries' modification dates from git. On a shallow clone (a host's or a CI's default), git would date
- * every file with its one commit: the dates are left out, and each collection whose entries git tracks without a
- * frontmatter modification date gets a warning saying how to fetch the history.
+ * Reads the entries' modification dates from git. A shallow clone (a host's or a CI's default) cuts its history
+ * short: a file last changed before the cut has no known date, and each collection with such entries, undated in the
+ * frontmatter too, gets a warning saying how to fetch the whole history.
  */
 function gitDatesOf(
   config: FigatellultimateConfig,
@@ -266,8 +266,7 @@ function gitDatesOf(
 
     const collection: FigatellultimateConfig['collections'][string] | undefined = config.collections[name];
 
-    if (collection === undefined || !batch.shallow || !batch.tracked.has(repoPath) || reserved || !collection.mounted)
-      continue;
+    if (collection === undefined || !batch.truncated.has(repoPath) || reserved || !collection.mounted) continue;
 
     const field = collection.metadata.modifiedTime;
     const written = field !== undefined && typeof entry.data[field] === 'string' && entry.data[field] !== '';

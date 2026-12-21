@@ -46,15 +46,21 @@ Its log holds the same message as your terminal:
 ### Modification dates
 
 When an article’s frontmatter has no `updated`, its modification date comes from its file’s last commit, for the sitemap and the page’s metadata.  
-Most hosts and CI services clone a single commit, though, which would give every file the same date, so the build leaves these dates out and prints a `shallow-git-history` warning.
+Most hosts and CI services clone only the latest commits, though. A file last changed before the oldest of them has no known date, and the build prints a `shallow-git-history` warning.
 
 Fetch the whole history before the build:
 
-| Service        | Setting                                             |
-| -------------- | --------------------------------------------------- |
-| GitHub Actions | `fetch-depth: 0` in the `actions/checkout` step     |
-| GitLab CI      | the `GIT_DEPTH: 0` variable                         |
-| Other hosts    | `git fetch --unshallow &&` before the build command |
+| Service        | Setting                                            |
+| -------------- | -------------------------------------------------- |
+| GitHub Actions | `fetch-depth: 0` in the `actions/checkout` step    |
+| GitLab CI      | the `GIT_DEPTH: 0` variable                        |
+| Other hosts    | the command that follows, before the build command |
+
+```sh
+git fetch --unshallow || true
+```
+
+On a repository that is already complete, `git fetch --unshallow` fails: `|| true` then lets the build go on.
 
 The publication date, which orders the listings, stays the `date` field’s: fixing a typo six months later moves no article up.
 

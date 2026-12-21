@@ -345,20 +345,22 @@ export async function rejected(): Promise<void> {
       git(project.basePath, 'add', '-A');
       git(project.basePath, 'commit', '-q', '-m', 'content');
       git(project.basePath, 'commit', '-q', '--allow-empty', '-m', 'later');
+      await project.create('content/pages/about.mdx', '---\ntitle: About\n---\nAbout, edited.\n');
+      git(project.basePath, 'commit', '-q', '-am', 'edit');
 
       const full = await run('check');
 
       expect(full.code).toBe(EXIT.ok);
       expect(full.output).not.toContain('shallow-git-history');
 
-      // A host's clone: one commit, as `actions/checkout` and most hosts fetch by default.
-      git(project.basePath, 'clone', '-q', '--depth', '1', pathToFileURL(project.basePath).href, clone);
+      // A host's clone, two commits deep: the page edited in the newest keeps its date, the others lose theirs.
+      git(project.basePath, 'clone', '-q', '--depth', '2', pathToFileURL(project.basePath).href, clone);
 
       const shallow = await runIn(clone, {}, 'check');
 
       expect(shallow.code).toBe(EXIT.ok);
       expect(shallow.output).toContain(
-        `${String(Object.keys(CONTENT).length)} entries take their modification date from git, but this clone is shallow`,
+        `${String(Object.keys(CONTENT).length - 1)} entries have no modification date: this clone is shallow`,
       );
       expect(shallow.output).toContain('`fetch-depth: 0` in actions/checkout');
       expect(shallow.output).toContain('[shallow-git-history]');
@@ -366,6 +368,7 @@ export async function rejected(): Promise<void> {
       await rm(join(project.basePath, '.git'), { recursive: true, force: true });
       await rm(clone, { recursive: true, force: true });
       await project.remove('.gitignore');
+      await project.create('content/pages/about.mdx', CONTENT['content/pages/about.mdx'] ?? '');
     }
   });
 });

@@ -185,9 +185,9 @@ export type LongArticleDiagnostic = DiagnosticOf<
   { readonly length: number; readonly threshold: number; readonly inSeries: boolean }
 >;
 /**
- * Entries of a collection whose modification date comes from git, built from a shallow clone: git holds one commit,
- * so their dates are left out. `entries` counts them; `field` is the collection's `modifiedTime` metadata field,
- * `null` when it declares none.
+ * Entries of a collection whose modification date comes from git, built from a shallow clone that cuts their history
+ * off: git does not know when they last changed, so they have none. `entries` counts them; `field` is the
+ * collection's `modifiedTime` metadata field, `null` when it declares none.
  */
 export type ShallowGitHistoryDiagnostic = DiagnosticOf<
   'shallow-git-history',

@@ -51,25 +51,38 @@ describe('readGitLastModifiedMap', () => {
     expect(batch.dates.get('content/b.mdx')).toBe('2026-12-20T10:00:00Z');
     expect(batch.dates.get('content/c.mdx')).toBe('2026-11-01T08:00:00Z');
 
-    expect([...batch.tracked]).toEqual(['content/a.mdx', 'content/b.mdx', 'content/c.mdx']);
+    expect(batch.truncated.size).toBe(0);
 
-    // A shallow clone dates every file with its one commit: no date, but the files it tracks, root-relative.
-    const shallow = readGitLastModifiedMap('/repo/site', {
+    // A shallow history starts at a commit shown without parents: what it lists has no known date; what changed
+    // after it keeps its own.
+    const shallow = readGitLastModifiedMap('/repo', {
       run: (args) => {
         if (args[1] === '--is-shallow-repository') return 'true\n';
 
         if (args[1] === '--show-toplevel') return '/repo\n';
 
-        return args[0] === 'ls-files'
-          ? 'site/content/a.mdx\u0000site\\content\\b.mdx\u0000'
-          : '\u001e2026-12-21T00:00:00Z\nx\n';
+        return '\u001e2026-12-21T09:00:00Z\u001fabc123\ncontent/a.mdx\n\u001e2026-12-20T08:00:00Z\u001f\ncontent/a.mdx\ncontent/b.mdx\n';
       },
     });
 
     expect(shallow.shallow).toBe(true);
     expect(shallow.root).toBe('/repo');
-    expect(shallow.dates.size).toBe(0);
-    expect([...shallow.tracked]).toEqual(['site/content/a.mdx', 'site/content/b.mdx']);
+    expect([...shallow.dates]).toEqual([['content/a.mdx', '2026-12-21T09:00:00Z']]);
+    expect([...shallow.truncated]).toEqual(['content/b.mdx']);
+
+    // On a full clone, a commit without parents is the repository's first: its files are dated by it.
+    const first = readGitLastModifiedMap('/repo', {
+      run: (args) => {
+        if (args[1] === '--is-shallow-repository') return 'false\n';
+
+        if (args[1] === '--show-toplevel') return '/repo\n';
+
+        return '\u001e2026-12-20T08:00:00Z\u001f\ncontent/b.mdx\n';
+      },
+    });
+
+    expect([...first.dates]).toEqual([['content/b.mdx', '2026-12-20T08:00:00Z']]);
+    expect(first.truncated.size).toBe(0);
 
     const none = readGitLastModifiedMap('/nowhere', {
       run: () => {
@@ -77,7 +90,7 @@ describe('readGitLastModifiedMap', () => {
       },
     });
 
-    expect(none).toEqual({ root: undefined, shallow: false, dates: new Map(), tracked: new Set() });
+    expect(none).toEqual({ root: undefined, shallow: false, dates: new Map(), truncated: new Set() });
   });
 });
 
