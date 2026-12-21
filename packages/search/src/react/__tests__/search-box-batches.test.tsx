@@ -17,8 +17,9 @@ describe('SearchBox: further batches', () => {
       expect(options()).toHaveLength(7);
     });
     expect(active()).toBe('/doc/5');
-    expect(document.activeElement).toBe(field());
-    expect(screen.queryByRole('button', { name: '«voir plus»' })).toBeNull();
+    // Compare as booleans so allure-vitest never attempts an unbounded JSON.stringify on a live DOM node.
+    expect(document.activeElement === field()).toBe(true);
+    expect(screen.queryByRole('button', { name: '«voir plus»' }) === null).toBe(true);
   });
 
   it('auto-loads further batches on scroll on mobile viewports without showing a "see more" button or refocusing the field', async () => {
@@ -76,8 +77,10 @@ describe('SearchBox: further batches', () => {
       expect(moreButton.hasAttribute('data-auto-load')).toBe(true);
       const sentinel = document.querySelector('[data-slot="search-box-more-sentinel"]');
 
-      expect(sentinel).not.toBeNull();
-      expect(observedTarget).toBe(sentinel);
+      expect(sentinel !== null).toBe(true);
+      await waitFor(() => {
+        expect(observedTarget === sentinel).toBe(true);
+      });
 
       // Simulate scrolling down while the field is blurred (e.g. keyboard dismissed on phone).
       act(() => {
@@ -109,11 +112,13 @@ describe('SearchBox: further batches', () => {
         expect(options()).toHaveLength(7);
       });
       expect(focus).not.toHaveBeenCalled();
-      expect(document.activeElement).not.toBe(field());
+      expect(document.activeElement === field()).toBe(false);
       expect(active()).toBeNull();
       // Once every result is loaded, the sentinel unmounts and disconnects its observer.
-      expect(document.querySelector('[data-slot="search-box-more-sentinel"]')).toBeNull();
-      expect(disconnected).toBe(true);
+      await waitFor(() => {
+        expect(document.querySelector('[data-slot="search-box-more-sentinel"]') === null).toBe(true);
+        expect(disconnected).toBe(true);
+      });
     } finally {
       vi.unstubAllGlobals();
     }
@@ -136,7 +141,7 @@ describe('SearchBox: further batches', () => {
         expect(options()).toHaveLength(7);
       });
       expect(focus).not.toHaveBeenCalled();
-      expect(document.activeElement).not.toBe(field());
+      expect(document.activeElement === field()).toBe(false);
       // Without focus in the field, no result appears active until the user returns to the field.
       expect(active()).toBeNull();
     } finally {
@@ -155,12 +160,12 @@ describe('SearchBox: further batches', () => {
         expect(options()).toHaveLength(5);
       });
       await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: '«voir plus»' }));
+      expect(document.activeElement === screen.getByRole('button', { name: '«voir plus»' })).toBe(true);
       await user.keyboard('{Enter}');
       await waitFor(() => {
         expect(options()).toHaveLength(7);
       });
-      expect(document.activeElement).toBe(field());
+      expect(document.activeElement === field()).toBe(true);
       expect(active()).toBe('/doc/5');
     } finally {
       vi.unstubAllGlobals();
