@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import { buildFamilyDashboard } from '../dashboards/index.ts';
-import { safeJson } from '../dashboards/kit.ts';
+import { hoverOnly, safeJson } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -55,6 +55,33 @@ function expectDashboardRules(html: string | undefined): void {
 }
 
 describe('custom report dashboards', () => {
+  const pointer = '@media (hover:hover) and (pointer:fine)';
+
+  it.each([
+    [
+      'a selected state written after its hover keeps winning',
+      '.item:hover{background:gray}.item[aria-pressed=true]{background:black}',
+      `${pointer}{.item:hover{background:gray}}.item[aria-pressed=true]{background:black}`,
+    ],
+    [
+      'a shared rule keeps its focus half in place',
+      'a:hover, a:focus-visible{color:red}b{color:blue}',
+      `a:focus-visible{color:red}${pointer}{a:hover{color:red}}b{color:blue}`,
+    ],
+    [
+      'two hover rules ending alike are both kept, in one media query',
+      '.list tr:hover{color:red}tr:hover{color:red}',
+      `${pointer}{.list tr:hover{color:red}tr:hover{color:red}}`,
+    ],
+    [
+      'a hover rule inside a media query stays inside it',
+      '@media(max-width:600px){a:hover{color:red}}',
+      `@media(max-width:600px){${pointer}{a:hover{color:red}}}`,
+    ],
+  ])('moves hover styles under a fine pointer without reordering the cascade: %s', (_case, css, expected) => {
+    expect(hoverOnly(css)).toBe(expected);
+  });
+
   it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
     const encoded = safeJson({ msg: '</script><img src=x onerror=1>&test' });
 

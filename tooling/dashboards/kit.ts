@@ -18,6 +18,7 @@
  *
  * Invariants, checked by `tooling/__tests__/dashboards.test.ts`:
  *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
+ *     - `hoverOnly` keeps every rule, in its order: a hover rule never moves past a state rule it used to precede.
  */
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './footer.ts';
@@ -163,23 +164,31 @@ function selectorsOf(prelude: string): string[] {
 
 /**
  * A stylesheet whose `:hover` selectors only apply under a fine pointer: each rule naming one is split, its other
- * selectors (`:focus-visible`) left in place and its hover selectors moved into one media query at the end of their
- * scope, so that no hover style ever shows on a phone. Hover rules are state rules: coming last keeps them winning.
+ * selectors (`:focus-visible`) kept as they were and its hover selectors wrapped in a media query at the same place,
+ * so that no hover style ever shows on a phone and the cascade's order stays the stylesheet's (a selected item keeps
+ * its look when hovered). Consecutive hover rules share one media query, to keep the page small.
  *
  * @param stylesheet - A stylesheet; its comments are dropped.
- * @returns The same rules, every `:hover` selector inside `@media (hover:hover) and (pointer:fine)`.
+ * @returns The same rules in the same order, every `:hover` selector inside `@media (hover:hover) and (pointer:fine)`.
  */
 export function hoverOnly(stylesheet: string): string {
   const css = stylesheet.replaceAll(/\/\*[\s\S]*?\*\//g, '');
-  // The hover rules of this scope, gathered in one block at its end: one media query, not one per rule.
+  // Hover rules waiting for the next other rule: written before it, in one media query.
   let hovers = '';
   let out = '';
   let i = 0;
+
+  const flush = (): void => {
+    if (hovers !== '') out += `@media ${POINTER_HOVER}{${hovers}}`;
+
+    hovers = '';
+  };
 
   while (i < css.length) {
     const open = css.indexOf('{', i);
 
     if (open === -1) {
+      flush();
       out += css.slice(i);
       break;
     }
@@ -199,24 +208,30 @@ export function hoverOnly(stylesheet: string): string {
     const lead = /^\s*/.exec(prelude)?.[0] ?? '';
     const selector = prelude.trim();
 
-    if (/^@(?:media|supports|container|layer)\b/.test(selector) && body.includes(':hover'))
-      out += `${prelude}{${hoverOnly(body)}}`;
-    else if (selector.startsWith('@') || !selector.includes(':hover')) out += css.slice(i, close);
-    else {
+    if (selector.startsWith('@') || !selector.includes(':hover')) {
+      flush();
+      out +=
+        /^@(?:media|supports|container|layer)\b/.test(selector) && body.includes(':hover')
+          ? `${prelude}{${hoverOnly(body)}}`
+          : css.slice(i, close);
+    } else {
       const all = selectorsOf(selector);
-      const hover = all.filter((item) => item.includes(':hover'));
       const rest = all.filter((item) => !item.includes(':hover'));
 
-      out += rest.length > 0 ? `${lead}${rest.join(',')}{${body}}` : '';
-      const moved = `${hover.join(',')}{${body.replaceAll(/\s*([:;,])\s*/g, '$1').trim()}}`;
+      if (rest.length > 0) {
+        flush();
+        out += `${lead}${rest.join(',')}{${body}}`;
+      }
 
-      if (!hovers.includes(moved)) hovers += moved;
+      hovers += `${all.filter((item) => item.includes(':hover')).join(',')}{${body.replaceAll(/\s*([:;,])\s*/g, '$1').trim()}}`;
     }
 
     i = close;
   }
 
-  return hovers === '' ? out : `${out}@media ${POINTER_HOVER}{${hovers}}`;
+  flush();
+
+  return out;
 }
 
 /** Shared mobile-first CSS design system: Scandola warm stone/terracotta, generous scale, readable type. */
