@@ -68,6 +68,9 @@ describe('readGitLastModifiedMap', () => {
 
           if (args[1] === '--git-path') return `${join(dir, 'shallow')}\n`;
 
+          // Without `--root`, a machine's `log.showRoot=false` would list no file for the boundary.
+          if (!args.includes('--root')) return '';
+
           return [
             '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\ncontent/a.mdx\ncontent/b.mdx\n',
             '\u001ec0mmit\u001f2026-12-21T09:00:00Z\u001fp4rent\ncontent/a.mdx\n',

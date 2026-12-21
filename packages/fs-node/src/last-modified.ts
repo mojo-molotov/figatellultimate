@@ -125,7 +125,8 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
     const rootRaw = run(['rev-parse', '--show-toplevel'], cwd).trim();
     const root = rootRaw === '' ? undefined : toPosix(rootRaw);
     const boundaries = shallow ? shallowBoundaries(run, cwd) : undefined;
-    const raw = run(['log', '--format=%x1e%H%x1f%cI%x1f%P', '--name-only', '--'], cwd);
+    // `--root`: a commit without parents lists its files whatever the machine's `log.showRoot`.
+    const raw = run(['log', '--root', '--format=%x1e%H%x1f%cI%x1f%P', '--name-only', '--'], cwd);
     const dates = new Map<string, string>();
     const cutOff = new Set<string>();
 
