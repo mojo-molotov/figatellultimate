@@ -293,4 +293,29 @@ describe('seriesOf and CreativeWorkSeries structured data', () => {
       ],
     });
   });
+
+  it('uses extra.lastModified for dateModified when frontmatter omits modifiedTime, without overriding frontmatter @allure.label.tag:seo', () => {
+    const base = {
+      url: '/en/blog/git-dated',
+      locale: 'en',
+      alternates: { en: '/en/blog/git-dated' },
+      data: { title: 'Git dated', date: '2026-01-10' },
+    };
+
+    const fields: {
+      readonly title: string;
+      readonly publishedTime: string;
+      readonly modifiedTime: string;
+      readonly schema: 'Article';
+    } = { title: 'title', publishedTime: 'date', modifiedTime: 'updated', schema: 'Article' };
+
+    expect(structuredDataOf(base, fields, site, { lastModified: '2026-12-20T10:00:00Z' })['dateModified']).toBe(
+      '2026-12-20T10:00:00.000Z',
+    );
+    expect(
+      structuredDataOf({ ...base, data: { ...base.data, updated: '2026-06-01' } }, fields, site, {
+        lastModified: '2026-12-20T10:00:00Z',
+      })['dateModified'],
+    ).toBe('2026-06-01');
+  });
 });

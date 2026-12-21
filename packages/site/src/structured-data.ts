@@ -12,6 +12,8 @@
  *     - Each type is built with its missing fields left out and the canonical of the page's metadata.
  *     - The escaping holds, and its text reads back as the data.
  */
+import { resolveLastModified } from '@figatellultimate/core';
+
 import { absoluteOn, canonicalOf, indexingOf, plainSpaces, text, w3cDate } from './shared.js';
 import type { MetadataFields, Person, SeriesRef, Site, SiteEntryWithData, StructuredData } from './types.js';
 
@@ -43,7 +45,11 @@ export function structuredDataOf(
   entry: SiteEntryWithData,
   fields: MetadataFields,
   site: Site,
-  extra: { readonly authors?: readonly Person[]; readonly series?: SeriesRef | undefined } = {},
+  extra: {
+    readonly authors?: readonly Person[];
+    readonly series?: SeriesRef | undefined;
+    readonly lastModified?: string | undefined;
+  } = {},
 ): StructuredData {
   const absolute = absoluteOn(site);
 
@@ -57,7 +63,10 @@ export function structuredDataOf(
   const description = read(fields.description);
   const image = read(fields.image);
   const published = read(fields.publishedTime);
-  const modified = read(fields.modifiedTime) ?? published;
+
+  const modified =
+    resolveLastModified({ frontmatter: read(fields.modifiedTime), git: extra.lastModified })?.date ?? published;
+
   const { url } = canonicalOf(entry, fields, site, indexingOf(entry, fields).indexed);
   const authors = extra.authors ?? [];
   const { series } = extra;

@@ -49,6 +49,8 @@ export interface EmitInput {
   readonly messages?: MessagesModel | undefined;
   /** What a previous generation counted, kept by a watch: the output is the same without it. */
   readonly readings?: ReadingMemo | undefined;
+  /** Optional fallback modification dates keyed by `${collection}\u0000${sourcePath}` (e.g. Git history). */
+  readonly lastModified?: ReadonlyMap<string, string> | undefined;
 }
 
 /**
@@ -120,7 +122,14 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
 
   files.push(...termsFile(project, config, models, termPages, messageKeys));
   files.push(
-    ...urlsFile(project, config, models, folders, terms, pageSeo(config, assembly.entries, folders, termPages, url)),
+    ...urlsFile(
+      project,
+      config,
+      models,
+      folders,
+      terms,
+      pageSeo(config, assembly.entries, folders, termPages, url, input.lastModified),
+    ),
   );
   files.push(...navigationFile(project, config, assembly.entries, folders, messageKeys));
   files.push(...taxonomiesFile(project, config));

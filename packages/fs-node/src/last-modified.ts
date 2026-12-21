@@ -1,0 +1,132 @@
+/**
+ * Node adapters for reading content last-modified dates from Git history and the filesystem.
+ *
+ *     git history (full clone) ──> readGitLastModified / readGitLastModifiedMap ──> ISO-8601 date(s)
+ *     shallow clone / error    ──> undefined / { shallow: true, dates: empty }  ──> explicit fallback
+ *
+ * Key design decisions:
+ *     - Shallow clones are detected via `git rev-parse --is-shallow-repository` and never return incomplete commit
+ *       dates as authoritative.
+ *     - `readGitLastModifiedMap` reads commit dates in a single `git log` invocation so large sites avoid spawning
+ *       one subprocess per content file.
+ *     - Errors are contained cleanly and return `undefined` or an empty map rather than failing builds.
+ */
+import { execFileSync } from 'node:child_process';
+import { statSync } from 'node:fs';
+
+/** Options for Git last-modified helpers with an injectable command runner for deterministic tests. */
+export interface GitLastModifiedOptions {
+  readonly cwd?: string | undefined;
+  readonly run?: ((args: readonly string[], cwd: string) => string) | undefined;
+}
+
+/** Batch result returned by `readGitLastModifiedMap`. */
+export interface GitLastModifiedBatch {
+  /** Repository root (POSIX path) when Git is available and not shallow; `undefined` otherwise. */
+  readonly root: string | undefined;
+  /** `true` when Git reported a shallow clone (`--is-shallow-repository`). */
+  readonly shallow: boolean;
+  /** Map from repo-relative POSIX file path to its newest commit ISO-8601 date. */
+  readonly dates: ReadonlyMap<string, string>;
+}
+
+const defaultGitRun = (args: readonly string[], cwd: string): string =>
+  execFileSync('git', [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+
+function validDateString(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+
+  const trimmed = value.trim();
+
+  if (trimmed === '' || Number.isNaN(Date.parse(trimmed))) return undefined;
+
+  return trimmed;
+}
+
+function toPosix(value: string): string {
+  return value.replaceAll('\\', '/');
+}
+
+/**
+ * Reads the last commit ISO-8601 date for one file from Git history.
+ *
+ * @param filePath - Path relative to `cwd` (or absolute inside the repository).
+ * @param options - Optional working directory and injectable Git runner for tests.
+ * @returns Valid ISO-8601 commit date string, or `undefined` on shallow clones or Git errors.
+ */
+export function readGitLastModified(filePath: string, options: GitLastModifiedOptions = {}): string | undefined {
+  const cwd = options.cwd ?? process.cwd();
+  const run = options.run ?? defaultGitRun;
+
+  try {
+    const shallow = run(['rev-parse', '--is-shallow-repository'], cwd).trim();
+
+    if (shallow === 'true') return undefined;
+
+    return validDateString(run(['log', '-1', '--format=%cI', '--', filePath], cwd));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Reads the newest Git commit ISO-8601 date for every tracked file under `cwd` in a single `git log` invocation.
+ *
+ * @param cwd - Working directory inside the Git repository.
+ * @param options - Optional injectable Git runner for deterministic tests.
+ * @returns Frozen batch metadata containing `root`, `shallow`, and repo-relative POSIX path -> ISO date map.
+ */
+export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOptions = {}): GitLastModifiedBatch {
+  const run = options.run ?? defaultGitRun;
+  const emptyDates = new Map<string, string>();
+
+  try {
+    const shallow = run(['rev-parse', '--is-shallow-repository'], cwd).trim() === 'true';
+
+    if (shallow) return Object.freeze({ root: undefined, shallow: true, dates: emptyDates });
+
+    const rootRaw = run(['rev-parse', '--show-toplevel'], cwd).trim();
+    const root = rootRaw === '' ? undefined : toPosix(rootRaw);
+    const raw = run(['log', '--format=%x1e%cI', '--name-only', '--'], cwd);
+    const dates = new Map<string, string>();
+
+    for (const chunk of raw.split('\u001e')) {
+      const trimmed = chunk.trim();
+
+      if (trimmed === '') continue;
+
+      const lines = trimmed.split(/\r?\n/);
+      const date = validDateString(lines[0]);
+
+      if (date === undefined) continue;
+
+      for (let i = 1; i < lines.length; i += 1) {
+        const line = lines[i]?.trim();
+
+        if (line === undefined || line === '') continue;
+
+        const key = toPosix(line);
+
+        if (!dates.has(key)) dates.set(key, date);
+      }
+    }
+
+    return Object.freeze({ root, shallow: false, dates });
+  } catch {
+    return Object.freeze({ root: undefined, shallow: false, dates: emptyDates });
+  }
+}
+
+/**
+ * Reads a file's filesystem mtime as an ISO-8601 string, returning `undefined` if unavailable.
+ *
+ * @param filePath - Absolute or cwd-relative path to inspect.
+ * @returns ISO-8601 mtime string, or `undefined` if the file cannot be stated.
+ */
+export function readFilesystemLastModified(filePath: string): string | undefined {
+  try {
+    return statSync(filePath).mtime.toISOString();
+  } catch {
+    return undefined;
+  }
+}

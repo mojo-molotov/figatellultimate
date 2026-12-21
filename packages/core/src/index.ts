@@ -31,6 +31,12 @@ export { deadLinks, type DeadLinksInput } from './content/links.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
 export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';
 export { publishedTimeOf } from './content/published-time.js';
+export {
+  resolveLastModified,
+  type LastModifiedCandidates,
+  type LastModifiedSource,
+  type ResolvedLastModified,
+} from './content/last-modified.js';
 export { relatedOf, type RelatedInput } from './content/related.js';
 export {
   defineCollection,

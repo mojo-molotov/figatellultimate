@@ -57,6 +57,7 @@ export function pageSeo(
   folders: readonly FolderPage[],
   terms: readonly TermData[],
   url: (entry: Entry) => string,
+  fallbackModified?: ReadonlyMap<string, string>,
 ): ReadonlyMap<string, PageSeo> {
   const byUrl = new Map<string, PageSeo>();
   const folderModified = new Map<string, string>();
@@ -77,7 +78,10 @@ export function pageSeo(
 
     const fields = collection?.metadata ?? {};
     const read = (field: string | undefined): unknown => (field === undefined ? undefined : entry.data[field]);
-    const modified = text(read(fields.modifiedTime)) ?? text(read(fields.publishedTime));
+    const entryKey = `${entry.descriptor.collection}\u0000${entry.descriptor.sourcePath}`;
+
+    const modified =
+      text(read(fields.modifiedTime)) ?? fallbackModified?.get(entryKey) ?? text(read(fields.publishedTime));
 
     const { entryNoindex, indexed } = entryIndexing(
       read(fields.robots),
