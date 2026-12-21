@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeAgentMetrics,
   formatAgentMetricsMarkdown,
+  parseAgentRunSamples,
   type AgentMetricsSummary,
   type AgentRunSample,
 } from '../agent-metrics.ts';
@@ -37,5 +38,15 @@ describe('agent-metrics', () => {
 
     expect(md).toContain('| PRs measured | 3 |');
     expect(md).toContain('| Median cycle (min) | 20.0 |');
+  });
+
+  it('parses valid sample arrays and rejects malformed entries', () => {
+    const parsed = parseAgentRunSamples([{ pr: 1, cycleMinutes: 5, firstRunPassed: true, reworkCommits: 0 }]);
+
+    expect(parsed).toHaveLength(1);
+    expect(() => parseAgentRunSamples({})).toThrow(TypeError);
+    expect(() => parseAgentRunSamples([{ pr: '1', cycleMinutes: 5, firstRunPassed: true, reworkCommits: 0 }])).toThrow(
+      TypeError,
+    );
   });
 });
