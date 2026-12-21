@@ -896,6 +896,8 @@ function initDashboardShell(mobile: MediaQueryList): void {
    * its default size inside a field sized by its content.
    */
   const sizeField = (input: HTMLInputElement): void => {
+    // Named here, where it is sized: a field a tab mounts later is decorated before any other pass.
+    input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
     const field = input.parentElement;
 
     if (field?.classList.contains('search-field') === true)
@@ -952,7 +954,6 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
   const updateInputs = (): void => {
     for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
-      input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
       sizeField(input);
     }
 
