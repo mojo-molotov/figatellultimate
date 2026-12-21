@@ -7,6 +7,7 @@
  * cross-highlighted heatmap + Instability Index), Violations & Cycles (shown only when non-empty), and Rendered/Raw
  * `architecture.md`.
  */
+import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
 import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
 interface WsNode {
@@ -30,6 +31,7 @@ interface PkgFileNode {
 }
 
 interface PkgFileArrow {
+  readonly types: boolean;
   readonly from: string;
   readonly to: string;
 }
@@ -54,7 +56,7 @@ const GRAPHS_STYLE = `
 .stat-box{padding:12px 10px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--border-soft);text-align:center}
 .stat-num{font:600 20px var(--mono);font-variant-numeric:tabular-nums}.stat-lbl{font:500 12.5px var(--sans);color:var(--muted);margin-top:4px}
 .dep-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.mini-node{min-height:36px;padding:4px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);color:var(--fg);font:500 13px var(--mono);cursor:pointer}
+.mini-node,.file-strip,.inspector{overflow-wrap:anywhere;min-width:0}.mini-node{max-width:100%;white-space:normal;min-height:36px;padding:4px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);color:var(--fg);font:500 13px var(--mono);cursor:pointer}
 .mini-node:hover{border-color:var(--border)}
 .mini-node.out{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
 .mini-node.in{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
@@ -96,28 +98,6 @@ const GRAPHS_STYLE = `
 @media(min-width:860px){.inspector-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.pan-hint{display:none}}
 @media(min-width:1024px){.pkg-split{grid-template-columns:240px minmax(0,1fr)}.pkg-mobile-sel{display:none}.pkg-sidebar{display:grid}}
 `;
-
-function bfsReach(start: string, adj: ReadonlyMap<string, readonly string[]>, deep: boolean): Map<string, number> {
-  if (!deep) return new Map((adj.get(start) ?? []).map((id) => [id, 1]));
-
-  const dist = new Map<string, number>();
-  const q: [string, number][] = [[start, 0]];
-
-  while (q.length > 0) {
-    const pair = q.shift();
-
-    if (pair === undefined) break;
-
-    for (const nxt of adj.get(pair[0]) ?? []) {
-      if (nxt === start || dist.has(nxt)) continue;
-
-      dist.set(nxt, pair[1] + 1);
-      q.push([nxt, pair[1] + 1]);
-    }
-  }
-
-  return dist;
-}
 
 function shortestPath(start: string, goal: string, adj: ReadonlyMap<string, readonly string[]>): readonly string[] {
   if (start.length === 0 || goal.length === 0 || start === goal) return [];
@@ -806,6 +786,7 @@ function renderWorkspaceInspector(
   inspector: HTMLElement,
   sel: WsNode | undefined,
   opts: {
+    readonly arrows: readonly WsArrow[];
     readonly targetId: string;
     readonly pathNodes: readonly string[];
     readonly pathReversed: boolean;
@@ -831,8 +812,6 @@ function renderWorkspaceInspector(
     return;
   }
 
-  const deps = [...opts.outD.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-  const cons = [...opts.inD.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
   const inst = opts.dOut + opts.dIn === 0 ? 0 : opts.dOut / (opts.dOut + opts.dIn);
 
   const head = rt.el('div', 'inspector-head');
@@ -867,13 +846,13 @@ function renderWorkspaceInspector(
   }
 
   head.append(titleBox, actions);
-  inspector.append(head);
+  inspector.append(head, rt.el('div', 'mono', sel.id));
 
   const stats = rt.el('div', 'stat-mini');
 
   for (const [v, l] of [
-    [String(deps.length), opts.transitive ? 'Transitive reach' : 'Fan-out'],
-    [String(cons.length), opts.transitive ? 'Blast radius' : 'Fan-in'],
+    [String(opts.outD.size), opts.transitive ? 'Transitive reach' : 'Fan-out'],
+    [String(opts.inD.size), opts.transitive ? 'Blast radius' : 'Fan-in'],
     [inst.toFixed(2), 'Instability'],
   ] as const) {
     const b = rt.el('div', 'stat-box');
@@ -926,41 +905,7 @@ function renderWorkspaceInspector(
     inspector.append(pBox);
   }
 
-  const makeCol = (title: string, items: readonly [string, number][], cls: string, emptyMsg: string): HTMLElement => {
-    const col = rt.el('div');
-
-    col.append(rt.el('div', 'kpi-label', title));
-    const wrap = rt.el('div', 'dep-list');
-
-    if (items.length === 0) wrap.append(rt.el('span', 'muted', emptyMsg));
-    else {
-      for (const [id, hop] of items) {
-        const btn = rt.el(
-          'button',
-          `mini-node ${cls}`,
-          `${opts.labelById.get(id) ?? id}${hop > 1 ? ` (${String(hop)}h)` : ''}`,
-        );
-
-        btn.type = 'button';
-        btn.addEventListener('click', () => {
-          opts.onPick(id);
-        });
-        wrap.append(btn);
-      }
-    }
-
-    col.append(wrap);
-
-    return col;
-  };
-
-  const cols = rt.el('div', 'inspector-cols');
-
-  cols.append(
-    makeCol(`Depends on (${String(deps.length)})`, deps, 'out', 'Leaf package'),
-    makeCol(`Used by (${String(cons.length)})`, cons, 'in', 'Top-level package'),
-  );
-  inspector.append(cols);
+  inspector.append(dependencyLists(rt, sel.id, opts.arrows, opts.outD, opts.inD, opts.labelById, opts.onPick));
 }
 
 function drawWorkspaceSvg(
@@ -1207,6 +1152,9 @@ function drawPackageFileSvg(
   pkgArrows: readonly PkgFileArrow[],
   opts: {
     readonly selectedFile: string;
+    readonly outD: ReadonlyMap<string, number>;
+    readonly inD: ReadonlyMap<string, number>;
+    readonly transitive: boolean;
     readonly query: string;
     readonly fOut: ReadonlyMap<string, readonly string[]>;
     readonly fIn: ReadonlyMap<string, readonly string[]>;
@@ -1272,8 +1220,8 @@ function drawPackageFileSvg(
 
   rt.arrowDefs(pkgSvg, 'pk');
   const hasSel = opts.selectedFile.length > 0 && pos.has(opts.selectedFile);
-  const selOut = new Set(opts.fOut.get(opts.selectedFile) ?? []);
-  const selIn = new Set(opts.fIn.get(opts.selectedFile) ?? []);
+  const selOut = opts.outD;
+  const selIn = opts.inD;
   const paths = routeEdgePaths(pkgArrows, pos, nw, nh);
 
   for (const a of pkgArrows) {
@@ -1281,13 +1229,16 @@ function drawPackageFileSvg(
 
     if (d === undefined) continue;
 
-    const isOut = hasSel && a.from === opts.selectedFile;
-    const isIn = hasSel && a.to === opts.selectedFile;
+    const isOut =
+      hasSel && (a.from === opts.selectedFile || (opts.transitive && selOut.has(a.from) && selOut.has(a.to)));
+
+    const isIn = hasSel && (a.to === opts.selectedFile || (opts.transitive && selIn.has(a.from) && selIn.has(a.to)));
 
     pkgSvg.append(
       rt.svg('path', {
         d,
         class: 'svg-edge',
+        'stroke-dasharray': a.types ? '5 4' : 'none',
         stroke: isOut ? 'var(--ok)' : isIn ? 'var(--warn)' : 'var(--border)',
         'stroke-width': isOut || isIn ? '2.2' : '1.2',
         opacity: !hasSel ? '0.45' : isOut || isIn ? '0.95' : '0.07',
@@ -1556,6 +1507,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const search = rt.search('Find package or file path');
   const pathSel = rt.el('select', 'select-input');
   const transBtn = rt.el('button', 'ctl-btn', 'Transitive');
+  const isolateBtn = rt.el('button', 'ctl-btn', 'Isolate');
   const edgeBtn = rt.el('button', 'ctl-btn', 'Type/export');
 
   const canvas = rt.el('div', 'svg-canvas');
@@ -1577,11 +1529,12 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     pathSel.append(opt);
   }
 
-  for (const b of [transBtn, edgeBtn, ...zoom.buttons, expBtn, resetBtn]) b.type = 'button';
+  for (const b of [transBtn, isolateBtn, edgeBtn, ...zoom.buttons, expBtn, resetBtn]) b.type = 'button';
 
   transBtn.setAttribute('aria-pressed', 'false');
+  isolateBtn.setAttribute('aria-pressed', 'false');
   edgeBtn.setAttribute('aria-pressed', 'true');
-  toolbar.append(search, pathSel, transBtn, edgeBtn, ...zoom.buttons, expBtn, copyLinkBtn, resetBtn);
+  toolbar.append(search, pathSel, transBtn, isolateBtn, edgeBtn, ...zoom.buttons, expBtn, copyLinkBtn, resetBtn);
   head.append(left, toolbar);
 
   const searchHitsBox = rt.el('div', 'search-results');
@@ -1716,7 +1669,19 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
     const query = search.value.trim().toLowerCase();
 
-    latestSvg = drawWorkspaceSvg(rt, visNodes, visArrows, {
+    isolateBtn.disabled = !hasSel;
+
+    const visible = isolateGraph(
+      visNodes,
+      visArrows,
+      selectedId,
+      outD,
+      inD,
+      isolateBtn.getAttribute('aria-pressed') === 'true',
+      pathNodes,
+    );
+
+    latestSvg = drawWorkspaceSvg(rt, visible.nodes, visible.arrows, {
       selectedId,
       pathNodes,
       query,
@@ -1740,6 +1705,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     const sel = nodes.find((n) => n.id === selectedId);
 
     renderWorkspaceInspector(rt, inspector, sel, {
+      arrows: visArrows,
       targetId,
       pathNodes,
       pathReversed,
@@ -1879,6 +1845,10 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     transBtn.setAttribute('aria-pressed', String(transitive));
     draw();
   });
+  isolateBtn.addEventListener('click', () => {
+    isolateBtn.setAttribute('aria-pressed', String(isolateBtn.getAttribute('aria-pressed') !== 'true'));
+    draw();
+  });
   edgeBtn.addEventListener('click', () => {
     showSpecial = !showSpecial;
     edgeBtn.setAttribute('aria-pressed', String(showSpecial));
@@ -1895,6 +1865,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     search.value = '';
     searchHitsBox.hidden = true;
     setGraphUrlParams('map', 'workspace', '', false);
+    isolateBtn.setAttribute('aria-pressed', 'false');
     zoom.restore();
 
     draw();
@@ -1919,7 +1890,9 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
         label: rt.s(rt.f(n, 'label')),
         href: rt.s(rt.f(n, 'href')),
       })),
-      arrows: rt.arr(rt.f(pkg, 'arrows')).map((a) => ({ from: rt.s(rt.f(a, 'from')), to: rt.s(rt.f(a, 'to')) })),
+      arrows: rt
+        .arr(rt.f(pkg, 'arrows'))
+        .map((a) => ({ from: rt.s(rt.f(a, 'from')), to: rt.s(rt.f(a, 'to')), types: rt.b(rt.f(a, 'types')) })),
       cycles: rt.arr(rt.f(pkg, 'cycles')).map((c) => rt.arr(c).map((x) => rt.s(x))),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -1951,7 +1924,10 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   const fileSearch = rt.search('Filter files by full path');
   const copyLinkBtn = rt.copyBtn('Copy link', () => window.location.href);
 
-  headCtls.append(fileSearch, copyLinkBtn);
+  const transitiveBtn = rt.el('button', 'ctl-btn', 'Transitive');
+  const isolateBtn = rt.el('button', 'ctl-btn', 'Isolate');
+
+  headCtls.append(fileSearch, transitiveBtn, isolateBtn, copyLinkBtn);
   head.append(rt.el('h2', undefined, 'Internal Package File Explorer'), headCtls);
 
   const searchHitsBox = rt.el('div', 'search-results');
@@ -2062,7 +2038,25 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
     const q = fileSearch.value.trim().toLowerCase();
 
-    const pkgSvg = drawPackageFileSvg(rt, pkg.nodes, pkg.arrows, {
+    const transitive = transitiveBtn.getAttribute('aria-pressed') === 'true';
+    const outD = bfsReach(selectedFile, fOut, transitive);
+    const inD = bfsReach(selectedFile, fIn, transitive);
+
+    isolateBtn.disabled = selectedFile === '';
+
+    const visible = isolateGraph(
+      pkg.nodes,
+      pkg.arrows,
+      selectedFile,
+      outD,
+      inD,
+      isolateBtn.getAttribute('aria-pressed') === 'true',
+    );
+
+    const pkgSvg = drawPackageFileSvg(rt, visible.nodes, visible.arrows, {
+      outD,
+      inD,
+      transitive,
       selectedFile,
       query: q,
       fOut,
@@ -2128,7 +2122,18 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
         strip.append(gh);
       }
 
-      content.append(strip);
+      const inspector = rt.el('div', 'inspector');
+
+      inspector.append(
+        strip,
+        dependencyLists(rt, sel.id, pkg.arrows, outD, inD, new Map<string, string>(), (id) => {
+          selectedFile = id;
+          setGraphUrlParams('explorer', activeName, id, false);
+          draw();
+          content.querySelector<SVGElement>(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+        }),
+      );
+      content.append(inspector);
     }
 
     const wrap = rt.el('div', 'table-wrap');
@@ -2196,14 +2201,17 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
           .map((a) => ({
             id: a.to,
             label: a.to,
-            tags: cycleSet.has(fn.id) && cycleSet.has(a.to) ? ['cycle'] : [],
+            tags: [...(a.types ? ['type-only'] : []), ...(cycleSet.has(fn.id) && cycleSet.has(a.to) ? ['cycle'] : [])],
           })),
         incoming: pkg.arrows
           .filter((a) => a.to === fn.id && a.from !== a.to)
           .map((a) => ({
             id: a.from,
             label: a.from,
-            tags: cycleSet.has(fn.id) && cycleSet.has(a.from) ? ['cycle'] : [],
+            tags: [
+              ...(a.types ? ['type-only'] : []),
+              ...(cycleSet.has(fn.id) && cycleSet.has(a.from) ? ['cycle'] : []),
+            ],
           })),
         flagged: cycleSet.has(fn.id) ? ['cycle'] : [],
       }));
@@ -2222,6 +2230,15 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       ),
     );
   };
+
+  for (const button of [transitiveBtn, isolateBtn]) {
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+      draw();
+    });
+  }
 
   mobileSel.addEventListener('change', () => {
     activeName = mobileSel.value;
@@ -2292,7 +2309,11 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
   const ws = rt.f(rt.f(raw, 'graph'), 'workspace');
   const nodes = rt.arr(rt.f(ws, 'nodes')).map((n) => ({ id: rt.s(rt.f(n, 'id')), label: rt.s(rt.f(n, 'label')) }));
-  const arrows = rt.arr(rt.f(ws, 'arrows')).map((a) => ({ from: rt.s(rt.f(a, 'from')), to: rt.s(rt.f(a, 'to')) }));
+
+  const arrows = rt
+    .arr(rt.f(ws, 'arrows'))
+    .map((a) => ({ from: rt.s(rt.f(a, 'from')), to: rt.s(rt.f(a, 'to')), types: rt.b(rt.f(a, 'types')) }));
+
   const cycles = rt.arr(rt.f(ws, 'cycles'));
   const violations = rt.arr(rt.f(rt.f(raw, 'graph'), 'violations'));
   const matrixPanel = document.getElementById('panel-matrix');
@@ -2803,6 +2824,8 @@ export function renderGraphsDashboard(
     externalScripts: [{ src: MERMAID_CDN_URL, integrity: MERMAID_CDN_SRI }],
     clientHelpers: [
       bfsReach,
+      isolateGraph,
+      dependencyLists,
       shortestPath,
       splitRowChunks,
       groupEdgePorts,

@@ -11,3 +11,7 @@ For help using figatellultimate, start with the [site documentation](../examples
 - [Review the accessibility statement](guides/accessibility.md).
 - [Maintain the repository](operations/) or [prepare a release](operations/releases.md).
 - [Adopt figatellultimate in an existing Next.js app](guides/adopt-existing-nextjs.md).
+
+### Inspect dependencies
+
+In **Workspace Map** or **Package Explorer**, select a node by clicking, tapping or pressing Enter or Space. The inspector shows its path, source and direct relationships in both directions. Dashed arrows and the **type-only** label identify type imports. Enable **Transitive** to include indirect relationships with their distance in hops. **Isolate** limits the graph to the selected node, these relationships and any traced path. Select another item in either list to follow a chain. Tap blank canvas to clear the selection.

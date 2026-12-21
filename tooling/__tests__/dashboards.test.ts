@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import { buildFamilyDashboard } from '../dashboards/index.ts';
 import { safeJson } from '../dashboards/kit.ts';
 
@@ -172,6 +173,36 @@ describe('custom report dashboards', () => {
     expect(html).toContain('>Failed<');
   });
 
+  it('isolates incoming and outgoing dependencies by hop count without following cycles forever', () => {
+    const nodes = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
+
+    const arrows = [
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'c' },
+      { from: 'c', to: 'b' },
+      { from: 'd', to: 'a' },
+      { from: 'e', to: 'c' },
+    ];
+
+    const adj = new Map([
+      ['a', ['b']],
+      ['b', ['c']],
+      ['c', ['b']],
+    ]);
+
+    const incoming = bfsReach('a', new Map([['a', ['d']]]), true);
+    const direct = bfsReach('a', adj, false);
+    const deep = bfsReach('a', adj, true);
+
+    expect([...deep]).toEqual([
+      ['b', 1],
+      ['c', 2],
+    ]);
+    expect(isolateGraph(nodes, arrows, 'a', direct, incoming, true).arrows).toEqual([arrows[0], arrows[3]]);
+    expect(isolateGraph(nodes, arrows, 'a', deep, incoming, true).arrows).toEqual(arrows.slice(0, 4));
+    expect(isolateGraph(nodes, arrows, '', deep, incoming, true).nodes).toEqual(nodes);
+  });
+
   it('includes full-path search, URL deep-linking, and accessible textual adjacency views in graphs dashboard', () => {
     const dir = tempDir();
 
@@ -208,6 +239,8 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Find package or file path');
     expect(html).toContain('Filter files by full path');
+    expect(html).toContain('Isolate');
+    expect(html).toContain('Transitive');
     expect(html).toContain('Copy link');
     expect(html).toContain('Accessible textual adjacency view');
     expect(html).toContain('packages/codegen/src/routes.ts');
