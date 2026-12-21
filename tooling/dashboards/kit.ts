@@ -12,6 +12,8 @@
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
  */
 
+import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './footer.ts';
+
 interface DashboardTab {
   readonly id: string;
   readonly label: string;
@@ -212,7 +214,8 @@ tbody tr:hover{background:var(--surface-alt)}
 .runs-list{display:grid;gap:10px}
 .run-row{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:10px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:500 14px var(--mono);color:var(--fg)}
 .run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}
-.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;flex-wrap:wrap}
+.foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
 .foot kbd{padding:2px 6px;border:1px solid var(--border);border-radius:4px;font:500 12px var(--mono);background:var(--surface)}
 @media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.card{padding:16px}.kpi{padding:14px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
 .topbar{position:relative;padding-right:82px;align-items:flex-start}
@@ -942,7 +945,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(options.run === undefined ? options.title : `#${options.run} ${options.title}`)}</title>
-<style>${DASHBOARD_STYLE}${options.extraStyle ?? ''}</style>
+<style>${REPORT_FOOTER_STYLE}${DASHBOARD_STYLE}${options.extraStyle ?? ''}</style>
 ${externalScriptTags}
 </head>
 <body>
@@ -969,7 +972,10 @@ ${externalScriptTags}
   <div class="tip" id="dash-tip" hidden></div>
   <footer class="foot">
     <span>figatellultimate · ${escapeHtml(options.family)}</span>
-    <span><span class="search-hint"><kbd>/</kbd> search · </span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
+    <div class="foot-actions">
+      <span><span class="search-hint"><kbd>/</kbd> search · </span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
+      ${REPORT_GITHUB_LINK}
+    </div>
   </footer>
 </div>
 <script type="application/json" id="dash-data">${safeJson(options.data)}</script>

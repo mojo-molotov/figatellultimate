@@ -53,6 +53,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
 import { buildFamilyDashboard, nextBenchmarkHistory } from './dashboards/index.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
@@ -261,7 +262,7 @@ code { font: inherit; }
 details { margin: 12px 0; }
 summary { cursor: pointer; font-weight: 600; }
 pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-footer { container-type: inline-size; }
+footer p { flex: 1; min-width: 0; container-type: inline-size; }
 footer p { margin: 0; color: var(--muted); }
 .footer-brand, .footer-sign { white-space: nowrap; }
 @container (max-width: 51ch) {
@@ -557,7 +558,7 @@ pre {
 }
 main > pre { border: 1px solid var(--border-soft); border-radius: 10px; margin: 1rem 0; }
 hr { border: 0; border-top: 1px solid var(--border-soft); margin: 3.5rem 0 1rem; }
-footer { container-type: inline-size; }
+footer p { flex: 1; min-width: 0; container-type: inline-size; }
 footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 .footer-brand, .footer-sign { white-space: nowrap; }
 @container (max-width: 44ch) {
@@ -576,13 +577,13 @@ const page = (title: string, body: string, footer: string, style: string): strin
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${style}</style>
+<style>${style}${REPORT_FOOTER_STYLE}</style>
 </head>
 <body>
 <main>
 ${body}
 <hr>
-<footer><p>${footer}</p></footer>
+<footer><p>${footer}</p>${REPORT_GITHUB_LINK}</footer>
 </main>
 </body>
 </html>

@@ -231,14 +231,24 @@ describe('renderIndex', () => {
     expect(renderIndex(REPORTS)).toContain('<span class="coverage"><a href="ci/coverage/">coverage 98.8%</a></span>');
   });
 
+  it('links to GitHub from the inventory and Markdown report footers', () => {
+    for (const html of [renderIndex(REPORTS), renderMarkdownPage('Report', '# Report', '../')]) {
+      const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1];
+
+      expect(footer).toContain('href="https://github.com/mojo-molotov/figatellultimate"');
+      expect(footer).toContain('aria-label="GitHub"');
+      expect(footer).toContain('<svg');
+    }
+  });
+
   it("ends with the reports' name, and Bonaparte's approval, wrapping cleanly without a dot on narrow screens", () => {
     const html = renderIndex(REPORTS);
 
     // A signature, not contact details: a footer's paragraph, never `<address>`.
     expect(html).toContain(
-      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p></footer>',
+      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p>',
     );
-    expect(html).toContain('footer { container-type: inline-size; }');
+    expect(html).toContain('container-type: inline-size;');
     expect(html).toContain('@container (max-width: 51ch)');
     expect(html).toContain('.footer-sep { display: none; }');
     expect(html).toContain('.footer-sign { display: block; }');
