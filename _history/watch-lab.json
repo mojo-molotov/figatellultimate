@@ -1,0 +1,17 @@
+{
+  "family": "watch-lab",
+  "title": "Watch lab (weekly)",
+  "frequency": "weekly",
+  "published": "2026-12-21T21:34:24.882Z",
+  "counts": {
+    "passed": 34
+  },
+  "commit": {
+    "sha": "f1a5326",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/f1a5326852ff17b21e82bc85c2a71cee326733c8"
+  },
+  "run": {
+    "number": "53",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/50903241157"
+  }
+}
