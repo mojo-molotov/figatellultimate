@@ -249,11 +249,32 @@ describe('custom report dashboards', () => {
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
+    const scores =
+      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html) · [JSON](files/docs.json) |\n';
+
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
-      markdown:
-        '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html) · [JSON](files/docs.json) |\n',
+      markdown: [
+        scores,
+        '### Optimized `/_next/image` files',
+        '',
+        '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+        '| / | ![logo](https://example.org/_next/image?url=%2Flogo.png&w=640) | logo.png | /logo.png | - | 640 | image/avif | 23.8 KiB | - |',
+        '',
+        '## Mobile',
+        '### Downloaded `/_next/image` files',
+        '',
+        '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+        '| / | ![logo](files/images/logo.avif) | logo.png | /logo.png | - | 320 | image/webp | 10 KiB | - |',
+      ].join('\n'),
     });
+
+    expect(lhHtml).toContain('id="tab-images"');
+    expect(lhHtml).toContain('2 images');
+    expect(lhHtml).toContain(safeJson('https://example.org/_next/image?url=%2Flogo.png&w=640'));
+    expect(lhHtml).toContain(safeJson('files/images/logo.avif'));
 
     const exHtml = buildFamilyDashboard({
       family: 'example',

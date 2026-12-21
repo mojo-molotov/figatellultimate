@@ -265,6 +265,7 @@ describe('reports publication', () => {
     cpSync(join(ROOT, 'tooling', 'reports-index.ts'), join(site, 'tooling', 'reports-index.ts'));
     cpSync(join(ROOT, 'tooling', 'image-viewer.ts'), join(site, 'tooling', 'image-viewer.ts'));
     cpSync(join(ROOT, 'tooling', 'lighthouse-history.ts'), join(site, 'tooling', 'lighthouse-history.ts'));
+    cpSync(join(ROOT, 'tooling', 'lighthouse-images.ts'), join(site, 'tooling', 'lighthouse-images.ts'));
     cpSync(join(ROOT, 'tooling', 'report-shell.ts'), join(site, 'tooling', 'report-shell.ts'));
     cpSync(join(ROOT, 'tooling', 'report-theme.ts'), join(site, 'tooling', 'report-theme.ts'));
     cpSync(join(ROOT, 'tooling', 'roadmap.ts'), join(site, 'tooling', 'roadmap.ts'));
