@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -225,11 +225,13 @@ describe('SearchBox: collection filters', () => {
     expect(status()).toBe('«recherche»');
     expect(screen.getByRole('status').getAttribute('data-status')).toBe('searching');
 
-    pending.at(-1)?.({
-      status: 'done',
-      total: 12,
-      results: [{ url: '/blog/a', title: 'A', excerpt: 'a', collection: 'blog', meta: {} }],
-      more: undefined,
+    act(() => {
+      pending.at(-1)?.({
+        status: 'done',
+        total: 12,
+        results: [{ url: '/blog/a', title: 'A', excerpt: 'a', collection: 'blog', meta: {} }],
+        more: undefined,
+      });
     });
 
     await waitFor(() => {
@@ -245,11 +247,13 @@ describe('SearchBox: collection filters', () => {
     expect(document.querySelector('[data-slot="search-box"]')?.getAttribute('data-status')).toBe('searching');
 
     // Settling to 0 results transitions directly from 12 to 0.
-    pending.at(-1)?.({
-      status: 'done',
-      total: 0,
-      results: [],
-      more: undefined,
+    act(() => {
+      pending.at(-1)?.({
+        status: 'done',
+        total: 0,
+        results: [],
+        more: undefined,
+      });
     });
 
     await waitFor(() => {
@@ -260,16 +264,23 @@ describe('SearchBox: collection filters', () => {
     await user.click(screen.getByRole('menuitemcheckbox', { name: '«Docs»' }));
     expect(status()).toBe('«0 trouvés»');
 
-    pending.at(-1)?.({
-      status: 'done',
-      total: 9,
-      results: [{ url: '/docs/b', title: 'B', excerpt: 'b', collection: 'pages', meta: {} }],
-      more: undefined,
+    act(() => {
+      pending.at(-1)?.({
+        status: 'done',
+        total: 9,
+        results: [{ url: '/docs/b', title: 'B', excerpt: 'b', collection: 'pages', meta: {} }],
+        more: undefined,
+      });
     });
 
     await waitFor(() => {
       expect(status()).toBe('«9 trouvés»');
       expect(screen.getByRole('status').getAttribute('data-status')).toBe('done');
+    });
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('menu') === null).toBe(true);
     });
   });
 });
