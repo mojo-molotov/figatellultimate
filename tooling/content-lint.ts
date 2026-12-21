@@ -41,12 +41,21 @@ const IMAGE = /!\[([^\]]*)\]\([^)]+\)/g;
 export function lintMarkdownContent(markdown: string): readonly ContentLintIssue[] {
   const lines = markdown.split(/\r?\n/);
   const issues: ContentLintIssue[] = [];
+  let inFrontmatter = lines[0]?.trim() === '---';
   let inFence = false;
   let previousLevel = 0;
   let h1Count = 0;
 
   for (const [index, line] of lines.entries()) {
     const lineNumber = index + 1;
+
+    if (inFrontmatter) {
+      if (index > 0 && line.trim() === '---') {
+        inFrontmatter = false;
+      }
+
+      continue;
+    }
 
     if (FENCE.test(line)) {
       inFence = !inFence;
