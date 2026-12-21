@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  checkErrorDocsCoverage,
   errorDocUrlOf,
   formatErrorDiagnostic,
   validateErrorCatalog,
@@ -47,5 +48,16 @@ describe('error-codes catalog helpers', () => {
     expect(issues.some((i) => i.reason.includes('"what"'))).toBe(true);
     expect(issues.some((i) => i.reason.includes('"why"'))).toBe(true);
     expect(issues.some((i) => i.reason.includes('"fix"'))).toBe(true);
+  });
+
+  it('reports cataloged error codes missing from the reference documentation', () => {
+    const entries: readonly ErrorCodeEntry[] = [
+      { code: 'FIG-0001', what: 'One', why: 'Why', fix: 'Fix' },
+      { code: 'FIG-0002', what: 'Two', why: 'Why', fix: 'Fix' },
+    ];
+
+    const missing = checkErrorDocsCoverage(entries, '# Errors\n\n## FIG-0001\n\nExplained here.\n');
+
+    expect(missing).toEqual(['FIG-0002']);
   });
 });

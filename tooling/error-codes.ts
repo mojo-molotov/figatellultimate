@@ -76,3 +76,19 @@ export function formatErrorDiagnostic(entry: ErrorCodeEntry, baseUrl?: string): 
 
   return `[${entry.code}] ${entry.what.trim()} Why: ${entry.why.trim()} Fix: ${entry.fix.trim()} Docs: ${docUrl}`;
 }
+
+/** Checks that every cataloged error code has a matching section heading or anchor in the given Markdown doc. */
+export function checkErrorDocsCoverage(entries: readonly ErrorCodeEntry[], docMarkdown: string): readonly string[] {
+  const lowerDoc = docMarkdown.toLowerCase();
+  const missing: string[] = [];
+
+  for (const entry of entries) {
+    const code = entry.code.toLowerCase();
+
+    if (!lowerDoc.includes(`#${code}`) && !lowerDoc.includes(code)) {
+      missing.push(entry.code);
+    }
+  }
+
+  return Object.freeze(missing.sort());
+}
