@@ -131,6 +131,16 @@ jobs:
           set -o pipefail
           time "$MANAGER" run build 2>&1 | tee "${{ runner.temp }}/scaffolding-report/build.log"
           time "$MANAGER" run typecheck 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/build.log"
+      - name: Install Chromium for accessibility check
+        if: matrix.name == 'every section and brick'
+        run: pnpm exec playwright install --with-deps chromium
+      - id: a11y
+        name: Check accessibility with axe-core
+        if: matrix.name == 'every section and brick'
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -o pipefail
+          node "${{ github.workspace }}/tooling/site-a11y.ts" site 2>&1 | tee "${{ runner.temp }}/scaffolding-report/a11y.log"
       - id: dev
         name: Edit a page while its dev command runs
         working-directory: ${{ runner.temp }}
@@ -162,6 +172,7 @@ jobs:
           SCENARIO: ${{ matrix.name }}
           CREATE_OUTCOME: ${{ steps.create.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
+          A11Y_OUTCOME: ${{ steps.a11y.outcome }}
           DEV_OUTCOME: ${{ steps.dev.outcome }}
           ADD_OUTCOME: ${{ steps.add.outcome }}
           MODES_OUTCOME: ${{ steps.modes.outcome }}
@@ -196,6 +207,11 @@ jobs:
             failure|cancelled) failed=$((failed + 1)); build_result='✖' ;;
             *) skipped=$((skipped + 1)); build_result='⏭' ;;
           esac
+          case "$A11Y_OUTCOME" in
+            success) passed=$((passed + 1)); a11y_result='✓' ;;
+            failure|cancelled) failed=$((failed + 1)); a11y_result='✖' ;;
+            *) skipped=$((skipped + 1)); a11y_result='⏭' ;;
+          esac
           case "$DEV_OUTCOME" in
             success) passed=$((passed + 1)); dev_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); dev_result='✖' ;;
@@ -229,6 +245,7 @@ jobs:
             echo "| --- | --- | --- |"
             echo "| Create the site | \`$MANAGER create $CREATOR site $CREATE\` | $create_result |"
             echo "| Build and typecheck | \`$MANAGER run build && $MANAGER run typecheck\` | $build_result |"
+            echo "| Check accessibility with axe-core | \`node tooling/site-a11y.ts site\` | $a11y_result |"
             echo "| Edit, break and repair a page while it runs | \`$MANAGER run dev\` | $dev_result |"
             echo "| Add, install, rebuild and typecheck | \`figatellultimate add $ADD && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
             echo "| Rebuild with Cache Components and partial prefetching | \`$MANAGER run build\` | $modes_result |"
@@ -238,6 +255,7 @@ jobs:
             echo
             emit_log_section 'Console output — create' scaffolding-report/create.log
             emit_log_section 'Console output — build and typecheck' scaffolding-report/build.log
+            emit_log_section 'Console output — accessibility (axe-core)' scaffolding-report/a11y.log
             emit_log_section 'Console output — edit a page while it runs' scaffolding-report/dev.log
             emit_log_section 'Console output — add, install, rebuild and typecheck' scaffolding-report/add.log
             emit_log_section 'Console output — Cache Components and partial prefetching' scaffolding-report/modes.log

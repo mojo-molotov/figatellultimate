@@ -1,0 +1,173 @@
+/**
+ * Runs an automated `axe-core` WCAG 2.2 AA accessibility check against a freshly scaffolded Next.js site.
+ *
+ *     next start <site> ──> Chromium loads `/` ──> inject axe-core ──> assert 0 violations
+ *
+ * Usage:
+ *     node tooling/site-a11y.ts <site> [port]
+ *
+ * Key design decisions:
+ *     - Reuses `playwright` from the repository root and `axe-core/axe.min.js` from `examples/next` so the scaffold
+ *       keeps zero extra runtime or test dependencies.
+ *     - Always terminates the spawned `next start` process group and browser in `finally`.
+ */
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+import process from 'node:process';
+import { setTimeout as wait } from 'node:timers/promises';
+
+import { chromium } from 'playwright';
+
+const AXE_TAGS: readonly string[] = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
+const START_TIMEOUT_MS = 90_000;
+
+interface AxeViolation {
+  readonly id: string;
+  readonly impact?: string | null;
+  readonly help: string;
+  readonly nodes: readonly unknown[];
+}
+
+interface AxePayload {
+  readonly violations: readonly AxeViolation[];
+}
+
+function isAxePayload(value: unknown): value is AxePayload {
+  if (typeof value !== 'object' || value === null || !('violations' in value)) return false;
+
+  return Array.isArray(value.violations);
+}
+
+function resolveAxeScript(): string {
+  const examplePkg = join(import.meta.dirname, '..', 'examples', 'next', 'package.json');
+
+  return createRequire(examplePkg).resolve('axe-core/axe.min.js');
+}
+
+async function waitForServer(url: string, deadlineMs: number): Promise<void> {
+  while (Date.now() < deadlineMs) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+
+      if (response.ok) return;
+    } catch {
+      // Server still starting.
+    }
+
+    await wait(500);
+  }
+
+  throw new Error(`Timed out waiting for scaffolded site at ${url}`);
+}
+
+function stopProcessGroup(pid: number | undefined): void {
+  if (pid === undefined) return;
+
+  try {
+    process.kill(-pid, 'SIGTERM');
+  } catch {
+    // Already exited.
+  }
+}
+
+async function main(): Promise<void> {
+  const [siteArg = '', portArg = '4391'] = process.argv.slice(2);
+
+  if (siteArg.trim() === '') {
+    process.stderr.write('Usage: node tooling/site-a11y.ts <site> [port]\n');
+    process.exitCode = 2;
+
+    return;
+  }
+
+  const root = resolve(siteArg);
+  const nextBin = join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
+
+  if (!existsSync(nextBin)) {
+    process.stderr.write(`Next.js binary not found at ${nextBin}. Build the site first.\n`);
+    process.exitCode = 2;
+
+    return;
+  }
+
+  const url = `http://127.0.0.1:${portArg}/`;
+  const axePath = resolveAxeScript();
+
+  const server = spawn(process.execPath, [nextBin, 'start', '-H', '127.0.0.1', '-p', portArg], {
+    cwd: root,
+    detached: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  let serverLog = '';
+
+  for (const stream of [server.stdout, server.stderr]) {
+    stream.on('data', (chunk: Buffer) => {
+      serverLog = (serverLog + chunk.toString('utf8')).slice(-4_000);
+    });
+  }
+
+  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+
+  try {
+    await waitForServer(url, Date.now() + START_TIMEOUT_MS);
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+
+    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.addScriptTag({ path: axePath });
+
+    const raw: unknown = await page.evaluate(async (tags: readonly string[]): Promise<unknown> => {
+      const axe: unknown = Reflect.get(globalThis, 'axe');
+
+      if (typeof axe !== 'object' || axe === null || !('run' in axe)) {
+        throw new Error('axe-core failed to initialize in the page');
+      }
+
+      const run: unknown = axe.run;
+
+      if (typeof run !== 'function') {
+        throw new Error('axe-core run function is unavailable');
+      }
+
+      const result: unknown = await Reflect.apply(run, axe, [{ runOnly: { type: 'tag', values: tags } }]);
+
+      return result;
+    }, AXE_TAGS);
+
+    if (!isAxePayload(raw)) {
+      throw new Error('Unexpected axe-core result shape');
+    }
+
+    if (raw.violations.length > 0) {
+      process.stderr.write(`Found ${String(raw.violations.length)} axe-core violation(s) on ${url}:\n`);
+
+      for (const violation of raw.violations) {
+        process.stderr.write(
+          `- [${violation.impact ?? 'unknown'}] ${violation.id}: ${violation.help} (${String(violation.nodes.length)} node(s))\n`,
+        );
+      }
+
+      process.exitCode = 1;
+
+      return;
+    }
+
+    process.stdout.write(`axe-core passed on ${url} (${AXE_TAGS.join(', ')}): 0 violations.\n`);
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+
+    if (serverLog.trim() !== '') {
+      process.stderr.write(`Server output:\n${serverLog}\n`);
+    }
+
+    process.exitCode = 1;
+  } finally {
+    await browser?.close();
+    stopProcessGroup(server.pid);
+  }
+}
+
+await main();
