@@ -531,7 +531,6 @@ export function architectureMarkdown(
     '',
     'Generated automatically by `pnpm graphs` (`tooling/dependency-graphs.ts`) from `packages/*/package.json` and `dependency-cruiser`. Do not edit by hand.',
     '',
-    '- [Interactive dependency graphs](../)',
     '- [Workspace graph (SVG)](workspace.svg)',
     '- [Raw graphs (JSON)](graphs.json)',
     '',

@@ -174,16 +174,25 @@ function groupEdgePorts(
 }
 
 /**
- * Computes evenly distributed departure/arrival ports along each node edge and tiered same-row arcs
- * so arrows never overlap or pile onto a single point.
+ * Routes top-to-bottom edges: ports spread along each box's side and tiered arcs between boxes of one row, so arrows
+ * never overlap or pile onto a single point; each ends in a straight run under its arrowhead.
+ *
+ * @param edges - The edges to draw.
+ * @param pos - Each box's top-left corner.
+ * @param nw - A box's width, in pixels.
+ * @param nh - A box's height, in pixels.
+ * @returns Each edge's SVG path, keyed `from→to`; an edge to itself or to a box without a position is left out.
  */
-function routeEdgePaths(
+export function routeEdgePaths(
   edges: readonly { readonly from: string; readonly to: string }[],
   pos: ReadonlyMap<string, GraphPos>,
   nw: number,
   nh: number,
 ): Map<string, string> {
   const { outBy, inBy } = groupEdgePorts(edges, pos, 'x');
+  // Every edge ends in a straight run longer than its arrowhead (6.5 marker units at a 2.2 stroke): the head sits on
+  // a straight line's axis, never on a curve still bending under it. Local, as this function is shipped as source.
+  const ARROW_RUN = 16;
 
   const portX = (nodeId: string, peerId: string, map: ReadonlyMap<string, readonly string[]>): number => {
     const p = pos.get(nodeId);
@@ -225,7 +234,7 @@ function routeEdgePaths(
 
       result.set(
         key,
-        `M${x1.toFixed(1)},${yTop.toFixed(1)} Q${((x1 + x2) / 2).toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - 3).toFixed(1)}`,
+        `M${x1.toFixed(1)},${yTop.toFixed(1)} Q${((x1 + x2) / 2).toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - 3 - ARROW_RUN).toFixed(1)} L${x2.toFixed(1)},${(yTop - 3).toFixed(1)}`,
       );
     } else {
       const down = p1.y < p2.y;
@@ -233,9 +242,11 @@ function routeEdgePaths(
       const y2 = down ? p2.y - 7 : p2.y + nh + 7;
       const midY = (y1 + y2) / 2;
 
+      const yRun = down ? Math.max(midY, y2 - ARROW_RUN) : Math.min(midY, y2 + ARROW_RUN);
+
       result.set(
         key,
-        `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+        `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${yRun.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
       );
     }
   }
@@ -313,13 +324,25 @@ function parseMermaidFlowchart(code: string): MermaidParsed {
   };
 }
 
-function routeLrEdges(
+/**
+ * Routes left-to-right edges: ports spread along each box's side, each edge ending in a straight run under its
+ * arrowhead.
+ *
+ * @param edges - The edges to draw.
+ * @param pos - Each box's top-left corner.
+ * @param nw - A box's width, in pixels.
+ * @param nh - A box's height, in pixels.
+ * @returns Each edge's SVG path, keyed `from→to`; an edge to itself or to a box without a position is left out.
+ */
+export function routeLrEdges(
   edges: readonly { readonly from: string; readonly to: string }[],
   pos: ReadonlyMap<string, GraphPos>,
   nw: number,
   nh: number,
 ): Map<string, string> {
   const { outBy, inBy } = groupEdgePorts(edges, pos, 'y');
+  // A straight run under the arrowhead, as in `routeEdgePaths`.
+  const ARROW_RUN = 16;
 
   const portY = (id: string, peer: string, map: ReadonlyMap<string, readonly string[]>): number => {
     const p = pos.get(id);
@@ -348,7 +371,7 @@ function routeLrEdges(
 
     out.set(
       `${e.from}→${e.to}`,
-      `M${x1.toFixed(1)},${y1.toFixed(1)} C${midX.toFixed(1)},${y1.toFixed(1)} ${midX.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+      `M${x1.toFixed(1)},${y1.toFixed(1)} C${midX.toFixed(1)},${y1.toFixed(1)} ${midX.toFixed(1)},${y2.toFixed(1)} ${Math.max(midX, x2 - ARROW_RUN).toFixed(1)},${y2.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
     );
   }
 

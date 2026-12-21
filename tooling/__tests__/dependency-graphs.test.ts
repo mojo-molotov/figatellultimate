@@ -11,6 +11,7 @@ import {
   type Import,
 } from '../dependency-graphs.ts';
 import { compareGraphs, revisionGraphs } from '../dashboards/graph-comparison.ts';
+import { routeEdgePaths, routeLrEdges } from '../dashboards/graphs.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
 /** Imports written `a>b`: `a~b` for types only, `a=b` for `export … from`. */
@@ -132,6 +133,9 @@ describe('the dependency graphs', () => {
     expect(md).toContain('```mermaid\nflowchart LR');
     expect(md).toContain('packages_cli --> packages_core');
     expect(md).toContain('## Size and coupling');
+    // Shown in the graphs report's own tab: a link back to that report would only switch tab.
+    expect(md).not.toContain('](../)');
+    expect(md).toContain('- [Workspace graph (SVG)](workspace.svg)');
   });
 
   it('summarizes visible nodes, arrows, type-only arrows, and coupling hubs', () => {
@@ -215,6 +219,47 @@ describe('the dependency graphs', () => {
     expect(md).toContain('`[warn]`');
     expect(md).toContain('`warn-site-to-cli`');
     expect(md).toContain('https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/a.ts');
+  });
+});
+
+describe('the dashboard’s edges', () => {
+  // Boxes 120×36: edges going down, going up and staying on a row, then left to right between columns far apart.
+  const pos = new Map([
+    ['a', { x: 0, y: 0 }],
+    ['b', { x: 300, y: 0 }],
+    ['c', { x: 40, y: 200 }],
+    ['d', { x: 600, y: 200 }],
+  ]);
+
+  const edges = [
+    { from: 'a', to: 'c' },
+    { from: 'c', to: 'b' },
+    { from: 'a', to: 'b' },
+    { from: 'b', to: 'd' },
+  ];
+
+  const lastRun = (d: string): readonly (readonly number[])[] => {
+    expect(d).toMatch(/ L[\d.-]+,[\d.-]+$/);
+
+    return [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].slice(-2).map((m) => [Number(m[1]), Number(m[2])]);
+  };
+
+  // Each ends in a straight run along its arrowhead's axis, at least as long as the head (14 pixels): the head never
+  // sits on a curve still bending under it.
+  it.each([
+    ['top to bottom', routeEdgePaths, 0],
+    ['left to right', routeLrEdges, 1],
+  ] as const)('end %s in a straight run under the arrowhead', (_, route, fixed) => {
+    const paths = route(edges, pos, 120, 36);
+
+    expect(paths.size).toBe(edges.length);
+
+    for (const d of paths.values()) {
+      const [from = [], to = []] = lastRun(d);
+
+      expect(from[fixed]).toBe(to[fixed]);
+      expect(Math.abs((from[1 - fixed] ?? 0) - (to[1 - fixed] ?? 0))).toBeGreaterThanOrEqual(14);
+    }
   });
 });
 
