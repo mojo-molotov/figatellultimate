@@ -426,12 +426,20 @@ check(
 );
 check(french.includes('data-slot="pagination"'), '/blog/empire/decrees: no pagination');
 
-// The site's icon (`app/icon.svg`): linked from every page, served, and referenced by `manifest.webmanifest`.
+// The site's icons (`app/icon.svg`, `app/apple-icon.png`, and `public/icons/*.png`): linked, served, valid PNGs,
+// and referenced by `manifest.webmanifest`.
 suite.group('Metadata', 'Site icon');
+const blogHtml = htmlOf('/blog') ?? '';
+
 check(
-  /<link rel="icon" href="\/icon\.svg[^"]*"[^>]*type="image\/svg\+xml"/.test(htmlOf('/blog') ?? '') &&
+  /<link rel="icon" href="\/icon\.svg[^"]*"[^>]*type="image\/svg\+xml"/.test(blogHtml) &&
     existsSync(join(app, 'icon.svg.body')),
   '/blog: no site icon',
+);
+check(
+  /<link rel="apple-touch-icon" href="\/apple-icon\.png[^"]*"/.test(blogHtml) &&
+    existsSync(join(app, 'apple-icon.png.body')),
+  '/blog: missing apple-touch-icon link or served asset',
 );
 
 {
@@ -439,14 +447,49 @@ check(
   const raw = existsSync(manifestFile) ? readFileSync(manifestFile, 'utf8') : '';
   const parsed: unknown = raw === '' ? undefined : JSON.parse(raw);
 
+  const expectedIcons: readonly { readonly src: string; readonly sizes: string; readonly type: string }[] = [
+    { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+    { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+  ];
+
+  const icons = isRecord(parsed) && Array.isArray(parsed['icons']) ? parsed['icons'] : undefined;
+
   check(
     isRecord(parsed) &&
       parsed['name'] === (site.name ?? 'figatellultimate') &&
       parsed['start_url'] === '/' &&
-      Array.isArray(parsed['icons']) &&
-      parsed['icons'].some((icon: unknown) => isRecord(icon) && icon['src'] === '/icon.svg'),
-    'manifest.webmanifest: missing, invalid, or missing /icon.svg entry',
+      icons !== undefined &&
+      expectedIcons.every((req) =>
+        icons.some(
+          (icon: unknown) =>
+            isRecord(icon) && icon['src'] === req.src && icon['sizes'] === req.sizes && icon['type'] === req.type,
+        ),
+      ),
+    'manifest.webmanifest: missing, invalid, or missing required icon entries',
   );
+
+  const publicIcons: readonly { readonly path: string; readonly size: number }[] = [
+    { path: join(process.cwd(), 'public', 'icons', 'icon-32.png'), size: 32 },
+    { path: join(process.cwd(), 'public', 'icons', 'icon-192.png'), size: 192 },
+    { path: join(process.cwd(), 'public', 'icons', 'icon-512.png'), size: 512 },
+    { path: join(app, 'apple-icon.png.body'), size: 180 },
+  ];
+
+  for (const icon of publicIcons) {
+    const bytes = existsSync(icon.path) ? readFileSync(icon.path) : new Uint8Array();
+
+    const validPng =
+      bytes.length >= 24 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes.readUInt32BE(16) === icon.size &&
+      bytes.readUInt32BE(20) === icon.size;
+
+    check(validPng, `${icon.path}: missing or invalid ${String(icon.size)}x${String(icon.size)} PNG`);
+  }
 }
 
 const sitemap = readFileSync(join(app, 'sitemap.xml.body'), 'utf8');
