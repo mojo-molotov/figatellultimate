@@ -10,7 +10,8 @@ Verify readiness and avoid duplicate work before writing a single line of code.
 ## Steps
 
 1. **Check the issue.** Run the [read-only readiness check](../../../docs/contributing/jit-refinement.md#check-an-issue-before-pickup) against the current GitHub issue. On a nonzero exit, stop pickup and return all reasons to triage. On success, verify the expected outcome and evidence for each bullet, confirm no blocker remains in comments, and check the planning horizon. Return ambiguous cases to triage before branching.
-2. **Check active claims, then claim it:** search open PRs, branches and the issue's assignee to ensure no developer or agent is already editing the same issue or files. Then assign yourself (`gh issue edit <n> --add-assignee @me`) and move its card to **In Progress** on every project it belongs to, before the first edit: the claim is what another agent sees, not a local note.
+2. **Check active claims:** search open PRs, branches and the issue's assignee to ensure no developer or agent is already editing the same issue or files.
 3. **Route through skills:** consult the Skills table in `CLAUDE.md` and read every relevant skill before editing.
 4. **Create an isolated branch from `dev`:** follow `.claude/skills/gitflow/SKILL.md` (`feature/<name>` or `fix/<name>`).
 5. **Check autonomy boundaries:** confirm the planned operations are permitted before making privileged or irreversible changes.
+6. **Claim it, just before the first edit:** assign yourself (`gh issue edit <n> --add-assignee @me`) and move its card to **In Progress** on every project it belongs to. The claim is what another agent sees, not a local note. If the work stops before a pull request, release it: remove the assignee, move the card back, and say on the issue what was found.
