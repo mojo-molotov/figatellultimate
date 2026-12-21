@@ -108,29 +108,28 @@ export function parseAgentRunSamples(raw: unknown): readonly AgentRunSample[] {
   return Object.freeze(out);
 }
 
-function main(): void {
+function runCli(argv: readonly string[]): void {
   const { values } = parseArgs({
+    args: [...argv],
     options: {
       input: { type: 'string' },
       format: { type: 'string', default: 'markdown' },
     },
   });
 
-  if (values.input === undefined || values.input.trim() === '') {
+  if (values.input === undefined || values.input === '') {
     process.stderr.write('Usage: node tooling/agent-metrics.ts --input <samples.json> [--format markdown|json]\n');
     process.exitCode = 1;
 
     return;
   }
 
-  const samples = parseAgentRunSamples(JSON.parse(readFileSync(values.input, 'utf8')));
-  const summary = computeAgentMetrics(samples);
+  const summary = computeAgentMetrics(parseAgentRunSamples(JSON.parse(readFileSync(values.input, 'utf8'))));
+  const out = values.format === 'json' ? `${JSON.stringify(summary, null, 2)}\n` : formatAgentMetricsMarkdown(summary);
 
-  process.stdout.write(
-    values.format === 'json' ? `${JSON.stringify(summary, null, 2)}\n` : formatAgentMetricsMarkdown(summary),
-  );
+  process.stdout.write(out);
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
+  runCli(process.argv.slice(2));
 }
