@@ -22,7 +22,10 @@ This runs:
 
 - **Live deployment:** `https://figatellultimate.vercel.app`
 - **Automated audit:** [`.github/workflows/lighthouse.yml`](../../.github/workflows/lighthouse.yml) runs weekly Lighthouse checks against the production deployment.
-- **Note:** security headers and CSP defaults can be generated with `securityHeadersOf` from `@figatellultimate/site` (`packages/site/src/security.ts`).
+- **Note:** `examples/next/next.config.ts` applies strict security headers via `createSecurityHeaders` from
+  `@figatellultimate/next16/config` (verified by `examples/next/scripts/browse.ts`). For framework-free or static
+  hosts, `@figatellultimate/site` (`packages/site/src/security.ts`) provides `securityHeadersOf`,
+  `formatHeadersFile` (Netlify / Cloudflare Pages `_headers`), and `formatVercelHeaders` (`vercel.json`).
 
 ### GitHub Pages (quality reports site)
 

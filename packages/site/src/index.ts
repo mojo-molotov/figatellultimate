@@ -14,7 +14,7 @@
  *     feed.ts             rssOf
  *     sitemap.ts          sitemapXmlOf
  *     manifest.ts         webManifestOf
- *     security.ts         contentSecurityPolicyOf, securityHeadersOf
+ *     security.ts         contentSecurityPolicyOf, securityHeadersOf, formatHeadersFile, formatVercelHeaders
  *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
  *     agents.ts           agentCatalogOf (ARD, AI Catalog)
  *     shared.ts           absolute URLs, dates, robots, XML text, cssString
@@ -115,9 +115,12 @@ export {
 export { webManifestOf, type WebManifest, type WebManifestIcon, type WebManifestInput } from './manifest.js';
 export {
   contentSecurityPolicyOf,
+  formatHeadersFile,
+  formatVercelHeaders,
   securityHeadersOf,
   type CspDirectives,
   type SecurityHeadersOptions,
+  type VercelHeaderRule,
 } from './security.js';
 export {
   archiveOf,

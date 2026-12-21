@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentSecurityPolicyOf, securityHeadersOf } from '../index.js';
+import { contentSecurityPolicyOf, formatHeadersFile, formatVercelHeaders, securityHeadersOf } from '../index.js';
 
 describe('contentSecurityPolicyOf', () => {
   it('emits strict default directives when called with no overrides', () => {
@@ -55,5 +55,29 @@ describe('securityHeadersOf', () => {
     expect(headers['Referrer-Policy']).toBe('no-referrer');
     expect(headers['Permissions-Policy']).toBe('geolocation=()');
     expect(() => securityHeadersOf({ referrerPolicy: 'no-referrer\nX-Bad: 1' })).toThrow(RangeError);
+  });
+});
+
+describe('security header host exporters', () => {
+  it('formats Netlify / Cloudflare _headers blocks and rejects injection @allure.label.tag:security', () => {
+    const block = formatHeadersFile({ 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' });
+
+    expect(block).toBe('/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n');
+    expect(() => formatHeadersFile({ 'X-Bad: 1': 'ok' })).toThrow(RangeError);
+    expect(() => formatHeadersFile({ 'X-Ok': 'a\nb' })).toThrow(RangeError);
+    expect(() => formatHeadersFile({}, '/*\n/admin')).toThrow(RangeError);
+  });
+
+  it('formats frozen vercel.json header rules and rejects injection @allure.label.tag:security', () => {
+    const rule = formatVercelHeaders({ 'X-Frame-Options': 'DENY' }, '/docs/(.*)');
+
+    expect(Object.isFrozen(rule)).toBe(true);
+    expect(Object.isFrozen(rule.headers)).toBe(true);
+    expect(rule).toEqual({
+      source: '/docs/(.*)',
+      headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
+    });
+    expect(() => formatVercelHeaders({ 'X-Ok': 'a\rb' })).toThrow(RangeError);
+    expect(() => formatVercelHeaders({}, '')).toThrow(RangeError);
   });
 });
