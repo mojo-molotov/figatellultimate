@@ -20,7 +20,7 @@ Updates join `dev`, security updates included: it is the repository's default br
 
    A dependabot branch with no open pull request is a leftover: step 6.
 
-2. **Read each update against the repository's rules**, before its checks:
+2. **Read each update against the repository's rules**, before its checks. This reading is the pull request's review (the gitflow skill asks for one before every merge): note the full SHA of the head you read (`gh pr view <n> --json headRefOid --jq .headRefOid`) before reading it.
 
    - `@types/node` follows the lowest Node of `engines`, never beyond its major: newer types let the code call APIs the oldest supported runtime lacks. `.github/dependabot.yml` ignores its majors; a pull request that still proposes one is closed.
    - A version `.github/dependabot.yml` ignores for a known bug (with its reason in a comment) must not come back through another path, such as a group or a manual bump.
@@ -33,10 +33,10 @@ Updates join `dev`, security updates included: it is the repository's default br
 4. **Merge one at a time, by squash, deleting the branch**:
 
    ```sh
-   gh pr merge <n> --squash --delete-branch --match-head-commit "$head"
+   gh pr merge <n> --squash --delete-branch --match-head-commit <the sha noted in step 2>
    ```
 
-   The reading of step 2 is this pull request's review (the gitflow skill asks for one before every merge): record its head when the reading starts (`head=$(gh pr view <n> --json headRefOid --jq .headRefOid)`) and pin the merge to it. If Dependabot rebased it since, the merge is refused: read the new head again.
+   If Dependabot rebased it since, the merge is refused: go back to step 2 for it, read the update again and note its new head, never just fetch the new SHA and merge.
 
    Dependabot and feature pull requests are merged by squash so each update is one commit on `dev`. `--delete-branch` keeps GitHub clean, with the repository's own setting that deletes a merged branch; a pull request closed without a merge may still leave its branch behind (step 6).
 
@@ -49,7 +49,7 @@ Updates join `dev`, security updates included: it is the repository's default br
 
    **Never delete the production deployment, nor the project's latest one.** The script refuses both, as it refuses any branch but the pull request's own: delete through it, never by hand with `vercel rm`. Dependabot's branches deploy nothing any more (`examples/next/vercel.json`), so it usually finds nothing; a preview it does find after that file was in place means the rule drifted.
 
-5. **Rebase what the previous merge made conflict.** Updates share the lockfile, so the next one often conflicts once the first is in. Comment `@dependabot rebase` on it (`gh pr comment <n> --body '@dependabot rebase'`), wait for its checks to pass again, then merge it as in step 4. Never resolve the lockfile by hand on Dependabot's branch.
+5. **Rebase what the previous merge made conflict.** Updates share the lockfile, so the next one often conflicts once the first is in. Comment `@dependabot rebase` on it (`gh pr comment <n> --body '@dependabot rebase'`), then go back to step 2 for it: read it again, note its new head, check it and merge it as in step 4. Never resolve the lockfile by hand on Dependabot's branch.
 
 6. **Remove the leftovers.** For each remaining `dependabot/*` branch, find its pull request (`gh pr list --state all --head <branch>`). If it is merged or closed, and `dev` has the version it brought or a later one, delete it:
 
