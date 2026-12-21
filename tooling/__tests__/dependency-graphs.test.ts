@@ -223,12 +223,13 @@ describe('the dependency graphs', () => {
 });
 
 describe('the dashboard’s edges', () => {
-  // Boxes 120×36: edges going down, going up and staying on a row, then left to right between columns far apart.
+  // Boxes 120×36: edges going down, going up and staying on a row; left to right, forward, backward (c is left of
+  // a's right side) and between columns close together.
   const pos = new Map([
     ['a', { x: 0, y: 0 }],
     ['b', { x: 300, y: 0 }],
     ['c', { x: 40, y: 200 }],
-    ['d', { x: 600, y: 200 }],
+    ['d', { x: 600, y: 60 }],
   ]);
 
   const edges = [
@@ -236,29 +237,32 @@ describe('the dashboard’s edges', () => {
     { from: 'c', to: 'b' },
     { from: 'a', to: 'b' },
     { from: 'b', to: 'd' },
+    { from: 'b', to: 'a' },
   ];
 
-  const lastRun = (d: string): readonly (readonly number[])[] => {
-    expect(d).toMatch(/ L[\d.-]+,[\d.-]+$/);
-
-    return [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].slice(-2).map((m) => [Number(m[1]), Number(m[2])]);
-  };
-
-  // Each ends in a straight run along its arrowhead's axis, at least as long as the head (14 pixels): the head never
-  // sits on a curve still bending under it.
+  // Each ends in a straight run along its arrowhead's axis, at least as long as the head (14 pixels), and the curve
+  // before it leaves its last control point in that same direction: no corner, and no head on a bending curve.
   it.each([
-    ['top to bottom', routeEdgePaths, 0],
-    ['left to right', routeLrEdges, 1],
-  ] as const)('end %s in a straight run under the arrowhead', (_, route, fixed) => {
+    ['top to bottom', routeEdgePaths],
+    ['left to right', routeLrEdges],
+  ] as const)('end %s in a straight run the curve enters along its axis', (_, route) => {
     const paths = route(edges, pos, 120, 36);
 
     expect(paths.size).toBe(edges.length);
 
     for (const d of paths.values()) {
-      const [from = [], to = []] = lastRun(d);
+      expect(d).toMatch(/ L[\d.-]+,[\d.-]+$/);
 
-      expect(from[fixed]).toBe(to[fixed]);
-      expect(Math.abs((from[1 - fixed] ?? 0) - (to[1 - fixed] ?? 0))).toBeGreaterThanOrEqual(14);
+      const [pull = [], run = [], end = []] = [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)]
+        .slice(-3)
+        .map((m) => [Number(m[1]), Number(m[2])]);
+
+      const into = [(run[0] ?? 0) - (pull[0] ?? 0), (run[1] ?? 0) - (pull[1] ?? 0)];
+      const along = [(end[0] ?? 0) - (run[0] ?? 0), (end[1] ?? 0) - (run[1] ?? 0)];
+
+      expect(Math.hypot(along[0] ?? 0, along[1] ?? 0)).toBeGreaterThanOrEqual(14);
+      expect(Math.abs((into[0] ?? 0) * (along[1] ?? 0) - (into[1] ?? 0) * (along[0] ?? 0))).toBeLessThan(1e-6);
+      expect((into[0] ?? 0) * (along[0] ?? 0) + (into[1] ?? 0) * (along[1] ?? 0)).toBeGreaterThan(0);
     }
   });
 });

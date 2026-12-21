@@ -234,7 +234,7 @@ export function routeEdgePaths(
 
       result.set(
         key,
-        `M${x1.toFixed(1)},${yTop.toFixed(1)} Q${((x1 + x2) / 2).toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - 3 - ARROW_RUN).toFixed(1)} L${x2.toFixed(1)},${(yTop - 3).toFixed(1)}`,
+        `M${x1.toFixed(1)},${yTop.toFixed(1)} C${((x1 + x2) / 2).toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - 3 - ARROW_RUN).toFixed(1)} L${x2.toFixed(1)},${(yTop - 3).toFixed(1)}`,
       );
     } else {
       const down = p1.y < p2.y;
@@ -242,11 +242,13 @@ export function routeEdgePaths(
       const y2 = down ? p2.y - 7 : p2.y + nh + 7;
       const midY = (y1 + y2) / 2;
 
-      const yRun = down ? Math.max(midY, y2 - ARROW_RUN) : Math.min(midY, y2 + ARROW_RUN);
+      const yRun = down ? y2 - ARROW_RUN : y2 + ARROW_RUN;
+      // The curve's last control point stays behind the run, so the curve enters it along its axis, rows close or not.
+      const yPull = down ? Math.min(midY, yRun - ARROW_RUN) : Math.max(midY, yRun + ARROW_RUN);
 
       result.set(
         key,
-        `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${yRun.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
+        `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${yPull.toFixed(1)} ${x2.toFixed(1)},${yRun.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
       );
     }
   }
@@ -371,7 +373,7 @@ export function routeLrEdges(
 
     out.set(
       `${e.from}→${e.to}`,
-      `M${x1.toFixed(1)},${y1.toFixed(1)} C${midX.toFixed(1)},${y1.toFixed(1)} ${midX.toFixed(1)},${y2.toFixed(1)} ${Math.max(midX, x2 - ARROW_RUN).toFixed(1)},${y2.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
+      `M${x1.toFixed(1)},${y1.toFixed(1)} C${midX.toFixed(1)},${y1.toFixed(1)} ${Math.min(midX, x2 - 2 * ARROW_RUN).toFixed(1)},${y2.toFixed(1)} ${(x2 - ARROW_RUN).toFixed(1)},${y2.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
     );
   }
 
