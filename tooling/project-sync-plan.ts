@@ -9,6 +9,10 @@
  *     - Returned plan and arrays are frozen and inputs are never mutated.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 /** Minimal issue or PR item to synchronize with a GitHub Project. */
 export interface SyncSourceItem {
   readonly number: number;
@@ -136,4 +140,101 @@ export function formatProjectSyncMarkdown(plan: ProjectSyncPlan): string {
   lines.push(`Unchanged: ${String(plan.unchanged.length)} item(s).`, '');
 
   return lines.join('\n');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON array of `SyncSourceItem` objects without type assertions. */
+export function parseSyncSources(raw: unknown): readonly SyncSourceItem[] {
+  if (!Array.isArray(raw)) throw new TypeError('Expected sync sources to be a JSON array.');
+
+  const out: SyncSourceItem[] = [];
+
+  for (const [index, item] of raw.entries()) {
+    if (!isRecord(item)) throw new TypeError(`Expected sync source at index ${String(index)} to be an object.`);
+
+    const num = item['number'];
+    const kind = item['kind'];
+    const title = item['title'];
+    const status = item['status'];
+    const milestone = item['milestone'];
+
+    if (
+      typeof num !== 'number' ||
+      (kind !== 'issue' && kind !== 'pr') ||
+      typeof title !== 'string' ||
+      typeof status !== 'string' ||
+      (milestone !== undefined && typeof milestone !== 'string')
+    ) {
+      throw new TypeError(`Invalid sync source at index ${String(index)}.`);
+    }
+
+    out.push(Object.freeze({ number: num, kind, title, status, ...(milestone === undefined ? {} : { milestone }) }));
+  }
+
+  return Object.freeze(out);
+}
+
+/** Parses and validates a JSON array of `SyncBoardItem` objects without type assertions. */
+export function parseSyncBoard(raw: unknown): readonly SyncBoardItem[] {
+  if (!Array.isArray(raw)) throw new TypeError('Expected sync board to be a JSON array.');
+
+  const out: SyncBoardItem[] = [];
+
+  for (const [index, item] of raw.entries()) {
+    if (!isRecord(item)) throw new TypeError(`Expected sync board item at index ${String(index)} to be an object.`);
+
+    const num = item['number'];
+    const kind = item['kind'];
+    const status = item['status'];
+    const milestone = item['milestone'];
+
+    if (
+      typeof num !== 'number' ||
+      (kind !== 'issue' && kind !== 'pr') ||
+      typeof status !== 'string' ||
+      (milestone !== undefined && typeof milestone !== 'string')
+    ) {
+      throw new TypeError(`Invalid sync board item at index ${String(index)}.`);
+    }
+
+    out.push(Object.freeze({ number: num, kind, status, ...(milestone === undefined ? {} : { milestone }) }));
+  }
+
+  return Object.freeze(out);
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      sources: { type: 'string' },
+      board: { type: 'string' },
+      format: { type: 'string', default: 'markdown' },
+    },
+  });
+
+  if (values.sources === undefined || values.board === undefined) {
+    process.stderr.write(
+      'Usage: node tooling/project-sync-plan.ts --sources <sources.json> --board <board.json> [--format markdown|json]\n',
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const sources = parseSyncSources(JSON.parse(readFileSync(values.sources, 'utf8')));
+  const board = parseSyncBoard(JSON.parse(readFileSync(values.board, 'utf8')));
+  const plan = planProjectSync(sources, board);
+
+  process.stdout.write(
+    values.format === 'json' ? `${JSON.stringify(plan, null, 2)}\n` : formatProjectSyncMarkdown(plan),
+  );
+
+  if (!plan.ok) process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
