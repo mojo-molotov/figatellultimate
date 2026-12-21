@@ -174,7 +174,7 @@ export function explain(diagnostic: Diagnostic): Explanation {
       };
     case 'shallow-git-history':
       return {
-        message: `${String(d.data.entries)} ${d.data.entries === 1 ? 'entry has' : 'entries have'} no modification date: this clone is shallow, and git does not know when ${d.data.entries === 1 ? 'it' : 'they'} last changed`,
+        message: `${String(d.data.entries)} ${d.data.entries === 1 ? 'entry gets' : 'entries get'} no modification date from git: this clone is shallow, and git does not know when ${d.data.entries === 1 ? 'it' : 'they'} last changed, so ${d.data.entries === 1 ? 'its' : 'their'} publication date stands in, if any`,
         hint: `fetch the whole history before building (\`fetch-depth: 0\` in actions/checkout, \`GIT_DEPTH: 0\` on GitLab, \`git fetch --unshallow || true\` elsewhere)${d.data.field === null ? '' : `, or write \`${d.data.field}:\` in the frontmatter`}`,
       };
     case 'unused-reservation':

@@ -360,7 +360,7 @@ export async function rejected(): Promise<void> {
 
       expect(shallow.code).toBe(EXIT.ok);
       expect(shallow.output).toContain(
-        `${String(Object.keys(CONTENT).length - 1)} entries have no modification date: this clone is shallow`,
+        `${String(Object.keys(CONTENT).length - 1)} entries get no modification date from git: this clone is shallow`,
       );
       expect(shallow.output).toContain('`fetch-depth: 0` in actions/checkout');
       expect(shallow.output).toContain('[shallow-git-history]');

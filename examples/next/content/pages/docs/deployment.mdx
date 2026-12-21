@@ -48,7 +48,7 @@ Son journal contient le même message que votre terminal&nbsp;:
 ### Dates de modification
 
 Quand le frontmatter d’un article ne donne pas `updated`, sa date de modification vient du dernier commit de son fichier, pour le sitemap et les métadonnées de la page.  
-La plupart des hébergeurs et des services de CI ne clonent pourtant que les derniers commits. Un fichier modifié pour la dernière fois avant le plus ancien d’entre eux n’a donc pas de date connue, et le build affiche un avertissement `shallow-git-history`.
+La plupart des hébergeurs et des services de CI ne clonent pourtant que les derniers commits. Un fichier modifié pour la dernière fois avant le plus ancien d’entre eux n’a donc pas de date de modification connue&nbsp;: sa date de publication la remplace, s’il en a une, et le build affiche un avertissement `shallow-git-history`.
 
 Récupérez tout l’historique avant le build&nbsp;:
 

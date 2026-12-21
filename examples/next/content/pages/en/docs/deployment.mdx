@@ -46,7 +46,7 @@ Its log holds the same message as your terminal:
 ### Modification dates
 
 When an article’s frontmatter has no `updated`, its modification date comes from its file’s last commit, for the sitemap and the page’s metadata.  
-Most hosts and CI services clone only the latest commits, though. A file last changed before the oldest of them has no known date, and the build prints a `shallow-git-history` warning.
+Most hosts and CI services clone only the latest commits, though. A file last changed before the oldest of them has no known modification date: its publication date stands in, if it has one, and the build prints a `shallow-git-history` warning.
 
 Fetch the whole history before the build:
 
