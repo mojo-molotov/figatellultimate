@@ -35,3 +35,9 @@ This runs:
 
 - Self-hosted Node server (`next start`), Docker container, and pure static export (`output: 'export'`) recipes are not yet covered by automated verification in CI.
 - Redirects and HTTP header configuration vary by host; test them against the target platform before launching.
+
+### Dependency graph history
+
+The Graphs workflow keeps the latest dashboard at `graphs/` and its raw data at `graphs/files/graphs.json`. Each publication with GitHub run metadata also saves the raw file as `graphs/files/graph-<run>.json`. The adjacent `graph-history.json` lists the full commit SHA, publication time and links to the run and commit, newest publication first.
+
+The default limit is ten distinct runs, including the latest. Set `GRAPH_SNAPSHOT_LIMIT` to a positive integer in the Graphs workflow to change it. Republishing a run replaces its entry and moves it to the front. The next publication drops older entries and their files. Leave `keep` at 1 so that only the latest dashboard and SVGs are published.
