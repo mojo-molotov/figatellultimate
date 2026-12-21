@@ -262,41 +262,17 @@ function imageRequest(item: NetworkItem): ImageRequest {
   };
 }
 
-async function localizeImage(image: ImageRequest, outDir: string): Promise<string | undefined> {
-  const hash = createHash('sha256').update(image.url).digest('hex').slice(0, 12);
-  const base = image.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]+/g, '-');
-  const rawExt = image.type.startsWith('image/') ? image.type.slice('image/'.length) : 'img';
-  const extension = rawExt.replace(/[^a-zA-Z0-9]+/g, '') || 'img';
-  const relative = `images/${hash}-${base}.${extension}`;
-  const imagesDir = join(outDir, 'images');
-  const absolute = join(imagesDir, `${hash}-${base}.${extension}`);
-
+function safePreviewUrl(imageUrl: string, auditedOrigin: string): string | undefined {
   try {
-    const parsedUrl = new URL(image.url);
+    const parsed = new URL(imageUrl);
+    const expected = new URL(auditedOrigin);
 
-    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') return undefined;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
 
-    const response = await globalThis.fetch(parsedUrl.href, { signal: globalThis.AbortSignal.timeout(15_000) });
+    if (parsed.origin !== expected.origin) return undefined;
 
-    if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-
-    mkdirSync(imagesDir, { recursive: true });
-    const bytes = new Uint8Array(await response.arrayBuffer());
-
-    try {
-      await writeFile(absolute, bytes, { flag: 'wx' });
-    } catch (writeError) {
-      if (!(writeError instanceof Error) || !('code' in writeError) || writeError.code !== 'EEXIST') {
-        throw writeError;
-      }
-    }
-
-    return relative;
-  } catch (error) {
-    console.error(
-      `Image preview unavailable (${image.url}): ${error instanceof Error ? error.message : String(error)}`,
-    );
-
+    return parsed.href;
+  } catch {
     return undefined;
   }
 }
@@ -337,13 +313,13 @@ function printEvidence(items: readonly DetailItem[]): void {
   for (const row of rows) console.log(`| ${columns.map((key) => markdownCell(row[key])).join(' | ')} |`);
 }
 
-async function runOne(
+function runOne(
   origin: string,
   path: string,
   mode: string,
   outDir: string,
   chromePath: string | undefined,
-): Promise<FailedRun | AuditedRun> {
+): FailedRun | AuditedRun {
   const parsed = new URL(path, DEFAULT_ORIGIN);
   const name = parsed.pathname === '/' ? 'home' : parsed.pathname.slice(1).replace(/[^a-zA-Z0-9._-]+/g, '_');
   const query = parsed.search === '' ? '' : `-${createHash('sha256').update(parsed.search).digest('hex').slice(0, 8)}`;
@@ -445,7 +421,7 @@ async function runOne(
 
     const image = imageRequest(item);
 
-    images.push({ ...image, preview: await localizeImage(image, outDir) });
+    images.push({ ...image, preview: safePreviewUrl(image.url, origin) });
   }
 
   return {
@@ -532,7 +508,7 @@ const results: (FailedRun | AuditedRun)[] = [];
 
 for (const mode of options.modes) {
   for (const path of options.paths) {
-    results.push(await runOne(options.origin, path, mode, outDir, chromePath));
+    results.push(runOne(options.origin, path, mode, outDir, chromePath));
   }
 }
 
@@ -566,7 +542,7 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
   }
 
   if (audited.some((r) => r.images.length > 0)) {
-    console.log('\n### Downloaded `/_next/image` files\n');
+    console.log('\n### Optimized `/_next/image` files\n');
     console.log(
       '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
     );
@@ -574,7 +550,7 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
 
     for (const r of audited) {
       for (const image of r.images) {
-        const preview = image.preview === undefined ? '-' : `![${image.name}](files/${image.preview})`;
+        const preview = image.preview === undefined ? '-' : `![${image.name}](${image.preview})`;
 
         console.log(
           `| \`${r.path}\` | ${preview} | ${image.name} | \`${image.sourcePath}\` | [${image.sourceUrl}](${image.sourceUrl}) | ${image.w} | ${image.type} | ${String(image.kb)} KiB | [${image.url}](${image.url}) |`,
