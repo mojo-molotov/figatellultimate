@@ -5,6 +5,8 @@ description: The comment policy of figatellultimate's code - module headers, JSD
 
 # Comment policy
 
+Write all code comments in English, including JSDoc, test comments and stylesheet comments. Only translate a comment when it guides the reader inside a code snippet in multilingual documentation. Use the article’s language for that comment. Keep implementation notes in English.
+
 A comment carries what the code cannot say: why it is written this way, what would break otherwise, which invariant holds and which test checks it, which alternative was rejected, where a value comes from. Everything the code already says, a comment repeats at a cost: it has to be read, and it rots when the code changes and the comment does not.
 
 This skill covers comments in code. The prose of the site and the documentation follows the docs-writing skill. The structural rules of `CLAUDE.md` (what a module header holds, a full JSDoc on every export, lines within 120 columns, no `*/` inside a comment, no ids, no process traces) apply as they are; this skill says how to write the sentences that fill them, and what to cut.
