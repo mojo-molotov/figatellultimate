@@ -12,6 +12,8 @@
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
  */
 
+import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './footer.ts';
+
 interface DashboardTab {
   readonly id: string;
   readonly label: string;
@@ -212,13 +214,21 @@ tbody tr:hover{background:var(--surface-alt)}
 .runs-list{display:grid;gap:10px}
 .run-row{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:10px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:500 14px var(--mono);color:var(--fg)}
 .run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}
-.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;flex-wrap:wrap}
+.foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
 .foot kbd{padding:2px 6px;border:1px solid var(--border);border-radius:4px;font:500 12px var(--mono);background:var(--surface)}
 @media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.card{padding:16px}.kpi{padding:14px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
 .topbar{position:relative;padding-right:82px;align-items:flex-start}
 .topbar .theme-btn{position:absolute;right:0;top:0}
 .crumbs{min-height:40px}
 .fam-switch{max-width:100%;min-width:0}
+@media(forced-colors:none){
+  .fam-switch,.select-input{
+    -webkit-appearance:none;appearance:none;padding-right:34px;
+    background-image:linear-gradient(45deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%),linear-gradient(135deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%);
+    background-size:6px 6px;background-position:right 17px center,right 11px center;background-repeat:no-repeat
+  }
+}
 .controls{max-width:100%;min-width:0}
 .controls:has(.more-toggle:not([hidden])){width:100%}
 .button-row{display:flex;flex:1 1 auto;align-items:center;gap:inherit;min-width:0;max-width:100%}
@@ -237,7 +247,12 @@ tbody tr:hover{background:var(--surface-alt)}
 }
 @media(forced-colors:active){.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
 @media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.search-input,.select-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
-@media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}.bar-row{display:grid;grid-template-columns:minmax(0,38%) minmax(60px,1fr) auto;gap:16px}.bar-label{white-space:normal}.bar-track{order:0}}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
+  .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
+  .bar-list>*{grid-column:1/-1}
+  .bar-row{display:grid;grid-template-columns:subgrid;gap:16px}
+  .bar-row .bar-val{white-space:normal;overflow-wrap:anywhere}
+  .bar-label{white-space:normal}.bar-track{order:0}}
 @media(min-width:1024px){body{font-size:16px}.shell{padding:32px 40px 88px}.card{padding:28px 32px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{
   :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
@@ -935,7 +950,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(options.run === undefined ? options.title : `#${options.run} ${options.title}`)}</title>
-<style>${DASHBOARD_STYLE}${options.extraStyle ?? ''}</style>
+<style>${REPORT_FOOTER_STYLE}${DASHBOARD_STYLE}${options.extraStyle ?? ''}</style>
 ${externalScriptTags}
 </head>
 <body>
@@ -962,7 +977,10 @@ ${externalScriptTags}
   <div class="tip" id="dash-tip" hidden></div>
   <footer class="foot">
     <span>figatellultimate · ${escapeHtml(options.family)}</span>
-    <span><span class="search-hint"><kbd>/</kbd> search · </span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
+    <div class="foot-actions">
+      <span><span class="search-hint"><kbd>/</kbd> search · </span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
+      ${REPORT_GITHUB_LINK}
+    </div>
   </footer>
 </div>
 <script type="application/json" id="dash-data">${safeJson(options.data)}</script>

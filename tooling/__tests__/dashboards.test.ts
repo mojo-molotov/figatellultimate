@@ -61,6 +61,10 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Duration &amp; Spread');
     expect(html).toContain('Flame Graphs');
     expect(html).toContain('data-dash-theme');
+    const footer = html?.split('<footer')[1]?.split('</footer>')[0];
+
+    expect(footer).toContain('href="https://github.com/mojo-molotov/figatellultimate"');
+    expect(footer).toContain('aria-label="GitHub"');
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
     expect(html).not.toContain('Legacy overview');
