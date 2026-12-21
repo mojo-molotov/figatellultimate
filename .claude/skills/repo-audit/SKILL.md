@@ -11,12 +11,12 @@ An audit says what is true of the project today, with proof, and what to do firs
 
 1. **Read the last report** in `.tmp/audit/`, when there is one. Its open findings are checked first: fixed, still there, or no longer true.
 2. **Bring the resources up to date**: `references/resources.md` lists every skill, workflow and script the audit rests on. A test refuses one that is missing, but only a reader can say what it is worth: look at what was added since the last report (`git log --diff-filter=A --name-only <its commit>..`), and correct the column "Tells".
-3. **Agree on the scope and the cost** with the user. A full audit is long, deserves a high effort, and the workflows it starts take runners: say which ones. `benchmarks.yml` is started only with their word.
-4. **Note the commit**. Every fact of the report is about that one.
+3. **Set the scope and cost from the request.** For a full audit, start with local checks and existing GitHub evidence. Reuse an applicable completed workflow before starting a new one. State which workflows need fresh runners and why. `benchmarks.yml` is started only with the user's word.
+4. **Record each revision.** Identify the source checkout, the workflow input, the deployed build (for this site, `X-App-Revision`), and the package version installed from the registry. Check a tree diff when two commits have different SHAs and appear to contain the same code. Label each result with the revision or version it actually covers.
 
 ## Method
 
-1. **Collect**, before any opinion. Run the local scripts, start the workflows or read their last report when it describes the same commit. `lighthouse.yml` measures production: start it once the deployment of `main` is complete and the site answers. Keep the outputs in `.tmp/audit/`. A red result is a finding; a tool that could not run is written as such, never as green.
+1. **Collect**, before any opinion. Keep the commands and outputs in `.tmp/audit/`. Check individual jobs and results, including skips, cache hits, and tool exit codes. A cached result records a past run. A green workflow can contain an advisory metric, an expected skip, or a test that writes unexpected errors. Read the underlying output before counting a check as evidence. For an intermittent failure, record both the earlier failure and the outcome of each retry.
 2. **Read**, side by side, with the skill of each: it knows the method and the false alarms.
 
    | Side | Skill |
@@ -30,14 +30,14 @@ An audit says what is true of the project today, with proof, and what to do firs
    | comments, READMEs, pages | `code-comments`, `readme-writing`, `docs-writing` |
    | packages as npm would serve them | `npm-release`, `package-entry` |
 
-3. **Use it as a user would.** Create a site, add a feature, break a file, read the message, follow a page of the documentation to its end. The tools say that the parts hold; only this says that the product does.
+3. **Use it as a user would.** Start in a disposable project with a documented install path. Create a site, add a feature, compare CLI help and documentation to the resulting files and lockfile, and try the diagnosis and recovery of a broken document. Follow a public page through an everyday interaction such as searching, switching languages, or following a filtered link. Record the browser, viewport, and input method.
 4. **Look where nothing looks**: a rule of `CLAUDE.md` or of a header without a check, an option without a page, a workflow nobody reads, a limit known to nobody but its author.
-5. **Prove each finding**: a reproduction, a measure, or the lines read. What is not reproduced is listed apart, as a question.
+5. **Prove each finding** with a reproduction, a measure, or the lines that settle it. Record any remaining question and the next observation that could settle it. For page performance, compare a representative route with a control on the same deployment and profile over several runs. Give the median and range, and rely on trace attribution or a controlled change before naming a cause.
 6. **Weigh**: what a user loses, how often, and what the fix costs. A tool's severity is its own, not the project's.
 
 ## The report
 
-Always a file, `.tmp/audit/<YYYY-MM-DD>.md`, in the user's language, even when everything is fine and even for one side only. Git ignores it: copy it elsewhere only when asked.
+Always write `.tmp/audit/<YYYY-MM-DD>.md` in the user's language. Link to supporting Markdown and evidence when a full audit needs more room. Git ignores the directory.
 
 ```markdown
 # Audit, <date>, commit <sha>
@@ -66,7 +66,7 @@ What was looked at and is right, or not worth a change, with the reason.
 ## Skills changed
 ```
 
-A grade is compared with the previous one, and what moved it is said. No finding is invented to fill a section.
+Compare the grade with the previous one and explain whether the change comes from the product, new evidence, or broader coverage. Reconcile confirmed findings with the existing GitHub backlog when it is available. Update GitHub when the user asks for it.
 
 ## After
 
