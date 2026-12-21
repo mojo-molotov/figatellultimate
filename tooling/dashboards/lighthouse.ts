@@ -670,6 +670,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
           img.src = im.previewSrc;
           img.alt = im.file;
           img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
           tdP.append(img);
         }
 
