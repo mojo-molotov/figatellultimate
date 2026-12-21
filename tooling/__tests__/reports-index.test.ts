@@ -1,4 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
+import { DASHBOARD_FAMILIES } from '../dashboards/index.ts';
 
 import {
   allureMeta,
@@ -179,6 +184,7 @@ describe('renderIndex', () => {
     // Published before metadata existed: its name alone.
     { family: 'browsers', title: 'Real browsers' },
     { family: 'macos', title: 'macOS', frequency: 'weekly' },
+    { family: 'roadmap', title: 'Roadmap' },
     {
       family: 'ci',
       title: 'CI',
@@ -196,13 +202,38 @@ describe('renderIndex', () => {
     expect(html).toContain(
       '<th>Name</th><th>Last modified</th><th>Results</th><th>Commit</th><th>Run</th><th>Frequency</th>',
     );
-    expect(html).toContain('<a href="macos/">macOS/</a>');
+    // Each name opens with what it opens, named for screen readers: an Allure report or one of our dashboards.
+    expect(html).toContain(
+      '<a href="macos/"><span class="kind kind-allure" role="img" aria-label="Allure report"></span>macOS/</a>',
+    );
+    expect(html).toContain(
+      '<a href="roadmap/"><span class="kind kind-dashboard" role="img" aria-label="Dashboard"></span>roadmap/</a>',
+    );
+    expect(html).toMatch(/\.kind-allure \{ background-image: url\("data:image\/svg\+xml,%3Csvg/);
+    // The tile drifts by exactly its width each loop, and stands still for whoever asks for less motion.
+    expect(html).toContain('background: url(reports-tile.avif) 0 0 / 600px 600px repeat');
+    expect(html).toContain('@keyframes tile-drift { to { background-position: -600px 0; } }');
+    expect(html).toContain('@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }');
     expect(rowsOf(html)).toEqual([
       ['browsers/', '-', '-', '-', '-', '-'],
       ['ci/', '2026-11-19 06:12 (UTC)', '7|2|1|coverage 98.8%', '-', '-', 'push'],
       ['macOS/', '-', '-', '-', '-', 'weekly'],
+      ['roadmap/', '-', '-', '-', '-', '-'],
       ['watch-lab/', '2026-11-19 06:35 (UTC)', '45', 'abc1234', '#3', 'weekly'],
     ]);
+  });
+
+  it('marks as dashboards exactly the families whose workflow publishes Markdown, every other one as Allure', () => {
+    const workflows = join(import.meta.dirname, '..', '..', '.github', 'workflows');
+
+    const markdownFamilies = readdirSync(workflows)
+      .map((name) => readFileSync(join(workflows, name), 'utf8'))
+      .filter((text) => /^\s+markdown:/m.test(text))
+      .flatMap((text) => [...text.matchAll(/^\s+family: ([a-z0-9-]+)\s*$/gm)].map((m) => m[1] ?? ''));
+
+    // Precondition: the workflows were read.
+    expect(markdownFamilies.length).toBeGreaterThan(0);
+    expect([...DASHBOARD_FAMILIES].sort()).toEqual([...new Set(markdownFamilies)].sort());
   });
 
   it('ends every report name with exactly one slash', () => {
