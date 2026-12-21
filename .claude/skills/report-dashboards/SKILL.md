@@ -1,6 +1,6 @@
 ---
 name: report-dashboards
-description: Design and review the six custom CI dashboards, their data and their publication on GitHub Pages. Use this skill whenever changing a report view, interpreting benchmark trends, checking graph results, adjusting retention or auditing the dashboards on mobile and desktop. For failing jobs start with ci-triage.
+description: Design and review the seven custom CI dashboards, their data and their publication on GitHub Pages. Use this skill whenever changing a report view, interpreting benchmark trends, checking graph results, adjusting retention or auditing the dashboards on mobile and desktop. For failing jobs start with ci-triage.
 ---
 
 # Custom report dashboards
@@ -19,6 +19,7 @@ Give each view a question a maintainer can answer from the first screen. Write d
 | Lighthouse | Which route and device need attention? | Keep the worst measured score visible beside the averages. Link to the exact audit, preserving query parameters in the detail. |
 | Example | Is a functional check failing or did the output size change? | Match criteria by area and name across configurations. Compare route counts, file counts and compressed sizes separately. Equal totals can hide different failures. |
 | Roadmap | Which active milestone is nearest to completion? | Show outstanding issue counts beside percentages. Exclude completed and empty milestones from the next candidate. |
+| Scaffolding | Which package-manager and template scenario passed or failed? | Filter by status, inspect the step matrix and console output, and link back to the run provenance. |
 
 ## Keep the comparison honest
 
@@ -28,13 +29,14 @@ Give each view a question a maintainer can answer from the first screen. Write d
 - [Datawrapper’s small multiples](https://www.datawrapper.de/blog/small-multiple-line-charts) give overlapping trends separate space. Keep the same run order, name the metric and unit directly, label the endpoints and expose exact values in a table. Mark independent scales. Avoid comparing slopes across different units.
 - Use the Scandola tokens in `tooling/dashboards/kit.ts`. Reserve red for failure, amber for risk and green for verified success. Show the state in text too. A large number alone says nothing about severity.
 
-## Make the six dashboards work on a phone
+## Make the seven dashboards work on a phone
 
 Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer for the content and controls that exercise it.
 
 - Keep **All reports** a plain link at the same font size as the breadcrumb slash. Align the theme control at the top right on that row. On mobile use an icon with an accessible name describing the action.
 - Use `MOBILE_QUERY` for narrow screens and touch devices, including landscape. Use `rt.search(label)` and `rt.tip`. On mobile omit the `(/)` hint, footer shortcut, slash handler and hover tooltips, including native `title` hints. Make essential values readable without hovering.
-- Keep tabs and each group of filter buttons on one line. The tab strip must never scroll on either axis. When space runs out, put the excess buttons in a **+** dropdown. Keep the active choice visible when it fits. Reuse `initDashboardRows`, which collects direct buttons in `.tabs`, `.controls`, `.layer-bar`, `.legend-row` and `.risk-strip` after mounting. Move the original buttons so listeners and selection state survive.
+- Place hover tooltips above the cursor using their measured `offsetWidth` and `offsetHeight` (falling back below only near the top edge) so they never overlap the hovered dot or neighboring controls.
+- Keep tabs and each group of filter buttons on one line. The tab strip must never scroll on either axis. When space runs out, put the excess buttons in a **+** dropdown. Lock `.more-toggle` to `flex: none; width: 40px; min-width: 40px` so flexbox never shrinks it inconsistently across tabs, and guard `parseFloat(style.columnGap) || 0`. Scroll `.tabs` back to the top (`scrollIntoView({ block: 'start' })`) on tab switches (click, keyboard, KPI, `dash:goto`), not on initial hash load. Keep the active choice visible when it fits. Reuse `initDashboardRows`, which collects direct buttons in `.tabs`, `.controls`, `.layer-bar`, `.legend-row` and `.risk-strip` after mounting. Move the original buttons so listeners and selection state survive.
 - Measure actual widths including badges, gaps and padding. Use fractional widths from `getBoundingClientRect()` on both sides of the comparison. Rounding just the container to `clientWidth` left a spurious **+** in WebKit. Reserve space for **+** only after detecting overflow. Recalculate when a hidden panel opens and when the width changes. Defer layout writes from `ResizeObserver` to an animation frame and skip unchanged widths.
 - Give table headers and cells enough width to stay on one line on desktop and mobile. Let the keyboard-focusable `.table-wrap` scroll horizontally. Keep the page itself within the viewport.
 
@@ -42,8 +44,10 @@ Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer f
 
 - **Roadmap** — Use a long title and a multi-sentence summary. Show the full summary in Board and Table without a disclosure. In Almost Done let the title wrap while the percentage and open count stay together beside it.
 - **Lighthouse** — For equal scores draw one dot split vertically, desktop on the left and mobile on the right, using the legend colors. Spell out **Best Practices**. Check the compact Page column in both Vitals Matrix and Images. Group Findings by device within each audit. Fit Trends to its card with readable labels and strokes. Thin the run labels while preserving endpoints and every data point.
-- **Graphs** — Tap a node, then blank canvas to clear selection. Check that the node tap itself survives event bubbling. Size all Coupling Matrix columns to the widest label. Use **Architecture** for the tab and retain `architecture.md` for the file.
+- **Graphs** — Tap a node, then blank canvas to clear selection. Check that the node tap itself survives event bubbling. Size all Coupling Matrix columns to the widest label. Use **Architecture** for the tab and retain `architecture.md` for the file. Exercise full-path search (disambiguating duplicate basenames like `routes.ts` and `index.ts` with keyboard arrows/Escape), URL deep-linking (`?graph=...&node=...#<tab>` with reload, `popstate`, `Copy link`, and a `role="status"` notice for removed nodes), and the accessible textual adjacency table (announcing `type-only`, `re-export`, `cycle`, and `violation` tags directly from raw graph data).
+- **Benchmarks** — Deduplicate identical profile `path` entries, show the distinct profile subpath beneath each card title, and disambiguate duplicate Speedscope titles. Vertically stagger nearby `.whisker-dot` run markers (beeswarm clustering within `2.2%` horizontally inside a `36px` track) with high-contrast accent fill and a `var(--bg)` ring + `var(--fg)` halo so dots stay legible and never pile up.
 - **Load** — Exercise both risk and category filters in Budgets. Select an option from **+**, check the filtered results, widen the viewport and confirm the buttons return with the same selection.
+- **Security hygiene in dashboard scripts** — Use `crypto.randomUUID()` instead of `Math.random()` for generated SVG/Mermaid IDs, and validate `[data-dash-switch]` targets stay on `window.location.origin` before assigning `window.location.href`.
 
 ## Trace the publication
 
@@ -61,4 +65,4 @@ The entry point is `buildFamilyDashboard` in `tooling/dashboards/index.ts`. Chec
 4. In both themes check for page errors, resize loops and document overflow. Compare the tab strip’s scroll and client dimensions on both axes with the menu closed. Inspect the first and last visible button bounds for fractional clipping. Check long table cells, zero-width tracks, sticky headers and chart labels. A contained scrollable chart needs keyboard access.
 5. Use arrow keys, Home and End on the tab strip. Activate headline metrics, sort twice, switch devices and change the selected matrix run. Confirm focus survives redraws and all dependent labels update. Run axe on the active panel in each theme. Check contrast and keyboard behavior manually too.
 6. For Mermaid, exercise both the pinned script and a blocked CDN. Select nodes with Enter and Space, change direction and theme, fit to width, reset and parse exported SVG as XML. A successful native fallback can conceal broken interaction after the library replaces the SVG.
-7. State which checks used real data, which used simulations and which remain unverified. For an authorized publication, verify the run number and result on Pages after the family and site workflows finish. Graphs and Roadmap react to dashboard changes on dev. The other families refresh on their own workflows. Confirm the requested scope before starting expensive benchmark jobs.
+7. State which checks used real data, which used simulations and which remain unverified. For an authorized publication, verify the run number and result on Pages after the family and site workflows finish. The post-deploy freshness check in `.github/workflows/reports-site.yml` is advisory (`::warning::`) because concurrent Pages deployments can supersede an older run mid-check. Graphs and Roadmap react to dashboard changes on dev. The other families refresh on their own workflows. Confirm the requested scope before starting expensive benchmark jobs.
