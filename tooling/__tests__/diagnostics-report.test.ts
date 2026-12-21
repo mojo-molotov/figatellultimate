@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDiagnosticsReport,
   formatDiagnosticsText,
+  parseDiagnosticFindings,
   type DiagnosticFinding,
   type DiagnosticSeverity,
   type DiagnosticsReport,
@@ -48,5 +49,17 @@ describe('diagnostics-report', () => {
     expect(text).toContain('[ERROR] FIG-0001 (a.mdx): Missing title');
     expect(text).toContain('Fix: Add title.');
     expect(text).toContain('Summary: 1 error(s), 1 warning(s).');
+  });
+
+  it('parses valid JSON findings and rejects malformed payloads', () => {
+    const parsed = parseDiagnosticFindings([
+      { code: 'FIG-0001', severity: 'error', location: 'a.mdx', message: 'Missing title', fix: 'Add title.' },
+    ]);
+
+    expect(parsed).toHaveLength(1);
+    expect(() => parseDiagnosticFindings({})).toThrow(TypeError);
+    expect(() =>
+      parseDiagnosticFindings([{ code: 'X', severity: 'info', location: 'a', message: 'b', fix: 'c' }]),
+    ).toThrow(TypeError);
   });
 });

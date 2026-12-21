@@ -10,6 +10,10 @@
  *     - Errors always fail `ok`; warnings fail `ok` only when `strict` is enabled.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 /** Severity level of a diagnostic finding. */
 export type DiagnosticSeverity = 'error' | 'warning';
 
@@ -68,4 +72,75 @@ export function formatDiagnosticsText(report: DiagnosticsReport): string {
   lines.push('', `Summary: ${String(report.errorCount)} error(s), ${String(report.warningCount)} warning(s).`, '');
 
   return lines.join('\n');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON array of `DiagnosticFinding` entries without type assertions. */
+export function parseDiagnosticFindings(raw: unknown): readonly DiagnosticFinding[] {
+  if (!Array.isArray(raw)) {
+    throw new TypeError('Expected diagnostic findings to be a JSON array.');
+  }
+
+  const out: DiagnosticFinding[] = [];
+
+  for (const [index, item] of raw.entries()) {
+    if (!isRecord(item)) {
+      throw new TypeError(`Expected diagnostic finding at index ${String(index)} to be an object.`);
+    }
+
+    const code = item['code'];
+    const severity = item['severity'];
+    const location = item['location'];
+    const message = item['message'];
+    const fix = item['fix'];
+
+    if (
+      typeof code !== 'string' ||
+      (severity !== 'error' && severity !== 'warning') ||
+      typeof location !== 'string' ||
+      typeof message !== 'string' ||
+      typeof fix !== 'string'
+    ) {
+      throw new TypeError(`Invalid diagnostic finding at index ${String(index)}.`);
+    }
+
+    out.push(Object.freeze({ code, severity, location, message, fix }));
+  }
+
+  return Object.freeze(out);
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      input: { type: 'string' },
+      strict: { type: 'boolean', default: false },
+      format: { type: 'string', default: 'text' },
+    },
+  });
+
+  if (values.input === undefined || values.input.trim() === '') {
+    process.stderr.write(
+      'Usage: node tooling/diagnostics-report.ts --input <findings.json> [--strict] [--format text|json]\n',
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const findings = parseDiagnosticFindings(JSON.parse(readFileSync(values.input, 'utf8')));
+  const report = buildDiagnosticsReport(findings, values.strict);
+
+  process.stdout.write(
+    values.format === 'json' ? `${JSON.stringify(report, null, 2)}\n` : formatDiagnosticsText(report),
+  );
+
+  if (!report.ok) process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
