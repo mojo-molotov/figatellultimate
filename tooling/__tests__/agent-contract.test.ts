@@ -5,6 +5,7 @@ import {
   buildAgentContract,
   checkAgentContract,
   hashContractConfig,
+  parseAgentContract,
   type AgentContract,
   type AgentContractCheck,
 } from '../agent-contract.ts';
@@ -32,5 +33,14 @@ describe('agent-contract versioning and staleness', () => {
     expect(staleCheck.ok).toBe(false);
     expect(futureCheck.status).toBe('unsupported-version');
     expect(futureCheck.ok).toBe(false);
+  });
+
+  it('parses valid agent contracts and rejects malformed JSON shapes', () => {
+    const built = buildAgentContract({ ok: true });
+    const parsed = parseAgentContract({ ...built });
+
+    expect(parsed.schemaVersion).toBe(AGENT_CONTRACT_SCHEMA_VERSION);
+    expect(() => parseAgentContract([])).toThrow(TypeError);
+    expect(() => parseAgentContract({ schemaVersion: '1.0.0', configHash: 123, payload: {} })).toThrow(TypeError);
   });
 });
