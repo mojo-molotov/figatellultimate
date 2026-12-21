@@ -38,7 +38,8 @@ const SCAFFOLD_STYLE = `
 .sc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
 .sc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding-inline:10px}
 .sc-head>:first-child{flex:1;min-width:0}
-.sc-title{font-size:15px;font-weight:600;margin:0}
+.sc-title{font-size:15px;font-weight:600;margin:0;overflow-wrap:anywhere}
+.sc-step>span:first-child{overflow-wrap:anywhere}
 .sc-meta{font-size:12px;color:var(--muted)}
 .sc-steps{display:grid;gap:8px;margin-top:10px}
 .sc-step{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-alt);align-items:center}
