@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkSourceOverlap, type OverlapOptions, type OverlapReport } from '../similarity-check.ts';
+import {
+  checkSourceOverlap,
+  formatOverlapReport,
+  type OverlapOptions,
+  type OverlapReport,
+} from '../similarity-check.ts';
 
 describe('similarity-check', () => {
   it('flags verbatim or overly similar multi-word passages', () => {
@@ -12,6 +17,7 @@ describe('similarity-check', () => {
     expect(report.ratio).toBe(1);
     expect(report.flagged).toBe(true);
     expect(report.matchedShingles.length).toBeGreaterThan(0);
+    expect(formatOverlapReport(report)).toContain('FLAGGED: 100.0%');
   });
 
   it('passes unrelated prose and handles short or invalid inputs', () => {
