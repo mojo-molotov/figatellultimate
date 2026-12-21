@@ -8,10 +8,11 @@
  * Key design decisions:
  *     - Shallow clones are detected via `git rev-parse --is-shallow-repository` and never return incomplete commit
  *       dates as authoritative. A shallow history starts at boundary commits, listed in git's `shallow` file, each
- *       shown without parents and so listing every file as if it had just been written: a file no other commit
- *       touches has no known date, and is reported in `truncated`; a file changed after the cut keeps its date, so a
- *       clone a few dozen commits deep loses little. The file, not an empty parent list, names the boundaries: a
- *       real root (an unrelated history merged in) keeps dating its files.
+ *       shown without parents and so listing every file as if it had just been written: a file no commit dated
+ *       after its boundary touches has no known date (across a merge, the cut side may have changed it since), and
+ *       is reported in `truncated`; a file changed after the cut keeps its date, so a clone a few dozen commits
+ *       deep loses little. The file, not an empty parent list, names the boundaries: a real root (an unrelated
+ *       history merged in) keeps dating its files.
  *     - Only the modification date comes from git: the creation date, which orders listings, is the frontmatter's,
  *       so a typo fixed months later never moves an old article up, and a rename (a modification too) needs no
  *       `--follow`.
@@ -128,7 +129,8 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
     // `--root`: a commit without parents lists its files whatever the machine's `log.showRoot`.
     const raw = run(['log', '--root', '--format=%x1e%H%x1f%cI%x1f%P', '--name-only', '--'], cwd);
     const dates = new Map<string, string>();
-    const cutOff = new Set<string>();
+    // Each file a boundary lists, with the newest such boundary's date.
+    const cutOff = new Map<string, string>();
 
     for (const chunk of raw.split('\u001e')) {
       const trimmed = chunk.trim();
@@ -151,13 +153,25 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
 
         const key = toPosix(line);
 
-        if (cut) cutOff.add(key);
-        else if (!dates.has(key)) dates.set(key, date);
+        if (cut) {
+          if (!cutOff.has(key)) cutOff.set(key, date);
+        } else if (!dates.has(key)) dates.set(key, date);
       }
     }
 
-    // Decided once every commit is read: `git log` orders by date, so across a merge a boundary can come first.
-    const truncated = new Set([...cutOff].filter((key) => !dates.has(key)));
+    // Decided once every commit is read: `git log` orders by date, so across a merge a boundary can come first. A
+    // file dated only before its boundary may have changed on the boundary's side, cut off: its date is unknown.
+    const truncated = new Set(
+      [...cutOff]
+        .filter(([key, cutDate]) => {
+          const known = dates.get(key);
+
+          return known === undefined || Date.parse(known) < Date.parse(cutDate);
+        })
+        .map(([key]) => key),
+    );
+
+    for (const key of truncated) dates.delete(key);
 
     return Object.freeze({ root, shallow, dates, truncated });
   } catch {

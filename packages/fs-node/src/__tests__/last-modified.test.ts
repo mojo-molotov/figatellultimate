@@ -53,8 +53,10 @@ describe('readGitLastModifiedMap', () => {
 
     expect(batch.truncated.size).toBe(0);
 
-    // A shallow history starts at the boundary commits git's `shallow` file lists: what only they touch has no known
-    // date. Across a merge, a boundary may print before a commit that dates a file; a real root keeps dating its own.
+    // A shallow history starts at the boundary commits git's `shallow` file lists. A file one lists keeps a date only
+    // from a later commit, in whatever order the log prints them (a.mdx); b.mdx, touched by no other, and e.mdx, dated
+    // only before its boundary (across a merge, the cut side may have changed it since), have none; a real root keeps
+    // dating its own (d.mdx).
     const dir = mkdtempSync(join(tmpdir(), 'fig-shallow-'));
 
     try {
@@ -72,8 +74,9 @@ describe('readGitLastModifiedMap', () => {
           if (!args.includes('--root')) return '';
 
           return [
-            '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\ncontent/a.mdx\ncontent/b.mdx\n',
-            '\u001ec0mmit\u001f2026-12-21T09:00:00Z\u001fp4rent\ncontent/a.mdx\n',
+            '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\ncontent/a.mdx\ncontent/b.mdx\ncontent/e.mdx\n',
+            '\u001ec0mmit\u001f2026-12-21T11:00:00Z\u001fp4rent\ncontent/a.mdx\n',
+            '\u001eo1der\u001f2026-12-20T08:00:00Z\u001fp4rent\ncontent/e.mdx\n',
             '\u001er00t\u001f2026-12-01T00:00:00Z\u001f\ncontent/d.mdx\n',
           ].join('');
         },
@@ -82,10 +85,10 @@ describe('readGitLastModifiedMap', () => {
       expect(shallow.shallow).toBe(true);
       expect(shallow.root).toBe('/repo');
       expect(Object.fromEntries(shallow.dates)).toEqual({
-        'content/a.mdx': '2026-12-21T09:00:00Z',
+        'content/a.mdx': '2026-12-21T11:00:00Z',
         'content/d.mdx': '2026-12-01T00:00:00Z',
       });
-      expect([...shallow.truncated]).toEqual(['content/b.mdx']);
+      expect([...shallow.truncated]).toEqual(['content/b.mdx', 'content/e.mdx']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
