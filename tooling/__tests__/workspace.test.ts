@@ -12,10 +12,13 @@
  * check on the packed tarball.
  *
  * Conventions: tests live in a sibling `__tests__` folder next to the code they test, with their scenarios and
- * fixtures; shipped code never imports from one.
+ * fixtures; shipped code never imports from one. Every `tooling/` module has a caller besides its own tests (a
+ * manifest, a workflow, a skill, a guide, a configuration or another module that has one): knip cannot tell, since
+ * the test files it takes as entry points make their subject look used.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join, posix } from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -40,8 +43,8 @@ const objectAt = (value: unknown, key: string): Readonly<Record<string, unknown>
   return isRecord(field) ? field : {};
 };
 
-/** Folders never entered: dependencies (symlinked workspace packages too), build output, fixtures, test trees. */
-const SKIPPED = new Set(['node_modules', 'dist', 'fixtures', '.tmp']);
+/** Folders never entered: dependencies (symlinked workspace packages too), build output and caches, fixtures, test trees. */
+const SKIPPED = new Set(['node_modules', 'dist', 'fixtures', '.tmp', '.next', '.turbo']);
 
 /**
  * Every file under `dir` (POSIX, relative to ROOT). Skipped folders are never entered: a recursive `readdirSync`
@@ -57,7 +60,236 @@ function filesUnder(dir: string): string[] {
   });
 }
 
+/**
+ * Modules merged without a caller, waiting to be wired or removed. The test fails when one of them gains a caller, so
+ * this list can only shrink; never add to it.
+ */
+const PENDING_CALLER = [
+  'tooling/agent-metrics.ts',
+  'tooling/autonomy-gate.ts',
+  'tooling/citations.ts',
+  'tooling/diagnostics-report.ts',
+  'tooling/doc-versions.ts',
+  'tooling/error-codes.ts',
+  'tooling/generate-favicons.mts',
+  'tooling/horizon-triage.ts',
+  'tooling/lesson-record.ts',
+  'tooling/markdown-import.ts',
+  'tooling/project-diagnostics.ts',
+  'tooling/project-health-summary.ts',
+  'tooling/project-sync-plan.ts',
+  'tooling/release-notes.ts',
+  'tooling/release/verify-published.mts',
+  'tooling/search-rank.ts',
+  'tooling/skill-audit.ts',
+  'tooling/work-claim-check.ts',
+];
+
+/** A test or a test helper. */
+const isTestCode = (path: string): boolean => /\.test(-d)?\.tsx?$/.test(path) || path.includes('/__tests__/');
+const stemOf = (path: string): string => basename(path).replace(/\.m?ts$/, '');
+
+/** What a file's code holds, read by TypeScript's parser: comments and strings are told apart, as no pattern can. */
+interface Scan {
+  /** Relative specifiers of the imports that run (value imports, re-exports, dynamic imports). */
+  readonly imports: readonly string[];
+  /** Relative specifiers of the type-only imports and re-exports, which run nothing. */
+  readonly typeImports: readonly string[];
+  /** Every other string the code holds, consecutive literal arguments of one call also joined by `/`. */
+  readonly strings: readonly string[];
+  /** Whether the module declares types alone, which a type-only import serves as fully as a module runs. */
+  readonly typesOnly: boolean;
+}
+
+const scans = new Map<string, Scan>();
+
+function scan(file: string): Scan {
+  const known = scans.get(file);
+
+  if (known !== undefined) return known;
+
+  const source = ts.createSourceFile(file, readFileSync(join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true);
+  const imports: string[] = [];
+  const typeImports: string[] = [];
+  const strings: string[] = [];
+  const specifiers = new Set<ts.Node>();
+
+  const isTypeOnlyImport = (node: ts.ImportDeclaration): boolean => {
+    const clause = node.importClause;
+
+    if (clause === undefined) return false;
+
+    if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true;
+
+    const bindings = clause.namedBindings;
+
+    return (
+      clause.name === undefined &&
+      bindings !== undefined &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.length > 0 &&
+      bindings.elements.every((element) => element.isTypeOnly)
+    );
+  };
+
+  const visit = (node: ts.Node): void => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier !== undefined) {
+      const specifier = node.moduleSpecifier;
+
+      if (ts.isStringLiteral(specifier)) {
+        specifiers.add(specifier);
+        const typeOnly = ts.isImportDeclaration(node) ? isTypeOnlyImport(node) : node.isTypeOnly;
+
+        (typeOnly ? typeImports : imports).push(specifier.text);
+      }
+    } else if (ts.isCallExpression(node)) {
+      const [first] = node.arguments;
+
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword && first !== undefined && ts.isStringLiteral(first)) {
+        specifiers.add(first);
+        imports.push(first.text);
+      }
+
+      const literals = node.arguments.filter((argument) => ts.isStringLiteralLike(argument));
+
+      if (literals.length > 1) strings.push(literals.map((literal) => literal.text).join('/'));
+    } else if (ts.isStringLiteralLike(node) && !specifiers.has(node)) {
+      strings.push(node.text);
+    } else if (ts.isTemplateExpression(node)) {
+      strings.push([node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join(''));
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+
+  const typesOnly = source.statements.every(
+    (statement) =>
+      ts.isInterfaceDeclaration(statement) ||
+      ts.isTypeAliasDeclaration(statement) ||
+      ts.isImportDeclaration(statement) ||
+      (ts.isExportDeclaration(statement) && statement.isTypeOnly),
+  );
+
+  const result = { imports, typeImports, strings, typesOnly };
+
+  scans.set(file, result);
+
+  return result;
+}
+
+/**
+ * Repository modules a relative import of `file` points to, among `modules`. A type-only import runs nothing, but
+ * toward a module of types alone.
+ */
+function importsOf(file: string, modules: ReadonlySet<string>): string[] {
+  const { imports, typeImports } = scan(file);
+
+  const targets = (specifiers: readonly string[]): string[] =>
+    specifiers
+      .filter((specifier) => specifier.startsWith('./') || specifier.startsWith('../'))
+      .map((specifier) => posix.normalize(posix.join(posix.dirname(file), specifier)))
+      .flatMap((path) => [path, `${path}.ts`, `${path}.mts`, path.replace(/\.js$/, '.ts')])
+      .filter((path) => modules.has(path));
+
+  return [...targets(imports), ...targets(typeImports).filter((module) => scan(module).typesOnly)];
+}
+
+/** Modules whose own test is the check they serve: it runs them on the repository itself. */
+const CHECKED_BY_OWN_TEST = new Set(['tooling/slots.ts']);
+
+/**
+ * The `tooling/` paths a file runs. Prose does not count, only what executes: a manifest's scripts, the non-comment
+ * lines of a workflow or a git hook, a `node tooling/…` command in a skill, a guide of `docs/` or `CLAUDE.md`, and a
+ * string (`'tooling/x.ts'`, `join(ROOT, 'tooling', 'x.ts')`) in the code of a script outside `tooling/`, TypeScript or
+ * JavaScript. `knip.config.ts` does not count: listing an entry is not calling it.
+ */
+function callsIn(path: string, isCode: boolean): string[] {
+  const PATH = String.raw`tooling\/[\w./-]+?\.m?ts\b`;
+  const isManifest = /(^|\/)package\.json$/.test(path);
+  const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path) || /^\.husky\/[^/_]+$/.test(path);
+  const isGuide = /^(?:\.claude\/skills|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
+  const isScript = isCode && !path.startsWith('tooling/') && !isTestCode(path) && path !== 'knip.config.ts';
+
+  if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
+
+  if (isScript) {
+    return scan(path).strings.flatMap((text) => [...text.matchAll(new RegExp(PATH, 'g'))].map((match) => match[0]));
+  }
+
+  const lines = readFileSync(join(ROOT, path), 'utf8')
+    .split(/\r?\n/)
+    // A workflow's comments and its trigger filters (`paths:` entries, a bare path in a list) run nothing.
+    .map((line) => (isWorkflow ? line.replace(/(^|\s)#.*$/, '') : line))
+    .filter((line) => !(isWorkflow && new RegExp(String.raw`^\s*-\s*['"]?${PATH}['"]?\s*$`).test(line)));
+
+  const pattern = isGuide ? new RegExp(String.raw`\bnode\s+(?:\.\.\/)*(${PATH})`, 'g') : new RegExp(`(${PATH})`, 'g');
+
+  return lines.flatMap((line) => [...line.matchAll(pattern)].map((match) => match[1] ?? ''));
+}
+
+/**
+ * The `tooling/` modules nothing runs: not named by a manifest, a workflow, a git hook, a skill or `CLAUDE.md`, not
+ * imported or named by code outside `tooling/` (configurations, the example's scripts), and not reached from one that
+ * is. Other modules' tests count: a module that checks the documentation or the site serves through them. A module's
+ * own tests and helpers (named after it) do not: they prove it works, not that it serves. The files are those git
+ * sees (tracked, or new and not ignored), so a local copy of the repository, such as a worktree, changes nothing.
+ */
+function uncalledToolingModules(): string[] {
+  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => path !== '' && !path.endsWith('/') && existsSync(join(ROOT, path)));
+
+  const code = files.filter((path) => /\.(m?ts|tsx|[mc]?js)$/.test(path) && !path.endsWith('.d.ts'));
+  const modules = new Set(code.filter((path) => /^tooling\/.*\.m?ts$/.test(path) && !isTestCode(path)));
+  const named = new Set(files.flatMap((path) => callsIn(path, code.includes(path))));
+
+  // A test or helper is a module's own when it sits in the module's sibling `__tests__` and is named after it, the
+  // longest stem winning: `project-health-summary.test.ts` belongs to `project-health-summary.ts`, not `project-health.ts`.
+  const ownerOf = (test: string): string | undefined =>
+    [...modules]
+      .filter(
+        (module) =>
+          posix.dirname(test) === `${posix.dirname(module)}/__tests__` &&
+          [`${stemOf(module)}.`, `${stemOf(module)}-`].some((prefix) => basename(test).startsWith(prefix)),
+      )
+      .sort((a, b) => stemOf(b).length - stemOf(a).length)[0];
+
+  const ownTest = (module: string, test: string): boolean => ownerOf(test) === module;
+
+  const reached = new Set<string>();
+
+  const queue = [
+    ...[...modules].filter((module) => named.has(module) || CHECKED_BY_OWN_TEST.has(module)),
+    ...code
+      .filter((path) => !modules.has(path))
+      .flatMap((path) => importsOf(path, modules).filter((module) => !(isTestCode(path) && ownTest(module, path)))),
+  ];
+
+  for (let module = queue.pop(); module !== undefined; module = queue.pop()) {
+    if (reached.has(module)) continue;
+
+    reached.add(module);
+    queue.push(...importsOf(module, modules));
+  }
+
+  return [...modules].filter((module) => !reached.has(module)).sort();
+}
+
 describe('workspace invariants', () => {
+  it('runs every tooling module from somewhere other than its own tests', () => {
+    const uncalled = uncalledToolingModules();
+
+    // Precondition: the scan sees the modules a workflow, a manifest and a configuration run.
+    expect(uncalled).not.toContain('tooling/gitflow.ts');
+    expect(uncalled).not.toContain('tooling/console.setup.ts');
+    expect(uncalled).toEqual([...PENDING_CALLER].sort());
+  });
+
   it('keeps every test file in a sibling `__tests__` folder', () => {
     const tests = [...filesUnder('packages'), ...filesUnder('tooling')].filter((path) =>
       /\.test(-d)?\.tsx?$/.test(path),
