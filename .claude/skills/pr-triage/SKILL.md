@@ -1,0 +1,38 @@
+---
+name: pr-triage
+description: Use this skill whenever reviewing a queue of pull requests for overlap, CI failures, merge order, promotion readiness, or safe cleanup of merged branches.
+---
+
+# Triage pull requests
+
+Record which PRs the user authorized for review, repair, closure or merge. Preserve individual holds across the whole session. When the request is review only, return findings and proposed actions. A green check grants no additional permission.
+
+## Find the change that still matters
+
+Start with `gh pr list --state open --limit 100 --json number,title,baseRefName,headRefName,headRefOid,isDraft,reviewDecision,url`. Page further if needed. For each candidate, read its issue and reviews, inspect `gh pr diff <number>`, then compare with the current base, recent merged PRs and siblings. Use **issue-pickup** to check existing claims.
+
+- Trace the source of truth. If two PRs change generated output, compare the inputs and regeneration commands. If they add parallel implementations, identify which existing helper or contract can serve both.
+- Compare each acceptance criterion, including tests and migration work. Shared files alone do not prove duplication. Keep unique work visible, order prerequisites first, and narrow a partially superseded PR to its remaining change with the author's agreement.
+- For a fully superseded PR, cite the replacement URL and the evidence covering every criterion. With closure authorized, close it as superseded and link the replacement. Keep the issue open if any promised outcome remains.
+
+## Review evidence and repair failures
+
+Use **issue-delivery** for criterion-level proof and **gitflow** for branch and base validation. A normal contribution starts on `feature/*` or `fix/*` and targets `dev`. Check the conventional title, review requests, unresolved threads, scope, and exact head SHA. A draft, a user hold or missing evidence stays pending.
+
+Hand failing jobs to **ci-triage**. In the PR worktree verify that HEAD matches the PR, then use `node .claude/skills/ci-triage/scripts/ci-report.mts --wait`. For another checkout use explicit run IDs. Avoid tight polling. Inspect cancelled jobs too.
+
+- For `tooling/__tests__/slots.test.ts` or `tooling/styling-surface.json`, compare the actual public styling contract with the baseline. Restore accidental removals or document an intentional break with its required version bump. Regenerate only after verifying the intended surface.
+- Check every change under `packages/*`. For tests alone use `pnpm changeset --empty`. For shipped behavior describe the impact in a versioned changeset.
+- For Qlty duplication, inspect both reported ranges and extract the shared behavior when they represent the same rule. Recheck with `pnpm scan:smells`. Keep meaningful assertions and thresholds intact.
+
+For an authorized repair, reproduce the failure, fix its cause, run the focused checks and `pnpm check`, then update the same PR and wait for the new head's checks.
+
+## Merge and clean up one at a time
+
+Immediately before each authorized merge, refresh the head, base, reviews and checks. Require the current head's applicable checks to pass and GitHub to allow the merge. Stop on changes, conflicts or blocked checks. Use the merge method in **gitflow** and pin the reviewed SHA with `--match-head-commit`. Squash ordinary contributions into `dev`. Reassess remaining PRs against the updated base after each merge.
+
+For a linked worktree, omit `--delete-branch` during merge. Verify GitHub reports MERGED and record the merge commit. Compare the local and remote branch tips against the reviewed SHA. Inspect `git worktree list` and the worktree status. Preserve any unexpected commits, edits or untracked work. From outside the clean temporary worktree remove it first, then follow **gitflow** to delete only verified merged branches that remain. Report what was removed or retained.
+
+A production promotion is a separate decision. Follow **gitflow** to validate the exact `dev` revision, then use a `batch/<date>` PR into `main` for approved promotion or redeployment. Never push to either protected branch. Keep release publication separate.
+
+Report each PR with its URL, reviewed SHA, evidence, remaining blocker or merge commit, and next authorized action.

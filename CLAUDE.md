@@ -52,6 +52,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `measure-before-optimizing` | propose or implement a performance optimization |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
+| `pr-triage` | review pull requests for overlap, check merge order, and clean up merged worktrees |
 | `public-contract-safety` | protect public exports, configs, CLI output, and schemas from breaking changes |
 | `readme-writing` | write a README or a package's `description` |
 | `regression-first` | reproduce bugs and cover them with meaningful regression tests before closing fixes |

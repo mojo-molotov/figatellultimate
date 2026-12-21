@@ -89,6 +89,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
+| `pr-triage` | whether PR reviews preserve unique work, verify checks and respect merge holds |
 | `public-contract-safety` | whether exports, configs, CLI outputs, and schemas preserve compatibility |
 | `readme-writing` | whether the READMEs are short and true |
 | `regression-first` | whether bug fixes are reproduced and guarded by meaningful regression tests |
