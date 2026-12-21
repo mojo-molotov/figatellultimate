@@ -130,6 +130,13 @@ describe('custom report dashboards', () => {
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
     expect(html).not.toContain('Legacy overview');
+    // Each spread gauge opens enlarged in the zoom dialog, shipped with the page; a profile's long path breaks inside
+    // its card; the trends' y axis names its lines.
+    expect(html).toContain('function openZoomDialog(');
+    expect(html).toContain('Enlarge the spread of ');
+    expect(html).toContain('.profile-grid>*{min-width:0}');
+    expect(html).toContain('.profile-card>*{max-width:100%;overflow-wrap:anywhere}');
+    expect(html).toMatch(/class: ['"]trend-tick['"]/);
   });
 
   it('builds a dedicated load dashboard from load-test.json', () => {
