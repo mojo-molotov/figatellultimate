@@ -77,7 +77,7 @@ Meanwhile, merge nothing into `dev`: the content tested would no longer be the c
 4. Once every check is green and the user agrees, merge by **merge commit**:
 
    ```sh
-   gh pr merge <n> --merge --delete-branch
+   gh pr merge <n> --merge --delete-branch --match-head-commit <sha>
    ```
 
    Then check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
@@ -88,14 +88,14 @@ A batch carries no change of its own: a fault found on the way is fixed in `dev`
 
 Publishing is the user's decision, never the consequence of a merge: `release.yml` starts by hand only (checked by `tooling/__tests__/github-actions.test.ts`). It publishes what `main` already holds, so a batch comes first when `dev` has more to publish.
 
-1. With changesets waiting, run `release.yml` on `main` in `release` mode. Its `version` job opens or updates the version pull request from `changeset-release/main`. Review its versions and changelogs, then `gh pr merge <n> --merge --delete-branch` once every check is green.
+1. With changesets waiting, run `release.yml` on `main` in `release` mode. Its `version` job opens or updates the version pull request from `changeset-release/main`. Review its versions and changelogs, then `gh pr merge <n> --merge --delete-branch --match-head-commit <sha>` once every check is green, `<sha>` the head you read.
    For a manual preparation instead, `git switch -c release/<version> --no-track origin/main`, prepare versions and changelogs with the npm-release skill, then open and merge its pull request the same way.
 2. With no changeset waiting, run `release.yml` on `main` again to pack, verify and publish. The default `rehearse` mode stops before publication.
 3. Merge `main` back into `dev` (below), before the next batch.
 
 ## A hotfix
 
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, merge it with `gh pr merge <n> --merge --delete-branch`, then merge `main` back into `dev` (below).
+Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, run `/code-review <n>` and answer it, merge it with `gh pr merge <n> --merge --delete-branch --match-head-commit <sha>`, then merge `main` back into `dev` (below).
 
 ## Bringing main back into dev
 
@@ -103,7 +103,7 @@ After a release or a hotfix lands on `main`, merge `main` back into `dev` by pul
 
 ```sh
 gh pr create --base dev --head main --title "chore: merge main back into dev"
-gh pr merge <n> --merge
+gh pr merge <n> --merge --match-head-commit <sha>
 ```
 
 A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so the next batch merges cleanly from that shared ancestor.
@@ -147,7 +147,7 @@ git branch --force dev origin/dev
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
 - Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
-- Never merge without an answered review of the diff at the head being merged. Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead.
+- Never merge without an answered review of the diff at the head being merged. Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a feature.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.
