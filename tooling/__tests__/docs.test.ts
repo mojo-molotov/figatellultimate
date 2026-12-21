@@ -74,7 +74,7 @@ function commentedUnder(dir: string): string[] {
 
     if (entry.isDirectory()) return UNSCANNED.has(entry.name) ? [] : commentedUnder(path);
 
-    return /\.(?:tsx?|mjs|css)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
+    return /\.(?:m?tsx?|mjs|css)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
   });
 }
 

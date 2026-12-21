@@ -12,9 +12,9 @@
  * check on the packed tarball.
  *
  * Conventions: tests live in a sibling `__tests__` folder next to the code they test, with their scenarios and
- * fixtures; shipped code never imports from one. Every `tooling/` module has a caller besides its own tests (a manifest,
- * a workflow, a skill, a configuration or another module that has one): knip cannot tell, since the test files it
- * takes as entry points make their subject look used.
+ * fixtures; shipped code never imports from one. Every `tooling/` module has a caller besides its own tests (a
+ * manifest, a workflow, a skill, a guide, a configuration or another module that has one): knip cannot tell, since
+ * the test files it takes as entry points make their subject look used.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -65,7 +65,6 @@ function filesUnder(dir: string): string[] {
  * this list can only shrink; never add to it.
  */
 const PENDING_CALLER = [
-  'tooling/agent-contract.ts',
   'tooling/agent-metrics.ts',
   'tooling/autonomy-gate.ts',
   'tooling/citations.ts',
@@ -74,7 +73,6 @@ const PENDING_CALLER = [
   'tooling/error-codes.ts',
   'tooling/generate-favicons.mts',
   'tooling/horizon-triage.ts',
-  'tooling/issue-readiness.ts',
   'tooling/lesson-record.ts',
   'tooling/markdown-import.ts',
   'tooling/project-diagnostics.ts',
@@ -91,36 +89,111 @@ const PENDING_CALLER = [
 const isTestCode = (path: string): boolean => /\.test(-d)?\.tsx?$/.test(path) || path.includes('/__tests__/');
 const stemOf = (path: string): string => basename(path).replace(/\.m?ts$/, '');
 
-/** A type-only import or export statement, which runs nothing. */
-const TYPE_IMPORT = /^\s*(?:import|export)\s+type\b[^;]*;/gm;
+/** What a file's code holds, read by TypeScript's parser: comments and strings are told apart, as no pattern can. */
+interface Scan {
+  /** Relative specifiers of the imports that run (value imports, re-exports, dynamic imports). */
+  readonly imports: readonly string[];
+  /** Relative specifiers of the type-only imports and re-exports, which run nothing. */
+  readonly typeImports: readonly string[];
+  /** Every other string the code holds, consecutive literal arguments of one call also joined by `/`. */
+  readonly strings: readonly string[];
+  /** Whether the module declares types alone, which a type-only import serves as fully as a module runs. */
+  readonly typesOnly: boolean;
+}
 
-/** The source of a file without its comments. */
-const codeOf = (file: string): string =>
-  readFileSync(join(ROOT, file), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
+const scans = new Map<string, Scan>();
 
-/** A module of types alone, which a type-only import serves as fully as a module runs. */
-const typesOnly = (module: string): boolean =>
-  !/^export\s+(?:default|async|const|let|function|class|enum|\{|\*)/m.test(codeOf(module));
+function scan(file: string): Scan {
+  const known = scans.get(file);
+
+  if (known !== undefined) return known;
+
+  const source = ts.createSourceFile(file, readFileSync(join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true);
+  const imports: string[] = [];
+  const typeImports: string[] = [];
+  const strings: string[] = [];
+  const specifiers = new Set<ts.Node>();
+
+  const isTypeOnlyImport = (node: ts.ImportDeclaration): boolean => {
+    const clause = node.importClause;
+
+    if (clause === undefined) return false;
+
+    if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true;
+
+    const bindings = clause.namedBindings;
+
+    return (
+      clause.name === undefined &&
+      bindings !== undefined &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.length > 0 &&
+      bindings.elements.every((element) => element.isTypeOnly)
+    );
+  };
+
+  const visit = (node: ts.Node): void => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier !== undefined) {
+      const specifier = node.moduleSpecifier;
+
+      if (ts.isStringLiteral(specifier)) {
+        specifiers.add(specifier);
+        const typeOnly = ts.isImportDeclaration(node) ? isTypeOnlyImport(node) : node.isTypeOnly;
+
+        (typeOnly ? typeImports : imports).push(specifier.text);
+      }
+    } else if (ts.isCallExpression(node)) {
+      const [first] = node.arguments;
+
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword && first !== undefined && ts.isStringLiteral(first)) {
+        specifiers.add(first);
+        imports.push(first.text);
+      }
+
+      const literals = node.arguments.filter((argument) => ts.isStringLiteralLike(argument));
+
+      if (literals.length > 1) strings.push(literals.map((literal) => literal.text).join('/'));
+    } else if (ts.isStringLiteralLike(node) && !specifiers.has(node)) {
+      strings.push(node.text);
+    } else if (ts.isTemplateExpression(node)) {
+      strings.push([node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join(''));
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+
+  const typesOnly = source.statements.every(
+    (statement) =>
+      ts.isInterfaceDeclaration(statement) ||
+      ts.isTypeAliasDeclaration(statement) ||
+      ts.isImportDeclaration(statement) ||
+      (ts.isExportDeclaration(statement) && statement.isTypeOnly),
+  );
+
+  const result = { imports, typeImports, strings, typesOnly };
+
+  scans.set(file, result);
+
+  return result;
+}
 
 /**
- * Repository modules a relative import of `file` points to, among `modules`. A commented import runs nothing, nor
- * does a type-only one, but toward a module of types alone.
+ * Repository modules a relative import of `file` points to, among `modules`. A type-only import runs nothing, but
+ * toward a module of types alone.
  */
 function importsOf(file: string, modules: ReadonlySet<string>): string[] {
-  const source = codeOf(file);
+  const { imports, typeImports } = scan(file);
 
-  const targets = (text: string): string[] =>
-    [...text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)]
-      .map((match) => posix.normalize(posix.join(posix.dirname(file), match[1] ?? '')))
+  const targets = (specifiers: readonly string[]): string[] =>
+    specifiers
+      .filter((specifier) => specifier.startsWith('./') || specifier.startsWith('../'))
+      .map((specifier) => posix.normalize(posix.join(posix.dirname(file), specifier)))
       .flatMap((path) => [path, `${path}.ts`, `${path}.mts`, path.replace(/\.js$/, '.ts')])
       .filter((path) => modules.has(path));
 
-  return [
-    ...targets(source.replace(TYPE_IMPORT, '')),
-    ...targets([...source.matchAll(TYPE_IMPORT)].map((match) => match[0]).join('\n')).filter(typesOnly),
-  ];
+  return [...targets(imports), ...targets(typeImports).filter((module) => scan(module).typesOnly)];
 }
 
 /** Modules whose own test is the check they serve: it runs them on the repository itself. */
@@ -128,38 +201,32 @@ const CHECKED_BY_OWN_TEST = new Set(['tooling/slots.ts']);
 
 /**
  * The `tooling/` paths a file runs. Prose does not count, only what executes: a manifest's scripts, the non-comment
- * lines of a workflow or a git hook, a `node tooling/…` command in a skill or `CLAUDE.md`, and a string literal
- * (`'tooling/x.ts'`, `join(ROOT, 'tooling', 'x.ts')`) on a non-comment line of a script outside `tooling/`, in
- * TypeScript or JavaScript. `knip.config.ts` does not count: listing an entry is not calling it.
+ * lines of a workflow or a git hook, a `node tooling/…` command in a skill, a guide of `docs/` or `CLAUDE.md`, and a
+ * string (`'tooling/x.ts'`, `join(ROOT, 'tooling', 'x.ts')`) in the code of a script outside `tooling/`, TypeScript or
+ * JavaScript. `knip.config.ts` does not count: listing an entry is not calling it.
  */
 function callsIn(path: string, isCode: boolean): string[] {
   const PATH = String.raw`tooling\/[\w./-]+?\.m?ts\b`;
   const isManifest = /(^|\/)package\.json$/.test(path);
   const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path) || /^\.husky\/[^/_]+$/.test(path);
-  const isGuide = /^\.claude\/skills\/.*\.md$/.test(path) || path === 'CLAUDE.md';
+  const isGuide = /^(?:\.claude\/skills|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
   const isScript = isCode && !path.startsWith('tooling/') && !isTestCode(path) && path !== 'knip.config.ts';
 
   if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
 
-  const lines = (isScript ? codeOf(path).replace(TYPE_IMPORT, '') : readFileSync(join(ROOT, path), 'utf8'))
+  if (isScript) {
+    return scan(path).strings.flatMap((text) => [...text.matchAll(new RegExp(PATH, 'g'))].map((match) => match[0]));
+  }
+
+  const lines = readFileSync(join(ROOT, path), 'utf8')
     .split(/\r?\n/)
-    .filter((line) => !(isScript && /^\s*(?:\/\/|\/?\*)/.test(line)))
     // A workflow's comments and its trigger filters (`paths:` entries, a bare path in a list) run nothing.
     .map((line) => (isWorkflow ? line.replace(/(^|\s)#.*$/, '') : line))
     .filter((line) => !(isWorkflow && new RegExp(String.raw`^\s*-\s*['"]?${PATH}['"]?\s*$`).test(line)));
 
-  const pattern = isGuide
-    ? new RegExp(String.raw`\bnode\s+(?:\.\.\/)*(${PATH})`, 'g')
-    : isScript
-      ? new RegExp(String.raw`['"\`][^'"\`]*?(${PATH})['"\`]`, 'g')
-      : new RegExp(`(${PATH})`, 'g');
+  const pattern = isGuide ? new RegExp(String.raw`\bnode\s+(?:\.\.\/)*(${PATH})`, 'g') : new RegExp(`(${PATH})`, 'g');
 
-  return lines.flatMap((line) => [
-    ...[...line.matchAll(pattern)].map((match) => match[1] ?? ''),
-    ...(isScript
-      ? [...line.matchAll(/'tooling',\s*'([\w.-]+\.m?ts)'/g)].map((match) => `tooling/${match[1] ?? ''}`)
-      : []),
-  ]);
+  return lines.flatMap((line) => [...line.matchAll(pattern)].map((match) => match[1] ?? ''));
 }
 
 /**

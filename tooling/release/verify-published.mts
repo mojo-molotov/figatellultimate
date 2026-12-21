@@ -4,7 +4,7 @@
  *
  *     packages/<name>/package.json ──> verifyPublishedPackages ──> ok | mismatch findings
  *
- * Invariants, checked by `tooling/__tests__/verify-published.test.ts`:
+ * Invariants, checked by `tooling/release/__tests__/verify-published.test.ts`:
  *     - Every mismatch, missing package, or query error produces a structured finding without throwing.
  *     - Private packages are skipped unless explicitly included in the expected list.
  */
