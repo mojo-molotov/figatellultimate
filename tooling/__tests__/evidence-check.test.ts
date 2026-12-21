@@ -80,6 +80,7 @@ describe('reviewing the current issue against a PR head', () => {
     const source =
       '## Done when\n- One outcome\n  with a second line.\n<!--\n- Hidden\n-->\n```md\n- Example\n```\n1. Another outcome.';
 
+    expect(extractDoneWhenCriteria('## Done when\n- Read<!-- note -->me\n<!-- Draft\n- Hidden')).toEqual(['Read me']);
     expect(extractDoneWhenCriteria(source)).toEqual(['One outcome with a second line.', 'Another outcome.']);
   });
 

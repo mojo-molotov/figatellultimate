@@ -57,6 +57,8 @@ describe('issue-readiness', () => {
   );
 
   it.each([
+    '## Sco<!-- note -->pe\nFix it.\n## Done when\n- Tests pass',
+    '## Scope\nFix it.\n<!-- Draft\n## Done when\n- Tests pass',
     '## Scope\nFix it.\n```md\n## Done when\n- Example outcome\n```',
     '## Scope\n\n## Done when\n- Tests pass',
     '### Scope\n_No response_\n### Done when\n- Tests pass',

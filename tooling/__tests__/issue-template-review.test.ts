@@ -42,6 +42,9 @@ it('reports incomplete sections in form submissions and distinguishes bug and sk
   };
 
   expect(reviewTemplate([], draft)).toMatchObject({ form: 'skill', missing: ['evidence', 'done when'] });
+  expect(reviewTemplate([], { ...draft, body: draft.body + '\n### Evi<!-- note -->dence\nLink' }).missing).toContain(
+    'evidence',
+  );
   expect(reviewTemplate([], { ...draft, labels: ['bug'] })).toMatchObject({ form: 'bug' });
 });
 

@@ -49,7 +49,18 @@
  *     - A metadata file is read field by field, older phrasings included.
  *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures that start open.
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -1177,9 +1188,6 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
 
   const dir = join(site, family);
   const runs = join(dir, 'runs');
-  const index = join(dir, 'index.html');
-
-  if (!existsSync(index)) return;
 
   const assetsOnly = family === 'benchmarks' || family === 'graphs';
 
@@ -1204,7 +1212,19 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
     history,
   });
 
-  if (dashboard !== undefined) writeFileSync(index, dashboard);
+  if (dashboard === undefined) return;
+
+  // Publish a complete replacement on the same filesystem without writing through an existing link.
+  const staging = mkdtempSync(join(dir, '.refresh-'));
+
+  try {
+    const page = join(staging, 'index.html');
+
+    writeFileSync(page, dashboard, { flag: 'wx' });
+    renameSync(page, join(dir, 'index.html'));
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
 }
 
 if (import.meta.main) {
