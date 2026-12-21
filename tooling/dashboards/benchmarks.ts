@@ -788,13 +788,37 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
 
       grid.textContent = '';
 
-      for (const p of profiles.filter((x) => kindFilter === 'all' || x.kind === kindFilter)) {
+      const seenPaths = new Set<string>();
+
+      const visible = profiles.filter((x) => {
+        if (kindFilter !== 'all' && x.kind !== kindFilter) return false;
+
+        if (seenPaths.has(x.path)) return false;
+
+        seenPaths.add(x.path);
+
+        return true;
+      });
+
+      const labelCounts = new Map<string, number>();
+
+      for (const p of visible) {
+        const key = `${p.kind}:${p.label}`;
+
+        labelCounts.set(key, (labelCounts.get(key) ?? 0) + 1);
+      }
+
+      for (const p of visible) {
+        const shortPath = p.path.replace(/^profiles\//, '');
+        const isDup = (labelCounts.get(`${p.kind}:${p.label}`) ?? 0) > 1;
+        const speedscopeTitle = isDup ? `${p.label} — ${shortPath} (${p.kind})` : `${p.label} (${p.kind})`;
         const a = rt.el('a', 'profile-card');
 
-        a.href = `files/speedscope/index.html#profileURL=${encodeURIComponent(`../${p.path}`)}&title=${encodeURIComponent(`${p.label} (${p.kind})`)}`;
+        a.href = `files/speedscope/index.html#profileURL=${encodeURIComponent(`../${p.path}`)}&title=${encodeURIComponent(speedscopeTitle)}`;
         a.append(
           rt.el('span', `chip ${p.kind === 'cpu' ? 'chip-accent' : 'chip-neutral'}`, p.kind.toUpperCase()),
           rt.el('span', 'profile-title', p.label),
+          rt.el('span', 'muted mono', shortPath),
           rt.el('span', 'muted', 'Open in Speedscope →'),
         );
         grid.append(a);

@@ -197,11 +197,11 @@
 }
 
 [data-slot='home-logo'] + h1,
-[data-slot='home-logo'] + h1 + h2 {
+[data-slot='mdx']:has(> [data-slot='home-logo']) > h2:first-of-type {
   text-align: center;
 }
 
-[data-slot='home-logo'] + h1 + h2 {
+[data-slot='mdx']:has(> [data-slot='home-logo']) > h2:first-of-type {
   margin-block: var(--home-step) 0;
   padding-block-end: 0;
   border-block-end: 0;
