@@ -128,7 +128,8 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Coupling Matrix');
     expect(html).not.toContain('Violations &amp; Cycles');
     expect(html).not.toContain('markdown.html');
-    expect(html).toContain('architecture.md');
+    expect(html).toContain('>Architecture</button>');
+    expect(html).toContain('files/architecture.md');
   });
 
   it('does not report a passing check when the cycle data is missing', () => {
@@ -187,10 +188,12 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    expect(lhHtml).toContain('Best Practices');
     expect(lhHtml).not.toContain('markdown.html');
     expect(exHtml).toContain('Example App Acceptance');
     expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
+    expect(rmHtml).not.toMatch(/view more/i);
     expect(rmHtml).not.toContain('markdown.html');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
   });

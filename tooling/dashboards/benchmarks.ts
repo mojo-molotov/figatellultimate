@@ -432,15 +432,13 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   const card = rt.el('section', 'card');
   const head = rt.el('div', 'card-head');
   const ctls = rt.el('div', 'controls');
-  const search = rt.el('input', 'search-input');
+  const search = rt.search('Filter steps');
   const sortSel = rt.el('select', 'select-input');
 
   sortSel.setAttribute('aria-label', 'Sort benchmark steps');
   let hideNext = false;
   const zoomBtn = rt.el('button', 'ctl-btn', 'Hide next build');
 
-  search.type = 'search';
-  search.placeholder = 'Filter steps (/)...';
   zoomBtn.type = 'button';
 
   for (const [v, l] of [
@@ -520,7 +518,8 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
       track.addEventListener('mouseleave', rt.hideTip);
       const lbl = rt.el('span', 'bar-label', s.label);
 
-      lbl.title = s.label;
+      if (!rt.mobile.matches) lbl.title = s.label;
+
       row.append(lbl, track, rt.el('span', 'bar-val', `${fmtS(s.medianMs)} · ${s.cvPct.toFixed(1)}%`));
       whiskerBox.append(row);
     }

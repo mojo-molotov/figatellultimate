@@ -65,7 +65,7 @@ const GRAPHS_STYLE = `
 .layer-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--bg);font:500 13.5px var(--mono);color:var(--fg-soft);cursor:pointer}
 .layer-btn .swatch{width:10px;height:10px;border-radius:2px}.layer-btn[aria-pressed='false']{opacity:.38}
 .matrix-table{border-collapse:separate;border-spacing:3px}
-.matrix-table th,.matrix-table td{padding:8px 6px;min-width:34px;text-align:center;font:500 12.5px var(--mono);border:0;border-radius:var(--r-sm)}
+.matrix-table th,.matrix-table td{padding:8px 6px;min-width:calc(var(--label-width) + 12px);text-align:center;font:500 12.5px var(--mono);border:0;border-radius:var(--r-sm)}
 .matrix-table td.has-edge{background:var(--accent);color:var(--accent-fg)}.matrix-table td.diag{background:var(--surface-alt)}
 .matrix-table th.hl,.matrix-table td.hl{background:var(--accent-soft);color:var(--fg)}.matrix-table td.has-edge.hl{background:var(--fg);color:var(--bg)}
 .doc-pre{margin:0;padding:18px 20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:400 13.5px/1.65 var(--mono);overflow-x:auto;white-space:pre-wrap}
@@ -444,7 +444,7 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
   let fitWidth = false;
 
   out.setAttribute('aria-label', 'Zoom out');
-  reset.title = 'Reset zoom';
+  reset.setAttribute('aria-label', 'Reset zoom');
   plus.setAttribute('aria-label', 'Zoom in');
 
   const apply = (value?: number): void => {
@@ -499,7 +499,10 @@ function bindFlowNode(node: SVGElement, label: string, pick: () => void): void {
   node.setAttribute('role', 'button');
   node.setAttribute('tabindex', '0');
   node.setAttribute('aria-label', label);
-  node.addEventListener('click', pick);
+  node.addEventListener('click', (event) => {
+    event.stopPropagation();
+    pick();
+  });
   node.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
@@ -635,6 +638,10 @@ function drawMermaidFlowchartSvg(
     svg.append(g);
   }
 
+  svg.addEventListener('click', () => {
+    if (selId) opts.onPick?.('');
+  });
+
   return svg;
 }
 
@@ -679,6 +686,10 @@ function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) 
     });
   }
 
+  svg.addEventListener('click', () => {
+    highlight('');
+    onSelect('');
+  });
   highlight(selected);
 }
 
@@ -1373,7 +1384,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     ),
   );
   const toolbar = rt.el('div', 'controls');
-  const search = rt.el('input', 'search-input');
+  const search = rt.search('Find package');
   const pathSel = rt.el('select', 'select-input');
   const transBtn = rt.el('button', 'ctl-btn', 'Transitive');
   const edgeBtn = rt.el('button', 'ctl-btn', 'Type/export');
@@ -1383,8 +1394,6 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const expBtn = rt.el('button', 'ctl-btn', 'Export SVG');
   const resetBtn = rt.el('button', 'ctl-btn', 'Reset');
 
-  search.type = 'search';
-  search.placeholder = 'Find package (/)...';
   pathSel.setAttribute('aria-label', 'Trace shortest path to target package');
   const emptyOpt = rt.el('option', undefined, 'Path to: none');
 
@@ -1517,6 +1526,12 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     layerBar.append(btn);
   }
 
+  canvas.addEventListener('click', () => {
+    if (selectedId === '') return;
+
+    selectedId = '';
+    draw();
+  });
   search.addEventListener('input', draw);
   pathSel.addEventListener('change', () => {
     targetId = pathSel.value;
@@ -1575,10 +1590,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
   const card = rt.el('section', 'card');
   const head = rt.el('div', 'card-head');
-  const fileSearch = rt.el('input', 'search-input');
+  const fileSearch = rt.search('Filter files');
 
-  fileSearch.type = 'search';
-  fileSearch.placeholder = 'Filter files (/)...';
   head.append(rt.el('h2', undefined, 'Internal Package File Explorer'), fileSearch);
 
   const mobileSel = rt.el('select', 'select-input pkg-mobile-sel');
@@ -1662,6 +1675,13 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       subCtls,
     );
     const pkgCanvas = rt.el('div', 'svg-canvas compact');
+
+    pkgCanvas.addEventListener('click', () => {
+      if (selectedFile === '') return;
+
+      selectedFile = '';
+      draw();
+    });
 
     pkgCanvas.append(pkgSvg);
     content.append(sub, pkgCanvas);
@@ -1776,6 +1796,12 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     const sorted = [...nodes].sort((a, b) => a.label.localeCompare(b.label));
     const edgeSet = new Set(arrows.filter((a) => a.from !== a.to).map((a) => `${a.from}→${a.to}`));
     const table = rt.el('table', 'matrix-table');
+
+    // The labels and the corner header share the same monospace font.
+    table.style.setProperty(
+      '--label-width',
+      String(Math.max('From / To'.length, ...sorted.map((n) => n.label.length))) + 'ch',
+    );
     const thead = rt.el('thead');
     const hrow = rt.el('tr');
     const colH: HTMLTableCellElement[] = [];
@@ -1784,9 +1810,8 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     hrow.append(rt.el('th', undefined, 'From / To'));
 
     for (const c of sorted) {
-      const th = rt.el('th', undefined, c.label.slice(0, 6));
+      const th = rt.el('th', undefined, c.label);
 
-      th.title = c.label;
       colH.push(th);
       hrow.append(th);
     }
@@ -2030,7 +2055,7 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
     rt.copyBtn('Copy Markdown', () => archMd),
     dlLink,
   );
-  head.append(rt.el('h2', undefined, 'Generated architecture.md'), actions);
+  head.append(rt.el('h2', undefined, 'Architecture'), actions);
   const body = rt.el('div');
 
   const draw = (): void => {
@@ -2254,7 +2279,7 @@ export function renderGraphsDashboard(
       ...(hasProblems
         ? [{ id: 'health', label: 'Violations & Cycles', badge: String(cyclesCount + violationsCount) }]
         : []),
-      { id: 'arch', label: 'architecture.md' },
+      { id: 'arch', label: 'Architecture' },
     ],
     kpis,
     data: { graph: rawJson, architectureMd: options.architectureMd ?? '' },

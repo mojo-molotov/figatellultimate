@@ -31,11 +31,11 @@ const LOAD_STYLE = `
 .card h2+.ctl-btn,.ctl-btn:not([hidden])+.bar-list{margin-top:12px}
 .stat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
 .stat-tile{padding:14px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:grid;gap:4px}
-.risk-strip{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:16px}
+.risk-strip{display:flex;gap:10px;margin-bottom:16px}
 .risk-tile{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:10px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 14px var(--sans);cursor:pointer;text-align:left}
 .risk-tile:hover{border-color:var(--border);background:var(--surface-alt)}
 .risk-tile[aria-pressed='true']{border-color:var(--fg);background:var(--surface-alt)}
-@media(min-width:640px){.stat-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.risk-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:640px){.stat-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.risk-strip .button-row{width:100%}.risk-strip .risk-tile{flex:1 0 auto}}
 @media(min-width:760px){.stack-track{grid-column:auto;order:0}}
 `;
 
@@ -179,13 +179,10 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   const card = rt.el('section', 'card');
   const head = rt.el('div', 'card-head');
   const controls = rt.el('div', 'controls');
-  const search = rt.el('input', 'search-input');
+  const search = rt.search('Filter budgets');
   const sortSel = rt.el('select', 'select-input');
 
   sortSel.setAttribute('aria-label', 'Sort budgets');
-
-  search.type = 'search';
-  search.placeholder = 'Filter budgets (/)...';
 
   for (const [v, l] of [
     ['tightest', 'Sort: Tightest'],
