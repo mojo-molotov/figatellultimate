@@ -2644,7 +2644,10 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           expSvg.addEventListener('click', () => {
             rt.exportSvg(activeSvg, 'architecture-mermaid.svg');
           });
-          mCtls.append(expSvg, rt.copyBtn('Copy Mermaid', () => code));
+          mCtls.append(
+            expSvg,
+            rt.copyBtn('Copy Mermaid', () => code),
+          );
           mh.append(rt.el('span', 'chip chip-neutral', 'Mermaid diagram (rendered)'), mCtls);
           const canvas = rt.el('div', 'svg-canvas');
 

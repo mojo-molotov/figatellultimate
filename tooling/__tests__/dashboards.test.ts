@@ -100,6 +100,26 @@ describe('custom report dashboards', () => {
     expect(html).toContain('1 / 1');
   });
 
+  it('keeps the Matrix Diff tab without a duplicate button when example runs differ', () => {
+    const markdown = ['Linux', 'Windows']
+      .map((os, i) =>
+        [
+          `# Example app — ${os}`,
+          '## Static acceptance',
+          '| Area | Criterion | Checks | Result |',
+          '| --- | --- | ---: | --- |',
+          `| Rendering | Static | ${String(200 + i)} | Passed |`,
+        ].join('\n'),
+      )
+      .join('\n\n');
+
+    const html = buildFamilyDashboard({ family: 'example', markdown });
+
+    expect(html).toContain('id="tab-diff"');
+    expect(html).toContain('Matrix Diff');
+    expect(html).not.toContain('Compare differences');
+  });
+
   it('builds a dedicated graphs dashboard from graphs.json', () => {
     const dir = tempDir();
 
@@ -130,7 +150,9 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
     expect(html).toContain('>Passed<');
+    expect(html).toContain('id="tab-mermaid"');
     expect(html).toContain('Mermaid Flow');
+    expect(html).toContain('Explore files');
     expect(html).not.toContain('Open in Mermaid Flow');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
@@ -297,7 +319,7 @@ describe('custom report dashboards', () => {
     expect(lhHtml).toContain('Best Practices');
     expect(lhHtml).not.toContain('markdown.html');
     expect(exHtml).toContain('Example App Acceptance');
-    expect(exHtml).not.toContain('Compare differences');
+    expect(exHtml).not.toContain('id="tab-diff"');
     expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
     expect(rmHtml).not.toMatch(/view more/i);

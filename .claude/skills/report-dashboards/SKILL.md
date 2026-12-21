@@ -31,7 +31,9 @@ Give each view a question a maintainer can answer from the first screen. Write d
 
 ## Avoid duplicate navigation
 
-Use the tab strip for navigation between panels. Keep shortcuts that also select a package or apply a filter, such as `Explore files →` and the load budget review button.
+Across all seven dashboards, remove buttons that only dispatch `dash:goto` to a visible tab. For example, the Matrix Diff and Mermaid Flow tabs already provide the actions behind `Compare differences →` and `Open in Mermaid Flow →`. Keep the tabs, KPI links and URL hashes.
+
+Keep shortcuts that also select or filter content. In Graphs, `Explore files →` selects a package via `graphs:pkg`. In Load, `Review ≥ 95%` applies the budget filter via `load:review`.
 
 ## Make the seven dashboards work on a phone
 
