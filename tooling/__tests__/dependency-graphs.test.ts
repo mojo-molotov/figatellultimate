@@ -11,6 +11,7 @@ import {
   type Import,
 } from '../dependency-graphs.ts';
 import { compareGraphs, revisionGraphs } from '../dashboards/graph-comparison.ts';
+import { routeEdgePaths, routeLrEdges } from '../dashboards/graphs.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
 /** Imports written `a>b`: `a~b` for types only, `a=b` for `export … from`. */
@@ -132,6 +133,9 @@ describe('the dependency graphs', () => {
     expect(md).toContain('```mermaid\nflowchart LR');
     expect(md).toContain('packages_cli --> packages_core');
     expect(md).toContain('## Size and coupling');
+    // Shown in the graphs report's own tab: a link back to that report would only switch tab.
+    expect(md).not.toContain('](../)');
+    expect(md).toContain('- [Workspace graph (SVG)](workspace.svg)');
   });
 
   it('summarizes visible nodes, arrows, type-only arrows, and coupling hubs', () => {
@@ -215,6 +219,51 @@ describe('the dependency graphs', () => {
     expect(md).toContain('`[warn]`');
     expect(md).toContain('`warn-site-to-cli`');
     expect(md).toContain('https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/a.ts');
+  });
+});
+
+describe('the dashboard’s edges', () => {
+  // Boxes 120×36: edges going down, going up and staying on a row; left to right, forward, backward (c is left of
+  // a's right side) and between columns close together.
+  const pos = new Map([
+    ['a', { x: 0, y: 0 }],
+    ['b', { x: 300, y: 0 }],
+    ['c', { x: 40, y: 200 }],
+    ['d', { x: 600, y: 60 }],
+  ]);
+
+  const edges = [
+    { from: 'a', to: 'c' },
+    { from: 'c', to: 'b' },
+    { from: 'a', to: 'b' },
+    { from: 'b', to: 'd' },
+    { from: 'b', to: 'a' },
+  ];
+
+  // Each ends in a straight run along its arrowhead's axis, at least as long as the head (14 pixels), and the curve
+  // before it leaves its last control point in that same direction: no corner, and no head on a bending curve.
+  it.each([
+    ['top to bottom', routeEdgePaths],
+    ['left to right', routeLrEdges],
+  ] as const)('end %s in a straight run the curve enters along its axis', (_, route) => {
+    const paths = route(edges, pos, 120, 36);
+
+    expect(paths.size).toBe(edges.length);
+
+    for (const d of paths.values()) {
+      expect(d).toMatch(/ L[\d.-]+,[\d.-]+$/);
+
+      const [pull = [], run = [], end = []] = [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)]
+        .slice(-3)
+        .map((m) => [Number(m[1]), Number(m[2])]);
+
+      const into = [(run[0] ?? 0) - (pull[0] ?? 0), (run[1] ?? 0) - (pull[1] ?? 0)];
+      const along = [(end[0] ?? 0) - (run[0] ?? 0), (end[1] ?? 0) - (run[1] ?? 0)];
+
+      expect(Math.hypot(along[0] ?? 0, along[1] ?? 0)).toBeGreaterThanOrEqual(14);
+      expect(Math.abs((into[0] ?? 0) * (along[1] ?? 0) - (into[1] ?? 0) * (along[0] ?? 0))).toBeLessThan(1e-6);
+      expect((into[0] ?? 0) * (along[0] ?? 0) + (into[1] ?? 0) * (along[1] ?? 0)).toBeGreaterThan(0);
+    }
   });
 });
 
