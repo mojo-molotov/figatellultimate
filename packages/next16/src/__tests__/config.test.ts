@@ -3,7 +3,7 @@ import { resolve as absolute } from 'node:path';
 import type { NextConfig } from 'next';
 import { describe, expect, it } from 'vitest';
 
-import { createSecurityHeaders, FIGATELLULTIMATE_IMAGES, withPrecompiledMessages } from '../config.js';
+import { createSecurityHeaders, cspHashOf, FIGATELLULTIMATE_IMAGES, withPrecompiledMessages } from '../config.js';
 
 // Absolute on every system (a drive letter on Windows): the alias is the same everywhere.
 const cwd = absolute('/app');
@@ -128,6 +128,39 @@ describe('createSecurityHeaders', () => {
     };
 
     expect(config.headers).toBeTypeOf('function');
+  });
+
+  it("replaces 'unsafe-inline' with SHA-256 hashes or nonces when configured @allure.label.severity:critical @allure.label.tag:security", () => {
+    const hash = cspHashOf('console.log(1)');
+
+    expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]+={0,2}'$/);
+
+    const hashed = createSecurityHeaders({
+      development: false,
+      csp: { scriptHashes: [hash], styleHashes: ['sha256-abc123='] },
+    });
+
+    const hashedCsp = hashed.find(({ key }) => key === 'Content-Security-Policy')?.value ?? '';
+
+    expect(hashedCsp).toContain(`script-src 'self' ${hash} 'wasm-unsafe-eval'`);
+    expect(hashedCsp).toContain("style-src 'self' 'sha256-abc123='");
+    expect(hashedCsp).not.toContain("'unsafe-inline'");
+
+    const nonced = createSecurityHeaders({
+      development: true,
+      csp: { scriptNonce: 'r4nd0mN0nc3', styleNonce: 'stYl3N0nc3' },
+    });
+
+    const noncedCsp = nonced.find(({ key }) => key === 'Content-Security-Policy')?.value ?? '';
+
+    expect(noncedCsp).toContain("script-src 'self' 'nonce-r4nd0mN0nc3' 'wasm-unsafe-eval' 'unsafe-eval'");
+    expect(noncedCsp).toContain("style-src 'self' 'nonce-stYl3N0nc3'");
+    expect(noncedCsp).not.toContain("'unsafe-inline'");
+  });
+
+  it('rejects malformed CSP nonces containing whitespace, semicolons, or quotes @allure.label.tag:security', () => {
+    expect(() => createSecurityHeaders({ csp: { scriptNonce: "bad'nonce; value" } })).toThrow(/Invalid CSP nonce/);
+    expect(() => createSecurityHeaders({ csp: { styleNonce: '' } })).toThrow(/Invalid CSP nonce/);
   });
 });
 
