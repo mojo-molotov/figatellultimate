@@ -12,6 +12,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 /** SemVer bump level declared inside a changeset frontmatter block. */
 export type BumpLevel = 'major' | 'minor' | 'patch';
@@ -107,8 +108,29 @@ export function formatReleaseNotes(entries: readonly ChangesetEntry[]): string {
   return lines.join('\n');
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const dir = process.argv[2] ?? '.changeset';
+/** Checks whether any pending changeset declares a breaking `major` bump. */
+export function hasMajorBump(entries: readonly ChangesetEntry[]): boolean {
+  return entries.some((entry) => entry.bump === 'major');
+}
 
-  process.stdout.write(formatReleaseNotes(readChangesetsDir(dir)));
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      dir: { type: 'string', default: '.changeset' },
+      format: { type: 'string', default: 'markdown' },
+    },
+  });
+
+  const entries = readChangesetsDir(values.dir);
+
+  const rendered =
+    values.format === 'json'
+      ? `${JSON.stringify({ entries, hasMajor: hasMajorBump(entries) }, null, 2)}\n`
+      : formatReleaseNotes(entries);
+
+  process.stdout.write(rendered);
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
