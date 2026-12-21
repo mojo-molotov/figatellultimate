@@ -10,6 +10,9 @@
  *     - Reuses `playwright` from the repository root and `axe-core/axe.min.js` from `examples/next` so the scaffold
  *       keeps zero extra runtime or test dependencies.
  *     - Always terminates the spawned `next start` process group and browser in `finally`.
+ *     - `next start` listens on its default host, never `-H 127.0.0.1`: bound to an address, Next 16 rewrites a
+ *       middleware's locale to an absolute `localhost` URL, and the scaffolded home page then redirects to itself.
+ *     - A wait that times out names the last answer it got (a status, a redirect loop), not only that it waited.
  */
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -47,19 +50,26 @@ function resolveAxeScript(): string {
 }
 
 async function waitForServer(url: string, deadlineMs: number): Promise<void> {
+  let last = 'no answer';
+
   while (Date.now() < deadlineMs) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
 
       if (response.ok) return;
-    } catch {
-      // Server still starting.
+
+      last = `HTTP ${String(response.status)}`;
+    } catch (error) {
+      // Refused while the server starts; a redirect loop or a reset once it answers.
+      const cause = error instanceof Error && error.cause instanceof Error ? `: ${error.cause.message}` : '';
+
+      last = error instanceof Error ? `${error.message}${cause}` : String(error);
     }
 
     await wait(500);
   }
 
-  throw new Error(`Timed out waiting for scaffolded site at ${url}`);
+  throw new Error(`Timed out waiting for scaffolded site at ${url} (last answer: ${last})`);
 }
 
 function stopProcessGroup(pid: number | undefined): void {
@@ -95,7 +105,7 @@ async function main(): Promise<void> {
   const url = `http://127.0.0.1:${portArg}/`;
   const axePath = resolveAxeScript();
 
-  const server = spawn(process.execPath, [nextBin, 'start', '-H', '127.0.0.1', '-p', portArg], {
+  const server = spawn(process.execPath, [nextBin, 'start', '-p', portArg], {
     cwd: root,
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
