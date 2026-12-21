@@ -29,6 +29,10 @@ Give each view a question a maintainer can answer from the first screen. Write d
 - [Datawrapper’s small multiples](https://www.datawrapper.de/blog/small-multiple-line-charts) give overlapping trends separate space. Keep the same run order, name the metric and unit directly, label the endpoints and expose exact values in a table. Mark independent scales. Avoid comparing slopes across different units.
 - Use the Scandola tokens in `tooling/dashboards/kit.ts`. Reserve red for failure, amber for risk and green for verified success. Show the state in text too. A large number alone says nothing about severity.
 
+## Avoid duplicate navigation
+
+Use the tab strip for navigation between panels. Keep shortcuts that also select a package or apply a filter, such as `Explore files →` and the load budget review button.
+
 ## Make the seven dashboards work on a phone
 
 Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer for the content and controls that exercise it.

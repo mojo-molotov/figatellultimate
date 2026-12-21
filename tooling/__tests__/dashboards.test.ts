@@ -131,6 +131,7 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Workspace Map');
     expect(html).toContain('>Passed<');
     expect(html).toContain('Mermaid Flow');
+    expect(html).not.toContain('Open in Mermaid Flow');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
     expect(html).toContain('Package Explorer');
@@ -296,6 +297,7 @@ describe('custom report dashboards', () => {
     expect(lhHtml).toContain('Best Practices');
     expect(lhHtml).not.toContain('markdown.html');
     expect(exHtml).toContain('Example App Acceptance');
+    expect(exHtml).not.toContain('Compare differences');
     expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
     expect(rmHtml).not.toMatch(/view more/i);
