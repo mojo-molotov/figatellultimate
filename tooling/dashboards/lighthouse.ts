@@ -1,7 +1,7 @@
 /**
  * Dedicated mobile-first Core Web Vitals & Audit Observatory (`lighthouse/index.html`).
  *
- * Modular tabs: Overview (Desktop & Mobile large hairline rings, metric-switchable `Perf | A11y | BP | SEO` Desktop
+ * Modular tabs: Overview (Desktop & Mobile large hairline rings, metric-switchable `Perf | A11y | Best Practices | SEO` Desktop
  * vs Mobile paired dumbbell chart, priority alerts), Vitals Matrix (all-column click-to-sort heatmap via
  * `rt.sortableHead`), Findings (root causes grouped by audit), Images (downloaded `/_next/image` weight audit with
  * thumbnails), and Trends (spacious multi-run SVG polyline chart + bars when kept runs >= 2).
@@ -50,6 +50,10 @@ const LH_STYLE = `
 .alert-row,.cause-card{overflow-wrap:anywhere}
 .alert-row .chip,.cause-card .chip{white-space:normal}
 .alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:3px solid var(--bad);background:var(--bg);margin-bottom:10px;font-size:14px}
+.finding-mode{margin-top:12px;padding:12px;border-left:3px solid var(--fg);background:var(--surface)}
+.finding-mode.mobile{border-color:var(--accent)}
+.finding-mode ul{margin:4px 0 0;padding-left:18px}
+@media(max-width:639px){#panel-matrix tr>:nth-child(2),#panel-images tr>:nth-child(3){font-size:12px}}
 .cause-card{padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:12px;font-size:14px;line-height:1.55}
 .thumb{width:44px;height:44px;object-fit:contain;border-radius:var(--r-sm);border:1px solid var(--border-soft);background:var(--surface-alt)}
 .dumb-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:12px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
@@ -236,7 +240,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
       [
         ['perf', 'Perf'],
         ['a11y', 'A11y'],
-        ['bp', 'BP'],
+        ['bp', 'Best Practices'],
         ['seo', 'SEO'],
       ] as const
     ).map(([k, lbl]) => {
@@ -293,7 +297,12 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
         dDot.style.background = 'var(--fg)';
         mDot.style.left = `${String(mv)}%`;
         mDot.style.background = 'var(--accent)';
-        track.append(line, dDot, mDot);
+
+        if (dv === mv) {
+          dDot.style.background = 'linear-gradient(to right, var(--fg) 50%, var(--accent) 50%)';
+          track.append(dDot);
+        } else track.append(line, dDot, mDot);
+
         track.addEventListener('mousemove', (ev) => {
           if (ev instanceof MouseEvent)
             rt.tip(ev, `${page}\nDesktop: ${String(dv)} · Mobile: ${String(mv)} · Gap: ${String(mv - dv)}`);
@@ -301,7 +310,8 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
         track.addEventListener('mouseleave', rt.hideTip);
         const lbl = rt.el('span', 'bar-label', page);
 
-        lbl.title = page;
+        if (!rt.mobile.matches) lbl.title = page;
+
         row.append(lbl, track, rt.el('span', 'bar-val', `D ${String(dv)} · M ${String(mv)}`));
         body.append(row);
       }
@@ -319,7 +329,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
   if (issues.length > 0) {
     const alertCard = rt.el('section', 'card');
 
-    alertCard.append(rt.el('h2', undefined, 'Priority Alerts (Perf / A11y / BP < 90)'));
+    alertCard.append(rt.el('h2', undefined, 'Priority Alerts (Perf / A11y / Best Practices < 90)'));
     const box = rt.el('div');
 
     box.style.marginTop = '16px';
@@ -332,7 +342,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
         rt.el(
           'span',
           'chip chip-bad',
-          `Perf ${String(r.perf ?? '—')} · A11y ${String(r.a11y ?? '—')} · BP ${String(r.bp ?? '—')}`,
+          `Perf ${String(r.perf ?? '—')} · A11y ${String(r.a11y ?? '—')} · Best Practices ${String(r.bp ?? '—')}`,
         ),
       );
 
@@ -379,14 +389,12 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
   const card = rt.el('section', 'card');
   const head = rt.el('div', 'card-head');
   const ctls = rt.el('div', 'controls');
-  const search = rt.el('input', 'search-input');
+  const search = rt.search('Filter pages');
   const modeSel = rt.el('select', 'select-input');
 
   modeSel.setAttribute('aria-label', 'Audit device');
   const lowBtn = rt.el('button', 'ctl-btn', 'Only < 90');
 
-  search.type = 'search';
-  search.placeholder = 'Filter pages (/)...';
   lowBtn.type = 'button';
 
   for (const [v, l] of [
@@ -412,7 +420,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
     { label: 'Page', key: 'page' },
     { label: 'Perf', key: 'perf', num: true },
     { label: 'A11y', key: 'a11y', num: true },
-    { label: 'BP', key: 'bp', num: true },
+    { label: 'Best Practices', key: 'bp', num: true },
     { label: 'SEO', key: 'seo', num: true },
     { label: 'FCP', key: 'fcp', num: true },
     { label: 'LCP', key: 'lcp', num: true },
@@ -589,17 +597,22 @@ function mountLhFindings(rt: DashRuntime, raw: unknown): void {
           `${g.category} · ${String(g.items.length)} hit(s) · min ${String(g.score)}`,
         ),
       );
-      c.append(
-        ch,
-        rt.el(
-          'div',
-          'muted',
-          g.items
-            .map((x) => `[${x.mode}] ${x.page} (${x.finding})`)
-            .slice(0, 8)
-            .join(' · '),
-        ),
-      );
+      c.append(ch);
+
+      for (const mode of ['desktop', 'mobile']) {
+        const items = g.items.filter((item) => item.mode === mode);
+
+        if (items.length === 0) continue;
+
+        const section = rt.el('section', `finding-mode ${mode}`);
+        const list = rt.el('ul');
+
+        for (const item of items) list.append(rt.el('li', 'muted', `${item.page} (${item.finding})`));
+
+        section.append(rt.el('strong', undefined, mode === 'desktop' ? 'Desktop' : 'Mobile'), list);
+        c.append(section);
+      }
+
       box.append(c);
     }
 
@@ -625,10 +638,8 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
   if (imgPanel !== null) {
     const card = rt.el('section', 'card');
     const head = rt.el('div', 'card-head');
-    const search = rt.el('input', 'search-input');
+    const search = rt.search('Filter images');
 
-    search.type = 'search';
-    search.placeholder = 'Filter images (/)...';
     head.append(rt.el('h2', undefined, 'Downloaded /_next/image Audit (heaviest first)'), search);
     const wrap = rt.el('div', 'table-wrap');
 
@@ -706,99 +717,124 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
 
     if (trendRuns.length >= 2) {
       const ordered = [...trendRuns].reverse();
-      const sw = 920;
-      const sh = 260;
-      const padL = 52;
-      const padR = 32;
-      const padT = 24;
-      const padB = 42;
       const wrap = rt.el('div', 'chart-scroll');
 
       wrap.style.margin = '16px 0';
+      card.append(wrap);
 
-      const svg = rt.svg('svg', {
-        viewBox: `0 0 ${String(sw)} ${String(sh)}`,
-        class: 'svg-chart',
-        style: 'min-width:560px',
-      });
+      const renderChart = (sw: number): void => {
+        if (sw <= 0) return;
 
-      for (const tick of [0, 25, 50, 75, 90, 100]) {
-        const y = padT + (1 - tick / 100) * (sh - padT - padB);
+        const sh = 260;
+        const padL = 52;
+        const labelWidth = Math.max(...ordered.map((r) => (r.run.length + 1) * 8));
+        const padR = Math.max(20, labelWidth / 2 + 4);
+        const padT = 24;
+        const padB = 42;
 
-        svg.append(
-          rt.svg('line', {
-            x1: String(padL),
-            x2: String(sw - padR),
-            y1: y.toFixed(1),
-            y2: y.toFixed(1),
-            stroke: tick === 90 ? 'var(--border)' : 'var(--border-soft)',
-            'stroke-dasharray': tick === 90 ? '4 4' : '',
-          }),
-        );
-
-        const lbl = rt.svg('text', {
-          x: String(padL - 10),
-          y: (y + 4).toFixed(1),
-          'text-anchor': 'end',
-          fill: 'var(--muted)',
-          'font-size': '13',
-          'font-family': 'var(--mono)',
+        const svg = rt.svg('svg', {
+          viewBox: `0 0 ${String(sw)} ${String(sh)}`,
+          class: 'svg-chart',
         });
 
-        lbl.textContent = String(tick);
-        svg.append(lbl);
-      }
+        for (const tick of [0, 25, 50, 75, 90, 100]) {
+          const y = padT + (1 - tick / 100) * (sh - padT - padB);
 
-      ordered.forEach((r, idx) => {
-        const x = padL + (idx / Math.max(1, ordered.length - 1)) * (sw - padL - padR);
+          svg.append(
+            rt.svg('line', {
+              x1: String(padL),
+              x2: String(sw - padR),
+              y1: y.toFixed(1),
+              y2: y.toFixed(1),
+              stroke: tick === 90 ? 'var(--border)' : 'var(--border-soft)',
+              'stroke-dasharray': tick === 90 ? '4 4' : '',
+            }),
+          );
 
-        const xl = rt.svg('text', {
-          x: x.toFixed(1),
-          y: String(sh - 12),
-          'text-anchor': 'middle',
-          fill: 'var(--muted)',
-          'font-size': '12.5',
-          'font-family': 'var(--mono)',
+          const lbl = rt.svg('text', {
+            x: String(padL - 10),
+            y: (y + 4).toFixed(1),
+            'text-anchor': 'end',
+            fill: 'var(--muted)',
+            'font-size': '13',
+            'font-family': 'var(--mono)',
+          });
+
+          lbl.textContent = String(tick);
+          svg.append(lbl);
+        }
+
+        const slots = Math.min(ordered.length, Math.max(2, Math.floor((sw - padL - padR) / (labelWidth + 12)) + 1));
+
+        const labels = new Set(
+          Array.from({ length: slots }, (_, i) => Math.round((i * (ordered.length - 1)) / (slots - 1))),
+        );
+
+        ordered.forEach((r, idx) => {
+          if (!labels.has(idx)) return;
+
+          const x = padL + (idx / Math.max(1, ordered.length - 1)) * (sw - padL - padR);
+
+          const xl = rt.svg('text', {
+            x: x.toFixed(1),
+            y: String(sh - 12),
+            'text-anchor': 'middle',
+            fill: 'var(--muted)',
+            'font-size': '12.5',
+            'font-family': 'var(--mono)',
+          });
+
+          xl.textContent = `#${r.run}`;
+          svg.append(xl);
         });
 
-        xl.textContent = `#${r.run}`;
-        svg.append(xl);
-      });
+        const drawSeries = (vals: readonly number[], color: string, name: string): void => {
+          const pts = vals.map(
+            (v, i) =>
+              [
+                padL + (i / Math.max(1, vals.length - 1)) * (sw - padL - padR),
+                padT + (1 - v / 100) * (sh - padT - padB),
+              ] as const,
+          );
 
-      const drawSeries = (vals: readonly number[], color: string, name: string): void => {
-        const pts = vals.map(
-          (v, i) =>
-            [
-              padL + (i / Math.max(1, vals.length - 1)) * (sw - padL - padR),
-              padT + (1 - v / 100) * (sh - padT - padB),
-            ] as const,
-        );
+          rt.plotSeries(
+            svg,
+            pts,
+            color,
+            (idx) => `Run #${ordered[idx]?.run ?? ''} · ${name} ${scoreText(vals[idx] ?? Number.NaN)}`,
+          );
+        };
 
-        rt.plotSeries(
-          svg,
-          pts,
-          color,
-          (idx) => `Run #${ordered[idx]?.run ?? ''} · ${name} ${scoreText(vals[idx] ?? Number.NaN)}`,
+        drawSeries(
+          ordered.map((r) => r.dSeo),
+          'var(--ok)',
+          'Desktop SEO',
         );
+        drawSeries(
+          ordered.map((r) => r.dPerf),
+          'var(--fg)',
+          'Desktop Perf',
+        );
+        drawSeries(
+          ordered.map((r) => r.mPerf),
+          'var(--accent)',
+          'Mobile Perf',
+        );
+        wrap.replaceChildren(svg);
       };
 
-      drawSeries(
-        ordered.map((r) => r.dSeo),
-        'var(--ok)',
-        'Desktop SEO',
-      );
-      drawSeries(
-        ordered.map((r) => r.dPerf),
-        'var(--fg)',
-        'Desktop Perf',
-      );
-      drawSeries(
-        ordered.map((r) => r.mPerf),
-        'var(--accent)',
-        'Mobile Perf',
-      );
-      wrap.append(svg);
-      card.append(wrap);
+      let lastWidth = 0;
+
+      new ResizeObserver(() => {
+        const width = wrap.clientWidth;
+
+        if (!width || width === lastWidth) return;
+
+        lastWidth = width;
+        requestAnimationFrame(() => {
+          renderChart(width);
+        });
+      }).observe(wrap);
     }
 
     const bl = rt.el('div', 'bar-list');

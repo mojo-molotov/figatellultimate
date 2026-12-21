@@ -373,13 +373,11 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const card = rt.el('section', 'card');
       const head = rt.el('div', 'card-head');
       const ctls = rt.el('div', 'controls');
-      const search = rt.el('input', 'search-input');
+      const search = rt.search('Search criteria');
       const areaSel = rt.el('select', 'select-input');
 
       areaSel.setAttribute('aria-label', 'Filter criteria by area');
 
-      search.type = 'search';
-      search.placeholder = 'Search criteria (/)...';
       const allO = rt.el('option', undefined, 'All areas');
 
       allO.value = '';

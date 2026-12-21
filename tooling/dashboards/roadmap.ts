@@ -19,7 +19,7 @@ interface RoadmapMilestone {
 
 const ROADMAP_STYLE = `
 .board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.m-card{background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.m-card{overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
 .m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .m-title{font-weight:600;font-size:15.5px;line-height:1.35;color:var(--fg)}
 .m-summary{margin:0;font-size:14px;color:var(--muted);line-height:1.55}
@@ -29,9 +29,8 @@ const ROADMAP_STYLE = `
 .dist-seg{height:100%}
 .dist-legend{display:flex;flex-wrap:wrap;gap:12px 18px;font:500 13.5px var(--mono);color:var(--muted)}
 .dist-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
-.sum-toggle{align-self:flex-start;padding:4px 0;border:0;background:transparent;color:var(--accent);font:500 13.5px var(--sans);cursor:pointer}
-.sum-toggle:hover{text-decoration:underline}
-.qw-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:3px solid var(--ok);background:var(--bg);margin-bottom:10px;font-size:14.5px}
+.qw-row>:first-child{min-width:0;overflow-wrap:anywhere}.qw-row .chip{flex:none}
+.qw-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:3px solid var(--ok);background:var(--bg);margin-bottom:10px;font-size:14.5px}
 @media(min-width:640px){.board-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
 `;
 
@@ -294,16 +293,13 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
   const card = rt.el('section', 'card');
   const head = rt.el('div', 'card-head');
   const ctls = rt.el('div', 'controls');
-  const search = rt.el('input', 'search-input');
+  const search = rt.search('Filter milestones');
   const statusSel = rt.el('select', 'select-input');
 
   statusSel.setAttribute('aria-label', 'Filter milestones by status');
   const sortSel = rt.el('select', 'select-input');
 
   sortSel.setAttribute('aria-label', 'Sort milestones');
-
-  search.type = 'search';
-  search.placeholder = 'Filter milestones (/)...';
 
   for (const [v, l] of [
     ['all', 'Status: All'],
@@ -381,19 +377,7 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
       );
       mc.append(mh);
 
-      if (m.summary.length > 72) {
-        const sumP = rt.el('p', 'm-summary', `${m.summary.slice(0, 70)}…`);
-        const tog = rt.el('button', 'sum-toggle', 'View more');
-        let open = false;
-
-        tog.type = 'button';
-        tog.addEventListener('click', () => {
-          open = !open;
-          sumP.textContent = open ? m.summary : `${m.summary.slice(0, 70)}…`;
-          tog.textContent = open ? 'Show less' : 'View more';
-        });
-        mc.append(sumP, tog);
-      } else mc.append(rt.el('p', 'm-summary', m.summary));
+      mc.append(rt.el('p', 'm-summary', m.summary));
 
       const track = rt.el('div', 'bar-track');
       const fill = rt.el('span', `bar-fill ${m.pct === 100 ? 'ok' : m.pct >= 50 ? 'accent' : ''}`);
@@ -520,25 +504,9 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
         tdM.append(a);
       } else tdM.textContent = m.title;
 
-      const tdS = rt.el('td', 'muted');
-
-      if (m.summary.length > 72) {
-        const span = rt.el('span', undefined, `${m.summary.slice(0, 70)}… `);
-        const tog = rt.el('button', 'sum-toggle', '(view more)');
-        let open = false;
-
-        tog.type = 'button';
-        tog.addEventListener('click', () => {
-          open = !open;
-          span.textContent = open ? `${m.summary} ` : `${m.summary.slice(0, 70)}… `;
-          tog.textContent = open ? '(show less)' : '(view more)';
-        });
-        tdS.append(span, tog);
-      } else tdS.textContent = m.summary;
-
       tr.append(
         tdM,
-        tdS,
+        rt.el('td', 'muted', m.summary),
         rt.el('td', 'num', `${String(m.closed)} / ${String(m.total)} (${String(m.pct)}%)`),
         rt.el('td', 'num', `${String(m.remaining)} open`),
       );
