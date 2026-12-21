@@ -3,7 +3,9 @@
  * strict defaults and rejects CR/LF or delimiter injection in custom values.
  *
  *     CSP directives / header options ──> contentSecurityPolicyOf ──> serialized CSP string
- *                                     └─> securityHeadersOf       ──> frozen Record<string, string>
+ *                                     ├─> securityHeadersOf       ──> frozen Record<string, string>
+ *                                     ├─> formatHeadersFile       ──> Netlify / Cloudflare `_headers` block
+ *                                     └─> formatVercelHeaders     ──> Vercel `vercel.json` header rule object
  *
  * Key design decisions:
  *     - Framework-free: returns a plain frozen `Record<string, string>` usable in Next.js `headers()`, middleware,
@@ -122,5 +124,81 @@ export function securityHeadersOf(options: SecurityHeadersOptions = {}): Readonl
     'X-Frame-Options': options.frameOptions ?? 'DENY',
     'Permissions-Policy': permissionsPolicy,
     ...(options.hsts === true ? { 'Strict-Transport-Security': 'max-age=63072000; includeSubDomains' } : {}),
+  });
+}
+
+/** A single route header rule suitable for `vercel.json` (`headers` array entries). */
+export interface VercelHeaderRule {
+  readonly source: string;
+  readonly headers: readonly { readonly key: string; readonly value: string }[];
+}
+
+/**
+ * Formats a header map as a Netlify / Cloudflare Pages `_headers` rule block.
+ *
+ * @param headers - Header name/value map (e.g. from `securityHeadersOf()`).
+ * @param pathPattern - URL pattern matched by the host (default `'/*'`).
+ * @returns The formatted `_headers` rule block ending with a trailing newline.
+ * @throws {RangeError} When `pathPattern`, any header name, or any header value contains CR/LF or invalid syntax.
+ *
+ * @example
+ * const block = formatHeadersFile(securityHeadersOf(), '/*');
+ */
+export function formatHeadersFile(headers: Readonly<Record<string, string>>, pathPattern = '/*'): string {
+  assertHeaderValue('path pattern', pathPattern);
+
+  if (pathPattern.trim().length === 0) {
+    throw new RangeError('Expected path pattern not to be empty.');
+  }
+
+  const lines = [pathPattern];
+
+  for (const [key, value] of Object.entries(headers)) {
+    assertHeaderValue('header name', key);
+
+    if (key.includes(':') || key.trim().length === 0) {
+      throw new RangeError(`Expected valid HTTP header name, received "${key}".`);
+    }
+
+    assertHeaderValue(`header "${key}"`, value);
+    lines.push(`  ${key}: ${value}`);
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
+/**
+ * Formats a header map as a frozen `vercel.json` route header rule entry.
+ *
+ * @param headers - Header name/value map (e.g. from `securityHeadersOf()`).
+ * @param source - Route pattern for Vercel (default `'/(.*)'`).
+ * @returns A frozen `{ source, headers }` object ready to serialize into `vercel.json`.
+ * @throws {RangeError} When `source`, any header name, or any header value contains CR/LF or invalid syntax.
+ *
+ * @example
+ * const rule = formatVercelHeaders(securityHeadersOf());
+ */
+export function formatVercelHeaders(headers: Readonly<Record<string, string>>, source = '/(.*)'): VercelHeaderRule {
+  assertHeaderValue('source pattern', source);
+
+  if (source.trim().length === 0) {
+    throw new RangeError('Expected source pattern not to be empty.');
+  }
+
+  const entries = Object.entries(headers).map(([key, value]) => {
+    assertHeaderValue('header name', key);
+
+    if (key.includes(':') || key.trim().length === 0) {
+      throw new RangeError(`Expected valid HTTP header name, received "${key}".`);
+    }
+
+    assertHeaderValue(`header "${key}"`, value);
+
+    return Object.freeze({ key, value });
+  });
+
+  return Object.freeze({
+    source,
+    headers: Object.freeze(entries),
   });
 }
