@@ -4,8 +4,10 @@ Generated sites and the [example app](../../examples/next/) target **WCAG 2.2 Le
 
 ## What is checked automatically
 
+- **`axe-core` (example app).** [`examples/next/scripts/browse.ts`](../../examples/next/scripts/browse.ts) runs `axe-core` against rendered pages (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `best-practice`) plus code-block color-contrast checks across all shipped themes (`maquis`, `calanque`, `scandola`) in light and dark modes.
+- **Static HTML checks (example app).** [`examples/next/scripts/verify.ts`](../../examples/next/scripts/verify.ts) checks the skip link (`WCAG 2.4.1`), single `<main id="content">` landmark, and semantic heading hierarchy on every mounted URL.
 - **Lighthouse.** A [scheduled workflow](../../.github/workflows/lighthouse.yml) runs `tooling/lighthouse-run.mts` against the deployed example app (`https://figatellultimate.vercel.app`) every Monday using pinned Chromium via Playwright. Reports are published on the [Lighthouse report page](https://mojo-molotov.github.io/figatellultimate/lighthouse/).
-- **Browser tests.** End-to-end and browser workflows verify rendered pages and navigation flows across supported engines.
+- **Browser tests.** End-to-end and browser workflows verify rendered pages, focus rings, keyboard stops in code/tables, and navigation flows across supported engines.
 
 Lighthouse scores are currently informational: they are surfaced in the workflow summary and quality reports rather than blocking every pull request.
 
