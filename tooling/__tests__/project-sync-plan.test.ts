@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatProjectSyncMarkdown,
   planProjectSync,
   type ProjectSyncPlan,
   type SyncBoardItem,
@@ -49,5 +50,12 @@ describe('project-sync-plan', () => {
       toMilestone: 'DX',
     });
     expect(plan.unchanged).toEqual([3]);
+
+    const md = formatProjectSyncMarkdown(plan);
+
+    expect(md).toContain('## To add');
+    expect(md).toContain('- issue #1: Add tests (status: Todo; milestone: Test)');
+    expect(md).toContain('- pr #2: status: Todo -> In Progress');
+    expect(md).toContain('Unchanged: 1 item(s).');
   });
 });

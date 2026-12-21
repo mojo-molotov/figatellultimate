@@ -90,3 +90,50 @@ export function planProjectSync(sources: readonly SyncSourceItem[], board: reado
     ok: toAdd.length === 0 && toUpdate.length === 0,
   });
 }
+
+/** Formats a `ProjectSyncPlan` as concise Markdown for human review before applying changes. */
+export function formatProjectSyncMarkdown(plan: ProjectSyncPlan): string {
+  const lines: string[] = ['# GitHub Project sync plan', ''];
+
+  if (plan.ok) {
+    lines.push(`Board is in sync (${String(plan.unchanged.length)} unchanged item(s)).`, '');
+
+    return lines.join('\n');
+  }
+
+  if (plan.toAdd.length > 0) {
+    lines.push('## To add', '');
+
+    for (const item of plan.toAdd) {
+      const milestone = item.milestone === undefined ? '' : `; milestone: ${item.milestone}`;
+
+      lines.push(`- ${item.kind} #${String(item.number)}: ${item.title} (status: ${item.status}${milestone})`);
+    }
+
+    lines.push('');
+  }
+
+  if (plan.toUpdate.length > 0) {
+    lines.push('## To update', '');
+
+    for (const update of plan.toUpdate) {
+      const parts: string[] = [];
+
+      if (update.fromStatus !== update.toStatus) {
+        parts.push(`status: ${update.fromStatus} -> ${update.toStatus}`);
+      }
+
+      if (update.fromMilestone !== update.toMilestone) {
+        parts.push(`milestone: ${update.fromMilestone ?? 'unset'} -> ${update.toMilestone ?? 'unset'}`);
+      }
+
+      lines.push(`- ${update.kind} #${String(update.number)}: ${parts.join(', ')}`);
+    }
+
+    lines.push('');
+  }
+
+  lines.push(`Unchanged: ${String(plan.unchanged.length)} item(s).`, '');
+
+  return lines.join('\n');
+}
