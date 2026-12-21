@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import * as v from 'valibot';
 
 import { extractDoneWhenCriteria } from './evidence-check.ts';
+import { withoutIssueComments } from './issue-text.ts';
 
 /** Confirmed metadata, separate from suggestions in the issue form. */
 export interface ReadyIssueInput {
@@ -51,10 +52,10 @@ export function checkIssueReadiness(issue: ReadyIssueInput): IssueReadinessRepor
   if (effort.length !== 1 || !/^effort:(?:XS|S|M|L|XL)$/.test(effort[0] ?? ''))
     missing.push('Confirm one effort label (XS, S, M, L or XL)');
 
-  const body = issue.body
-    .replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\r\n?/g, '\n');
+  const body = withoutIssueComments(issue.body.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '')).replace(
+    /\r\n?/g,
+    '\n',
+  );
 
   const sections = body.split(/^#{1,6}[ \t]+/m).slice(1);
 

@@ -9,6 +9,8 @@
  *     - Returned report and arrays are frozen and inputs are never mutated.
  */
 
+import { withoutIssueComments } from './issue-text.ts';
+
 /** One evidence item linked to a `Done when` criterion (0-indexed). */
 export interface CriterionEvidence {
   readonly index: number;
@@ -24,7 +26,7 @@ export interface EvidenceCheckReport {
 
 /** Extracts bullet items listed under the `## Done when` section of an issue body. */
 export function extractDoneWhenCriteria(issueBody: string): readonly string[] {
-  const clean = issueBody.replace(/<!--[\s\S]*?-->/g, '').replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '');
+  const clean = withoutIssueComments(issueBody).replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '');
 
   const section =
     clean

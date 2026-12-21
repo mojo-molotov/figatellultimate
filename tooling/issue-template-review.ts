@@ -5,6 +5,8 @@
 import { readFileSync } from 'node:fs';
 import * as v from 'valibot';
 
+import { withoutIssueComments } from './issue-text.ts';
+
 const source = v.object({
   number: v.number(),
   title: v.string(),
@@ -20,8 +22,7 @@ type Form = 'skill' | 'feature' | 'bug';
 function sections(body: string) {
   const map = new Map<string, string>();
 
-  for (const block of body
-    .replace(/<!--[\s\S]*?-->/g, '')
+  for (const block of withoutIssueComments(body)
     .split(/^#{2,3}[ \t]+/m)
     .slice(1)) {
     const [name, ...lines] = block.split(/\r?\n/);
