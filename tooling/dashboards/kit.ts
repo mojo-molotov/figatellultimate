@@ -294,6 +294,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .kpi-value{margin-top:6px;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
 .kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
 .kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
+.tabs-place{display:block;height:0}
 .tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 16px 0}
 .tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
 .tab:focus-visible{outline-offset:-3px}
@@ -884,6 +885,23 @@ function initDashboardRows(): void {
   }
 }
 
+/**
+ * Where a tab switch scrolls: back up to where the tab bar sits in the page, when the reader is below it (the bar
+ * then stuck to the top of the screen); nowhere when the bar is in its place. Never down.
+ *
+ * @param scrollY - The page's scroll position, in pixels.
+ * @param barTop - Where the tab bar sits in the page when it is not stuck, in pixels from the top.
+ * @returns The scroll position to go to, never below `scrollY`; `undefined` to stay.
+ * @example
+ * tabScrollTarget(2400, 380); // 380: the bar was stuck, the new tab is read from its top
+ * tabScrollTarget(120, 380); // undefined: the bar is in its place
+ */
+export function tabScrollTarget(scrollY: number, barTop: number): number | undefined {
+  const target = Math.max(0, Math.round(barTop));
+
+  return target < Math.round(scrollY) ? target : undefined;
+}
+
 function initDashboardShell(mobile: MediaQueryList): void {
   const tipEl = document.getElementById('dash-tip');
   const SEARCH_TIP = 'Press / to focus search';
@@ -1041,6 +1059,9 @@ function initDashboardShell(mobile: MediaQueryList): void {
   const panels = [...document.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
 
   const activate = (id: string, focusTab = false, scrollToTop = false): void => {
+    // Read before the panels change: a shorter tab would already have pulled the page up.
+    const fromY = window.scrollY;
+
     for (const tab of tabs) {
       const selected = tab.dataset['tab'] === id;
 
@@ -1058,7 +1079,16 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
     window.dispatchEvent(new CustomEvent('dash:tab', { detail: id }));
 
-    if (scrollToTop) document.querySelector('.tabs')?.scrollIntoView({ block: 'start' });
+    // A bar stuck to the top is already in view, so `scrollIntoView` would leave the reader at the old tab's depth:
+    // the empty mark written just before the bar never sticks, so it gives the bar's place in the page.
+    // Rendered with the HTML, it sits above anything a dashboard inserts before the bar (Example's matrix bar).
+    const place = document.querySelector<HTMLElement>('.tabs-place');
+
+    if (scrollToTop && place !== null) {
+      const target = tabScrollTarget(fromY, place.getBoundingClientRect().top + window.scrollY);
+
+      if (target !== undefined) window.scrollTo({ top: target });
+    }
 
     if (focusTab) tabs.find((tab) => tab.dataset['tab'] === id)?.focus({ preventScroll: true });
   };
@@ -1257,6 +1287,7 @@ ${externalScriptTags}
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
   </section>
   <section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
+  <span class="tabs-place" aria-hidden="true"></span>
   <nav class="tabs" role="tablist" aria-label="Views">${tabButtons}</nav>
   <main id="dash-main">${tabPanels}</main>
   <div class="tip" id="dash-tip" hidden></div>
@@ -1269,7 +1300,7 @@ ${externalScriptTags}
   </footer>
 </div>
 <script type="application/json" id="dash-data">${safeJson(options.data)}</script>
-<script data-dash-shell>(${initDashboardShell.toString()})(matchMedia('${MOBILE_QUERY}'));</script>
+<script data-dash-shell>${tabScrollTarget.toString()}(${initDashboardShell.toString()})(matchMedia('${MOBILE_QUERY}'));</script>
 <script data-dash-app>${appBoot}(${initDashboardRows.toString()})();</script>
 </body>
 </html>
