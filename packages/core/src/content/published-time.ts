@@ -3,8 +3,8 @@
  * Invalid or missing dates sort after every real moment.
  */
 import type { Collection } from '../declarations/collection.js';
+import type { EntryDescriptor } from '../paths/descriptor.js';
 import { parseContentDate } from '../shared/dates.js';
-import type { Entry } from './assemble.js';
 
 /**
  * Reads an entry's publication instant through its collection's configured field.
@@ -16,7 +16,10 @@ import type { Entry } from './assemble.js';
  * @example
  * publishedTimeOf(entry, collection); // 1786060800000
  */
-export function publishedTimeOf(entry: Pick<Entry, 'descriptor' | 'data'>, collection: Collection | undefined): number {
+export function publishedTimeOf(
+  entry: { readonly descriptor: EntryDescriptor; readonly data: Readonly<Record<string, unknown>> },
+  collection: Collection | undefined,
+): number {
   const field = collection?.metadata.publishedTime;
   const value = field === undefined ? undefined : entry.data[field];
   const date = typeof value === 'string' ? parseContentDate(value) : undefined;
