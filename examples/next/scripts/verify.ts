@@ -478,15 +478,16 @@ check(
 
   for (const icon of publicIcons) {
     const bytes = existsSync(icon.path) ? readFileSync(icon.path) : new Uint8Array();
+    const view = bytes.length >= 24 ? new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength) : undefined;
 
     const validPng =
-      bytes.length >= 24 &&
+      view !== undefined &&
       bytes[0] === 0x89 &&
       bytes[1] === 0x50 &&
       bytes[2] === 0x4e &&
       bytes[3] === 0x47 &&
-      bytes.readUInt32BE(16) === icon.size &&
-      bytes.readUInt32BE(20) === icon.size;
+      view.getUint32(16, false) === icon.size &&
+      view.getUint32(20, false) === icon.size;
 
     check(validPng, `${icon.path}: missing or invalid ${String(icon.size)}x${String(icon.size)} PNG`);
   }
