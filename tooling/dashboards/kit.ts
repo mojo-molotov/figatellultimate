@@ -233,7 +233,7 @@ tbody tr:hover{background:var(--surface-alt)}
 .controls:has(.more-toggle:not([hidden])){width:100%}
 .button-row{display:flex;flex:1 1 auto;align-items:center;gap:inherit;min-width:0;max-width:100%}
 .button-row>button,.more-list button{white-space:nowrap;flex:none}
-.more-toggle{width:40px;padding:0;font-size:21px;align-self:center}
+.more-toggle{flex:none;width:40px;min-width:40px;padding:0;font-size:21px;align-self:center}
 .more-toggle[hidden]{display:none}
 .more-list{position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 24px);max-height:50dvh;overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 6px 24px #0002}
 .more-list:popover-open{display:grid;gap:6px}
@@ -315,8 +315,14 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
 
     tipEl.textContent = text;
     tipEl.hidden = false;
-    tipEl.style.left = `${String(Math.min(window.innerWidth - 260, Math.max(12, ev.clientX + 14)))}px`;
-    tipEl.style.top = `${String(Math.min(window.innerHeight - 80, Math.max(12, ev.clientY - 14)))}px`;
+    const width = tipEl.offsetWidth || 220;
+    const height = tipEl.offsetHeight || 48;
+    const x = Math.min(window.innerWidth - width - 12, Math.max(12, ev.clientX + 14));
+    const above = ev.clientY - height - 18;
+    const y = above >= 12 ? above : Math.min(window.innerHeight - height - 12, ev.clientY + 20);
+
+    tipEl.style.left = `${String(x)}px`;
+    tipEl.style.top = `${String(Math.max(12, y))}px`;
   };
 
   const hideTip = (): void => {
@@ -633,7 +639,7 @@ function initDashboardRows(): void {
       if (!row.clientWidth) return;
 
       const style = getComputedStyle(row);
-      const gap = parseFloat(style.columnGap);
+      const gap = parseFloat(style.columnGap) || 0;
 
       const available =
         row.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -769,7 +775,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const panels = [...document.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
 
-  const activate = (id: string, focusTab = false): void => {
+  const activate = (id: string, focusTab = false, scrollToTop = false): void => {
     for (const tab of tabs) {
       const selected = tab.dataset['tab'] === id;
 
@@ -787,6 +793,8 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
     window.dispatchEvent(new CustomEvent('dash:tab', { detail: id }));
 
+    if (scrollToTop) document.querySelector('.tabs')?.scrollIntoView({ block: 'start' });
+
     if (focusTab) tabs.find((tab) => tab.dataset['tab'] === id)?.focus({ preventScroll: true });
   };
 
@@ -796,19 +804,18 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
       if (id === undefined) return;
 
-      activate(id, true);
-      document.querySelector('.tabs')?.scrollIntoView({ block: 'start' });
+      activate(id, true, true);
     });
 
   window.addEventListener('dash:goto', (ev) => {
-    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail);
+    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail, false, true);
   });
 
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => {
       const id = tab.dataset['tab'];
 
-      if (id !== undefined) activate(id);
+      if (id !== undefined) activate(id, false, true);
     });
 
     tab.addEventListener('keydown', (event) => {
@@ -824,7 +831,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
       event.preventDefault();
       const nextId = tabs[target]?.dataset['tab'];
 
-      if (nextId !== undefined) activate(nextId, true);
+      if (nextId !== undefined) activate(nextId, true, true);
     });
   });
 
