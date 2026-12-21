@@ -20,6 +20,7 @@
     "translations:report": "node tooling/translations-report.ts",
     "content:lint": "node tooling/content-lint.ts",
     "links:check": "node tooling/check-external-links.ts",
+    "api:reference": "node tooling/api-reference.ts",
     "check:licenses": "node tooling/licenses.ts",
     "reports:freshness": "node tooling/reports-freshness.ts",
     "reports:links": "node tooling/reports-links.ts",
