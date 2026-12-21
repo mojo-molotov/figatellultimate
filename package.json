@@ -19,6 +19,7 @@
     "issues:bulk": "node tooling/bulk-issues-cli.ts",
     "translations:report": "node tooling/translations-report.ts",
     "content:lint": "node tooling/content-lint.ts",
+    "api:reference": "node tooling/api-reference.ts",
     "check:licenses": "node tooling/licenses.ts",
     "reports:freshness": "node tooling/reports-freshness.ts",
     "reports:links": "node tooling/reports-links.ts",
