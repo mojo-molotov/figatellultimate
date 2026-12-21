@@ -10,6 +10,10 @@
  *     - Returned summary and signals are frozen and inputs are never mutated.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 /** State of a single operational health signal. */
 export type HealthSignalStatus = 'passing' | 'pending' | 'failing' | 'unknown';
 
@@ -53,4 +57,72 @@ export function formatProjectSignalsMarkdown(summary: ProjectSignalSummary): str
   lines.push('');
 
   return lines.join('\n');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON array of `HealthSignal` objects without type assertions. */
+export function parseHealthSignals(raw: unknown): readonly HealthSignal[] {
+  if (!Array.isArray(raw)) {
+    throw new TypeError('Expected health signals to be a JSON array.');
+  }
+
+  const out: HealthSignal[] = [];
+
+  for (const [index, item] of raw.entries()) {
+    if (!isRecord(item)) {
+      throw new TypeError(`Expected health signal at index ${String(index)} to be an object.`);
+    }
+
+    const area = item['area'];
+    const name = item['name'];
+    const status = item['status'];
+    const url = item['url'];
+
+    if (
+      (area !== 'ci' && area !== 'release' && area !== 'user-testing') ||
+      typeof name !== 'string' ||
+      (status !== 'passing' && status !== 'pending' && status !== 'failing' && status !== 'unknown') ||
+      (url !== undefined && typeof url !== 'string')
+    ) {
+      throw new TypeError(`Invalid health signal at index ${String(index)}.`);
+    }
+
+    out.push(Object.freeze({ area, name, status, ...(url === undefined ? {} : { url }) }));
+  }
+
+  return Object.freeze(out);
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      input: { type: 'string' },
+      format: { type: 'string', default: 'markdown' },
+    },
+  });
+
+  if (values.input === undefined || values.input.trim() === '') {
+    process.stderr.write(
+      'Usage: node tooling/project-health-summary.ts --input <signals.json> [--format markdown|json]\n',
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const signals = parseHealthSignals(JSON.parse(readFileSync(values.input, 'utf8')));
+  const summary = summarizeProjectSignals(signals);
+
+  process.stdout.write(
+    values.format === 'json' ? `${JSON.stringify(summary, null, 2)}\n` : formatProjectSignalsMarkdown(summary),
+  );
+
+  if (summary.overall === 'failing') process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
