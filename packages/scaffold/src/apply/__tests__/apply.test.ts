@@ -689,3 +689,70 @@ describe('readInstalled', () => {
     expect(await readInstalled(REGISTRY, memoryFiles({}))).toEqual({ source: 'detection', features: [] });
   });
 });
+
+describe('preserving existing agent configuration', () => {
+  it('refuses to overwrite existing CLAUDE.md, .cursorrules, AGENTS.md, or skill files and writes nothing', async () => {
+    const registry = defineFeatures([
+      defineFeature({
+        id: 'base',
+        kind: 'section',
+        summary: 'Base with agent docs',
+        dependencies: ['@figatellultimate/core'],
+        files: () => [
+          { path: 'package.json', content: '{\n  "name": "my-site",\n  "private": true\n}\n' },
+          { path: 'CLAUDE.md', content: '# Generated CLAUDE\n' },
+          { path: 'AGENTS.md', content: '# Generated AGENTS\n' },
+          { path: '.cursorrules', content: 'generated rules\n' },
+          { path: '.claude/skills/custom/SKILL.md', content: '# Generated skill\n' },
+        ],
+        detect: [{ kind: 'file', path: 'CLAUDE.md' }],
+      }),
+    ]);
+
+    const existing = {
+      'CLAUDE.md': '# User CLAUDE instructions\n',
+      'AGENTS.md': '# User AGENTS instructions\n',
+      '.cursorrules': 'user rules\n',
+      '.claude/skills/custom/SKILL.md': '# User skill\n',
+    };
+
+    const files = memoryFiles(existing);
+
+    const plan = resolve(
+      registry,
+      { name: 'my-site', locales: ['fr'], features: ['base'] },
+      {
+        '@figatellultimate/core': '0.1.0',
+      },
+    );
+
+    expect(plan.ok ? [] : plan.errors).toEqual([]);
+
+    if (!plan.ok) return;
+
+    const result = await applyPlan(plan.value, files);
+
+    expect(result.ok).toBe(false);
+
+    if (result.ok) return;
+
+    expect(result.errors.map((conflict) => conflict.code)).toEqual([
+      'file-exists',
+      'file-exists',
+      'file-exists',
+      'file-exists',
+    ]);
+    expect(result.errors.map((conflict) => ('file' in conflict.data ? conflict.data.file : ''))).toEqual([
+      '.claude/skills/custom/SKILL.md',
+      '.cursorrules',
+      'AGENTS.md',
+      'CLAUDE.md',
+    ]);
+
+    for (const [path, content] of Object.entries(existing)) {
+      expect(files.contents.get(path)).toBe(content);
+    }
+
+    expect(files.contents.has('package.json')).toBe(false);
+  });
+});
