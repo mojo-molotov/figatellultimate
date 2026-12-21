@@ -14,6 +14,7 @@ const config: KnipConfig = {
       entry: [
         'tooling/**/*.test.ts',
         'tooling/release/{check-tarballs,local-registry,sbom,smoke-consumer,verify-published}.mts',
+        'tooling/site-a11y.ts',
         'tooling/site-dev.ts',
         'tooling/site-modes.ts',
         'tooling/lighthouse-run.mts',

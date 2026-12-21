@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -371,6 +371,30 @@ describe('reports publication', () => {
       { run: '1', coldMs: 100 },
       { run: '2', coldMs: 200 },
     ]);
+
+    const index = join(dir, 'index.html');
+    const expected = readFileSync(index, 'utf8');
+    const scaffold = join(site, 'scaffolding');
+    const metadata = JSON.stringify({ title: 'Scaffolding', run: { number: '52', url: 'https://example.test/52' } });
+
+    write(index, 'Old benchmark layout');
+    const original = join(site, 'original.html');
+
+    linkSync(index, original);
+    write(join(site, '_history', 'scaffolding.json'), metadata);
+    write(join(scaffold, 'index.html'), 'Old filter layout');
+    write(join(scaffold, 'runs', '52', 'report.md'), '# Scaffolding: Bun\n\n- package manager: bun 1.2.22\n');
+    write(join(scaffold, 'runs', '51', 'report.md'), '# Scaffolding: Previous');
+    execFileSync(process.execPath, [join(ROOT, 'tooling', 'reports-index.ts'), 'index', '--site', site]);
+
+    expect(readFileSync(index, 'utf8')).toBe(expected);
+    expect(readFileSync(original, 'utf8')).toBe('Old benchmark layout');
+    expect(readFileSync(join(site, '_history', 'scaffolding.json'), 'utf8')).toBe(metadata);
+    const refreshed = readFileSync(join(scaffold, 'index.html'), 'utf8');
+
+    expect(refreshed).toContain('controls sc-filters');
+    expect(refreshed).toContain('bun');
+    expect(refreshed).toContain('href="runs/51/"');
 
     const previous = Array.from({ length: 11 }, (_, i) => ({
       run: String(i + 1),

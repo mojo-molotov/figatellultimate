@@ -73,4 +73,41 @@ describe('project-audit', () => {
     expect(markdown).toContain('area: dx -> core');
     expect(markdown).not.toContain('priority');
   });
+
+  it('includes repository link findings when projects are supplied in the snapshot', () => {
+    const base: ProjectAuditSnapshot = {
+      issues: [],
+      projectItems: [],
+      requiredFields: ['Status'],
+      expectedRepo: 'mojo-molotov/figatellultimate',
+    };
+
+    const linked = runProjectAudit({
+      ...base,
+      projects: [
+        {
+          number: 5,
+          title: 'Repository audit',
+          owner: 'mojo-molotov',
+          linkedRepositories: ['mojo-molotov/figatellultimate'],
+        },
+      ],
+    });
+
+    expect(linked.ok).toBe(true);
+    expect(linked.linkReport?.ok).toBe(true);
+
+    const floating = runProjectAudit({
+      ...base,
+      projects: [{ number: 9, title: 'Floating board', owner: 'mojo-molotov', linkedRepositories: [] }],
+    });
+
+    expect(floating.ok).toBe(false);
+    expect(floating.linkReport?.findings).toHaveLength(1);
+
+    const markdown = formatProjectAuditMarkdown(floating);
+
+    expect(markdown).toContain('## Projects missing repository link');
+    expect(markdown).toContain('gh project link 9 --owner mojo-molotov --repo figatellultimate');
+  });
 });

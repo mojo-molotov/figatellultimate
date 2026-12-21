@@ -84,11 +84,13 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
 | `issue-delivery` | whether PRs carry verified evidence, changesets, lessons, and post-merge cleanup |
 | `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
+| `issue-template-review` | whether issue form proposals cite recurring patterns and preserve distinctive details |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
+| `pr-triage` | whether PR reviews preserve unique work, verify checks and respect merge holds |
 | `public-contract-safety` | whether exports, configs, CLI outputs, and schemas preserve compatibility |
 | `readme-writing` | whether the READMEs are short and true |
 | `regression-first` | whether bug fixes are reproduced and guarded by meaningful regression tests |
@@ -101,6 +103,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `test-families` | whether each test is where it catches the most |
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |
+| `todo-to-github` | whether TODO imports preserve priorities, open work and existing links |
 | `workflow-security` | what an outsider could do through CI |
 
 ## Outside the repository

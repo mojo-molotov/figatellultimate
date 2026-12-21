@@ -47,11 +47,13 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `internal-docs` | organize or update internal docs under `docs/` |
 | `issue-delivery` | verify Done when evidence, finalize PRs, capture lessons, and clean up after merge |
 | `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
+| `issue-template-review` | match issue drafts to forms and propose refinements from recurring evidence |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `measure-before-optimizing` | propose or implement a performance optimization |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
+| `pr-triage` | review pull requests for overlap, check merge order, and clean up merged worktrees |
 | `public-contract-safety` | protect public exports, configs, CLI output, and schemas from breaking changes |
 | `readme-writing` | write a README or a package's `description` |
 | `regression-first` | reproduce bugs and cover them with meaningful regression tests before closing fixes |
@@ -65,6 +67,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `test-families` | choose where a test goes, and write it |
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
+| `todo-to-github` | turn a TODO into a reviewed GitHub plan and reconcile issue links |
 | `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
 
 The skill published for the users of the library, `examples/next/public/skills/use-figatellultimate/`, follows the API: a change of an option, an entry, a command or a default that its text describes updates it in the same change (the names it gives are checked by `tooling/__tests__/skills.test.ts`, its sentences are not).
@@ -199,7 +202,8 @@ Test what matters, from the outside, the way a user meets it: the public contrac
 
 ## Language
 
-- **Everything written in the repo is in English**: code, comments, JSDoc, tool output, commit messages, READMEs and this file.
+- **Write code, tool output, commit messages, READMEs and this file in English.**
+- **Always write code comments and JSDoc in English.** The only exception is a comment addressed to readers inside a code snippet in multilingual documentation. Translate that comment into the language of the article.
 - **American spelling in code**: identifiers (variables, functions, types, properties) and test titles use American English, `center`, `meter`, `liter`, `theater`, `fiber`, `caliber`, `specter`, `luster`, never the British `centre`, `metre`, `litre`, `theatre`, `fibre`, `calibre`, `spectre`, `lustre`, which read as French; and `color`, `behavior`, `honor`, `neighbor`, never the `-our` spellings. Checked by `tooling/__tests__/american-spelling.test.ts`.
 - **The example's apostrophes are typographic**: `’` (U+2019) between two letters, never a straight `'`, in its French and English text alike; code, inline code and URLs keep their own syntax. Checked by `tooling/__tests__/french-typography.test.ts`.
 - **The example's French text is spaced the French way**: a no-break space before `:`, `;`, `!` and `?` and inside « », never an ordinary space nor none, and never the narrow U+202F, which the system font draws under two pixels wide; in an MDX body it is written `&nbsp;`, visible in an editor, and in the frontmatter and the messages, which do not decode it, it is the character U+00A0; code, inline code and URLs keep their own syntax. Generated French text follows the same rule. Checked by `tooling/__tests__/french-typography.test.ts` on the content and the messages. **Meta descriptions excepted**: the French spacing is the editorial content's (written in the source, shown on the page and in its previews), so the descriptions machines read (the meta description, Open Graph's, the structured data's) have plain spaces, turned so by `@figatellultimate/site`, and a `metaTitle`, which only the tab and the link previews show, is written with plain spaces; the RSS feed, which a reader reads, keeps the French spacing. Checked by its tests and the example's `example:verify`.

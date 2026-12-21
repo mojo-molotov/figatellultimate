@@ -1,21 +1,41 @@
 ---
 name: backlog-consolidation
-description: Use this skill whenever organizing a growing backlog, grouping related issues into tracking epics, ordering waves, deduplicating, or closing redundant issues.
+description: Use this skill whenever comparing a draft or existing issue with open and closed work, proposing duplicate or related issues during triage, or organizing tracking issues and waves.
 ---
 
-# Backlog Consolidation
+# Backlog consolidation
 
-Keep a large backlog coherent, scannable, and free of duplicate work.
+Run the comparison before filing a proposal and again before clearing triage when the scope has changed. Follow [premise validation](../../../docs/contributing/triage.md#premise-validation-before-committing-419). Keep the review read-only until the user explicitly confirms each proposed closure, scope merge or link.
 
-## Rules
+## Find candidates
 
-1. **One parent per issue:** group related issues under a tracking issue as sub-issues rather than duplicating them across epics.
-2. **Order waves independently:** structure tracking issues into usable waves so each wave delivers standalone value.
-3. **Cross-reference overlaps:** when two issues share a building block, link them explicitly so they reuse one implementation.
-4. **Close duplicates with explanation:** never close or merge an issue silently; comment in English linking the canonical issue or merged PR.
-5. **Know when to leave issues alone:** do not consolidate unrelated small bugs or well-scoped standalone fixes.
+Search by symptoms, alternate terminology, exact error messages, public API names and affected paths. Search both states and inspect the actual issue bodies and comments. For example, repeat these searches for each useful phrase.
 
-## Related tools
+```sh
+gh issue list --state open --search '"scroll position" in:title,body,comments' --json number,title,url
+gh issue list --state closed --search '"scroll position" in:title,body,comments' --json number,title,url
+```
 
-- Horizon classification: `tooling/horizon-triage.ts`.
-- Project synchronization planning: `tooling/project-sync-plan.ts`.
+For a broader search, save the paginated results outside the repository. The CLI accepts either the number of an existing issue or a draft Markdown path. It ranks shared phrases and shows their source fields. Shared wording is a lead. Check synonyms manually when the shortlist is empty. Exclude the current issue and inspect the listed PRs or commits for any previous fix.
+
+```sh
+pool=$(mktemp)
+gh api --paginate 'repos/{owner}/{repo}/issues?state=all&per_page=100' --jq '.[] | select(.pull_request == null) | {number,title,body,state,html_url}' > "$pool"
+node tooling/issue-overlap.ts "$pool" "$candidate"
+```
+
+## Compare outcomes
+
+For each plausible match, compare scope and exclusions, reproduction or evidence, affected surface and environment, then pair each acceptance check with the candidate's corresponding check. State what remains unique. For closed work, check the resolution on current dev and whether a regression needs a fresh test.
+
+- Recommend **duplicate of** only if a single resolution covers every outcome and no separate regression needs tracking. Prefer the issue with the clearest active ownership, evidence and links. Preserve unique reproduction details.
+- Recommend **relates to** for shared causes, prerequisites or tests with distinct deliverables. For example, [the iPhone scroll bug](https://github.com/mojo-molotov/figatellultimate/issues/434) and [the navigation matrix](https://github.com/mojo-molotov/figatellultimate/issues/438) share navigation scenarios. The first requires device evidence and a fix. The second covers additional paths in WebKit. Keep both.
+- If evidence is inconclusive, say what check would resolve the uncertainty. A matching template, milestone or title alone never settles it.
+
+Return one row per recommendation with both issue URLs (or the draft's source), relationship, evidence from each side, unique criteria and proposed action. Include the search scope and unresolved questions. Reuse this result during triage. Do not file a second issue or milestone to store the review.
+
+## Apply confirmed decisions
+
+Recheck status before writing. Transfer unique findings first, then link the canonical issue and explain the decision in English. Preserve independent issues and their ownership. Group related work under one tracking parent per issue, order waves by prerequisites and keep each wave usable. Confirm the final links and status afterward.
+
+Use `tooling/horizon-triage.ts` for horizon classification and `tooling/project-sync-plan.ts` for project synchronization planning.

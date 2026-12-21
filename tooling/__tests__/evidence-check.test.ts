@@ -1,3 +1,4 @@
+import { evidenceMarkdown, evidenceTemplate } from '../issue-evidence.ts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -31,5 +32,72 @@ describe('evidence-check', () => {
     expect(report.ok).toBe(false);
     expect(report.missing).toEqual(['Second check.']);
     expect(empty.ok).toBe(false);
+  });
+});
+
+describe('reviewing the current issue against a PR head', () => {
+  const body =
+    '### Done when\r\n- [ ] CLI exits 0.\r\n- Screen reader announces results.\r\n### Notes\r\n- Future work.';
+
+  const review = { issue: 12, pr: 34, head: 'a'.repeat(40), body };
+
+  it('lists manual checks and missing proof without clearing the issue for closure', () => {
+    const plan = evidenceTemplate(review);
+
+    expect(plan.items.map((row) => row.criterion)).toEqual(['CLI exits 0.', 'Screen reader announces results.']);
+    const pending = evidenceMarkdown(review, plan);
+
+    expect(pending.ok).toBe(false);
+    expect(pending.markdown).toContain('Human review');
+
+    const proof = {
+      ...plan,
+      items: plan.items.map((row, i) => ({
+        ...row,
+        kind: i === 0 ? 'command' : 'human',
+        evidence: i === 0 ? 'sample --quiet exited 0' : 'VoiceOver announced results on Safari',
+        verified: i === 0,
+      })),
+    };
+
+    const partial = evidenceMarkdown(review, proof);
+
+    expect(partial.ok).toBe(false);
+    expect(partial.markdown).toContain('sample --quiet exited 0');
+    expect(partial.markdown).toContain('Screen reader announces results.');
+
+    const complete = evidenceMarkdown(review, {
+      ...proof,
+      items: proof.items.map((row) => ({ ...row, verified: true })),
+    });
+
+    expect(complete.ok).toBe(true);
+    expect(complete.markdown).toContain(review.head);
+    expect(complete.markdown).toContain('VoiceOver announced results on Safari');
+    expect(complete.markdown).not.toContain('Closes #');
+  });
+  it('keeps wrapped criteria and excludes examples in comments or code fences', () => {
+    const source =
+      '## Done when\n- One outcome\n  with a second line.\n<!--\n- Hidden\n-->\n```md\n- Example\n```\n1. Another outcome.';
+
+    expect(extractDoneWhenCriteria('## Done when\n- Read<!-- note -->me\n<!-- Draft\n- Hidden')).toEqual(['Read me']);
+    expect(extractDoneWhenCriteria(source)).toEqual(['One outcome with a second line.', 'Another outcome.']);
+  });
+
+  it('rejects stale criteria, stale commits, mismatched targets and empty proofs', () => {
+    const plan = evidenceTemplate(review);
+
+    for (const changed of [{ issue: 1 }, { pr: 2 }, { head: 'b'.repeat(40) }, { body: body.replace('CLI', 'Tool') }]) {
+      expect(() => evidenceMarkdown({ ...review, ...changed }, plan)).toThrow();
+    }
+
+    expect(() => evidenceMarkdown(review, { ...plan, items: [] })).toThrow();
+    expect(
+      evidenceMarkdown(review, {
+        ...plan,
+        items: plan.items.map((row) => ({ ...row, verified: true, evidence: '  ' })),
+      }).ok,
+    ).toBe(false);
+    expect(() => evidenceTemplate({ ...review, body: '## Scope\nSomething' })).toThrow();
   });
 });

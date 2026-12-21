@@ -196,15 +196,23 @@ function probeCommand(command: string, args: readonly string[]): string | undefi
   return result.stdout.trim().split(/\r?\n/)[0];
 }
 
-if (import.meta.main) {
-  const requirements = readRequirements();
-
-  const probe: EnvironmentProbe = {
+/**
+ * Probes the host for Node.js, `pnpm`, `git`, and `gh` versions without mutating anything.
+ *
+ * @returns Probed tool versions for `checkEnvironment`.
+ */
+export function probeEnvironment(): EnvironmentProbe {
+  return {
     nodeVersion: process.version,
     pnpmVersion: probeCommand('pnpm', ['--version']),
     gitVersion: probeCommand('git', ['--version']),
     ghVersion: probeCommand('gh', ['--version']),
   };
+}
+
+if (import.meta.main) {
+  const requirements = readRequirements();
+  const probe = probeEnvironment();
 
   const results = checkEnvironment(probe, requirements);
 

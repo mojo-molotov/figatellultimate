@@ -160,4 +160,8 @@ export interface ContentSource {
 export interface Environment {
   readonly drafts: 'include' | 'exclude';
   readonly testContent: 'include' | 'exclude';
+  /** When `'exclude'` and `now` is provided, entries whose `publishedTime` is after `now` are excluded. */
+  readonly scheduled?: 'include' | 'exclude' | undefined;
+  /** Build instant in UTC milliseconds used to evaluate scheduled entries; never read from `Date.now()` in core. */
+  readonly now?: number | undefined;
 }

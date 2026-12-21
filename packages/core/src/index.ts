@@ -31,6 +31,12 @@ export { deadLinks, type DeadLinksInput } from './content/links.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
 export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';
 export { publishedTimeOf } from './content/published-time.js';
+export {
+  resolveLastModified,
+  type LastModifiedCandidates,
+  type LastModifiedSource,
+  type ResolvedLastModified,
+} from './content/last-modified.js';
 export { relatedOf, type RelatedInput } from './content/related.js';
 export {
   defineCollection,
@@ -48,6 +54,13 @@ export {
   type Related,
   type RelatedDeclaration,
 } from './declarations/collection.js';
+export {
+  collectionFrontmatterJsonSchema,
+  JSON_SCHEMA_DRAFT,
+  taxonomyJsonSchema,
+  type CollectionJsonSchemaOptions,
+  type JsonSchemaObject,
+} from './declarations/json-schema.js';
 export {
   defineConfig,
   parseConfig,
@@ -247,3 +260,12 @@ export {
   type PresetNavigationItem,
 } from './declarations/presets.js';
 export { createUrlBuilder, InvalidUrlOptionsError, type UrlBuilder, type UrlOptions } from './paths/url.js';
+export {
+  findUnredirectedRenames,
+  formatRedirectsFile,
+  formatVercelRedirects,
+  validateRedirects,
+  type RedirectIssue,
+  type RedirectIssueKind,
+  type VercelRedirect,
+} from './paths/redirects.js';

@@ -1,59 +1,118 @@
 /**
- * Pure agent issue-readiness checker: verifies that a GitHub issue has clear scope, testable `Done when` criteria,
- * no blocker label, and is not a tracking epic before an agent starts implementation.
- *
- *     ReadyIssueInput ──> checkIssueReadiness ──> frozen IssueReadinessReport
- *
- * Invariants, checked by `tooling/__tests__/issue-readiness.test.ts`:
- *     - Tracking epics, blocked issues, missing scope, or missing `Done when` bullets always return `ready: false`.
- *     - Returned report and missing list are frozen and inputs are never mutated.
+ * Check a GitHub issue before pickup. The CLI reads one REST issue from stdin and never writes to GitHub.
+ * Reviewers still decide whether the outcomes are measurable and the premise holds on dev.
  */
+import { readFileSync } from 'node:fs';
 
-/** Minimal issue fields evaluated for agent pickup readiness. */
+import * as v from 'valibot';
+
+import { extractDoneWhenCriteria } from './evidence-check.ts';
+import { withoutIssueComments } from './issue-text.ts';
+
+/** Confirmed metadata, separate from suggestions in the issue form. */
 export interface ReadyIssueInput {
   readonly number: number;
   readonly title: string;
   readonly body: string;
   readonly labels: readonly string[];
+  readonly milestone: string | null;
+  readonly openBlockers: number;
 }
 
-/** Frozen readiness evaluation returned by `checkIssueReadiness`. */
+/** All reasons for returning an issue to triage, in review order. */
 export interface IssueReadinessReport {
   readonly number: number;
   readonly ready: boolean;
   readonly missing: readonly string[];
 }
 
-/** Evaluates whether an issue is ready to be picked up autonomously by an agent. */
+function substantive(text: string): boolean {
+  return !/^(?:_?no response_?|tbd|todo|n\/a|\.{3}|…|-|\[ \])?[.]?$/i.test(text.trim());
+}
+
+/** Check authored level-two headings and GitHub form level-three headings. */
 export function checkIssueReadiness(issue: ReadyIssueInput): IssueReadinessReport {
   const labels = new Set(issue.labels);
   const missing: string[] = [];
 
-  if (issue.title.trim() === '') missing.push('Non-empty title');
+  if (!issue.title.trim()) missing.push('Non-empty title required');
 
-  if (labels.has('tracking')) missing.push('Tracking issue cannot be executed directly');
+  if (labels.has('tracking')) missing.push('Tracking issue: select a sub-issue');
 
-  if (labels.has('state:blocked')) missing.push('Blocker label (state:blocked) must be cleared');
+  if (labels.has('needs-triage')) missing.push('Complete review before removing needs-triage');
 
-  if (!/##\s+Scope\b/i.test(issue.body)) {
-    missing.push('Missing "## Scope" section');
-  }
+  if (labels.has('state:blocked')) missing.push('Resolve state:blocked');
 
-  const doneMatch = /##\s+Done when\b([\s\S]*?)(\n##\s+|$)/i.exec(issue.body);
+  if (issue.openBlockers > 0) missing.push(`Resolve ${String(issue.openBlockers)} open blocking dependencies`);
 
-  if (doneMatch === null) {
-    missing.push('Missing "## Done when" section');
-  } else {
-    const bullets = (doneMatch[1] ?? '').match(/^\s*-\s+\S+/gm) ?? [];
+  if (!issue.milestone?.trim()) missing.push('Assign a milestone');
 
-    if (bullets.length === 0) {
-      missing.push('At least one testable bullet under "## Done when"');
-    }
-  }
+  const effort = issue.labels.filter((label) => label.startsWith('effort:'));
 
-  return Object.freeze({
+  if (effort.length !== 1 || !/^effort:(?:XS|S|M|L|XL)$/.test(effort[0] ?? ''))
+    missing.push('Confirm one effort label (XS, S, M, L or XL)');
+
+  const body = withoutIssueComments(issue.body.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, '')).replace(
+    /\r\n?/g,
+    '\n',
+  );
+
+  const sections = body.split(/^#{1,6}[ \t]+/m).slice(1);
+
+  const section = (name: string): string => {
+    const content = sections.find((part) => part.split('\n')[0]?.trim().toLowerCase() === name);
+
+    return content?.split('\n').slice(1).join('\n').trim() ?? '';
+  };
+
+  if (!substantive(section('scope'))) missing.push('Write a non-empty Scope section');
+
+  const done = section('done when');
+  const items = extractDoneWhenCriteria('## Done when\n' + done);
+
+  if (items.length === 0 || items.some((item) => !substantive(item)))
+    missing.push('Write a testable bullet for each outcome under Done when');
+
+  return Object.freeze({ number: issue.number, ready: missing.length === 0, missing: Object.freeze(missing) });
+}
+
+const apiIssue = v.object({
+  number: v.number(),
+  title: v.string(),
+  body: v.nullable(v.string()),
+  state: v.literal('open'),
+  labels: v.array(v.object({ name: v.string() })),
+  milestone: v.nullable(v.object({ title: v.string() })),
+  issue_dependencies_summary: v.object({ blocked_by: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
+});
+
+/** Reject incomplete API responses so missing blocker information cannot count as zero. */
+export function inspectGitHubIssue(input: unknown): IssueReadinessReport {
+  const issue = v.parse(apiIssue, input);
+
+  if (typeof input === 'object' && input !== null && 'pull_request' in input) throw new Error('Expected an issue');
+
+  return checkIssueReadiness({
     number: issue.number,
-    ready: missing.length === 0,
-    missing: Object.freeze(missing),
+    title: issue.title,
+    body: issue.body ?? '',
+    labels: issue.labels.map((label) => label.name),
+    milestone: issue.milestone?.title ?? null,
+    openBlockers: issue.issue_dependencies_summary.blocked_by,
   });
+}
+
+if (import.meta.main) {
+  try {
+    const result = inspectGitHubIssue(JSON.parse(readFileSync(0, 'utf8')));
+
+    process.stdout.write(JSON.stringify({ ...result, route: result.ready ? 'review' : 'triage' }, null, 2) + '\n');
+
+    if (!result.ready) process.exitCode = 1;
+  } catch {
+    process.stderr.write(
+      'Cannot verify an open issue. Supply a GitHub REST issue with labels, milestone and dependency summary. Return to triage.\n',
+    );
+    process.exitCode = 2;
+  }
 }

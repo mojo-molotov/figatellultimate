@@ -59,9 +59,13 @@ const LH_STYLE = `
 .thumb{width:44px;height:44px;object-fit:contain;border-radius:var(--r-sm);border:1px solid var(--border-soft);background:var(--surface-alt)}
 .dumb-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:12px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
 .dumb-row:last-child{border-bottom:0}
-.dumb-track{grid-column:1/-1;order:3;position:relative;height:16px;background:var(--surface-alt);border-radius:var(--r-sm)}
+.dumb-track{grid-column:1/-1;order:3;position:relative;container-type:inline-size;height:28px;background:var(--surface-alt);border-radius:var(--r-sm)}
 .dumb-line{position:absolute;top:50%;height:2.5px;background:var(--border);transform:translateY(-50%)}
-.dumb-dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--surface)}
+.dumb-dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--surface);background:var(--fg)}
+.dumb-dot.equal{overflow:hidden}
+.dumb-dot.equal::after{content:"";position:absolute;inset:0 0 0 50%;background:var(--accent)}
+.dumb-dot.desktop,.dumb-dot.mobile{--offset:clamp(0px,(14px - var(--separation))*7,7px);top:calc(50% - var(--offset))}
+.dumb-dot.mobile{top:calc(50% + var(--offset));background:var(--accent)}
 .legend-inline{display:flex;align-items:center;gap:16px;font:500 13.5px var(--mono);color:var(--muted);margin-bottom:12px}
 .legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 @media(min-width:640px){.rings{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -188,6 +192,13 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     htmlHref: rt.s(rt.f(r, 'htmlHref')),
   }));
 
+  const metrics = [
+    ['perf', 'Performance'],
+    ['a11y', 'Accessibility'],
+    ['bp', 'Best Practices'],
+    ['seo', 'SEO'],
+  ] as const;
+
   const avgOf = (sub: typeof rows, k: 'perf' | 'a11y' | 'bp' | 'seo'): number | null => {
     const ns = sub.map((r) => r[k]).filter((v): v is number => v !== null);
 
@@ -210,12 +221,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
 
     rings.style.marginTop = '16px';
 
-    for (const [key, label] of [
-      ['perf', 'Performance'],
-      ['a11y', 'Accessibility'],
-      ['bp', 'Best Practices'],
-      ['seo', 'SEO'],
-    ] as const) {
+    for (const [key, label] of metrics) {
       const score = avgOf(sub, key);
 
       rings.append(score === null ? rt.el('div', 'ring-card', `${label} · No score`) : rt.ring(label, score));
@@ -237,14 +243,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     const ctls = rt.el('div', 'controls');
     let metric: 'perf' | 'a11y' | 'bp' | 'seo' = 'perf';
 
-    const mBtns = (
-      [
-        ['perf', 'Perf'],
-        ['a11y', 'A11y'],
-        ['bp', 'Best Practices'],
-        ['seo', 'SEO'],
-      ] as const
-    ).map(([k, lbl]) => {
+    const mBtns = metrics.map(([k, lbl]) => {
       const btn = rt.el('button', 'ctl-btn', lbl);
 
       btn.type = 'button';
@@ -288,21 +287,22 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
         const track = rt.el('div', 'dumb-track');
         const lo = Math.min(dv, mv);
         const hi = Math.max(dv, mv);
-        const line = rt.el('span', 'dumb-line');
-        const dDot = rt.el('span', 'dumb-dot');
-        const mDot = rt.el('span', 'dumb-dot');
+        const dDot = rt.el('span', dv === mv ? 'dumb-dot equal' : 'dumb-dot desktop');
 
-        line.style.left = `${String(lo)}%`;
-        line.style.width = `${String(Math.max(0.5, hi - lo))}%`;
         dDot.style.left = `${String(dv)}%`;
-        dDot.style.background = 'var(--fg)';
-        mDot.style.left = `${String(mv)}%`;
-        mDot.style.background = 'var(--accent)';
 
-        if (dv === mv) {
-          dDot.style.background = 'linear-gradient(to right, var(--fg) 50%, var(--accent) 50%)';
-          track.append(dDot);
-        } else track.append(line, dDot, mDot);
+        if (dv === mv) track.append(dDot);
+        else {
+          const line = rt.el('span', 'dumb-line');
+          const mDot = rt.el('span', 'dumb-dot mobile');
+
+          // Stagger nearby markers vertically without changing their positions on the score axis.
+          track.style.setProperty('--separation', `${String(hi - lo)}cqi`);
+          line.style.left = `${String(lo)}%`;
+          line.style.width = `${String(hi - lo)}%`;
+          mDot.style.left = `${String(mv)}%`;
+          track.append(line, dDot, mDot);
+        }
 
         track.addEventListener('mousemove', (ev) => {
           if (ev instanceof MouseEvent)

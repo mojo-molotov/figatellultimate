@@ -632,3 +632,65 @@ describe('related entry references', () => {
     ).toEqual([]);
   });
 });
+
+describe('assemble: scheduled articles', () => {
+  it('excludes future-dated entries in production when scheduled is exclude and keeps them in development', () => {
+    const dated = {
+      blog: defineCollection({
+        ...blogWithContent,
+        testOnly: [],
+        metadata: { title: 'title', publishedTime: 'date' },
+      }),
+    };
+
+    const now = Date.parse('2026-12-21T12:00:00Z');
+    const paths = ['cat/sub/past.mdx', 'cat/sub/future.mdx', 'cat/sub/undated.mdx'];
+
+    const docs = [
+      post('cat/sub/past.mdx', { date: '2026-12-20' }),
+      post('cat/sub/future.mdx', { date: '2026-12-25' }),
+      post('cat/sub/undated.mdx'),
+    ];
+
+    const prod = assemble({
+      analysis: analyze({
+        locales,
+        collections: dated,
+        sources: paths.map((sourcePath) => ({ collection: 'blog', sourcePath })),
+      }),
+      documents: docs,
+      sourceDiagnostics: [],
+      collections: dated,
+      taxonomies,
+      environment: { drafts: 'exclude', testContent: 'exclude', scheduled: 'exclude', now },
+    });
+
+    expect(prod.entries.map((entry) => entry.descriptor.sourcePath)).toEqual([
+      'cat/sub/past.mdx',
+      'cat/sub/undated.mdx',
+    ]);
+    expect(prod.excluded).toEqual([
+      { entry: { collection: 'blog', sourcePath: 'cat/sub/future.mdx' }, reason: 'scheduled' },
+    ]);
+
+    const dev = assemble({
+      analysis: analyze({
+        locales,
+        collections: dated,
+        sources: paths.map((sourcePath) => ({ collection: 'blog', sourcePath })),
+      }),
+      documents: docs,
+      sourceDiagnostics: [],
+      collections: dated,
+      taxonomies,
+      environment: { drafts: 'include', testContent: 'include', scheduled: 'include', now },
+    });
+
+    expect(dev.entries.map((entry) => entry.descriptor.sourcePath)).toEqual([
+      'cat/sub/future.mdx',
+      'cat/sub/past.mdx',
+      'cat/sub/undated.mdx',
+    ]);
+    expect(dev.excluded).toEqual([]);
+  });
+});

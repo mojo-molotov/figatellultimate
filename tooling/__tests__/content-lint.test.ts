@@ -36,6 +36,23 @@ describe('lintMarkdownContent', () => {
     ]);
   });
 
+  it('ignores YAML frontmatter comments while linting body headings', () => {
+    const markdown = [
+      '---',
+      '# Frontmatter comment is not a heading',
+      'title: Demo',
+      '---',
+      '',
+      '# Body title',
+      '',
+      '### Skipped after body title',
+    ].join('\n');
+
+    expect(lintMarkdownContent(markdown)).toEqual([
+      { line: 8, rule: 'heading-skip', message: 'Heading jumps from h1 to h3.' },
+    ]);
+  });
+
   it('collects markdown files and formats lint diagnostics', () => {
     expect(collectMarkdownFiles('tooling/content-lint.ts')).toEqual([]);
     expect(formatContentLintReport([{ file: 'a.md', issues: [] }])).toBe('No content lint issues found.\n');

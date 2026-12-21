@@ -49,7 +49,18 @@
  *     - A metadata file is read field by field, older phrasings included.
  *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures that start open.
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -1146,6 +1157,76 @@ function siteReports(site: string): ReportMeta[] {
   });
 }
 
+function runContext(runs: string, family: string, kept: readonly string[]) {
+  const [newest = '', ...older] = kept;
+
+  const readRun = (name: string): ReportMeta | undefined => {
+    const recorded = join(runs, name, 'meta.json');
+
+    return existsSync(recorded) ? metaOf(JSON.parse(readFileSync(recorded, 'utf8')), family) : undefined;
+  };
+
+  const previous = older.map((name): PreviousRun => {
+    const meta = readRun(name);
+
+    return { name, published: meta?.published, counts: meta?.counts };
+  });
+
+  const history: readonly LighthouseHistoryReport[] =
+    family === 'lighthouse'
+      ? kept.map((name) => ({ name, markdown: readFileSync(join(runs, name, 'report.md'), 'utf8') }))
+      : [];
+
+  return { newest, previous, history, latest: newest ? readRun(newest) : undefined };
+}
+
+// Pages assembles independently published reports. Refresh their views without touching the recorded measurements.
+function refreshDashboard(site: string, { family, run }: ReportMeta): void {
+  if (!run || !SAFE_RUN.test(run.number)) return;
+
+  if (!['benchmarks', 'graphs', 'scaffolding', 'example', 'load', 'lighthouse'].includes(family)) return;
+
+  const dir = join(site, family);
+  const runs = join(dir, 'runs');
+
+  const assetsOnly = family === 'benchmarks' || family === 'graphs';
+
+  const names =
+    !assetsOnly && existsSync(runs)
+      ? readdirSync(runs).filter((name) => SAFE_RUN.test(name) && existsSync(join(runs, name, 'report.md')))
+      : [];
+
+  const { kept } = keptRuns(names, names.length);
+
+  // Graphs and benchmarks keep only their JSON assets. Other dashboards need the matching Markdown run.
+  if (!assetsOnly && kept[0] !== run.number) return;
+
+  const { previous, history } = runContext(runs, family, kept);
+
+  const dashboard = buildFamilyDashboard({
+    family,
+    run: run.number,
+    markdown: kept.length ? readFileSync(join(runs, run.number, 'report.md'), 'utf8') : '',
+    assetsDir: join(dir, 'files'),
+    previousRuns: previous,
+    history,
+  });
+
+  if (dashboard === undefined) return;
+
+  // Publish a complete replacement on the same filesystem without writing through an existing link.
+  const staging = mkdtempSync(join(dir, '.refresh-'));
+
+  try {
+    const page = join(staging, 'index.html');
+
+    writeFileSync(page, dashboard, { flag: 'wx' });
+    renameSync(page, join(dir, 'index.html'));
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
 if (import.meta.main) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -1220,7 +1301,17 @@ if (import.meta.main) {
     case 'index': {
       const site = values.site ?? '.';
 
-      writeFileSync(join(site, 'index.html'), renderIndex(siteReports(site)));
+      const reports = siteReports(site);
+
+      for (const report of reports) {
+        try {
+          refreshDashboard(site, report);
+        } catch (error) {
+          process.stderr.write(`Skipping dashboard refresh for ${report.family}: ${String(error)}\n`);
+        }
+      }
+
+      writeFileSync(join(site, 'index.html'), renderIndex(reports));
       break;
     }
 
@@ -1355,24 +1446,7 @@ if (import.meta.main) {
 
       for (const name of dropped) rmSync(join(runs, name), { recursive: true, force: true });
 
-      const [newest = '', ...older] = kept;
-
-      const readRun = (name: string): ReportMeta | undefined => {
-        const recorded = join(runs, name, 'meta.json');
-
-        return existsSync(recorded) ? metaOf(JSON.parse(readFileSync(recorded, 'utf8')), family) : undefined;
-      };
-
-      const previous = older.map((name): PreviousRun => {
-        const meta = readRun(name);
-
-        return { name, published: meta?.published, counts: meta?.counts };
-      });
-
-      const history: readonly LighthouseHistoryReport[] =
-        family === 'lighthouse'
-          ? kept.map((name) => ({ name, markdown: readFileSync(join(runs, name, 'report.md'), 'utf8') }))
-          : [];
+      const { newest, previous, history, latest } = runContext(runs, family, kept);
 
       for (const name of kept) {
         const runDir = join(runs, name);
@@ -1420,8 +1494,6 @@ if (import.meta.main) {
         join(dir, 'index.html'),
         dashboardHtml ?? renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
       );
-
-      const latest = readRun(newest);
 
       if (values.site !== undefined && latest !== undefined)
         writeMetadata(values.site, { ...latest, family, title, frequency: latest.frequency ?? values.frequency });

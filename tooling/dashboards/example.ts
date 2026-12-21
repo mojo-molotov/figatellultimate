@@ -186,14 +186,6 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
     if (parityOk) {
       bar.append(rt.el('span', 'chip chip-ok', `All ${String(runs.length)} runs match on reported metrics`));
-    } else {
-      const diffBtn = rt.el('button', 'ctl-btn', 'Compare differences →');
-
-      diffBtn.type = 'button';
-      diffBtn.addEventListener('click', () => {
-        window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'diff' }));
-      });
-      bar.append(diffBtn);
     }
 
     document.querySelector('.tabs')?.before(bar);

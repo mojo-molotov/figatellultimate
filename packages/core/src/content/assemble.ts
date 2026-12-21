@@ -24,6 +24,7 @@
  *     - Only automatically mounted entries above the common length threshold get a warning.
  */
 import { parseContentDate } from '../shared/dates.js';
+import { publishedTimeOf } from './published-time.js';
 import { relatedTargetOf } from './related-key.js';
 import { entryIndexing, type EntryIndexing } from '../shared/robots.js';
 import { unusedPatterns, type Analysis, type SourceInput } from '../paths/analyze.js';
@@ -59,7 +60,11 @@ export interface Assembly {
   /** Every diagnostic: structural, delegated tool, taxonomy; sorted and deterministic. */
   readonly diagnostics: readonly Diagnostic[];
   /** Valid entries excluded by the environment (drafts, test content), for the CLI summary. */
-  readonly excluded: readonly { readonly entry: SourceInput; readonly reason: 'draft' | 'test-content' }[];
+  /** Entries excluded by the environment (drafts, scheduled, test content). */
+  readonly excluded: readonly {
+    readonly entry: SourceInput;
+    readonly reason: 'draft' | 'test-content' | 'scheduled';
+  }[];
   /** Every structurally valid entry, whatever its frontmatter or the environment: what messages derive from. */
   readonly structure: readonly EntryDescriptor[];
 }
@@ -639,7 +644,7 @@ function articleWarnings(
 /** Outcome of joining one structurally valid entry with its document. */
 export type JoinOutcome =
   | { readonly kind: 'entry'; readonly entry: Entry; readonly warnings: readonly LongArticleDiagnostic[] }
-  | { readonly kind: 'excluded'; readonly reason: 'draft' | 'test-content' }
+  | { readonly kind: 'excluded'; readonly reason: 'draft' | 'test-content' | 'scheduled' }
   | { readonly kind: 'errors'; readonly errors: readonly FileErrorDiagnostic[] };
 
 /**
@@ -681,6 +686,12 @@ export function joinEntry(
   const [draft, resolved] = checked.value;
 
   if (draft && environment.drafts === 'exclude') return { kind: 'excluded', reason: 'draft' };
+
+  if (environment.scheduled === 'exclude' && environment.now !== undefined) {
+    const publishedAt = publishedTimeOf({ descriptor, data: document.data }, collection);
+
+    if (publishedAt > environment.now) return { kind: 'excluded', reason: 'scheduled' };
+  }
 
   if (
     environment.testContent === 'exclude' &&
@@ -938,7 +949,7 @@ export function assemble(input: AssembleInput): Assembly {
 
   const diagnostics: Diagnostic[] = [...analysis.diagnostics, ...input.sourceDiagnostics];
   const entries: Entry[] = [];
-  const excluded: { entry: SourceInput; reason: 'draft' | 'test-content' }[] = [];
+  const excluded: { entry: SourceInput; reason: 'draft' | 'test-content' | 'scheduled' }[] = [];
 
   for (const descriptor of analysis.entries) {
     const collection = collections[descriptor.collection];

@@ -66,6 +66,11 @@ describe('custom report dashboards', () => {
 
     expect(footer).toContain('href="https://github.com/mojo-molotov/figatellultimate"');
     expect(footer).toContain('aria-label="GitHub"');
+    expect(footer).not.toContain('search-hint');
+    expect(footer).not.toContain('<kbd>/</kbd>');
+    expect(html).toContain('search-info');
+    expect(html).toContain('Press / to focus search');
+    expect(html).toContain('.tabs>.more-list{max-height:none;overflow:visible}');
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
     expect(html).not.toContain('Legacy overview');
@@ -94,6 +99,26 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Load test (2500 posts)');
     expect(html).toContain('Wire Navigation');
     expect(html).toContain('1 / 1');
+  });
+
+  it('keeps the Matrix Diff tab without a duplicate button when example runs differ', () => {
+    const markdown = ['Linux', 'Windows']
+      .map((os, i) =>
+        [
+          `# Example app — ${os}`,
+          '## Static acceptance',
+          '| Area | Criterion | Checks | Result |',
+          '| --- | --- | ---: | --- |',
+          `| Rendering | Static | ${String(200 + i)} | Passed |`,
+        ].join('\n'),
+      )
+      .join('\n\n');
+
+    const html = buildFamilyDashboard({ family: 'example', markdown });
+
+    expect(html).toContain('id="tab-diff"');
+    expect(html).toContain('Matrix Diff');
+    expect(html).not.toContain('Compare differences');
   });
 
   it('builds a dedicated graphs dashboard from graphs.json', () => {
@@ -126,7 +151,10 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
     expect(html).toContain('>Passed<');
+    expect(html).toContain('id="tab-mermaid"');
     expect(html).toContain('Mermaid Flow');
+    expect(html).toContain('Explore files');
+    expect(html).not.toContain('Open in Mermaid Flow');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
     expect(html).toContain('Package Explorer');
@@ -239,6 +267,8 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Find package or file path');
     expect(html).toContain('Filter files by full path');
+    expect(html).toContain('.search-results[hidden],.search-results:empty{display:none}');
+    expect(html).toContain('Escape to dismiss');
     expect(html).toContain('Isolate');
     expect(html).toContain('Transitive');
     expect(html).toContain('Copy link');
@@ -290,8 +320,11 @@ describe('custom report dashboards', () => {
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
     expect(lhHtml).toContain('Best Practices');
+    expect(lhHtml).toContain('.dumb-dot.equal::after');
+    expect(lhHtml).toContain('--separation');
     expect(lhHtml).not.toContain('markdown.html');
     expect(exHtml).toContain('Example App Acceptance');
+    expect(exHtml).not.toContain('id="tab-diff"');
     expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
     expect(rmHtml).not.toMatch(/view more/i);
@@ -324,6 +357,10 @@ describe('custom report dashboards', () => {
     expect(scHtml).toContain('pnpm — blog');
     expect(scHtml).toContain('Build failed');
     expect(scHtml).toContain('Step Matrix');
+    expect(scHtml).toContain('All managers');
+    expect(scHtml).toContain('Failed only');
+    expect(scHtml).toContain('controls sc-filters');
+    expect(scHtml).not.toMatch(/el\(['"]button['"],\s*['"]chip['"]/);
     expect(scHtml).not.toContain('markdown.html');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
   });
