@@ -10,6 +10,7 @@ import {
   graphSummary,
   type Import,
 } from '../dependency-graphs.ts';
+import { compareGraphs, revisionGraphs } from '../dashboards/graph-comparison.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
 /** Imports written `a>b`: `a~b` for types only, `a=b` for `export … from`. */
@@ -214,5 +215,41 @@ describe('the dependency graphs', () => {
     expect(md).toContain('`[warn]`');
     expect(md).toContain('`warn-site-to-cli`');
     expect(md).toContain('https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/a.ts');
+  });
+});
+
+describe('retained revisions', () => {
+  const snapshot = (ids: string, edges: string) => ({
+    workspace: drawGraph('workspace', ids.split('').map(box), importsOf(edges), render).raw,
+    packages: [],
+  });
+
+  it('distinguishes edge kind changes from additions and removals and preserves endpoints', () => {
+    const base = revisionGraphs(snapshot('abcx', 'a~b b>c'))?.get('workspace');
+    const target = revisionGraphs(snapshot('abdx', 'a>b d>b'))?.get('workspace');
+
+    if (!base || !target) throw new Error('Producer output was rejected');
+
+    const diff = compareGraphs(base, target, true);
+
+    expect(diff.changes).toEqual([
+      'Changed import · a → b (type-only → runtime)',
+      'Removed import · b → c (runtime)',
+      'Added import · d → b (runtime)',
+      'Removed node · c',
+      'Added node · d',
+    ]);
+    expect(diff.nodes.map((n) => n.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(compareGraphs(target, base, false).nodes).toHaveLength(5);
+    expect(compareGraphs(base, base, true)).toEqual({ nodes: [], arrows: [], changes: [] });
+  });
+
+  it('rejects malformed or incomplete snapshots', () => {
+    expect(revisionGraphs(undefined)).toBeUndefined();
+    const raw = snapshot('ab', 'a>b');
+
+    for (const arrows of [[{ from: 'a', to: 'b' }], importsOf('a>z'), importsOf('a>b a~b')]) {
+      expect(revisionGraphs({ ...raw, workspace: { ...raw.workspace, arrows } })).toBeUndefined();
+    }
   });
 });

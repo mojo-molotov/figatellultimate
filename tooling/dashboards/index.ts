@@ -88,9 +88,13 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
 
     case 'graphs': {
       const data = input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'graphs.json'));
+
+      const history =
+        input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'graph-history.json'));
+
       const archMd = input.assetsDir === undefined ? undefined : readTextFile(join(input.assetsDir, 'architecture.md'));
 
-      return data === undefined ? undefined : renderGraphsDashboard(data, { ...opts, architectureMd: archMd });
+      return data === undefined ? undefined : renderGraphsDashboard(data, { ...opts, history, architectureMd: archMd });
     }
 
     case 'lighthouse':

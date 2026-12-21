@@ -34,3 +34,9 @@ Baseline audit of custom generated report pages (`tooling/reports-index.ts`, `to
 
 - Add automated `axe-core` checks across generated sample HTML fixtures in CI (currently covered on UI components, not yet on `reports-index.ts` output).
 - Verify focus return when closing the full-screen image viewer dialog (`tooling/image-viewer.ts`) on real mobile Safari/VoiceOver.
+
+### Comparing graph revisions
+
+Open **Compare** in the published Graphs dashboard. **Base** and **Target** show the run, commit prefix and publication date. Choose the workspace or a package present in both revisions. Only the selected two raw snapshots are fetched when the tab opens. The dashboard needs two retained runs and an HTTP server that serves the adjacent files.
+
+**Changes only** keeps unchanged endpoints of changed arrows. Turn it off to see the rest of the graph. Paths identify nodes, so a rename appears as a removal and an addition. A change between type-only and runtime imports appears once, with its direction. A missing package graph cannot be compared because the producer omits graphs with fewer than two nodes.
