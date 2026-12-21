@@ -219,7 +219,7 @@
   border-start-end-radius: var(--fig-radius);
   background: var(--fig-surface);
   color: var(--fig-muted);
-  font-family: var(--fig-mono, ui-monospace, monospace);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8125rem;
 }
 
