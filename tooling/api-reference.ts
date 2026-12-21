@@ -40,11 +40,27 @@ export interface PackageApiDoc {
 
 const DEFAULT_PACKAGES_DIR = resolve(import.meta.dirname, '../packages');
 
-const EXPORT_DECL =
-  /(?:\/\*\*([\s\S]*?)\*\/\s*)?export\s+(?:async\s+)?(function|const|interface|type|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
+const EXPORT_DECL = /export\s+(?:async\s+)?(function|const|interface|type|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
 
 const RE_EXPORT_STAR = /export\s+(?:type\s+)?\*\s+from\s+'([^']+)'/g;
 const RE_EXPORT_NAMED = /export\s+(?:type\s+)?\{([^}]+)\}\s+from\s+'([^']+)'/g;
+
+function leadingJsDocOf(source: string, index: number): string | undefined {
+  const before = source.slice(0, index).trimEnd();
+
+  if (!before.endsWith('*/')) return undefined;
+
+  const start = before.lastIndexOf('/**');
+
+  if (start === -1) return undefined;
+
+  const inner = before.slice(start + 3, -2);
+
+  // Guard against matching an earlier block comment separated by code or another comment.
+  if (inner.includes('*/')) return undefined;
+
+  return inner;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -111,9 +127,9 @@ export function extractSymbolsFromSource(source: string): readonly ExportedSymbo
   EXPORT_DECL.lastIndex = 0;
 
   for (const match of source.matchAll(EXPORT_DECL)) {
-    const jsdoc = match[1];
-    const kind = match[2] ?? '';
-    const name = match[3] ?? '';
+    const jsdoc = leadingJsDocOf(source, match.index);
+    const kind = match[1] ?? '';
+    const name = match[2] ?? '';
 
     if (name === '' || !isSymbolKind(kind)) continue;
 

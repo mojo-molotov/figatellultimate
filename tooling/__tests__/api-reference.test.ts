@@ -7,6 +7,10 @@ import { extractSymbolsFromSource, extractWorkspaceApiDocs, formatApiReferenceMa
 describe('api-reference generator', () => {
   it('extracts sorted exported symbols, JSDoc summaries, and @example blocks', () => {
     const source = [
+      '/** Module header that must never leak onto exports. */',
+      '',
+      'function internalHelper(): void {}',
+      '',
       '/**',
       ' * Formats a greeting.',
       ' *',
@@ -16,6 +20,8 @@ describe('api-reference generator', () => {
       " * greet('Ada');",
       ' */',
       'export function greet(name: string): string { return `Hello, ${name}`; }',
+      '',
+      'export const VERSION = 1;',
       '',
       '/** Greeting options. */',
       'export interface GreetOptions { readonly name: string; }',
@@ -32,6 +38,11 @@ describe('api-reference generator', () => {
         name: 'GreetOptions',
         kind: 'interface',
         summary: 'Greeting options.',
+      },
+      {
+        name: 'VERSION',
+        kind: 'const',
+        summary: '',
       },
     ]);
   });
