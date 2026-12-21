@@ -38,12 +38,15 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
+| `developer-onboarding` | guide a new developer through setup, branches, docs, issues, checks, and skills |
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
 | `home-copywriting` | write the home page or a landing page |
 | `honest-errors` | design actionable diagnostics, explicit fallbacks, exit codes, and error/empty states |
 | `internal-docs` | organize or update internal docs under `docs/` |
+| `issue-delivery` | verify Done when evidence, finalize PRs, capture lessons, and clean up after merge |
+| `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `measure-before-optimizing` | propose or implement a performance optimization |
@@ -54,6 +57,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `regression-first` | reproduce bugs and cover them with meaningful regression tests before closing fixes |
 | `repo-audit` | audit the repository, whole or one side of it, and write its report |
 | `report-dashboards` | design, review and validate the custom CI dashboards and their data retention |
+| `report-reset` | reset or rebuild published report branches and dashboards safely without touching main or dev |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
