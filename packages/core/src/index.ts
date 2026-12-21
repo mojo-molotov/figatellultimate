@@ -145,6 +145,7 @@ export type {
   CanonicalElsewhereDiagnostic,
   DeadLinkDiagnostic,
   LongArticleDiagnostic,
+  ShallowGitHistoryDiagnostic,
   InfoDiagnostic,
   UnusedReservationDiagnostic,
   UnusedTestOnlyDiagnostic,

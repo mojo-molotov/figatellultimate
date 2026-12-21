@@ -84,6 +84,7 @@ Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclu
 - Images: every local image the content uses must exist in `publicDirectory` (`public`), or the build fails with `missing-image`, naming the file and suggesting the closest one.
 - Links: a link of the text to an address no page of the site has is a `dead-link` warning, the closest page suggested; the app's own routes (`app/`) are recognized, a link's `#fragment` is not checked.
 - `long-article` warns when a mounted page or post exceeds 35,000 Unicode code points in its body, including code and markup. Every locale uses the same threshold. Suggest shorter articles and an optional series. For an existing series, split the article into parts within that series. The warning allows the build to finish.
+- `shallow-git-history` warns once per collection when entries without a frontmatter modification date are built from a shallow clone that cuts their history off: git does not know when they last changed, so their publication date (`publishedTime`) stands in, if any. Files changed after the cut keep theirs. Recommend fetching the whole history (`fetch-depth: 0` in `actions/checkout`, `GIT_DEPTH: 0` on GitLab, `git fetch --unshallow || true` before the build elsewhere, since it fails on a complete repository) or writing the `modifiedTime` field in the frontmatter. The publication date, which orders listings, always comes from the frontmatter.
 
 ## Writing content
 
