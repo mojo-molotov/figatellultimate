@@ -12,10 +12,12 @@
  * check on the packed tarball.
  *
  * Conventions: tests live in a sibling `__tests__` folder next to the code they test, with their scenarios and
- * fixtures; shipped code never imports from one.
+ * fixtures; shipped code never imports from one. Every `tooling/` module has a caller besides its own tests (a manifest,
+ * a workflow, a skill, a configuration or another module that has one): knip cannot tell, since the test files it
+ * takes as entry points make their subject look used.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, posix } from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -40,8 +42,8 @@ const objectAt = (value: unknown, key: string): Readonly<Record<string, unknown>
   return isRecord(field) ? field : {};
 };
 
-/** Folders never entered: dependencies (symlinked workspace packages too), build output, fixtures, test trees. */
-const SKIPPED = new Set(['node_modules', 'dist', 'fixtures', '.tmp']);
+/** Folders never entered: dependencies (symlinked workspace packages too), build output and caches, fixtures, test trees. */
+const SKIPPED = new Set(['node_modules', 'dist', 'fixtures', '.tmp', '.next', '.turbo']);
 
 /**
  * Every file under `dir` (POSIX, relative to ROOT). Skipped folders are never entered: a recursive `readdirSync`
@@ -57,7 +59,110 @@ function filesUnder(dir: string): string[] {
   });
 }
 
+/**
+ * Modules merged without a caller, waiting to be wired or removed. The test fails when one of them gains a caller, so
+ * this list can only shrink; never add to it.
+ */
+const PENDING_CALLER = [
+  'tooling/agent-metrics.ts',
+  'tooling/autonomy-gate.ts',
+  'tooling/citations.ts',
+  'tooling/diagnostics-report.ts',
+  'tooling/doc-versions.ts',
+  'tooling/error-codes.ts',
+  'tooling/generate-favicons.mts',
+  'tooling/issue-readiness.ts',
+  'tooling/lesson-record.ts',
+  'tooling/markdown-import.ts',
+  'tooling/project-diagnostics.ts',
+  'tooling/release-notes.ts',
+  'tooling/release/verify-published.mts',
+  'tooling/search-rank.ts',
+  'tooling/skill-audit.ts',
+  'tooling/work-claim-check.ts',
+];
+
+const isTestFile = (path: string): boolean => /\.test(-d)?\.tsx?$/.test(path);
+const stemOf = (path: string): string => basename(path).replace(/\.m?ts$/, '');
+
+/** Repository modules a relative import of `file` points to, among `modules`. */
+function importsOf(file: string, modules: ReadonlySet<string>): string[] {
+  const source = readFileSync(join(ROOT, file), 'utf8');
+  const specifiers = [...source.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)];
+
+  return specifiers
+    .map((match) => posix.normalize(posix.join(posix.dirname(file), match[1] ?? '')))
+    .flatMap((path) => [path, `${path}.ts`, `${path}.mts`, path.replace(/\.js$/, '.ts')])
+    .filter((path) => modules.has(path));
+}
+
+/**
+ * The `tooling/` modules nothing runs: not named by a manifest, a workflow, a skill or `CLAUDE.md`, not imported or named
+ * by a file outside `tooling/` (configurations, the example's scripts), not imported by another module's test, and
+ * not reached from one that is. A module's own tests (named after it) do not count: they prove it works, not that it
+ * serves. `knip.config.ts` does not count either: listing an entry is not calling it.
+ */
+function uncalledToolingModules(): string[] {
+  const files = [
+    ...readdirSync(ROOT, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name),
+    ...['tooling', 'packages', 'examples', '.github', '.claude'].flatMap((dir) => filesUnder(dir)),
+  ];
+
+  const code = files.filter((path) => /\.(m?ts|tsx)$/.test(path) && !path.endsWith('.d.ts'));
+  const modules = new Set(code.filter((path) => path.startsWith('tooling/') && !path.includes('/__tests__/')));
+  const ownTest = (module: string, test: string): boolean => basename(test).startsWith(`${stemOf(module)}.`);
+
+  const launchers = files.filter(
+    (path) =>
+      /(^|\/)package\.json$/.test(path) ||
+      /^\.github\/.*\.ya?ml$/.test(path) ||
+      /^\.claude\/skills\/.*\.md$/.test(path) ||
+      path === 'CLAUDE.md' ||
+      (code.includes(path) && !path.startsWith('tooling/') && !isTestFile(path) && path !== 'knip.config.ts'),
+  );
+
+  const named = new Set(
+    launchers.flatMap((path) => {
+      const text = readFileSync(join(ROOT, path), 'utf8');
+
+      return [
+        ...[...text.matchAll(/tooling\/[\w./-]+?\.m?ts\b/g)].map((match) => match[0]),
+        ...[...text.matchAll(/'tooling',\s*'([\w.-]+\.m?ts)'/g)].map((match) => `tooling/${match[1] ?? ''}`),
+      ];
+    }),
+  );
+
+  const reached = new Set<string>();
+
+  const queue = [
+    ...[...modules].filter((module) => named.has(module)),
+    ...code
+      .filter((path) => !modules.has(path))
+      .flatMap((path) => importsOf(path, modules).filter((module) => !(isTestFile(path) && ownTest(module, path)))),
+  ];
+
+  for (let module = queue.pop(); module !== undefined; module = queue.pop()) {
+    if (reached.has(module)) continue;
+
+    reached.add(module);
+    queue.push(...importsOf(module, modules));
+  }
+
+  return [...modules].filter((module) => !reached.has(module)).sort();
+}
+
 describe('workspace invariants', () => {
+  it('runs every tooling module from somewhere other than its own tests', () => {
+    const uncalled = uncalledToolingModules();
+
+    // Precondition: the scan sees the modules a workflow, a manifest and a configuration run.
+    expect(uncalled).not.toContain('tooling/gitflow.ts');
+    expect(uncalled).not.toContain('tooling/console.setup.ts');
+    expect(uncalled).toEqual([...PENDING_CALLER].sort());
+  });
+
   it('keeps every test file in a sibling `__tests__` folder', () => {
     const tests = [...filesUnder('packages'), ...filesUnder('tooling')].filter((path) =>
       /\.test(-d)?\.tsx?$/.test(path),
