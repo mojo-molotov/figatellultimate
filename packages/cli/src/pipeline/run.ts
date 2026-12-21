@@ -212,6 +212,17 @@ async function unusedMessagesOf(
  * @returns The run's result; an aborted run or a run with errors writes nothing, so `.figatellultimate/` keeps its last
  *   valid state.
  */
+export async function runOnce(input: RunInput): Promise<RunResult> {
+  const ahead =
+    input.unused === true && input.config.messages !== undefined ? startScanAhead(input.directory) : undefined;
+
+  try {
+    return await runWith(input, ahead);
+  } finally {
+    ahead?.stop();
+  }
+}
+
 function entryLastModifiedMap(
   directory: string,
   directories: Readonly<Record<string, string>>,
@@ -238,17 +249,6 @@ function entryLastModifiedMap(
   }
 
   return mapped.size === 0 ? undefined : mapped;
-}
-
-export async function runOnce(input: RunInput): Promise<RunResult> {
-  const ahead =
-    input.unused === true && input.config.messages !== undefined ? startScanAhead(input.directory) : undefined;
-
-  try {
-    return await runWith(input, ahead);
-  } finally {
-    ahead?.stop();
-  }
 }
 
 async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<RunResult> {

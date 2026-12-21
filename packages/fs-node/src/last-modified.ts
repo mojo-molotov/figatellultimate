@@ -53,6 +53,9 @@ function toPosix(value: string): string {
  * @param filePath - Path relative to `cwd` (or absolute inside the repository).
  * @param options - Optional working directory and injectable Git runner for tests.
  * @returns Valid ISO-8601 commit date string, or `undefined` on shallow clones or Git errors.
+ *
+ * @example
+ * const modified = readGitLastModified('README.md');
  */
 export function readGitLastModified(filePath: string, options: GitLastModifiedOptions = {}): string | undefined {
   const cwd = options.cwd ?? process.cwd();
@@ -75,6 +78,9 @@ export function readGitLastModified(filePath: string, options: GitLastModifiedOp
  * @param cwd - Working directory inside the Git repository.
  * @param options - Optional injectable Git runner for deterministic tests.
  * @returns Frozen batch metadata containing `root`, `shallow`, and repo-relative POSIX path -> ISO date map.
+ *
+ * @example
+ * const batch = readGitLastModifiedMap(process.cwd());
  */
 export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOptions = {}): GitLastModifiedBatch {
   const run = options.run ?? defaultGitRun;
@@ -122,6 +128,9 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
  *
  * @param filePath - Absolute or cwd-relative path to inspect.
  * @returns ISO-8601 mtime string, or `undefined` if the file cannot be stated.
+ *
+ * @example
+ * const mtime = readFilesystemLastModified('content/pages/index.mdx');
  */
 export function readFilesystemLastModified(filePath: string): string | undefined {
   try {

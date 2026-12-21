@@ -49,6 +49,7 @@ const newest = (dates: readonly (string | undefined)[]): string | undefined =>
  * @param folders - The folder pages.
  * @param terms - The term pages' data.
  * @param url - An entry's URL.
+ * @param fallbackModified - Optional fallback modification dates keyed by `${collection}\u0000${sourcePath}`.
  * @returns By URL, the pages with a date, not indexed or with a declared canonical.
  */
 export function pageSeo(
