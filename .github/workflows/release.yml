@@ -117,6 +117,16 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build every package
         run: pnpm build
+      - name: Check workspace licenses
+        run: node tooling/licenses.ts
+      - name: Generate CycloneDX 1.5 SBOMs
+        run: node tooling/release/sbom.mts "$RUNNER_TEMP/sbom"
+      - name: Upload CycloneDX SBOMs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: ${{ runner.temp }}/sbom/*.cdx.json
+          retention-days: 30
       - id: pack
         uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
