@@ -718,6 +718,9 @@ function blogTermFeedRouteOf<L extends string, FLabel extends string = string>(
  *
  * @param options - Locales, index, taxonomy field, URL helpers and per-term localized formatters.
  * @returns `generateStaticParams` and `GET` handlers returning `application/rss+xml; charset=utf-8` or `404`.
+ *
+ * @example
+ * export const { generateStaticParams, GET } = blogTermFeedRoute({ locales, index, urls, fields, site, urlOf, field: 'tags', feedPrefix: ['feeds', 'tags'], forTerm });
  */
 export function blogTermFeedRoute<L extends string, FLabel extends string = string>(
   options: BlogTermFeedRouteOptions<L, FLabel>,
@@ -730,6 +733,9 @@ export function blogTermFeedRoute<L extends string, FLabel extends string = stri
  *
  * @param options - Locales, index, taxonomy field, URL helpers and per-term localized formatters.
  * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8` or `404`.
+ *
+ * @example
+ * export const { generateStaticParams, GET } = blogTermJsonFeedRoute({ locales, index, urls, fields, site, urlOf, field: 'tags', feedPrefix: ['feeds', 'tags'], forTerm });
  */
 export function blogTermJsonFeedRoute<L extends string, FLabel extends string = string>(
   options: BlogTermFeedRouteOptions<L, FLabel>,
