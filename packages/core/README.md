@@ -1,8 +1,8 @@
 # @figatellultimate/core
 
-The content model of figatellultimate: locales, collections, taxonomies, presets, URLs and diagnostics, declared as data and checked.
+Define locales, collections, taxonomies and navigation for a figatellultimate site.
 
-`figatellultimate.config.ts` is written with it. It does no I/O: the content comes from a source passed in the configuration.
+Use these helpers in `figatellultimate.config.ts`. A content source supplies the documents that the core checks.
 
 ## Installation
 
@@ -13,6 +13,8 @@ pnpm add @figatellultimate/core
 Node.js 24 or later, ESM only.
 
 ## Usage
+
+The example uses Content Collections. Install its adapter with `pnpm add -D @figatellultimate/content-collections @content-collections/core` and provide a `content-collections.ts` file.
 
 ```ts
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';

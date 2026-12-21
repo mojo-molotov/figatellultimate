@@ -62,7 +62,19 @@ node .claude/skills/readme-writing/scripts/readme-examples.mts        # compile 
 - a README names a package, entry, export, generated module or command that does not exist (`namedApi`);
 - a README addresses the reader.
 
-`readme-examples.mts` compiles the `ts` and `tsx` blocks of each package README against its package. Names the example takes from the reader's project are declared `any`; a module that only exists in a project (`#figatellultimate/*`, `next-intl`) is reported, not failed. Run it after changing a package's API and before a release.
+Run `pnpm build` and `pnpm --filter figatellultimate-example-next example:typecheck` first. The script compiles each published README’s TypeScript blocks in memory against the built packages and the example’s generated modules. It supplies typed project inputs and reports unresolved imports and unknown names. The CLI and scaffolder use shell examples. Run the check after changing a package’s API and before a release.
+
+Apply the [claims and originality review](../docs-writing/references/claims-and-originality.md) to comparisons, performance claims and borrowed examples. Check product behavior against the published version. Remove unsupported claims and fabricated citations. Write an independent example or retain the attribution and license required for reused code.
+
+## Check the npm page in isolation
+
+Apply the [historical npm examples](references/sources.md#historical-npm-pages) to each published package.
+
+1. Read the title and description alone. Name the task and environment. If the answer requires the next paragraph, revise the manifest and opening together.
+2. Trace the first example’s imports against the install command. Explain extra packages needed only by that example beside it. Keep optional React dependencies out of a headless client’s basic command. For a CLI installed locally, include the package manager’s executable runner.
+3. Identify the first observable result, such as a generated file or matching keys. Name the source of project inputs. A successful compilation in the example app can hide undeclared imports, so check the script’s supplied context as well. Keep real imports in the snippet.
+4. Check entry points against published exports. Point readers to the first relevant API, leaving option lists to the reference. Verify the final license against the manifest.
+5. Run the README tests and the snippet compiler above. Exercise shell examples separately against a built binary in a disposable project.
 
 ## Judgment passes
 

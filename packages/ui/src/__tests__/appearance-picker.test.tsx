@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe('AppearancePicker', () => {
-  it('is an icon button named by its label, opening one dialog of every choice, the shown ones pressed; passes axe', async () => {
+  it('is an icon button named by its label, opening one dialog of every choice, the shown ones pressed; passes axe @allure.label.tag:accessibility', async () => {
     const { user, trigger } = renderPicker();
 
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
@@ -315,7 +315,7 @@ describe('AppearancePicker', () => {
     ['rtl', '{ArrowLeft}', LABELS.light],
     ['rtl', '{ArrowRight}', LABELS.dark],
   ] as const)(
-    'in a %s dialog, %s moves the focus within a group, looping, and chooses nothing',
+    'in a %s dialog, %s moves the focus within a group, looping, and chooses nothing @allure.label.tag:accessibility',
     async (dir, key, focused) => {
       const { user, trigger } = renderPicker({ dir });
 
@@ -331,17 +331,20 @@ describe('AppearancePicker', () => {
     },
   );
 
-  it.each(['{ArrowUp}', '{ArrowDown}'])('leaves %s to the browser: the focus stays where it is', async (key) => {
-    const { user, trigger } = renderPicker();
+  it.each(['{ArrowUp}', '{ArrowDown}'])(
+    'leaves %s to the browser: the focus stays where it is @allure.label.tag:accessibility',
+    async (key) => {
+      const { user, trigger } = renderPicker();
 
-    await user.click(trigger);
-    option(LABELS.brightness, LABELS.system).focus();
-    await user.keyboard(key);
+      await user.click(trigger);
+      option(LABELS.brightness, LABELS.system).focus();
+      await user.keyboard(key);
 
-    expect(document.activeElement).toBe(option(LABELS.brightness, LABELS.system));
-  });
+      expect(document.activeElement).toBe(option(LABELS.brightness, LABELS.system));
+    },
+  );
 
-  it('closes on Escape, the focus back on the button', async () => {
+  it('closes on Escape, the focus back on the button @allure.label.tag:accessibility', async () => {
     const { user, trigger } = renderPicker();
 
     await user.click(trigger);
@@ -450,7 +453,7 @@ describe('AppearancePicker', () => {
     expect(document.querySelector('[data-slot="theme-horizon"]')).toBeNull();
   });
 
-  it('with reduced motion: no sunset, the brightness changed at once', async () => {
+  it('with reduced motion: no sunset, the brightness changed at once @allure.label.tag:accessibility', async () => {
     const matchMedia = window.matchMedia.bind(window);
 
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
@@ -496,8 +499,6 @@ describe('AppearancePicker', () => {
   it.skipIf(inBrowser)(
     'keeps the page as it is when a stylesheet fails, remembers nothing, and loads it again on the next try',
     async () => {
-      // The browser reports the failed request in the console: expected here.
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const { user, trigger } = renderPicker({ stylesheetBase: '/themes/' });
 
       await user.click(trigger);

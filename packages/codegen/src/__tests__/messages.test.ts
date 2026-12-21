@@ -209,7 +209,7 @@ const messageFiles = (modules: { readonly fr?: Module; readonly en?: Module } = 
 });
 
 describe('emit: messages', () => {
-  it('emits the message types and loader, and locale metadata', () => {
+  it('emits the message types and loader, and locale metadata @allure.label.tag:i18n', () => {
     const generated = generate();
 
     expect(generated.map((f) => f.path).filter((path) => path.startsWith('messages/'))).toEqual([
@@ -223,7 +223,7 @@ describe('emit: messages', () => {
     expect(file(generated, 'messages/index.d.ts')).toMatchSnapshot();
   });
 
-  it('adds every code group label and tab to the required messages and skeleton', () => {
+  it('adds every code group label and tab to the required messages and skeleton @allure.label.tag:i18n', () => {
     const generated = generate({ routes: { tabs: ['one-route', 'route-per-base'] } });
     const types = file(generated, 'messages/types.d.ts');
     const loader = file(generated, 'messages/index.js');
@@ -234,7 +234,7 @@ describe('emit: messages', () => {
     expect(loader).toContain('one-route');
   });
 
-  it('valid message modules and an app using them typecheck', () => {
+  it('valid message modules and an app using them typecheck @allure.label.tag:i18n', () => {
     const app = `
 import { loadMessages, type MessageKey, type Messages, type MessageTable } from './.figatellultimate/messages/index.js';
 import { localeInfo } from './.figatellultimate/locales/index.js';
@@ -264,7 +264,7 @@ void [key, taxonomy, posts, greeting, open, badge, half, dir, typo, wrong, none,
     expect(typecheck([{ ...messageFiles(), 'app.ts': app }])).toEqual(['']);
   });
 
-  it('a locale missing a key, or with an extra one, fails its own typecheck @allure.label.severity:critical', () => {
+  it('a locale missing a key, or with an extra one, fails its own typecheck @allure.label.severity:critical @allure.label.tag:i18n', () => {
     const missing = variant(EN, (m) => delete home(m)['title']);
     const extra = variant(EN, (m) => (home(m)['titel'] = 'typo'));
     const missingContent = variant(EN, (m) => delete patchNotes(m)['bot']);
@@ -313,14 +313,14 @@ export type AppMessages = MessagesOf<typeof schema>;
     'messages/en.ts': locale(modules.en ?? EN),
   });
 
-  it('emits the content part as a value with holes, the one place its shape enters the app', () => {
+  it('emits the content part as a value with holes, the one place its shape enters the app @allure.label.tag:i18n', () => {
     const generated = generate();
 
     expect(file(generated, 'messages/index.js')).toContain('export const skeleton = Object.freeze(');
     expect(file(generated, 'messages/index.d.ts')).toContain('export declare const skeleton: ContentSkeleton;');
   });
 
-  it('every locale, the default one included, satisfies the schema composed from it, its content part never forgotten', () => {
+  it('every locale, the default one included, satisfies the schema composed from it, its content part never forgotten @allure.label.tag:i18n', () => {
     expect(
       typecheck([
         schemaFiles(),
@@ -345,7 +345,7 @@ describe('emit: messages for the use-intl adapter', () => {
     messages: { directory: 'messages', runtime: 'use-intl' },
   });
 
-  it('registers the table, the namespaces, the shape and the locales with the adapter', () => {
+  it('registers the table, the namespaces, the shape and the locales with the adapter @allure.label.tag:i18n', () => {
     const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
 
     const tree = contentMessageTree({

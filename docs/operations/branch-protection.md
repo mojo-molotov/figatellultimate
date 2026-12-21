@@ -1,0 +1,50 @@
+# Branch protection and required checks
+
+Both `dev` (integration branch) and `main` (released branch) share the same GitHub branch protection rules, versioned as JSON snapshots under [`.github/branch-protection/`](../../.github/branch-protection/).
+
+## Protected branches
+
+- **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens), or back-merges from `main`.
+- **`main`**: accepts promotion pull requests from `dev` only.
+
+Direct pushes, force pushes, and branch deletions are disabled on both branches, including for administrators (`enforce_admins: true`).
+
+## Required status checks
+
+| Check                                           | Reason                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Checks (lint, boundaries, dead code, packages)` | Enforces ESLint, `dependency-cruiser` layer boundaries, `knip`, TypeScript typecheck/coverage, build, `publint` + `attw`, and changesets.         |
+| `Security scan (code, workflows, packages)`     | Runs security scans across code, GitHub Actions workflows, and dependencies before merge.                                                         |
+| `Test (ubuntu-latest, Node 24)`                 | Verifies unit, integration, and tooling suites on Linux with Node 24.                                                                             |
+| `Test (ubuntu-latest, Node 26)`                 | Verifies unit, integration, and tooling suites on Linux with Node 26.                                                                             |
+| `Test (windows-latest, Node 24)`                | Verifies cross-platform behavior on Windows with Node 24.                                                                                         |
+| `Test (windows-latest, Node 26)`                | Verifies cross-platform behavior on Windows with Node 26.                                                                                         |
+| `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*`) and target branch rules (`dev` / `main`) on pull requests (skipped on direct post-merge pushes).   |
+
+## Snapshots
+
+- [`.github/branch-protection/dev.json`](../../.github/branch-protection/dev.json)
+- [`.github/branch-protection/main.json`](../../.github/branch-protection/main.json)
+
+Note: `required_status_checks.strict` is `false` so independent pull requests can run in parallel without constant rebasing; CI also runs again on `dev` after each merge.
+
+## Changing or restoring rules
+
+1. Update the relevant workflow job name in `.github/workflows/ci.yml` if a check is added, renamed, or removed.
+2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request (record structural policy changes with an ADR under [`docs/adr/`](../adr/README.md)).
+3. Apply or restore a snapshot using the GitHub API:
+
+```sh
+gh api --method PUT repos/mojo-molotov/figatellultimate/branches/dev/protection \
+  --input .github/branch-protection/dev.json
+
+gh api --method PUT repos/mojo-molotov/figatellultimate/branches/main/protection \
+  --input .github/branch-protection/main.json
+```
+
+4. Verify the live state matches the versioned snapshot:
+
+```sh
+gh api repos/mojo-molotov/figatellultimate/branches/dev/protection \
+  --jq '{strict:.required_status_checks.strict, contexts:(.required_status_checks.contexts | sort), enforce_admins:.enforce_admins.enabled, allow_force_pushes:.allow_force_pushes.enabled, allow_deletions:.allow_deletions.enabled}'
+```

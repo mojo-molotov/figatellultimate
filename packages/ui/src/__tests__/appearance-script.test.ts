@@ -89,13 +89,12 @@ describe('siteAppearanceScript', () => {
   it.skipIf(inBrowser)(
     'falls back to the first layout and palette when their stylesheets fail, the failed links removed',
     async () => {
-      // The browser reports the failed requests in the console: expected here.
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       localStorage.setItem(SITE_THEME_STORAGE_KEY, 'scandola');
       localStorage.setItem(SITE_PALETTE_STORAGE_KEY, 'calanque');
       run(siteAppearanceScript(APPEARANCE));
       // The precondition: the remembered appearance shown while its stylesheets load.
       expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'calanque']);
+      expect(network.requested()).toEqual(['/themes/scandola.css', '/themes/palette-calanque.css']);
       await network.answer('/themes/scandola.css', false);
       await network.answer('/themes/palette-calanque.css', false);
 

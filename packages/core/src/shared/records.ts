@@ -15,7 +15,8 @@ export function recordFrom<const K extends string, V>(
 ): Readonly<Record<K, V>> {
   const record: Partial<Record<K, V>> = {};
 
-  for (const key of keys) record[key] = value(key);
+  for (const key of keys)
+    Object.defineProperty(record, key, { value: value(key), enumerable: true, writable: true, configurable: true });
 
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- filled with every key just above.
   return Object.freeze(record as Record<K, V>);

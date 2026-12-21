@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/fs-node",
   "version": "0.1.0",
-  "description": "The Node.js file system adapter of figatellultimate: lists the content's files and writes the generated ones.",
+  "description": "List content files and write generated modules on the Node.js filesystem.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
@@ -21,6 +21,16 @@ describe('createNodeFiles', () => {
 
     expect(await files.read('content/pages/index.mdx')).toBe('# Accueil\n');
     expect(await folder.contents('content/pages/index.mdx')).toBe('# Accueil\n');
+  });
+
+  it('round-trips JPEG cover bytes through the file port', async () => {
+    const files = createNodeFiles(folder.basePath);
+    const path = 'public/covers/demo.jpeg';
+
+    await files.write(path, '/9j/2Q==');
+
+    expect(await readFile(join(folder.basePath, path))).toEqual(Buffer.from([255, 216, 255, 217]));
+    expect(await files.read(path)).toBe('/9j/2Q==');
   });
 
   it.each(['../outside.txt', '/absolute.txt', 'content/../../outside.txt', 'content\\outside.txt'])(

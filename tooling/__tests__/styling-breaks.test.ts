@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { changesetBumps, requiredBump, stylingBreaks } from '../styling-breaks.ts';
+import { changesetBumps, readBaseSurface, requiredBump, stylingBreaks } from '../styling-breaks.ts';
 
 const BEFORE = {
   slots: { card: ['@scope/ui'], archive: ['@scope/kit', '@scope/ui'] },
@@ -79,5 +79,10 @@ describe('the breaking changes to the styling API', () => {
         '---\r\n"@scope/ui": patch\r\n---\r\n',
       ]),
     ).toEqual({ '@scope/ui': ['minor', 'patch'], '@scope/kit': ['major'], '@scope/site': ['patch'] });
+  });
+
+  it('returns undefined when the surface file is absent from a valid commit and throws on an invalid ref', () => {
+    expect(readBaseSurface('HEAD', 'tooling/does-not-exist-surface.json')).toBeUndefined();
+    expect(() => readBaseSurface('refs/heads/does-not-exist-ref')).toThrow();
   });
 });

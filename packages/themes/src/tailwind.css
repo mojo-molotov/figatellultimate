@@ -48,6 +48,7 @@
   --color-surface: var(--fig-surface);
   --color-muted: var(--fig-muted);
   --color-border: var(--fig-border);
+  --color-control-border: var(--fig-control-border);
   --color-accent: var(--fig-accent);
   --color-accent-fg: var(--fig-accent-fg);
   --color-mark-bg: var(--fig-mark-bg);

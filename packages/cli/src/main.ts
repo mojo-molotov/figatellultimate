@@ -54,7 +54,8 @@ import type { Writable } from 'node:stream';
 import { isCancel, isCI, isTTY, multiselect } from '@clack/prompts';
 import type { ReadingMemo } from '@figatellultimate/codegen';
 
-import { addHelp, HELP, parseCli, type Command, type ParsedArgs } from './input/args.js';
+import { addHelp, completionSpec, HELP, parseCli, type Command, type ParsedArgs } from './input/args.js';
+import { generateCompletions } from './input/completions.js';
 import { loadConfig, type LoadedConfig } from './input/load-config.js';
 import type { NextSettings } from './input/next-app.js';
 import { countDiagnostics, fresh, problemsOf, reported, reportLines } from './output/report.js';
@@ -64,7 +65,7 @@ import { mapBlocks, projectMap } from './pipeline/inspect.js';
 import { runMigrate } from './pipeline/migrate.js';
 import { runSearch, type SearchDiagnostic } from './pipeline/search.js';
 import { createSerializedRunner } from './pipeline/serialize.js';
-import { createFancyUi, createJsonUi, createPlainUi, type Ui } from './output/ui.js';
+import { createFancyUi, createJsonUi, createPlainUi, createQuietUi, type Ui } from './output/ui.js';
 
 /**
  * Where the command line prints, and what tests inject.
@@ -701,9 +702,11 @@ function runWatch(
   );
 }
 
-/** A command line for Windows' shell, each argument quoted where it would split it. */
+/** A command line for Windows' shell, each argument quoted where it would split or expand variables. */
 function windowsCommandLine(args: readonly string[]): string {
-  return args.map((arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '""')}"`)).join(' ');
+  return args
+    .map((arg) => (/^[\w@+=:,./-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '""').replaceAll('%', '"^%"')}"`))
+    .join(' ');
 }
 
 /** `figatellultimate dev -- <command>`: the watch, and the command started after the first valid run. */
@@ -776,7 +779,9 @@ export async function main(argv: readonly string[], io: MainIo = { stdout: proce
 
   const asked = parsed.kind === 'command' ? parsed.command : parsed.kind === 'usage-error' ? parsed : undefined;
 
-  if (asked?.json !== true) return run(fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout), parsed, io, fancy);
+  const baseUi = fancy ? createFancyUi(io.stdout) : createPlainUi(io.stdout);
+
+  if (asked?.json !== true) return run(asked?.quiet === true ? createQuietUi(baseUi) : baseUi, parsed, io, fancy);
 
   const { ui, report } = createJsonUi();
   const exitCode = await withStdoutKept(io.stdout, () => run(ui, parsed, io, false));
@@ -854,6 +859,10 @@ async function run(ui: Ui, parsed: ParsedArgs, io: MainIo, fancy: boolean): Prom
               choose: io.choose ?? (fancy ? chooseInTerminal(io.stdout) : undefined),
               versions: io.versions,
             });
+          case 'completions':
+            io.stdout.write(`${generateCompletions(parsed.command.shell ?? 'bash', completionSpec())}\n`);
+
+            return EXIT.ok;
           default:
             return await runCommand(ui, parsed.command, cwd, io.next);
         }

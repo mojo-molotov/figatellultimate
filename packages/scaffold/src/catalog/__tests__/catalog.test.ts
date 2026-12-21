@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { describe, expect, it } from 'vitest';
 
 import { applyPlan } from '../../apply/apply.js';
@@ -231,7 +233,7 @@ describe('the catalog', () => {
   it.each([
     [{}, ['maquis', 'palette-maquis'], undefined],
     [
-      { theme: 'scandola', palette: 'calanque' },
+      { theme: 'full', palette: 'calanque' },
       ['scandola', 'palette-calanque'],
       "layouts: ['scandola', 'maquis'],\n  palettes: ['calanque', 'maquis', 'scandola'],\n  ownPalette: { ...THEME_OWN_PALETTE, scandola: 'calanque' },",
     ],
@@ -302,6 +304,17 @@ describe('the catalog', () => {
     const files = memoryFiles({});
 
     await applyPlan(plan.value, files);
+
+    for (const [page, cover] of [
+      ['blog/news/first-post', 'placeholder-1.jpeg'],
+      ['blog/news/de/second-post', 'placeholder-2.jpeg'],
+      ['pages/docs/getting-started', 'placeholder-77.jpeg'],
+    ] as const) {
+      expect(files.contents.get(`content/${page}.mdx`)).toContain(`featuredPictureUrl: /covers/${cover}`);
+      const example = new URL(`../../../../../examples/next/public/covers/${cover}`, import.meta.url);
+
+      expect(files.contents.get(`public/covers/${cover}`)).toEqual(await readFile(example, 'base64'));
+    }
 
     const paths = [...files.contents.keys()].filter(
       (path) => path.startsWith('content/') || path.startsWith('public/'),

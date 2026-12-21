@@ -164,7 +164,7 @@ describe('CodeTabs', () => {
     expect(document.activeElement?.textContent).toBe('pnpm');
   });
 
-  it('moves through the tabs with the arrows, and passes axe', async () => {
+  it('moves through the tabs with the arrows, and passes axe @allure.label.tag:accessibility', async () => {
     const user = userEvent.setup();
 
     render(<Block name="a" labels={['npm', 'pnpm']} />);

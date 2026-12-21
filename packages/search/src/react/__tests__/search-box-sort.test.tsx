@@ -12,7 +12,7 @@ describe('SearchBox: sort', () => {
     expect(screen.queryByRole('combobox', { name: '«trier»' })).toBeNull();
   });
 
-  it('sorts in the field: relevance first, then the chosen sort, priming the first result once focus returns to the field', async () => {
+  it('sorts in the field: relevance first, then the chosen sort, priming the first result once focus returns to the field @allure.label.tag:accessibility', async () => {
     const { user, field } = renderBox({ sort: true });
     const select = screen.getByRole('combobox', { name: '«trier»' });
 

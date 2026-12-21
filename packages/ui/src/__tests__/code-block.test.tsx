@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('CodeBlock', () => {
-  it('forwards its props to the pre, names its button by the label, and passes axe', async () => {
+  it('forwards its props to the pre, names its button by the label, and passes axe @allure.label.tag:accessibility', async () => {
     render(<Block />);
     const pre = document.querySelector('pre');
 
@@ -50,7 +50,7 @@ describe('CodeBlock', () => {
     expect(result.violations).toEqual([]);
   });
 
-  it('copies the exact code (not the button), with the keyboard (Enter, Space)', async () => {
+  it('copies the exact code (not the button), with the keyboard (Enter, Space) @allure.label.tag:accessibility', async () => {
     const user = userEvent.setup();
 
     render(<Block />);
@@ -112,11 +112,30 @@ describe('CodeBlock', () => {
     expect(button.getAttribute('data-state')).toBe('idle');
   });
 
-  it('passes axe once copied', async () => {
+  it('passes axe once copied @allure.label.tag:accessibility', async () => {
     const user = userEvent.setup();
 
     render(<Block />);
     await user.click(screen.getByRole('button', { name: '«copier le code»' }));
+    const result = await axe.run(document.body, { rules: { region: { enabled: false } } });
+
+    expect(result.violations).toEqual([]);
+  });
+
+  it('renders an optional filename header excluded from copied text and passes axe @allure.label.tag:accessibility', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <CodeBlock labels={LABELS} data-filename="next.config.ts">
+        <code>
+          <span className="line highlighted">{CODE}</span>
+        </code>
+      </CodeBlock>,
+    );
+
+    expect(document.querySelector('[data-slot="code-block-header"]')?.textContent).toBe('next.config.ts');
+    await user.click(screen.getByRole('button', { name: '«copier le code»' }));
+    expect(await navigator.clipboard.readText()).toBe(CODE);
     const result = await axe.run(document.body, { rules: { region: { enabled: false } } });
 
     expect(result.violations).toEqual([]);

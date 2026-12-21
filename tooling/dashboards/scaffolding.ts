@@ -1,0 +1,561 @@
+/**
+ * Dedicated mobile-first Scaffolding Matrix Dashboard (`scaffolding/index.html`).
+ *
+ * Parses the merged Markdown emitted by `.github/workflows/scaffold.yml` into structured scenario runs (package
+ * manager, version, pass/fail/skip counts, step commands/results, and collapsible console logs).
+ *
+ * Modular tabs: Overview (step pass-rate bars + manager filter + quick failure focus), Scenarios (cards with step
+ * commands and expandable logs), and Step Matrix (searchable, sortable table across every scenario and step).
+ */
+import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+
+interface ScaffoldStep {
+  readonly step: string;
+  readonly command: string;
+  readonly status: 'passed' | 'failed' | 'skipped';
+}
+
+interface ScaffoldLog {
+  readonly title: string;
+  readonly content: string;
+}
+
+interface ScaffoldScenario {
+  readonly name: string;
+  readonly manager: string;
+  readonly managerVersion: string;
+  readonly passed: number;
+  readonly failed: number;
+  readonly skipped: number;
+  readonly steps: readonly ScaffoldStep[];
+  readonly logs: readonly ScaffoldLog[];
+}
+
+const SCAFFOLD_STYLE = `
+.sc-grid{display:grid;gap:14px}
+.sc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
+.sc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sc-title{font-size:15px;font-weight:600;margin:0}
+.sc-meta{font-size:12px;color:var(--text-muted)}
+.sc-steps{display:grid;gap:8px;margin-top:10px}
+.sc-step{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-alt);align-items:center}
+.sc-cmd{grid-column:1/-1;font-family:var(--font-mono);font-size:12px;color:var(--text-muted);overflow-x:auto;white-space:nowrap}
+.sc-logs{margin-top:12px;display:grid;gap:6px}
+.sc-log{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-alt)}
+.sc-log summary{cursor:pointer;padding:8px 10px;font-size:12px;font-weight:500}
+.sc-log pre{margin:0;padding:10px;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px;overflow-x:auto;max-height:360px}
+.sc-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.sc-badge[data-tone="ok"]{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.sc-badge[data-tone="bad"]{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.sc-badge[data-tone="warn"]{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+`;
+
+const statusOfCell = (raw: string): 'passed' | 'failed' | 'skipped' => {
+  const trimmed = raw.trim();
+
+  if (trimmed === '✓' || /pass/i.test(trimmed)) return 'passed';
+
+  if (trimmed === '✖' || /fail|cancel/i.test(trimmed)) return 'failed';
+
+  return 'skipped';
+};
+
+function parseLogs(sectionBody: string): readonly ScaffoldLog[] {
+  const logs: ScaffoldLog[] = [];
+  const pattern = /<details><summary>([^<]+)<\/summary>\s*(`{3,})[^\n]*\n([\s\S]*?)\n\2\s*<\/details>/g;
+
+  for (const match of sectionBody.matchAll(pattern)) {
+    const title = match[1]?.trim() ?? 'Log';
+    const content = match[3] ?? '';
+
+    logs.push({ title, content });
+  }
+
+  return logs;
+}
+
+/** Parses merged `scaffolding-report/report.md` text into structured scenario records. */
+function parseScaffoldingScenarios(markdown: string): readonly ScaffoldScenario[] {
+  const blocks = markdown
+    .split(/(?=^# Scaffolding:\s*)/m)
+    .map((chunk) => chunk.trim())
+    .filter((chunk) => chunk.startsWith('# Scaffolding:'));
+
+  const scenarios: ScaffoldScenario[] = [];
+
+  for (const block of blocks) {
+    const lines = block.split(/\r?\n/);
+    const name = (lines[0] ?? '').replace(/^# Scaffolding:\s*/i, '').trim() || 'Scenario';
+    let manager = 'unknown';
+    let managerVersion = '';
+    let passed = 0;
+    let failed = 0;
+    let skipped = 0;
+    const steps: ScaffoldStep[] = [];
+
+    for (const rawLine of lines.slice(1)) {
+      const line = rawLine.trim();
+
+      if (line.startsWith('- package manager:')) {
+        const value = line.slice('- package manager:'.length).trim();
+        const parts = value.split(/\s+/);
+
+        manager = parts[0] ?? 'unknown';
+        managerVersion = parts.slice(1).join(' ');
+        continue;
+      }
+
+      if (line.startsWith('- results:')) {
+        const passMatch = /(\d+)\s+passed/i.exec(line);
+        const failMatch = /(\d+)\s+failed/i.exec(line);
+        const skipMatch = /(\d+)\s+skipped/i.exec(line);
+
+        passed = passMatch === null ? 0 : Number(passMatch[1]);
+        failed = failMatch === null ? 0 : Number(failMatch[1]);
+        skipped = skipMatch === null ? 0 : Number(skipMatch[1]);
+        continue;
+      }
+
+      if (!line.startsWith('|')) continue;
+
+      const cells = line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim());
+
+      if (cells.length < 3 || cells[0] === 'Step' || cells.every((c) => /^:?-+:?$/.test(c))) continue;
+
+      const command = (cells[1] ?? '').replace(/^`|`$/g, '');
+
+      steps.push({
+        step: cells[0] ?? '',
+        command,
+        status: statusOfCell(cells[2] ?? ''),
+      });
+    }
+
+    if (passed === 0 && failed === 0 && skipped === 0 && steps.length > 0) {
+      passed = steps.filter((s) => s.status === 'passed').length;
+      failed = steps.filter((s) => s.status === 'failed').length;
+      skipped = steps.filter((s) => s.status === 'skipped').length;
+    }
+
+    scenarios.push({
+      name,
+      manager,
+      managerVersion,
+      passed,
+      failed,
+      skipped,
+      steps,
+      logs: parseLogs(block),
+    });
+  }
+
+  return scenarios;
+}
+
+function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
+  const payload =
+    typeof data === 'object' && data !== null && 'scenarios' in data && Array.isArray(data.scenarios)
+      ? data.scenarios
+      : [];
+
+  const scenarios: readonly ScaffoldScenario[] = payload;
+
+  const managers = ['all', ...new Set(scenarios.map((item) => item.manager))].sort((a, b) =>
+    a === 'all' ? -1 : b === 'all' ? 1 : a.localeCompare(b),
+  );
+
+  let activeManager = 'all';
+  let statusFilter: 'all' | 'failed' | 'passed' = 'all';
+  let query = '';
+  let sortCol = 'failed';
+  let sortDir: 1 | -1 = -1;
+
+  const toneOf = (status: 'passed' | 'failed' | 'skipped'): 'ok' | 'bad' | 'warn' =>
+    status === 'passed' ? 'ok' : status === 'failed' ? 'bad' : 'warn';
+
+  const badge = (text: string, tone: 'ok' | 'bad' | 'warn'): HTMLElement => {
+    const el = rt.el('span', 'sc-badge', text);
+
+    el.setAttribute('data-tone', tone);
+
+    return el;
+  };
+
+  const filtered = (): readonly ScaffoldScenario[] => {
+    const q = query.trim().toLowerCase();
+
+    return scenarios.filter((item) => {
+      if (activeManager !== 'all' && item.manager !== activeManager) return false;
+
+      if (statusFilter === 'failed' && item.failed === 0) return false;
+
+      if (statusFilter === 'passed' && item.failed > 0) return false;
+
+      if (q.length === 0) return true;
+
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.manager.toLowerCase().includes(q) ||
+        item.steps.some((step) => step.step.toLowerCase().includes(q) || step.command.toLowerCase().includes(q))
+      );
+    });
+  };
+
+  const renderOverview = (): void => {
+    const panel = document.getElementById('panel-overview');
+
+    if (panel === null) return;
+
+    panel.textContent = '';
+
+    if (scenarios.length === 0) {
+      panel.append(rt.el('p', 'sc-meta', 'No scaffolding scenario reports were found.'));
+
+      return;
+    }
+
+    const controls = rt.el('div', 'controls');
+
+    for (const manager of managers) {
+      const btn = rt.el('button', 'chip', manager === 'all' ? 'All managers' : manager);
+
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(activeManager === manager));
+      btn.addEventListener('click', () => {
+        activeManager = manager;
+        renderOverview();
+        renderScenarios();
+        renderMatrix();
+      });
+      controls.append(btn);
+    }
+
+    panel.append(controls);
+
+    const list = filtered();
+    const grid = rt.el('div', 'grid-2');
+    const stepCard = rt.el('section', 'card');
+
+    stepCard.append(rt.el('h2', undefined, 'Pass Rate by Step'));
+    const barList = rt.el('div', 'bar-list');
+
+    barList.style.marginTop = '14px';
+    const stepStats = new Map<string, { passed: number; failed: number; total: number }>();
+
+    for (const item of list) {
+      for (const step of item.steps) {
+        const prev = stepStats.get(step.step) ?? { passed: 0, failed: 0, total: 0 };
+
+        stepStats.set(step.step, {
+          passed: prev.passed + (step.status === 'passed' ? 1 : 0),
+          failed: prev.failed + (step.status === 'failed' ? 1 : 0),
+          total: prev.total + 1,
+        });
+      }
+    }
+
+    for (const [label, stat] of stepStats.entries()) {
+      const pct = stat.total === 0 ? 0 : (stat.passed / stat.total) * 100;
+
+      barList.append(
+        rt.barRow(
+          label,
+          pct,
+          `${String(stat.passed)}/${String(stat.total)}`,
+          stat.failed > 0 ? 'bad' : stat.passed === stat.total ? 'ok' : 'warn',
+        ),
+      );
+    }
+
+    stepCard.append(barList);
+
+    const summaryCard = rt.el('section', 'card');
+
+    summaryCard.append(rt.el('h2', undefined, 'Scenario Health'));
+    const wrap = rt.el('div', 'table-wrap');
+
+    wrap.tabIndex = 0;
+    wrap.style.marginTop = '12px';
+    const table = rt.el('table');
+    const thead = rt.el('thead');
+    const hrow = rt.el('tr');
+
+    for (const heading of ['Scenario', 'Manager', 'Passed', 'Failed', 'Skipped', 'State']) {
+      hrow.append(rt.el('th', undefined, heading));
+    }
+
+    thead.append(hrow);
+    const tbody = rt.el('tbody');
+
+    for (const item of list) {
+      const row = rt.el('tr');
+
+      row.append(
+        rt.el('td', undefined, item.name),
+        rt.el('td', undefined, item.managerVersion === '' ? item.manager : `${item.manager} ${item.managerVersion}`),
+        rt.el('td', undefined, String(item.passed)),
+        rt.el('td', undefined, String(item.failed)),
+        rt.el('td', undefined, String(item.skipped)),
+      );
+      const stateCell = rt.el('td');
+
+      stateCell.append(
+        item.failed > 0 ? badge('Failed', 'bad') : item.skipped > 0 ? badge('Partial', 'warn') : badge('Passed', 'ok'),
+      );
+      row.append(stateCell);
+      tbody.append(row);
+    }
+
+    table.append(thead, tbody);
+    wrap.append(table);
+    summaryCard.append(wrap);
+    grid.append(stepCard, summaryCard);
+    panel.append(grid);
+  };
+
+  const renderScenarios = (): void => {
+    const panel = document.getElementById('panel-scenarios');
+
+    if (panel === null) return;
+
+    panel.textContent = '';
+    const controls = rt.el('div', 'controls');
+
+    for (const option of [
+      ['all', 'All'],
+      ['failed', 'Failed only'],
+      ['passed', 'Passed only'],
+    ] as const) {
+      const btn = rt.el('button', 'chip', option[1]);
+
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(statusFilter === option[0]));
+      btn.addEventListener('click', () => {
+        statusFilter = option[0];
+        renderScenarios();
+      });
+      controls.append(btn);
+    }
+
+    panel.append(controls);
+    const list = rt.el('div', 'sc-grid');
+
+    list.style.marginTop = '12px';
+
+    for (const item of filtered()) {
+      const card = rt.el('article', 'sc-card');
+      const head = rt.el('div', 'sc-head');
+      const left = rt.el('div');
+
+      left.append(
+        rt.el('h3', 'sc-title', item.name),
+        rt.el(
+          'div',
+          'sc-meta',
+          `${item.manager} ${item.managerVersion} · ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
+        ),
+      );
+      head.append(
+        left,
+        item.failed > 0 ? badge('Failed', 'bad') : item.skipped > 0 ? badge('Partial', 'warn') : badge('Passed', 'ok'),
+      );
+      card.append(head);
+      const stepList = rt.el('div', 'sc-steps');
+
+      for (const step of item.steps) {
+        const row = rt.el('div', 'sc-step');
+
+        row.append(
+          rt.el('span', undefined, step.step),
+          badge(step.status, toneOf(step.status)),
+          rt.el('code', 'sc-cmd', step.command),
+        );
+        stepList.append(row);
+      }
+
+      card.append(stepList);
+
+      if (item.logs.length > 0) {
+        const logsWrap = rt.el('div', 'sc-logs');
+
+        for (const log of item.logs) {
+          const details = document.createElement('details');
+
+          details.className = 'sc-log';
+          const summary = document.createElement('summary');
+
+          summary.textContent = log.title;
+          const pre = document.createElement('pre');
+
+          pre.textContent = log.content;
+          details.append(summary, pre);
+          logsWrap.append(details);
+        }
+
+        card.append(logsWrap);
+      }
+
+      list.append(card);
+    }
+
+    if (list.children.length === 0) {
+      list.append(rt.el('p', 'sc-meta', 'No scenarios match the active filters.'));
+    }
+
+    panel.append(list);
+  };
+
+  const renderMatrix = (): void => {
+    const panel = document.getElementById('panel-matrix');
+
+    if (panel === null) return;
+
+    panel.textContent = '';
+
+    const search = rt.search('Search scenarios or commands');
+
+    search.value = query;
+    const wrap = rt.el('div', 'table-wrap');
+
+    wrap.tabIndex = 0;
+    wrap.style.marginTop = '12px';
+
+    const drawTable = (): void => {
+      wrap.textContent = '';
+
+      const rows = [...filtered()].sort((a, b) => {
+        if (sortCol === 'name') return a.name.localeCompare(b.name) * sortDir;
+
+        if (sortCol === 'manager') return a.manager.localeCompare(b.manager) * sortDir;
+
+        if (sortCol === 'passed') return (a.passed - b.passed) * sortDir;
+
+        if (sortCol === 'skipped') return (a.skipped - b.skipped) * sortDir;
+
+        return (a.failed - b.failed) * sortDir || a.name.localeCompare(b.name);
+      });
+
+      const table = rt.el('table');
+
+      const thead = rt.sortableHead(
+        [
+          { key: 'name', label: 'Scenario' },
+          { key: 'manager', label: 'Manager' },
+          { key: 'passed', label: 'Passed' },
+          { key: 'failed', label: 'Failed' },
+          { key: 'skipped', label: 'Skipped' },
+        ],
+        sortCol,
+        sortDir === 1,
+        (nextKey) => {
+          if (sortCol === nextKey) sortDir = sortDir === 1 ? -1 : 1;
+          else {
+            sortCol = nextKey;
+            sortDir = nextKey === 'name' || nextKey === 'manager' ? 1 : -1;
+          }
+
+          drawTable();
+        },
+      );
+
+      const tbody = rt.el('tbody');
+
+      for (const item of rows) {
+        const tr = rt.el('tr');
+
+        tr.append(
+          rt.el('td', undefined, item.name),
+          rt.el('td', undefined, item.managerVersion === '' ? item.manager : `${item.manager} ${item.managerVersion}`),
+          rt.el('td', undefined, String(item.passed)),
+          rt.el('td', undefined, String(item.failed)),
+          rt.el('td', undefined, String(item.skipped)),
+        );
+        tbody.append(tr);
+      }
+
+      table.append(thead, tbody);
+      wrap.append(table);
+    };
+
+    search.addEventListener('input', () => {
+      query = search.value;
+      drawTable();
+    });
+
+    panel.append(search, wrap);
+    drawTable();
+  };
+
+  renderOverview();
+  renderScenarios();
+  renderMatrix();
+}
+
+/** Renders the complete standalone HTML dashboard for the `scaffolding` report family. */
+export function renderScaffoldingDashboard(
+  markdown: string,
+  options: {
+    readonly run?: string | undefined;
+    readonly backRoot?: string | undefined;
+    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  } = {},
+): string {
+  const scenarios = parseScaffoldingScenarios(markdown);
+  const totalPassed = scenarios.reduce((sum, item) => sum + item.passed, 0);
+  const totalFailed = scenarios.reduce((sum, item) => sum + item.failed, 0);
+  const totalSkipped = scenarios.reduce((sum, item) => sum + item.skipped, 0);
+  const failingScenarios = scenarios.filter((item) => item.failed > 0).length;
+
+  const kpis: readonly DashboardKpi[] = [
+    {
+      label: 'Scenarios',
+      value: String(scenarios.length),
+      sub: `${String(new Set(scenarios.map((s) => s.manager)).size)} package manager(s)`,
+      tone: failingScenarios > 0 ? 'bad' : scenarios.length === 0 ? 'neutral' : 'ok',
+      tab: 'scenarios',
+    },
+    {
+      label: 'Steps Passed',
+      value: String(totalPassed),
+      tone: totalPassed > 0 && totalFailed === 0 ? 'ok' : 'neutral',
+      tab: 'overview',
+    },
+    {
+      label: 'Steps Failed',
+      value: String(totalFailed),
+      sub: failingScenarios > 0 ? `${String(failingScenarios)} scenario(s)` : 'All clear',
+      tone: totalFailed > 0 ? 'bad' : 'ok',
+      tab: 'scenarios',
+    },
+    {
+      label: 'Steps Skipped',
+      value: String(totalSkipped),
+      tone: totalSkipped > 0 ? 'warn' : 'neutral',
+      tab: 'matrix',
+    },
+  ];
+
+  return renderDashboardPage({
+    family: 'scaffolding',
+    title: 'Scaffolding Matrix',
+    subtitle:
+      totalFailed > 0
+        ? `${String(failingScenarios)} scenario(s) failed — inspect failing steps and console logs.`
+        : 'All verified package manager and preset combinations.',
+    run: options.run,
+    backRoot: options.backRoot,
+    previousRuns: options.previousRuns,
+    extraStyle: SCAFFOLD_STYLE,
+    kpis,
+    tabs: [
+      { id: 'overview', label: 'Overview' },
+      { id: 'scenarios', label: 'Scenarios', badge: String(scenarios.length) },
+      { id: 'matrix', label: 'Step Matrix' },
+    ],
+    data: { scenarios },
+    clientFns: [mountScaffoldingDashboard],
+  });
+}

@@ -128,6 +128,14 @@ function boundaryConfigs(root: string): Linter.Config[] {
           'error',
           { name: 'process', message: 'Universal packages must not read `process`: inject the environment.' },
         ],
+        'no-restricted-properties': [
+          'error',
+          {
+            object: 'globalThis',
+            property: 'process',
+            message: 'Universal packages must not read `globalThis.process`: inject the environment.',
+          },
+        ],
       };
     }
 
@@ -213,8 +221,8 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
     boundaryConfigs(root),
     {
       // Run by hand or in CI, on the output of `gh`, npm, V8 or Lighthouse: its shape is declared where it is parsed.
-      name: 'figatellultimate/skill-scripts',
-      files: ['.claude/skills/*/scripts/*.mts'],
+      name: 'figatellultimate/skill-and-release-scripts',
+      files: ['.claude/skills/*/scripts/*.mts', 'tooling/release/{check-tarballs,smoke-consumer}.mts'],
       rules: {
         '@typescript-eslint/no-unsafe-assignment': 'off',
         '@typescript-eslint/no-unsafe-return': 'off',

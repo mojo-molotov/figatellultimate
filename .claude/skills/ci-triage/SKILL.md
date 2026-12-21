@@ -21,6 +21,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
 | Security | `security.yml` | weekly, dispatch | CodeQL on the code and the workflows, the tests of hostile input; an alert's place is in the Security tab only | `pnpm test:security` |
 | Graphs | `graphs.yml` | push to dev changing a package's `src/` or the generator, dispatch on dev | who imports whom, drawn for the reports' site | `pnpm graphs` |
+| Roadmap | `roadmap.yml` | daily, push to dev changing the generator, dispatch on dev | public roadmap generated from GitHub milestones | `pnpm roadmap` |
 | Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mts` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 | Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |

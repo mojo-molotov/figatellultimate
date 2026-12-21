@@ -25,14 +25,14 @@ const URLS: readonly MountedUrl[] = [
 const LOCALES = ['fr', 'en', 'de'];
 
 describe('localeLinksOf', () => {
-  it('links the translation when it exists, the current locale marked', () => {
+  it('links the translation when it exists, the current locale marked @allure.label.tag:i18n', () => {
     expect(localeLinksOf('/docs/setup', URLS, LOCALES)).toEqual([
       { locale: 'fr', url: '/docs/setup', kind: 'entry', current: true },
       { locale: 'en', url: '/en/docs/setup', kind: 'entry', current: false },
     ]);
   });
 
-  it('falls back to the nearest translated ancestor, then to that locale’s home', () => {
+  it('falls back to the nearest translated ancestor, then to that locale’s home @allure.label.tag:i18n', () => {
     const links = localeLinksOf('/docs/advanced/tuning', URLS, LOCALES);
 
     // English: no tuning, no advanced, no docs in English → the English home.
@@ -42,7 +42,7 @@ describe('localeLinksOf', () => {
     expect(fromEnglish).toContainEqual({ locale: 'fr', url: '/', kind: 'home', current: false });
   });
 
-  it('uses an ancestor of the same collection when one is translated', () => {
+  it('uses an ancestor of the same collection when one is translated @allure.label.tag:i18n', () => {
     const urls = [...URLS, item('pages', 'docs', 'en', '/en/docs')];
 
     expect(localeLinksOf('/docs/advanced/tuning', urls, LOCALES)).toContainEqual({
@@ -53,7 +53,7 @@ describe('localeLinksOf', () => {
     });
   });
 
-  it('never links a URL that is not mounted: a locale without any page is left out', () => {
+  it('never links a URL that is not mounted: a locale without any page is left out @allure.label.tag:i18n', () => {
     const links = localeLinksOf('/blog/news/bot/post-01', URLS, LOCALES);
     const mounted = new Set(URLS.map((u) => u.url));
 
@@ -63,20 +63,20 @@ describe('localeLinksOf', () => {
     expect(links.map((l) => l.locale)).toEqual(['fr', 'en']);
   });
 
-  it('from a URL that is not mounted (an app route), gives each locale’s home, none current', () => {
+  it('from a URL that is not mounted (an app route), gives each locale’s home, none current @allure.label.tag:i18n', () => {
     expect(localeLinksOf('/blog/news/bot', URLS, LOCALES)).toEqual([
       { locale: 'fr', url: '/', kind: 'home', current: false },
       { locale: 'en', url: '/en', kind: 'home', current: false },
     ]);
   });
 
-  it('returns frozen links', () => {
+  it('returns frozen links @allure.label.tag:i18n', () => {
     const links = localeLinksOf('/docs/setup', URLS, LOCALES);
 
     expect(Object.isFrozen(links) && links.every((l) => Object.isFrozen(l))).toBe(true);
   });
 
-  it('falls back from a paginated term page to page 1 of that term in another locale', () => {
+  it('falls back from a paginated term page to page 1 of that term in another locale @allure.label.tag:i18n', () => {
     const urls: readonly MountedUrl[] = [
       ...URLS,
       {
@@ -98,7 +98,7 @@ describe('localeLinksOf', () => {
 });
 
 describe('localeLinksOf, on a build’s many pages', () => {
-  it('reads the mounted URLs once per array, not once per page: a build is linear, never quadratic', () => {
+  it('reads the mounted URLs once per array, not once per page: a build is linear, never quadratic @allure.label.tag:i18n', () => {
     // Scanning every URL for each page once made a build of 11,000 pages spend 14 s on its locale links.
     let reads = 0;
     const copy = [...URLS];
@@ -124,7 +124,7 @@ describe('localeLinksOf, on a build’s many pages', () => {
     expect(reads).toBe(once);
   });
 
-  it('keeps the first of a URL and of a home, as a search would: a duplicate never takes their place', () => {
+  it('keeps the first of a URL and of a home, as a search would: a duplicate never takes their place @allure.label.tag:i18n', () => {
     const twice = [
       ...URLS,
       { ...item('pages', '', 'en', '/en/other-home'), home: true as const },
@@ -138,7 +138,7 @@ describe('localeLinksOf, on a build’s many pages', () => {
 });
 
 describe('localeLinksOf: the home', () => {
-  it('is the home the build marks, never another page with an empty key, whatever the order', () => {
+  it('is the home the build marks, never another page with an empty key, whatever the order @allure.label.tag:i18n', () => {
     // A collection's own page (the blog's, a folder page) has an empty key too: listed first, it once took the home's
     // place, and the switcher of an app route led to the blog.
     const blogFirst = [item('blog', '', 'fr', '/blog'), item('blog', '', 'en', '/en/blog'), ...URLS];
@@ -161,7 +161,7 @@ describe('pageLocaleLinks', () => {
 
   const listing = { fr: { first: '/blog/news', pages: 9 }, en: { first: '/en/blog/news', pages: 4 } };
 
-  it('leads to the current page in each locale that has it, else to the listing there; another locale keeps its link', () => {
+  it('leads to the current page in each locale that has it, else to the listing there; another locale keeps its link @allure.label.tag:i18n', () => {
     // Moved in the browser from page 2 to page 6: English has 4 pages only.
     expect(pageLocaleLinks(landed, { page: 6, locale: 'fr', listing, href })).toEqual([
       { locale: 'fr', url: '/blog/news/page/6', kind: 'entry', current: true },
@@ -193,7 +193,7 @@ describe('listingLocalesOf', () => {
     '/en/blog/news': { first: '/en/blog/news', pages: 4, alternates: {} },
   };
 
-  it('gives the listing in each locale its first page has, as its first page and pages; one not found is left out', () => {
+  it('gives the listing in each locale its first page has, as its first page and pages; one not found is left out @allure.label.tag:i18n', () => {
     const first = pages['/blog/news'];
 
     // Precondition: the listing has a German translation the lookup does not find.

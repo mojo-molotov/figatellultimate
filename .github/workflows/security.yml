@@ -98,7 +98,7 @@ jobs:
         if: always()
         run: pnpm test:codeql
       - name: Upload the Allure results
-        if: always()
+        if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: allure-results-security
@@ -110,6 +110,7 @@ jobs:
     name: Publish the report
     needs: security
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -132,7 +133,6 @@ jobs:
         with:
           name: allure-results-security
           path: allure-results
-        continue-on-error: true
       - if: hashFiles('allure-results/**') != ''
         uses: ./.github/actions/reports-publish
         with:

@@ -219,7 +219,7 @@ describe('facet options', () => {
     expect(await violations(screen.getByRole('listbox'))).toEqual([]);
   });
 
-  it('passes axe, closed and open', async () => {
+  it('passes axe, closed and open @allure.label.tag:accessibility', async () => {
     const { user } = renderListing();
 
     expect(await violations()).toEqual([]);
@@ -229,7 +229,7 @@ describe('facet options', () => {
     expect(await violations()).toEqual([]);
   });
 
-  it('keyboard: Enter opens and focuses the filter, none active, ↓ moves, Enter toggles and keeps the list open, Escape closes back to the trigger', async () => {
+  it('keyboard: Enter opens and focuses the filter, none active, ↓ moves, Enter toggles and keeps the list open, Escape closes back to the trigger @allure.label.tag:accessibility', async () => {
     const { user, history, binding } = renderListing();
     const trigger = screen.getByRole('button', { name: '«déclencheur 0»' });
 
@@ -267,7 +267,7 @@ describe('facet options', () => {
     expect(focused()).toBe(screen.getByRole('button', { name: '«déclencheur 1»' }));
   });
 
-  it('keyboard: typing filters on the display name, Home and End move to the ends', async () => {
+  it('keyboard: typing filters on the display name, Home and End move to the ends @allure.label.tag:accessibility', async () => {
     const { user } = renderListing();
 
     await user.click(screen.getByRole('button', { name: '«déclencheur 0»' }));
@@ -297,7 +297,7 @@ describe('facet options', () => {
     expect(screen.queryByRole('option', { name: '«effacer»' })).toBeNull();
   });
 
-  it('keyboard: "clear" is the last option of the list, reached by the arrows, Enter clears', async () => {
+  it('keyboard: "clear" is the last option of the list, reached by the arrows, Enter clears @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?tags=bot');
 
     await user.click(screen.getByRole('button', { name: '«déclencheur 1»' }));
@@ -325,7 +325,7 @@ describe('facet options', () => {
     expect(counts).toEqual({ bot: '5', release: '10', guide: '10' });
   });
 
-  it('skips disabled options on keyboard navigation, wraps ArrowUp to the last option, and never leaves a dangling aria-activedescendant', async () => {
+  it('skips disabled options on keyboard navigation, wraps ArrowUp to the last option, and never leaves a dangling aria-activedescendant @allure.label.tag:accessibility', async () => {
     const { user } = renderListing('?tags=bot', (binding) => (
       <FacetOptions binding={binding} facet="tags" labels={FACET} locale="fr">
         <FacetOptionsTrigger />
@@ -381,7 +381,7 @@ describe('facets reset', () => {
 
   const reset = (): HTMLElement | null => screen.queryByRole('button', { name: '«réinitialiser»' });
 
-  it('passes axe with a selection', async () => {
+  it('passes axe with a selection @allure.label.tag:accessibility', async () => {
     renderListing('?tags=bot&tags=guide', withReset);
     expect(reset()).not.toBeNull();
     expect(await violations()).toEqual([]);
@@ -392,7 +392,7 @@ describe('facets reset', () => {
     expect(reset()).toBeNull();
   });
 
-  it('clears every facet at once, keeps the sort, returns to page 1, then hands focus to the control before it', async () => {
+  it('clears every facet at once, keeps the sort, returns to page 1, then hands focus to the control before it @allure.label.tag:accessibility', async () => {
     const { user, binding, history } = renderListing('?tags=bot&tags=guide&sort=date-asc&page=2', withReset);
 
     // Precondition: something is selected on page 2, so the reset has something to do.
@@ -412,7 +412,7 @@ describe('facets reset', () => {
     expect(focused()).toBe(screen.getByRole('combobox', { name: '«trier»' }));
   });
 
-  it('hands focus to the next control when reset is the first control', async () => {
+  it('hands focus to the next control when reset is the first control @allure.label.tag:accessibility', async () => {
     const { user } = renderListing('?tags=bot', (binding) => (
       <>
         <FacetsReset binding={binding} labels={RESET} />
@@ -431,7 +431,7 @@ describe('facets reset', () => {
     expect(focused() === screen.getByRole('combobox', { name: '«trier»' })).toBe(true);
   });
 
-  it('keyboard: Enter and Space reset', async () => {
+  it('keyboard: Enter and Space reset @allure.label.tag:accessibility', async () => {
     for (const key of ['{Enter}', ' ']) {
       const { user, binding } = renderListing('?tags=bot', withReset);
 
@@ -455,7 +455,7 @@ describe('facets reset', () => {
 });
 
 describe('sort select', () => {
-  it('passes axe, closed and open', async () => {
+  it('passes axe, closed and open @allure.label.tag:accessibility', async () => {
     const { user } = renderListing();
 
     expect(await violations()).toEqual([]);
@@ -464,7 +464,7 @@ describe('sort select', () => {
     expect(await violations(screen.getByRole('listbox'))).toEqual([]);
   });
 
-  it('keyboard: Enter opens on the current sort, ↓ and Enter choose, returning directly to page 1 with focus back on the trigger', async () => {
+  it('keyboard: Enter opens on the current sort, ↓ and Enter choose, returning directly to page 1 with focus back on the trigger @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?page=3');
     const trigger = screen.getByRole('combobox', { name: '«trier»' });
 
@@ -518,7 +518,7 @@ describe('sort select', () => {
     expect(await violations(screen.getByRole('listbox'))).toEqual([]);
   });
 
-  it('keyboard: Escape closes without changing the sort', async () => {
+  it('keyboard: Escape closes without changing the sort @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing();
 
     screen.getByRole('combobox', { name: '«trier»' }).focus();
@@ -576,7 +576,7 @@ describe('page select', () => {
     <PageSelect binding={binding} labels={JUMP} locale={locale} />
   );
 
-  it('passes axe, closed and open: one option per page', async () => {
+  it('passes axe, closed and open: one option per page @allure.label.tag:accessibility', async () => {
     const { user } = renderListing('?page=3', withSelect('fr'));
 
     expect(await violations()).toEqual([]);
@@ -585,7 +585,7 @@ describe('page select', () => {
     expect(await violations(screen.getByRole('listbox'))).toEqual([]);
   });
 
-  it('keyboard: shows the current page, opens on it, ↓ and Enter go to the next, focus back to the trigger', async () => {
+  it('keyboard: shows the current page, opens on it, ↓ and Enter go to the next, focus back to the trigger @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?page=3', withSelect('fr'));
     const trigger = screen.getByRole('combobox', { name: '«aller à la page»' });
 
@@ -598,7 +598,7 @@ describe('page select', () => {
     expect(focused()).toBe(screen.getByRole('combobox', { name: '«aller à la page»' }));
   });
 
-  it('keyboard: Escape closes without changing the page', async () => {
+  it('keyboard: Escape closes without changing the page @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?page=3', withSelect('fr'));
 
     screen.getByRole('combobox', { name: '«aller à la page»' }).focus();
@@ -701,7 +701,7 @@ describe('pagination', () => {
     expect(prefetched).toEqual([]);
   });
 
-  it('passes axe, closed and with an ellipsis menu open', async () => {
+  it('passes axe, closed and with an ellipsis menu open @allure.label.tag:accessibility', async () => {
     const { user } = renderListing('?page=5');
 
     expect(await violations()).toEqual([]);
@@ -729,7 +729,7 @@ describe('pagination', () => {
     expect(within(nav).getByRole('button', { name: '«pages 7,8,9»' })).toBeDefined();
   });
 
-  it('renders nothing for a single page: no landmark, no previous, next or lone page', () => {
+  it('renders nothing for a single page: no landmark, no previous, next or lone page @allure.label.tag:accessibility', () => {
     // Bot alone: five posts, two per page… so three pages; a selection of one post gives a single page.
     renderListing('?tags=bot&sort=date-asc');
     expect(screen.queryByRole('navigation', { name: '«pagination»' })).not.toBeNull();
@@ -773,7 +773,7 @@ describe('pagination', () => {
     expect(screen.getByRole('link', { name: '«suivant»' }).getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('keyboard: Enter on a link navigates without reloading, and focus moves to the new current page', async () => {
+  it('keyboard: Enter on a link navigates without reloading, and focus moves to the new current page @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?page=5');
 
     screen.getByRole('link', { name: '«page 6»' }).focus();
@@ -787,7 +787,7 @@ describe('pagination', () => {
     expect(focused()).toBe(screen.getByRole('link', { name: '«page 7 sur 10»' }));
   });
 
-  it('keyboard: an ellipsis opens with Enter, ↓ moves, Enter goes, focus on the new current page', async () => {
+  it('keyboard: an ellipsis opens with Enter, ↓ moves, Enter goes, focus on the new current page @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?page=5');
 
     screen.getByRole('button', { name: '«pages 7,8,9»' }).focus();
@@ -799,7 +799,7 @@ describe('pagination', () => {
     expect(focused()).toBe(screen.getByRole('link', { name: '«page 8 sur 10»' }));
   });
 
-  it('keyboard: Escape closes an ellipsis menu back to its button', async () => {
+  it('keyboard: Escape closes an ellipsis menu back to its button @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?page=5');
     const ellipsis = screen.getByRole('button', { name: '«pages 7,8,9»' });
 
@@ -923,7 +923,7 @@ describe('listing options', () => {
     expect(history.at(-1)).toMatch(/^\?tags=bot&tags=guide/);
   });
 
-  it('passes axe, closed and open, the app’s icon hidden from assistive technologies', async () => {
+  it('passes axe, closed and open, the app’s icon hidden from assistive technologies @allure.label.tag:accessibility', async () => {
     const { user } = renderListing('', options);
     const gear = screen.getByRole('button', { name: '«options 0»' });
 
@@ -965,7 +965,7 @@ describe('listing options', () => {
     expect(texts().filter((text) => !allowed(text))).toEqual([]);
   });
 
-  it('keyboard: ↑ ↓ Home End move from a widget to the next, wrapping; a key in a widget’s list is the list’s', async () => {
+  it('keyboard: ↑ ↓ Home End move from a widget to the next, wrapping; a key in a widget’s list is the list’s @allure.label.tag:accessibility', async () => {
     const { user } = renderListing('?tags=bot', options);
 
     screen.getByRole('button', { name: '«options 1»' }).focus();
@@ -999,7 +999,7 @@ describe('listing options', () => {
     expect(focused()).toBe(input);
   });
 
-  it('keyboard: Enter opens the panel, Escape closes it, focus back on the gear', async () => {
+  it('keyboard: Enter opens the panel, Escape closes it, focus back on the gear @allure.label.tag:accessibility', async () => {
     const { user } = renderListing('', options);
     const gear = screen.getByRole('button', { name: '«options 0»' });
 

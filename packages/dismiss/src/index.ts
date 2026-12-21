@@ -101,7 +101,7 @@ export function tapToClose(tap: number = TAP): TapToClose {
 
       pressed = undefined;
 
-      return at !== undefined && now - at < tap;
+      return at !== undefined && now >= at && now - at < tap;
     },
   };
 }

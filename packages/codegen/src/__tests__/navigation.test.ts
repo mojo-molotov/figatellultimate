@@ -115,7 +115,7 @@ const picture = (nodes: readonly NavigationNode[]): unknown =>
   );
 
 describe('navigationTrees', () => {
-  it('lists root entries, home first, then sections for folders up to the depth', () => {
+  it('lists root entries, home first, then sections for folders up to the depth @allure.label.tag:navigation', () => {
     expect(picture(tree([{ collection: 'pages', depth: 1 }], 'fr'))).toEqual([
       'FR index → /',
       'FR about → /about',
@@ -125,7 +125,7 @@ describe('navigationTrees', () => {
     ]);
   });
 
-  it("`menus: false` marks the collection's sections `menu: false`, and only them", () => {
+  it("`menus: false` marks the collection's sections `menu: false`, and only them @allure.label.tag:navigation", () => {
     const nodes = tree([
       { collection: 'pages', depth: 2, menus: false },
       { collection: 'blog', depth: 2, label: 'nav.blog' },
@@ -143,7 +143,7 @@ describe('navigationTrees', () => {
     expect(blog.every((node) => !('menu' in node))).toBe(true);
   });
 
-  it('leaves out the entries it excludes, by key or key prefix, every other one kept', () => {
+  it('leaves out the entries it excludes, by key or key prefix, every other one kept @allure.label.tag:navigation', () => {
     expect(picture(tree([{ collection: 'pages', depth: 1, exclude: ['about', 'docs/*'] }], 'fr'))).toEqual([
       'FR index → /',
       'FR zoo → /zoo',
@@ -152,7 +152,7 @@ describe('navigationTrees', () => {
     ]);
   });
 
-  it('only shows what exists in the locale (no fallback), and never a reserved entry', () => {
+  it('only shows what exists in the locale (no fallback), and never a reserved entry @allure.label.tag:navigation', () => {
     expect(picture(tree([{ collection: 'pages', depth: 1 }], 'en'))).toEqual([
       'EN index → /en',
       'EN about → /en/about',
@@ -164,7 +164,7 @@ describe('navigationTrees', () => {
     expect(JSON.stringify([tree(deep, 'fr'), tree(deep, 'en')])).not.toContain('sign-up');
   });
 
-  it('goes deeper with the depth: one section per level, labels along the message tree', () => {
+  it('goes deeper with the depth: one section per level, labels along the message tree @allure.label.tag:navigation', () => {
     const fr = picture(tree([{ collection: 'pages', depth: 2 }], 'fr'));
 
     expect(fr).toContainEqual({
@@ -175,7 +175,7 @@ describe('navigationTrees', () => {
     });
   });
 
-  it('wraps a labelled collection in one section; folders with a page link it, their entries reached through it', () => {
+  it('wraps a labelled collection in one section; folders with a page link it, their entries reached through it @allure.label.tag:navigation', () => {
     const blogNavigation: readonly NavigationItem[] = [{ collection: 'blog', depth: 2, label: 'nav.blog' }];
     const all = { root: true, levels: ['category', 'subcategory'] } as const;
     const fr = tree(blogNavigation, 'fr', all);
@@ -212,7 +212,7 @@ describe('navigationTrees', () => {
     ]);
   });
 
-  it('links only the folders whose level has a page', () => {
+  it('links only the folders whose level has a page @allure.label.tag:navigation', () => {
     const fr = tree([{ collection: 'blog', depth: 2, label: 'nav.blog' }], 'fr', { levels: ['subcategory'] });
 
     expect(picture(fr)).toEqual([
@@ -230,7 +230,7 @@ describe('navigationTrees', () => {
     ]);
   });
 
-  it('keeps the declared order of collections, and an unlabelled collection’s items at the top level', () => {
+  it('keeps the declared order of collections, and an unlabelled collection’s items at the top level @allure.label.tag:navigation', () => {
     const fr = tree([
       { collection: 'blog', depth: 1, label: 'nav.blog' },
       { collection: 'pages', depth: 0 },
@@ -244,13 +244,13 @@ describe('navigationTrees', () => {
     ]);
   });
 
-  it('sorts entries by title in the locale (localeCompare), the folder index first', () => {
+  it('sorts entries by title in the locale (localeCompare), the folder index first @allure.label.tag:navigation', () => {
     const fr = tree([{ collection: 'pages', depth: 0 }], 'fr');
 
     expect(fr.map((node) => node.kind === 'entry' && node.title)).toEqual(['FR index', 'FR about', 'FR zoo']);
   });
 
-  it('orders siblings by their declared order, equal ones and the unordered after by title, the folder index first', () => {
+  it('orders siblings by their declared order, equal ones and the unordered after by title, the folder index first @allure.label.tag:navigation', () => {
     const ordered = {
       pages: defineCollection({
         entry: 'page',

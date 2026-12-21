@@ -45,6 +45,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `example-pr.yml` | the example built on a pull request |
 | `example.yml` | the example built whole, and browsed in Chromium |
 | `graphs.yml` | who imports whom, drawn; cycles |
+| `roadmap.yml` | public roadmap generated from GitHub milestones |
 | `lighthouse.yml` | performance, accessibility, best practices and SEO of the site in production |
 | `load.yml` | the served site under load, with budgets |
 | `macos.yml` | the packages and the CLI on macOS |
@@ -58,22 +59,47 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 
 | Skill | Tells |
 | --- | --- |
+| `abstraction-placement` | whether shared abstractions sit at the right architectural layer |
+| `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
 | `architecture-review` | where the structure resists a change |
+| `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
+| `backlog-brainstorming` | whether new backlog candidates cover fixed angles without duplicates |
+| `backlog-consolidation` | whether tracking issues, waves, and duplicate closures keep the backlog coherent |
 | `benchmark-analysis` | what costs time or memory |
+| `boy-scout-rule` | whether touched files received safe, bounded cleanups disclosed in commits |
+| `change-sync` | whether behavior changes stay synchronized across code, tests, docs, and skills |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
 | `commits` | whether the history can be read |
+| `cross-platform` | whether scripts, paths, and tests stay portable across Windows, macOS, and Linux |
+| `dead-code-sweep` | whether dead code removals are backed by knip and repo search |
 | `dependabot` | updates and alerts waiting |
+| `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
+| `developer-onboarding` | whether newcomers have a clear, ordered tour of setup, workflow, and checks |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
+| `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |
 | `home-copywriting` | whether the home page says what the project is |
+| `honest-errors` | whether diagnostics, fallbacks, exit codes, and error states stay truthful |
+| `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
+| `issue-delivery` | whether PRs carry verified evidence, changesets, lessons, and post-merge cleanup |
+| `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
+| `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
+| `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
+| `public-contract-safety` | whether exports, configs, CLI outputs, and schemas preserve compatibility |
 | `readme-writing` | whether the READMEs are short and true |
+| `regression-first` | whether bug fixes are reproduced and guarded by meaningful regression tests |
+| `report-dashboards` | whether dashboard decisions, comparisons, accessibility and retention match the published data |
+| `report-reset` | whether report resets leave main and dev untouched and rebuild cleanly |
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
+| `scope-guard` | whether diffs stay focused on the requested task |
+| `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
 | `single-source` | what is written twice, what disagrees |
 | `test-families` | whether each test is where it catches the most |
+| `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |
 | `workflow-security` | what an outsider could do through CI |
 

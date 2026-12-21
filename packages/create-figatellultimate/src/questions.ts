@@ -9,7 +9,7 @@
  * Key design decisions:
  *     - The essentials are always asked when left out; the rest behind one question, "Customize the rest?", whose
  *       answer no keeps the defaults: a person wanting a site now answers four questions.
- *     - The defaults are the example site's: every section and brick, French then English, the `maquis` theme, the
+ *     - The defaults are the example site's: every section and brick, French then English, the centered layout, the
  *       placeholder origin, the implicit notation.
  *     - Outside a terminal nothing is asked: an essential left out without `--yes` is a usage error naming its
  *       flag, so a script never hangs on a question nobody sees.
@@ -20,7 +20,7 @@
  *     - A flag is never asked again, and `--yes` takes every default.
  *     - Outside a terminal, the missing flags are named; a cancelled question stops the run.
  */
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
 
 import { isLocaleCode } from '@figatellultimate/core';
 import { OWN_PALETTE, PALETTES, THEMES, type SelectionInput } from '@figatellultimate/scaffold';
@@ -131,7 +131,7 @@ export async function gather(args: CreateArgs, prompts: Prompts | undefined, cwd
     kind: 'answers',
     directory,
     input: {
-      name: basename(directory === '.' ? cwd : directory),
+      name: basename(resolve(cwd, directory)),
       features: ['pages', ...sections, ...bricks],
       locales,
       defaultLocale,
@@ -195,12 +195,14 @@ async function askDefaultLocale(
   ask: Prompts | undefined,
   locales: readonly string[],
 ): Promise<string | undefined | typeof CANCELLED> {
-  if (ask === undefined || locales.length < 2) return undefined;
+  const unique = [...new Set(locales)];
+
+  if (ask === undefined || unique.length < 2) return undefined;
 
   return ask.select({
     message: 'Which locale is served at the root?',
-    options: locales.map((locale) => ({ value: locale, label: locale })),
-    initialValue: locales[0],
+    options: unique.map((locale) => ({ value: locale, label: locale })),
+    initialValue: unique[0],
   });
 }
 
@@ -234,7 +236,7 @@ async function customize(args: CreateArgs, ask: Prompts | undefined): Promise<Re
 
   if (ask === undefined || !open) return defaults;
 
-  const wanted = await ask.confirm({ message: 'Customize the rest? (address, theme, bricks…)', initialValue: false });
+  const wanted = await ask.confirm({ message: 'Customize the rest? (address, layout, bricks…)', initialValue: false });
 
   if (wanted === CANCELLED) return CANCELLED;
 
@@ -260,7 +262,7 @@ async function askRest(
   const theme =
     args.theme ??
     (await ask.select({
-      message: 'Which theme?',
+      message: 'Which layout should the site use by default?',
       options: THEMES.map((value) => ({ value, label: value })),
       initialValue: THEMES[0],
     }));
@@ -270,9 +272,9 @@ async function askRest(
   const palette =
     args.palette ??
     (await ask.select({
-      message: 'Which palette?',
+      message: 'Which color palette should the site use by default?',
       options: PALETTES.map((value) => ({ value, label: value })),
-      initialValue: OWN_PALETTE[theme],
+      initialValue: Object.hasOwn(OWN_PALETTE, theme) ? OWN_PALETTE[theme] : undefined,
     }));
 
   if (palette === CANCELLED) return CANCELLED;

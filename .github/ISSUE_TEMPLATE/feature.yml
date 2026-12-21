@@ -1,0 +1,80 @@
+name: Feature request
+description: Propose a new capability, enhancement, or developer-experience improvement.
+labels:
+  - enhancement
+  - needs-triage
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What should change, who benefits, and what is out of scope?
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: >-
+        What demonstrates the need? Examples: user feedback, measurements, failed commands, missing APIs, or
+        existing source lines. If this is a proposal without direct evidence yet, state explicitly that it is an
+        assumption or hypothesis.
+      placeholder: |
+        - Source / measurement / user feedback (or state "Assumption: ..."):
+    validations:
+      required: true
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Concrete acceptance criteria and how to verify the change.
+      placeholder: |
+        - ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Most relevant area for routing and milestone triage.
+      options:
+        - area:core
+        - area:scaffolding
+        - area:dx
+        - area:testing
+        - area:reports
+        - area:release
+        - area:deployment
+        - area:agents
+        - area:editorial
+        - area:studio
+        - area:contributors
+        - unsure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Suggested effort
+      description: Optional relative estimate (maintainers confirm during triage).
+      options:
+        - unsure
+        - effort:XS (1 point)
+        - effort:S (2 points)
+        - effort:M (3 points)
+        - effort:L (5 points)
+        - effort:XL (8 points — consider splitting)
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Optional alternatives considered, related issues, or constraints.
+    validations:
+      required: false

@@ -40,6 +40,7 @@ main :is(h2, h3)[id] {
     grid-template-rows: auto 1fr;
     column-gap: calc(var(--fig-space) * 6);
     min-height: 100vh;
+    min-height: 100svh;
   }
 
   /* A named row, not auto-placement: a theme may dock the table of contents across it from the page's top, and the

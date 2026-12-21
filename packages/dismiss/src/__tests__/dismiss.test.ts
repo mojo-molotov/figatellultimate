@@ -15,6 +15,7 @@ describe('tapToClose', () => {
   it.each([
     ['a press elsewhere', false, 1100],
     ['a click a tap’s time later', true, 1900],
+    ['a click before the recorded press (clock moved backwards)', true, 900],
   ])('never cancels after %s', (_, onTrigger, clickAt) => {
     const dismissal = tapToClose(800);
 

@@ -49,7 +49,7 @@ describe('resolve', () => {
         locales: ['fr', 'en'],
         defaultLocale: 'fr',
         origin: 'https://example.com',
-        theme: 'maquis',
+        theme: 'centered',
         palette: 'maquis',
         notation: 'implicit',
       },

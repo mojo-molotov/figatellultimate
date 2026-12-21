@@ -10,6 +10,8 @@
 
 For full documentation, visit [figatellultimate.vercel.app](https://figatellultimate.vercel.app/).
 
+The CLI and scaffolder collect no usage telemetry. See [what runs locally and when tools may connect](docs/guides/telemetry.md).
+
 ## Architecture
 
 For the project architecture, visit the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/) page.
@@ -44,6 +46,14 @@ For the project architecture, visit the [dependency graphs](https://mojo-molotov
 - [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
+
+## Roadmap
+
+For milestone progress generated daily from GitHub milestones, visit the [roadmap](https://mojo-molotov.github.io/figatellultimate/roadmap/) page.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to set up the repository and open a pull request, [SUPPORT.md](SUPPORT.md) for questions and bug reports, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations, and [SECURITY.md](SECURITY.md) for reporting vulnerabilities privately.
 
 ## License
 

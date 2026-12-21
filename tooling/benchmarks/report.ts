@@ -263,16 +263,25 @@ function isBenchmarkMeasurement(value: unknown): value is BenchmarkMeasurement {
 
   if (
     typeof label !== 'string' ||
-    typeof durationMs !== 'number' ||
-    typeof peakRssBytes !== 'number' ||
+    !Number.isFinite(durationMs) ||
+    !Number.isFinite(peakRssBytes) ||
     typeof timing !== 'object' ||
     timing === null
   )
     return false;
 
-  const medianMs: unknown = Reflect.get(timing, 'medianMs');
+  return (
+    ['runs', 'meanMs', 'medianMs', 'minMs', 'maxMs', 'iqrMs'].every((key) =>
+      Number.isFinite(Reflect.get(timing, key)),
+    ) && finiteNumbers(value)
+  );
+}
 
-  return typeof medianMs === 'number' && Number.isFinite(medianMs);
+/** JSON exponents can overflow even in nested samples and per-run distributions. */
+function finiteNumbers(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value);
+
+  return value === null || typeof value !== 'object' || Object.values(value).every(finiteNumbers);
 }
 
 function isBenchmarkProfile(value: unknown): value is BenchmarkProfile {
@@ -296,8 +305,8 @@ function isBenchmarkEnvironment(value: unknown): value is BenchmarkEnvironment {
 
   return (
     typeof cpuModel === 'string' &&
-    typeof cpuCores === 'number' &&
-    (totalMemoryBytes === undefined || typeof totalMemoryBytes === 'number') &&
+    Number.isFinite(cpuCores) &&
+    (totalMemoryBytes === undefined || Number.isFinite(totalMemoryBytes)) &&
     typeof nodeVersion === 'string' &&
     typeof platform === 'string'
   );
@@ -333,54 +342,58 @@ function isCacheSize(value: unknown): value is BenchmarkCacheSize {
   return (
     typeof Reflect.get(value, 'name') === 'string' &&
     typeof Reflect.get(value, 'path') === 'string' &&
-    typeof Reflect.get(value, 'bytes') === 'number' &&
-    typeof Reflect.get(value, 'files') === 'number'
+    Number.isFinite(Reflect.get(value, 'bytes')) &&
+    Number.isFinite(Reflect.get(value, 'files'))
   );
 }
 
-/** Loads a prior or shard `benchmark.json`; returns `undefined` if missing or unreadable. */
+/** Loads a prior or shard `benchmark.json`; returns `undefined` for missing files or incompatible report shapes. */
 export function loadPreviousBenchmark(path: string): BenchmarkReport | undefined {
-  if (!existsSync(path)) return undefined;
+  let source: string;
 
   try {
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    source = readFileSync(path, 'utf8');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
 
-    if (typeof parsed !== 'object' || parsed === null) return undefined;
-
-    const title: unknown = Reflect.get(parsed, 'title');
-    const rawMeasurements: unknown = Reflect.get(parsed, 'measurements');
-    const rawBaseline: unknown = Reflect.get(parsed, 'baseline');
-    const rawProfiles: unknown = Reflect.get(parsed, 'profiles');
-    const rawEnvironments: unknown = Reflect.get(parsed, 'environments');
-    const rawWorkload: unknown = Reflect.get(parsed, 'workload');
-    const rawCaches: unknown = Reflect.get(parsed, 'caches');
-    const rawMissingShards: unknown = Reflect.get(parsed, 'missingShards');
-
-    if (typeof title !== 'string' || !Array.isArray(rawMeasurements)) return undefined;
-
-    const measurements = rawMeasurements.filter(isBenchmarkMeasurement);
-    const profiles = Array.isArray(rawProfiles) ? rawProfiles.filter(isBenchmarkProfile) : undefined;
-    const environments = readEnvironments(rawEnvironments);
-    const workload = readWorkload(rawWorkload);
-    const caches = Array.isArray(rawCaches) ? rawCaches.filter(isCacheSize) : [];
-
-    const missingShards = Array.isArray(rawMissingShards)
-      ? rawMissingShards.filter((item): item is string => typeof item === 'string' && item !== '')
-      : undefined;
-
-    return {
-      title,
-      measurements,
-      ...(isBenchmarkMeasurement(rawBaseline) ? { baseline: rawBaseline } : {}),
-      ...(profiles !== undefined && profiles.length > 0 ? { profiles } : {}),
-      ...(environments === undefined ? {} : { environments }),
-      ...(workload === undefined ? {} : { workload }),
-      ...(caches.length === 0 ? {} : { caches }),
-      ...(missingShards !== undefined && missingShards.length > 0 ? { missingShards } : {}),
-    };
-  } catch {
-    return undefined;
+    throw error;
   }
+
+  const parsed: unknown = JSON.parse(source);
+
+  if (typeof parsed !== 'object' || parsed === null) return undefined;
+
+  const title: unknown = Reflect.get(parsed, 'title');
+  const rawMeasurements: unknown = Reflect.get(parsed, 'measurements');
+  const rawBaseline: unknown = Reflect.get(parsed, 'baseline');
+  const rawProfiles: unknown = Reflect.get(parsed, 'profiles');
+  const rawEnvironments: unknown = Reflect.get(parsed, 'environments');
+  const rawWorkload: unknown = Reflect.get(parsed, 'workload');
+  const rawCaches: unknown = Reflect.get(parsed, 'caches');
+  const rawMissingShards: unknown = Reflect.get(parsed, 'missingShards');
+
+  if (typeof title !== 'string' || !Array.isArray(rawMeasurements)) return undefined;
+
+  const measurements = rawMeasurements.filter(isBenchmarkMeasurement);
+  const profiles = Array.isArray(rawProfiles) ? rawProfiles.filter(isBenchmarkProfile) : undefined;
+  const environments = readEnvironments(rawEnvironments);
+  const workload = readWorkload(rawWorkload);
+  const caches = Array.isArray(rawCaches) ? rawCaches.filter(isCacheSize) : [];
+
+  const missingShards = Array.isArray(rawMissingShards)
+    ? rawMissingShards.filter((item): item is string => typeof item === 'string' && item !== '')
+    : undefined;
+
+  return {
+    title,
+    measurements,
+    ...(isBenchmarkMeasurement(rawBaseline) ? { baseline: rawBaseline } : {}),
+    ...(profiles !== undefined && profiles.length > 0 ? { profiles } : {}),
+    ...(environments === undefined ? {} : { environments }),
+    ...(workload === undefined ? {} : { workload }),
+    ...(caches.length === 0 ? {} : { caches }),
+    ...(missingShards !== undefined && missingShards.length > 0 ? { missingShards } : {}),
+  };
 }
 
 function stepRank(label: string): number {

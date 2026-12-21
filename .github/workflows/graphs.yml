@@ -7,6 +7,7 @@ on:
     paths:
       - 'packages/*/src/**'
       - 'tooling/dependency-graphs.ts'
+      - 'tooling/dashboards/**'
       - 'tooling/image-viewer.ts'
       - 'tooling/reports-index.ts'
       - '.github/workflows/graphs.yml'
@@ -19,6 +20,7 @@ jobs:
   graphs:
     name: Dependency graphs
     if: github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -44,6 +46,16 @@ jobs:
           title: Dependency graphs
           frequency: push
           markdown: dependency-graphs/report.md
+          counts: dependency-graphs/counts.json
           extra-dir: dependency-graphs/files
           extra-name: files
           keep: '1'
+      - name: Fail if boundary violations or dependency cycles were found
+        run: |
+          node --input-type=module -e "
+            import counts from './dependency-graphs/counts.json' with { type: 'json' };
+            if (counts.passed !== 1) {
+              console.error('::error::Architecture check failed. Inspect Violations & Cycles in the published graphs report.');
+              process.exit(1);
+            }
+          "

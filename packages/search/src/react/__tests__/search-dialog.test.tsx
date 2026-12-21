@@ -69,7 +69,7 @@ afterEach(() => {
 });
 
 describe('SearchDialog', () => {
-  it('is a button named by its visible text; open, a modal dialog named by its title; axe passes', async () => {
+  it('is a button named by its visible text; open, a modal dialog named by its title; axe passes @allure.label.tag:accessibility', async () => {
     const { user, trigger } = renderDialog();
 
     expect((await axe.run(document.body, { rules: { region: { enabled: false } } })).violations).toEqual([]);
@@ -80,7 +80,7 @@ describe('SearchDialog', () => {
     expect((await axe.run(dialog)).violations).toEqual([]);
   });
 
-  it('keyboard: Enter opens it with focus in the field, Escape closes it back to the trigger', async () => {
+  it('keyboard: Enter opens it with focus in the field, Escape closes it back to the trigger @allure.label.tag:accessibility', async () => {
     const { user, trigger } = renderDialog();
 
     trigger().focus();

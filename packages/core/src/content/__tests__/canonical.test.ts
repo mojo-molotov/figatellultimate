@@ -73,7 +73,7 @@ describe('canonical', () => {
     ['a further folder page', '/blog/guides/page/2'],
     ['a term page', '/authors/gustave'],
     ['another site', 'https://other.example.org/original'],
-  ])('accepts %s (%s)', async (_kind, canonical) => {
+  ])('accepts %s (%s) @allure.label.tag:seo', async (_kind, canonical) => {
     expect(await problemsOf({ canonical })).toEqual([]);
   });
 
@@ -81,21 +81,24 @@ describe('canonical', () => {
     ['/blog/guides/setpu', ['/blog/guides/setup']],
     ['/blog/guides/setup?page=2', []],
     ['/notes/todo', []],
-  ])('refuses %s, a path no page of the site has @allure.label.severity:critical', async (canonical, suggestions) => {
-    expect(await problemsOf({ canonical })).toEqual([
-      {
-        code: 'unknown-canonical',
-        severity: 'error',
-        collection: 'blog',
-        sourcePath: 'guides/copy.mdx',
-        data: { field: 'canonical', url: canonical },
-        suggestions,
-      },
-    ]);
-  });
+  ])(
+    'refuses %s, a path no page of the site has @allure.label.severity:critical @allure.label.tag:seo',
+    async (canonical, suggestions) => {
+      expect(await problemsOf({ canonical })).toEqual([
+        {
+          code: 'unknown-canonical',
+          severity: 'error',
+          collection: 'blog',
+          sourcePath: 'guides/copy.mdx',
+          data: { field: 'canonical', url: canonical },
+          suggestions,
+        },
+      ]);
+    },
+  );
 
   it.each(['https://example.com/page#part', '/blog/guides/setup#part', '//example.com/page', 'blog/guides/setup'])(
-    'refuses %s: neither an address nor a path, or one with a fragment',
+    'refuses %s: neither an address nor a path, or one with a fragment @allure.label.tag:seo',
     async (canonical) => {
       expect((await problemsOf({ canonical })).map((d) => [d.code, d.data])).toEqual([
         ['invalid-metadata-field', { field: 'canonical', expected: 'canonical URL' }],
@@ -103,7 +106,7 @@ describe('canonical', () => {
     },
   );
 
-  it('lists the pages whose original is elsewhere, and what search engines are told @allure.label.severity:critical', async () => {
+  it('lists the pages whose original is elsewhere, and what search engines are told @allure.label.severity:critical @allure.label.tag:seo', async () => {
     const scanned = (treatment: 'canonical' | 'noindex') => [
       {
         code: 'canonical-elsewhere',

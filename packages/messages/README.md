@@ -1,8 +1,8 @@
 # @figatellultimate/messages
 
-The message checks of figatellultimate: required keys, ICU syntax, plurals and arguments of every locale, as diagnostics.
+Check translation keys, ICU syntax, plurals and message arguments across locales.
 
-The content requires keys (a folder's title, a tag's name); each locale's messages must hold them. `figatellultimate build` and `check` run it.
+Both `figatellultimate build` and `figatellultimate check` report missing translations for content such as folder titles and tag names.
 
 ## Installation
 
@@ -13,6 +13,8 @@ pnpm add -D @figatellultimate/messages
 Node.js 24 or later, ESM only.
 
 ## Usage
+
+The example imports `contentMessageTree` from `@figatellultimate/core`. Install it with `pnpm add @figatellultimate/core` and supply the content model and configured locales.
 
 ```ts
 import { contentMessageTree } from '@figatellultimate/core';

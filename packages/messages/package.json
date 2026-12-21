@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/messages",
   "version": "0.1.0",
-  "description": "The message checks of figatellultimate: required keys, ICU syntax, plurals and arguments of every locale, as diagnostics.",
+  "description": "Check translation keys, ICU syntax, plurals and message arguments across locales.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

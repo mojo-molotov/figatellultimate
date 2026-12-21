@@ -1,8 +1,8 @@
 # @figatellultimate/themes
 
-Themes for figatellultimate sites: a base, layouts and palettes, one stylesheet each, over the design system and the effects.
+Combine layout and color stylesheets for figatellultimate sites.
 
-A layout sets the shapes and a palette the colors; any layout goes with any palette. Layouts: maquis, scandola. Palettes: maquis, calanque, scandola.
+Choose a layout (`maquis` for centered or `scandola` for full width) and a palette (`maquis`, `calanque` or `scandola`). Each layout works with every palette.
 
 ## Installation
 
@@ -22,7 +22,7 @@ import '@figatellultimate/themes/maquis.css';
 import '@figatellultimate/themes/palette-calanque.css';
 ```
 
-Several layouts and palettes can be loaded at once: `<html data-site-theme="scandola" data-site-palette="calanque">` picks one of each.
+Several layouts and palettes can be loaded at once: `<html data-site-theme="maquis" data-site-palette="calanque">` picks one of each.
 
 With Tailwind CSS v4, `@figatellultimate/themes/tailwind.css`, imported after the stylesheets, binds Tailwind's utilities to the tokens (`bg-surface`, `text-fg`, `rounded-fig`, `dark:`).
 

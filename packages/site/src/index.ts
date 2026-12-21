@@ -13,6 +13,8 @@
  *     structured-data.ts  structuredDataOf, breadcrumbListOf, personOf, jsonLd
  *     feed.ts             rssOf
  *     sitemap.ts          sitemapXmlOf
+ *     manifest.ts         webManifestOf
+ *     security.ts         contentSecurityPolicyOf, securityHeadersOf, formatHeadersFile, formatVercelHeaders
  *     llms.ts             llmsTxtOf, llmsFullOf, markdownUrlOf, pageUrlOfMarkdown, isLlmsExposed, exposedPagesOf
  *     agents.ts           agentCatalogOf (ARD, AI Catalog)
  *     shared.ts           absolute URLs, dates, robots, XML text, cssString
@@ -79,11 +81,13 @@ import {
   text,
   texts,
   w3cDate,
+  withoutTrailingSlash,
 } from './shared.js';
 import { breadcrumbListOf } from './structured-data.js';
 
 export {
   breadcrumbListOf,
+  collectionPageOf,
   creativeWorkSeriesOf,
   jsonLd,
   personOf,
@@ -91,8 +95,33 @@ export {
   type Person,
   type SeriesRef,
 } from './structured-data.js';
-export { rssOf, type FeedChannel, type FeedInput } from './feed.js';
-export { sitemapXmlOf } from './sitemap.js';
+export {
+  jsonFeedOf,
+  jsonFeedOfSelection,
+  rssOf,
+  type FeedChannel,
+  type FeedInput,
+  type JsonFeed,
+  type JsonFeedAuthor,
+  type JsonFeedItem,
+} from './feed.js';
+export {
+  SITEMAP_MAX_URLS,
+  sitemapChunksOf,
+  sitemapIndexXmlOf,
+  sitemapXmlOf,
+  type SitemapIndexEntry,
+} from './sitemap.js';
+export { webManifestOf, type WebManifest, type WebManifestIcon, type WebManifestInput } from './manifest.js';
+export {
+  contentSecurityPolicyOf,
+  formatHeadersFile,
+  formatVercelHeaders,
+  securityHeadersOf,
+  type CspDirectives,
+  type SecurityHeadersOptions,
+  type VercelHeaderRule,
+} from './security.js';
 export {
   archiveOf,
   groupArchiveItems,
@@ -262,9 +291,17 @@ export function metadataOf(
 
   if (image !== undefined) openGraph.images = Object.freeze([absolute(image)]);
 
-  if (type === 'article' && publishedTime !== undefined) openGraph.publishedTime = publishedTime;
+  if (type === 'article' && publishedTime !== undefined) {
+    const normalized = w3cDate(publishedTime);
 
-  if (type === 'article' && modifiedTime !== undefined) openGraph.modifiedTime = modifiedTime;
+    if (normalized !== undefined) openGraph.publishedTime = normalized;
+  }
+
+  if (type === 'article' && modifiedTime !== undefined) {
+    const normalized = w3cDate(modifiedTime);
+
+    if (normalized !== undefined) openGraph.modifiedTime = normalized;
+  }
 
   if (type === 'article' && authors.length > 0) openGraph.authors = Object.freeze(authors.map((author) => author.name));
 
@@ -349,7 +386,7 @@ export function sitemapOf(urls: readonly SiteEntry[], site: Site): readonly Site
   const listed = ({ url, indexed, canonical }: SiteEntry): boolean =>
     indexed !== false && (canonical === undefined || !isElsewhere(absolute(canonical), absolute(url)));
 
-  const excluded = new Set(urls.filter((item) => !listed(item)).map(({ url }) => absolute(url)));
+  const excluded = new Set(urls.filter((item) => !listed(item)).map(({ url }) => withoutTrailingSlash(absolute(url))));
 
   return Object.freeze(
     urls
@@ -357,7 +394,9 @@ export function sitemapOf(urls: readonly SiteEntry[], site: Site): readonly Site
       .sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))
       .map((item) => {
         const alternates = Object.fromEntries(
-          Object.entries(absoluteAlternates(item, absolute)).filter(([, url]) => !excluded.has(url)),
+          Object.entries(absoluteAlternates(item, absolute)).filter(
+            ([, url]) => !excluded.has(withoutTrailingSlash(url)),
+          ),
         );
 
         const xDefault = alternates[site.defaultLocale];

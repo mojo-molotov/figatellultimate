@@ -5,6 +5,7 @@ import {
   authorPillOf,
   blogArchiveOf,
   blogCardsOf,
+  blogJsonFeedOf,
   blogRssOf,
   blogSectionsOf,
   blogSeriesBadgeOf,
@@ -216,6 +217,86 @@ describe('@figatellultimate/site/blog', () => {
     expect(xml).toContain('<category>label:news.title</category>');
     expect(xml).toContain('<category>series:intro</category>');
     expect(xml).toContain('<dc:creator>author:ada</dc:creator>');
+
+    const frenchSummary = 'C’est prêt\u00a0: «\u00a0bravo\u00a0»\u202f!';
+    let unloadedCalled = false;
+
+    const scopedJson = await blogJsonFeedOf({
+      locale: 'fr',
+      index: [
+        {
+          url: '/blog/news/ada',
+          locale: 'fr',
+          alternates: { fr: '/blog/news/ada' },
+          reserved: false,
+          segments: { category: 'news' },
+          terms: { tags: ['ts'], authors: ['ada'], series: [] },
+          load: () => Promise.resolve({ data: { title: 'Guide TS', description: frenchSummary, date: '2026-03-01' } }),
+        },
+        {
+          url: '/blog/other/grace',
+          locale: 'fr',
+          alternates: { fr: '/blog/other/grace' },
+          reserved: false,
+          segments: { category: 'other' },
+          terms: { tags: ['css'], authors: ['grace'], series: [] },
+          load: () => {
+            unloadedCalled = true;
+
+            return Promise.resolve({ data: { title: 'Other', description: 'Skipped', date: '2026-03-02' } });
+          },
+        },
+      ],
+      fields: { title: 'title', description: 'description', publishedTime: 'date' },
+      site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'fr' },
+      channel: { title: 'Ada', description: 'Posts by Ada', url: '/authors/ada', feed: '/authors/ada/feed.json' },
+      term: { field: 'authors', value: 'ada' },
+      filter: (entry) => entry.segments['category'] === 'news',
+    });
+
+    expect(unloadedCalled).toBe(false);
+    expect(scopedJson.items).toHaveLength(1);
+    expect(scopedJson.items[0]?.title).toBe('Guide TS');
+    expect(scopedJson.items[0]?.summary).toBe(frenchSummary);
+
+    const jsonFeed = await blogJsonFeedOf({
+      locale: 'en',
+      index: [
+        {
+          url: '/en/blog/news/launch',
+          locale: 'en',
+          alternates: { en: '/en/blog/news/launch' },
+          reserved: false,
+          segments: { category: 'news' },
+          terms: { tags: ['release'], authors: ['ada'], series: ['intro'] },
+          load: () => Promise.resolve({ data: { title: 'Launch', description: 'Hello\u00a0!', date: '2026-02-01' } }),
+        },
+      ],
+      fields: { title: 'title', description: 'description', publishedTime: 'date' },
+      site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'fr' },
+      channel: { title: 'Blog', description: 'Posts', url: '/en/blog', feed: '/en/feed.json' },
+      findFolder: (url) => (url === '/en/blog/news' ? { label: 'news.title' } : undefined),
+      urlOf: (locale, segments) => `/${locale}/${segments.join('/')}`,
+      label: (key) => `label:${key}`,
+      tag: (key) => `tag:${key}`,
+      series: (key) => `series:${key}`,
+      authors: (keys) => keys.map((key) => `author:${key}`),
+    });
+
+    expect(jsonFeed.version).toBe('https://jsonfeed.org/version/1.1');
+    expect(jsonFeed.feed_url).toBe('https://example.com/en/feed.json');
+    expect(jsonFeed.items).toEqual([
+      {
+        id: 'https://example.com/en/blog/news/launch',
+        url: 'https://example.com/en/blog/news/launch',
+        title: 'Launch',
+        summary: 'Hello\u00a0!',
+        date_published: '2026-02-01T00:00:00.000Z',
+        authors: [{ name: 'author:ada' }],
+        tags: ['tag:release', 'label:news.title', 'series:intro'],
+        language: 'en',
+      },
+    ]);
   });
 
   it('selects the RSS entries before applying the limit and resolving their authors', async () => {

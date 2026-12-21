@@ -18,6 +18,7 @@ on:
         Scaffolding,
         Watch lab,
         Graphs,
+        Roadmap,
       ]
     types: [completed]
 
@@ -42,6 +43,7 @@ jobs:
     if: >-
       ${{ github.event_name == 'workflow_dispatch' || ((github.event.workflow_run.head_branch == 'dev' || github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.event != 'pull_request' && github.repository_visibility != 'private') }}
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -96,14 +98,15 @@ jobs:
           # ("due to in progress deployment. Please cancel <sha> first"). Because this run already assembled the latest
           # state of every reports branch, canceling any lingering prior Pages deployment is always safe.
           # GitHub creates this job's deployment entry before this step, so only cancel older SHAs.
-          mapfile -t shas < <(
+          deployments=$(
             gh api "repos/$REPO/deployments?environment=github-pages&per_page=5" \
-              --jq '.[].sha' 2>/dev/null | awk '!seen[$0]++'
+              --jq '.[].sha' | awk '!seen[$0]++'
           )
+          mapfile -t shas <<< "$deployments"
           for sha in "${shas[@]}"; do
             [ -n "$sha" ] || continue
             [ "$sha" != "$GITHUB_SHA" ] || continue
-            code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
               -X POST \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/vnd.github+json" \
@@ -112,6 +115,8 @@ jobs:
             if [ "$code" = "204" ]; then
               echo "Canceled superseded in-progress Pages deployment for $sha"
               sleep 5
+            else
+              echo "::warning::Could not cancel Pages deployment for $sha (HTTP $code)"
             fi
           done
       # GitHub sometimes answers that the artifact does not exist, a second after the step above has seen it. The next
@@ -127,3 +132,11 @@ jobs:
         name: Deploy the site (second try)
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Advisory check: concurrent reports-site runs can publish a newer generation while this run verifies its own.
+      - name: Verify deployed freshness and provenance
+        if: steps.deployment.outcome == 'success' || steps.retry.outcome == 'success'
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+        run: |
+          node tooling/reports-freshness.ts --site .site --url "$PAGE_URL" --attempts 6 --delay-ms 10000 \
+            || echo "::warning::Freshness check did not match (often caused by a concurrent newer Pages deployment)."

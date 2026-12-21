@@ -24,20 +24,20 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 1. **Run the audit script.**
 
    ```sh
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts
+   node tooling/lighthouse-run.mts
    ```
 
    Useful options:
 
    ```sh
    # Audit a local production server (after `example:build` and `next start`)
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --origin http://localhost:3000
+   node tooling/lighthouse-run.mts --origin http://localhost:3000
 
    # Narrow to specific modes or paths
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --modes desktop --paths /,/docs,/archive
+   node tooling/lighthouse-run.mts --modes desktop --paths /,/docs,/archive
 
    # Save HTML and JSON reports in a specific folder and enforce the local score thresholds
-   node .claude/skills/lighthouse-audit/scripts/lighthouse-run.mts --out /tmp/lh-pass --strict
+   node tooling/lighthouse-run.mts --out /tmp/lh-pass --strict
    ```
 
    The script auto-detects Chrome/Chromium (`--chrome`, `CHROME_PATH`, Playwright's Chromium cache, or system Chrome), runs a pinned Lighthouse CLI headlessly for each `(mode, path)`, and prints:

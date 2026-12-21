@@ -132,6 +132,17 @@ for (const item of mountedUrls) {
       : html.includes(`hrefLang="x-default" href="${absolute(xDefault)}"`),
     `${item.url}: wrong x-default`,
   );
+
+  // Reciprocity: every advertised translation alternate must exist and link back to this URL for `item.locale`.
+  for (const [locale, targetUrl] of Object.entries(item.alternates)) {
+    const target = mountedUrls.find((candidate) => candidate.url === targetUrl);
+
+    check(
+      target !== undefined && target.alternates[item.locale] === item.url,
+      `${item.url}: alternate ${locale} (${String(targetUrl)}) is missing or non-reciprocal`,
+    );
+  }
+
   suite.group('Metadata', 'Open Graph and publication dates');
   check(html.includes(`<meta property="og:url" content="${absolute(item.url)}"`), `${item.url}: missing og:url`);
   check(
@@ -415,13 +426,28 @@ check(
 );
 check(french.includes('data-slot="pagination"'), '/blog/empire/decrees: no pagination');
 
-// The site's icon (`app/icon.svg`): linked from every page, served.
+// The site's icon (`app/icon.svg`): linked from every page, served, and referenced by `manifest.webmanifest`.
 suite.group('Metadata', 'Site icon');
 check(
   /<link rel="icon" href="\/icon\.svg[^"]*"[^>]*type="image\/svg\+xml"/.test(htmlOf('/blog') ?? '') &&
     existsSync(join(app, 'icon.svg.body')),
   '/blog: no site icon',
 );
+
+{
+  const manifestFile = join(app, 'manifest.webmanifest.body');
+  const raw = existsSync(manifestFile) ? readFileSync(manifestFile, 'utf8') : '';
+  const parsed: unknown = raw === '' ? undefined : JSON.parse(raw);
+
+  check(
+    isRecord(parsed) &&
+      parsed['name'] === (site.name ?? 'figatellultimate') &&
+      parsed['start_url'] === '/' &&
+      Array.isArray(parsed['icons']) &&
+      parsed['icons'].some((icon: unknown) => isRecord(icon) && icon['src'] === '/icon.svg'),
+    'manifest.webmanifest: missing, invalid, or missing /icon.svg entry',
+  );
+}
 
 const sitemap = readFileSync(join(app, 'sitemap.xml.body'), 'utf8');
 
@@ -1281,6 +1307,19 @@ for (const locale of locales) {
     `feed ${locale}: not newest first`,
   );
   check(feed.includes(`<language>${locale}</language>`), `feed ${locale}: no language`);
+
+  const jsonFeedFile = join(app, locale, 'feed.json.body');
+  const jsonFeedRaw = existsSync(jsonFeedFile) ? readFileSync(jsonFeedFile, 'utf8') : '';
+  const jsonFeedParsed: unknown = jsonFeedRaw === '' ? undefined : JSON.parse(jsonFeedRaw);
+
+  check(
+    isRecord(jsonFeedParsed) &&
+      jsonFeedParsed['version'] === 'https://jsonfeed.org/version/1.1' &&
+      jsonFeedParsed['language'] === locale &&
+      Array.isArray(jsonFeedParsed['items']) &&
+      jsonFeedParsed['items'].length === links.length,
+    `feed.json ${locale}: missing, invalid version/language, or item count mismatch`,
+  );
 
   // Each item filed as the site files it: its tags, then its category and subcategory, then its series, every title
   // read from the app's messages.

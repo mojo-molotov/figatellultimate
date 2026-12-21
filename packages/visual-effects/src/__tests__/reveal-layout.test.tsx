@@ -60,7 +60,7 @@ describe('Reveal, styled', () => {
   );
 
   it.skipIf(!scrollDriven)(
-    'scrolls to reveal it in full when the focus enters it, hidden though the browser sees it',
+    'scrolls to reveal it in full when the focus enters it, hidden though the browser sees it @allure.label.tag:accessibility',
     async () => {
       render(
         <>

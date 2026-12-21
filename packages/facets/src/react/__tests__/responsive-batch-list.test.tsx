@@ -364,7 +364,7 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     expect(calls).toEqual([{ search: '', local: true }]);
   });
 
-  it('skips aria-hidden tabindex=-1 media links when moving focus to newly loaded items and moves focus to retry on failure', async () => {
+  it('skips aria-hidden tabindex=-1 media links when moving focus to newly loaded items and moves focus to retry on failure @allure.label.tag:accessibility', async () => {
     stubMatchMedia(true);
     stubObserver();
     let shouldFail = true;

@@ -38,7 +38,7 @@ async function manifest(): Promise<void> {
 afterEach(() => project.cleanup());
 
 describe('prerenderedSites', () => {
-  it('finds every page in one folder without a deployment adapter', async () => {
+  it('finds every page in one folder without a deployment adapter @allure.label.tag:build', async () => {
     await manifest();
     await project.create(join('.next', PLAIN, 'fr.html'), '<html></html>');
     await project.create(join('.next', PLAIN, 'fr', 'blog', 'news', 'launch.html'), '<html></html>');
@@ -46,7 +46,7 @@ describe('prerenderedSites', () => {
     expect(prerenderedSites({ next: next() })).toEqual([join(next(), PLAIN)]);
   });
 
-  it('finds each route’s folder under one, an app’s own page at an entry’s URL included', async () => {
+  it('finds each route’s folder under one, an app’s own page at an entry’s URL included @allure.label.tag:build', async () => {
     await manifest();
     await project.create(join('.next', hashed(ROOT), 'fr.html'), '<html></html>');
     await project.create(join('.next', hashed(OWN), 'fr', 'blog', 'news', 'launch.html'), '<html></html>');
@@ -54,7 +54,7 @@ describe('prerenderedSites', () => {
     expect(prerenderedSites({ next: next() })).toEqual([join(next(), hashed(ROOT)), join(next(), hashed(OWN))]);
   });
 
-  it('takes the folder holding the pages, never a hashed one left over from an earlier build', async () => {
+  it('takes the folder holding the pages, never a hashed one left over from an earlier build @allure.label.tag:build', async () => {
     await manifest();
     await project.create(join('.next', hashed(ROOT), 'en.html'), '<html></html>');
     await project.create(join('.next', PLAIN, 'fr.html'), '<html></html>');
@@ -62,7 +62,7 @@ describe('prerenderedSites', () => {
     expect(prerenderedSites({ next: next() })).toEqual([join(next(), PLAIN)]);
   });
 
-  it('finds the root, route groups and trailing-slash pages with Next’s app paths', async () => {
+  it('finds the root, route groups and trailing-slash pages with Next’s app paths @allure.label.tag:build', async () => {
     const grouped = '/(marketing)/[locale]/[[...url]]';
 
     await project.create(
@@ -93,13 +93,13 @@ describe('prerenderedSites', () => {
     ]);
   });
 
-  it('answers the plain folder when none holds the pages, for the search to report them', () => {
+  it('answers the plain folder when none holds the pages, for the search to report them @allure.label.tag:build', () => {
     expect(prerenderedSites({ next: next() })).toEqual([join(next(), PLAIN)]);
   });
 });
 
 describe('copyIntoOutput', () => {
-  it('copies a folder into the adapter’s static output, which the deployment serves', async () => {
+  it('copies a folder into the adapter’s static output, which the deployment serves @allure.label.tag:build', async () => {
     await project.create(join('public', 'pagefind', 'pagefind.js'), 'search');
     await project.create(join('.next', 'output', 'config.json'), '{}');
 
@@ -109,7 +109,7 @@ describe('copyIntoOutput', () => {
     expect(existsSync(join(next(), 'output', 'static', 'pagefind', 'pagefind.js'))).toBe(true);
   });
 
-  it('copies nothing without an adapter: `public/` is served as is', async () => {
+  it('copies nothing without an adapter: `public/` is served as is @allure.label.tag:build', async () => {
     await project.create(join('public', 'pagefind', 'pagefind.js'), 'search');
     await project.create(join('.next', 'server', 'app', 'fr.html'), '<html></html>');
 

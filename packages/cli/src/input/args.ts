@@ -6,13 +6,15 @@ import { parseArgs } from 'node:util';
 
 import { suggest, type MigrationTarget } from '@figatellultimate/core';
 
+import { SHELLS, isSupportedShell, type CompletionSpec, type Shell } from './completions.js';
+
 /**
  * Which content a run keeps: `production` excludes drafts and test content, `development` keeps them.
  *
  */
 export type Mode = 'production' | 'development';
 
-const COMMANDS = ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add'] as const;
+const COMMANDS = ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add', 'completions'] as const;
 const MIGRATIONS = ['default-locale', 'notation'] as const;
 const NOTATIONS = ['implicit', 'explicit'] as const;
 
@@ -40,12 +42,16 @@ export interface Command {
   readonly workers?: number | undefined;
   /** `build`, `check`, `inspect` and `search` only: one JSON report instead of text. */
   readonly json?: true | undefined;
+  /** Suppresses non-error output (progress, info, warnings, and summaries). */
+  readonly quiet?: true | undefined;
   /** `migrate` only: what to migrate to, and whether to apply the plan. */
   readonly migration?: { readonly target: MigrationTarget; readonly write: boolean } | undefined;
   /** `dev` only: the command it starts once the content is built (`next dev`), its arguments as given. */
   readonly run?: readonly string[] | undefined;
   /** `add` only: what to add (features by name, a locale, or a menu when none), and whether to write nothing. */
   readonly add?: { readonly target: AddTarget; readonly dryRun: boolean } | undefined;
+  /** `completions` only: the shell script to print. */
+  readonly shell?: Shell | undefined;
 }
 
 /** What `add` adds: features of the scaffolder's catalog, a locale, or the ones picked from a menu. */
@@ -63,6 +69,8 @@ interface UsageError {
   readonly command?: CommandName;
   /** Whether the arguments ask for JSON, which a program reads even when they are wrong. */
   readonly json: boolean;
+  /** Whether the arguments ask for quiet output. */
+  readonly quiet?: true | undefined;
 }
 
 /**
@@ -87,6 +95,7 @@ const OPTIONS = {
   workers: { type: 'string', short: 'w' },
   'no-workers': { type: 'boolean' },
   json: { type: 'boolean' },
+  quiet: { type: 'boolean', short: 'q' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -167,7 +176,7 @@ function parse(argv: readonly string[]): ParsedArgs {
   if (name === 'dev' && extra.length > 0)
     return usageError(`Unexpected argument "${extra.join(' ')}": the command dev starts goes after --.`);
 
-  if (name !== 'migrate' && name !== 'add' && extra.length > 0)
+  if (name !== 'migrate' && name !== 'add' && name !== 'completions' && extra.length > 0)
     return usageError(`Unexpected argument "${extra.join(' ')}".`);
 
   if (name !== 'dev' && run !== undefined) return usageError('Only dev starts a command, written after --.');
@@ -181,6 +190,8 @@ function parse(argv: readonly string[]): ParsedArgs {
 
   if (!REPORTING.includes(name) && values.json === true)
     return usageError('The --json option only applies to build, check, inspect and search.');
+
+  if (values.json === true && values.quiet === true) return usageError('Choose --json or --quiet, not both.');
 
   if (!COMPILING.includes(name) && (values.workers !== undefined || values['no-workers'] === true))
     return usageError('The --workers and --no-workers options only apply to build, check, watch and dev.');
@@ -201,6 +212,18 @@ function parse(argv: readonly string[]): ParsedArgs {
   const config = values.config ?? DEFAULT_CONFIG;
 
   if (config.trim() === '') return usageError('The --config option needs a path.');
+
+  if (name === 'completions') {
+    const [shell, ...rest] = extra;
+
+    if (shell === undefined) return usageError('Missing shell name.', SHELLS);
+
+    if (rest.length > 0) return usageError(`Unexpected argument "${rest.join(' ')}".`);
+
+    if (!isSupportedShell(shell)) return usageError(`Unknown shell "${shell}".`, suggest(shell, SHELLS));
+
+    return { kind: 'command', command: { name, config, mode, shell } };
+  }
 
   if (name === 'add') {
     const target = addTarget(extra);
@@ -240,6 +263,7 @@ function parse(argv: readonly string[]): ParsedArgs {
         config,
         mode,
         ...(values.json === true ? { json: true } : {}),
+        ...(values.quiet === true ? { quiet: true } : {}),
         ...(values['no-unused'] === true ? { unused: false } : {}),
         ...(values.workers === undefined ? {} : { workers: Number(values.workers) }),
         ...(values['no-workers'] === true ? { workers: 0 } : {}),
@@ -267,6 +291,7 @@ function parse(argv: readonly string[]): ParsedArgs {
       mode,
       search: { sites, out, localeFolders },
       ...(values.json === true ? { json: true } : {}),
+      ...(values.quiet === true ? { quiet: true } : {}),
     },
   };
 }
@@ -333,7 +358,8 @@ export function addHelp(features: readonly { readonly id: string; readonly summa
        figatellultimate add locale <code> [--dry-run]
 
 Adds sections and bricks to the project in the current folder, or a locale with its messages and its home page.
-Without a name, in a terminal, a menu offers the ones missing. The packages are installed afterwards.
+Without a name, in a terminal, a menu offers the ones missing.
+When a feature adds dependencies, run the install command shown under Next steps.
 
 Features:
 ${features.map(({ id, summary }) => `  ${id.padEnd(width)}  ${summary}`).join('\n')}
@@ -345,6 +371,30 @@ Examples:
 Options:
       --dry-run  List the files it would create and change, write nothing
   -h, --help     Show this help`;
+}
+
+/**
+ * Builds the single-source completion specification from the CLI's command and option tables.
+ *
+ * @returns The specification consumed by shell completion generators.
+ *
+ * @example
+ * const spec = completionSpec();
+ */
+export function completionSpec(): CompletionSpec {
+  return {
+    program: 'figatellultimate',
+    commands: COMMANDS,
+    options: Object.entries(OPTIONS).map(([long, def]) => ({
+      long,
+      ...('short' in def ? { short: def.short } : {}),
+      takesValue: def.type === 'string',
+    })),
+    modes: MODES,
+    migrations: MIGRATIONS,
+    notations: NOTATIONS,
+    shells: SHELLS,
+  };
 }
 
 /** The help text: every command and option, printed by `--help` and after a usage error. */
@@ -362,6 +412,7 @@ Commands:
   migrate  default-locale <locale> | notation <implicit|explicit>: print the plan; --write applies it
   add      [feature...] | locale <code>: add sections and bricks (blog, landing, search, llms, tailwind) or a
            locale to a project; without one, a menu of those missing
+  completions <bash|zsh|fish|powershell>: print shell completion script
 
 Options:
   -c, --config <path>   Config file (default: ${DEFAULT_CONFIG})
@@ -379,6 +430,7 @@ Options:
       --no-workers      build, check, watch, dev: compile on the main thread only
       --json            build, check, inspect, search: print one JSON report, the errors of usage and configuration
                         included, instead of text
+  -q, --quiet           Suppress progress, info, warnings, and summaries; print errors only
       --dry-run         add: list the files it would create and change, write nothing
   -h, --help            Show this help
   -v, --version         Show the version`;

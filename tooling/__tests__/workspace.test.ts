@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
+import { addTestTags } from '../allure.ts';
 import { discoverPackages } from '../boundaries/roles.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -90,8 +91,39 @@ describe('workspace invariants', () => {
     );
   });
 
-  it('has at least one package (guards against an empty, vacuously passing loop)', () => {
+  it('gives every package the same Allure area in a package run and a workspace run', () => {
     expect(packages.length).toBeGreaterThan(0);
+
+    for (const { name, dir } of packages) {
+      const local: { name: string; value: string }[] = [];
+      const workspace: { name: string; value: string }[] = [];
+      const file = ['src', '__tests__', 'sample.test.ts'];
+
+      addTestTags({ titlePath: [name, ...file], labels: local });
+      addTestTags({ titlePath: ['figatellultimate-monorepo', ...dir.split('/'), ...file], labels: workspace });
+
+      expect(local, name).toHaveLength(1);
+      expect(local[0]?.name, name).toBe('tag');
+      expect(local[0]?.value, name).toBeTruthy();
+      expect(local[0]?.value, name).not.toBe('tooling');
+      expect(workspace, dir).toEqual(local);
+    }
+  });
+
+  it('keeps explicit tags, severity and runner labels when adding Allure areas and type tests', () => {
+    const labels = [
+      { name: 'os', value: 'linux' },
+      { name: 'node', value: '26' },
+      { name: 'severity', value: 'critical' },
+      { name: 'tag', value: 'security' },
+    ];
+
+    const original = structuredClone(labels);
+    const result = { titlePath: ['@figatellultimate/core', 'src', '__tests__', 'sample.test-d.ts'], labels };
+
+    addTestTags(result);
+    addTestTags(result);
+    expect(labels).toEqual([...original, { name: 'tag', value: 'content' }, { name: 'tag', value: 'types' }]);
   });
 
   describe.each(packages)('$name', (pkg) => {

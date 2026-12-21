@@ -148,10 +148,10 @@ describe('Confetti', () => {
     expect(renderToStaticMarkup(<Confetti active />)).not.toContain('sunburst-viewport');
   });
 
-  it('is decorative and stays still with reduced motion', () => {
+  it('is decorative and stays still with reduced motion @allure.label.tag:accessibility', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((media) => new ReducedMotionMedia(media));
-    const { container } = render(<Confetti active />);
-    const canvas = container.querySelector('canvas');
+    render(<Confetti active />);
+    const canvas = document.body.querySelector('canvas[data-slot="confetti"]');
 
     expect(canvas?.getAttribute('aria-hidden')).toBe('true');
     expect(canvas?.textContent).toBe('');

@@ -80,6 +80,7 @@
       "outputs": ["coverage/**"]
     },
     "test:cli": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tooling/__tests__/fixtures/offline.mjs"],
       "dependsOn": ["build", "^build"]
     },
     "//#test:tooling": {
@@ -90,7 +91,12 @@
         "knip.config.ts",
         "package.json",
         "pnpm-workspace.yaml",
+        "eslint.config.ts",
+        ".dependency-cruiser*.mjs",
+        ".husky/**",
         "vitest.browser.config.ts",
+        "vitest.codeql.config.ts",
+        "vitest.conformance.config.ts",
         "vitest.coverage.config.ts",
         "vitest.lab.config.ts",
         "README.md",

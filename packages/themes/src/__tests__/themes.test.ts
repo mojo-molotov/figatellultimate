@@ -246,7 +246,7 @@ describe('base.css', () => {
     expect(source).not.toMatch(/scrollbar-color|::-webkit-scrollbar/);
   });
 
-  it('blurs the page from one theme to the next, on a desktop only, never with reduced motion, in longhands @allure.label.severity:minor', () => {
+  it('blurs the page from one theme to the next, on a desktop only, never with reduced motion, in longhands @allure.label.severity:minor @allure.label.tag:accessibility', () => {
     // A mouse or a trackpad, motion allowed: never on a touch screen.
     const start = source.indexOf(
       '@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
@@ -284,7 +284,7 @@ describe('base.css', () => {
     expect(body).toContain('unicode-bidi: isolate;');
   });
 
-  it("hovers with a mouse or a trackpad only; a heading's link icon on hover and on keyboard focus, none on touch", () => {
+  it("hovers with a mouse or a trackpad only; a heading's link icon on hover and on keyboard focus, none on touch @allure.label.tag:accessibility", () => {
     const rest = source.replace(
       /@media \((?:hover: hover\) and \(pointer: fine|prefers-reduced-motion: reduce)\) \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,
       '',
@@ -327,7 +327,7 @@ describe('base.css', () => {
     );
   });
 
-  it("shows a section list's spinner while a batch loads, still with reduced motion", () => {
+  it("shows a section list's spinner while a batch loads, still with reduced motion @allure.label.tag:accessibility", () => {
     const reduced = mediaOf(source)
       .filter(({ condition }) => condition === '(prefers-reduced-motion: reduce)')
       .map(({ body: block }) => block.replace(/\s+/g, ' '))
@@ -464,7 +464,7 @@ describe.each([
   };
 
   it.each(Object.entries(palettes))(
-    'reads in its %s palette: text, muted text and links at least 4.5:1 on the page (WCAG AA)',
+    'reads in its %s palette: text, muted text and links at least 4.5:1 on the page (WCAG AA) @allure.label.tag:accessibility',
     (_, tokens) => {
       const bg = tokens['--fig-bg'] ?? '';
 
@@ -480,6 +480,18 @@ describe.each([
       expect(contrast(border, tokens['--fig-surface'] ?? bg), '--fig-control-border on surface').toBeGreaterThanOrEqual(
         3,
       );
+
+      for (const [fgName, bgName] of [
+        ['--fig-accent-fg', '--fig-accent'],
+        ['--fig-muted', '--fig-surface'],
+        ['--fig-mark-fg', '--fig-mark-bg'],
+      ] as const) {
+        const fg = tokens[fgName] ?? '';
+        const pairBg = tokens[bgName] ?? '';
+
+        if (/^#[0-9a-f]{6}$/.test(fg) && /^#[0-9a-f]{6}$/.test(pairBg))
+          expect(contrast(fg, pairBg), `${fgName} on ${bgName}`).toBeGreaterThanOrEqual(4.5);
+      }
     },
   );
 
@@ -518,6 +530,15 @@ describe('scandola.css, the layout', () => {
   const source = sourceOf('scandola');
   const rules = rulesOf(source);
   const gate = gateOf('scandola');
+
+  it('keeps the ordinary card shadow when there is no cover', () => {
+    const card = rules.find((rule) =>
+      rule.selector.endsWith("[data-slot='entry-card']:not(:has([data-slot='entry-card-media']))"),
+    );
+
+    expect(card?.body).toContain('grid-template-rows: 1fr');
+    expect(card?.body).not.toContain('inset');
+  });
 
   it('takes its exact night tints from its own palette, and derives them from the tokens under another one', () => {
     const palette = sourceOf('palette-scandola');
@@ -683,7 +704,7 @@ describe('base.css and the design system', () => {
     expect(laid).toBe(docked);
   });
 
-  it("focuses the footer's links as the design system focuses every component, never with the browser's ring", () => {
+  it("focuses the footer's links as the design system focuses every component, never with the browser's ring @allure.label.tag:accessibility", () => {
     const ui = uiCss();
 
     const outline = (body: string | undefined): string[] =>

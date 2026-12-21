@@ -161,7 +161,20 @@ Si vous ne voulez que l’avis sur le contenu, `check` fait la même analyse san
 | `2`  | Configuration invalide ou erreur d’usage, suivie de l’aide.                 |
 | `3`  | Échec inattendu.                                                            |
 
-Un avertissement laisse passer la pull request, car il ne casse rien.
+Les avertissements laissent passer la pull request.
+
+### Articles longs
+
+Au-delà de **35&nbsp;000 caractères**, `build` et `check` affichent un avertissement `long-article` par fichier.
+Si l’article fait déjà partie d’une série, découpez-le en plusieurs volets de cette série.
+Sinon, séparez les sujets en articles plus courts et regroupez-les en série si la lecture suit un ordre.
+
+Le seuil est le même dans toutes les langues.
+Le décompte porte sur le corps du fichier, code et balises compris, hors frontmatter.
+Il compte les points de code Unicode après normalisation NFC, avec un seul caractère par saut de ligne et sans les espaces en début et fin de texte.
+
+Ce seuil sert de repère pour le découpage.
+À longueur égale, les composants interactifs peuvent changer le temps de blocage du navigateur (TBT).
 
 ## Agents et scripts
 

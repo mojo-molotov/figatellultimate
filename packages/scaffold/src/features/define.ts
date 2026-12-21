@@ -31,7 +31,7 @@ export type FeatureKind = 'section' | 'addon';
 /** A file a feature writes: its POSIX path relative to the project's root, and its content. */
 export interface PlannedFile {
   readonly path: string;
-  readonly content: string;
+  readonly content: string | { readonly cover: '1' | '2' | '77' };
 }
 
 /** What the user chose, once checked: the project's name, the features asked for, and the locales. */
@@ -44,7 +44,7 @@ export interface Selection<Id extends string = string> {
   readonly defaultLocale: string;
   /** The site's public origin (`https://example.com`), `PLACEHOLDER_ORIGIN` until the user gives theirs. */
   readonly origin: string;
-  /** The theme shown first (`maquis`, `scandola`), from `@figatellultimate/themes`. */
+  /** The layout shown first (`centered` or `full`). */
   readonly theme: string;
   /** The palette shown first, the theme's own when the user chose none. */
   readonly palette: string;

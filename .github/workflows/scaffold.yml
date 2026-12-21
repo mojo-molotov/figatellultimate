@@ -4,7 +4,7 @@ name: Scaffolding
 # registry (Verdaccio), a site created from it with a combination of answers, installed, built and typechecked; then
 # `figatellultimate add` on that site, built again, then once more with Cache Components and partial prefetching, as
 # `create-next-app` sets a new project. The combinations cover each section, brick, notation, theme and
-# palette, a locale without interface texts of its own, npm and pnpm, at least once (pairwise rather than every product):
+# palette, a locale without interface texts of its own, and each supported package manager at least once (pairwise rather than every product):
 # checked by `packages/create-figatellultimate/src/__tests__/scaffold-workflow.test.ts`.
 # Linux only: the commands are the same on every OS, and the CLI's surface runs on Windows on each pull request.
 on:
@@ -18,6 +18,7 @@ permissions:
 jobs:
   scaffold:
     name: Scaffold (${{ matrix.name }})
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -27,7 +28,7 @@ jobs:
             create: --sections blog,landing --locales fr,en
             add: locale it
           - name: pages only
-            create: --sections= --locales en --no-search --no-llms --no-tailwind --theme scandola
+            create: --sections= --locales en --no-search --no-llms --no-tailwind --theme full
             add: blog search
           - name: blog, explicit notation
             create: >-
@@ -36,7 +37,7 @@ jobs:
             add: tailwind landing
           - name: landing pages
             create: >-
-              --sections landing --locales fr --no-search --no-llms --origin https://example.org --theme scandola
+              --sections landing --locales fr --no-search --no-llms --origin https://example.org --theme full
               --palette maquis
             add: llms
           # pnpm refuses the build scripts nobody reviewed: the site has to bring its own settings.
@@ -44,6 +45,14 @@ jobs:
             create: --sections blog --locales fr,en
             add: landing
             manager: pnpm
+          - name: Yarn
+            create: --sections blog --locales en --no-tailwind --package-manager yarn
+            add: landing
+            manager: yarn
+          - name: Bun
+            create: --sections blog --locales en --no-tailwind --package-manager bun
+            add: landing
+            manager: bun
     # The local registry is set only on the steps that install from it: pnpm's setup runs before it starts.
     env:
       CREATE: ${{ matrix.create }}
@@ -63,6 +72,29 @@ jobs:
       # The scaffolder bakes the versions it installs at build: the workspace's own, published below.
       - name: Build the workspace packages
         run: pnpm build
+      - name: Install the selected package manager
+        if: matrix.manager == 'yarn' || matrix.manager == 'bun'
+        run: |
+          case "$MANAGER" in
+            yarn) package=@yarnpkg/cli-dist@4.9.2 ;;
+            bun) package=bun@1.2.22 ;;
+          esac
+          npm install --prefix "$RUNNER_TEMP/manager" --no-audit --no-fund "$package"
+          echo "$RUNNER_TEMP/manager/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Record the manager used outside the workspace
+        working-directory: ${{ runner.temp }}
+        run: |
+          version=$("$MANAGER" --version)
+          echo "MANAGER_VERSION=$version" >> "$GITHUB_ENV"
+          case "$MANAGER" in
+            yarn|bun) echo "CREATOR=figatellultimate" >> "$GITHUB_ENV" ;;
+            *) echo "CREATOR=figatellultimate@latest" >> "$GITHUB_ENV" ;;
+          esac
+          if [ "$MANAGER" = yarn ]; then
+            echo "YARN_NODE_LINKER=node-modules" >> "$GITHUB_ENV"
+            echo "YARN_ENABLE_IMMUTABLE_INSTALLS=false" >> "$GITHUB_ENV"
+            echo "YARN_UNSAFE_HTTP_WHITELIST=localhost" >> "$GITHUB_ENV"
+          fi
       - name: Start the local registry
         run: |
           npx --yes verdaccio@7.1.3 --config .github/verdaccio.yaml --listen 4873 &
@@ -84,12 +116,14 @@ jobs:
           npm_config_registry: http://localhost:4873/
           # pnpm reads its own variable only.
           pnpm_config_registry: http://localhost:4873/
+          YARN_NPM_REGISTRY_SERVER: http://localhost:4873/
+          BUN_CONFIG_REGISTRY: http://localhost:4873/
         run: |
           set -o pipefail
           mkdir -p "${{ runner.temp }}/scaffolding-report"
-          # shellcheck disable=SC2086 # the answers are flags, split on purpose
           if [ "$MANAGER" = npm ]; then set -- --; fi
-          time "$MANAGER" create figatellultimate@latest site "$@" $CREATE --yes 2>&1 | tee "${{ runner.temp }}/scaffolding-report/create.log"
+          # shellcheck disable=SC2086 # the answers are flags, split on purpose
+          time "$MANAGER" create "$CREATOR" site "$@" $CREATE --yes 2>&1 | tee "${{ runner.temp }}/scaffolding-report/create.log"
       - id: build
         name: Build and typecheck it
         working-directory: ${{ runner.temp }}/site
@@ -109,10 +143,11 @@ jobs:
         env:
           npm_config_registry: http://localhost:4873/
           pnpm_config_registry: http://localhost:4873/
+          YARN_NPM_REGISTRY_SERVER: http://localhost:4873/
+          BUN_CONFIG_REGISTRY: http://localhost:4873/
         run: |
           set -o pipefail
-          if [ "$MANAGER" = npm ]; then run=(npx); else run=(pnpm exec); fi
-          time "${run[@]}" figatellultimate add $ADD 2>&1 | tee "${{ runner.temp }}/scaffolding-report/add.log"
+          time ./node_modules/.bin/figatellultimate add $ADD 2>&1 | tee "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" install 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" run build 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
           time "$MANAGER" run typecheck 2>&1 | tee -a "${{ runner.temp }}/scaffolding-report/add.log"
@@ -123,37 +158,55 @@ jobs:
           set -o pipefail
           node "${{ github.workspace }}/tooling/site-modes.ts" site "$MANAGER" 2>&1 | tee "${{ runner.temp }}/scaffolding-report/modes.log"
       - name: Write the report
+        env:
+          SCENARIO: ${{ matrix.name }}
+          CREATE_OUTCOME: ${{ steps.create.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          DEV_OUTCOME: ${{ steps.dev.outcome }}
+          ADD_OUTCOME: ${{ steps.add.outcome }}
+          MODES_OUTCOME: ${{ steps.modes.outcome }}
         if: always()
         working-directory: ${{ runner.temp }}
         run: |
           mkdir -p scaffolding-report
-          print_log() {
-            if [ -f "$1" ]; then cat "$1"; else echo 'No console output — step did not run.'; fi
+          print_fenced() {
+            node -e "
+              const fs = require('node:fs');
+              const text = fs.existsSync(process.argv[1]) ? fs.readFileSync(process.argv[1], 'utf8') : 'No console output — step did not run.';
+              const longest = Math.max(2, ...[...text.matchAll(/\`+/g)].map((m) => m[0].length));
+              const fence = '\`'.repeat(longest + 1);
+              process.stdout.write(fence + '\n' + text + (text.endsWith('\n') ? '' : '\n') + fence + '\n');
+            " "$1"
+          }
+          emit_log_section() {
+            printf '<details><summary>%s</summary>\n\n' "$1"
+            print_fenced "$2"
+            printf '\n</details>\n'
           }
           passed=0
           failed=0
           skipped=0
-          case "${{ steps.create.outcome }}" in
+          case "$CREATE_OUTCOME" in
             success) passed=$((passed + 1)); create_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); create_result='✖' ;;
             *) skipped=$((skipped + 1)); create_result='⏭' ;;
           esac
-          case "${{ steps.build.outcome }}" in
+          case "$BUILD_OUTCOME" in
             success) passed=$((passed + 1)); build_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); build_result='✖' ;;
             *) skipped=$((skipped + 1)); build_result='⏭' ;;
           esac
-          case "${{ steps.dev.outcome }}" in
+          case "$DEV_OUTCOME" in
             success) passed=$((passed + 1)); dev_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); dev_result='✖' ;;
             *) skipped=$((skipped + 1)); dev_result='⏭' ;;
           esac
-          case "${{ steps.add.outcome }}" in
+          case "$ADD_OUTCOME" in
             success) passed=$((passed + 1)); add_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); add_result='✖' ;;
             *) skipped=$((skipped + 1)); add_result='⏭' ;;
           esac
-          case "${{ steps.modes.outcome }}" in
+          case "$MODES_OUTCOME" in
             success) passed=$((passed + 1)); modes_result='✓' ;;
             failure|cancelled) failed=$((failed + 1)); modes_result='✖' ;;
             *) skipped=$((skipped + 1)); modes_result='⏭' ;;
@@ -162,49 +215,45 @@ jobs:
           if [ "$failed" -gt 0 ]; then results="$results, $failed failed"; fi
           if [ "$skipped" -gt 0 ]; then results="$results, $skipped skipped"; fi
           {
-            echo "# Scaffolding: ${{ matrix.name }}"
+            echo "# Scaffolding: $SCENARIO"
             echo
+            echo "- package manager: $MANAGER $MANAGER_VERSION"
+            if [ "$MANAGER" = yarn ]; then
+              echo "- Yarn uses node-modules, permits a new lockfile in CI and allows HTTP for localhost."
+            elif [ "$MANAGER" = bun ]; then
+              echo "- Bun uses the local registry and its npm login."
+            fi
             echo "- results: $results"
             echo
             echo "| Step | Command | Result |"
             echo "| --- | --- | --- |"
-            echo "| Create the site | \`$MANAGER create figatellultimate@latest site ${{ matrix.create }}\` | $create_result |"
+            echo "| Create the site | \`$MANAGER create $CREATOR site $CREATE\` | $create_result |"
             echo "| Build and typecheck | \`$MANAGER run build && $MANAGER run typecheck\` | $build_result |"
             echo "| Edit, break and repair a page while it runs | \`$MANAGER run dev\` | $dev_result |"
-            echo "| Add, install, rebuild and typecheck | \`figatellultimate add ${{ matrix.add }} && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
+            echo "| Add, install, rebuild and typecheck | \`figatellultimate add $ADD && $MANAGER install && $MANAGER run build && $MANAGER run typecheck\` | $add_result |"
             echo "| Rebuild with Cache Components and partial prefetching | \`$MANAGER run build\` | $modes_result |"
           } > scaffolding-report/report.md
           printf '{"passed":%s,"failed":%s,"skipped":%s}\n' "$passed" "$failed" "$skipped" > scaffolding-report/results.json
           {
             echo
-            echo '<details><summary>Console output — create</summary><pre>'
-            print_log scaffolding-report/create.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — build and typecheck</summary><pre>'
-            print_log scaffolding-report/build.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — edit a page while it runs</summary><pre>'
-            print_log scaffolding-report/dev.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — add, install, rebuild and typecheck</summary><pre>'
-            print_log scaffolding-report/add.log
-            echo '</pre></details>'
-            echo '<details><summary>Console output — Cache Components and partial prefetching</summary><pre>'
-            print_log scaffolding-report/modes.log
-            echo '</pre></details>'
-            echo '<details><summary>Generated project tree</summary><pre>'
+            emit_log_section 'Console output — create' scaffolding-report/create.log
+            emit_log_section 'Console output — build and typecheck' scaffolding-report/build.log
+            emit_log_section 'Console output — edit a page while it runs' scaffolding-report/dev.log
+            emit_log_section 'Console output — add, install, rebuild and typecheck' scaffolding-report/add.log
+            emit_log_section 'Console output — Cache Components and partial prefetching' scaffolding-report/modes.log
             if [ -d site ]; then
-              node "${{ github.workspace }}/tooling/project-tree.ts" site
+              node "$GITHUB_WORKSPACE/tooling/project-tree.ts" site > scaffolding-report/tree.log
             else
-              echo 'The project directory was not created.'
+              echo 'The project directory was not created.' > scaffolding-report/tree.log
             fi
-            echo '</pre></details>'
+            emit_log_section 'Generated project tree' scaffolding-report/tree.log
           } >> scaffolding-report/report.md
           cat scaffolding-report/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 7
           name: scaffolding-report-${{ matrix.name }}
           path: |
             ${{ runner.temp }}/scaffolding-report/report.md
@@ -215,6 +264,7 @@ jobs:
     name: Publish the report
     needs: scaffold
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write

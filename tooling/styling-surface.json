@@ -52,6 +52,7 @@
     "callout-title": ["@figatellultimate/ui"],
     "code-block": ["@figatellultimate/ui"],
     "code-block-copy": ["@figatellultimate/ui"],
+    "code-block-header": ["@figatellultimate/ui"],
     "code-block-pre": ["@figatellultimate/ui"],
     "code-block-status": ["@figatellultimate/ui"],
     "code-tabs": ["@figatellultimate/ui"],

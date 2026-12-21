@@ -30,6 +30,7 @@
  * Limitations: Turbopack only (Next 16's bundler), not webpack. `format-only` resolves a named date or time style
  * (`{day, date, long}`) from the app's `formats` only: declare them in next-intl's request configuration.
  */
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 
@@ -105,6 +106,14 @@ export interface CspExtensions {
   readonly defaultSrc?: readonly string[] | undefined;
   readonly scriptSrc?: readonly string[] | undefined;
   readonly styleSrc?: readonly string[] | undefined;
+  /** SHA hashes (e.g. from `cspHashOf`) for inline scripts; replaces `'unsafe-inline'` in `script-src`. */
+  readonly scriptHashes?: readonly string[] | undefined;
+  /** SHA hashes (e.g. from `cspHashOf`) for inline styles; replaces `'unsafe-inline'` in `style-src`. */
+  readonly styleHashes?: readonly string[] | undefined;
+  /** Per-request CSP nonce (base64/token) for inline scripts; replaces `'unsafe-inline'` in `script-src`. */
+  readonly scriptNonce?: string | undefined;
+  /** Per-request CSP nonce (base64/token) for inline styles; replaces `'unsafe-inline'` in `style-src`. */
+  readonly styleNonce?: string | undefined;
   readonly imgSrc?: readonly string[] | undefined;
   readonly fontSrc?: readonly string[] | undefined;
   readonly connectSrc?: readonly string[] | undefined;
@@ -112,6 +121,36 @@ export interface CspExtensions {
   readonly mediaSrc?: readonly string[] | undefined;
   readonly workerSrc?: readonly string[] | undefined;
   readonly formAction?: readonly string[] | undefined;
+}
+
+/**
+ * Computes a CSP SHA-256 source expression (e.g. `'sha256-...'`) for an exact inline script or style string.
+ *
+ * @param source - Exact inline `<script>` or `<style>` body text.
+ * @returns Single-quoted CSP hash token ready for `scriptHashes` or `styleHashes`.
+ *
+ * @example
+ * const hash = cspHashOf(themeScript());
+ * const headers = createSecurityHeaders({ csp: { scriptHashes: [hash] } });
+ */
+export function cspHashOf(source: string): string {
+  return `'sha256-${createHash('sha256').update(source, 'utf8').digest('base64')}'`;
+}
+
+function normalizeNonce(value: string, directiveName: string): string {
+  if (value.length === 0 || /[\s;'"`]/.test(value)) {
+    throw new Error(`Invalid CSP nonce for ${directiveName}: must be non-empty and free of whitespace or quotes.`);
+  }
+
+  return `'nonce-${value}'`;
+}
+
+function normalizeHashToken(token: string): string {
+  const trimmed = token.trim();
+
+  if (trimmed.startsWith("'") && trimmed.endsWith("'")) return trimmed;
+
+  return `'${trimmed}'`;
 }
 
 /** Options for `createSecurityHeaders`. */
@@ -142,14 +181,31 @@ function directive(name: string, base: readonly string[], extra?: readonly strin
 }
 
 function buildCsp(development: boolean, extensions: CspExtensions): string {
-  const scriptBase = development
-    ? ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", "'unsafe-eval'"]
-    : ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"];
+  const scriptStrict: string[] = [];
+
+  if (extensions.scriptNonce !== undefined) scriptStrict.push(normalizeNonce(extensions.scriptNonce, 'script-src'));
+
+  if (extensions.scriptHashes !== undefined && extensions.scriptHashes.length > 0)
+    scriptStrict.push(...extensions.scriptHashes.map(normalizeHashToken));
+
+  const styleStrict: string[] = [];
+
+  if (extensions.styleNonce !== undefined) styleStrict.push(normalizeNonce(extensions.styleNonce, 'style-src'));
+
+  if (extensions.styleHashes !== undefined && extensions.styleHashes.length > 0)
+    styleStrict.push(...extensions.styleHashes.map(normalizeHashToken));
+
+  const scriptBase =
+    scriptStrict.length > 0
+      ? ["'self'", ...scriptStrict, "'wasm-unsafe-eval'", ...(development ? ["'unsafe-eval'"] : [])]
+      : ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", ...(development ? ["'unsafe-eval'"] : [])];
+
+  const styleBase = styleStrict.length > 0 ? ["'self'", ...styleStrict] : ["'self'", "'unsafe-inline'"];
 
   const directives: string[] = [
     directive('default-src', ["'self'"], extensions.defaultSrc),
     directive('script-src', scriptBase, extensions.scriptSrc),
-    directive('style-src', ["'self'", "'unsafe-inline'"], extensions.styleSrc),
+    directive('style-src', styleBase, extensions.styleSrc),
     directive('img-src', ["'self'", 'data:', 'blob:'], extensions.imgSrc),
     directive('font-src', ["'self'"], extensions.fontSrc),
     directive('connect-src', ["'self'"], extensions.connectSrc),

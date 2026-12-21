@@ -202,22 +202,27 @@ describe('TableOfContents while reading', () => {
     });
   });
 
-  it.skipIf(!inBrowser)('a click scrolls to the heading, the hash replaced, focus on it', async () => {
-    const user = userEvent.setup();
-    const nav = renderPage();
-    const before = history.length;
+  it.skipIf(!inBrowser)(
+    'a click scrolls to the heading, the hash replaced, focus on it @allure.label.tag:accessibility',
+    async () => {
+      const user = userEvent.setup();
+      const nav = renderPage();
+      const before = history.length;
 
-    await user.click(within(nav).getByRole('link', { name: 'Section 8' }));
-    await waitFor(() => {
-      expect(Math.abs((document.getElementById('section-8')?.getBoundingClientRect().top ?? 999) - 64)).toBeLessThan(4);
-    });
-    expect(location.hash).toBe('#section-8');
-    expect(history.length).toBe(before);
-    expect(document.activeElement?.id).toBe('section-8');
-    await waitFor(() => {
-      expect(current(nav)).toBe('Section 8');
-    });
-  });
+      await user.click(within(nav).getByRole('link', { name: 'Section 8' }));
+      await waitFor(() => {
+        expect(Math.abs((document.getElementById('section-8')?.getBoundingClientRect().top ?? 999) - 64)).toBeLessThan(
+          4,
+        );
+      });
+      expect(location.hash).toBe('#section-8');
+      expect(history.length).toBe(before);
+      expect(document.activeElement?.id).toBe('section-8');
+      await waitFor(() => {
+        expect(current(nav)).toBe('Section 8');
+      });
+    },
+  );
 
   it.skipIf(!inBrowser)('after a click the clicked heading stays current, a little scrolling keeps it', async () => {
     const user = userEvent.setup();

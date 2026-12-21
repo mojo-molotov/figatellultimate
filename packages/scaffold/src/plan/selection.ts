@@ -29,7 +29,7 @@
  *       and a bare origin.
  */
 import { combine, err, isLocaleCode, ok, suggest, type Result } from '@figatellultimate/core';
-import { SITE_PALETTES, SITE_THEMES, THEME_OWN_PALETTE } from '@figatellultimate/themes';
+import { SITE_PALETTES, type SiteTheme, THEME_OWN_PALETTE } from '@figatellultimate/themes';
 
 import type { FeatureRegistry, Selection } from '../features/define.js';
 
@@ -54,16 +54,28 @@ export interface SelectionInput {
 
 const NOTATIONS = ['implicit', 'explicit'] as const;
 
-const DEFAULT_THEME = SITE_THEMES[0];
+const DEFAULT_THEME = 'centered';
 
-/** The themes `@figatellultimate/themes` ships, the default first. */
-export const THEMES: readonly string[] = SITE_THEMES;
+/** Layout choices in the same terms as the site's appearance menu. */
+export const THEMES: readonly string[] = [DEFAULT_THEME, 'full'];
+
+/**
+ * Only the generated site needs the kit's stylesheet identifiers.
+ *
+ * @param theme - The validated layout choice.
+ * @returns The stylesheet identifier used by the site kit.
+ */
+export function layoutId(theme: string): SiteTheme {
+  return theme === 'full' ? 'scandola' : 'maquis';
+}
 
 /** The palettes `@figatellultimate/themes` ships, the default first. */
 export const PALETTES: readonly string[] = SITE_PALETTES;
 
 /** Each theme's own palette, shown while the visitor has chosen none. */
-export const OWN_PALETTE: Readonly<Record<string, string>> = THEME_OWN_PALETTE;
+export const OWN_PALETTE: Readonly<Record<string, string>> = Object.fromEntries(
+  THEMES.map((theme) => [theme, THEME_OWN_PALETTE[layoutId(theme)]]),
+);
 
 /** The origin of a project whose user has not given theirs yet. */
 export const PLACEHOLDER_ORIGIN = 'https://example.com';
@@ -219,7 +231,7 @@ function readAppearance(
   }
 
   // An unknown theme has no palette of its own: the default's stands in, its theme already reported.
-  const shown = palette ?? OWN_PALETTE[chosen] ?? DEFAULT_THEME;
+  const shown = palette ?? (Object.hasOwn(OWN_PALETTE, chosen) ? OWN_PALETTE[chosen] : undefined) ?? SITE_PALETTES[0];
 
   if (!PALETTES.includes(shown)) {
     errors.push({

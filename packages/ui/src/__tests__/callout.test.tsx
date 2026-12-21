@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe('Callout', () => {
-  it('is a note titled by its kind’s label, its content after it, and passes axe', async () => {
+  it('is a note titled by its kind’s label, its content after it, and passes axe @allure.label.tag:accessibility', async () => {
     render(
       <Callout kind="note" labels={LABELS}>
         <p>«Sauvegardez d’abord.»</p>

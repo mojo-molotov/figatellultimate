@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+
+import { formatProjectAuditMarkdown, runProjectAudit } from '../project-audit.ts';
+import type { IssueFieldDiff, ProjectAuditResult, ProjectAuditSnapshot } from '../project-audit.ts';
+
+describe('project-audit', () => {
+  it('reports ok when snapshot has zero drift and up-to-date derived fields', () => {
+    const snapshot: ProjectAuditSnapshot = {
+      issues: [{ number: 1, state: 'open', labels: ['area:core', 'effort:S'], milestone: 'SEO' }],
+      projectItems: [
+        {
+          issueNumber: 1,
+          fields: { Status: 'Todo', Horizon: 'Now', area: 'core', effort: 'S', milestone: 'SEO' },
+        },
+      ],
+      requiredFields: ['Status', 'Horizon'],
+    };
+
+    const result: ProjectAuditResult = runProjectAudit(snapshot);
+
+    expect(result.ok).toBe(true);
+    expect(result.fieldDiffs).toEqual([]);
+    expect(formatProjectAuditMarkdown(result)).toContain('No project drift');
+  });
+
+  it('summarizes health drift and pending derived-field updates without mutating manual fields', () => {
+    const snapshot: ProjectAuditSnapshot = {
+      issues: [
+        { number: 1, state: 'open', labels: ['area:core', 'effort:S'], milestone: 'SEO' },
+        { number: 2, state: 'open', labels: ['area:dx'] },
+        { number: 3, state: 'closed', labels: [] },
+      ],
+      projectItems: [
+        {
+          issueNumber: 1,
+          fields: { Status: 'Todo', Horizon: 'Now', priority: 'P1', area: 'dx', effort: 'S' },
+        },
+        {
+          issueNumber: 3,
+          fields: { Status: 'Done' },
+        },
+      ],
+      requiredFields: ['Status', 'Horizon'],
+      trackingIssues: [{ number: 10, plannedSubIssues: [1], actualSubIssues: [1, 2] }],
+      waveByIssue: { '1': 'wave-1' },
+    };
+
+    const result = runProjectAudit(snapshot);
+
+    const expectedDiffs: readonly IssueFieldDiff[] = [
+      {
+        issueNumber: 1,
+        changes: [
+          { field: 'area', from: 'dx', to: 'core' },
+          { field: 'milestone', from: undefined, to: 'SEO' },
+          { field: 'wave', from: undefined, to: 'wave-1' },
+        ],
+      },
+    ];
+
+    expect(result.ok).toBe(false);
+    expect(result.fieldDiffs).toEqual(expectedDiffs);
+
+    const markdown = formatProjectAuditMarkdown(result);
+
+    expect(markdown).toContain('## Open issues missing from project');
+    expect(markdown).toContain('- #2');
+    expect(markdown).toContain('## Orphaned project items');
+    expect(markdown).toContain('- #3');
+    expect(markdown).toContain('## Tracking issue drift');
+    expect(markdown).toContain('#10: missing from plan: #2');
+    expect(markdown).toContain('## Pending derived-field updates');
+    expect(markdown).toContain('area: dx -> core');
+    expect(markdown).not.toContain('priority');
+  });
+});

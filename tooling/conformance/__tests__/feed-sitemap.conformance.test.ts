@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { validateCanonicalHreflang } from '../../canonical-hreflang.ts';
 import {
   buildReaders,
   crawlSitemap,
@@ -64,11 +65,14 @@ afterAll(async () => {
 });
 
 describe('conformance: the standards', () => {
-  it.each(['/feed.xml', '/en/feed.xml'])("the feed %s passes the W3C's validator without a warning", async (path) => {
-    expect(await validateFeed(`${site.origin}${path}`)).toContain('No errors or warnings');
-  });
+  it.each(['/feed.xml', '/en/feed.xml'])(
+    "the feed %s passes the W3C's validator without a warning @allure.label.tag:content",
+    async (path) => {
+      expect(await validateFeed(`${site.origin}${path}`)).toContain('No errors or warnings');
+    },
+  );
 
-  it('the sitemap follows the official schema @allure.label.severity:critical', async () => {
+  it('the sitemap follows the official schema @allure.label.severity:critical @allure.label.tag:seo', async () => {
     const xml = await site.read('/sitemap.xml');
     const misplaced = xml.replace(/(<lastmod>.*<\/lastmod>)\n((?:<xhtml:link.*\n)+)/, '$2$1\n');
 
@@ -80,13 +84,13 @@ describe('conformance: the standards', () => {
 });
 
 describe('interoperability: the feed in FreshRSS', () => {
-  it('is found from the home page of each language @allure.label.severity:critical', async () => {
+  it('is found from the home page of each language @allure.label.severity:critical @allure.label.tag:content', async () => {
     expect(await feedReader().subscribe(site.origin)).toBe(`${site.origin}/feed.xml`);
     expect(await feedReader().subscribe(`${site.origin}/en`)).toBe(`${site.origin}/en/feed.xml`);
     expect(await feedReader().articles()).toHaveLength(40);
   });
 
-  it('shows an article with its title, summary, date, authors and categories @allure.label.severity:critical', async () => {
+  it('shows an article with its title, summary, date, authors and categories @allure.label.severity:critical @allure.label.tag:content', async () => {
     expect(await articleOf('kept')).toEqual([
       {
         url: `${site.origin}${ADDRESS}/kept`,
@@ -100,7 +104,7 @@ describe('interoperability: the feed in FreshRSS', () => {
     ]);
   });
 
-  it('follows the blog: an edited post changes in place, a new one arrives, a withdrawn one stays read @allure.label.severity:critical', async () => {
+  it('follows the blog: an edited post changes in place, a new one arrives, a withdrawn one stays read @allure.label.severity:critical @allure.label.tag:content', async () => {
     const before = (await feedReader().articles()).length;
 
     await feedReader().refresh();
@@ -124,7 +128,7 @@ describe('interoperability: the feed in FreshRSS', () => {
 });
 
 describe('interoperability: the sitemap in a crawler', () => {
-  it('gives a crawler starting from robots.txt every page, with the dates of the posts @allure.label.severity:critical', async () => {
+  it('gives a crawler starting from robots.txt every page, with the dates of the posts @allure.label.severity:critical @allure.label.tag:seo', async () => {
     const pages = await crawlSitemap(site.origin);
     const urls = pages.map(({ url }) => url);
 
@@ -133,9 +137,10 @@ describe('interoperability: the sitemap in a crawler', () => {
     expect(pages.find(({ url }) => url === `${site.origin}${ADDRESS}/kept`)?.modified).toMatch(/^2026-12-01/);
   });
 
-  it('only leads it to pages that answer, open to search engines, each its own canonical @allure.label.severity:critical', async () => {
+  it('only leads it to pages that answer, open to search engines, each its own canonical @allure.label.severity:critical @allure.label.tag:seo', async () => {
     const pages = await crawlSitemap(site.origin);
     const faults: string[] = [];
+    const localized: { url: string; locale: string; canonical?: string; alternates: Record<string, string> }[] = [];
 
     // Precondition: there are pages to open.
     expect(pages.length).toBeGreaterThan(40);
@@ -143,12 +148,25 @@ describe('interoperability: the sitemap in a crawler', () => {
     for (const { url } of pages) {
       const { status, html } = await site.open(url);
       const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
+      const locale = /<html[^>]*\blang="([^"]+)"/.exec(html)?.[1] ?? '';
+
+      const alternates = Object.fromEntries(
+        [...html.matchAll(/<link[^>]*rel="alternate"[^>]*hrefLang="([^"]+)"[^>]*href="([^"]+)"/gi)].map((match) => [
+          match[1] ?? '',
+          match[2] ?? '',
+        ]),
+      );
 
       if (status !== 200) faults.push(`${url} answers ${String(status)}`);
       else if (canonical !== url) faults.push(`${url} names ${canonical ?? 'no page'} as its canonical`);
       else if (/<meta name="robots" content="[^"]*noindex/.test(html)) faults.push(`${url} is noindex`);
+
+      if (locale !== '') {
+        localized.push({ url, locale, ...(canonical === undefined ? {} : { canonical }), alternates });
+      }
     }
 
     expect(faults).toEqual([]);
+    expect(validateCanonicalHreflang(localized)).toEqual([]);
   });
 });

@@ -2,8 +2,9 @@ import type { KnipConfig } from 'knip';
 
 const config: KnipConfig = {
   ignore: ['tooling/boundaries/__tests__/fixtures/**'],
-  // System binaries invoked by the benchmark harness (macOS footprint, hyperfine 2, Windows tasklist).
-  ignoreBinaries: ['footprint', 'hyperfine', 'tasklist'],
+  // System binaries invoked by the benchmark harness (macOS footprint, hyperfine 2, Windows tasklist),
+  // plus the published CLI executed inside the disposable project in `.github/workflows/scaffold.yml`.
+  ignoreBinaries: ['footprint', 'hyperfine', 'tasklist', 'figatellultimate'],
   // The example app is checked by its own `next build` and verification, in a scheduled workflow.
   ignoreWorkspaces: ['examples/*'],
   workspaces: {
@@ -12,8 +13,10 @@ const config: KnipConfig = {
       // The agent skills' scripts are run by hand (`node .claude/skills/<skill>/scripts/<script>.mts`).
       entry: [
         'tooling/**/*.test.ts',
+        'tooling/release/{check-tarballs,local-registry,sbom,smoke-consumer,verify-published}.mts',
         'tooling/site-dev.ts',
         'tooling/site-modes.ts',
+        'tooling/lighthouse-run.mts',
         'allurerc.mjs',
         '.claude/skills/*/scripts/*.mts',
       ],

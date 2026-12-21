@@ -139,7 +139,7 @@ const safeHrefOf = (result: SearchResult<string>): string | undefined => {
 
   const href = result.anchor === undefined ? result.url : `${result.url}#${result.anchor}`;
 
-  return isSafeRelativeUrl(href) ? href : undefined;
+  return isSafeRelativeUrl(href) ? href : result.url;
 };
 
 const NAMED_HTML_ENTITIES: Readonly<Record<string, string>> = {

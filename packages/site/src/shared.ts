@@ -36,6 +36,14 @@ export const absoluteOn =
 export const absoluteUrl = (site: Site, path: string): string => absoluteOn(site)(path);
 
 /**
+ * Removes trailing slashes (except immediately after a protocol's `//`) so equivalent URLs compare equal.
+ *
+ * @param address - The URL to normalize.
+ * @returns The URL without trailing slashes.
+ */
+export const withoutTrailingSlash = (address: string): string => address.replace(/(?<!\/)\/+$/, '');
+
+/**
  * Whether an address is another page than the one given: a trailing slash makes no difference.
  *
  * @param address - The address to compare, absolute.
@@ -43,7 +51,7 @@ export const absoluteUrl = (site: Site, path: string): string => absoluteOn(site
  * @returns `true` when they name two pages.
  */
 export const isElsewhere = (address: string, own: string): boolean =>
-  address.replace(/(?<!\/)\/+$/, '') !== own.replace(/(?<!\/)\/+$/, '');
+  withoutTrailingSlash(address) !== withoutTrailingSlash(own);
 
 /**
  * The address search engines should keep for an entry: the original its frontmatter names, or its own. A page hidden

@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/toc",
   "version": "0.1.0",
-  "description": "The table of contents of figatellultimate: the tree of an entry's headings and the heading being read, without the DOM.",
+  "description": "Build a table of contents and identify the current heading without accessing the DOM.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

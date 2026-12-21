@@ -1,0 +1,330 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
+import { buildFamilyDashboard } from '../dashboards/index.ts';
+import { safeJson } from '../dashboards/kit.ts';
+
+const tempDirs: string[] = [];
+
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'fig-dash-'));
+
+  tempDirs.push(dir);
+
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+
+    if (dir !== undefined) rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('custom report dashboards', () => {
+  it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
+    const encoded = safeJson({ msg: '</script><img src=x onerror=1>&test' });
+
+    expect(encoded).not.toContain('</script>');
+    expect(encoded).toContain('\\u003c/script\\u003e');
+    expect(encoded).toContain('\\u0026test');
+  });
+
+  it('builds a dedicated benchmarks dashboard from benchmark.json', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'benchmark.json'),
+      JSON.stringify({
+        title: 'Benchmarks',
+        workload: { posts: 100 },
+        measurements: [
+          {
+            label: 'figatellultimate build',
+            durationMs: 12000,
+            peakRssBytes: 256 * 1024 * 1024,
+            timing: { runs: 3, medianMs: 11800, stddevMs: 300, cvPct: 2.5, iqrMs: 250, minMs: 11500, maxMs: 12400 },
+          },
+        ],
+        caches: [{ name: 'Compiled', path: '.cache', bytes: 1024 * 1024, files: 12 }],
+        profiles: [{ label: 'build', kind: 'cpu', path: 'profiles/build.cpuprofile' }],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Pipeline Time Share');
+    expect(html).toContain('Duration &amp; Spread');
+    expect(html).toContain('Flame Graphs');
+    expect(html).toContain('data-dash-theme');
+    const footer = html?.split('<footer')[1]?.split('</footer>')[0];
+
+    expect(footer).toContain('href="https://github.com/mojo-molotov/figatellultimate"');
+    expect(footer).toContain('aria-label="GitHub"');
+    expect(html).toContain('fig-report-theme');
+    expect(html).not.toContain('markdown.html');
+    expect(html).not.toContain('Legacy overview');
+  });
+
+  it('builds a dedicated load dashboard from load-test.json', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'load-test.json'),
+      JSON.stringify({
+        measuredAt: '2026-12-20T00:00:00Z',
+        posts: 2500,
+        times: [{ step: 'build', seconds: 32.1 }],
+        sizes: { searchIndexBytes: 51200 },
+        pages: [{ url: '/', htmlBytes: 20000, htmlGzipBytes: 5000, scriptsBytes: 100000, scriptsGzipBytes: 30000 }],
+        navigation: [
+          { step: 'open /', rscRequests: 2, bytes: { HTML: 5000, RSC: 4000, JS: 20000, image: 1000, other: 0 } },
+        ],
+        budgets: [{ label: 'typecheck (s)', measured: 5, atMost: 10 }],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'load', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Load test (2500 posts)');
+    expect(html).toContain('Wire Navigation');
+    expect(html).toContain('1 / 1');
+  });
+
+  it('builds a dedicated graphs dashboard from graphs.json', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.com/cli' },
+            { id: 'packages/core', label: 'core', group: 'core', href: 'https://example.com/core' },
+          ],
+          arrows: [{ from: 'packages/cli', to: 'packages/core' }],
+          cycles: [],
+        },
+        packages: [{ name: 'cli', nodes: ['a.ts'], arrows: [], cycles: [] }],
+        violations: [],
+      }),
+    );
+
+    writeFileSync(join(dir, 'architecture.md'), '# Architecture\n');
+
+    const html = buildFamilyDashboard({
+      family: 'graphs',
+      markdown: '',
+      assetsDir: dir,
+    });
+
+    expect(html).toContain('Architecture &amp; Dependency Explorer');
+    expect(html).toContain('Workspace Map');
+    expect(html).toContain('>Passed<');
+    expect(html).toContain('Mermaid Flow');
+    expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
+    expect(html).toContain('integrity="sha384-');
+    expect(html).toContain('Package Explorer');
+    expect(html).toContain('Coupling Matrix');
+    expect(html).not.toContain('Violations &amp; Cycles');
+    expect(html).not.toContain('markdown.html');
+    expect(html).toContain('>Architecture</button>');
+    expect(html).toContain('files/architecture.md');
+  });
+
+  it('does not report a passing check when the cycle data is missing', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({ workspace: { nodes: [{ id: 'a' }] }, packages: [], violations: [] }),
+    );
+
+    expect(buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
+  });
+
+  it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.com/cli' },
+            { id: 'packages/core', label: 'core', group: 'core', href: 'https://example.com/core' },
+          ],
+          arrows: [{ from: 'packages/cli', to: 'packages/core' }],
+          cycles: [['packages/cli', 'packages/core']],
+        },
+        packages: [],
+        violations: [{ from: 'a', to: 'b', rule: { name: 'no-cycle', severity: 'error' } }],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+
+    expect(html).toContain('Violations &amp; Cycles');
+    expect(html).toContain('>Failed<');
+  });
+
+  it('isolates incoming and outgoing dependencies by hop count without following cycles forever', () => {
+    const nodes = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
+
+    const arrows = [
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'c' },
+      { from: 'c', to: 'b' },
+      { from: 'd', to: 'a' },
+      { from: 'e', to: 'c' },
+    ];
+
+    const adj = new Map([
+      ['a', ['b']],
+      ['b', ['c']],
+      ['c', ['b']],
+    ]);
+
+    const incoming = bfsReach('a', new Map([['a', ['d']]]), true);
+    const direct = bfsReach('a', adj, false);
+    const deep = bfsReach('a', adj, true);
+
+    expect([...deep]).toEqual([
+      ['b', 1],
+      ['c', 2],
+    ]);
+    expect(isolateGraph(nodes, arrows, 'a', direct, incoming, true).arrows).toEqual([arrows[0], arrows[3]]);
+    expect(isolateGraph(nodes, arrows, 'a', deep, incoming, true).arrows).toEqual(arrows.slice(0, 4));
+    expect(isolateGraph(nodes, arrows, '', deep, incoming, true).nodes).toEqual(nodes);
+  });
+
+  it('includes full-path search, URL deep-linking, and accessible textual adjacency views in graphs dashboard', () => {
+    const dir = tempDir();
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: {
+          nodes: [
+            { id: 'packages/codegen', label: 'codegen', group: 'tooling', href: 'https://example.com/codegen' },
+            { id: 'packages/next16', label: 'next16', group: 'kit', href: 'https://example.com/next16' },
+          ],
+          arrows: [{ from: 'packages/next16', to: 'packages/codegen', types: true }],
+          cycles: [],
+        },
+        packages: [
+          {
+            name: 'codegen',
+            nodes: [{ id: 'packages/codegen/src/routes.ts', label: 'routes.ts', href: '' }],
+            arrows: [],
+            cycles: [],
+          },
+          {
+            name: 'next16',
+            nodes: [{ id: 'packages/next16/src/kit/routes.ts', label: 'routes.ts', href: '' }],
+            arrows: [],
+            cycles: [],
+          },
+        ],
+        violations: [],
+      }),
+    );
+
+    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir }) ?? '';
+
+    expect(html).toContain('Find package or file path');
+    expect(html).toContain('Filter files by full path');
+    expect(html).toContain('Isolate');
+    expect(html).toContain('Transitive');
+    expect(html).toContain('Copy link');
+    expect(html).toContain('Accessible textual adjacency view');
+    expect(html).toContain('packages/codegen/src/routes.ts');
+    expect(html).toContain('packages/next16/src/kit/routes.ts');
+    expect(html).toContain('type-only');
+  });
+
+  it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
+    const scores =
+      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html) · [JSON](files/docs.json) |\n';
+
+    const lhHtml = buildFamilyDashboard({
+      family: 'lighthouse',
+      markdown: [
+        scores,
+        '### Optimized `/_next/image` files',
+        '',
+        '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+        '| / | ![logo](https://example.org/_next/image?url=%2Flogo.png&w=640) | logo.png | /logo.png | - | 640 | image/avif | 23.8 KiB | - |',
+        '',
+        '## Mobile',
+        '### Downloaded `/_next/image` files',
+        '',
+        '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+        '| / | ![logo](files/images/logo.avif) | logo.png | /logo.png | - | 320 | image/webp | 10 KiB | - |',
+      ].join('\n'),
+    });
+
+    expect(lhHtml).toContain('id="tab-images"');
+    expect(lhHtml).toContain('2 images');
+    expect(lhHtml).toContain(safeJson('https://example.org/_next/image?url=%2Flogo.png&w=640'));
+    expect(lhHtml).toContain(safeJson('files/images/logo.avif'));
+
+    const exHtml = buildFamilyDashboard({
+      family: 'example',
+      markdown:
+        '# Example app — Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+    });
+
+    const rmHtml = buildFamilyDashboard({
+      family: 'roadmap',
+      markdown:
+        '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+    });
+
+    expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    expect(lhHtml).toContain('Best Practices');
+    expect(lhHtml).not.toContain('markdown.html');
+    expect(exHtml).toContain('Example App Acceptance');
+    expect(exHtml).not.toContain('markdown.html');
+    expect(rmHtml).toContain('Roadmap Portfolio');
+    expect(rmHtml).not.toMatch(/view more/i);
+    expect(rmHtml).not.toContain('markdown.html');
+
+    const scHtml = buildFamilyDashboard({
+      family: 'scaffolding',
+      markdown: [
+        '# Scaffolding: pnpm — blog',
+        '',
+        '- package manager: pnpm 10.0.0',
+        '- results: 4 passed, 1 failed',
+        '',
+        '| Step | Command | Result |',
+        '| --- | --- | --- |',
+        '| Create the site | `pnpm create figatellultimate site` | ✓ |',
+        '| Build and typecheck | `pnpm run build` | ✖ |',
+        '',
+        '<details><summary>Console output — build and typecheck</summary>',
+        '',
+        '```',
+        'Build failed',
+        '```',
+        '',
+        '</details>',
+      ].join('\n'),
+    });
+
+    expect(scHtml).toContain('Scaffolding Matrix');
+    expect(scHtml).toContain('pnpm — blog');
+    expect(scHtml).toContain('Build failed');
+    expect(scHtml).toContain('Step Matrix');
+    expect(scHtml).not.toContain('markdown.html');
+    expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
+  });
+});

@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/codegen",
   "version": "0.1.0",
-  "description": "The code generator of figatellultimate: turns the analyzed content into the typed modules of .figatellultimate/.",
+  "description": "Generate typed TypeScript modules from analyzed figatellultimate content.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

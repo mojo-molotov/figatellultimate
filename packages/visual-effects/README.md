@@ -1,8 +1,8 @@
 # @figatellultimate/visual-effects
 
-Decorative effects for figatellultimate sites: a glow under the cursor, sparkles in the margins, cards lit under the mouse, on desktops only.
+Add React effects such as cursor glow, margin sparkles and animated cards to a figatellultimate site.
 
-`Effects` loads them on a desktop with motion allowed. `Collector`, around preview cards, lights them under the mouse. Every look is a token, so a theme decides where the effects show and their colors.
+Mount `Effects` once in the layout. It loads cursor and margin effects on supported devices when motion is allowed. Use `Collector` for individual cards.
 
 ## Installation
 
@@ -13,6 +13,8 @@ pnpm add @figatellultimate/visual-effects react react-dom
 Node.js 24 or later, ESM only.
 
 ## Usage
+
+Place the component alongside the page’s `children` in the root layout.
 
 ```tsx
 import { Effects } from '@figatellultimate/visual-effects';

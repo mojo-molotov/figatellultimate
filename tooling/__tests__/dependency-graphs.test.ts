@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { arrowsOf, drawGraph, galleryReport, type Import } from '../dependency-graphs.ts';
+import {
+  architectureMarkdown,
+  arrowsOf,
+  drawGraph,
+  findCycles,
+  galleryReport,
+  graphCheck,
+  graphSummary,
+  type Import,
+} from '../dependency-graphs.ts';
+import { compareGraphs, revisionGraphs } from '../dashboards/graph-comparison.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
 /** Imports written `a>b`: `a~b` for types only, `a=b` for `export … from`. */
@@ -16,6 +26,19 @@ const box = (id: string) => ({ id, label: `${id}.ts`, group: '', href: `https://
 
 /** Graphviz's place: the DOT it is given, inside an SVG. */
 const render = (dot: string): string => `<svg width="10pt" viewBox="0 0 10 10">\n${dot}\n</svg>`;
+
+describe('published architecture check', () => {
+  const clean = drawGraph('workspace', ['a', 'b'].map(box), importsOf('a>b'), render);
+  const cyclic = drawGraph('core', ['a', 'b'].map(box), importsOf('a>b b>a'), render);
+  const violation = { from: 'a', to: 'b', rule: { name: 'boundary', severity: 'error' } };
+
+  it('counts exactly one result across the workspace and every package', () => {
+    expect(graphCheck([clean], []).counts).toEqual({ passed: 1 });
+    expect(graphCheck([clean], [violation]).counts).toEqual({ failed: 1 });
+    expect(graphCheck([clean, cyclic], []).counts).toEqual({ failed: 1 });
+    expect(graphCheck([cyclic, clean], [violation, violation]).counts).toEqual({ failed: 1 });
+  });
+});
 
 describe('the dependency graphs', () => {
   it.each([
@@ -72,5 +95,161 @@ describe('the dependency graphs', () => {
     expect(html.match(/ data-interactive-graph/g)).toHaveLength(3);
     expect(html).toContain('href="files/graphs.json"');
     expect(html).toContain('<span>Raw graphs (JSON)</span>');
+    expect(html).toContain('href="files/architecture.md"');
+    expect(html).toContain('<span>Architecture overview (Markdown)</span>');
+  });
+
+  it('generates architecture markdown with package table and dynamic Mermaid flowchart from workspace graph', () => {
+    const workspace = drawGraph(
+      'workspace',
+      [
+        { id: 'packages/cli', label: 'cli', group: 'tooling', href: 'https://example.org/cli' },
+        { id: 'packages/core', label: 'core', group: 'pure', href: 'https://example.org/core' },
+      ],
+      [{ from: 'packages/cli', to: 'packages/core', types: false, exports: false }],
+      render,
+    );
+
+    const md = architectureMarkdown(workspace, [
+      {
+        dir: 'packages/cli',
+        name: '@figatellultimate/cli',
+        role: 'tooling',
+        description: 'CLI runner.',
+        workspaceDependencies: ['core'],
+      },
+      {
+        dir: 'packages/core',
+        name: '@figatellultimate/core',
+        role: 'pure',
+        description: 'Core model.',
+        workspaceDependencies: [],
+      },
+    ]);
+
+    expect(md).toContain('| `@figatellultimate/cli` | `tooling` | CLI runner. | `core` |');
+    expect(md).toContain('| `@figatellultimate/core` | `pure` | Core model. | — |');
+    expect(md).toContain('```mermaid\nflowchart LR');
+    expect(md).toContain('packages_cli --> packages_core');
+    expect(md).toContain('## Size and coupling');
+  });
+
+  it('summarizes visible nodes, arrows, type-only arrows, and coupling hubs', () => {
+    const graph = drawGraph(
+      'workspace',
+      [
+        { id: 'a', label: 'a', group: 'tooling', href: 'https://example.org/a' },
+        { id: 'b', label: 'b', group: 'runtime', href: 'https://example.org/b' },
+        { id: 'c', label: 'c', group: 'core', href: 'https://example.org/c' },
+      ],
+      [
+        { from: 'a', to: 'c', types: false, exports: false },
+        { from: 'b', to: 'c', types: true, exports: false },
+      ],
+      render,
+    );
+
+    expect(graphSummary(graph)).toEqual({
+      name: 'workspace',
+      nodes: 3,
+      arrows: 2,
+      typeOnlyArrows: 1,
+      topIncoming: [{ label: 'c', count: 2 }],
+      topOutgoing: [
+        { label: 'a', count: 1 },
+        { label: 'b', count: 1 },
+      ],
+    });
+  });
+
+  it('detects acyclic, self-loop, and multi-node dependency cycles and marks them non-color-only', () => {
+    expect(findCycles(['a', 'b', 'c'], importsOf('a>b b>c'))).toEqual([]);
+    expect(findCycles(['a', 'b'], importsOf('a>a a>b'))).toEqual([['a']]);
+    expect(findCycles(['a', 'b', 'c', 'd'], importsOf('a>b b>c c>a c>d'))).toEqual([['a', 'b', 'c']]);
+
+    const cyclic = drawGraph('pkg', ['a', 'b'].map(box), importsOf('a>b b>a'), render);
+
+    expect(cyclic.raw.cycles).toEqual([['a', 'b']]);
+    expect(cyclic.svg).toContain('cycle');
+    expect(cyclic.svg).toContain('style=bold');
+    expect(cyclic.svg).toContain('label="cycle"');
+  });
+
+  it('omits empty cycle/violation sections when clean and renders multi-severity violations with source links when present', () => {
+    const clean = drawGraph('workspace', ['a', 'b'].map(box), importsOf('a>b'), render);
+    const cleanMd = galleryReport(clean, []);
+
+    expect(cleanMd).not.toContain('## Boundary violations');
+    expect(cleanMd).not.toContain('## Dependency cycles');
+
+    const violations = [
+      {
+        from: 'packages/core/src/a.ts',
+        to: 'packages/ui/src/b.ts',
+        rule: { name: 'no-core-to-ui', severity: 'error' },
+      },
+      {
+        from: 'packages/site/src/c.ts',
+        to: 'packages/cli/src/d.ts',
+        rule: { name: 'warn-site-to-cli', severity: 'warn' },
+      },
+    ];
+
+    const flagged = drawGraph(
+      'pkg',
+      [
+        { id: 'packages/core/src/a.ts', label: 'a.ts', group: '', href: 'https://example.org/a' },
+        { id: 'packages/ui/src/b.ts', label: 'b.ts', group: '', href: 'https://example.org/b' },
+      ],
+      [{ from: 'packages/core/src/a.ts', to: 'packages/ui/src/b.ts', types: false, exports: false }],
+      render,
+      violations,
+    );
+
+    expect(flagged.svg).toContain('label="violation"');
+
+    const md = galleryReport(flagged, [], violations);
+
+    expect(md).toContain('`[error]`');
+    expect(md).toContain('`no-core-to-ui`');
+    expect(md).toContain('`[warn]`');
+    expect(md).toContain('`warn-site-to-cli`');
+    expect(md).toContain('https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/a.ts');
+  });
+});
+
+describe('retained revisions', () => {
+  const snapshot = (ids: string, edges: string) => ({
+    workspace: drawGraph('workspace', ids.split('').map(box), importsOf(edges), render).raw,
+    packages: [],
+  });
+
+  it('distinguishes edge kind changes from additions and removals and preserves endpoints', () => {
+    const base = revisionGraphs(snapshot('abcx', 'a~b b>c'))?.get('workspace');
+    const target = revisionGraphs(snapshot('abdx', 'a>b d>b'))?.get('workspace');
+
+    if (!base || !target) throw new Error('Producer output was rejected');
+
+    const diff = compareGraphs(base, target, true);
+
+    expect(diff.changes).toEqual([
+      'Changed import · a → b (type-only → runtime)',
+      'Removed import · b → c (runtime)',
+      'Added import · d → b (runtime)',
+      'Removed node · c',
+      'Added node · d',
+    ]);
+    expect(diff.nodes.map((n) => n.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(compareGraphs(target, base, false).nodes).toHaveLength(5);
+    expect(compareGraphs(base, base, true)).toEqual({ nodes: [], arrows: [], changes: [] });
+  });
+
+  it('rejects malformed or incomplete snapshots', () => {
+    expect(revisionGraphs(undefined)).toBeUndefined();
+    const raw = snapshot('ab', 'a>b');
+
+    for (const arrows of [[{ from: 'a', to: 'b' }], importsOf('a>z'), importsOf('a>b a~b')]) {
+      expect(revisionGraphs({ ...raw, workspace: { ...raw.workspace, arrows } })).toBeUndefined();
+    }
   });
 });

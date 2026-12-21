@@ -228,9 +228,6 @@
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   [data-slot='entry-card']:not(:has([data-slot='entry-card-media'])) {
   grid-template-rows: 1fr;
-  box-shadow:
-    inset 0 3px 0 var(--fig-accent),
-    var(--fig-shadow);
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='entry-card-media'],

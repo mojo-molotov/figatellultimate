@@ -1,7 +1,7 @@
 {
   "name": "@figatellultimate/ui",
   "version": "0.1.0",
-  "description": "A minimal design system for figatellultimate sites: a navbar generated from the content, a locale switcher, an appearance picker and one stylesheet of tokens.",
+  "description": "Add React navigation, locale controls and content components to a figatellultimate site.",
   "license": "MIT",
   "keywords": [
     "figatellultimate",

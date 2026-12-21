@@ -40,6 +40,14 @@ The browser family replays component files unchanged in Chromium, Firefox and We
 
 Before pushing a component change, run its file in the browsers: `pnpm test:browser packages/ui/src/__tests__/x.test.tsx`.
 
+### Mobile viewport height
+
+Choose the measurement for the behavior being tested. Use an element’s `clientHeight` for its own overflow, and compare the root’s `clientHeight` with its `scrollHeight` for document travel. For a stable minimum page height, use `svh`. For a dialog or menu that must fit as browser bars move, use `dvh` with the equivalent `vh` fallback first. If zoom or the on-screen keyboard matters, record `visualViewport.height` and `offsetTop` alongside the layout measurements.
+
+For an object anchored in the page, compare its document position (`getBoundingClientRect().top + scrollY`) before and after the bars retract. Use the same height reference for initial placement and subsequent positioning. Record `innerHeight`, root `clientHeight`, scroll position and viewport width at each transition. A change in height alone does not establish that the window was resized.
+
+On a phone, scroll down and back up with the bars expanded and collapsed. Repeat after rotating and zooming. For navigation, record the outgoing position, destination URL and hash, then the position after layout settles and after Back. Report the browser, device and input method. Desktop viewport resizing exercises the resize path but cannot reproduce mobile browser chrome.
+
 ## A process and its signals
 
 The CLI family runs the built binary in a real process through cli-testing-library (`render(process.execPath, [BIN, ...args])`), so it needs `pnpm build` first; `pnpm test:cli` runs it through Turborepo, which builds.
@@ -74,6 +82,20 @@ Allure sorts the reports by severity, read from the end of a test's title: `@all
 - `trivial`: the repository's own housekeeping.
 
 The label comes after the behavior, which must read well without it.
+
+## Allure tags
+
+Open **Tags** in any report, including one built with `pnpm allure`. Each test already has an area. The shared reporter in `tooling/allure.ts` assigns `build`, `content`, `i18n`, `navigation`, `scaffold`, `search`, `site` or `ui` by package and `tooling` to repository tests. Give a new package an area there. Type tests also get `types`, so readers can recognize the ones Vitest includes even in a run filtered by name.
+
+Add a tag when someone filtering across packages or within a large suite would want that subset. Reuse an area where it fits, for example `search` for the CLI's indexing tests. Use `accessibility` for keyboard, focus, assistive technology or reduced motion, `watch` for rebuilds on file changes, `seo` for indexing and metadata, `docs` for documentation checks and `codeql` for the rule results. Reserve `security` for the selection below.
+
+Put the annotation at the end of the individual test title, after any severity. Allure reads the title passed to `it`, including `it.each`, and strips the annotations from the displayed name. A `describe` title stays in the suite path.
+
+```ts
+it('returns focus to the trigger when the menu closes @allure.label.severity:critical @allure.label.tag:accessibility', async () => {
+  // ...
+});
+```
 
 ## Security
 

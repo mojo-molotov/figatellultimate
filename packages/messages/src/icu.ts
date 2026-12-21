@@ -78,15 +78,24 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
   }
 
   const args = new Map<string, ArgumentType>();
-  const missingOther: string[] = [];
-  const missingCategories: { argument: string; categories: readonly string[] }[] = [];
+  const missingOther = new Set<string>();
+  const missingCategoriesByArg = new Map<string, Set<string>>();
   let unsupportedTag: { problem: string; offset: number } | undefined;
 
   // A plain argument is the weakest type: a number or a date seen elsewhere in the message wins.
+  // Repeated select clauses union their options and openness so later clauses never lose valid values.
   const add = (name: string, type: ArgumentType): void => {
     const known = args.get(name);
 
-    if (known === undefined || (known.kind === 'text' && type.kind !== 'text')) args.set(name, type);
+    if (known === undefined || (known.kind === 'text' && type.kind !== 'text')) {
+      args.set(name, type);
+    } else if (known.kind === 'select' && type.kind === 'select') {
+      args.set(name, {
+        kind: 'select',
+        options: [...new Set([...known.options, ...type.options])],
+        open: known.open || type.open,
+      });
+    }
   };
 
   const walk = (list: readonly MessageFormatElement[]): void => {
@@ -119,11 +128,17 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
           add(element.value, NUMBER);
           const selectors = Object.keys(element.options);
 
-          if (!selectors.includes('other')) missingOther.push(element.value);
+          if (!selectors.includes('other')) missingOther.add(element.value);
 
           const lacking = categoriesOf(locale, element.pluralType).filter((c) => !selectors.includes(c));
 
-          if (lacking.length > 0) missingCategories.push({ argument: element.value, categories: lacking });
+          if (lacking.length > 0) {
+            const existing = missingCategoriesByArg.get(element.value) ?? new Set<string>();
+
+            for (const category of lacking) existing.add(category);
+
+            missingCategoriesByArg.set(element.value, existing);
+          }
 
           for (const option of Object.values(element.options)) walk(option.value);
 
@@ -143,7 +158,17 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
 
   if (unsupportedTag !== undefined) return { ok: false, ...unsupportedTag };
 
-  return { ok: true, args: Object.fromEntries(args), missingOther, missingCategories };
+  const missingCategories = [...missingCategoriesByArg.entries()].map(([argument, categories]) => ({
+    argument,
+    categories: [...categories],
+  }));
+
+  return {
+    ok: true,
+    args: Object.fromEntries(args),
+    missingOther: [...missingOther],
+    missingCategories,
+  };
 }
 
 /**

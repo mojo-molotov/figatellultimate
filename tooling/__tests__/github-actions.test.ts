@@ -74,6 +74,24 @@ describe('GitHub Actions', () => {
     expect(uses.length).toBeGreaterThan(1);
   });
 
+  it('bounds job duration and artifact retention and propagates download failures', () => {
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      const path = relative(ROOT, file);
+
+      for (const job of text.split(/^ {2}[\w-]+:\n/m)) {
+        if (/^ {4}runs-on:/m.test(job)) expect(job, path).toMatch(/^ {4}timeout-minutes: [1-9]\d*$/m);
+      }
+
+      for (const step of text.split(/^ {6}- /m)) {
+        if (step.includes('uses: actions/upload-artifact@')) expect(step, path).toMatch(/retention-days: [1-9]\d*/);
+
+        if (step.includes('uses: actions/download-artifact@'))
+          expect(step, path).not.toContain('continue-on-error: true');
+      }
+    }
+  });
+
   it('names every shell step instead of showing its first command as its label', () => {
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), relative(ROOT, file)).not.toMatch(/^\s+- run:/m);
@@ -202,9 +220,14 @@ describe('GitHub Actions', () => {
 
     expect(deploys).toContain("head_branch == 'dev'");
     expect(deploys).toContain("workflow_run.event == 'workflow_dispatch'");
-    expect(read('.github/workflows/lighthouse.yml')).toContain(
-      "(github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch')",
+    const [audit = '', report = ''] = read('.github/workflows/lighthouse.yml').split('\n  report:');
+
+    expect(audit).toContain("(github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch')");
+    expect(audit).toContain('node tooling/lighthouse-run.mts');
+    expect(report).toContain(
+      "if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'",
     );
+    expect(report).not.toContain('workflow_dispatch');
     expect(flat).toContain(
       `group: >- \${{ (${deploys}) && 'reports-site' || format('reports-site-skipped-{0}', github.run_id) }}`,
     );
@@ -413,6 +436,19 @@ describe('GitHub Actions', () => {
         return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
       });
 
+    const tooling = turbo.tasks['//#test:tooling']?.inputs;
+
+    for (const input of [
+      'vitest.codeql.config.ts',
+      'vitest.conformance.config.ts',
+      'eslint.config.ts',
+      '.dependency-cruiser.mjs',
+      '.dependency-cruiser.example.mjs',
+      '.husky/pre-push',
+    ]) {
+      expect(covers(tooling, input), input).toBe(true);
+    }
+
     // Precondition: the files read outside were found.
     expect(readers.length).toBeGreaterThan(1);
 
@@ -424,12 +460,30 @@ describe('GitHub Actions', () => {
     ).toEqual([]);
   });
 
-  it('only publishes the CI report on pushes to dev, never on other branches', () => {
-    const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  it('uploads Allure results and coverage only on the dev runs that publish them', () => {
+    const publishers = files
+      .map((file) => ({ file, source: readFileSync(file, 'utf8') }))
+      .filter(({ source }) => source.includes('path: allure-results'));
 
-    expect(ci).toMatch(
-      /report:[\s\S]*?if:\s*[^\n]*github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/dev'/,
-    );
+    // Include all six families, even when a test fails and its partial results are all that is available.
+    expect(publishers.length).toBeGreaterThanOrEqual(6);
+
+    for (const { file, source } of publishers) {
+      const ci = file === join(ROOT, '.github', 'workflows', 'ci.yml');
+      const dev = "github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'";
+      const publish = ci ? `github.event_name != 'pull_request' && ${dev}` : dev;
+      const [tests = '', report = ''] = source.split(/^ {2}report:$/m);
+      const uploads = tests.split(/^ {6}- /m).filter((step) => step.includes('uses: actions/upload-artifact@'));
+
+      const guards = (folder: string) =>
+        uploads.filter((step) => step.includes(`path: ${folder}/`)).map((step) => /^ {8}if: (.+)$/m.exec(step)?.[1]);
+
+      expect(/^ {4}if: (.+)$/m.exec(report)?.[1], file).toBe(`always() && ${publish}`);
+      expect(guards('allure-results'), file).toEqual([`always() && ${publish}`]);
+      expect(guards('coverage'), file).toEqual(
+        ci ? [`matrix.os == 'ubuntu-latest' && matrix.node == 26 && ${publish}`] : [],
+      );
+    }
   });
 
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {
@@ -465,12 +519,16 @@ describe('GitHub Actions', () => {
       /NPM_TOKEN|NODE_AUTH_TOKEN|registry-url:|cache: pnpm|actions\/cache|TURBO_|remote-cache/,
     );
 
-    // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
-    for (const script of ['local-registry.mts', 'smoke-consumer.mts']) {
-      expect(read(`.claude/skills/npm-release/scripts/${script}`)).not.toMatch(/\bshell:/);
+    for (const script of ['check-tarballs.mts', 'local-registry.mts', 'smoke-consumer.mts']) {
+      expect(release).toContain(`node tooling/release/${script}`);
     }
 
-    const { NPM_CLI, NPX_CLI } = await import('../../.claude/skills/npm-release/scripts/npm-cli.mts');
+    // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
+    for (const script of ['local-registry.mts', 'smoke-consumer.mts']) {
+      expect(read(`tooling/release/${script}`)).not.toMatch(/\bshell:/);
+    }
+
+    const { NPM_CLI, NPX_CLI } = await import('../release/npm-cli.mts');
 
     expect(existsSync(NPM_CLI)).toBe(true);
     expect(existsSync(NPX_CLI)).toBe(true);

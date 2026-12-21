@@ -498,8 +498,9 @@ export function AppearancePicker<L extends string, P extends string>({
   const roam = (event: KeyboardEvent<HTMLSpanElement>): void => {
     const options = [...event.currentTarget.children].filter((child) => child instanceof HTMLButtonElement);
     const at = options.findIndex((child) => child === document.activeElement);
-    const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-    const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    const rtl = dir === 'rtl' || (dir === undefined && getComputedStyle(event.currentTarget).direction === 'rtl');
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const backward = rtl ? 'ArrowRight' : 'ArrowLeft';
     const steps: Readonly<Record<string, number>> = { [forward]: 1, [backward]: -1 };
     const step = steps[event.key];
 

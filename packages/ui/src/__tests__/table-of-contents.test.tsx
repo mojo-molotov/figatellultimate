@@ -84,7 +84,7 @@ afterEach(() => {
 });
 
 describe('TableOfContents', () => {
-  it('is a landmark named by its title, a nested list of real links to the kept headings', () => {
+  it('is a landmark named by its title, a nested list of real links to the kept headings @allure.label.tag:accessibility', () => {
     const { nav } = renderToc();
     const links = within(nav).getAllByRole('link', { hidden: true });
 
@@ -98,7 +98,7 @@ describe('TableOfContents', () => {
     expect(nav.getAttribute('data-pagefind-ignore')).toBe('all');
   });
 
-  it('names its button by its own label when given one, the landmark still by its title', () => {
+  it('names its button by its own label when given one, the landmark still by its title @allure.label.tag:accessibility', () => {
     render(
       <TableOfContents headings={HEADINGS} labels={{ ...LABELS, toggle: '«Sommaire»' }} storageKey="test:toc-named" />,
     );
@@ -107,7 +107,7 @@ describe('TableOfContents', () => {
     expect(within(nav).getByRole('button', { name: '«Sommaire»' }).getAttribute('data-slot')).toBe('toc-toggle');
   });
 
-  it('passes axe, the panel closed and open', async () => {
+  it('passes axe, the panel closed and open @allure.label.tag:accessibility', async () => {
     wideScreen(false);
     const { user, nav } = renderToc();
 
@@ -127,7 +127,7 @@ describe('TableOfContents', () => {
     expect(await run()).toEqual([]);
   });
 
-  it('the title is a disclosure: closed by default on a narrow screen, it says whether the list shows', async () => {
+  it('the title is a disclosure: closed by default on a narrow screen, it says whether the list shows @allure.label.tag:navigation', async () => {
     wideScreen(false);
     const { user, nav } = renderToc();
     const toggle = within(nav).getByRole('button', { name: '«Sur cette page»' });
@@ -142,7 +142,7 @@ describe('TableOfContents', () => {
     expect(nav.getAttribute('data-open')).toBe('true');
   });
 
-  it("on a wide screen: open by default, and the visitor's choice is remembered", async () => {
+  it("on a wide screen: open by default, and the visitor's choice is remembered @allure.label.tag:navigation", async () => {
     wideScreen(true);
     const first = renderToc('remember:toc');
     const toggle = within(first.nav).getByRole('button', { name: '«Sur cette page»' });
@@ -158,7 +158,7 @@ describe('TableOfContents', () => {
     );
   });
 
-  it('a drawer over the content (narrow screen): Escape from inside it closes it, the focus back on its handle', async () => {
+  it('a drawer over the content (narrow screen): Escape from inside it closes it, the focus back on its handle @allure.label.tag:accessibility', async () => {
     wideScreen(false);
     const { user, nav } = renderToc();
     const toggle = within(nav).getByRole('button', { name: '«Sur cette page»' });
@@ -170,7 +170,7 @@ describe('TableOfContents', () => {
     expect([toggle.getAttribute('aria-expanded'), document.activeElement]).toEqual(['false', toggle]);
   });
 
-  it('a drawer over the content (narrow screen): Escape closes it, and so does following a heading', async () => {
+  it('a drawer over the content (narrow screen): Escape closes it, and so does following a heading @allure.label.tag:accessibility', async () => {
     wideScreen(false);
     const { user, nav } = renderToc();
     const toggle = within(nav).getByRole('button', { name: '«Sur cette page»' });
@@ -185,7 +185,7 @@ describe('TableOfContents', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('docks against the start edge by default, the end edge on demand', () => {
+  it('docks against the start edge by default, the end edge on demand @allure.label.tag:navigation', () => {
     const { container, rerender } = render(<TableOfContents headings={HEADINGS} labels={LABELS} />);
 
     expect(container.querySelector('[data-slot="toc"]')?.getAttribute('data-side')).toBe('start');
@@ -193,14 +193,14 @@ describe('TableOfContents', () => {
     expect(container.querySelector('[data-slot="toc"]')?.getAttribute('data-side')).toBe('end');
   });
 
-  it('subsections are always listed under their section: nothing folds but the panel', () => {
+  it('subsections are always listed under their section: nothing folds but the panel @allure.label.tag:navigation', () => {
     const { nav } = renderToc();
 
     expect(within(nav).getAllByRole('button')).toHaveLength(1);
     expect(within(nav).getByRole('link', { name: '«Avec pnpm»', hidden: true }).closest('[hidden]')).toBeNull();
   });
 
-  it('a click marks the heading current, moves focus to it and replaces the hash', async () => {
+  it('a click marks the heading current, moves focus to it and replaces the hash @allure.label.tag:accessibility', async () => {
     wideScreen(true);
     const { user, nav } = renderToc();
     const before = history.length;
@@ -217,7 +217,7 @@ describe('TableOfContents', () => {
     expect(current.map((link) => link.textContent)).toEqual(['«Configurer»']);
   });
 
-  it("a heading's own link in the article is followed the same way", async () => {
+  it("a heading's own link in the article is followed the same way @allure.label.tag:navigation", async () => {
     wideScreen(true);
     const { user, nav } = renderToc();
     const before = history.length;
@@ -232,7 +232,7 @@ describe('TableOfContents', () => {
     expect(within(nav).getByRole('link', { name: '«Publier»' }).getAttribute('aria-current')).toBe('location');
   });
 
-  it('keyboard: Tab reaches the handle, then the links; Enter follows one', async () => {
+  it('keyboard: Tab reaches the handle, then the links; Enter follows one @allure.label.tag:accessibility', async () => {
     wideScreen(true);
     const { user } = renderToc();
 
@@ -246,16 +246,19 @@ describe('TableOfContents', () => {
     expect(document.activeElement?.id).toBe('installer');
   });
 
-  it.each(['#%E0', '#configurer%'])('mounts on a malformed fragment (%s), its links still followed', async (hash) => {
-    history.replaceState(null, '', hash);
-    const { user, nav } = renderToc();
+  it.each(['#%E0', '#configurer%'])(
+    'mounts on a malformed fragment (%s), its links still followed @allure.label.tag:navigation',
+    async (hash) => {
+      history.replaceState(null, '', hash);
+      const { user, nav } = renderToc();
 
-    await user.click(within(nav).getByRole('link', { name: '«Configurer»' }));
+      await user.click(within(nav).getByRole('link', { name: '«Configurer»' }));
 
-    expect(location.hash).toBe('#configurer');
-  });
+      expect(location.hash).toBe('#configurer');
+    },
+  );
 
-  it('a short entry keeps its table of contents; none without kept headings', () => {
+  it('a short entry keeps its table of contents; none without kept headings @allure.label.tag:navigation', () => {
     const { container, rerender } = render(<TableOfContents headings={HEADINGS.slice(0, 2)} labels={LABELS} />);
 
     expect(container.querySelectorAll('[data-slot="toc-link"]')).toHaveLength(1);
@@ -263,7 +266,7 @@ describe('TableOfContents', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('renders no text of its own: every text comes from the headings or the labels', () => {
+  it('renders no text of its own: every text comes from the headings or the labels @allure.label.tag:navigation', () => {
     const { nav } = renderToc();
 
     const texts = [nav, ...nav.querySelectorAll('*')].flatMap((element) => [
@@ -282,7 +285,7 @@ describe('TableOfContents', () => {
     expect(nav.querySelector('[data-slot="toc-indicator"]')?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('LazyTableOfContents loads and renders TableOfContents identically', async () => {
+  it('LazyTableOfContents loads and renders TableOfContents identically @allure.label.tag:navigation', async () => {
     render(<LazyTableOfContents headings={HEADINGS} labels={LABELS} storageKey="test:lazy-toc" />);
     const nav = await screen.findByRole('navigation', { name: '«Sur cette page»' });
 

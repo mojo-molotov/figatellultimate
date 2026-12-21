@@ -5,7 +5,7 @@ import { createSerializedRunner } from '../serialize.js';
 const tick = (ms = 10): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('createSerializedRunner', () => {
-  it('runs never overlap, and a burst of triggers gives exactly one follow-up run', async () => {
+  it('runs never overlap, and a burst of triggers gives exactly one follow-up run @allure.label.tag:watch', async () => {
     let running = 0;
     let overlapped = false;
     let runs = 0;
@@ -27,7 +27,7 @@ describe('createSerializedRunner', () => {
     expect(runs).toBe(2);
   });
 
-  it('aborts the run in progress when a newer trigger arrives, then runs a fresh one to the end', async () => {
+  it('aborts the run in progress when a newer trigger arrives, then runs a fresh one to the end @allure.label.tag:watch', async () => {
     const outcomes: string[] = [];
 
     const runner = createSerializedRunner(async (signal) => {
@@ -48,7 +48,7 @@ describe('createSerializedRunner', () => {
     expect(outcomes).toEqual(['completed']);
   });
 
-  it('accepts new triggers after a run that threw, and reports errors that are not cancellations', async () => {
+  it('accepts new triggers after a run that threw, and reports errors that are not cancellations @allure.label.tag:watch', async () => {
     let runs = 0;
 
     const runner = createSerializedRunner(() => {

@@ -16,7 +16,7 @@ describe('useReducedMotion', () => {
     vi.unstubAllGlobals();
   });
 
-  it('reports the current prefers-reduced-motion media query', () => {
+  it('reports the current prefers-reduced-motion media query @allure.label.tag:accessibility', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
       media: query,
@@ -29,7 +29,7 @@ describe('useReducedMotion', () => {
     expect(screen.getByRole('status').textContent).toBe('motion');
   });
 
-  it('returns true when prefers-reduced-motion: reduce matches', () => {
+  it('returns true when prefers-reduced-motion: reduce matches @allure.label.tag:accessibility', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: true,
       media: query,

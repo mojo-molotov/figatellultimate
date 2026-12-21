@@ -69,7 +69,7 @@ describe('ImageZoom in a content column', () => {
   });
 
   it.skipIf(!inBrowser)(
-    'closing never scrolls the page: the focus returns to the image where the reader left it',
+    'closing never scrolls the page: the focus returns to the image where the reader left it @allure.label.tag:accessibility',
     async () => {
       render(
         <>

@@ -22,6 +22,7 @@ export const config = {
   matcher: [
     '/((?!_next|pagefind|.*\\..*).*)',
     '/feed.xml',
+    '/feed.json',
     '/llms.txt',
     '/llms-full.txt',
     // Not the agent skill, a static file of its own (`public/skills`).

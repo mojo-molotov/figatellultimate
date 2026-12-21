@@ -147,6 +147,19 @@ function surfaceOf(text: string | undefined): StylingSurface {
   return { slots: part('slots'), tokens: part('tokens') };
 }
 
+/** Reads the baseline styling surface from `base`, returning `undefined` only when the file does not exist there. */
+export function readBaseSurface(base: string, surface: string = SURFACE, cwd?: string): string | undefined {
+  const options = { encoding: 'utf8' as const, stdio: 'pipe' as const, ...(cwd === undefined ? {} : { cwd }) };
+
+  execFileSync('git', ['cat-file', '-e', `${base}^{commit}`], options);
+
+  const tree = execFileSync('git', ['ls-tree', '--name-only', base, '--', surface], options).trim();
+
+  if (tree === '') return undefined;
+
+  return execFileSync('git', ['show', `${base}:${surface}`], options);
+}
+
 if (import.meta.main) {
   const [base] = process.argv.slice(2);
 
@@ -157,38 +170,48 @@ if (import.meta.main) {
     let previous: string | undefined;
 
     try {
-      previous = execFileSync('git', ['show', `${base}:${SURFACE}`], { encoding: 'utf8', stdio: 'pipe' });
-    } catch {
-      previous = undefined;
+      previous = readBaseSurface(base);
+    } catch (error) {
+      const stderr =
+        typeof error === 'object' && error !== null && 'stderr' in error ? String(Reflect.get(error, 'stderr')) : '';
+
+      const message = error instanceof Error ? error.message : String(error);
+
+      process.stderr.write(`Could not read ${SURFACE} at ${base}:\n${stderr || message}\n`);
+      process.exitCode = 1;
     }
 
-    const versions = Object.fromEntries(
-      readdirSync('packages', { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .flatMap((entry) => {
-          const manifest: unknown = JSON.parse(readFileSync(join('packages', entry.name, 'package.json'), 'utf8'));
-          const name: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'name') : '';
+    if (process.exitCode !== 1) {
+      const versions = Object.fromEntries(
+        readdirSync('packages', { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .flatMap((entry) => {
+            const manifest: unknown = JSON.parse(readFileSync(join('packages', entry.name, 'package.json'), 'utf8'));
 
-          const version: unknown =
-            typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'version') : '';
+            const name: unknown =
+              typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'name') : '';
 
-          return typeof name === 'string' && typeof version === 'string' ? [[name, version]] : [];
-        }),
-    );
+            const version: unknown =
+              typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'version') : '';
 
-    const changesets = readdirSync('.changeset')
-      .filter((file) => file.endsWith('.md') && file !== 'README.md')
-      .map((file) => readFileSync(join('.changeset', file), 'utf8'));
+            return typeof name === 'string' && typeof version === 'string' ? [[name, version]] : [];
+          }),
+      );
 
-    const findings = stylingBreaks({
-      before: surfaceOf(previous),
-      after: surfaceOf(readFileSync(SURFACE, 'utf8')),
-      versions,
-      bumps: changesetBumps(changesets),
-    });
+      const changesets = readdirSync('.changeset')
+        .filter((file) => file.endsWith('.md') && file !== 'README.md')
+        .map((file) => readFileSync(join('.changeset', file), 'utf8'));
 
-    for (const finding of findings) process.stderr.write(`${finding}\n`);
+      const findings = stylingBreaks({
+        before: surfaceOf(previous),
+        after: surfaceOf(readFileSync(SURFACE, 'utf8')),
+        versions,
+        bumps: changesetBumps(changesets),
+      });
 
-    if (findings.length > 0) process.exitCode = 1;
+      for (const finding of findings) process.stderr.write(`${finding}\n`);
+
+      if (findings.length > 0) process.exitCode = 1;
+    }
   }
 }

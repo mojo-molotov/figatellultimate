@@ -57,6 +57,8 @@ export const blog: Feature<'blog'> = defineFeature({
     { path: 'app/[locale]/feed.xml/route.ts', content: staticRoute('feedRoute', 'generateStaticParams, GET') },
     { path: 'app/[locale]/oembed/[...url]/route.ts', content: staticRoute('oembedRoute', 'GET, generateStaticParams') },
     { path: `public/authors/${AUTHOR}.svg`, content: AVATAR },
+    { path: 'public/covers/placeholder-1.jpeg', content: { cover: '1' } },
+    { path: 'public/covers/placeholder-2.jpeg', content: { cover: '2' } },
     ...posts(selection),
   ],
   edits: ({ selection, has }) => [
@@ -117,7 +119,12 @@ function blogMessages(locale: string): Texts {
       blog: {
         $: { description: french ? 'Les nouvelles du site.' : 'News from the site.' },
         [CATEGORY]: {
-          $: { title: french ? 'Actualités' : 'News', description: french ? 'Ce qui change.' : 'What changes.' },
+          $: {
+            title: french ? 'Actualités' : 'News',
+            description: french
+              ? 'Les annonces et les guides de la rédaction.'
+              : 'Announcements and guides from the editors.',
+          },
         },
       },
     },
@@ -145,6 +152,7 @@ function posts(selection: Selection): PlannedFile[] {
       post(`${folder}first-post.mdx`, {
         title: french ? 'Premier billet' : 'First post',
         description: french ? 'Le premier billet du blog.' : 'The first post of the blog.',
+        cover: '1',
         date: '2026-01-05',
         tags: ['announcement'],
         body: french
@@ -154,6 +162,7 @@ function posts(selection: Selection): PlannedFile[] {
       post(`${folder}second-post.mdx`, {
         title: french ? 'Second billet' : 'Second post',
         description: french ? 'Les tags et les auteurs d’un billet.' : 'A post’s tags and authors.',
+        cover: '2',
         date: '2026-01-12',
         tags: [...TAGS],
         body: french
@@ -169,12 +178,14 @@ function post(
   {
     title,
     description,
+    cover,
     date,
     tags,
     body,
   }: {
     readonly title: string;
     readonly description: string;
+    readonly cover: '1' | '2';
     readonly date: string;
     readonly tags: readonly string[];
     readonly body: string;
@@ -183,6 +194,7 @@ function post(
   const frontmatter = [
     `title: '${title.replaceAll("'", "''")}'`,
     `metadescription: '${description.replaceAll("'", "''")}'`,
+    `featuredPictureUrl: /covers/placeholder-${cover}.jpeg`,
     `date: ${date}`,
     `authors: [${AUTHOR}]`,
     `tags: [${tags.join(', ')}]`,

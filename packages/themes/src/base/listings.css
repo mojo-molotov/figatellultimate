@@ -5,11 +5,11 @@ main:has([data-slot='section-list']) {
   overflow-anchor: none;
 }
 
-/* A filtered view never flashes the default cards and totals before its index arrives. */
+/* A filtered view never flashes the default cards, controls or totals before its index and chunks arrive. */
 [data-filtered-listing='loading']
   :is(
     [data-slot='listing-cards'],
-    [data-slot='listing-total'],
+    [data-slot='listing-controls'],
     [data-slot='page-select-trigger'],
     [data-slot='page-select-fallback'],
     [data-slot='pagination']

@@ -81,18 +81,21 @@ const PAIRS: readonly [string, string][] = [
 ];
 
 describe('styles.css', () => {
-  it.each(['light', 'dark'] as const)('keeps every text pair at WCAG AA (4.5:1) in the %s theme', (theme) => {
-    const values = tokens(theme);
+  it.each(['light', 'dark'] as const)(
+    'keeps every text pair at WCAG AA (4.5:1) in the %s theme @allure.label.tag:accessibility',
+    (theme) => {
+      const values = tokens(theme);
 
-    for (const [fg, bg] of PAIRS) {
-      const ratio = contrast(values[fg] ?? '', values[bg] ?? '');
+      for (const [fg, bg] of PAIRS) {
+        const ratio = contrast(values[fg] ?? '', values[bg] ?? '');
 
-      expect(ratio, `${fg} on ${bg}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
-    }
-  });
+        expect(ratio, `${fg} on ${bg}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 
   it.each(['light', 'dark'] as const)(
-    "draws each callout's edge and icon at 3:1 on its surface at least in the %s theme (WCAG non-text contrast)",
+    "draws each callout's edge and icon at 3:1 on its surface at least in the %s theme (WCAG non-text contrast) @allure.label.tag:accessibility",
     (theme) => {
       const values = tokens(theme);
 
@@ -105,7 +108,7 @@ describe('styles.css', () => {
   );
 
   it.each(['light', 'dark'] as const)(
-    'draws input control borders at 3:1 on page and surface in the %s theme (WCAG 1.4.11)',
+    'draws input control borders at 3:1 on page and surface in the %s theme (WCAG 1.4.11) @allure.label.tag:accessibility',
     (theme) => {
       const values = tokens(theme);
       const border = values['--fig-control-border'] ?? '';
@@ -281,7 +284,7 @@ describe('styles.css', () => {
     expect(CSS).not.toMatch(/\[data-slot='appearance-(dialog|overlay)'\][^{]*\{[^}]*animation/);
   });
 
-  it("zooms a card's image on hover with a mouse only, never from the keyboard nor with reduced motion", () => {
+  it("zooms a card's image on hover with a mouse only, never from the keyboard nor with reduced motion @allure.label.tag:accessibility", () => {
     expect(CSS).not.toMatch(/:focus-visible\) \[data-slot='entry-card-image'\]/);
     expect(CSS).toMatch(
       /@media \(hover: hover\) and \(pointer: fine\) \{\s*\[data-slot='entry-card-media'\]:hover \[data-slot='entry-card-image'\] \{\s*transform: scale\(1\.08\);/,
@@ -446,7 +449,7 @@ describe('styles.css', () => {
     expect(propertiesOf("[data-slot='code-block']")['direction']).toBe('ltr');
   });
 
-  it("turns the navbar's two-line toggle into a cross while its menu is open, still with reduced motion", () => {
+  it("turns the navbar's two-line toggle into a cross while its menu is open, still with reduced motion @allure.label.tag:accessibility", () => {
     // Two lines, the icon's own box drawing none.
     expect(propertiesOf("[data-slot='navbar-toggle-icon']")['background']).toBe('none');
     expect(CSS).toMatch(
@@ -554,8 +557,14 @@ describe('styles.css', () => {
     });
   });
 
-  it('keeps focus visible on every component', () => {
+  it('keeps focus visible on every component @allure.label.tag:accessibility', () => {
     expect(CSS).toMatch(/\[data-slot\]:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--fig-accent\)/);
+  });
+
+  it('stretches pager links to equal height with vertically centered content and keeps progress centered @allure.label.tag:layout', () => {
+    expect(propertiesOf("[data-slot='pager']")['align-items']).toBe('stretch');
+    expect(propertiesOf("[data-slot='pager-link']")['align-content']).toBe('center');
+    expect(propertiesOf("[data-slot='pager-progress']")['align-self']).toBe('center');
   });
 
   it('bundles all partials into the fig.ui cascade layer via Lightning CSS', () => {

@@ -31,6 +31,7 @@ jobs:
   plan:
     name: Plan
     if: github.ref == 'refs/heads/main'
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,6 +75,7 @@ jobs:
     name: Open the version pull request
     needs: plan
     if: inputs.mode == 'release' && needs.plan.outputs.mode == 'version'
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -97,11 +99,13 @@ jobs:
     name: Pack
     needs: plan
     if: needs.plan.outputs.mode == 'publish'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+      sbom-artifact-id: ${{ steps.sbom.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,6 +118,17 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build every package
         run: pnpm build
+      - name: Check workspace licenses
+        run: node tooling/licenses.ts
+      - name: Generate CycloneDX 1.5 SBOMs
+        run: node tooling/release/sbom.mts "$RUNNER_TEMP/sbom"
+      - name: Upload CycloneDX SBOMs
+        id: sbom
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: ${{ runner.temp }}/sbom/*.cdx.json
+          retention-days: 30
       - id: pack
         uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
@@ -123,6 +138,7 @@ jobs:
   verify:
     name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
     needs: pack
+    timeout-minutes: 90
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -145,14 +161,34 @@ jobs:
         with:
           artifact-ids: ${{ needs.pack.outputs.pack-dir-artifact-id }}
           path: ${{ runner.temp }}/pack
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.sbom-artifact-id }}
+          path: ${{ runner.temp }}/sbom
+      - name: Verify CycloneDX SBOM files
+        run: >-
+          node --input-type=module -e "
+          import { readdirSync, readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const dir = process.env.RUNNER_TEMP + '/sbom';
+          const files = readdirSync(dir).filter((f) => f.endsWith('.cdx.json'));
+          if (files.length === 0) throw new Error('No CycloneDX SBOM files found');
+          for (const file of files) {
+            const doc = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+            if (doc.bomFormat !== 'CycloneDX' || !doc.metadata?.component?.name) {
+              throw new Error('Invalid CycloneDX SBOM: ' + file);
+            }
+          }
+          console.log('Verified ' + files.length + ' CycloneDX SBOM file(s).');
+          "
       - name: Check each tarball's manifest and files
-        run: node .claude/skills/npm-release/scripts/check-tarballs.mts "$RUNNER_TEMP/pack"
+        run: node tooling/release/check-tarballs.mts "$RUNNER_TEMP/pack"
       # From a throwaway registry, in a folder of its own: every entry imported and typed, every command run. What
       # `--with` adds is what a user's project has: React's types, and the optional peers some entries need.
       - name: Install the packages as a user does, and try them
         run: >-
-          node .claude/skills/npm-release/scripts/local-registry.mts "$RUNNER_TEMP/pack" --
-          node .claude/skills/npm-release/scripts/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins
+          node tooling/release/local-registry.mts "$RUNNER_TEMP/pack" --
+          node tooling/release/smoke-consumer.mts "$RUNNER_TEMP/pack" --bins
           --with @types/react@19 --with @types/react-dom@19 --with use-intl@4 --with icu-minify@4
           --with shiki@4 --with @shikijs/rehype@4 --with @wrksz/themes@2
 
@@ -160,6 +196,7 @@ jobs:
     name: Publish to npm
     needs: [pack, verify]
     if: inputs.mode == 'release'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -181,3 +218,32 @@ jobs:
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
           create-github-releases: true
+
+  # Runs separately from `publish` so attaching SBOMs never shares a job with trusted publishing.
+  attach-sbom:
+    name: Attach SBOMs to GitHub releases
+    needs: [pack, publish]
+    if: inputs.mode == 'release'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.sbom-artifact-id }}
+          path: ${{ runner.temp }}/sbom
+      - name: Upload CycloneDX SBOMs to matching releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for file in "$RUNNER_TEMP"/sbom/*.cdx.json; do
+            [ -f "$file" ] || continue
+            tag="$(node --input-type=module -e "import { readFileSync } from 'node:fs'; const d = JSON.parse(readFileSync(process.argv[1], 'utf8')); const c = d.metadata?.component; if (c?.name && c?.version) console.log(c.name + '@' + c.version);" "$file")"
+            if [ -n "$tag" ] && gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" "$file" --clobber
+            else
+              echo "Skipping $file (no matching GitHub release for tag '$tag')"
+            fi
+          done

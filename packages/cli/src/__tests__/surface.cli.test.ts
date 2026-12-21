@@ -30,7 +30,8 @@ import { cleanup, render, type RenderResult } from 'cli-testing-library';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-const BIN = join(PACKAGE, 'dist', 'bin.js');
+const OFFLINE = new URL('../../../../tooling/__tests__/fixtures/offline.mjs', import.meta.url).href;
+const BIN = ['--import', OFFLINE, join(PACKAGE, 'dist', 'bin.js')];
 const manifest: unknown = JSON.parse(readFileSync(join(PACKAGE, 'package.json'), 'utf8'));
 
 const version =
@@ -51,7 +52,7 @@ import { withFigatellultimate } from '@figatellultimate/content-collections/conf
 import * as v from 'valibot';
 
 const pages = withFigatellultimate(
-  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string() }) }),
+  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string(), cycle: v.optional(v.string()) }) }),
 );
 export default defineConfig({ content: [pages] });
 `;
@@ -76,7 +77,7 @@ export default defineConfig({
 
 /** Starts the binary in the project, as a user would type `figatellultimate <args>`. */
 const start = (...args: string[]): Promise<RenderResult> =>
-  render(process.execPath, [BIN, ...args], {
+  render(process.execPath, [...BIN, ...args], {
     cwd: project.basePath,
     spawnOpts: { env: { ...process.env, NO_COLOR: '1' } },
   });
@@ -126,15 +127,16 @@ describe('figatellultimate: help and usage', () => {
     expect(code).toBe(0);
     expect(output).toContain(USAGE);
 
-    for (const command of ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add'])
+    for (const command of ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add', 'completions'])
       expect(output).toMatch(`\n  ${command} `);
   });
 
-  it('add --help gives add’s own usage: every feature it adds, a locale, --dry-run, and exits 0 @allure.label.severity:minor', async () => {
+  it('add --help lists the features and tells the reader how to install dependencies @allure.label.severity:minor', async () => {
     const { code, output } = await figatellultimate('add', '--help');
 
     expect(code).toBe(0);
     expect(output).toContain('Usage: figatellultimate add');
+    expect(output).toContain('run the install command shown under Next steps');
 
     for (const line of [
       '\n  blog ',
@@ -218,7 +220,67 @@ describe('figatellultimate: commands', () => {
     expect(second.output).toMatch(/0 written · \d+ unchanged · 0 removed/);
   });
 
-  it('check reports a content error with where, why and how to fix it, in JSON too, exits 1 and writes nothing @allure.label.severity:critical', async () => {
+  it('build warns once per long article and adapts the advice to an inherited series @allure.label.tag:content', async () => {
+    const config = 'series.config.ts';
+    const files = ['first', 'second', 'third', 'guide', 'en/guide'];
+    const body = 'a'.repeat(35_001);
+
+    await project.create(
+      config,
+      `
+import site from './figatellultimate.config.ts';
+import { defineCollection, defineConfig, defineTaxonomy } from '@figatellultimate/core';
+
+export default defineConfig({
+  ...site,
+  collections: {
+    pages: defineCollection({ ...site.collections.pages, references: { cycle: 'guides' }, shared: ['cycle'] }),
+  },
+  taxonomies: { guides: defineTaxonomy(['install'], { ordered: 'part' }) },
+});
+`,
+    );
+
+    try {
+      for (const file of files) {
+        const cycle = file === 'guide' ? 'cycle: install\n' : '';
+
+        await project.create(`content/pages/${file}.mdx`, `---\ntitle: Guide\n${cycle}---\n${body}\n`);
+      }
+
+      const { code, output } = await figatellultimate('build', '--config', config);
+
+      expect(code).toBe(0);
+      expect(output.match(/\[long-article\]/g)).toHaveLength(files.length);
+      expect(output.match(/35001 characters.*35000/g)).toHaveLength(files.length);
+      expect(output.match(/split it into shorter articles and optionally group them into a series/g)).toHaveLength(3);
+      expect(output.match(/split it into shorter parts within this series/g)).toHaveLength(2);
+
+      for (const file of files) expect(output).toContain(`content/pages/${file}.mdx`);
+
+      const checked = await figatellultimate('check', '--config', config, '--json');
+
+      expect(checked.code).toBe(0);
+      expect(JSON.parse(checked.stdout)).toHaveProperty(
+        'problems',
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: 'long-article',
+            severity: 'warning',
+            file: 'content/pages/en/guide.mdx',
+            data: { length: 35_001, threshold: 35_000, inSeries: true },
+            hint: 'split it into shorter parts within this series',
+          }),
+        ]),
+      );
+    } finally {
+      for (const file of files) await project.remove(`content/pages/${file}.mdx`);
+
+      await project.remove(config);
+    }
+  });
+
+  it('check reports a content error with where, why and how to fix it, in JSON too, exits 1 and writes nothing @allure.label.severity:critical @allure.label.tag:content', async () => {
     await project.create('content/pages/Bad Name.mdx', '---\ntitle: Bad\n---\nBad.\n');
     await project.create('content/pages/Été.MDX', '---\ntitle: Été\n---\nÉté.\n');
 
@@ -344,7 +406,7 @@ describe('figatellultimate: commands', () => {
   });
 
   it.skipIf(process.platform === 'win32')(
-    'watch rebuilds on every content change, removes what it no longer produces, and stops cleanly on SIGTERM @allure.label.severity:critical',
+    'watch rebuilds on every content change, removes what it no longer produces, and stops cleanly on SIGTERM @allure.label.severity:critical @allure.label.tag:watch',
     async () => {
       const watch = await start('watch');
 
@@ -385,7 +447,7 @@ describe('figatellultimate: commands', () => {
   );
 
   it.skipIf(process.platform === 'win32')(
-    'watch lists a warning on its first run only, then counts it as unchanged @allure.label.severity:minor',
+    'watch lists a warning on its first run only, then counts it as unchanged @allure.label.severity:minor @allure.label.tag:watch',
     async () => {
       // A project of its own, whose reservation matches no entry: a warning on every run.
       const reserving = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
@@ -401,7 +463,7 @@ describe('figatellultimate: commands', () => {
       );
 
       try {
-        const watch = await render(process.execPath, [BIN, 'watch'], {
+        const watch = await render(process.execPath, [...BIN, 'watch'], {
           cwd: reserving.basePath,
           spawnOpts: { env: { ...process.env, NO_COLOR: '1' } },
         });

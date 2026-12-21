@@ -281,7 +281,7 @@ export function markdownRouteOf(page: string, options: MarkdownRouteOptions): st
   const path = prefixed === undefined ? segments : rest;
   const locale = prefixed ?? defaultLocale;
 
-  return `/${locale}/${trimmedBase}${path.length === 0 ? '' : `/${path.join('/')}`}`;
+  return `/${locale}${trimmedBase === '' ? '' : `/${trimmedBase}`}${path.length === 0 ? '' : `/${path.join('/')}`}`;
 }
 
 /**
@@ -318,7 +318,13 @@ export function pageUrlOfMarkdown(url: string): string | undefined {
   const resolved = page.endsWith('/index') ? page.slice(0, -'index'.length) : page;
   const pathOnly = resolved.replace(/^[a-zA-Z][a-zA-Z\d+.-]*:\/\/[^/?#]*/, '');
 
-  if (pathOnly.includes('//') || resolved.split('/').some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment)))
+  if (
+    pathOnly.includes('//') ||
+    pathOnly.includes('\\') ||
+    pathOnly.includes('?') ||
+    pathOnly.includes('#') ||
+    resolved.split('/').some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment))
+  )
     return undefined;
 
   return resolved;

@@ -120,13 +120,13 @@ describe('builtFileOf', () => {
     ['/en', 'en.html'],
     ['/en/docs/guide', 'en/docs/guide.html'],
     ['/docs/', 'docs.html'],
-  ])('%s → %s', (url, file) => {
+  ])('%s → %s @allure.label.tag:search', (url, file) => {
     expect(builtFileOf(url)).toBe(file);
   });
 });
 
 describe('figatellultimate search, end to end', () => {
-  it('indexes the Next application from outside its project directory', async () => {
+  it('indexes the Next application from outside its project directory @allure.label.tag:search', async () => {
     for (const [url, html] of Object.entries(BUILT)) {
       const localized = url.startsWith('/en') ? url : '/fr' + (url === '/' ? '' : url);
 
@@ -137,7 +137,7 @@ describe('figatellultimate search, end to end', () => {
     expect(await entryOf('fr')).toMatchObject({ languages: { fr: { page_count: 2 } } });
   });
 
-  it('indexes the mounted, searchable entries: one bundle per locale, with its language', async () => {
+  it('indexes the mounted, searchable entries: one bundle per locale, with its language @allure.label.tag:search', async () => {
     const { code, output } = await run('search', '--site', 'site');
 
     expect(output).toContain('en: 2 pages');
@@ -153,7 +153,7 @@ describe('figatellultimate search, end to end', () => {
     expect((await readdir(join(project.basePath, 'public', 'pagefind'))).sort()).toEqual(['en', 'fr']);
   });
 
-  it('--locale-folders reads every locale from its own folder, the default one included (next-intl)', async () => {
+  it('--locale-folders reads every locale from its own folder, the default one included (next-intl) @allure.label.tag:search', async () => {
     const LOCALIZED: Readonly<Record<string, string>> = {
       '/fr': BUILT['/'] ?? '',
       '/en': BUILT['/en'] ?? '',
@@ -181,7 +181,7 @@ describe('figatellultimate search, end to end', () => {
     expect(plain.output).toContain('/docs/guide (localized/docs/guide.html) missing-built-page');
   });
 
-  it('reads each page from the first --site folder holding it: an app with a route per base, each one its folder', async () => {
+  it('reads each page from the first --site folder holding it: an app with a route per base, each one its folder @allure.label.tag:search', async () => {
     // The documentation built by a route of its own, in its own folder (Next under an adapter).
     for (const url of ['/docs/guide', '/en/docs/guide'])
       await project.create(`routes/docs/${builtFileOf(url)}`, BUILT[url] ?? '');
@@ -198,7 +198,7 @@ describe('figatellultimate search, end to end', () => {
     expect(code).toBe(EXIT.ok);
   });
 
-  it('fails when a mounted entry was not built statically, without an absolute path @allure.label.severity:critical', async () => {
+  it('fails when a mounted entry was not built statically, without an absolute path @allure.label.severity:critical @allure.label.tag:search', async () => {
     await project.remove(`site/${builtFileOf('/en/docs/guide')}`);
     const { code, output } = await run('search', '--site', 'site');
 
@@ -209,7 +209,7 @@ describe('figatellultimate search, end to end', () => {
     expect(output).not.toContain(encodeURIComponent(project.basePath));
   });
 
-  it('fails when an entry has no data-pagefind-body element, with advice', async () => {
+  it('fails when an entry has no data-pagefind-body element, with advice @allure.label.tag:search', async () => {
     await project.create(
       `site/${builtFileOf('/docs/guide')}`,
       '<!doctype html><html><body><main>Guide</main></body></html>',
@@ -221,7 +221,7 @@ describe('figatellultimate search, end to end', () => {
     expect(output).toContain('data-pagefind-body');
   });
 
-  it('refuses an output folder holding other files, the folder named rather than a page', async () => {
+  it('refuses an output folder holding other files, the folder named rather than a page @allure.label.tag:search', async () => {
     const { code, output } = await run('search', '--site', 'site', '--out', 'site', '--json');
 
     expect(code).toBe(EXIT.content);

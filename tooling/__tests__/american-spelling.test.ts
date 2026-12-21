@@ -118,7 +118,7 @@ describe('American spelling in code', () => {
     await disposable.cleanup();
   });
 
-  it("leaves out the tests' disposable trees, which other tests create and remove while it scans @allure.label.severity:trivial", async () => {
+  it("leaves out the tests' disposable trees, which other tests create and remove while it scans @allure.label.severity:trivial @allure.label.tag:docs", async () => {
     await disposable.create('british.ts', 'export const centreOf = 1;\n');
     const planted = join(disposable.basePath, 'british.ts');
 
@@ -127,13 +127,13 @@ describe('American spelling in code', () => {
     expect(sources(join(ROOT, 'tooling'))).not.toContain(planted);
   });
 
-  it('finds a British spelling in an identifier and in a test title, and nothing in a comment (the control) @allure.label.severity:trivial', () => {
+  it('finds a British spelling in an identifier and in a test title, and nothing in a comment (the control) @allure.label.severity:trivial @allure.label.tag:docs', () => {
     expect(findings('const centreOf = 1; // the centre', false)).toEqual(['centre (center)']);
     expect(findings("it('centres a card', () => undefined);", true)).toEqual(['centres (center)']);
     expect(findings('const center = 1; /* centre */', false)).toEqual([]);
   });
 
-  it('names nothing with a British spelling @allure.label.severity:trivial', () => {
+  it('names nothing with a British spelling @allure.label.severity:trivial @allure.label.tag:docs', () => {
     // This file aside: its list and its control name the British spellings on purpose.
     const files = ROOTS.flatMap((folder) => sources(join(ROOT, folder))).filter(
       (file) => file !== import.meta.filename,

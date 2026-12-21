@@ -53,7 +53,14 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
+import { buildFamilyDashboard, nextBenchmarkHistory } from './dashboards/index.ts';
+import { graphArchive } from './dashboards/graph-snapshots.ts';
+import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
+import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
+import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
+import { ROADMAP_HTML, ROADMAP_STYLE } from './roadmap.ts';
 import {
   LIGHTHOUSE_HISTORY_STYLE,
   LIGHTHOUSE_HISTORY_TOOLTIPS,
@@ -131,12 +138,22 @@ function reportCounts(value: unknown): Counts {
   return nonEmpty(counts);
 }
 
+const SAFE_FAMILY = /^[a-z0-9-]+$/;
+const SAFE_RUN = /^\d+$/;
+
+function assertFamily(family: string): string {
+  if (!SAFE_FAMILY.test(family)) throw new Error(`Invalid report family "${family}": expected /^[a-z0-9-]+$/.`);
+
+  return family;
+}
+
 function writeMetadata(site: string, meta: ReportMeta): void {
+  const family = assertFamily(meta.family);
   const history = join(site, '_history');
 
   mkdirSync(history, { recursive: true });
-  writeFileSync(join(history, `${meta.family}.json`), `${JSON.stringify(meta, null, 2)}\n`);
-  writeFileSync(join(history, `${meta.family}.title`), `${meta.title}\n`);
+  writeFileSync(join(history, `${family}.json`), `${JSON.stringify(meta, null, 2)}\n`);
+  writeFileSync(join(history, `${family}.title`), `${meta.title}\n`);
 }
 
 /**
@@ -247,7 +264,7 @@ code { font: inherit; }
 details { margin: 12px 0; }
 summary { cursor: pointer; font-weight: 600; }
 pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-footer { container-type: inline-size; }
+footer p { flex: 1; min-width: 0; container-type: inline-size; }
 footer p { margin: 0; color: var(--muted); }
 .footer-brand, .footer-sign { white-space: nowrap; }
 @container (max-width: 51ch) {
@@ -281,7 +298,7 @@ export const REPORT_THEME_CSS = `
   --warn-fg: #78350f;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0f1117;
     --surface: #161922;
     --surface-alt: #1e2230;
@@ -299,6 +316,28 @@ export const REPORT_THEME_CSS = `
     --warn-border: #d97706;
     --warn-fg: #fde68a;
   }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1117;
+  --surface: #161922;
+  --surface-alt: #1e2230;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+  --border-soft: #252b3b;
+  --link: #93c5fd;
+  --action-primary: #2563eb;
+  --passed: #4ade80;
+  --failed: #f87171;
+  --broken: #fb923c;
+  --skipped: #94a3b8;
+  --warn-bg: #3b2a0a;
+  --warn-border: #d97706;
+  --warn-fg: #fde68a;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -521,7 +560,7 @@ pre {
 }
 main > pre { border: 1px solid var(--border-soft); border-radius: 10px; margin: 1rem 0; }
 hr { border: 0; border-top: 1px solid var(--border-soft); margin: 3.5rem 0 1rem; }
-footer { container-type: inline-size; }
+footer p { flex: 1; min-width: 0; container-type: inline-size; }
 footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 .footer-brand, .footer-sign { white-space: nowrap; }
 @container (max-width: 44ch) {
@@ -531,7 +570,6 @@ footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 @container (max-width: 28ch) {
   .footer-brand, .footer-sign { white-space: normal; }
 }
-${LIGHTHOUSE_HISTORY_STYLE}
 `;
 
 const page = (title: string, body: string, footer: string, style: string): string =>
@@ -541,13 +579,13 @@ const page = (title: string, body: string, footer: string, style: string): strin
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${style}</style>
+<style>${style}${REPORT_FOOTER_STYLE}</style>
 </head>
 <body>
 <main>
 ${body}
 <hr>
-<footer><p>${footer}</p></footer>
+<footer><p>${footer}</p>${REPORT_GITHUB_LINK}</footer>
 </main>
 </body>
 </html>
@@ -557,13 +595,14 @@ ${body}
 const dateOf = (iso: string | undefined): string =>
   iso === undefined ? '-' : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
-/** Allows only `http(s)://` URLs or safe relative paths (rejecting protocol-relative `//` and schemes like `javascript:`). */
-function safeHref(href: string | undefined): string | undefined {
+/** Allows only `http(s)://` URLs or safe relative paths (rejecting protocol-relative `//`, `/\`, `\\`, and schemes like `javascript:`). */
+export function safeHref(href: string | undefined): string | undefined {
   if (href === undefined) return undefined;
 
   const trimmed = href.trim();
 
-  if (trimmed === '' || trimmed.startsWith('//')) return undefined;
+  if (trimmed === '' || trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.startsWith('\\'))
+    return undefined;
 
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
 
@@ -658,7 +697,7 @@ const inline = (text: string): string =>
 
         if (safe !== undefined) {
           if (image === '!')
-            return `<img class="image-preview" src="${escape(safe)}" alt="${escape(label)}" loading="lazy">`;
+            return `<img class="image-preview" referrerpolicy="no-referrer" src="${escape(safe)}" alt="${escape(label)}" loading="lazy">`;
 
           return `<a href="${escape(safe)}">${escape(label)}</a>`;
         }
@@ -699,9 +738,6 @@ const columnClass = (separator: string): string => {
 
   return right ? ' class="num"' : '';
 };
-
-/** The Lighthouse heading whose table the page folds. The Markdown itself stays a heading. */
-const DOWNLOADED_IMAGES_HEADING = 'Downloaded `/_next/image` files';
 
 function tableHtml(block: readonly string[]): string {
   const [head = '', separator = '', ...body] = block;
@@ -825,7 +861,7 @@ export function renderMarkdownPage(
     readonly history?: readonly LighthouseHistoryReport[];
   } = {},
 ): string {
-  const numbered = (text: string): string => (run === undefined ? text : `#${run} ${text}`);
+  const numbered = (text: string): string => (run === undefined || family === 'roadmap' ? text : `#${run} ${text}`);
   const html: string[] = [];
   const lines = markdown.split(/\r?\n/);
   let historyMode: 'desktop' | 'mobile' | undefined;
@@ -847,33 +883,40 @@ export function renderMarkdownPage(
     }
 
     if (line === '<details>' || line === '</details>') html.push(line);
-    else if (line.startsWith('<summary>') || (line.startsWith('<details><summary>') && line.endsWith('</summary>')))
-      html.push(line);
-    else if (/^`{3,}/.test(line)) {
+    else if (/^<summary>([\s\S]*)<\/summary>$/.test(line)) {
+      const label = /^<summary>([\s\S]*)<\/summary>$/.exec(line)?.[1] ?? '';
+
+      html.push(`<summary>${escape(label)}</summary>`);
+    } else if (/^<details><summary>([\s\S]*)<\/summary>$/.test(line)) {
+      const label = /^<details><summary>([\s\S]*)<\/summary>$/.exec(line)?.[1] ?? '';
+
+      html.push(`<details><summary>${escape(label)}</summary>`);
+    } else if (/^`{3,}/.test(line)) {
       const fence = /^(`{3,})/.exec(line)?.[1] ?? '```';
       const end = lines.findIndex((candidate, index) => index > i && candidate.trim() === fence);
       const content = preformattedText(lines.slice(i + 1, end === -1 ? lines.length : end));
 
       html.push(`<pre>${content}</pre>`);
       i = end === -1 ? lines.length - 1 : end;
-    } else if (line === '<pre>' || (line.startsWith('<details><summary>') && line.endsWith('<pre>'))) {
+    } else if (line === '<pre>' || /^<details><summary>([\s\S]*)<\/summary><pre>$/.test(line)) {
+      const match = /^<details><summary>([\s\S]*)<\/summary><pre>$/.exec(line);
+      const opening = match === null ? '<pre>' : `<details><summary>${escape(match[1] ?? '')}</summary><pre>`;
+
       const end = lines.findIndex(
         (candidate, index) => index > i && (candidate === '</pre>' || candidate === '</pre></details>'),
       );
 
       const content = preformattedText(lines.slice(i + 1, end === -1 ? lines.length : end));
 
-      html.push(`${line}${content}${lines[end] ?? '</pre>'}`);
+      html.push(`${opening}${content}${lines[end] ?? '</pre>'}`);
       i = end === -1 ? lines.length - 1 : end;
     } else if (line.startsWith('# ')) html.push(`<h1>${inline(numbered(line.slice(2)))}</h1>`);
     else if (acceptance) {
       html.push(`<details open><summary>${inline(line.slice(3))}</summary>`);
       acceptanceOpen = true;
     } else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
-    else if (line === `### ${DOWNLOADED_IMAGES_HEADING}`) {
-      html.push(
-        `<details class="plain-disclosure" open><summary><span>${inline(DOWNLOADED_IMAGES_HEADING)}</span></summary>`,
-      );
+    else if (isLighthouseImagesHeading(line)) {
+      html.push(`<details class="plain-disclosure" open><summary><span>${inline(line.slice(4))}</span></summary>`);
       i = appendFollowingTable(html, lines, i);
       html.push('</details>');
     } else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);
@@ -949,11 +992,19 @@ export function renderMarkdownPage(
   const viewer = html.some((block) => block.includes('<figure><a'));
   const historyTooltips = html.some((block) => block.includes('class="history-chart"'));
 
+  const hasBenchChart = html.some(
+    (block) => block.includes('<th>Step</th>') || />(?:Δ|Delta|Difference|Diff)\b/i.test(block),
+  );
+
+  const isRoadmap = family === 'roadmap';
+
+  const safeBack = safeHref(back) ?? '../';
+
   return page(
     numbered(title),
-    `<p class="parent-link"><a href="${escape(back)}">../</a> <span class="muted">Parent Directory</span></p>\n${html.join('\n')}${previousRuns(previous)}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}`,
+    `<div class="report-topbar"><p class="parent-link"><a href="${escape(safeBack)}">../</a> <span class="muted">Parent Directory</span></p>${REPORT_THEME_BUTTON}</div>\n${html.join('\n')}${previousRuns(previous)}\n${REPORT_THEME_SCRIPT}\n${REPORT_SHELL_SCRIPT}${viewer ? `\n${IMAGE_VIEWER_HTML}` : ''}${historyTooltips ? `\n${LIGHTHOUSE_HISTORY_TOOLTIPS}` : ''}${isRoadmap ? `\n${ROADMAP_HTML}` : ''}`,
     FOOTER_HTML,
-    `${MARKDOWN_REPORT_STYLE}${viewer ? IMAGE_VIEWER_STYLE : ''}`,
+    `${MARKDOWN_REPORT_STYLE}${REPORT_THEME_TOGGLE_STYLE}${REPORT_SHELL_STYLE}${hasBenchChart ? REPORT_CHART_STYLE : ''}${historyTooltips ? LIGHTHOUSE_HISTORY_STYLE : ''}${viewer ? IMAGE_VIEWER_STYLE : ''}${isRoadmap ? ROADMAP_STYLE : ''}`,
   );
 }
 
@@ -1077,7 +1128,17 @@ function siteReports(site: string): ReportMeta[] {
   return [...families].map((family): ReportMeta => {
     const json = join(history, `${family}.json`);
     const title = join(history, `${family}.title`);
-    const recorded: unknown = existsSync(json) ? JSON.parse(readFileSync(json, 'utf8')) : undefined;
+    let recorded: unknown;
+
+    if (existsSync(json)) {
+      try {
+        recorded = JSON.parse(readFileSync(json, 'utf8'));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        process.stderr.write(`Skipping corrupt report metadata ${json}: ${message}\n`);
+      }
+    }
 
     return (
       metaOf(recorded, family) ?? { family, title: existsSync(title) ? readFileSync(title, 'utf8').trim() : family }
@@ -1202,10 +1263,13 @@ if (import.meta.main) {
         throw new Error('page needs --dir: a folder of its own, which it empties.');
 
       const title = values.title ?? '';
-      const family = values.family ?? 'run';
+      const family = assertFamily(values.family ?? 'run');
       const markdown = readFileSync(values.markdown ?? '', 'utf8');
       const runs = join(dir, 'runs');
       const run = process.env['GITHUB_RUN_NUMBER'] ?? '0';
+
+      if (!SAFE_RUN.test(run)) throw new Error(`Invalid GITHUB_RUN_NUMBER "${run}": expected digits only.`);
+
       const own = join(runs, run);
       const assets = values.assets;
       const assetsName = values['assets-name'] ?? 'files';
@@ -1214,6 +1278,10 @@ if (import.meta.main) {
         values.counts === undefined ? undefined : reportCounts(JSON.parse(readFileSync(values.counts, 'utf8')));
 
       const keep = Number(values.keep ?? '5');
+
+      if (!Number.isSafeInteger(keep) || keep < 1)
+        throw new Error(`Invalid --keep "${String(values.keep)}": expected a positive integer.`);
+
       const rootAssets = join(dir, assetsName);
 
       if (keep <= 1) {
@@ -1227,11 +1295,44 @@ if (import.meta.main) {
           now,
         });
 
+        const saveGraphs =
+          family === 'graphs' && assets !== undefined
+            ? graphArchive(
+                rootAssets,
+                assets,
+                meta,
+                process.env['GITHUB_SHA'],
+                Number(process.env['GRAPH_SNAPSHOT_LIMIT'] ?? '10'),
+              )
+            : undefined;
+
+        // Keep one set of V8 profiles and a bounded scalar archive for benchmark trends.
+        const snapshots =
+          family === 'benchmarks' && assets !== undefined && existsSync(assets)
+            ? nextBenchmarkHistory(rootAssets, assets, run, now.toISOString())
+            : [];
+
         rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, 'index.html'), renderMarkdownPage(title, markdown, '../', { family, run }));
 
         if (assets !== undefined && existsSync(assets)) cpSync(assets, rootAssets, { recursive: true });
+
+        if (existsSync(rootAssets)) saveGraphs?.(rootAssets);
+
+        if (snapshots.length > 0) writeFileSync(join(rootAssets, 'benchmark-history.json'), JSON.stringify(snapshots));
+
+        const dashboardHtml = buildFamilyDashboard({
+          family,
+          markdown,
+          run,
+          assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
+        });
+
+        rmSync(join(dir, 'markdown.html'), { force: true });
+        writeFileSync(
+          join(dir, 'index.html'),
+          dashboardHtml ?? renderMarkdownPage(title, markdown, '../', { family, run }),
+        );
 
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
@@ -1242,7 +1343,6 @@ if (import.meta.main) {
       rmSync(own, { recursive: true, force: true });
       mkdirSync(own, { recursive: true });
       writeFileSync(join(own, 'report.md'), markdown);
-      writeFileSync(join(own, 'index.html'), renderMarkdownPage(title, markdown, '../../', { family, run }));
       writeFileSync(
         join(own, 'meta.json'),
         `${JSON.stringify(markdownMeta({ family, title, frequency: values.frequency, markdown, counts, env: process.env, now }), null, 2)}\n`,
@@ -1274,21 +1374,52 @@ if (import.meta.main) {
           ? kept.map((name) => ({ name, markdown: readFileSync(join(runs, name, 'report.md'), 'utf8') }))
           : [];
 
-      writeFileSync(
-        join(dir, 'index.html'),
-        renderMarkdownPage(title, readFileSync(join(runs, newest, 'report.md'), 'utf8'), '../', {
+      for (const name of kept) {
+        const runDir = join(runs, name);
+        const runMdPath = join(runDir, 'report.md');
+
+        if (!existsSync(runMdPath)) continue;
+
+        const runMd = readFileSync(runMdPath, 'utf8');
+        const runAssets = join(runDir, assetsName);
+
+        const runDash = buildFamilyDashboard({
           family,
-          run: newest,
-          previous,
-          history,
-        }),
-      );
+          markdown: runMd,
+          run: name,
+          backRoot: '../../../',
+          assetsDir: existsSync(runAssets) ? runAssets : undefined,
+        });
+
+        rmSync(join(runDir, 'markdown.html'), { force: true });
+        writeFileSync(
+          join(runDir, 'index.html'),
+          runDash ?? renderMarkdownPage(title, runMd, '../../', { family, run: name }),
+        );
+      }
 
       const latestAssets = join(runs, newest, assetsName);
 
       rmSync(rootAssets, { recursive: true, force: true });
 
       if (existsSync(latestAssets)) cpSync(latestAssets, rootAssets, { recursive: true });
+
+      const newestMarkdown = readFileSync(join(runs, newest, 'report.md'), 'utf8');
+
+      const dashboardHtml = buildFamilyDashboard({
+        family,
+        markdown: newestMarkdown,
+        run: newest,
+        previousRuns: previous,
+        history,
+        assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
+      });
+
+      rmSync(join(dir, 'markdown.html'), { force: true });
+      writeFileSync(
+        join(dir, 'index.html'),
+        dashboardHtml ?? renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+      );
 
       const latest = readRun(newest);
 

@@ -18,7 +18,7 @@ describe('gridMove', () => {
     ['previous', 3, 2],
     ['previous', 0, 'text'],
     ['previous', -1, 'text'],
-  ] as const)('%s from result %i: %s', (direction, index, move) => {
+  ] as const)('%s from result %i: %s @allure.label.tag:accessibility', (direction, index, move) => {
     expect(gridMove(direction, { index, columns: 3, count: 5 })).toBe(move);
   });
 });

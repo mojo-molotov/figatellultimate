@@ -22,23 +22,48 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 
 | Skill | Read it to |
 | --- | --- |
+| `abstraction-placement` | detect and move misplaced shared abstractions to the right layer without premature hoisting |
+| `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
+| `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
+| `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
+| `backlog-consolidation` | organize tracking epics, waves, cross-references, and duplicate closures |
 | `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
+| `boy-scout-rule` | make small, safe quality improvements inside the nearby blast radius of touched files |
+| `change-sync` | keep code, tests, docs, READMEs, and skills aligned after a behavior change |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
 | `commits` | write a commit message, split work into commits |
+| `cross-platform` | keep scripts, paths, processes, and tests portable across Windows, macOS, and Linux |
+| `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
+| `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
+| `developer-onboarding` | guide a new developer through setup, branches, docs, issues, checks, and skills |
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
+| `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
 | `home-copywriting` | write the home page or a landing page |
+| `honest-errors` | design actionable diagnostics, explicit fallbacks, exit codes, and error/empty states |
+| `internal-docs` | organize or update internal docs under `docs/` |
+| `issue-delivery` | verify Done when evidence, finalize PRs, capture lessons, and clean up after merge |
+| `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
+| `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
+| `measure-before-optimizing` | propose or implement a performance optimization |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
+| `public-contract-safety` | protect public exports, configs, CLI output, and schemas from breaking changes |
 | `readme-writing` | write a README or a package's `description` |
+| `regression-first` | reproduce bugs and cover them with meaningful regression tests before closing fixes |
 | `repo-audit` | audit the repository, whole or one side of it, and write its report |
+| `report-dashboards` | design, review and validate the custom CI dashboards and their data retention |
+| `report-reset` | reset or rebuild published report branches and dashboards safely without touching main or dev |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
+| `scope-guard` | keep a change focused on the requested task and surface extra edits |
+| `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `test-families` | choose where a test goes, and write it |
+| `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
 | `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
 
@@ -55,6 +80,22 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 ## Workflow
 
+### From a GitHub issue to a verified change
+
+**Language:** write GitHub issues, pull requests, and **all comments** on them in **English**, even when the conversation with the user is in another language.
+
+**Pick one issue** from the [roadmap](https://github.com/users/mojo-molotov/projects/3). Check the scope, blockers, assignee and linked pull requests for work already underway. For each **Done when** item, identify something a reviewer can check. Move the card to **In Progress** when work starts.
+
+**Route the task** through the [skills table](#skills). For example, a component regression starts with the component's header and tests, then [test-upkeep](.claude/skills/test-upkeep/SKILL.md) and [test-families](.claude/skills/test-families/SKILL.md). Follow [gitflow](.claude/skills/gitflow/SKILL.md) for a branch from current `dev`. Run the [local checks](#local-work) below and record the failing case and the result after the fix.
+
+**Prepare the PR** when delivery is authorized. Follow [commits](.claude/skills/commits/SKILL.md) and open a PR against `dev`. Pair each acceptance criterion with a command and result, a file or a screenshot. Use `Closes #<number>` for a complete resolution. For partial work, link the issue with `Refs #<number>` and list what remains.
+
+**Review the diff** and the checks on the latest commit. Use [ci-triage](.claude/skills/ci-triage/SKILL.md) to investigate a failed job. Reproduce the failure, fix it, rerun the affected checks and update the PR evidence. Address review feedback in the same loop. If blocked, leave the branch, verified results and next step on the issue.
+
+**Verify the result on `dev`** after an authorized squash merge with green checks. Check any affected report that publishes only there. For a completed issue, post `Resolved in #<PR number>` with the evidence and confirm the issue is closed and its project cards are **Done**.
+
+### Local work
+
 1. **Questions**: open design decisions are asked via AskUserQuestion.
    - At most 4 questions per call, 2 to 4 options each; the recommended option first, marked as recommended.
    - Each question stands on its own: it briefly recalls the context.
@@ -66,7 +107,7 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 4. **Implement** the smallest increment that makes the tests pass; one module at a time.
 5. **Document in the code**: the module's header and the exports' JSDoc, as above; the README only if the usage example changes.
 6. **Check**: `pnpm check` (format, lint `--max-warnings 0`, dependency-cruiser, knip, typecheck, type coverage, tests, build, the example's types, the CLI's surface, publint and attw), run from the repository root; the example's `example:build`, `example:verify` and `example:browse` (Next's real navigation in Chromium) when it is affected; real browsers (`pnpm test:browser`) for components.
-7. **Close**: a changeset for changed packages; summarize; propose a Conventional commit message. **Commit only on request**, push only on request, never to `main` or `dev`.
+7. **Prepare the change for review.** Include a changeset for changed packages, summarize the result and propose a Conventional Commit message. **Commit only on request**, push only on request, never directly to `main` or `dev`.
 
 ### The todolist
 
@@ -152,6 +193,7 @@ Test what matters, from the outside, the way a user meets it: the public contrac
 - **Generous timeouts**: five minutes for every test and hook, thirty seconds for every wait on the page (`waitFor`, `findBy…`), set once (`tooling/timeouts.ts`, in every vitest configuration, the waits through `tooling/async-timeout.setup.ts`; vitest's own `vi.waitFor`, outside it, takes an explicit timeout as long). A timeout stops a hang, never judges speed (the load test has the budgets): a slow CI runner must not fail a right test. Never set on a single test, hook or wait, which would cut it short again; a fixed pause before reading a change is a `waitFor`. Checked by `tooling/__tests__/timeouts.test.ts`.
 - **Coverage** (`pnpm test:coverage`): branches included, on the pure code only; adapters and components are covered by the other families. A report, never a threshold.
 - **Reports** use Allure on GitHub Pages, with a separate report per family (`.github/actions/reports-publish`). The macOS report keeps only the latest run. Run `pnpm allure` locally.
+- **Allure tags** follow the package area in `tooling/allure.ts`. Add the area there for a new package. When a behavior spans areas, put its tag on the test title after any severity, e.g. `@allure.label.tag:accessibility` for a keyboard test. The test-families skill lists the tags shared by all reports.
 - **The tests' configuration stays plain**: what Vitest and Allure document, never a layer of our own over them. A test's severity is written in its title, `@allure.label.severity:critical`, and nothing lists test files by path.
 - **No network in unit tests.** Real browsers (`browsers.yml`), the watch lab (`watch-lab.yml`), macOS tests (`macos.yml`), the example's full build and navigation in Chromium (`example.yml`), the feed's and the sitemap's conformance (`conformance.yml`), CodeQL (`security.yml`) and the load test (`load.yml`) run weekly and on demand.
 

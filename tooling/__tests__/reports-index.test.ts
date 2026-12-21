@@ -7,6 +7,7 @@ import {
   metaOf,
   renderIndex,
   renderMarkdownPage,
+  safeHref,
   type ReportMeta,
 } from '../reports-index.ts';
 
@@ -230,14 +231,24 @@ describe('renderIndex', () => {
     expect(renderIndex(REPORTS)).toContain('<span class="coverage"><a href="ci/coverage/">coverage 98.8%</a></span>');
   });
 
+  it('links to GitHub from the inventory and Markdown report footers', () => {
+    for (const html of [renderIndex(REPORTS), renderMarkdownPage('Report', '# Report', '../')]) {
+      const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1];
+
+      expect(footer).toContain('href="https://github.com/mojo-molotov/figatellultimate"');
+      expect(footer).toContain('aria-label="GitHub"');
+      expect(footer).toContain('<svg');
+    }
+  });
+
   it("ends with the reports' name, and Bonaparte's approval, wrapping cleanly without a dot on narrow screens", () => {
     const html = renderIndex(REPORTS);
 
     // A signature, not contact details: a footer's paragraph, never `<address>`.
     expect(html).toContain(
-      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p></footer>',
+      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p>',
     );
-    expect(html).toContain('footer { container-type: inline-size; }');
+    expect(html).toContain('container-type: inline-size;');
     expect(html).toContain('@container (max-width: 51ch)');
     expect(html).toContain('.footer-sep { display: none; }');
     expect(html).toContain('.footer-sign { display: block; }');
@@ -334,7 +345,7 @@ describe('renderMarkdownPage', () => {
 
     expect(html).toContain('<h3>Evidence</h3>');
     expect(html).toContain(
-      '<img class="image-preview" src="https://example.org/_next/image?url=%2Fcovers%2Fcover.jpeg&amp;w=640" alt="cover.jpeg" loading="lazy">',
+      '<img class="image-preview" referrerpolicy="no-referrer" src="https://example.org/_next/image?url=%2Fcovers%2Fcover.jpeg&amp;w=640" alt="cover.jpeg" loading="lazy">',
     );
     expect(html).toContain('<a href="https://example.org/covers/cover.jpeg?x=1&amp;y=2">Full image</a>');
     expect(html).toContain('![unsafe](javascript:alert(1))');
@@ -509,7 +520,9 @@ describe('renderMarkdownPage', () => {
 
       const definitions = [...colored.matchAll(new RegExp(`\\.${series} \\{ --series: (#[\\da-f]{6}); \\}`, 'g'))];
 
-      expect(definitions).toHaveLength(2);
+      // Light default, system dark (@media prefers-color-scheme), and explicit [data-theme='dark'] override.
+      expect(definitions).toHaveLength(3);
+      expect(definitions[2]?.[1]).toBe(definitions[1]?.[1]);
       darkColors.push(definitions[1]?.[1] ?? '');
     }
 
@@ -532,35 +545,38 @@ describe('renderMarkdownPage', () => {
     );
   });
 
-  it('folds the downloaded image table of each mode in a disclosure that starts open', () => {
-    const table = [
-      '### Downloaded `/_next/image` files',
-      '',
-      '| Page | Preview | File |',
-      '| --- | --- | --- |',
-      '| `/` | ![logo](files/images/logo.avif) | logo.png |',
-    ].join('\n');
+  it.each(['Downloaded', 'Optimized'])(
+    'folds the %s image table of each mode in a disclosure that starts open',
+    (heading) => {
+      const table = [
+        '### ' + heading + ' `/_next/image` files',
+        '',
+        '| Page | Preview | File |',
+        '| --- | --- | --- |',
+        '| `/` | ![logo](files/images/logo.avif) | logo.png |',
+      ].join('\n');
 
-    const html = renderMarkdownPage('Lighthouse', `## Desktop\n\n${table}\n\n## Mobile\n\n${table}\n`, '../');
-    const mobile = html.indexOf('<h2>Mobile</h2>');
-    const first = html.indexOf('<details class="plain-disclosure" open>');
-    const second = html.indexOf('<details class="plain-disclosure" open>', first + 1);
+      const html = renderMarkdownPage('Lighthouse', `## Desktop\n\n${table}\n\n## Mobile\n\n${table}\n`, '../');
+      const mobile = html.indexOf('<h2>Mobile</h2>');
+      const first = html.indexOf('<details class="plain-disclosure" open>');
+      const second = html.indexOf('<details class="plain-disclosure" open>', first + 1);
 
-    expect(html.match(/<details class="plain-disclosure" open>/g)).toHaveLength(2);
-    expect(html).not.toContain('<h3>Downloaded');
-    expect(html).toContain('<summary><span>Downloaded <code>/_next/image</code> files</span></summary>');
-    expect(html).toContain('details > .scroll { margin: 0; }');
-    expect(html).toContain('details.plain-disclosure { border: 0;');
-    expect(html).toContain('border-bottom: 1px solid var(--border-soft); font-family: ui-monospace');
-    expect(html).toContain('details > summary::after');
-    expect(html).toContain('transform: rotate(45deg);');
-    expect(html).toContain('details[open] > summary::after { transform: rotate(225deg); }');
-    expect(first).toBeGreaterThan(-1);
-    expect(first).toBeLessThan(mobile);
-    expect(second).toBeGreaterThan(mobile);
-    expect(html.indexOf('<table class="image-files">', first)).toBeLessThan(html.indexOf('</details>', first));
-    expect(html.indexOf('<table class="image-files">', second)).toBeLessThan(html.indexOf('</details>', second));
-  });
+      expect(html.match(/<details class="plain-disclosure" open>/g)).toHaveLength(2);
+      expect(html).not.toContain('<h3>' + heading);
+      expect(html).toContain('<summary><span>' + heading + ' <code>/_next/image</code> files</span></summary>');
+      expect(html).toContain('details > .scroll { margin: 0; }');
+      expect(html).toContain('details.plain-disclosure { border: 0;');
+      expect(html).toContain('border-bottom: 1px solid var(--border-soft); font-family: ui-monospace');
+      expect(html).toContain('details > summary::after');
+      expect(html).toContain('transform: rotate(45deg);');
+      expect(html).toContain('details[open] > summary::after { transform: rotate(225deg); }');
+      expect(first).toBeGreaterThan(-1);
+      expect(first).toBeLessThan(mobile);
+      expect(second).toBeGreaterThan(mobile);
+      expect(html.indexOf('<table class="image-files">', first)).toBeLessThan(html.indexOf('</details>', first));
+      expect(html.indexOf('<table class="image-files">', second)).toBeLessThan(html.indexOf('</details>', second));
+    },
+  );
 
   it('folds both Example app acceptance sections in disclosures that start open', () => {
     const html = renderMarkdownPage(
@@ -626,6 +642,35 @@ describe('renderMarkdownPage', () => {
   it('lists no previous run when there is none', () => {
     expect(renderMarkdownPage('Load test', '# Load test', '../')).not.toContain('Previous runs');
   });
+
+  it('escapes HTML inside summary tags and prevents raw summary injection', () => {
+    const html = renderMarkdownPage(
+      'Scaffolding',
+      [
+        '<details><summary>Logs <img src=x onerror=alert(1)></summary><pre>',
+        'build ok',
+        '</pre></details>',
+        '<summary><img src=x onerror=alert(2)></summary>',
+        '<summary>unclosed <script>alert(3)</script>',
+        '<details><summary>Nested <script>alert(4)</script></summary>',
+        '```',
+        '</pre></details>',
+        '<img src=x onerror=alert(5)>',
+        '```',
+        '</details>',
+      ].join('\n'),
+      '../',
+    );
+
+    expect(html).not.toContain('<img ');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).toContain('&lt;img src=x onerror=alert(2)&gt;');
+    expect(html).toContain('&lt;script&gt;alert(3)&lt;/script&gt;');
+    expect(html).toContain('&lt;script&gt;alert(4)&lt;/script&gt;');
+    expect(html).toContain('&lt;/pre&gt;&lt;/details&gt;');
+    expect(html).toContain('&lt;img src=x onerror=alert(5)&gt;');
+  });
 });
 
 describe('keptRuns', () => {
@@ -637,5 +682,117 @@ describe('keptRuns', () => {
 
   it('drops nothing while there are fewer runs than it keeps', () => {
     expect(keptRuns(['3', '2'], 5)).toEqual({ kept: ['3', '2'], dropped: [] });
+  });
+});
+
+describe('safeHref', () => {
+  it('rejects backslash-prefixed and scheme URLs while allowing safe relative and http(s) URLs', () => {
+    expect(safeHref('/\\evil.com')).toBeUndefined();
+    expect(safeHref('\\\\evil.com')).toBeUndefined();
+    expect(safeHref('//evil.com')).toBeUndefined();
+    expect(safeHref('javascript:alert(1)')).toBeUndefined();
+    expect(safeHref('../runs/12/')).toBe('../runs/12/');
+    expect(safeHref('https://example.com/report')).toBe('https://example.com/report');
+  });
+
+  it('falls back to ../ when renderMarkdownPage receives an unsafe back link', () => {
+    const html = renderMarkdownPage('Load test', '# Load test', 'javascript:alert(1)');
+
+    expect(html).toContain('<a href="../">../</a>');
+    expect(html).not.toContain('javascript:');
+  });
+
+  it('omits #run prefix and adds sorting and summary toggles for the roadmap family', () => {
+    const html = renderMarkdownPage(
+      'Roadmap',
+      '# Roadmap\n\n| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| Alpha | One two three four five six seven eight | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      '../',
+      { family: 'roadmap', run: '42' },
+    );
+
+    expect(html).toContain('<title>Roadmap</title>');
+    expect(html).toContain('<h1>Roadmap</h1>');
+    expect(html).not.toContain('#42 Roadmap');
+    expect(html).toContain('roadmap-controls');
+    expect(html).toContain('(view more)');
+    expect(html).toContain('Most progress');
+    expect(html).toContain('Least progress');
+  });
+
+  it('protects the raw root index from custom report theme controls and preserves directory-listing columns', () => {
+    const indexHtml = renderIndex([{ family: 'ci', title: 'CI', frequency: 'push' }]);
+
+    expect(indexHtml).toContain('<th>Name</th>');
+    expect(indexHtml).toContain('<th>Last modified</th>');
+    expect(indexHtml).toContain('<th>Results</th>');
+    expect(indexHtml).toContain('<th>Commit</th>');
+    expect(indexHtml).toContain('<th>Run</th>');
+    expect(indexHtml).toContain('<th>Frequency</th>');
+    expect(indexHtml).not.toContain('data-report-theme-toggle');
+    expect(indexHtml).not.toContain('fig-report-theme');
+    expect(indexHtml).not.toContain('report-topbar');
+  });
+
+  it('adds an explicit light/dark theme toggle to custom Markdown report pages', () => {
+    const reportHtml = renderMarkdownPage('Benchmarks', '# Benchmarks\n\nSummary.', '../');
+
+    expect(reportHtml).toContain('data-report-theme-toggle');
+    expect(reportHtml).toContain('fig-report-theme');
+    expect(reportHtml).toContain(":root[data-theme='dark']");
+    expect(reportHtml).toContain(":root:not([data-theme='light'])");
+  });
+
+  it('keeps custom report HTML, inline styles, and inline scripts within explicit size budgets', () => {
+    const bytes = (text: string): number => Buffer.byteLength(text, 'utf8');
+
+    const styleBytes = (html: string): number =>
+      [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].reduce((sum, m) => sum + bytes(m[1] ?? ''), 0);
+
+    const scriptBytes = (html: string): number =>
+      [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].reduce((sum, m) => sum + bytes(m[1] ?? ''), 0);
+
+    const roadmapHtml = renderMarkdownPage(
+      'Roadmap',
+      '# Roadmap\n\n| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| Alpha | Short summary here | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      '../',
+      { family: 'roadmap', run: '1' },
+    );
+
+    expect(styleBytes(roadmapHtml)).toBeLessThanOrEqual(16 * 1024);
+    expect(scriptBytes(roadmapHtml)).toBeLessThanOrEqual(12 * 1024);
+    expect(bytes(roadmapHtml)).toBeLessThanOrEqual(32 * 1024);
+
+    const lhMarkdown = '## Desktop\n\n| Page | Perf |\n| --- | ---: |\n| `/docs` | 99 |\n';
+
+    const lhHtml = renderMarkdownPage('Lighthouse', lhMarkdown, '../', {
+      family: 'lighthouse',
+      history: [{ name: '1', markdown: lhMarkdown }],
+    });
+
+    expect(styleBytes(lhHtml)).toBeLessThanOrEqual(16 * 1024);
+    expect(scriptBytes(lhHtml)).toBeLessThanOrEqual(12 * 1024);
+    expect(bytes(lhHtml)).toBeLessThanOrEqual(32 * 1024);
+  });
+
+  it('adds visual shell polish and interactive chart/table views to custom reports without altering the raw root index', () => {
+    const benchmarkHtml = renderMarkdownPage(
+      'Benchmarks',
+      '# Benchmarks\n\n- **Sequential mean duration**: 12.34 s\n\n## Measurements\n\n| Step | Mean |\n| --- | ---: |\n| cold | 10.00 s |\n| warm | 2.34 s |\n\n## Trend vs previous run\n\n| Step | Previous median | Current median | Δ median |\n| --- | ---: | ---: | ---: |\n| cold | 9.50 s | 10.00 s | +0.50 s (+5.3%) |\n',
+      '../',
+      { family: 'benchmarks', run: '42' },
+    );
+
+    expect(benchmarkHtml).toContain('data-report-shell');
+    expect(benchmarkHtml).toContain('report-bench-chart');
+    expect(benchmarkHtml).toContain('report-view-switch');
+    expect(benchmarkHtml).toContain('report-delta-pos');
+    expect(benchmarkHtml).toContain('report-kpis');
+    expect(benchmarkHtml).not.toContain('<script>');
+
+    const indexHtml = renderIndex([{ family: 'benchmarks', title: 'Benchmarks' }]);
+
+    expect(indexHtml).not.toContain('data-report-shell');
+    expect(indexHtml).not.toContain('report-kpis');
+    expect(indexHtml).not.toContain('report-bench-chart');
   });
 });

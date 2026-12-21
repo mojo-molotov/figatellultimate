@@ -1,8 +1,8 @@
 # @figatellultimate/next16
 
-The Next.js 16 adapter of figatellultimate: metadata, sitemap, pages and routes from the generated modules, and a kit that assembles a whole site.
+Build Next.js 16 App Router pages and route handlers from generated figatellultimate content.
 
-The kit turns the generated `siteManifest` into the App Router's pages, layouts and routes (sitemap, robots, RSS, `llms.txt`). Lower-level entries give each piece alone.
+Use the kit with the generated `siteManifest` to serve pages, a sitemap, RSS feeds and Markdown. Individual adapters are available for custom routes.
 
 ## Installation
 
@@ -14,21 +14,24 @@ Node.js 24 or later, ESM only.
 
 ## Usage
 
+The examples assume a generated site with `next-intl`, `@figatellultimate/core` and `@figatellultimate/content-collections`. The `@/` alias points to the project root.
+
 ```ts
-// lib/routes.ts
+// app/sitemap.xml/route.ts
 import { llmsMarkdownOf } from '@figatellultimate/content-collections/llms';
 import { createNextSiteCore } from '@figatellultimate/next16/kit/routes';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { siteManifest } from '#figatellultimate/site';
+import { compiledFor as compileFor } from '@/i18n/precompiled';
+import { site } from '@/site';
 
-export const siteCore = createNextSiteCore(siteManifest, {
+const siteCore = createNextSiteCore(siteManifest, {
   site,
   i18n: { getTranslations: (locale) => getTranslations({ locale }), getLocale, compileFor },
   toMarkdown: llmsMarkdownOf,
 });
 
-// app/sitemap.xml/route.ts
 export const { GET, generateStaticParams } = siteCore.sitemapRoute;
 ```
 

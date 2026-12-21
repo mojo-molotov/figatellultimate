@@ -1,8 +1,8 @@
 # @figatellultimate/use-intl
 
-The use-intl adapter of figatellultimate: translators typed by the generated messages, and messages precompiled for the browser.
+Translate generated messages with typed keys and ICU arguments using use-intl.
 
-A key that does not exist, or a missing ICU argument, is a type error.
+TypeScript checks message keys and required arguments. Precompile messages to use the smaller browser formatter.
 
 ## Installation
 
@@ -14,12 +14,16 @@ Node.js 24 or later, ESM only.
 
 ## Usage
 
+Run `figatellultimate build` to generate the message loader. This example uses the French listing message from the example site.
+
 ```ts
 import { createTranslator } from '@figatellultimate/use-intl';
 
+import { loadMessages } from '#figatellultimate/messages';
+
 const t = createTranslator({ locale: 'fr', messages: await loadMessages('fr') });
 
-t('home.posts', { count: 3 }); // '3 billets'
+t('ui.listing.total', { count: 3 }); // '3 articles'
 ```
 
 ## Entries

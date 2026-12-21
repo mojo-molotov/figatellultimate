@@ -3,7 +3,7 @@ import { resolve as absolute } from 'node:path';
 import type { NextConfig } from 'next';
 import { describe, expect, it } from 'vitest';
 
-import { createSecurityHeaders, FIGATELLULTIMATE_IMAGES, withPrecompiledMessages } from '../config.js';
+import { createSecurityHeaders, cspHashOf, FIGATELLULTIMATE_IMAGES, withPrecompiledMessages } from '../config.js';
 
 // Absolute on every system (a drive letter on Windows): the alias is the same everywhere.
 const cwd = absolute('/app');
@@ -26,7 +26,7 @@ const resolve = (specifier: string): string => {
 };
 
 describe('withPrecompiledMessages', () => {
-  it("aliases use-intl's formatter to the app's format-only, relative to the app", () => {
+  it("aliases use-intl's formatter to the app's format-only, relative to the app @allure.label.tag:build", () => {
     const config = withPrecompiledMessages(empty, { cwd, resolve });
 
     expect(config.turbopack?.resolveAlias).toEqual({
@@ -34,7 +34,7 @@ describe('withPrecompiledMessages', () => {
     });
   });
 
-  it('prefixes a path inside the app with ./, as Turbopack needs', () => {
+  it('prefixes a path inside the app with ./, as Turbopack needs @allure.label.tag:build', () => {
     const inside = (specifier: string): string =>
       specifier === 'next-intl/plugin'
         ? resolve(specifier)
@@ -45,7 +45,7 @@ describe('withPrecompiledMessages', () => {
     });
   });
 
-  it("keeps the config's own options and aliases", () => {
+  it("keeps the config's own options and aliases @allure.label.tag:build", () => {
     const own: NextConfig = { reactStrictMode: true, turbopack: { resolveAlias: { 'a-module': './b.js' } } };
     const config = withPrecompiledMessages(own, { cwd, resolve });
 
@@ -56,7 +56,7 @@ describe('withPrecompiledMessages', () => {
     });
   });
 
-  it('throws a clear error without next-intl', () => {
+  it('throws a clear error without next-intl @allure.label.tag:build', () => {
     expect(() => withPrecompiledMessages(empty, { cwd, resolve: () => resolve('nothing') })).toThrow(
       /next-intl cannot be resolved from .*app .*Install next-intl in the app\./,
     );
@@ -108,7 +108,7 @@ describe('createSecurityHeaders', () => {
     expect(csp).toContain('frame-src https://www.youtube-nocookie.com');
   });
 
-  it('supports omitting optional headers and is assignable to NextConfig headers()', () => {
+  it('supports omitting optional headers and is assignable to NextConfig headers() @allure.label.tag:build', () => {
     const headers = createSecurityHeaders({
       development: false,
       csp: false,
@@ -129,10 +129,43 @@ describe('createSecurityHeaders', () => {
 
     expect(config.headers).toBeTypeOf('function');
   });
+
+  it("replaces 'unsafe-inline' with SHA-256 hashes or nonces when configured @allure.label.severity:critical @allure.label.tag:security", () => {
+    const hash = cspHashOf('console.log(1)');
+
+    expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]+={0,2}'$/);
+
+    const hashed = createSecurityHeaders({
+      development: false,
+      csp: { scriptHashes: [hash], styleHashes: ['sha256-abc123='] },
+    });
+
+    const hashedCsp = hashed.find(({ key }) => key === 'Content-Security-Policy')?.value ?? '';
+
+    expect(hashedCsp).toContain(`script-src 'self' ${hash} 'wasm-unsafe-eval'`);
+    expect(hashedCsp).toContain("style-src 'self' 'sha256-abc123='");
+    expect(hashedCsp).not.toContain("'unsafe-inline'");
+
+    const nonced = createSecurityHeaders({
+      development: true,
+      csp: { scriptNonce: 'r4nd0mN0nc3', styleNonce: 'stYl3N0nc3' },
+    });
+
+    const noncedCsp = nonced.find(({ key }) => key === 'Content-Security-Policy')?.value ?? '';
+
+    expect(noncedCsp).toContain("script-src 'self' 'nonce-r4nd0mN0nc3' 'wasm-unsafe-eval' 'unsafe-eval'");
+    expect(noncedCsp).toContain("style-src 'self' 'nonce-stYl3N0nc3'");
+    expect(noncedCsp).not.toContain("'unsafe-inline'");
+  });
+
+  it('rejects malformed CSP nonces containing whitespace, semicolons, or quotes @allure.label.tag:security', () => {
+    expect(() => createSecurityHeaders({ csp: { scriptNonce: "bad'nonce; value" } })).toThrow(/Invalid CSP nonce/);
+    expect(() => createSecurityHeaders({ csp: { styleNonce: '' } })).toThrow(/Invalid CSP nonce/);
+  });
 });
 
 describe('FIGATELLULTIMATE_IMAGES', () => {
-  it('keeps imageSizes and deviceSizes disjoint and assigns directly to NextConfig.images', () => {
+  it('keeps imageSizes and deviceSizes disjoint and assigns directly to NextConfig.images @allure.label.tag:build', () => {
     const overlap = FIGATELLULTIMATE_IMAGES.imageSizes.filter((size) =>
       FIGATELLULTIMATE_IMAGES.deviceSizes.includes(size),
     );

@@ -8,6 +8,8 @@
  */
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 
+import { REDUCED_MOTION_MEDIA } from './media.js';
+
 /**
  * A preview (a post, a category, a documentation page) standing out while hovered, fully while its link is: its rim
  * lights up under the mouse and it takes a tint. The mouse's place in the card goes to `--collector-x` and
@@ -23,19 +25,21 @@ export function Collector({ children }: { readonly children: ReactNode }): React
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const coords = useRef({ x: 0, y: 0 });
+  const reduced = useRef<MediaQueryList | undefined>(undefined);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    reduced.current = window.matchMedia(REDUCED_MOTION_MEDIA);
+
+    return () => {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const follow = (event: PointerEvent<HTMLDivElement>): void => {
     if (event.pointerType !== 'mouse') return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduced.current?.matches === true) return;
 
     coords.current = { x: event.clientX, y: event.clientY };
 

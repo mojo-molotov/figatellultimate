@@ -93,10 +93,12 @@ export function parseCreateArgs(argv: readonly string[]): ParsedCreateArgs {
     const option = /'(-{1,2}[^' ]+)/.exec(message)?.[1];
     const names = Object.keys(OPTIONS).map((name) => `--${name}`);
 
+    const flag = option?.replace(/=.*$/, '');
+
     return {
       kind: 'usage-error',
       message: option === undefined ? message : `Unknown or malformed option ${option}.`,
-      suggestions: option === undefined ? [] : suggest(option.replace(/=.*$/, ''), names),
+      suggestions: flag === undefined || names.includes(flag) ? [] : suggest(flag, names),
     };
   }
 
@@ -160,8 +162,8 @@ Options:
       --locales <list>         Locale codes, e.g. fr,en (default: fr,en)
       --default-locale <code>  The locale served at the root (default: the first)
       --origin <url>           The site's public address (default: a placeholder to change before publishing)
-      --theme <name>           maquis or scandola (default: maquis)
-      --palette <name>         maquis, calanque or scandola (default: the theme's own)
+      --theme <name>           centered or full (default: centered)
+      --palette <name>         maquis, calanque or scandola (default: the layout's own)
       --notation <name>        implicit: the default locale's content at the root of each collection;
                                explicit: in its own folder (default: implicit)
       --[no-]tailwind          Tailwind CSS v4 on the design tokens (default: on)

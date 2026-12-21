@@ -83,6 +83,7 @@ Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclu
 - `navigation`: the collections in the navbar, their order and depth. A new folder appears by itself, in every language; `exclude` leaves entries out of it (still mounted), for the app to link elsewhere.
 - Images: every local image the content uses must exist in `publicDirectory` (`public`), or the build fails with `missing-image`, naming the file and suggesting the closest one.
 - Links: a link of the text to an address no page of the site has is a `dead-link` warning, the closest page suggested; the app's own routes (`app/`) are recognized, a link's `#fragment` is not checked.
+- `long-article` warns when a mounted page or post exceeds 35,000 Unicode code points in its body, including code and markup. Every locale uses the same threshold. Suggest shorter articles and an optional series. For an existing series, split the article into parts within that series. The warning allows the build to finish.
 
 ## Writing content
 

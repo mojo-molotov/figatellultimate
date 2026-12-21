@@ -16,6 +16,7 @@ jobs:
   example:
     # Every run of this workflow has the matrix, so the name can read it.
     name: ${{ format('Example app ({0}{1})', matrix.os, matrix.cache-components == '1' && ', Cache Components' || '') }}
+    timeout-minutes: 60
     runs-on: ${{ matrix.os }}
     # On Linux, Playwright's own image (see browsers.yml): containers exist on Linux runners only, so Windows installs
     # its browser, which needs no system package there.
@@ -86,6 +87,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 7
           name: example-report-${{ matrix.os }}-${{ matrix.cache-components }}
           path: .tmp/example-report
           include-hidden-files: true
@@ -94,6 +96,7 @@ jobs:
     name: Publish the report
     needs: example
     if: always() && github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -111,7 +114,6 @@ jobs:
         with:
           pattern: example-report-*
           path: example-reports
-        continue-on-error: true
       - name: Merge the OS reports
         shell: bash
         run: |

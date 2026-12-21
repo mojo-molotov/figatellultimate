@@ -113,6 +113,42 @@ describe('assemble', () => {
     expect(entry?.terms).toEqual({ tags: ['cello'], authors: ['Arnaud'] });
   });
 
+  it('warns above a single Unicode length threshold for mounted articles in every locale', () => {
+    // A decomposed accent, a Windows line break and an astral character each count once after normalization.
+    const at = `${'文'.repeat(34_997)}e\u0301\r\n🌍`;
+    const above = `${at}ع`;
+
+    const documents = [
+      { ...post('cat/sub/below.mdx'), body: 'a'.repeat(34_999) },
+      { ...post('cat/sub/at.mdx'), body: `\n${at}\n` },
+      { ...post('cat/sub/above.mdx', { tags: ['cello'] }), body: above },
+      { ...post('cat/sub/en/above.mdx'), body: above },
+      { ...post('cat/sub/draft.mdx', { draft: true }), body: above },
+      { ...post('blog-testing-category/sub/test.mdx'), body: above },
+      { ...post('cat/sub/reserved.mdx'), body: above },
+    ];
+
+    const result = run(
+      documents.map(({ sourcePath }) => sourcePath),
+      documents,
+      {
+        environment: production,
+        collections: { blog: defineCollection({ ...blogWithContent, reserved: ['cat/sub/reserved'] }) },
+      },
+    );
+
+    expect(result.diagnostics).toEqual(
+      ['cat/sub/above.mdx', 'cat/sub/en/above.mdx'].map((sourcePath) => ({
+        code: 'long-article',
+        severity: 'warning',
+        collection: 'blog',
+        sourcePath,
+        data: { length: 35_001, threshold: 35_000, inSeries: false },
+        suggestions: [],
+      })),
+    );
+  });
+
   it('excludes drafts and test content in production, keeps them in development @allure.label.severity:critical', () => {
     const paths = ['cat/sub/draft.mdx', 'cat/sub/published.mdx', 'blog-testing-category/sub/t.mdx'];
 

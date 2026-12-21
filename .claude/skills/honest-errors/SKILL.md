@@ -1,0 +1,17 @@
+---
+name: honest-errors
+description: Use this skill whenever designing error handling, CLI exit codes, UI error/empty states, fallbacks, or diagnostic messages in packages, tooling, or reports.
+---
+
+# Honest Errors
+
+Never swallow failures or present partial success as complete.
+
+## Rules
+
+1. **Return expected failures as values:** in packages, flow expected errors through `@figatellultimate/core`'s `Result` helpers with a discriminated `code`. Throw only for programming errors or invalid configuration, documented with `@throws`.
+2. **Preserve the cause and say how to fix:** every user-facing diagnostic states where it failed, why, and the next concrete action — in English.
+3. **Make fallbacks explicit and observable:** never silently substitute stale data, empty lists, or default values when a required step fails. Set a non-zero exit code for CLI failures.
+4. **Design empty, incomplete, and unavailable states deliberately:** distinguish "nothing found" from "check skipped" or "data unavailable" in UI views and generated reports.
+5. **Protect sensitive values:** never interpolate tokens, credentials, environment dumps, or private local paths into error messages or logs.
+6. **Test both sides:** cover the failing condition and the user-visible explanation or exit code.

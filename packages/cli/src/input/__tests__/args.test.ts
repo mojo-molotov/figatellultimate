@@ -172,7 +172,7 @@ describe('parseCli', () => {
   });
 
   it.each([
-    [[], 'Missing command.', ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add']],
+    [[], 'Missing command.', ['build', 'check', 'inspect', 'watch', 'dev', 'search', 'migrate', 'add', 'completions']],
     [['dev'], 'The dev command needs the command it starts after --, e.g. dev -- next dev.', []],
     [['dev', '--'], 'The dev command needs the command it starts after --, e.g. dev -- next dev.', []],
     [['dev', 'next', 'dev'], 'Unexpected argument "next dev": the command dev starts goes after --.', []],

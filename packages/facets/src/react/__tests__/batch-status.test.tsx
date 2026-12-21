@@ -26,7 +26,7 @@ describe('BatchStatus', () => {
     expect(ref.current?.querySelector('[data-slot="section-list-spinner"]') !== null).toBe(spinner);
   });
 
-  it('keeps the load-more button mounted while loading with aria-busy and aria-disabled so focus is never lost', async () => {
+  it('keeps the load-more button mounted while loading with aria-busy and aria-disabled so focus is never lost @allure.label.tag:accessibility', async () => {
     const onMore = vi.fn();
 
     render(<BatchStatus status="loading" onMore={onMore} moreLabel="«Charger plus»" />);
