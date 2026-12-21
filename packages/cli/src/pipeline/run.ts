@@ -13,7 +13,7 @@
  *     - A second run without changes rewrites nothing, and the output holds no absolute path.
  */
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, posix, relative } from 'node:path';
 
 import { emit, type ReadingMemo } from '@figatellultimate/codegen';
 import {
@@ -34,7 +34,12 @@ import {
   type MessageDiagnostic,
   type MessagesModel,
 } from '@figatellultimate/messages';
-import { createNodeFileWriter, createNodePathLister, type CommitStats } from '@figatellultimate/fs-node';
+import {
+  createNodeFileWriter,
+  createNodePathLister,
+  readGitLastModifiedMap,
+  type CommitStats,
+} from '@figatellultimate/fs-node';
 
 import type { Mode } from '../input/args.js';
 import { loadMessageModules } from '../input/load-messages.js';
@@ -218,6 +223,34 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   }
 }
 
+function entryLastModifiedMap(
+  directory: string,
+  directories: Readonly<Record<string, string>>,
+  entries: Assembly['entries'],
+): ReadonlyMap<string, string> | undefined {
+  if (entries.length === 0) return undefined;
+
+  const batch = readGitLastModifiedMap(directory);
+
+  if (batch.shallow || batch.root === undefined || batch.dates.size === 0) return undefined;
+
+  const prefix = relative(batch.root, directory).replaceAll('\\', '/');
+  const mapped = new Map<string, string>();
+
+  for (const entry of entries) {
+    const colDir = directories[entry.descriptor.collection];
+
+    if (colDir === undefined) continue;
+
+    const repoPath = posix.join(prefix, colDir.replaceAll('\\', '/'), entry.descriptor.sourcePath);
+    const date = batch.dates.get(repoPath);
+
+    if (date !== undefined) mapped.set(`${entry.descriptor.collection}\u0000${entry.descriptor.sourcePath}`, date);
+  }
+
+  return mapped.size === 0 ? undefined : mapped;
+}
+
 async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<RunResult> {
   const { config, directory, mode, write, signal } = input;
   // A watch's memo, empty on its first run, starts from the last build's too.
@@ -263,6 +296,7 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   const hasErrors = [...assembly.diagnostics, ...messageDiagnostics].some((d) => d.severity === 'error');
   const importsMapped = await hasImportsMapping(directory);
   const outputDirectory = join(directory, ...(config.output ?? '.figatellultimate').split('/'));
+  const lastModified = entryLastModifiedMap(directory, directories, assembly.entries);
   const checksUnused = input.unused === true && messages !== undefined && !hasErrors;
 
   if (!write || hasErrors) {
@@ -270,7 +304,7 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
     const unused = checksUnused
       ? (await isWritten(
           outputDirectory,
-          emit({ config, assembly, outputDirectory, messages: messages.model, readings }),
+          emit({ config, assembly, outputDirectory, messages: messages.model, readings, lastModified }),
         ))
         ? await unusedMessagesOf(config, directory, outputDirectory, messages.model, ahead)
         : { check: 'stale' as const, diagnostics: [] }
@@ -291,7 +325,7 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   signal?.throwIfAborted();
 
   const committed = await createNodeFileWriter(outputDirectory).commit(
-    emit({ config, assembly, outputDirectory, messages: messages?.model, readings }),
+    emit({ config, assembly, outputDirectory, messages: messages?.model, readings, lastModified }),
   );
 
   // A single run keeps its readings for the next; a watch keeps them in its memory.

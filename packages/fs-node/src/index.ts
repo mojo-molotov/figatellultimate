@@ -6,3 +6,10 @@
  */
 export { createNodeFileWriter, type CommitStats, type FileWriter, type GeneratedFile } from './file-writer.js';
 export { createNodePathLister } from './path-lister.js';
+export {
+  readFilesystemLastModified,
+  readGitLastModified,
+  readGitLastModifiedMap,
+  type GitLastModifiedBatch,
+  type GitLastModifiedOptions,
+} from './last-modified.js';
