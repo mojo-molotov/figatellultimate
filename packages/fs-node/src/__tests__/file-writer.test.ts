@@ -54,6 +54,19 @@ describe('createNodeFileWriter', () => {
     expect(await project.contents('.figatellultimate/a.ts')).toContain('2');
   });
 
+  it('removes obsolete folders while another writer of the same output removes them too', async () => {
+    const old = Array.from({ length: 40 }, (_, index) => generated(`old/${String(index)}/entries/x.ts`, 'gone'));
+
+    await createNodeFileWriter(output).commit([generated('a.ts', '1'), ...old]);
+
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => createNodeFileWriter(output).commit([generated('a.ts', '1')])),
+    );
+
+    expect(results.filter((result) => !result.ok)).toEqual([]);
+    expect(await project.exists('.figatellultimate/old')).toBe(false);
+  });
+
   it('never removes a file it did not generate @allure.label.severity:critical @allure.label.tag:security', async () => {
     await project.create('.figatellultimate/mine.ts', 'export const userFile = true;\n');
     const result = await createNodeFileWriter(output).commit([generated('a.ts', 'x')]);

@@ -302,6 +302,26 @@ describe('precomputed facet indexes', () => {
     for (const address of ['', '?tags=bot', '?tags=bot&tags=guide', '?tags=absent'])
       expect(precomputed.view(precomputed.read(address)), address).toEqual(computed.view(computed.read(address)));
   });
+
+  it('compute a facet the indexes leave out, even one named after an object’s inherited member', () => {
+    const facets = { ...definition.facets, constructor: { values: (post: Post) => post.authors } };
+    const computed = defineFacetedCollection({ ...definition, facets });
+
+    const precomputed = defineFacetedCollection({
+      ...definition,
+      facets,
+      indexes: {
+        tags: { bot: tagged('bot'), release: tagged('release'), guide: tagged('guide') },
+      },
+    });
+
+    const address = `?constructor=${POSTS[0]?.authors[0] ?? ''}`;
+
+    // Precondition: the filter keeps some posts, not all.
+    expect(computed.view(computed.read(address)).keys.length).toBeGreaterThan(0);
+    expect(computed.view(computed.read(address)).keys.length).toBeLessThan(POSTS.length);
+    expect(precomputed.view(precomputed.read(address))).toEqual(computed.view(computed.read(address)));
+  });
 });
 
 describe('facet values are term keys, stable by construction', () => {

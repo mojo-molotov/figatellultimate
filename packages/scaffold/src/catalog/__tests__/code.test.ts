@@ -55,7 +55,7 @@ describe('printValue', () => {
 
         return long.every((line) => /'.{60,}'/.test(line));
       }),
-      { examples: [[{ 'it’s': "l'apostrophe \\ droite" }], [[]]] },
+      { examples: [[{ 'it’s': "l'apostrophe \\ droite" }], [[]], [{ windows: 'one line\r\nthe next' }]] },
     );
   });
 });

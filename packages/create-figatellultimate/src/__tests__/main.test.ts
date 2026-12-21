@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
 
@@ -124,11 +124,19 @@ describe('npm create figatellultimate', () => {
       'Unknown section "blgo": blog, landing.',
     ],
     ['missing flags outside a terminal', ['site'], EXIT.usage, 'give --sections, --locales, or --yes'],
-  ])('writes nothing for %s @allure.label.severity:critical', async (_, argv, exit, message) => {
+    ['a folder that is a dangling link', ['site', '--yes'], EXIT.failed, 'The folder site is not empty', true],
+  ])('writes nothing for %s @allure.label.severity:critical', async (_, argv, exit, message, dangling = false) => {
+    // The folder first, then the link in it: a junction on Windows, which needs no privilege; the type is ignored
+    // elsewhere.
+    if (dangling) {
+      await folder.create('.keep', '');
+      symlinkSync(join(folder.basePath, 'gone'), join(folder.basePath, 'site'), 'junction');
+    }
+
     const { code, output } = await create(argv);
 
     expect([code, output.includes(message)]).toEqual([exit, true]);
-    expect(readdirSync(folder.basePath)).toEqual(['.keep']);
+    expect(readdirSync(folder.basePath).sort()).toEqual(dangling ? ['.keep', 'site'] : ['.keep']);
   });
 
   it('writes nothing when a question is cancelled @allure.label.severity:critical', async () => {

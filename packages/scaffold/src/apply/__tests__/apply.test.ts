@@ -616,6 +616,19 @@ describe('source edits', () => {
       },
       'unexpected-shape',
     ],
+    [
+      'an entry whose string differs only by its spaces',
+      "export default { labels: { blog: 'Le blog' } };\n",
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['labels'],
+        key: 'blog',
+        value: "'Leblog'",
+      },
+      'entry-differs',
+    ],
   ])('reports %s, the file left as it was', (_, code, edit, conflict) => {
     const source = createSourceProject().createSourceFile('config.ts', code);
 

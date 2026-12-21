@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { FileSystem } from '@japa/file-system';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -60,11 +61,18 @@ describe('the scaffolded projects’ versions', () => {
     expect(readWorkspace(folder.basePath)).toEqual([{ name: '@figatellultimate/core', version: '1.2.3' }]);
   });
 
-  it('says to build the package when its table is missing', () => {
+  it('says to build the package when its table is missing, and refuses a table that is not an object', async () => {
     const missing = new URL('missing-versions.json', import.meta.url);
 
     expect(() => readVersions(missing)).toThrow(
       new MissingVersionsError(`No versions table at ${missing.href}: build the package first.`),
+    );
+
+    await folder.create('list.json', '["1.0.0"]');
+    const list = pathToFileURL(join(folder.basePath, 'list.json'));
+
+    expect(() => readVersions(list)).toThrow(
+      new MissingVersionsError(`The versions table at ${list.href} is not an object.`),
     );
   });
 });
