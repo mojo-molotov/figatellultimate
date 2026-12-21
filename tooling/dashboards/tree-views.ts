@@ -195,11 +195,12 @@ export function treeToJson(node: TreeNode): string {
  *
  * @param scenario - The scenario's name, for labels and file names.
  * @param tree - The tree's four views.
+ * @param signal - Aborted when the card leaves the page: it ends the card's listening to theme changes.
  * @returns The elements to append after the tree's ASCII log.
  * @example
- * logs.append(...projectTreeItems('pnpm, blog', scenario.tree));
+ * logs.append(...projectTreeItems('pnpm, blog', scenario.tree, cards.signal));
  */
-export function projectTreeItems(scenario: string, tree: TreeViews): HTMLElement[] {
+export function projectTreeItems(scenario: string, tree: TreeViews, signal: AbortSignal): HTMLElement[] {
   const parseSvg = (text: string): SVGElement | undefined => {
     const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
     const node = root.tagName.toLowerCase() === 'svg' ? document.importNode(root, true) : undefined;
@@ -238,7 +239,10 @@ export function projectTreeItems(scenario: string, tree: TreeViews): HTMLElement
     document.body.append(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    // Some browsers (Safari) read the blob after the click returns: revoking it at once can save nothing.
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
   };
 
   const canvas = box();
@@ -276,9 +280,13 @@ export function projectTreeItems(scenario: string, tree: TreeViews): HTMLElement
     rendered = true;
     render();
   });
-  window.addEventListener('dash:theme', () => {
-    if (rendered && mermaid.isConnected) render();
-  });
+  window.addEventListener(
+    'dash:theme',
+    () => {
+      if (rendered) render();
+    },
+    { signal },
+  );
 
   const stem = `${
     scenario

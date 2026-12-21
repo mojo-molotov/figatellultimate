@@ -347,7 +347,12 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     grid.replaceChildren(stepCard, summaryCard);
   };
 
+  // The cards of one rendering: rebuilding the list releases what the previous cards listened to.
+  let cards = new AbortController();
+
   const renderScenarios = (): void => {
+    cards.abort();
+    cards = new AbortController();
     list.replaceChildren();
 
     for (const item of filtered()) {
@@ -400,7 +405,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
           logsWrap.append(details);
         }
 
-        if (item.tree !== undefined) logsWrap.append(...projectTreeItems(item.name, item.tree));
+        if (item.tree !== undefined) logsWrap.append(...projectTreeItems(item.name, item.tree, cards.signal));
 
         card.append(logsWrap);
       }

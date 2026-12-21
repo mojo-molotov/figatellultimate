@@ -493,6 +493,11 @@ describe('custom report dashboards', () => {
       /\[\s*['"]SVG['"],\s*tree\.svg[\s\S]*\[\s*['"]ASCII['"],\s*tree\.ascii[\s\S]*\[\s*['"]Mermaid['"],\s*tree\.mermaid[\s\S]*\[\s*['"]JSON['"],\s*tree\.json/,
     );
     expect(scHtml).toContain('function renderMermaidLib(');
+    // Each rendering of the list releases the previous cards' theme listeners; a download's blob outlives its click.
+    expect(scHtml).toMatch(/cards\.abort\(\);\s*cards = new AbortController\(\);/);
+    expect(scHtml).toMatch(/projectTreeItems\)?\(\s*item\.name,\s*item\.tree,\s*cards\.signal\s*\)/);
+    expect(scHtml).toMatch(/\{\s*signal\s*\}/);
+    expect(scHtml).toMatch(/setTimeout\(\(\) => \{\s*URL\.revokeObjectURL\(url\);\s*\}, (?:1e3|1000)\)/);
     // An open console output scrolls inside its card, never the page; every state label is capitalized, as wide as
     // the others and at the same inset, the scenario's own included.
     expect(scHtml).toContain('.sc-grid>*,.sc-steps>*,.sc-logs>*,.sc-step>*{min-width:0}');
