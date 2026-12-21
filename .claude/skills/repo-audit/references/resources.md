@@ -70,15 +70,19 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `home-copywriting` | whether the home page says what the project is |
+| `honest-errors` | whether diagnostics, fallbacks, exit codes, and error states stay truthful |
 | `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
+| `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
+| `public-contract-safety` | whether exports, configs, CLI outputs, and schemas preserve compatibility |
 | `readme-writing` | whether the READMEs are short and true |
 | `report-dashboards` | whether dashboard decisions, comparisons, accessibility and retention match the published data |
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
 | `scope-guard` | whether diffs stay focused on the requested task |
+| `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
 | `single-source` | what is written twice, what disagrees |
 | `test-families` | whether each test is where it catches the most |
 | `test-upkeep` | which tests repeat or prove nothing |
