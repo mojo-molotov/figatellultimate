@@ -343,16 +343,18 @@ export default defineConfig({
     expect(await project.exists('content/pages/about.mdx')).toBe(true);
   });
 
-  it('dev starts its command once the content is built, and exits with its code when the command stops @allure.label.severity:critical', async () => {
+  it('dev starts its command once the content is built, its arguments as written, and exits with its code when the command stops @allure.label.severity:critical', async () => {
+    // On Windows the command goes through `cmd.exe`, which would expand `%PATH%` and split on the quote.
     const { code, output } = await figatellultimate(
       'dev',
       '--',
       'node',
       '-e',
-      "console.log('built:', require('fs').existsSync('.figatellultimate/pages')); process.exit(4)",
+      "console.log('built:', require('fs').existsSync('.figatellultimate/pages'), JSON.stringify(process.argv[1])); process.exit(4)",
+      '%PATH% "quoted" 100%',
     );
 
-    expect(output).toContain('built: true');
+    expect(output).toContain(String.raw`built: true "%PATH% \"quoted\" 100%"`);
     expect(code).toBe(4);
   });
 

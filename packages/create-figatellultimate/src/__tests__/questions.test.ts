@@ -27,11 +27,11 @@ describe('gather', () => {
     expect(prompts.asked).toHaveLength(5);
   });
 
-  it('asks the rest when it is customized, never a question a flag answered', async () => {
+  it('asks the rest when it is customized, never a question a flag answered nor a choice among one locale', async () => {
     const prompts = scriptedPrompts([true, '', 'full', 'calanque', ['search'], 'explicit']);
 
     const gathered = await gather(
-      { directory: 'site', sections: [], locales: ['de'], tailwind: false, yes: false },
+      { directory: 'site', sections: [], locales: ['de', 'de'], tailwind: false, yes: false },
       prompts,
       CWD,
     );
@@ -42,7 +42,7 @@ describe('gather', () => {
       input: {
         name: 'site',
         features: ['pages', 'search'],
-        locales: ['de'],
+        locales: ['de', 'de'],
         defaultLocale: undefined,
         origin: undefined,
         theme: 'full',
@@ -53,6 +53,7 @@ describe('gather', () => {
     expect(prompts.asked).toContain('Which layout should the site use by default?');
     expect(prompts.asked).toContain('Which color palette should the site use by default?');
     expect(prompts.asked).not.toContain('Which locales? (comma-separated codes)');
+    expect(prompts.asked).not.toContain('Which locale is served at the root?');
   });
 
   it('names the flags missing outside a terminal', async () => {
@@ -62,16 +63,24 @@ describe('gather', () => {
     });
   });
 
-  it('takes every default with --yes, asking nothing, and names a project in . after its folder', async () => {
-    const prompts = scriptedPrompts([]);
-    const gathered = await gather({ directory: '.', yes: true }, prompts, CWD);
+  it.each([
+    ['.', 'projects'],
+    ['./', 'projects'],
+    ['../site', 'site'],
+    ['..', 'me'],
+  ])(
+    'takes every default with --yes, asking nothing, and names a project in %j after its folder',
+    async (directory, name) => {
+      const prompts = scriptedPrompts([]);
+      const gathered = await gather({ directory, yes: true }, prompts, CWD);
 
-    expect(gathered.kind === 'answers' ? gathered.input : undefined).toMatchObject({
-      name: 'projects',
-      features: ['pages', 'blog', 'landing', 'search', 'llms', 'tailwind'],
-      locales: ['fr', 'en'],
-    });
-  });
+      expect(gathered.kind === 'answers' ? gathered.input : undefined).toMatchObject({
+        name,
+        features: ['pages', 'blog', 'landing', 'search', 'llms', 'tailwind'],
+        locales: ['fr', 'en'],
+      });
+    },
+  );
 
   it('stops at a cancelled question', async () => {
     expect(await gather({ yes: false }, scriptedPrompts(['site', CANCELLED]), CWD)).toEqual({ kind: 'cancelled' });

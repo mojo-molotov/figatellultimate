@@ -124,12 +124,15 @@ describe('useFacetedCollection', () => {
     expect(binding().view.keys).toHaveLength(5);
   });
 
-  it('gives real hrefs for actions, the default state as "?"', () => {
+  it('gives real hrefs for actions, the default state as "?", a page that is not a whole number sanitized', () => {
     const { binding, unmount } = mount('?page=2');
 
     cleanups.push(unmount);
     expect(binding().hrefFor({ type: 'page', page: 3 })).toBe('?page=3');
     expect(binding().hrefFor({ type: 'page', page: 1 })).toBe('?');
+    expect(binding().hrefFor({ type: 'page', page: 2.7 })).toBe('?page=2');
+    expect(binding().hrefFor({ type: 'page', page: Number.NaN })).toBe('?');
+    expect(binding().hrefFor({ type: 'page', page: Number.POSITIVE_INFINITY })).toBe('?');
   });
 
   it('never writes the remembered page in the URL', () => {

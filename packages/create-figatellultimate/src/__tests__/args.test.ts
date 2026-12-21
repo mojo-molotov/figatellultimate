@@ -53,6 +53,7 @@ describe('parseCreateArgs', () => {
     [['--locale', 'fr'], 'usage-error', ['--locales']],
     [['a', 'b'], 'usage-error', []],
     [['--package-manager', 'pnmp'], 'usage-error', ['pnpm']],
+    [['my-site', '--theme'], 'usage-error', []],
     [['--help'], 'help', undefined],
     [['-v'], 'version', undefined],
   ])('%j: %s', (argv, kind, suggestions) => {
