@@ -179,7 +179,7 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
   const descriptors = new Map<string, EntryDescriptor>(analysis.entries.map((d) => [idOf(d), d]));
 
   const diagnostics: Diagnostic[] = [...listing.diagnostics, ...analysis.diagnostics];
-  const excluded: { entry: SourceInput; reason: 'draft' | 'test-content' }[] = [];
+  const excluded: { entry: SourceInput; reason: 'draft' | 'test-content' | 'scheduled' }[] = [];
   const seen = new Set<string>();
   const failedInSource = new Set<string>();
   // Every version's frontmatter as written, by collection, key and locale; the documents waiting for them.

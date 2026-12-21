@@ -101,7 +101,9 @@ export interface RunResult {
 export const IMPORTS_MAPPING = { '#figatellultimate/*': './.figatellultimate/*/index.js' } as const;
 
 const environmentOf = (mode: Mode): Environment =>
-  mode === 'production' ? { drafts: 'exclude', testContent: 'exclude' } : { drafts: 'include', testContent: 'include' };
+  mode === 'production'
+    ? { drafts: 'exclude', testContent: 'exclude', scheduled: 'exclude', now: Date.now() }
+    : { drafts: 'include', testContent: 'include', scheduled: 'include' };
 
 async function hasImportsMapping(directory: string): Promise<boolean> {
   try {
