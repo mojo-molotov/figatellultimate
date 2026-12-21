@@ -4,6 +4,7 @@ import {
   classifyBacklogHorizons,
   classifyHorizon,
   formatHorizonTriageMarkdown,
+  parseTriageIssues,
   type ClassifiedIssue,
   type PlanningHorizon,
   type TriageIssue,
@@ -31,5 +32,13 @@ describe('horizon-triage', () => {
 
     expect(table).toContain('| #3 | Now | Quick win | Small effort quick win |');
     expect(table).toContain('| #4 | Later | Blocked task | Blocked |');
+  });
+
+  it('parses valid triage issue arrays and rejects malformed payloads', () => {
+    const parsed = parseTriageIssues([{ number: 1, title: 'Fix', labels: ['bug'] }]);
+
+    expect(parsed).toHaveLength(1);
+    expect(() => parseTriageIssues({})).toThrow(TypeError);
+    expect(() => parseTriageIssues([{ number: '1', title: 'Bad', labels: [] }])).toThrow(TypeError);
   });
 });

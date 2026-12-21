@@ -10,6 +10,10 @@
  *     - Bugs and unblocked `effort:S` items in non-later milestones default to `Now` or `Next` deterministically.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 /** Planning horizon bucket used on the roadmap board. */
 export type PlanningHorizon = 'Now' | 'Next' | 'Later';
 
@@ -108,4 +112,76 @@ export function formatHorizonTriageMarkdown(classified: readonly ClassifiedIssue
   lines.push('');
 
   return lines.join('\n');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON array of `TriageIssue` objects without type assertions. */
+export function parseTriageIssues(raw: unknown): readonly TriageIssue[] {
+  if (!Array.isArray(raw)) {
+    throw new TypeError('Expected triage issues to be a JSON array.');
+  }
+
+  const out: TriageIssue[] = [];
+
+  for (const [index, item] of raw.entries()) {
+    if (!isRecord(item)) {
+      throw new TypeError(`Expected triage issue at index ${String(index)} to be an object.`);
+    }
+
+    const num = item['number'];
+    const title = item['title'];
+    const labels = item['labels'];
+    const milestone = item['milestone'];
+
+    if (
+      typeof num !== 'number' ||
+      typeof title !== 'string' ||
+      !Array.isArray(labels) ||
+      labels.some((label) => typeof label !== 'string') ||
+      (milestone !== undefined && typeof milestone !== 'string')
+    ) {
+      throw new TypeError(`Invalid triage issue at index ${String(index)}.`);
+    }
+
+    out.push(
+      Object.freeze({
+        number: num,
+        title,
+        labels: Object.freeze(labels.filter((label): label is string => typeof label === 'string')),
+        ...(milestone === undefined ? {} : { milestone }),
+      }),
+    );
+  }
+
+  return Object.freeze(out);
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      input: { type: 'string' },
+      format: { type: 'string', default: 'markdown' },
+    },
+  });
+
+  if (values.input === undefined || values.input.trim() === '') {
+    process.stderr.write('Usage: node tooling/horizon-triage.ts --input <issues.json> [--format markdown|json]\n');
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const issues = parseTriageIssues(JSON.parse(readFileSync(values.input, 'utf8')));
+  const classified = classifyBacklogHorizons(issues);
+
+  process.stdout.write(
+    values.format === 'json' ? `${JSON.stringify(classified, null, 2)}\n` : formatHorizonTriageMarkdown(classified),
+  );
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
