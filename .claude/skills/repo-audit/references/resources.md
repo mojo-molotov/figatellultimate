@@ -75,12 +75,15 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `dead-code-sweep` | whether dead code removals are backed by knip and repo search |
 | `dependabot` | updates and alerts waiting |
 | `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
+| `developer-onboarding` | whether newcomers have a clear, ordered tour of setup, workflow, and checks |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |
 | `home-copywriting` | whether the home page says what the project is |
 | `honest-errors` | whether diagnostics, fallbacks, exit codes, and error states stay truthful |
 | `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
+| `issue-delivery` | whether PRs carry verified evidence, changesets, lessons, and post-merge cleanup |
+| `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
@@ -90,6 +93,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `readme-writing` | whether the READMEs are short and true |
 | `regression-first` | whether bug fixes are reproduced and guarded by meaningful regression tests |
 | `report-dashboards` | whether dashboard decisions, comparisons, accessibility and retention match the published data |
+| `report-reset` | whether report resets leave main and dev untouched and rebuild cleanly |
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
