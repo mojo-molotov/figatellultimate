@@ -12,6 +12,7 @@ import { f, str, type PreviousRunLink } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
 import { renderRoadmapDashboard } from './roadmap.ts';
+import { renderScaffoldingDashboard } from './scaffolding.ts';
 
 export interface BuildDashboardInput {
   readonly family: string;
@@ -100,6 +101,9 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
 
     case 'roadmap':
       return renderRoadmapDashboard(input.markdown, opts);
+
+    case 'scaffolding':
+      return renderScaffoldingDashboard(input.markdown, opts);
 
     default:
       return undefined;

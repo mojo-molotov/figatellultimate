@@ -884,6 +884,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     ['lighthouse', 'lighthouse'],
     ['example', 'example'],
     ['roadmap', 'roadmap'],
+    ['scaffolding', 'scaffolding'],
   ] as const;
 
   const switcherOptions = familyChoices
