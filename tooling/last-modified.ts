@@ -13,7 +13,9 @@
  * Invariants, checked by `last-modified.test.ts`:
  *     - Frontmatter always wins over Git and filesystem; Git always wins over filesystem.
  *     - Blank or invalid date strings are skipped cleanly instead of throwing.
+ *     - Shallow clones and failing Git commands return `undefined` so callers fall back explicitly.
  */
+import { execFileSync } from 'node:child_process';
 
 /** Source that supplied the chosen last-modified date. */
 export type LastModifiedSource = 'frontmatter' | 'git' | 'filesystem';
@@ -39,6 +41,43 @@ function validDateString(value: string | undefined): string | undefined {
   if (trimmed === '' || Number.isNaN(Date.parse(trimmed))) return undefined;
 
   return trimmed;
+}
+
+/** Options for `readGitLastModified` with an injectable command runner for deterministic tests. */
+export interface GitLastModifiedOptions {
+  readonly cwd?: string | undefined;
+  readonly run?: ((args: readonly string[], cwd: string) => string) | undefined;
+}
+
+const defaultGitRun = (args: readonly string[], cwd: string): string =>
+  execFileSync('git', [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+
+/**
+ * Reads the last commit ISO date for a file from Git history, returning `undefined` on shallow clones or errors so
+ * callers can explicitly fall back to filesystem mtime (`source: 'filesystem'`).
+ *
+ * @param filePath - Path relative to `cwd` (or absolute inside the repository).
+ * @param options - Optional working directory and injectable Git runner for tests.
+ * @returns Valid ISO-8601 date string from Git, or `undefined` when unavailable or running in a shallow clone.
+ *
+ * @example
+ * const gitDate = readGitLastModified('README.md');
+ */
+export function readGitLastModified(filePath: string, options: GitLastModifiedOptions = {}): string | undefined {
+  const cwd = options.cwd ?? process.cwd();
+  const run = options.run ?? defaultGitRun;
+
+  try {
+    const shallow = run(['rev-parse', '--is-shallow-repository'], cwd).trim();
+
+    if (shallow === 'true') return undefined;
+
+    const raw = run(['log', '-1', '--format=%cI', '--', filePath], cwd);
+
+    return validDateString(raw);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
