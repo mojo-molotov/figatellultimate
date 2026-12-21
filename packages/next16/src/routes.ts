@@ -499,6 +499,10 @@ export interface BlogFeedRouteOptions<L extends string, FLabel extends string = 
   readonly base?: string | undefined;
   /** Route filename segment for the feed's self link; default `'feed.xml'`. */
   readonly feedSegment?: string | undefined;
+  /** Optional taxonomy term filter (e.g. `{ field: 'authors', value: 'ada' }` or `{ field: 'tags', value: 'ts' }`). */
+  readonly term?: { readonly field: string; readonly value: string } | undefined;
+  /** Optional predicate applied before loading entries (e.g. to scope a feed to one category or collection). */
+  readonly filter?: ((item: BlogFeedIndexItem<L>) => boolean) | undefined;
   /** Maximum number of entries in the feed; default 20. */
   readonly limit?: number | undefined;
   /** Localized channel metadata and term/author formatters for one locale. */
@@ -523,6 +527,8 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
     collection = 'blog',
     base = 'blog',
     feedSegment = defaultSegment,
+    term,
+    filter,
     limit,
     forLocale,
   } = options;
@@ -558,6 +564,8 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
         ...(texts.tag === undefined ? {} : { tag: texts.tag }),
         ...(texts.series === undefined ? {} : { series: texts.series }),
         ...(texts.authors === undefined ? {} : { authors: texts.authors }),
+        ...(term === undefined ? {} : { term }),
+        ...(filter === undefined ? {} : { filter }),
         ...(limit === undefined ? {} : { limit }),
       });
     },
@@ -592,6 +600,141 @@ export function blogJsonFeedRoute<L extends string, FLabel extends string = stri
   options: BlogFeedRouteOptions<L, FLabel>,
 ): LocaleTextRoute<L> {
   return blogFeedRouteOf(options, 'feed.json', CONTENT_TYPES.jsonFeed, async (params) =>
+    JSON.stringify(await blogJsonFeedOf(params)),
+  );
+}
+
+/** Handlers returned by `blogTermFeedRoute` and `blogTermJsonFeedRoute`. */
+export interface LocaleTermTextRoute<L extends string> {
+  readonly generateStaticParams: () => { locale: L; term: string }[];
+  readonly GET: (request: Request, context: { params: Promise<{ locale: string; term: string }> }) => Promise<Response>;
+}
+
+/** Options of `blogTermFeedRoute` and `blogTermJsonFeedRoute`. */
+export interface BlogTermFeedRouteOptions<L extends string, FLabel extends string = string> extends Omit<
+  BlogFeedRouteOptions<L, FLabel>,
+  'term' | 'forLocale'
+> {
+  /** Taxonomy field in `item.terms` (e.g. `'tags'`, `'authors'`, `'series'`). */
+  readonly field: string;
+  /** Explicit allowlist of term slugs; defaults to every term found in `index`. */
+  readonly terms?: readonly string[] | undefined;
+  /** URL base segments prefixing each term's feed link (e.g. `['feeds', 'tags']`). */
+  readonly feedPrefix: readonly string[];
+  /** Localized channel metadata and formatters for one `(locale, term)` pair. */
+  readonly forTerm: (locale: L, term: string) => BlogFeedLocaleTexts<FLabel> | Promise<BlogFeedLocaleTexts<FLabel>>;
+}
+
+function blogTermFeedRouteOf<L extends string, FLabel extends string = string>(
+  options: BlogTermFeedRouteOptions<L, FLabel>,
+  defaultFilename: string,
+  contentType: string,
+  render: (params: Parameters<typeof blogRssOf<L, FLabel>>[0]) => Promise<string>,
+): LocaleTermTextRoute<L> {
+  const {
+    locales,
+    index,
+    urls,
+    fields,
+    termFields,
+    site,
+    urlOf,
+    findFolder,
+    collection = 'blog',
+    base = 'blog',
+    field,
+    terms: explicitTerms,
+    feedPrefix,
+    feedSegment = defaultFilename,
+    filter,
+    limit,
+    forTerm,
+  } = options;
+
+  const allowedLocales = new Set<string>(locales);
+  const termsSet = new Set<string>(explicitTerms ?? []);
+
+  if (explicitTerms === undefined) {
+    for (const item of index) {
+      if (item.reserved === true) continue;
+
+      for (const value of item.terms[field] ?? []) termsSet.add(value);
+    }
+  }
+
+  const knownTerms = [...termsSet].sort();
+  const knownTermsSet = new Set(knownTerms);
+
+  return {
+    generateStaticParams: () => locales.flatMap((locale) => knownTerms.map((term) => ({ locale, term }))),
+    GET: async (_request, context) => {
+      const { locale: rawLocale, term } = await context.params;
+
+      if (!allowedLocales.has(rawLocale) || !knownTermsSet.has(term)) return new Response(null, { status: 404 });
+
+      const locale = locales.find((candidate) => candidate === rawLocale);
+
+      if (locale === undefined) return new Response(null, { status: 404 });
+
+      const texts = await forTerm(locale, term);
+
+      const blogRoot =
+        urls.find(
+          (page) =>
+            page.kind === 'folder' && page.collection === collection && page.locale === locale && page.key === '',
+        )?.url ?? urlOf(locale);
+
+      const body = await render({
+        locale,
+        index,
+        fields,
+        ...(termFields === undefined ? {} : { termFields }),
+        site,
+        channel: {
+          title: texts.title,
+          description: texts.description,
+          url: blogRoot,
+          feed: urlOf(locale, [...feedPrefix, term, feedSegment]),
+        },
+        urlOf,
+        base,
+        ...(findFolder === undefined ? {} : { findFolder }),
+        ...(texts.label === undefined ? {} : { label: texts.label }),
+        ...(texts.tag === undefined ? {} : { tag: texts.tag }),
+        ...(texts.series === undefined ? {} : { series: texts.series }),
+        ...(texts.authors === undefined ? {} : { authors: texts.authors }),
+        term: { field, value: term },
+        ...(filter === undefined ? {} : { filter }),
+        ...(limit === undefined ? {} : { limit }),
+      });
+
+      return new Response(body, { headers: { 'content-type': contentType } });
+    },
+  };
+}
+
+/**
+ * Static per-term RSS 2.0 feed route (`app/[locale]/feeds/<taxonomy>/[term]/feed.xml/route.ts`).
+ *
+ * @param options - Locales, index, taxonomy field, URL helpers and per-term localized formatters.
+ * @returns `generateStaticParams` and `GET` handlers returning `application/rss+xml; charset=utf-8` or `404`.
+ */
+export function blogTermFeedRoute<L extends string, FLabel extends string = string>(
+  options: BlogTermFeedRouteOptions<L, FLabel>,
+): LocaleTermTextRoute<L> {
+  return blogTermFeedRouteOf(options, 'feed.xml', CONTENT_TYPES.rss, blogRssOf);
+}
+
+/**
+ * Static per-term JSON Feed 1.1 route (`app/[locale]/feeds/<taxonomy>/[term]/feed.json/route.ts`).
+ *
+ * @param options - Locales, index, taxonomy field, URL helpers and per-term localized formatters.
+ * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8` or `404`.
+ */
+export function blogTermJsonFeedRoute<L extends string, FLabel extends string = string>(
+  options: BlogTermFeedRouteOptions<L, FLabel>,
+): LocaleTermTextRoute<L> {
+  return blogTermFeedRouteOf(options, 'feed.json', CONTENT_TYPES.jsonFeed, async (params) =>
     JSON.stringify(await blogJsonFeedOf(params)),
   );
 }

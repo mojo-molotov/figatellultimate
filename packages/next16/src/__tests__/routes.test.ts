@@ -5,6 +5,8 @@ import {
   aiCatalogRoute,
   ardRoute,
   blogFeedRoute,
+  blogTermFeedRoute,
+  blogTermJsonFeedRoute,
   CONTENT_TYPES,
   createMarkdownProxy,
   createPageResolver,
@@ -255,5 +257,95 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(ai.status).toBe(200);
     expect(ai.headers.get('content-type')).toBe(CONTENT_TYPES.aiCatalog);
     expect(await ai.json()).toEqual({ specVersion: '0.9', host: { displayName: 'Example' }, entries: [] });
+  });
+
+  it('blogTermFeedRoute and blogTermJsonFeedRoute scope feeds per term, preserve French typography, and 404 unknown terms', async () => {
+    const site = { origin: 'https://example.dev', name: 'Example', defaultLocale: 'fr' };
+
+    const urlOf = (locale: 'fr', segments: readonly string[] = []): string =>
+      segments.length === 0 ? `/${locale}` : `/${locale}/${segments.join('/')}`;
+
+    const index = [
+      {
+        url: '/fr/blog/corse',
+        locale: 'fr' as const,
+        alternates: { fr: '/fr/blog/corse' },
+        segments: {},
+        terms: { tags: ['corse'] },
+        load: () =>
+          Promise.resolve({
+            data: {
+              title: 'Bonjour\u00a0!',
+              description: '«\u00a0Guide\u00a0» de Corse.',
+              date: '2026-12-01',
+            },
+          }),
+      },
+      {
+        url: '/fr/blog/other',
+        locale: 'fr' as const,
+        alternates: { fr: '/fr/blog/other' },
+        segments: {},
+        terms: { tags: ['news'] },
+        load: () =>
+          Promise.resolve({
+            data: { title: 'Autre', description: 'Autre article.', date: '2026-12-02' },
+          }),
+      },
+    ];
+
+    const shared = {
+      locales: ['fr'] as const,
+      index,
+      urls: [],
+      fields: { title: 'title', description: 'description', publishedTime: 'date' },
+      site,
+      urlOf,
+      field: 'tags',
+      feedPrefix: ['feeds', 'tags'],
+      forTerm: (_locale: 'fr', term: string) => ({
+        title: `Tag ${term}`,
+        description: `Articles pour ${term}`,
+      }),
+    };
+
+    const rss = blogTermFeedRoute(shared);
+    const json = blogTermJsonFeedRoute(shared);
+
+    expect(rss.generateStaticParams()).toEqual([
+      { locale: 'fr', term: 'corse' },
+      { locale: 'fr', term: 'news' },
+    ]);
+
+    const rssRes = await rss.GET(new Request('https://example.dev/fr/feeds/tags/corse/feed.xml'), {
+      params: Promise.resolve({ locale: 'fr', term: 'corse' }),
+    });
+
+    const xml = await rssRes.text();
+
+    expect(rssRes.status).toBe(200);
+    expect(rssRes.headers.get('content-type')).toBe(CONTENT_TYPES.rss);
+    expect(xml).toContain('Bonjour\u00a0!');
+    expect(xml).not.toContain('<title>Autre</title>');
+
+    const jsonRes = await json.GET(new Request('https://example.dev/fr/feeds/tags/corse/feed.json'), {
+      params: Promise.resolve({ locale: 'fr', term: 'corse' }),
+    });
+
+    const feedBody: unknown = await jsonRes.json();
+
+    expect(jsonRes.status).toBe(200);
+    expect(jsonRes.headers.get('content-type')).toBe(CONTENT_TYPES.jsonFeed);
+    expect(feedBody).toMatchObject({
+      version: 'https://jsonfeed.org/version/1.1',
+      feed_url: 'https://example.dev/fr/feeds/tags/corse/feed.json',
+      items: [expect.objectContaining({ title: 'Bonjour\u00a0!', summary: '«\u00a0Guide\u00a0» de Corse.' })],
+    });
+
+    const missingTerm = await json.GET(new Request('https://example.dev/fr/feeds/tags/unknown/feed.json'), {
+      params: Promise.resolve({ locale: 'fr', term: 'unknown' }),
+    });
+
+    expect(missingTerm.status).toBe(404);
   });
 });
