@@ -9,6 +9,8 @@
  */
 import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
+import { compareGraphs, mountComparison, revisionDiagram, revisionGraphs } from './graph-comparison.ts';
+
 interface WsNode {
   readonly id: string;
   readonly label: string;
@@ -40,6 +42,12 @@ interface GraphPos {
 }
 
 const GRAPHS_STYLE = `
+.revision-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:16px 0}
+.revision-controls label{display:grid;gap:6px;min-width:0;font-size:14px}
+.revision-controls select{max-width:100%;min-width:0}
+.revision-list{overflow-wrap:anywhere;line-height:1.75;padding-left:20px}
+#panel-compare .svg-canvas{margin-top:16px}
+#panel-compare svg{max-width:none}
 .svg-canvas{border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}
 .svg-canvas.compact{max-height:520px;margin-bottom:20px}
 .svg-canvas [role="button"]{cursor:pointer;outline-offset:3px}
@@ -2726,6 +2734,7 @@ export function renderGraphsDashboard(
   options: {
     readonly run?: string | undefined;
     readonly backRoot?: string | undefined;
+    readonly history?: unknown;
     readonly architectureMd?: string | undefined;
     readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   } = {},
@@ -2794,9 +2803,10 @@ export function renderGraphsDashboard(
         ? [{ id: 'health', label: 'Violations & Cycles', badge: String(cyclesCount + violationsCount) }]
         : []),
       { id: 'arch', label: 'Architecture' },
+      { id: 'compare', label: 'Compare' },
     ],
     kpis,
-    data: { graph: rawJson, architectureMd: options.architectureMd ?? '' },
+    data: { graph: rawJson, history: options.history, architectureMd: options.architectureMd ?? '' },
     extraStyle: GRAPHS_STYLE,
     links: [{ label: 'Raw JSON', href: 'files/graphs.json' }],
     previousRuns: options.previousRuns,
@@ -2822,7 +2832,20 @@ export function renderGraphsDashboard(
       renderWorkspaceInspector,
       drawWorkspaceSvg,
       drawPackageFileSvg,
+      compareGraphs,
+      revisionGraphs,
+      revisionDiagram,
+      mountComparison,
     ],
-    clientFns: [mountWorkspaceMap, mountMermaidTab, mountPackageExplorer, mountCouplingAndHealth, mountArchDoc],
+    clientFns: [
+      mountWorkspaceMap,
+      mountMermaidTab,
+      mountPackageExplorer,
+      mountCouplingAndHealth,
+      mountArchDoc,
+      (rt, raw) => {
+        mountComparison(rt, raw, routeEdgePaths);
+      },
+    ],
   });
 }
