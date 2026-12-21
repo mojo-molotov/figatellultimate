@@ -643,42 +643,29 @@ function initDashboardRows(): void {
     const fit = (): void => {
       if (!row.clientWidth) return;
 
-      const style = getComputedStyle(row);
-      const gap = parseFloat(style.columnGap) || 0;
-
-      const available =
-        row.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-
       const focused = document.activeElement;
 
       if (list.matches(':popover-open')) list.hidePopover();
 
-      more.hidden = false;
+      // The toggle changes the width of its parent. Always measure the same uncollapsed row first.
+      more.hidden = true;
 
       for (const button of buttons) row.insertBefore(button, more);
 
-      const items = buttons.map((button) => ({ button, width: button.getBoundingClientRect().width + gap }));
-      let used = items.reduce((total, item) => total + item.width, -gap);
-      const overflow = used > available;
-
-      if (overflow) {
-        used += more.getBoundingClientRect().width + gap;
-        // Prefer keeping the current view visible, even for a deep link.
+      if (row.scrollWidth > row.clientWidth) {
+        more.hidden = false;
         const active = buttons.find((b) => b.matches('[aria-selected=true],[aria-pressed=true]'));
 
-        for (const { button, width } of items.reverse()) {
-          if (used <= available) break;
-
+        for (const button of [...buttons].reverse()) {
           if (button === active) continue;
 
-          used -= width;
           list.prepend(button);
+
+          if (row.scrollWidth <= row.clientWidth) break;
         }
 
-        if (used > available && active) list.prepend(active);
+        if (row.scrollWidth > row.clientWidth && active) list.prepend(active);
       }
-
-      more.hidden = !overflow;
 
       if (focused instanceof HTMLButtonElement && buttons.includes(focused))
         (list.contains(focused) ? more : focused).focus({ preventScroll: true });

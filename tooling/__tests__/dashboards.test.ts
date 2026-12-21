@@ -357,6 +357,10 @@ describe('custom report dashboards', () => {
     expect(scHtml).toContain('pnpm — blog');
     expect(scHtml).toContain('Build failed');
     expect(scHtml).toContain('Step Matrix');
+    expect(scHtml).toContain('All managers');
+    expect(scHtml).toContain('Failed only');
+    expect(scHtml).toContain('controls sc-filters');
+    expect(scHtml).not.toMatch(/el\(['"]button['"],\s*['"]chip['"]/);
     expect(scHtml).not.toContain('markdown.html');
     expect(buildFamilyDashboard({ family: 'ci', markdown: '' })).toBeUndefined();
   });
