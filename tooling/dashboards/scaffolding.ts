@@ -32,18 +32,19 @@ interface ScaffoldScenario {
 }
 
 const SCAFFOLD_STYLE = `
+.sc-filters{padding-block:8px 24px}
 .sc-grid{display:grid;gap:14px}
 .sc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
 .sc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .sc-title{font-size:15px;font-weight:600;margin:0}
-.sc-meta{font-size:12px;color:var(--text-muted)}
+.sc-meta{font-size:12px;color:var(--muted)}
 .sc-steps{display:grid;gap:8px;margin-top:10px}
 .sc-step{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-alt);align-items:center}
-.sc-cmd{grid-column:1/-1;font-family:var(--font-mono);font-size:12px;color:var(--text-muted);overflow-x:auto;white-space:nowrap}
+.sc-cmd{grid-column:1/-1;font-family:var(--mono);font-size:12px;color:var(--muted);overflow-x:auto;white-space:nowrap}
 .sc-logs{margin-top:12px;display:grid;gap:6px}
 .sc-log{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-alt)}
 .sc-log summary{cursor:pointer;padding:8px 10px;font-size:12px;font-weight:500}
-.sc-log pre{margin:0;padding:10px;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px;overflow-x:auto;max-height:360px}
+.sc-log pre{margin:0;padding:10px;border-top:1px solid var(--border);font-family:var(--mono);font-size:11.5px;overflow-x:auto;max-height:360px}
 .sc-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
 .sc-badge[data-tone="ok"]{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .sc-badge[data-tone="bad"]{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
@@ -204,39 +205,40 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     });
   };
 
-  const renderOverview = (): void => {
-    const panel = document.getElementById('panel-overview');
+  const filterBar = <T extends string>(
+    label: string,
+    options: readonly (readonly [T, string])[],
+    select: (value: T) => void,
+  ): HTMLElement => {
+    const controls = rt.el('div', 'controls sc-filters');
 
-    if (panel === null) return;
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', label);
 
-    panel.textContent = '';
+    const buttons = options.map(([value, text]) => {
+      const button = rt.el('button', 'ctl-btn', text);
 
-    if (scenarios.length === 0) {
-      panel.append(rt.el('p', 'sc-meta', 'No scaffolding scenario reports were found.'));
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(value === 'all'));
+      button.addEventListener('click', () => {
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
 
-      return;
-    }
-
-    const controls = rt.el('div', 'controls');
-
-    for (const manager of managers) {
-      const btn = rt.el('button', 'chip', manager === 'all' ? 'All managers' : manager);
-
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', String(activeManager === manager));
-      btn.addEventListener('click', () => {
-        activeManager = manager;
-        renderOverview();
-        renderScenarios();
-        renderMatrix();
+        select(value);
       });
-      controls.append(btn);
-    }
 
-    panel.append(controls);
+      return button;
+    });
 
-    const list = filtered();
-    const grid = rt.el('div', 'grid-2');
+    controls.append(...buttons);
+
+    return controls;
+  };
+
+  const grid = rt.el('div', 'grid-2');
+  const list = rt.el('div', 'sc-grid');
+
+  const renderOverview = (): void => {
+    const items = filtered();
     const stepCard = rt.el('section', 'card');
 
     stepCard.append(rt.el('h2', undefined, 'Pass Rate by Step'));
@@ -245,7 +247,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     barList.style.marginTop = '14px';
     const stepStats = new Map<string, { passed: number; failed: number; total: number }>();
 
-    for (const item of list) {
+    for (const item of items) {
       for (const step of item.steps) {
         const prev = stepStats.get(step.step) ?? { passed: 0, failed: 0, total: 0 };
 
@@ -290,7 +292,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     thead.append(hrow);
     const tbody = rt.el('tbody');
 
-    for (const item of list) {
+    for (const item of items) {
       const row = rt.el('tr');
 
       row.append(
@@ -312,38 +314,11 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     table.append(thead, tbody);
     wrap.append(table);
     summaryCard.append(wrap);
-    grid.append(stepCard, summaryCard);
-    panel.append(grid);
+    grid.replaceChildren(stepCard, summaryCard);
   };
 
   const renderScenarios = (): void => {
-    const panel = document.getElementById('panel-scenarios');
-
-    if (panel === null) return;
-
-    panel.textContent = '';
-    const controls = rt.el('div', 'controls');
-
-    for (const option of [
-      ['all', 'All'],
-      ['failed', 'Failed only'],
-      ['passed', 'Passed only'],
-    ] as const) {
-      const btn = rt.el('button', 'chip', option[1]);
-
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', String(statusFilter === option[0]));
-      btn.addEventListener('click', () => {
-        statusFilter = option[0];
-        renderScenarios();
-      });
-      controls.append(btn);
-    }
-
-    panel.append(controls);
-    const list = rt.el('div', 'sc-grid');
-
-    list.style.marginTop = '12px';
+    list.replaceChildren();
 
     for (const item of filtered()) {
       const card = rt.el('article', 'sc-card');
@@ -404,8 +379,6 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     if (list.children.length === 0) {
       list.append(rt.el('p', 'sc-meta', 'No scenarios match the active filters.'));
     }
-
-    panel.append(list);
   };
 
   const renderMatrix = (): void => {
@@ -489,7 +462,41 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     drawTable();
   };
 
-  renderOverview();
+  const overview = document.getElementById('panel-overview');
+
+  if (scenarios.length === 0) overview?.append(rt.el('p', 'sc-meta', 'No scaffolding scenario reports were found.'));
+  else {
+    overview?.append(
+      filterBar(
+        'Package manager',
+        managers.map((manager) => [manager, manager === 'all' ? 'All managers' : manager] as const),
+        (manager) => {
+          activeManager = manager;
+          renderOverview();
+          renderScenarios();
+          renderMatrix();
+        },
+      ),
+      grid,
+    );
+    renderOverview();
+  }
+
+  document.getElementById('panel-scenarios')?.append(
+    filterBar(
+      'Scenario status',
+      [
+        ['all', 'All'],
+        ['failed', 'Failed only'],
+        ['passed', 'Passed only'],
+      ] as const,
+      (status) => {
+        statusFilter = status;
+        renderScenarios();
+      },
+    ),
+    list,
+  );
   renderScenarios();
   renderMatrix();
 }
