@@ -219,6 +219,13 @@ tbody tr:hover{background:var(--surface-alt)}
 .topbar .theme-btn{position:absolute;right:0;top:0}
 .crumbs{min-height:40px}
 .fam-switch{max-width:100%;min-width:0}
+@media(forced-colors:none){
+  .fam-switch,.select-input{
+    -webkit-appearance:none;appearance:none;padding-right:34px;
+    background-image:linear-gradient(45deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%),linear-gradient(135deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%);
+    background-size:6px 6px;background-position:right 17px center,right 11px center;background-repeat:no-repeat
+  }
+}
 .controls{max-width:100%;min-width:0}
 .controls:has(.more-toggle:not([hidden])){width:100%}
 .button-row{display:flex;flex:1 1 auto;align-items:center;gap:inherit;min-width:0;max-width:100%}
