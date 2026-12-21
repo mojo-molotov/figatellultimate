@@ -102,6 +102,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `test-families` | whether each test is where it catches the most |
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |
+| `todo-to-github` | whether TODO imports preserve priorities, open work and existing links |
 | `workflow-security` | what an outsider could do through CI |
 
 ## Outside the repository
