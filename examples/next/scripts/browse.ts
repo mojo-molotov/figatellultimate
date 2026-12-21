@@ -391,6 +391,22 @@ scenario('Accessibility', 'Visible navbar focus ring', async (_browser, open) =>
   await page.close();
 });
 
+scenario('Content', 'Overview tables share a column boundary', async (_browser, open) => {
+  for (const route of ['/docs/overview', '/en/docs/overview']) {
+    const page = await open(route);
+
+    const columns = await page
+      .locator('[data-slot="mdx-table"] th:first-child')
+      .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().right));
+
+    check(
+      columns.length > 1 && Math.max(...columns) - Math.min(...columns) <= 1,
+      `${route}: table columns are misaligned (${columns.join(', ')})`,
+    );
+    await page.close();
+  }
+});
+
 // The section's series starts open on its first page. On client navigation, the next page gets its own disclosure,
 // closed, rather than keeping the first page's open state.
 scenario('Content', 'Series disclosure state per page', async (_browser, open) => {
@@ -1828,6 +1844,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const body = document.querySelector('[data-slot="mdx"]');
       const logo = document.querySelector('[data-slot="home-logo-image"]');
       const title = body?.querySelector('h1');
+      const subtitle = body?.querySelector('h2');
       const main = document.querySelector('main');
       const logoBox = logo?.getBoundingClientRect();
       const mainBox = main?.getBoundingClientRect();
@@ -1841,6 +1858,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
             ? Math.abs(logoBox.left + logoBox.width / 2 - mainBox.left - mainBox.width / 2) <= 1
             : false,
         title: title?.textContent,
+        subtitleCentered: subtitle instanceof HTMLElement && getComputedStyle(subtitle).textAlign === 'center',
         titleCentered: title === undefined || title === null ? false : getComputedStyle(title).textAlign === 'center',
       };
     });
@@ -1851,8 +1869,9 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         branding.loaded &&
         branding.centered &&
         branding.title === 'Comme un générateur de sites statiques, mais avec Next.js' &&
-        branding.titleCentered,
-      `/: ${layout}: the home logo or title is misplaced (${JSON.stringify(branding)})`,
+        branding.titleCentered &&
+        branding.subtitleCentered,
+      `/: ${layout}: the home logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
     );
 
     const navbar = await home.evaluate(() => {

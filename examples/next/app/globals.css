@@ -175,6 +175,15 @@
   }
 }
 
+[data-slot='mdx-h1']:is(#présentation, #overview) ~ [data-slot='mdx-table'] > table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+[data-slot='mdx-h1']:is(#présentation, #overview) ~ [data-slot='mdx-table'] th:first-child {
+  width: 62%;
+}
+
 /* The home page's opening: every gap a multiple of one step, which grows with the screen's smaller side, so that the
    logo, the title, its line and the button keep their proportions. The logo is sized by its height, a share of the
    screen's, so that the button stays in the first screen; never under 133px, where its lettering still reads. Its
@@ -194,14 +203,12 @@
 
 [data-slot='home-logo'] + h1 {
   margin-block: var(--home-step) 0;
-}
-
-[data-slot='home-logo'] + h1,
-[data-slot='mdx']:has(> [data-slot='home-logo']) > h2:first-of-type {
   text-align: center;
 }
 
-[data-slot='mdx']:has(> [data-slot='home-logo']) > h2:first-of-type {
+/* The parade mounts between the headings after hydration. */
+[data-slot='home-logo'] ~ h2:first-of-type {
+  text-align: center;
   margin-block: var(--home-step) 0;
   padding-block-end: 0;
   border-block-end: 0;
