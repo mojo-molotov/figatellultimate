@@ -47,6 +47,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `internal-docs` | organize or update internal docs under `docs/` |
 | `issue-delivery` | verify Done when evidence, finalize PRs, capture lessons, and clean up after merge |
 | `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
+| `issue-template-review` | match issue drafts to forms and propose refinements from recurring evidence |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `measure-before-optimizing` | propose or implement a performance optimization |

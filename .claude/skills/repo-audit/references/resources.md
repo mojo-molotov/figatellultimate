@@ -84,6 +84,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
 | `issue-delivery` | whether PRs carry verified evidence, changesets, lessons, and post-merge cleanup |
 | `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
+| `issue-template-review` | whether issue form proposals cite recurring patterns and preserve distinctive details |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
