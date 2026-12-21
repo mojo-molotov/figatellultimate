@@ -66,6 +66,10 @@ describe('custom report dashboards', () => {
 
     expect(footer).toContain('href="https://github.com/mojo-molotov/figatellultimate"');
     expect(footer).toContain('aria-label="GitHub"');
+    expect(footer).not.toContain('search-hint');
+    expect(footer).not.toContain('<kbd>/</kbd>');
+    expect(html).toContain('search-info');
+    expect(html).toContain('Press / to focus search');
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
     expect(html).not.toContain('Legacy overview');
