@@ -218,6 +218,47 @@ describe('@figatellultimate/site/blog', () => {
     expect(xml).toContain('<category>series:intro</category>');
     expect(xml).toContain('<dc:creator>author:ada</dc:creator>');
 
+    const frenchSummary = 'C’est prêt\u00a0: «\u00a0bravo\u00a0»\u202f!';
+    let unloadedCalled = false;
+
+    const scopedJson = await blogJsonFeedOf({
+      locale: 'fr',
+      index: [
+        {
+          url: '/blog/news/ada',
+          locale: 'fr',
+          alternates: { fr: '/blog/news/ada' },
+          reserved: false,
+          segments: { category: 'news' },
+          terms: { tags: ['ts'], authors: ['ada'], series: [] },
+          load: () => Promise.resolve({ data: { title: 'Guide TS', description: frenchSummary, date: '2026-03-01' } }),
+        },
+        {
+          url: '/blog/other/grace',
+          locale: 'fr',
+          alternates: { fr: '/blog/other/grace' },
+          reserved: false,
+          segments: { category: 'other' },
+          terms: { tags: ['css'], authors: ['grace'], series: [] },
+          load: () => {
+            unloadedCalled = true;
+
+            return Promise.resolve({ data: { title: 'Other', description: 'Skipped', date: '2026-03-02' } });
+          },
+        },
+      ],
+      fields: { title: 'title', description: 'description', publishedTime: 'date' },
+      site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'fr' },
+      channel: { title: 'Ada', description: 'Posts by Ada', url: '/authors/ada', feed: '/authors/ada/feed.json' },
+      term: { field: 'authors', value: 'ada' },
+      filter: (entry) => entry.segments['category'] === 'news',
+    });
+
+    expect(unloadedCalled).toBe(false);
+    expect(scopedJson.items).toHaveLength(1);
+    expect(scopedJson.items[0]?.title).toBe('Guide TS');
+    expect(scopedJson.items[0]?.summary).toBe(frenchSummary);
+
     const jsonFeed = await blogJsonFeedOf({
       locale: 'en',
       index: [

@@ -571,6 +571,10 @@ export interface BlogRssOptions<L extends string, FLabel extends string = string
   readonly series?: ((key: string) => string) | undefined;
   /** Translates an entry's author keys to display names. */
   readonly authors?: ((keys: readonly string[]) => readonly string[] | Promise<readonly string[]>) | undefined;
+  /** Optional taxonomy term filter (e.g. `{ field: 'authors', value: 'ada' }` or `{ field: 'tags', value: 'ts' }`). */
+  readonly term?: { readonly field: string; readonly value: string } | undefined;
+  /** Optional predicate applied before loading entries (e.g. to scope a feed to one category or collection). */
+  readonly filter?: ((item: BlogFeedIndexItem<L>) => boolean) | undefined;
   /** Maximum number of newest entries included; default 20. */
   readonly limit?: number | undefined;
 }
@@ -595,6 +599,8 @@ async function prepareBlogFeed<L extends string, FLabel extends string = string>
     tag,
     series,
     authors,
+    term,
+    filter,
     limit,
   } = options;
 
@@ -602,7 +608,13 @@ async function prepareBlogFeed<L extends string, FLabel extends string = string>
   const authorsField = termFields?.authors ?? 'authors';
   const seriesField = termFields?.series ?? 'series';
 
-  const items = index.filter((item) => item.locale === locale && item.reserved !== true);
+  const items = index.filter(
+    (item) =>
+      item.locale === locale &&
+      item.reserved !== true &&
+      (term === undefined || readTerms(item.terms, term.field).includes(term.value)) &&
+      (filter === undefined || filter(item)),
+  );
 
   const loaded = await Promise.all(
     items.map(async (item) => ({
