@@ -55,6 +55,13 @@ export {
   type RelatedDeclaration,
 } from './declarations/collection.js';
 export {
+  collectionFrontmatterJsonSchema,
+  JSON_SCHEMA_DRAFT,
+  taxonomyJsonSchema,
+  type CollectionJsonSchemaOptions,
+  type JsonSchemaObject,
+} from './declarations/json-schema.js';
+export {
   defineConfig,
   parseConfig,
   searchScopesOf,

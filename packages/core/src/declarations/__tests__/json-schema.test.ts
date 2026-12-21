@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+
+import { defineCollection } from '../collection.js';
+import { slug } from '../grammar.js';
+import { collectionFrontmatterJsonSchema, JSON_SCHEMA_DRAFT, taxonomyJsonSchema } from '../json-schema.js';
+import { defineTaxonomy } from '../taxonomy.js';
+
+describe('JSON Schema generation', () => {
+  it('derives a strict taxonomy schema restricted to declared terms', () => {
+    const tags = defineTaxonomy(['guide', 'news']);
+    const schema = taxonomyJsonSchema('tags', tags);
+
+    expect(schema).toEqual({
+      $schema: JSON_SCHEMA_DRAFT,
+      title: 'Taxonomy: tags',
+      type: 'string',
+      enum: ['guide', 'news'],
+    });
+    expect(Object.isFrozen(schema)).toBe(true);
+  });
+
+  it('derives a strict collection frontmatter schema preserving metadata, draft, llms, related, and taxonomy rules', () => {
+    const tags = defineTaxonomy(['release', 'announcement']);
+    const series = defineTaxonomy(['intro'], { ordered: 'seriesOrder' });
+
+    const blog = defineCollection({
+      entry: 'post',
+      base: 'blog',
+      grammar: [slug()],
+      draft: 'draft',
+      llms: { include: ['docs', 'docs/*'], exclude: 'llmExclude' },
+      related: { mode: 'manual', field: 'related' },
+      references: { tags: 'tags', series: 'series' },
+      metadata: {
+        title: 'title',
+        description: 'metadescription',
+        noindex: 'noindex',
+        order: 'order',
+      },
+    });
+
+    const schema = collectionFrontmatterJsonSchema('blog', blog, { tags, series });
+
+    expect(schema['$schema']).toBe(JSON_SCHEMA_DRAFT);
+    expect(schema['additionalProperties']).toBe(false);
+    expect(schema['required']).toEqual(['title']);
+    expect(schema['properties']).toEqual({
+      draft: { type: 'boolean' },
+      llmExclude: { type: 'boolean' },
+      metadescription: { type: 'string' },
+      noindex: { type: 'boolean' },
+      order: { type: 'number' },
+      related: { type: 'array', items: { type: 'string', minLength: 1 }, uniqueItems: true },
+      series: {
+        oneOf: [
+          { type: 'string', enum: ['intro'] },
+          { type: 'array', items: { type: 'string', enum: ['intro'] }, uniqueItems: true },
+        ],
+      },
+      seriesOrder: { type: 'integer', minimum: 1 },
+      tags: {
+        oneOf: [
+          { type: 'string', enum: ['announcement', 'release'] },
+          { type: 'array', items: { type: 'string', enum: ['announcement', 'release'] }, uniqueItems: true },
+        ],
+      },
+      title: { type: 'string', minLength: 1 },
+    });
+
+    const relaxed = collectionFrontmatterJsonSchema('blog', blog, { tags }, { strict: false });
+
+    expect(relaxed['additionalProperties']).toBe(true);
+  });
+});
