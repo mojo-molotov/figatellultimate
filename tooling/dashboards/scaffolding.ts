@@ -449,7 +449,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
           { key: 'skipped', label: 'Skipped' },
         ],
         sortCol,
-        sortDir,
+        sortDir === 1,
         (nextKey) => {
           if (sortCol === nextKey) sortDir = sortDir === 1 ? -1 : 1;
           else {
