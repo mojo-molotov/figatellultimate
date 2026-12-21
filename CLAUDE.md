@@ -22,9 +22,14 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 
 | Skill | Read it to |
 | --- | --- |
+| `abstraction-placement` | detect and move misplaced shared abstractions to the right layer without premature hoisting |
 | `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
+| `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
+| `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
+| `backlog-consolidation` | organize tracking epics, waves, cross-references, and duplicate closures |
 | `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
+| `boy-scout-rule` | make small, safe quality improvements inside the nearby blast radius of touched files |
 | `change-sync` | keep code, tests, docs, READMEs, and skills aligned after a behavior change |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
@@ -35,6 +40,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
+| `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
 | `home-copywriting` | write the home page or a landing page |
 | `honest-errors` | design actionable diagnostics, explicit fallbacks, exit codes, and error/empty states |
 | `internal-docs` | organize or update internal docs under `docs/` |
