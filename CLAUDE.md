@@ -22,14 +22,17 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 
 | Skill | Read it to |
 | --- | --- |
+| `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
 | `change-sync` | keep code, tests, docs, READMEs, and skills aligned after a behavior change |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
 | `commits` | write a commit message, split work into commits |
+| `cross-platform` | keep scripts, paths, processes, and tests portable across Windows, macOS, and Linux |
 | `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
+| `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `home-copywriting` | write the home page or a landing page |
@@ -42,6 +45,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `package-entry` | add an entry point or a package |
 | `public-contract-safety` | protect public exports, configs, CLI output, and schemas from breaking changes |
 | `readme-writing` | write a README or a package's `description` |
+| `regression-first` | reproduce bugs and cover them with meaningful regression tests before closing fixes |
 | `repo-audit` | audit the repository, whole or one side of it, and write its report |
 | `report-dashboards` | design, review and validate the custom CI dashboards and their data retention |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
@@ -49,6 +53,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `test-families` | choose where a test goes, and write it |
+| `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
 | `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
 
