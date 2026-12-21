@@ -315,8 +315,14 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
 
     tipEl.textContent = text;
     tipEl.hidden = false;
-    tipEl.style.left = `${String(Math.min(window.innerWidth - 260, Math.max(12, ev.clientX + 14)))}px`;
-    tipEl.style.top = `${String(Math.min(window.innerHeight - 80, Math.max(12, ev.clientY - 14)))}px`;
+    const width = tipEl.offsetWidth || 220;
+    const height = tipEl.offsetHeight || 48;
+    const x = Math.min(window.innerWidth - width - 12, Math.max(12, ev.clientX + 14));
+    const above = ev.clientY - height - 18;
+    const y = above >= 12 ? above : Math.min(window.innerHeight - height - 12, ev.clientY + 20);
+
+    tipEl.style.left = `${String(x)}px`;
+    tipEl.style.top = `${String(Math.max(12, y))}px`;
   };
 
   const hideTip = (): void => {
