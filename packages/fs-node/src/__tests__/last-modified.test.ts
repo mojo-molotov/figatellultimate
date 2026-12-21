@@ -41,7 +41,7 @@ describe('readGitLastModifiedMap', () => {
 
         if (args[1] === '--show-toplevel') return '/repo\n';
 
-        return '\u001e2026-12-20T10:00:00Z\ncontent/a.mdx\ncontent/b.mdx\n\u001e2026-11-01T08:00:00Z\ncontent/a.mdx\ncontent/c.mdx\n';
+        return '\u001eh2\u001f2026-12-20T10:00:00Z\u001fh1\ncontent/a.mdx\ncontent/b.mdx\n\u001eh1\u001f2026-11-01T08:00:00Z\u001f\ncontent/a.mdx\ncontent/c.mdx\n';
       },
     });
 
@@ -53,22 +53,39 @@ describe('readGitLastModifiedMap', () => {
 
     expect(batch.truncated.size).toBe(0);
 
-    // A shallow history starts at a commit shown without parents: what it lists has no known date; what changed
-    // after it keeps its own.
-    const shallow = readGitLastModifiedMap('/repo', {
-      run: (args) => {
-        if (args[1] === '--is-shallow-repository') return 'true\n';
+    // A shallow history starts at the boundary commits git's `shallow` file lists: what only they touch has no known
+    // date. Across a merge, a boundary may print before a commit that dates a file; a real root keeps dating its own.
+    const dir = mkdtempSync(join(tmpdir(), 'fig-shallow-'));
 
-        if (args[1] === '--show-toplevel') return '/repo\n';
+    try {
+      writeFileSync(join(dir, 'shallow'), 'b0undary\n');
 
-        return '\u001e2026-12-21T09:00:00Z\u001fabc123\ncontent/a.mdx\n\u001e2026-12-20T08:00:00Z\u001f\ncontent/a.mdx\ncontent/b.mdx\n';
-      },
-    });
+      const shallow = readGitLastModifiedMap('/repo', {
+        run: (args) => {
+          if (args[1] === '--is-shallow-repository') return 'true\n';
 
-    expect(shallow.shallow).toBe(true);
-    expect(shallow.root).toBe('/repo');
-    expect([...shallow.dates]).toEqual([['content/a.mdx', '2026-12-21T09:00:00Z']]);
-    expect([...shallow.truncated]).toEqual(['content/b.mdx']);
+          if (args[1] === '--show-toplevel') return '/repo\n';
+
+          if (args[1] === '--git-path') return `${join(dir, 'shallow')}\n`;
+
+          return [
+            '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\ncontent/a.mdx\ncontent/b.mdx\n',
+            '\u001ec0mmit\u001f2026-12-21T09:00:00Z\u001fp4rent\ncontent/a.mdx\n',
+            '\u001er00t\u001f2026-12-01T00:00:00Z\u001f\ncontent/d.mdx\n',
+          ].join('');
+        },
+      });
+
+      expect(shallow.shallow).toBe(true);
+      expect(shallow.root).toBe('/repo');
+      expect(Object.fromEntries(shallow.dates)).toEqual({
+        'content/a.mdx': '2026-12-21T09:00:00Z',
+        'content/d.mdx': '2026-12-01T00:00:00Z',
+      });
+      expect([...shallow.truncated]).toEqual(['content/b.mdx']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
 
     // On a full clone, a commit without parents is the repository's first: its files are dated by it.
     const first = readGitLastModifiedMap('/repo', {
@@ -77,7 +94,7 @@ describe('readGitLastModifiedMap', () => {
 
         if (args[1] === '--show-toplevel') return '/repo\n';
 
-        return '\u001e2026-12-20T08:00:00Z\u001f\ncontent/b.mdx\n';
+        return '\u001eh1\u001f2026-12-20T08:00:00Z\u001f\ncontent/b.mdx\n';
       },
     });
 

@@ -7,9 +7,11 @@
  *
  * Key design decisions:
  *     - Shallow clones are detected via `git rev-parse --is-shallow-repository` and never return incomplete commit
- *       dates as authoritative. A shallow history starts at a commit shown without parents, which lists every file
- *       as if it had just been written: a file whose newest commit is that one has no known date, and is reported in
- *       `truncated`; a file changed after it keeps its date, so a clone a few dozen commits deep loses little.
+ *       dates as authoritative. A shallow history starts at boundary commits, listed in git's `shallow` file, each
+ *       shown without parents and so listing every file as if it had just been written: a file no other commit
+ *       touches has no known date, and is reported in `truncated`; a file changed after the cut keeps its date, so a
+ *       clone a few dozen commits deep loses little. The file, not an empty parent list, names the boundaries: a
+ *       real root (an unrelated history merged in) keeps dating its files.
  *     - Only the modification date comes from git: the creation date, which orders listings, is the frontmatter's,
  *       so a typo fixed months later never moves an old article up, and a rename (a modification too) needs no
  *       `--follow`.
@@ -18,7 +20,8 @@
  *     - Errors are contained cleanly and return `undefined` or an empty map rather than failing builds.
  */
 import { execFileSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /** Options for Git last-modified helpers with an injectable command runner for deterministic tests. */
 export interface GitLastModifiedOptions {
@@ -83,6 +86,25 @@ export function readGitLastModified(filePath: string, options: GitLastModifiedOp
   }
 }
 
+/** The commits a shallow clone starts from, from git's `shallow` file; `undefined` when it cannot be read. */
+function shallowBoundaries(
+  run: (args: readonly string[], cwd: string) => string,
+  cwd: string,
+): Set<string> | undefined {
+  try {
+    const path = resolve(cwd, run(['rev-parse', '--git-path', 'shallow'], cwd).trim());
+
+    return new Set(
+      readFileSync(path, 'utf8')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line !== ''),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Reads the newest Git commit ISO-8601 date for every tracked file under `cwd` in a single `git log` invocation.
  *
@@ -102,9 +124,10 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
     const shallow = run(['rev-parse', '--is-shallow-repository'], cwd).trim() === 'true';
     const rootRaw = run(['rev-parse', '--show-toplevel'], cwd).trim();
     const root = rootRaw === '' ? undefined : toPosix(rootRaw);
-    const raw = run(['log', '--format=%x1e%cI%x1f%P', '--name-only', '--'], cwd);
+    const boundaries = shallow ? shallowBoundaries(run, cwd) : undefined;
+    const raw = run(['log', '--format=%x1e%H%x1f%cI%x1f%P', '--name-only', '--'], cwd);
     const dates = new Map<string, string>();
-    const truncated = new Set<string>();
+    const cutOff = new Set<string>();
 
     for (const chunk of raw.split('\u001e')) {
       const trimmed = chunk.trim();
@@ -112,13 +135,13 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
       if (trimmed === '') continue;
 
       const lines = trimmed.split(/\r?\n/);
-      const [stamp, parents = ''] = (lines[0] ?? '').split('\u001f');
+      const [hash = '', stamp, parents = ''] = (lines[0] ?? '').split('\u001f');
       const date = validDateString(stamp);
 
       if (date === undefined) continue;
 
-      // On a shallow clone, a commit without parents is where the fetched history starts, not a file's creation.
-      const cut = shallow && parents.trim() === '';
+      // Where the fetched history starts, not a file's change: without the file, a commit without parents.
+      const cut = boundaries === undefined ? shallow && parents.trim() === '' : boundaries.has(hash.trim());
 
       for (let i = 1; i < lines.length; i += 1) {
         const line = lines[i]?.trim();
@@ -127,12 +150,13 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
 
         const key = toPosix(line);
 
-        if (dates.has(key) || truncated.has(key)) continue;
-
-        if (cut) truncated.add(key);
-        else dates.set(key, date);
+        if (cut) cutOff.add(key);
+        else if (!dates.has(key)) dates.set(key, date);
       }
     }
+
+    // Decided once every commit is read: `git log` orders by date, so across a merge a boundary can come first.
+    const truncated = new Set([...cutOff].filter((key) => !dates.has(key)));
 
     return Object.freeze({ root, shallow, dates, truncated });
   } catch {
