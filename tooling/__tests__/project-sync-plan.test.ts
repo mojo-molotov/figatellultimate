@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatProjectSyncMarkdown,
+  parseSyncBoard,
+  parseSyncSources,
   planProjectSync,
   type ProjectSyncPlan,
   type SyncBoardItem,
@@ -57,5 +59,12 @@ describe('project-sync-plan', () => {
     expect(md).toContain('- issue #1: Add tests (status: Todo; milestone: Test)');
     expect(md).toContain('- pr #2: status: Todo -> In Progress');
     expect(md).toContain('Unchanged: 1 item(s).');
+  });
+
+  it('parses valid sync sources and board snapshots and rejects malformed inputs', () => {
+    expect(parseSyncSources([{ number: 1, kind: 'issue', title: 'T', status: 'Todo' }])).toHaveLength(1);
+    expect(parseSyncBoard([{ number: 1, kind: 'issue', status: 'Todo' }])).toHaveLength(1);
+    expect(() => parseSyncSources({})).toThrow(TypeError);
+    expect(() => parseSyncBoard([{ number: 1, kind: 'epic', status: 'Todo' }])).toThrow(TypeError);
   });
 });
