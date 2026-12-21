@@ -194,7 +194,7 @@ export function viewImages(root: Document): void {
     image = undefined;
     stage.replaceChildren();
     stage.scrollTo(0, 0);
-    title.textContent = `${String(current + 1)} / ${String(links.length)} · ${alt}`;
+    title.textContent = `${String(current + 1)} / ${String(links.length)}: ${alt}`;
 
     if (source !== null && source !== undefined) source.href = link.href;
 

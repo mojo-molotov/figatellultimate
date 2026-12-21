@@ -128,7 +128,7 @@ describe('the dependency graphs', () => {
     ]);
 
     expect(md).toContain('| `@figatellultimate/cli` | `tooling` | CLI runner. | `core` |');
-    expect(md).toContain('| `@figatellultimate/core` | `pure` | Core model. | — |');
+    expect(md).toContain('| `@figatellultimate/core` | `pure` | Core model. | none |');
     expect(md).toContain('```mermaid\nflowchart LR');
     expect(md).toContain('packages_cli --> packages_core');
     expect(md).toContain('## Size and coupling');
@@ -233,11 +233,11 @@ describe('retained revisions', () => {
     const diff = compareGraphs(base, target, true);
 
     expect(diff.changes).toEqual([
-      'Changed import · a → b (type-only → runtime)',
-      'Removed import · b → c (runtime)',
-      'Added import · d → b (runtime)',
-      'Removed node · c',
-      'Added node · d',
+      'Changed import: a → b (type-only → runtime)',
+      'Removed import: b → c (runtime)',
+      'Added import: d → b (runtime)',
+      'Removed node: c',
+      'Added node: d',
     ]);
     expect(diff.nodes.map((n) => n.id)).toEqual(['a', 'b', 'c', 'd']);
     expect(compareGraphs(target, base, false).nodes).toHaveLength(5);

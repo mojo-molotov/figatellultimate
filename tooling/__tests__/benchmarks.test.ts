@@ -290,7 +290,7 @@ describe('benchmark reports', () => {
 
     const markdown = await project.contents('profiles-only/benchmark-report.md');
 
-    expect(markdown).toContain('**V8 profiles**: 1 CPU · 1 heap');
+    expect(markdown).toContain('**V8 profiles**: 1 CPU, 1 heap');
     expect(markdown).not.toContain('## Measurements');
     expect(markdown).not.toContain('| Step | Runs |');
     expect(markdown).not.toContain('Sequential mean duration');

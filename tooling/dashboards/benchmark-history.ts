@@ -29,7 +29,7 @@ export function benchmarkSnapshot(data: unknown, run: string, published: string)
     const cores = num(f(env, 'cpuCores'));
     const node = str(f(env, 'nodeVersion'));
 
-    return model && cores > 0 && node ? `${model} · ${String(cores)} cores · ${node}`.slice(0, 128) : '';
+    return model && cores > 0 && node ? `${model}, ${String(cores)} cores, ${node}`.slice(0, 128) : '';
   };
 
   const median = (label: string): number | null => {

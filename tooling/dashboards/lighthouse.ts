@@ -75,7 +75,7 @@ const LH_STYLE = `
 const parseScore = (raw: string): number | null => {
   const n = Number(raw.trim());
 
-  return Number.isFinite(n) && raw.trim() !== '' && raw.trim() !== '—' && raw.trim() !== '-' ? n : null;
+  return Number.isFinite(n) && raw.trim() !== '' && raw.trim() !== '-' ? n : null;
 };
 
 const stripTicks = (raw: string): string => raw.trim().replace(/^`|`$/g, '');
@@ -143,10 +143,10 @@ function parseLighthouseReport(markdown: string): {
         a11y: parseScore(cells[2] ?? ''),
         bp: parseScore(cells[3] ?? ''),
         seo: parseScore(cells[4] ?? ''),
-        fcp: cells[5] ?? '—',
-        lcp: cells[6] ?? '—',
-        tbt: cells[7] ?? '—',
-        cls: cells[8] ?? '—',
+        fcp: cells[5] ?? 'n/a',
+        lcp: cells[6] ?? 'n/a',
+        tbt: cells[7] ?? 'n/a',
+        cls: cells[8] ?? 'n/a',
         htmlHref: /\[HTML\]\(([^)]+)\)/.exec(cells[11] ?? '')?.[1],
         jsonHref: /\[JSON\]\(([^)]+)\)/.exec(cells[11] ?? '')?.[1],
       });
@@ -224,7 +224,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     for (const [key, label] of metrics) {
       const score = avgOf(sub, key);
 
-      rings.append(score === null ? rt.el('div', 'ring-card', `${label} · No score`) : rt.ring(label, score));
+      rings.append(score === null ? rt.el('div', 'ring-card', `${label}, No score`) : rt.ring(label, score));
     }
 
     card.append(rings);
@@ -306,14 +306,14 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
 
         track.addEventListener('mousemove', (ev) => {
           if (ev instanceof MouseEvent)
-            rt.tip(ev, `${page}\nDesktop: ${String(dv)} · Mobile: ${String(mv)} · Gap: ${String(mv - dv)}`);
+            rt.tip(ev, `${page}\nDesktop: ${String(dv)}, Mobile: ${String(mv)}, Gap: ${String(mv - dv)}`);
         });
         track.addEventListener('mouseleave', rt.hideTip);
         const lbl = rt.el('span', 'bar-label', page);
 
         if (!rt.mobile.matches) lbl.title = page;
 
-        row.append(lbl, track, rt.el('span', 'bar-val', `D ${String(dv)} · M ${String(mv)}`));
+        row.append(lbl, track, rt.el('span', 'bar-val', `D ${String(dv)}, M ${String(mv)}`));
         body.append(row);
       }
     };
@@ -343,7 +343,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
         rt.el(
           'span',
           'chip chip-bad',
-          `Perf ${String(r.perf ?? '—')} · A11y ${String(r.a11y ?? '—')} · Best Practices ${String(r.bp ?? '—')}`,
+          `Perf ${String(r.perf ?? 'n/a')}, A11y ${String(r.a11y ?? 'n/a')}, Best Practices ${String(r.bp ?? 'n/a')}`,
         ),
       );
 
@@ -498,7 +498,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       }
 
       if (r.jsonHref.startsWith('files/')) {
-        if (tdLinks.childNodes.length > 0) tdLinks.append(' · ');
+        if (tdLinks.childNodes.length > 0) tdLinks.append(', ');
 
         const a = rt.el('a', undefined, 'JSON');
 
@@ -519,10 +519,10 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       tr.append(
         rt.el('td', 'mono', r.mode),
         rt.el('td', 'mono', r.page),
-        rt.el('td', `num ${tone(r.perf)}`, r.perf === null ? '—' : String(r.perf)),
-        rt.el('td', `num ${tone(r.a11y)}`, r.a11y === null ? '—' : String(r.a11y)),
-        rt.el('td', `num ${tone(r.bp)}`, r.bp === null ? '—' : String(r.bp)),
-        rt.el('td', `num ${tone(r.seo)}`, r.seo === null ? '—' : String(r.seo)),
+        rt.el('td', `num ${tone(r.perf)}`, r.perf === null ? 'n/a' : String(r.perf)),
+        rt.el('td', `num ${tone(r.a11y)}`, r.a11y === null ? 'n/a' : String(r.a11y)),
+        rt.el('td', `num ${tone(r.bp)}`, r.bp === null ? 'n/a' : String(r.bp)),
+        rt.el('td', `num ${tone(r.seo)}`, r.seo === null ? 'n/a' : String(r.seo)),
         rt.el('td', 'num', r.fcp),
         rt.el('td', 'num', r.lcp),
         rt.el('td', 'num', r.tbt),
@@ -595,7 +595,7 @@ function mountLhFindings(rt: DashRuntime, raw: unknown): void {
         rt.el(
           'span',
           `chip ${g.score < 50 ? 'chip-bad' : 'chip-warn'}`,
-          `${g.category} · ${String(g.items.length)} hit(s) · min ${String(g.score)}`,
+          `${g.category}, ${String(g.items.length)} hit(s), min ${String(g.score)}`,
         ),
       );
       c.append(ch);
@@ -710,7 +710,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
 
   const trendsPanel = document.getElementById('panel-trends');
 
-  const scoreText = (score: number): string => (Number.isFinite(score) ? String(Math.round(score)) : '—');
+  const scoreText = (score: number): string => (Number.isFinite(score) ? String(Math.round(score)) : 'n/a');
 
   const trendRuns = rt.arr(rt.f(raw, 'trends')).map((t) => ({
     run: rt.s(rt.f(t, 'run')),
@@ -724,7 +724,11 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
 
     card.append(
       rt.el('h2', undefined, 'Multi-Run Performance & SEO Trends'),
-      rt.el('p', 'card-note', 'Ink = Desktop Perf · Terracotta = Mobile Perf · Green = Desktop SEO.'),
+      rt.legend([
+        { color: 'var(--fg)', label: 'Desktop performance', shape: 'line' },
+        { color: 'var(--accent)', label: 'Mobile performance', shape: 'line' },
+        { color: 'var(--ok)', label: 'Desktop SEO', shape: 'line' },
+      ]),
     );
 
     if (trendRuns.length >= 2) {
@@ -813,7 +817,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
             svg,
             pts,
             color,
-            (idx) => `Run #${ordered[idx]?.run ?? ''} · ${name} ${scoreText(vals[idx] ?? Number.NaN)}`,
+            (idx) => `Run #${ordered[idx]?.run ?? ''}, ${name} ${scoreText(vals[idx] ?? Number.NaN)}`,
           );
         };
 
@@ -858,7 +862,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         rt.barRow(
           `Run #${tr.run} (Desktop)`,
           Number.isFinite(tr.dPerf) ? tr.dPerf : 0,
-          `Perf ${scoreText(tr.dPerf)} · Mobile ${scoreText(tr.mPerf)} · SEO ${scoreText(tr.dSeo)}`,
+          `Perf ${scoreText(tr.dPerf)}, Mobile ${scoreText(tr.mPerf)}, SEO ${scoreText(tr.dSeo)}`,
           !Number.isFinite(tr.dPerf) ? '' : tr.dPerf >= 90 ? 'ok' : 'warn',
         ),
       );
@@ -909,23 +913,23 @@ export function renderLighthouseDashboard(
     {
       label: 'Avg Performance',
       tab: 'matrix',
-      value: avgPerf === null ? '—' : String(Math.round(avgPerf)),
+      value: avgPerf === null ? 'n/a' : String(Math.round(avgPerf)),
       tone: avgPerf === null ? 'neutral' : avgPerf >= 90 ? 'ok' : 'warn',
       sub: 'Desktop & mobile',
     },
     {
       label: 'Avg Accessibility',
       tab: 'matrix',
-      value: avgA11y === null ? '—' : String(Math.round(avgA11y)),
+      value: avgA11y === null ? 'n/a' : String(Math.round(avgA11y)),
       tone: avgA11y === null ? 'neutral' : avgA11y >= 90 ? 'ok' : 'warn',
     },
     { label: 'Audited pages', tab: 'matrix', value: String(pagesCount), sub: `${String(rows.length)} total runs` },
     {
       label: 'Perf < 90 alerts',
       tab: 'matrix',
-      value: avgPerf === null ? '—' : String(below90),
+      value: avgPerf === null ? 'n/a' : String(below90),
       tone: avgPerf === null ? 'neutral' : below90 === 0 ? 'ok' : 'bad',
-      sub: `${String(findings.length)} findings · ${String(images.length)} images`,
+      sub: `${String(findings.length)} findings, ${String(images.length)} images`,
     },
   ];
 
@@ -943,7 +947,7 @@ export function renderLighthouseDashboard(
     subtitle:
       worst === undefined
         ? 'Performance scores unavailable.'
-        : `Lowest performance score · ${String(worst.perf)} on ${worst.mode} for ${worst.page.split('?')[0] ?? worst.page}${worst.page.includes('?') ? ' (filtered)' : ''}.`,
+        : `Lowest performance score, ${String(worst.perf)} on ${worst.mode} for ${worst.page.split('?')[0] ?? worst.page}${worst.page.includes('?') ? ' (filtered)' : ''}.`,
     run: options.run,
     backRoot: options.backRoot,
     tabs,

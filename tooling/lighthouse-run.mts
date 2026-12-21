@@ -529,7 +529,7 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
     }
 
     console.log(
-      `| \`${r.path}\` | ${String(r.perf)} | ${String(r.a11y)} | ${String(r.bp)} | ${String(r.seo)} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${String(r.imgWastedKiB)} KiB | ✓ | [HTML](files/${r.report}.report.html) · [JSON](files/${r.report}.report.json) |`,
+      `| \`${r.path}\` | ${String(r.perf)} | ${String(r.a11y)} | ${String(r.bp)} | ${String(r.seo)} | ${r.fcp} | ${r.lcp} | ${r.tbt} | ${r.cls.toFixed(4)} | ${String(r.imgWastedKiB)} KiB | ✓ | [HTML](files/${r.report}.report.html), [JSON](files/${r.report}.report.json) |`,
     );
   }
 
@@ -580,7 +580,7 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
             const reasons = markdownCell((item.reasons ?? []).join(' '));
 
             console.log(
-              `| \`${r.path}\` | ${np.cat} | ${audit} | ${String(Math.round(np.score * 100))} | ${wasted} KiB · ${reasons} | ${explanation} | ${warnings} |`,
+              `| \`${r.path}\` | ${np.cat} | ${audit} | ${String(Math.round(np.score * 100))} | ${wasted} KiB, ${reasons} | ${explanation} | ${warnings} |`,
             );
           }
         } else {
@@ -598,7 +598,7 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
         for (const np of r.nonPerfect) {
           if (!np.evidence?.length) continue;
 
-          console.log(`\n#### \`${r.path}\` — ${np.title} (\`${np.id}\`)\n`);
+          console.log(`\n#### \`${r.path}\`: ${np.title} (\`${np.id}\`)\n`);
           printEvidence(np.evidence);
         }
       }

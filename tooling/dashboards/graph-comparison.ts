@@ -111,7 +111,7 @@ export function compareGraphs(base: Revision, target: Revision, onlyChanges: boo
     const status: State = changed ? 'Changed' : state(before !== undefined, after !== undefined);
     const detail = changed ? `${kind(before)} → ${kind(after)}` : kind(edge);
 
-    if (status !== 'Unchanged') changes.push(`${status} import · ${edge.from} → ${edge.to} (${detail})`);
+    if (status !== 'Unchanged') changes.push(`${status} import: ${edge.from} → ${edge.to} (${detail})`);
     else if (onlyChanges) continue;
 
     arrows.push({ ...edge, status, detail });
@@ -124,7 +124,7 @@ export function compareGraphs(base: Revision, target: Revision, onlyChanges: boo
   for (const id of new Set([...base.nodes, ...target.nodes])) {
     const status = state(base.nodes.has(id), target.nodes.has(id));
 
-    if (status !== 'Unchanged') changes.push(`${status} node · ${id}`);
+    if (status !== 'Unchanged') changes.push(`${status} node: ${id}`);
     else if (onlyChanges && !endpoints.has(id)) continue;
 
     nodes.push({ id, status });
@@ -198,7 +198,7 @@ export function revisionDiagram(rt: DashRuntime, diff: ReturnType<typeof compare
 
     const title = rt.svg('title', {});
 
-    title.textContent = `${edge.status} · ${edge.from} → ${edge.to} · ${edge.detail}`;
+    title.textContent = `${edge.status}, ${edge.from} → ${edge.to}, ${edge.detail}`;
     path.append(title);
     svg.append(path);
 
@@ -299,7 +299,7 @@ export function mountComparison(rt: DashRuntime, raw: unknown, route: Router): v
       const opt = rt.el(
         'option',
         undefined,
-        `#${entry.number} · ${entry.sha.slice(0, 10)} · ${entry.published.slice(0, 10)}`,
+        `#${entry.number}, ${entry.sha.slice(0, 10)}, ${entry.published.slice(0, 10)}`,
       );
 
       opt.value = entry.number;
@@ -334,7 +334,7 @@ export function mountComparison(rt: DashRuntime, raw: unknown, route: Router): v
     status.textContent =
       diff.changes.length === 0
         ? 'No structural changes.'
-        : `${String(diff.changes.length)} changes · + Added · − Removed · Δ Import kind changed · Dashed arrows show type-only imports.`;
+        : `${String(diff.changes.length)} changes. + added, − removed, Δ import kind changed. Dashed arrows show type-only imports.`;
 
     if (diff.nodes.length > 0) output.append(revisionDiagram(rt, diff, route));
 

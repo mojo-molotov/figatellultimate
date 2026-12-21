@@ -805,7 +805,7 @@ function renderBenchmarkMarkdown(
         ]
       : []),
     ...environmentMarkdownLines,
-    `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU · ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
+    `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU, ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
     ...(includeRelativeLinks
       ? [
           '',
@@ -1313,7 +1313,7 @@ if (raw && inspector && svgWrap && selectionCount) {
 
     const header = document.createElement('div');
     header.className = 'compare-summary';
-    header.textContent = summaryParts.join(' · ');
+    header.textContent = summaryParts.join(', ');
 
     const scroll = document.createElement('div');
     scroll.className = 'table-scroll';

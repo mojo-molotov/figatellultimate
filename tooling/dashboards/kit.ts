@@ -10,6 +10,14 @@
  *       targets, generous breathing room, and readable 15–16px body / 13.5–14px data typography on phone and desktop.
  *     - Shared DOM, SVG, tooltip, sortable-header, ring, stacked bar, polyline, and clipboard helpers live once in
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
+ *
+ * Written for every screen: no em dash and no middle dot on a page (the producers write colons, commas, `n/a`, and a
+ * change of their text means resetting the report branches, never parsing the old format); legends drawn by
+ * `rt.legend`, a mark in its color beside each meaning; hover styles moved under a fine pointer by `hoverOnly`; the
+ * search hint inside the input it describes, never between two controls.
+ *
+ * Invariants, checked by `tooling/__tests__/dashboards.test.ts`:
+ *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
  */
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './footer.ts';
@@ -54,6 +62,17 @@ export interface DashRuntime {
   readonly hideTip: () => void;
   readonly exportSvg: (node: SVGElement, filename: string) => void;
   readonly copyBtn: (label: string, getText: () => string) => HTMLButtonElement;
+  /**
+   * A chart's legend: each item's mark drawn in its color beside its meaning, chips in a row on a desktop, one per
+   * line on a phone. `shape` is the mark: a square (default), a dot, a line or a dashed line.
+   */
+  readonly legend: (
+    items: readonly {
+      readonly color: string;
+      readonly label: string;
+      readonly shape?: 'square' | 'dot' | 'line' | 'dash';
+    }[],
+  ) => HTMLElement;
   readonly barRow: (label: string, pct: number, valueText: string, tone?: string, markerPct?: number) => HTMLElement;
   readonly ring: (label: string, pct: number, size?: number, suffix?: string) => HTMLElement;
   readonly arrowDefs: (svg: SVGElement, prefix: string) => void;
@@ -117,6 +136,89 @@ export const safeJson = (value: unknown): string =>
 
 const MOBILE_QUERY = '(max-width:639px), (hover:none), (pointer:coarse)';
 
+/** Where hover styles apply: a mouse or a trackpad, never a touch screen, whose taps would leave them stuck on. */
+const POINTER_HOVER = '(hover:hover) and (pointer:fine)';
+
+/** Splits a CSS selector list on its top-level commas, those inside `:is(…)` or `:not(…)` kept. */
+function selectorsOf(prelude: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+
+  for (let i = 0; i < prelude.length; i++) {
+    const ch = prelude[i];
+
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === ',' && depth === 0) {
+      parts.push(prelude.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+
+  parts.push(prelude.slice(start).trim());
+
+  return parts.filter((part) => part !== '');
+}
+
+/**
+ * A stylesheet whose `:hover` selectors only apply under a fine pointer: each rule naming one is split, its other
+ * selectors (`:focus-visible`) left in place and its hover selectors moved into one media query at the end of their
+ * scope, so that no hover style ever shows on a phone. Hover rules are state rules: coming last keeps them winning.
+ *
+ * @param stylesheet - A stylesheet; its comments are dropped.
+ * @returns The same rules, every `:hover` selector inside `@media (hover:hover) and (pointer:fine)`.
+ */
+export function hoverOnly(stylesheet: string): string {
+  const css = stylesheet.replaceAll(/\/\*[\s\S]*?\*\//g, '');
+  // The hover rules of this scope, gathered in one block at its end: one media query, not one per rule.
+  let hovers = '';
+  let out = '';
+  let i = 0;
+
+  while (i < css.length) {
+    const open = css.indexOf('{', i);
+
+    if (open === -1) {
+      out += css.slice(i);
+      break;
+    }
+
+    let depth = 1;
+    let close = open + 1;
+
+    while (close < css.length && depth > 0) {
+      if (css[close] === '{') depth++;
+      else if (css[close] === '}') depth--;
+
+      close++;
+    }
+
+    const prelude = css.slice(i, open);
+    const body = css.slice(open + 1, close - 1);
+    const lead = /^\s*/.exec(prelude)?.[0] ?? '';
+    const selector = prelude.trim();
+
+    if (/^@(?:media|supports|container|layer)\b/.test(selector) && body.includes(':hover'))
+      out += `${prelude}{${hoverOnly(body)}}`;
+    else if (selector.startsWith('@') || !selector.includes(':hover')) out += css.slice(i, close);
+    else {
+      const all = selectorsOf(selector);
+      const hover = all.filter((item) => item.includes(':hover'));
+      const rest = all.filter((item) => !item.includes(':hover'));
+
+      out += rest.length > 0 ? `${lead}${rest.join(',')}{${body}}` : '';
+      const moved = `${hover.join(',')}{${body.replaceAll(/\s*([:;,])\s*/g, '$1').trim()}}`;
+
+      if (!hovers.includes(moved)) hovers += moved;
+    }
+
+    i = close;
+  }
+
+  return hovers === '' ? out : `${out}@media ${POINTER_HOVER}{${hovers}}`;
+}
+
 /** Shared mobile-first CSS design system: Scandola warm stone/terracotta, generous scale, readable type. */
 const DASHBOARD_STYLE = `
 :root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#864b0f;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px}
@@ -173,11 +275,19 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .card-head{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-bottom:20px}
 .card h2{margin:0;font:600 18px/1.3 var(--sans);color:var(--fg)}
 .card-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.legend-item{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:2px 10px;border:1px solid var(--border-soft);border-radius:999px;font-size:13px;line-height:1.35;color:var(--fg-soft)}
+.legend-mark{flex:none;width:12px;height:12px;border-radius:3px;background:var(--mark)}
+.legend-mark.dot{border-radius:999px}
+.legend-mark.line{height:3px;width:18px;border-radius:2px}
+.legend-mark.dash{height:0;width:18px;border-top:2px dashed var(--mark);background:none;border-radius:0}
+@media(max-width:639px){.legend{flex-direction:column;align-items:flex-start;gap:6px}}
 .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.search-field{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1 1 160px;max-width:100%}
+.search-field{position:relative;display:inline-flex;align-items:center;min-width:0;flex:1 1 160px;max-width:100%}
+.search-field>.search-input{padding-right:40px}
 .search-input,.select-input{min-height:40px;padding:0 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:400 14px var(--sans);min-width:0;flex:1 1 160px;max-width:100%}
 .search-field>:is(.search-input,.select-input){flex:1 1 auto;min-width:0}
-.search-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
+.search-info{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
 .search-info:hover,.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}
 .card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
@@ -259,6 +369,7 @@ tbody tr:hover{background:var(--surface-alt)}
   .bar-row .bar-val{white-space:normal;overflow-wrap:anywhere}
   .bar-label{white-space:normal}.bar-track{order:0}}
 @media(min-width:1024px){body{font-size:16px}.shell{padding:32px 40px 88px}.card{padding:28px 32px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px),(hover:none),(pointer:coarse){.search-field>.search-input{padding-right:12px}}
 @media print{
   :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
   body{print-color-adjust:exact;font-size:11pt}
@@ -401,6 +512,26 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     });
 
     return btn;
+  };
+
+  const legend: DashRuntime['legend'] = (items) => {
+    const list = el('ul', 'legend');
+
+    for (const item of items) {
+      const entry = el('li', 'legend-item');
+
+      const mark = el(
+        'span',
+        `legend-mark${item.shape === undefined || item.shape === 'square' ? '' : ` ${item.shape}`}`,
+      );
+
+      mark.style.setProperty('--mark', item.color);
+      mark.setAttribute('aria-hidden', 'true');
+      entry.append(mark, item.label);
+      list.append(entry);
+    }
+
+    return list;
   };
 
   const barRow = (label: string, pct: number, valueText: string, tone?: string, markerPct?: number): HTMLElement => {
@@ -598,6 +729,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     hideTip,
     exportSvg,
     copyBtn,
+    legend,
     barRow,
     ring,
     arrowDefs,
@@ -755,16 +887,12 @@ function initDashboardShell(mobile: MediaQueryList): void {
         continue;
 
       const fields = parent.querySelectorAll<HTMLElement>(':scope > .search-input, :scope > .select-input');
-      const last = fields[fields.length - 1];
-
-      if (!last) continue;
-
       const hints = new Set<string>();
 
       for (const field of fields) {
         const label = field.getAttribute('aria-label');
 
-        if (field === input) hints.add(label ? `${label} · ${SEARCH_TIP}` : SEARCH_TIP);
+        if (field === input) hints.add(label ? `${label}\n${SEARCH_TIP}` : SEARCH_TIP);
         else if (label) hints.add(label);
 
         if (field.dataset['help']) hints.add(field.dataset['help']);
@@ -788,14 +916,18 @@ function initDashboardShell(mobile: MediaQueryList): void {
       info.addEventListener('mouseleave', hideSearchTip);
       info.addEventListener('blur', hideSearchTip);
 
-      last.before(wrap);
-      wrap.append(last, info);
+      // Inside the input it describes, on its right: never between two controls.
+      input.before(wrap);
+      wrap.append(input, info);
     }
   };
 
   const updateInputs = (): void => {
-    for (const input of document.querySelectorAll<HTMLInputElement>('.search-input'))
+    for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
       input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
+      // Wide enough for its whole placeholder when the row has room, never wider than the row.
+      input.style.minWidth = `min(100%, calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'}))`;
+    }
 
     for (const node of document.querySelectorAll<HTMLElement>('[title],[data-tooltip]')) {
       if (mobile.matches && node.title) {
@@ -1056,7 +1188,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(options.run === undefined ? options.title : `#${options.run} ${options.title}`)}</title>
-<style>${REPORT_FOOTER_STYLE}${DASHBOARD_STYLE}${options.extraStyle ?? ''}</style>
+<style>${hoverOnly(`${REPORT_FOOTER_STYLE}${DASHBOARD_STYLE}${options.extraStyle ?? ''}`)}</style>
 ${externalScriptTags}
 </head>
 <body>
@@ -1082,7 +1214,7 @@ ${externalScriptTags}
   <main id="dash-main">${tabPanels}</main>
   <div class="tip" id="dash-tip" hidden></div>
   <footer class="foot">
-    <span>figatellultimate · ${escapeHtml(options.family)}</span>
+    <span>figatellultimate / ${escapeHtml(options.family)}</span>
     <div class="foot-actions">
       <span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
       ${REPORT_GITHUB_LINK}

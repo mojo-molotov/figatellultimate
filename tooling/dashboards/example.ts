@@ -71,7 +71,7 @@ function parseExampleRuns(markdown: string): readonly ExampleRun[] {
         label:
           line
             .slice(2)
-            .replace(/^Example app\s*[—–-]\s*/i, '')
+            .replace(/^Example app:\s*/i, '')
             .trim() || line.slice(2).trim(),
         locales: [],
         artifacts: [],
@@ -213,7 +213,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
     const jsArt = run.artifacts.find((a) => /javascript/i.test(a.artifact));
 
     if (kpis[0] !== undefined) {
-      kpis[0].textContent = run.criteria.length === 0 ? '—' : `${String(passed)} / ${String(run.criteria.length)}`;
+      kpis[0].textContent = run.criteria.length === 0 ? 'n/a' : `${String(passed)} / ${String(run.criteria.length)}`;
       kpis[0]
         .closest('.kpi')
         ?.setAttribute(
@@ -233,7 +233,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
     if (kpis[2] !== undefined) kpis[2].textContent = run.mountedUrls.toLocaleString();
 
-    if (kpis[3] !== undefined) kpis[3].textContent = jsArt === undefined ? '—' : `${jsArt.gzipKib.toFixed(1)} KiB`;
+    if (kpis[3] !== undefined) kpis[3].textContent = jsArt === undefined ? 'n/a' : `${jsArt.gzipKib.toFixed(1)} KiB`;
 
     const ov = document.getElementById('panel-overview');
 
@@ -274,7 +274,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
           rt.barRow(
             l.locale.toUpperCase(),
             (l.urls / maxU) * 100,
-            `${l.urls.toLocaleString()} URLs · ${l.blog.toLocaleString()} blog`,
+            `${l.urls.toLocaleString()} URLs, ${l.blog.toLocaleString()} blog`,
             'accent',
           ),
         );
@@ -292,7 +292,10 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
       card.append(
         rt.el('h2', undefined, 'Generated Artifacts (Raw vs Gzip)'),
-        rt.el('p', 'card-note', 'Stone outer bar = raw size · Terracotta inner bar = gzip transfer size.'),
+        rt.legend([
+          { color: 'var(--border)', label: 'Raw size (outer bar)' },
+          { color: 'var(--accent)', label: 'Gzip transfer size (inner bar)' },
+        ]),
       );
       const bars = rt.el('div', 'bar-list');
       const maxR = Math.max(1, ...run.artifacts.map((a) => a.rawKib));
@@ -313,7 +316,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
           if (ev instanceof MouseEvent)
             rt.tip(
               ev,
-              `${a.artifact}\nRaw: ${a.rawKib.toFixed(1)} KiB · Gzip: ${a.gzipKib.toFixed(1)} KiB (−${saved}%)`,
+              `${a.artifact}\nRaw: ${a.rawKib.toFixed(1)} KiB, Gzip: ${a.gzipKib.toFixed(1)} KiB (−${saved}%)`,
             );
         });
         row.addEventListener('mouseleave', rt.hideTip);
@@ -510,8 +513,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
       rt.el('td', 'num', checks.toLocaleString()),
       rt.el('td', 'num', r.mountedUrls.toLocaleString()),
       rt.el('td', 'num', r.staticRoutes.toLocaleString()),
-      rt.el('td', 'num', js === undefined ? '—' : `${js.toFixed(1)} KiB`),
-      rt.el('td', 'num', html === undefined ? '—' : `${html.toFixed(1)} KiB`),
+      rt.el('td', 'num', js === undefined ? 'n/a' : `${js.toFixed(1)} KiB`),
+      rt.el('td', 'num', html === undefined ? 'n/a' : `${html.toFixed(1)} KiB`),
     );
     tbody.append(tr);
   }
@@ -537,7 +540,7 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
 
       row.append(rt.el('td', undefined, rt.s(rt.f(d, 'name'))));
 
-      for (const value of rt.arr(rt.f(d, 'values'))) row.append(rt.el('td', 'mono', rt.s(value, '—')));
+      for (const value of rt.arr(rt.f(d, 'values'))) row.append(rt.el('td', 'mono', rt.s(value, 'n/a')));
 
       diff.append(row);
     }
@@ -556,12 +559,12 @@ function matrixDifferences(runs: readonly ExampleRun[]) {
       ['Static routes', String(r.staticRoutes)],
     ]);
 
-    for (const c of r.criteria) fields.set(`${c.area} · ${c.criterion}`, `${c.result} · ${String(c.checks)} checks`);
+    for (const c of r.criteria) fields.set(`${c.area} / ${c.criterion}`, `${c.result}, ${String(c.checks)} checks`);
 
     for (const a of r.artifacts) {
-      fields.set(`Artifact · ${a.artifact} · files`, String(a.files));
-      fields.set(`Artifact · ${a.artifact} · raw`, `${a.rawKib.toFixed(1)} KiB`);
-      fields.set(`Artifact · ${a.artifact} · gzip`, `${a.gzipKib.toFixed(1)} KiB`);
+      fields.set(`Artifact / ${a.artifact} / files`, String(a.files));
+      fields.set(`Artifact / ${a.artifact} / raw`, `${a.rawKib.toFixed(1)} KiB`);
+      fields.set(`Artifact / ${a.artifact} / gzip`, `${a.gzipKib.toFixed(1)} KiB`);
     }
 
     return fields;
@@ -570,7 +573,7 @@ function matrixDifferences(runs: readonly ExampleRun[]) {
   return [...new Set(columns.flatMap((column) => [...column.keys()]))]
     .map((name) => ({
       name,
-      values: columns.map((column) => column.get(name) ?? '—'),
+      values: columns.map((column) => column.get(name) ?? 'n/a'),
     }))
     .filter((row) => new Set(row.values).size > 1);
 }
@@ -600,7 +603,7 @@ export function renderExampleDashboard(
         ? 'Acceptance results are missing for at least one run.'
         : differences.length === 0
           ? 'All reported acceptance checks pass.'
-          : differences.every((row) => row.name.startsWith('Artifact ·'))
+          : differences.every((row) => row.name.startsWith('Artifact /'))
             ? 'Acceptance checks and route counts match. Only generated artifacts differ.'
             : 'All reported checks pass. Compare the differences in routes, checks and artifacts.';
 

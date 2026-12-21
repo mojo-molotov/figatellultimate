@@ -476,7 +476,7 @@ export function graphSummary(graph: DependencyGraph): GraphSummary {
 }
 
 function formatHubs(hubs: readonly { readonly label: string; readonly count: number }[]): string {
-  return hubs.length === 0 ? '—' : hubs.map((hub) => `\`${hub.label}\` (${String(hub.count)})`).join(', ');
+  return hubs.length === 0 ? 'none' : hubs.map((hub) => `\`${hub.label}\` (${String(hub.count)})`).join(', ');
 }
 
 function couplingTable(graphs: readonly DependencyGraph[]): readonly string[] {
@@ -512,7 +512,7 @@ export function architectureMarkdown(
 
   const tableRows = sorted.map((pkg) => {
     const deps =
-      pkg.workspaceDependencies.length === 0 ? '—' : pkg.workspaceDependencies.map((dep) => `\`${dep}\``).join(', ');
+      pkg.workspaceDependencies.length === 0 ? 'none' : pkg.workspaceDependencies.map((dep) => `\`${dep}\``).join(', ');
 
     return `| \`${pkg.name}\` | \`${pkg.role}\` | ${pkg.description} | ${deps} |`;
   });

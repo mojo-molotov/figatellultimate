@@ -270,7 +270,7 @@ function chart(
       .sort((a, b) => runs.indexOf(a.run) - runs.indexOf(b.run));
 
     for (const sample of points) {
-      const titleText = `#${sample.run} · ${page} · ${metric.key}: ${formatted(sample)}`;
+      const titleText = `#${sample.run}, ${page}, ${metric.key}: ${formatted(sample)}`;
 
       marks.push(
         `<rect class="history-bar ${series}" x="${px(barX(sample.run, index))}" y="${px(barY(sample.value))}" width="${px(barWidth)}" height="${px(barHeight(sample.value))}" rx="2" data-tooltip="${escape(titleText)}"></rect>`,
@@ -288,7 +288,7 @@ function chart(
         .map((run) => {
           const sample = valueByRunAndPage.get(`${run}\0${page}`);
 
-          return `<td class="num">${sample === undefined ? '—' : escape(formatted(sample))}</td>`;
+          return `<td class="num">${sample === undefined ? 'n/a' : escape(formatted(sample))}</td>`;
         })
         .join('');
 

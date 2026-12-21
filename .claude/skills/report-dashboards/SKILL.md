@@ -31,16 +31,24 @@ Give each view a question a maintainer can answer from the first screen. Write d
 
 ## Avoid duplicate navigation
 
-Across all seven dashboards, remove buttons that only dispatch `dash:goto` to a visible tab. For example, the Matrix Diff and Mermaid Flow tabs already provide the actions behind `Compare differences →` and `Open in Mermaid Flow →`. Keep the tabs, KPI links and URL hashes.
+Across all seven dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Matrix Diff and Mermaid Flow tabs replaced `Compare differences →` and `Open in Mermaid Flow →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.
 
-Keep shortcuts that also select or filter content. In Graphs, `Explore files →` selects a package via `graphs:pkg`. In Load, `Review ≥ 95%` applies the budget filter via `load:review`.
+The one shortcut kept is a selection the tab cannot make by itself: in Graphs, `Explore files →` opens the selected package via `graphs:pkg`.
+
+## Write for every screen
+
+These rules hold on all seven dashboards and the reports' pages; `tooling/__tests__/dashboards.test.ts` and `reports-index.test.ts` check them on the rendered HTML.
+
+- No em dash (`—`) and no middle dot (`·`), in labels, notes, tooltips and the data the producers write. Write a colon, a comma, a slash or `n/a` for a missing value. Fix the producer rather than the renderer: when its text changes, reset the report branches and run the workflows again (report-reset) instead of parsing the old format.
+- No hover on a phone: write `:hover` rules as usual, and `hoverOnly` (kit, also applied by `reports-index.ts`) moves them into `@media (hover:hover) and (pointer:fine)`. A state that matters is shown without hovering.
+- A chart's legend is illustrated: `rt.legend` draws each item's mark (square, dot, line, dashed line) in its color beside its meaning, chips in a row on a desktop and one per line on a phone. Never a sentence of `Color = meaning`.
 
 ## Make the seven dashboards work on a phone
 
 Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer for the content and controls that exercise it.
 
 - Keep **All reports** a plain link at the same font size as the breadcrumb slash. Align the theme control at the top right on that row. On mobile use an icon with an accessible name describing the action.
-- Use `MOBILE_QUERY` for narrow screens and touch devices, including landscape. Use `rt.search(label)` and `rt.tip`. Never show a global `/ search` shortcut hint in the footer (tabs such as Roadmap overview have no search field) and omit `(/)` from input placeholders. Place one `.search-info` button after the last input or select in a search group. Keep it with that field when the row wraps. Combine field labels, the desktop shortcut and each field’s `data-help` in the same tooltip on hover and focus. Hide empty results entirely and leave a gap below visible results. On mobile omit the `.search-info` button, slash handler and hover tooltips, including native `title` hints. Make essential values readable without hovering.
+- Use `MOBILE_QUERY` for narrow screens and touch devices, including landscape. Use `rt.search(label)` and `rt.tip`. Never show a global `/ search` shortcut hint in the footer (tabs such as Roadmap overview have no search field) and omit `(/)` from input placeholders. Place the `.search-info` button inside the search input it describes, on its right, never between two controls. Size the input so its whole placeholder shows. Combine field labels, the desktop shortcut and each field’s `data-help` in the same tooltip on hover and focus. Hide empty results entirely and leave a gap below visible results. On mobile omit the `.search-info` button, slash handler and hover tooltips, including native `title` hints. Make essential values readable without hovering.
 - Place hover tooltips above the cursor using their measured `offsetWidth` and `offsetHeight` (falling back below only near the top edge) so they never overlap the hovered dot or neighboring controls.
 - Keep tabs and each group of filter buttons on one line. The tab strip must never scroll on either axis. Give its dropdown the full height of its tabs without a vertical scrollbar. Check short landscape viewports too. When space runs out, put the excess buttons in a **+** dropdown. Lock `.more-toggle` to `flex: none; width: 40px; min-width: 40px` so flexbox keeps it the same size across tabs. Scroll `.tabs` back to the top (`scrollIntoView({ block: 'start' })`) on tab switches (click, keyboard, KPI, `dash:goto`), not on initial hash load. Keep the active choice visible when it fits. Reuse `initDashboardRows`, which collects direct buttons in `.tabs`, `.controls`, `.layer-bar`, `.legend-row` and `.risk-strip` after mounting. Move the original buttons so listeners and selection state survive.
 - Restore the full row with **+** hidden before checking overflow. Compare `scrollWidth` with `clientWidth` on that row so button widths, gaps and padding use the same units. The toggle can change the width of its container. Check that switching from Overview to Flame Graphs settles at 80% and 90% zoom. Recalculate when a hidden panel opens and when the width changes. Defer layout writes from `ResizeObserver` to an animation frame and skip unchanged widths.

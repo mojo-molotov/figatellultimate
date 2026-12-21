@@ -240,7 +240,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
         if (ev instanceof MouseEvent)
           rt.tip(
             ev,
-            `${s.label}\nMedian: ${fmtS(s.medianMs)} · Mean: ${fmtS(s.meanMs)}\nPeak: ${fmtM(s.peakBytes)} (${s.memLabel}) · CV: ${s.cvPct.toFixed(1)}%`,
+            `${s.label}\nMedian: ${fmtS(s.medianMs)}, Mean: ${fmtS(s.meanMs)}\nPeak: ${fmtM(s.peakBytes)} (${s.memLabel}), CV: ${s.cvPct.toFixed(1)}%`,
           );
       });
       dot.addEventListener('mouseleave', rt.hideTip);
@@ -269,7 +269,11 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   sCard.append(
     sHead,
     svgWrap,
-    rt.el('p', 'card-note', 'Terracotta = figatellultimate/tools · Ink = next build · Amber = CV > 5%.'),
+    rt.legend([
+      { color: 'var(--accent)', label: 'figatellultimate and its tools', shape: 'dot' },
+      { color: 'var(--fg)', label: 'next build', shape: 'dot' },
+      { color: 'var(--warn)', label: 'Unsteady: runs vary by more than 5% (CV)', shape: 'dot' },
+    ]),
   );
 
   const cpuCard = rt.el('section', 'card');
@@ -297,7 +301,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${s.label}\nCPU: ${fmtS(s.cpuMs)} · Wall median: ${fmtS(s.medianMs)} · Parallelism: ${s.ratio.toFixed(2)}×`,
+          `${s.label}\nCPU: ${fmtS(s.cpuMs)}, Wall median: ${fmtS(s.medianMs)}, Parallelism: ${s.ratio.toFixed(2)}×`,
         );
     });
     row.addEventListener('mouseleave', rt.hideTip);
@@ -377,7 +381,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
       for (const [lbl, val, sub, tone] of [
         [
           'Median ratio (A ÷ B)',
-          ratio === undefined ? '—' : `${ratio.toFixed(2)}×`,
+          ratio === undefined ? 'n/a' : `${ratio.toFixed(2)}×`,
           ratio === undefined
             ? 'Timing unavailable'
             : overlapping
@@ -389,13 +393,13 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         ],
         [
           'Median delta (A − B)',
-          ratio === undefined ? '—' : `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
+          ratio === undefined ? 'n/a' : `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
           ratio === undefined ? 'Timing unavailable' : `${fmtS(a.medianMs)} vs ${fmtS(b.medianMs)}`,
           'neutral',
         ],
         [
           'Peak memory delta',
-          memoryAvailable ? `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}` : '—',
+          memoryAvailable ? `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}` : 'n/a',
           memoryAvailable ? `${fmtM(a.peakBytes)} vs ${fmtM(b.peakBytes)}` : 'Memory unavailable',
           'neutral',
         ],
@@ -528,7 +532,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         if (ev instanceof MouseEvent)
           rt.tip(
             ev,
-            `${s.label}\nMin: ${fmtS(s.minMs)} · Med: ${fmtS(s.medianMs)} · Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
+            `${s.label}\nMin: ${fmtS(s.minMs)}, Med: ${fmtS(s.medianMs)}, Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
           );
       });
       track.addEventListener('mouseleave', rt.hideTip);
@@ -536,7 +540,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
 
       if (!rt.mobile.matches) lbl.title = s.label;
 
-      row.append(lbl, track, rt.el('span', 'bar-val', `${fmtS(s.medianMs)} · ${s.cvPct.toFixed(1)}%`));
+      row.append(lbl, track, rt.el('span', 'bar-val', `${fmtS(s.medianMs)}, ${s.cvPct.toFixed(1)}%`));
       whiskerBox.append(row);
     }
 
@@ -687,7 +691,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
 
     for (const c of [...caches].sort((a, b) => b.bytes - a.bytes))
       bl.append(
-        rt.barRow(`${c.name} (${c.path})`, (c.bytes / maxB) * 100, `${fmtM(c.bytes)} · ${String(c.files)} files`, 'ok'),
+        rt.barRow(`${c.name} (${c.path})`, (c.bytes / maxB) * 100, `${fmtM(c.bytes)}, ${String(c.files)} files`, 'ok'),
       );
 
     cc.append(bl);
@@ -827,7 +831,7 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
       for (const p of visible) {
         const shortPath = p.path.replace(/^profiles\//, '');
         const isDup = (labelCounts.get(`${p.kind}:${p.label}`) ?? 0) > 1;
-        const speedscopeTitle = isDup ? `${p.label} — ${shortPath} (${p.kind})` : `${p.label} (${p.kind})`;
+        const speedscopeTitle = isDup ? `${p.label}: ${shortPath} (${p.kind})` : `${p.label} (${p.kind})`;
         const a = rt.el('a', 'profile-card');
 
         a.href = `files/speedscope/index.html#profileURL=${encodeURIComponent(`../${p.path}`)}&title=${encodeURIComponent(speedscopeTitle)}`;
@@ -875,7 +879,7 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
   ] as const;
 
   const format = (value: unknown, scale: number, unit: string): string =>
-    typeof value === 'number' ? `${(value / scale).toFixed(scale === 1000 ? 2 : 1)} ${unit}` : '—';
+    typeof value === 'number' ? `${(value / scale).toFixed(scale === 1000 ? 2 : 1)} ${unit}` : 'n/a';
 
   for (const [key, label, scale, unit] of metrics) {
     const values = matching.map((row) => rt.n(rt.f(row, key), -1));
@@ -934,7 +938,7 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
       svg,
       points,
       'var(--accent)',
-      (i) => `#${rt.s(rt.f(matching[i], 'run'))} · ${format(values[i], scale, unit)}`,
+      (i) => `#${rt.s(rt.f(matching[i], 'run'))}, ${format(values[i], scale, unit)}`,
     );
     card.append(
       svg,
@@ -965,12 +969,12 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
     tr.append(
       rt.el('td', 'mono', `#${rt.s(rt.f(row, 'run'))}`),
       rt.el('td', 'mono', rt.s(rt.f(row, 'published')).slice(0, 10)),
-      rt.el('td', 'num', String(rt.n(rt.f(row, 'posts')) || '—')),
+      rt.el('td', 'num', String(rt.n(rt.f(row, 'posts')) || 'n/a')),
     );
 
     for (const [key, , scale, unit] of metrics) tr.append(rt.el('td', 'num', format(rt.f(row, key), scale, unit)));
 
-    for (const shard of ['pipeline', 'next']) tr.append(rt.el('td', undefined, rt.s(rt.f(row, shard)) || '—'));
+    for (const shard of ['pipeline', 'next']) tr.append(rt.el('td', undefined, rt.s(rt.f(row, shard)) || 'n/a'));
 
     table.append(tr);
   }
@@ -1085,21 +1089,21 @@ export function renderBenchmarksDashboard(
     {
       label: 'Sequential mean',
       tab: 'duration',
-      value: totalMs > 0 ? fmtSec(totalMs) : '—',
+      value: totalMs > 0 ? fmtSec(totalMs) : 'n/a',
       sub: `${String(steps.length)} steps`,
     },
     {
       label: 'figatellultimate build',
       tab: history.length >= 2 ? 'trends' : 'duration',
-      value: figCold === undefined || figCold.medianMs <= 0 ? '—' : fmtSec(figCold.medianMs),
+      value: figCold === undefined || figCold.medianMs <= 0 ? 'n/a' : fmtSec(figCold.medianMs),
       sub: 'Cold median',
     },
-    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : '—', sub: 'Highest step peak' },
+    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : 'n/a', sub: 'Highest step peak' },
     {
       label: 'V8 profiles',
       tab: 'profiles',
       value: String(profiles.length),
-      sub: `${String(profiles.filter((p) => p.kind === 'cpu').length)} CPU · ${String(profiles.filter((p) => p.kind === 'heap').length)} heap`,
+      sub: `${String(profiles.filter((p) => p.kind === 'cpu').length)} CPU, ${String(profiles.filter((p) => p.kind === 'heap').length)} heap`,
     },
   ];
 

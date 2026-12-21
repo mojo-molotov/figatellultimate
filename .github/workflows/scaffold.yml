@@ -183,7 +183,7 @@ jobs:
           print_fenced() {
             node -e "
               const fs = require('node:fs');
-              const text = fs.existsSync(process.argv[1]) ? fs.readFileSync(process.argv[1], 'utf8') : 'No console output — step did not run.';
+              const text = fs.existsSync(process.argv[1]) ? fs.readFileSync(process.argv[1], 'utf8') : 'No console output: the step did not run.';
               const longest = Math.max(2, ...[...text.matchAll(/\`+/g)].map((m) => m[0].length));
               const fence = '\`'.repeat(longest + 1);
               process.stdout.write(fence + '\n' + text + (text.endsWith('\n') ? '' : '\n') + fence + '\n');
@@ -253,12 +253,12 @@ jobs:
           printf '{"passed":%s,"failed":%s,"skipped":%s}\n' "$passed" "$failed" "$skipped" > scaffolding-report/results.json
           {
             echo
-            emit_log_section 'Console output — create' scaffolding-report/create.log
-            emit_log_section 'Console output — build and typecheck' scaffolding-report/build.log
-            emit_log_section 'Console output — accessibility (axe-core)' scaffolding-report/a11y.log
-            emit_log_section 'Console output — edit a page while it runs' scaffolding-report/dev.log
-            emit_log_section 'Console output — add, install, rebuild and typecheck' scaffolding-report/add.log
-            emit_log_section 'Console output — Cache Components and partial prefetching' scaffolding-report/modes.log
+            emit_log_section 'Console output: create' scaffolding-report/create.log
+            emit_log_section 'Console output: build and typecheck' scaffolding-report/build.log
+            emit_log_section 'Console output: accessibility (axe-core)' scaffolding-report/a11y.log
+            emit_log_section 'Console output: edit a page while it runs' scaffolding-report/dev.log
+            emit_log_section 'Console output: add, install, rebuild and typecheck' scaffolding-report/add.log
+            emit_log_section 'Console output: Cache Components and partial prefetching' scaffolding-report/modes.log
             if [ -d site ]; then
               node "$GITHUB_WORKSPACE/tooling/project-tree.ts" site > scaffolding-report/tree.log
             else

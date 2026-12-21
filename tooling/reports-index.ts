@@ -66,6 +66,7 @@ import { parseArgs } from 'node:util';
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
 import { buildFamilyDashboard, nextBenchmarkHistory } from './dashboards/index.ts';
+import { hoverOnly } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
@@ -236,9 +237,9 @@ export function markdownMeta(input: {
   };
 }
 
-/** The pages' signature, as a listing signs its server: splits onto two lines without `·` when narrow. */
+/** The pages' signature, as a listing signs its server: splits onto two lines without its separator when narrow. */
 const FOOTER_HTML =
-  '<span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span>';
+  '<span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> | </span><span class="footer-sign">Bonaparte approves</span>';
 
 /** The index's look: Apache's listing, modernized, light and dark (kept intact for the site root). */
 const INDEX_STYLE = `
@@ -590,7 +591,7 @@ const page = (title: string, body: string, footer: string, style: string): strin
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${style}${REPORT_FOOTER_STYLE}</style>
+<style>${hoverOnly(`${style}${REPORT_FOOTER_STYLE}`)}</style>
 </head>
 <body>
 <main>

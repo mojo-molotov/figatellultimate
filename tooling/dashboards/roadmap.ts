@@ -139,7 +139,16 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
   quadCard.append(
     rt.el('h2', undefined, 'Progress vs Remaining Effort'),
-    rt.el('p', 'card-note', 'Bottom-right = closest quick wins · Dot size = total issues · Tap a dot to open.'),
+    rt.el(
+      'p',
+      'card-note',
+      'Each dot is a milestone: further right, more of it is done; lower, fewer issues remain. The quick wins sit at the bottom right. A larger dot holds more issues; open one to see its milestone.',
+    ),
+    rt.legend([
+      { color: 'var(--ok)', label: 'Complete', shape: 'dot' },
+      { color: 'var(--accent)', label: 'Close: 65% done or at most 5 issues left', shape: 'dot' },
+      { color: 'var(--ink-bar)', label: 'In progress', shape: 'dot' },
+    ]),
   );
   const w = 640;
   const h = 310;
@@ -230,7 +239,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${m.title}\n${String(m.closed)} / ${String(m.total)} closed (${String(m.pct)}%) · ${String(m.remaining)} open`,
+          `${m.title}\n${String(m.closed)} / ${String(m.total)} closed (${String(m.pct)}%), ${String(m.remaining)} open`,
         );
     });
     dot.addEventListener('mouseleave', rt.hideTip);
@@ -255,7 +264,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   if (almostDone.length > 0) {
     const qCard = rt.el('section', 'card');
 
-    qCard.append(rt.el('h2', undefined, 'Almost Done — Closest Milestones to Ship'));
+    qCard.append(rt.el('h2', undefined, 'Almost Done: Closest Milestones to Ship'));
     const box = rt.el('div');
 
     box.style.marginTop = '16px';
@@ -266,7 +275,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
       if (titleEl instanceof HTMLAnchorElement) titleEl.href = m.href;
 
-      row.append(titleEl, rt.el('span', 'chip chip-ok', `${String(m.pct)}% · ${String(m.remaining)} open`));
+      row.append(titleEl, rt.el('span', 'chip chip-ok', `${String(m.pct)}%, ${String(m.remaining)} open`));
       box.append(row);
     }
 
@@ -578,7 +587,7 @@ export function renderRoadmapDashboard(
     subtitle:
       closest === undefined
         ? 'Track milestones and open issues.'
-        : `Closest to completion · ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
+        : `Closest to completion, ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
     run: options.run,
     backRoot: options.backRoot,
     tabs: [

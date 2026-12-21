@@ -241,18 +241,24 @@ describe('renderIndex', () => {
     }
   });
 
-  it("ends with the reports' name, and Bonaparte's approval, wrapping cleanly without a dot on narrow screens", () => {
+  it("ends with the reports' name, and Bonaparte's approval, wrapping cleanly without a separator on narrow screens", () => {
     const html = renderIndex(REPORTS);
 
     // A signature, not contact details: a footer's paragraph, never `<address>`.
     expect(html).toContain(
-      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p>',
+      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> | </span><span class="footer-sign">Bonaparte approves</span></p>',
     );
     expect(html).toContain('container-type: inline-size;');
     expect(html).toContain('@container (max-width: 51ch)');
     expect(html).toContain('.footer-sep { display: none; }');
     expect(html).toContain('.footer-sign { display: block; }');
     expect(html).not.toContain('<address');
+
+    // A phone shows no hover style: they all sit in the fine-pointer media query that closes the stylesheet.
+    const [beforeHover, hover = ''] = html.split('@media (hover:hover) and (pointer:fine){');
+
+    expect(beforeHover).not.toContain(':hover');
+    expect(hover).toContain(':hover');
   });
 
   it('escapes every text it writes @allure.label.tag:security', () => {
@@ -358,7 +364,7 @@ describe('renderMarkdownPage', () => {
     const html = renderMarkdownPage(
       'Scaffolding',
       [
-        '<details><summary>Console output — create</summary><pre>',
+        '<details><summary>Console output: create</summary><pre>',
         '',
         ' \t',
         '  > build',
@@ -372,7 +378,7 @@ describe('renderMarkdownPage', () => {
     );
 
     expect(html).toContain(
-      '<details><summary>Console output — create</summary><pre>  &gt; build\n\n    &gt; error &lt;fatal&gt; &amp; retry  </pre></details>',
+      '<details><summary>Console output: create</summary><pre>  &gt; build\n\n    &gt; error &lt;fatal&gt; &amp; retry  </pre></details>',
     );
   });
 
@@ -455,10 +461,10 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('One bar per page, grouped by run.');
     expect(html).not.toContain('<polyline');
     expect(html).not.toContain('<circle');
-    expect(html).toContain('#30 · /&lt;script&gt; · Perf: 98');
-    expect(html).toContain('data-tooltip="#31 · /docs · LCP: 0.5 s"');
+    expect(html).toContain('#30, /&lt;script&gt;, Perf: 98');
+    expect(html).toContain('data-tooltip="#31, /docs, LCP: 0.5 s"');
     expect(html).toContain('(function lighthouseHistoryTooltips(root)');
-    expect(html).not.toContain('#29 ·');
+    expect(html).not.toContain('#29,');
     expect(html).not.toContain('/<script>');
     expect(html).toContain('>#29</text>');
 
@@ -580,9 +586,9 @@ describe('renderMarkdownPage', () => {
 
   it('folds both Example app acceptance sections in disclosures that start open', () => {
     const html = renderMarkdownPage(
-      'Example app — Linux',
+      'Example app: Linux',
       [
-        '# Example app — Linux',
+        '# Example app: Linux',
         '## Static acceptance',
         '- 1 criterion, 2 assertions executed',
         '| Area | Criterion | Checks | Result |',
@@ -758,7 +764,8 @@ describe('safeHref', () => {
       { family: 'roadmap', run: '1' },
     );
 
-    expect(styleBytes(roadmapHtml)).toBeLessThanOrEqual(16 * 1024);
+    // 17 KiB: each rule shared by `:hover` and `:focus-visible` is written twice, its hover half under a fine pointer.
+    expect(styleBytes(roadmapHtml)).toBeLessThanOrEqual(17 * 1024);
     expect(scriptBytes(roadmapHtml)).toBeLessThanOrEqual(12 * 1024);
     expect(bytes(roadmapHtml)).toBeLessThanOrEqual(32 * 1024);
 
@@ -769,7 +776,7 @@ describe('safeHref', () => {
       history: [{ name: '1', markdown: lhMarkdown }],
     });
 
-    expect(styleBytes(lhHtml)).toBeLessThanOrEqual(16 * 1024);
+    expect(styleBytes(lhHtml)).toBeLessThanOrEqual(17 * 1024);
     expect(scriptBytes(lhHtml)).toBeLessThanOrEqual(12 * 1024);
     expect(bytes(lhHtml)).toBeLessThanOrEqual(32 * 1024);
   });

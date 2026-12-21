@@ -81,18 +81,6 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
     bList.append(row);
   }
 
-  const nearLimit = budgets.filter((b) => b.measured > b.atMost || (b.atMost > 0 && b.measured >= 0.95 * b.atMost));
-
-  if (nearLimit.length > 0) {
-    const review = rt.el('button', 'ctl-btn', `Review ≥ 95% (${String(nearLimit.length)}) →`);
-
-    review.addEventListener('click', () => {
-      window.dispatchEvent(new CustomEvent('dash:goto', { detail: 'budgets' }));
-      window.dispatchEvent(new Event('load:review'));
-    });
-    bCard.append(review);
-  }
-
   bCard.append(bList);
 
   const tCard = rt.el('section', 'card');
@@ -134,8 +122,8 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
         'Client script files',
         `${String(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'files')))} (${(rt.n(rt.f(rt.f(sizes, 'clientScripts'), 'bytes')) / 1024).toFixed(0)} KiB)`,
       ],
-      ['Runner CPU', rt.s(rt.f(env, 'cpuModel'), '—')],
-      ['Runtime', `${rt.s(rt.f(env, 'platform'))} · ${rt.s(rt.f(env, 'nodeVersion'))}`],
+      ['Runner CPU', rt.s(rt.f(env, 'cpuModel'), 'n/a')],
+      ['Runtime', `${rt.s(rt.f(env, 'platform'))}, ${rt.s(rt.f(env, 'nodeVersion'))}`],
     ];
 
     for (const [k, v] of items) {
@@ -208,7 +196,7 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   const tightCount = enriched.filter((b) => b.measured <= b.atMost && b.pct >= 75).length;
   const safeCount = enriched.length - overCount - tightCount;
 
-  let riskMode: 'all' | 'over' | 'tight' | 'safe' | 'review' = 'all';
+  let riskMode: 'all' | 'over' | 'tight' | 'safe' = 'all';
   const riskStrip = rt.el('div', 'risk-strip');
 
   const riskBtns = (
@@ -247,25 +235,9 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     return b;
   });
 
-  const clearReview = rt.el('button', 'ctl-btn', 'Showing ≥ 95% · Clear filter');
-
-  clearReview.addEventListener('click', () => {
-    riskMode = 'all';
-    draw();
-  });
-  window.addEventListener('load:review', () => {
-    riskMode = 'review';
-    search.value = '';
-    activeCat = 'All';
-    sortSel.value = 'tightest';
-    draw();
-    clearReview.focus();
-  });
   const body = rt.el('div', 'bar-list');
 
   const draw = (): void => {
-    clearReview.hidden = riskMode !== 'review';
-
     for (const b of riskBtns) b.setAttribute('aria-pressed', String(b.dataset['risk'] === riskMode));
 
     for (const b of catBtns) b.setAttribute('aria-pressed', String(b.dataset['cat'] === activeCat));
@@ -275,15 +247,13 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     const filtered = enriched
       .filter((b) => (activeCat === 'All' || b.cat === activeCat) && b.label.toLowerCase().includes(q))
       .filter((b) =>
-        riskMode === 'review'
-          ? b.measured > b.atMost || (b.atMost > 0 && b.pct >= 95)
-          : riskMode === 'over'
-            ? b.measured > b.atMost
-            : riskMode === 'tight'
-              ? b.measured <= b.atMost && b.pct >= 75
-              : riskMode === 'safe'
-                ? b.measured <= b.atMost && b.pct < 75
-                : true,
+        riskMode === 'over'
+          ? b.measured > b.atMost
+          : riskMode === 'tight'
+            ? b.measured <= b.atMost && b.pct >= 75
+            : riskMode === 'safe'
+              ? b.measured <= b.atMost && b.pct < 75
+              : true,
       );
 
     if (sortSel.value === 'tightest') filtered.sort((a, b) => b.pct - a.pct);
@@ -323,7 +293,6 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     head,
     riskStrip,
     catBar,
-    clearReview,
     body,
     rt.el('p', 'card-note', 'Tap a risk bucket to filter. Vertical hairline marks the 100% ceiling.'),
   );
@@ -385,7 +354,7 @@ function mountLoadNav(rt: DashRuntime, raw: unknown): void {
           seg.style.width = `${((step[it.key] / maxT) * 100).toFixed(2)}%`;
           seg.style.background = it.color;
           seg.addEventListener('mousemove', (ev) => {
-            if (ev instanceof MouseEvent) rt.tip(ev, `${step.step} · ${it.key}: ${kb(step[it.key])}`);
+            if (ev instanceof MouseEvent) rt.tip(ev, `${step.step}, ${it.key}: ${kb(step[it.key])}`);
           });
           seg.addEventListener('mouseleave', rt.hideTip);
           track.append(seg);
@@ -394,7 +363,7 @@ function mountLoadNav(rt: DashRuntime, raw: unknown): void {
         row.append(
           rt.el('span', 'bar-label', step.step),
           track,
-          rt.el('span', 'bar-val', `${kb(totals[idx] ?? 0)} · ${String(step.rscRequests)} RSC`),
+          rt.el('span', 'bar-val', `${kb(totals[idx] ?? 0)}, ${String(step.rscRequests)} RSC`),
         );
         chart.append(row);
       });
@@ -479,7 +448,7 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
         sJ.style.background = 'var(--accent)';
         track.append(sH, sJ);
         track.addEventListener('mousemove', (ev) => {
-          if (ev instanceof MouseEvent) rt.tip(ev, `${p.url}\nHTML: ${kb(h)} · JS: ${kb(j)}`);
+          if (ev instanceof MouseEvent) rt.tip(ev, `${p.url}\nHTML: ${kb(h)}, JS: ${kb(j)}`);
         });
         track.addEventListener('mouseleave', rt.hideTip);
         row.append(rt.el('span', 'bar-label', p.url), track, rt.el('span', 'bar-val', kb(h + j)));
@@ -523,7 +492,15 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
       drawPages();
     });
     drawPages();
-    card.append(head, chartBox, rt.el('p', 'card-note', 'Stone = HTML · Terracotta = Client JS.'), wrap);
+    card.append(
+      head,
+      chartBox,
+      rt.legend([
+        { color: 'var(--ink-bar)', label: 'HTML' },
+        { color: 'var(--accent)', label: 'Client JavaScript' },
+      ]),
+      wrap,
+    );
     pagesPanel.append(card);
   }
 }
@@ -552,7 +529,11 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
 
     card.append(
       rt.el('h2', undefined, `Pagination Click Latency (${String(rt.n(rt.f(pag, 'serverDelayMs')))} ms server delay)`),
-      rt.el('p', 'card-note', 'Stone = without batches · Terracotta = with batches · Hairline = worst click.'),
+      rt.legend([
+        { color: 'var(--ink-bar)', label: 'Without batches (median)' },
+        { color: 'var(--accent)', label: 'With batches (median)' },
+        { color: 'var(--fg)', label: 'Worst click', shape: 'line' },
+      ]),
     );
 
     if (listings.length === 0) {
@@ -580,14 +561,14 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
           rt.barRow(
             'Without batches',
             (item.woMed / maxMs) * 100,
-            `med ${item.woMed.toFixed(0)} ms · worst ${item.woWorst.toFixed(0)} ms`,
+            `med ${item.woMed.toFixed(0)} ms, worst ${item.woWorst.toFixed(0)} ms`,
             '',
             (item.woWorst / maxMs) * 100,
           ),
           rt.barRow(
             'With batches',
             (item.wiMed / maxMs) * 100,
-            `med ${item.wiMed.toFixed(0)} ms · worst ${item.wiWorst.toFixed(0)} ms`,
+            `med ${item.wiMed.toFixed(0)} ms, worst ${item.wiWorst.toFixed(0)} ms`,
             'accent',
             (item.wiWorst / maxMs) * 100,
           ),
@@ -654,7 +635,7 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
               svg,
               pts,
               color,
-              (idx) => `${name} · Click #${String(idx + 1)}: ${(vals[idx] ?? 0).toFixed(0)} ms`,
+              (idx) => `${name}, Click #${String(idx + 1)}: ${(vals[idx] ?? 0).toFixed(0)} ms`,
             );
           };
 
@@ -699,13 +680,13 @@ export function renderLoadDashboard(
   const totalBuildSec = times.reduce<number>((sum, item) => sum + num(f(item, 'seconds')), 0);
   const searchBytes = num(f(f(rawJson, 'sizes'), 'searchIndexBytes'));
   const env = f(rawJson, 'environment');
-  const envChip = env === undefined ? undefined : `${str(f(env, 'platform'))} · ${str(f(env, 'nodeVersion'))}`;
+  const envChip = env === undefined ? undefined : `${str(f(env, 'platform'))}, ${str(f(env, 'nodeVersion'))}`;
 
   const kpis: DashboardKpi[] = [
     {
       label: 'Budgets passing',
       tab: 'budgets',
-      value: budgets.length === 0 ? '—' : `${String(passed)} / ${String(budgets.length)}`,
+      value: budgets.length === 0 ? 'n/a' : `${String(passed)} / ${String(budgets.length)}`,
       tone: budgets.length === 0 ? 'neutral' : passed === budgets.length ? 'ok' : 'bad',
       sub: budgets.length === 0 ? 'No data' : passed === budgets.length ? 'All within limits' : 'Check Budgets tab',
     },
@@ -713,12 +694,12 @@ export function renderLoadDashboard(
     {
       label: 'Combined step time',
       tab: 'overview',
-      value: times.length > 0 ? `${totalBuildSec.toFixed(1)} s` : '—',
+      value: times.length > 0 ? `${totalBuildSec.toFixed(1)} s` : 'n/a',
       sub: envChip,
     },
     {
       label: 'Search index',
-      value: searchBytes > 0 ? fmtKb(searchBytes) : '—',
+      value: searchBytes > 0 ? fmtKb(searchBytes) : 'n/a',
       sub: str(f(rawJson, 'measuredAt')).slice(0, 10) || undefined,
     },
   ];
@@ -729,7 +710,7 @@ export function renderLoadDashboard(
     subtitle:
       budgets.length === 0
         ? 'No budget measurements available.'
-        : `${String(budgets.length - passed)} over budget · ${String(tight)} within 5% of the limit. Review the tightest budgets first.`,
+        : `${String(budgets.length - passed)} over budget, ${String(tight)} within 5% of the limit. Review the tightest budgets first.`,
     run: options.run,
     backRoot: options.backRoot,
     tabs: [

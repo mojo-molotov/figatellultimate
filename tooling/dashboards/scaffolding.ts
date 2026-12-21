@@ -330,7 +330,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
         rt.el(
           'div',
           'sc-meta',
-          `${item.manager} ${item.managerVersion} · ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
+          `${item.manager} ${item.managerVersion}, ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
         ),
       );
       head.append(
@@ -550,7 +550,7 @@ export function renderScaffoldingDashboard(
     title: 'Scaffolding Matrix',
     subtitle:
       totalFailed > 0
-        ? `${String(failingScenarios)} scenario(s) failed — inspect failing steps and console logs.`
+        ? `${String(failingScenarios)} scenario(s) failed. Inspect the failing steps and their console output.`
         : 'All verified package manager and preset combinations.',
     run: options.run,
     backRoot: options.backRoot,
