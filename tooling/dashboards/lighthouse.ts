@@ -6,6 +6,7 @@
  * `rt.sortableHead`), Findings (root causes grouped by audit), Images (downloaded `/_next/image` weight audit with
  * thumbnails), and Trends (spacious multi-run SVG polyline chart + bars when kept runs >= 2).
  */
+import { isLighthouseImagesHeading } from '../lighthouse-images.ts';
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
 interface LighthouseRow {
@@ -115,7 +116,7 @@ function parseLighthouseReport(markdown: string): {
     if (/^###\s+/.test(line)) {
       if (/^###\s+Scores\b/i.test(line)) section = 'scores';
       else if (/^###\s+Non-perfect audits\b/i.test(line)) section = 'findings';
-      else if (/^###\s+Downloaded/i.test(line)) section = 'images';
+      else if (isLighthouseImagesHeading(line)) section = 'images';
       else section = 'other';
 
       continue;
@@ -640,8 +641,18 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
     const head = rt.el('div', 'card-head');
     const search = rt.search('Filter images');
 
-    head.append(rt.el('h2', undefined, 'Downloaded /_next/image Audit (heaviest first)'), search);
+    head.append(rt.el('h2', undefined, 'Optimized /_next/image requests (heaviest first)'), search);
     const wrap = rt.el('div', 'table-wrap');
+
+    if (images.some((im) => /^https?:/.test(im.previewSrc))) {
+      head.append(
+        rt.el(
+          'p',
+          'card-note',
+          'Previews load from the live site and may change. The measurements reflect the audit date.',
+        ),
+      );
+    }
 
     const drawImgs = (): void => {
       const q = search.value.trim().toLowerCase();
@@ -667,10 +678,10 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         if (im.previewSrc.length > 0) {
           const img = rt.el('img', 'thumb');
 
-          img.src = im.previewSrc;
           img.alt = im.file;
           img.loading = 'lazy';
           img.referrerPolicy = 'no-referrer';
+          img.src = im.previewSrc;
           tdP.append(img);
         }
 

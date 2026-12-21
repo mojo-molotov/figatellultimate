@@ -56,6 +56,7 @@ import { parseArgs } from 'node:util';
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
 import { buildFamilyDashboard, nextBenchmarkHistory } from './dashboards/index.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
+import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
 import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
@@ -696,7 +697,7 @@ const inline = (text: string): string =>
 
         if (safe !== undefined) {
           if (image === '!')
-            return `<img class="image-preview" src="${escape(safe)}" alt="${escape(label)}" loading="lazy">`;
+            return `<img class="image-preview" referrerpolicy="no-referrer" src="${escape(safe)}" alt="${escape(label)}" loading="lazy">`;
 
           return `<a href="${escape(safe)}">${escape(label)}</a>`;
         }
@@ -737,9 +738,6 @@ const columnClass = (separator: string): string => {
 
   return right ? ' class="num"' : '';
 };
-
-/** The Lighthouse heading whose table the page folds. The Markdown itself stays a heading. */
-const DOWNLOADED_IMAGES_HEADING = 'Downloaded `/_next/image` files';
 
 function tableHtml(block: readonly string[]): string {
   const [head = '', separator = '', ...body] = block;
@@ -917,10 +915,8 @@ export function renderMarkdownPage(
       html.push(`<details open><summary>${inline(line.slice(3))}</summary>`);
       acceptanceOpen = true;
     } else if (line.startsWith('## ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
-    else if (line === `### ${DOWNLOADED_IMAGES_HEADING}`) {
-      html.push(
-        `<details class="plain-disclosure" open><summary><span>${inline(DOWNLOADED_IMAGES_HEADING)}</span></summary>`,
-      );
+    else if (isLighthouseImagesHeading(line)) {
+      html.push(`<details class="plain-disclosure" open><summary><span>${inline(line.slice(4))}</span></summary>`);
       i = appendFollowingTable(html, lines, i);
       html.push('</details>');
     } else if (line.startsWith('### ')) html.push(`<h3>${inline(line.slice(4))}</h3>`);

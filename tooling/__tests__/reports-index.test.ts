@@ -345,7 +345,7 @@ describe('renderMarkdownPage', () => {
 
     expect(html).toContain('<h3>Evidence</h3>');
     expect(html).toContain(
-      '<img class="image-preview" src="https://example.org/_next/image?url=%2Fcovers%2Fcover.jpeg&amp;w=640" alt="cover.jpeg" loading="lazy">',
+      '<img class="image-preview" referrerpolicy="no-referrer" src="https://example.org/_next/image?url=%2Fcovers%2Fcover.jpeg&amp;w=640" alt="cover.jpeg" loading="lazy">',
     );
     expect(html).toContain('<a href="https://example.org/covers/cover.jpeg?x=1&amp;y=2">Full image</a>');
     expect(html).toContain('![unsafe](javascript:alert(1))');
@@ -545,35 +545,38 @@ describe('renderMarkdownPage', () => {
     );
   });
 
-  it('folds the downloaded image table of each mode in a disclosure that starts open', () => {
-    const table = [
-      '### Downloaded `/_next/image` files',
-      '',
-      '| Page | Preview | File |',
-      '| --- | --- | --- |',
-      '| `/` | ![logo](files/images/logo.avif) | logo.png |',
-    ].join('\n');
+  it.each(['Downloaded', 'Optimized'])(
+    'folds the %s image table of each mode in a disclosure that starts open',
+    (heading) => {
+      const table = [
+        '### ' + heading + ' `/_next/image` files',
+        '',
+        '| Page | Preview | File |',
+        '| --- | --- | --- |',
+        '| `/` | ![logo](files/images/logo.avif) | logo.png |',
+      ].join('\n');
 
-    const html = renderMarkdownPage('Lighthouse', `## Desktop\n\n${table}\n\n## Mobile\n\n${table}\n`, '../');
-    const mobile = html.indexOf('<h2>Mobile</h2>');
-    const first = html.indexOf('<details class="plain-disclosure" open>');
-    const second = html.indexOf('<details class="plain-disclosure" open>', first + 1);
+      const html = renderMarkdownPage('Lighthouse', `## Desktop\n\n${table}\n\n## Mobile\n\n${table}\n`, '../');
+      const mobile = html.indexOf('<h2>Mobile</h2>');
+      const first = html.indexOf('<details class="plain-disclosure" open>');
+      const second = html.indexOf('<details class="plain-disclosure" open>', first + 1);
 
-    expect(html.match(/<details class="plain-disclosure" open>/g)).toHaveLength(2);
-    expect(html).not.toContain('<h3>Downloaded');
-    expect(html).toContain('<summary><span>Downloaded <code>/_next/image</code> files</span></summary>');
-    expect(html).toContain('details > .scroll { margin: 0; }');
-    expect(html).toContain('details.plain-disclosure { border: 0;');
-    expect(html).toContain('border-bottom: 1px solid var(--border-soft); font-family: ui-monospace');
-    expect(html).toContain('details > summary::after');
-    expect(html).toContain('transform: rotate(45deg);');
-    expect(html).toContain('details[open] > summary::after { transform: rotate(225deg); }');
-    expect(first).toBeGreaterThan(-1);
-    expect(first).toBeLessThan(mobile);
-    expect(second).toBeGreaterThan(mobile);
-    expect(html.indexOf('<table class="image-files">', first)).toBeLessThan(html.indexOf('</details>', first));
-    expect(html.indexOf('<table class="image-files">', second)).toBeLessThan(html.indexOf('</details>', second));
-  });
+      expect(html.match(/<details class="plain-disclosure" open>/g)).toHaveLength(2);
+      expect(html).not.toContain('<h3>' + heading);
+      expect(html).toContain('<summary><span>' + heading + ' <code>/_next/image</code> files</span></summary>');
+      expect(html).toContain('details > .scroll { margin: 0; }');
+      expect(html).toContain('details.plain-disclosure { border: 0;');
+      expect(html).toContain('border-bottom: 1px solid var(--border-soft); font-family: ui-monospace');
+      expect(html).toContain('details > summary::after');
+      expect(html).toContain('transform: rotate(45deg);');
+      expect(html).toContain('details[open] > summary::after { transform: rotate(225deg); }');
+      expect(first).toBeGreaterThan(-1);
+      expect(first).toBeLessThan(mobile);
+      expect(second).toBeGreaterThan(mobile);
+      expect(html.indexOf('<table class="image-files">', first)).toBeLessThan(html.indexOf('</details>', first));
+      expect(html.indexOf('<table class="image-files">', second)).toBeLessThan(html.indexOf('</details>', second));
+    },
+  );
 
   it('folds both Example app acceptance sections in disclosures that start open', () => {
     const html = renderMarkdownPage(

@@ -23,6 +23,8 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { URL } from 'node:url';
 
+import { LIGHTHOUSE_IMAGES_HEADING } from './lighthouse-images.ts';
+
 const DEFAULT_ORIGIN = 'https://figatellultimate.vercel.app';
 const LIGHTHOUSE_VERSION = '13.7.0';
 const DEFAULT_MODES = ['desktop', 'mobile'];
@@ -542,7 +544,7 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
   }
 
   if (audited.some((r) => r.images.length > 0)) {
-    console.log('\n### Optimized `/_next/image` files\n');
+    console.log(`\n${LIGHTHOUSE_IMAGES_HEADING}\n`);
     console.log(
       '| Page | Preview | File | Source path | Source URL | Width | Type | Transfer | Optimized request URL |',
     );
