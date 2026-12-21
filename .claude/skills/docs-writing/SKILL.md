@@ -7,7 +7,7 @@ description: Write and edit the prose people read on a project's site, in French
 
 Text on a project's site has two jobs: tell a reader what the thing is, and let them do something with it. Generated prose fails both in recognizable ways: it inflates, it announces instead of saying, it repeats one sentence shape, and it piles facts into sentences nobody can read aloud. This skill is a method to avoid that, a catalogue of the faults with their fixes, and a scanner for the ones a machine can find.
 
-It does not cover code comments and JSDoc: in a repository with a `CLAUDE.md`, those follow it.
+Write code comments and JSDoc in English. In multilingual documentation, translate reader instructions inside code snippets into the article’s language. Leave implementation notes in English. See `CLAUDE.md` and the code-comments skill.
 
 Before outlining an article, [check the evidence and plan an independent structure](references/claims-and-originality.md). Repeat the review on the final wording in each language. Flag claims that need evidence or qualification, reject invented citations and rewrite passages that track a source too closely.
 
