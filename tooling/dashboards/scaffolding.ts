@@ -33,9 +33,11 @@ interface ScaffoldScenario {
 
 const SCAFFOLD_STYLE = `
 .sc-filters{padding-block:8px 24px}
-.sc-grid{display:grid;gap:14px}
+.sc-grid{display:grid;gap:var(--gutter)}
+.sc-grid>*,.sc-steps>*,.sc-logs>*,.sc-step>*{min-width:0}
 .sc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
-.sc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding-inline:10px}
+.sc-head>:first-child{flex:1;min-width:0}
 .sc-title{font-size:15px;font-weight:600;margin:0}
 .sc-meta{font-size:12px;color:var(--muted)}
 .sc-steps{display:grid;gap:8px;margin-top:10px}
@@ -45,7 +47,7 @@ const SCAFFOLD_STYLE = `
 .sc-log{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-alt)}
 .sc-log summary{cursor:pointer;padding:8px 10px;font-size:12px;font-weight:500}
 .sc-log pre{margin:0;padding:10px;border-top:1px solid var(--border);font-family:var(--mono);font-size:11.5px;overflow-x:auto;max-height:360px}
-.sc-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.sc-badge{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
 .sc-badge[data-tone="ok"]{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .sc-badge[data-tone="bad"]{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
 .sc-badge[data-tone="warn"]{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
@@ -345,7 +347,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
         row.append(
           rt.el('span', undefined, step.step),
-          badge(step.status, toneOf(step.status)),
+          badge(`${step.status.charAt(0).toUpperCase()}${step.status.slice(1)}`, toneOf(step.status)),
           rt.el('code', 'sc-cmd', step.command),
         );
         stepList.append(row);
