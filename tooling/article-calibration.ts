@@ -81,3 +81,35 @@ export function formatCalibrationBrief(calibration: ArticleCalibration): string 
 
   return lines.join('\n');
 }
+
+/** Finding emitted when drafted prose contains a term listed as avoided in the calibration spec. */
+export interface AvoidedTermFinding {
+  readonly line: number;
+  readonly avoided: string;
+  readonly preferred: string;
+}
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Scans article prose for avoided terminology and returns sorted line-level replacement hints. */
+export function findAvoidedTerms(text: string, calibration: ArticleCalibration): readonly AvoidedTermFinding[] {
+  const findings: AvoidedTermFinding[] = [];
+  const lines = text.split(/\r?\n/);
+
+  const rules = Object.entries(calibration.preferredTerms).flatMap(([preferred, avoid]) =>
+    avoid
+      .map((term) => term.trim())
+      .filter((term) => term !== '')
+      .map((term) => ({ preferred, avoided: term, pattern: new RegExp(`\\b${escapeRegExp(term)}\\b`, 'i') })),
+  );
+
+  for (const [index, line] of lines.entries()) {
+    for (const rule of rules) {
+      if (rule.pattern.test(line)) {
+        findings.push(Object.freeze({ line: index + 1, avoided: rule.avoided, preferred: rule.preferred }));
+      }
+    }
+  }
+
+  return Object.freeze(findings);
+}
