@@ -2780,7 +2780,7 @@ scenario('Listings', 'Pagination menu size and keyboard access', async (browser)
   }
 });
 
-// Regression check for #222: opening a filtered split-index listing must not collapse `<ol data-slot="listing-cards">`
+// Regression check: opening a filtered split-index listing must not collapse `<ol data-slot="listing-cards">`
 // before the index and card chunks arrive (which pulled the footer into the viewport and caused CLS 0.77).
 scenario('Listings', 'Filtered registry initial load CLS', async (browser) => {
   const path =
