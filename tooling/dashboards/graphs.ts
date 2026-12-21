@@ -760,7 +760,7 @@ function renderMermaidLib(
     const directed =
       opts.dir === undefined ? code : code.replace(/^(flowchart|graph)\s+(LR|RL|TD|TB)\b/im, `$1 ${opts.dir}`);
 
-    const uid = `mmd_${String(Math.floor(Math.random() * 1e9))}`;
+    const uid = `mmd_${crypto.randomUUID().replaceAll('-', '')}`;
 
     void Promise.resolve<unknown>(Reflect.apply(render, lib, [uid, directed]))
       .then((res: unknown) => {

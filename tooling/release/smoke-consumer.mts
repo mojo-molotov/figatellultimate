@@ -38,12 +38,12 @@ const packDir = args.find(
 
 if (packDir === undefined) {
   console.error(
-    'Usage: node smoke-consumer.mts <dir-with-.tgz> [--skip <regex>]... [--bins] [--skip-lib-check] [--keep]',
+    'Usage: node smoke-consumer.mts <dir-with-.tgz> [--skip <pattern>]... [--bins] [--skip-lib-check] [--keep]',
   );
   process.exit(2);
 }
 
-const skips = values('skip').map((source) => new RegExp(source));
+const skips = values('skip').filter((value) => value.length > 0);
 const typescript = values('typescript')[0] ?? 'latest';
 const tarballs = readdirSync(resolve(packDir), { recursive: true, encoding: 'utf8' })
   .filter((name) => name.endsWith('.tgz'))
@@ -100,7 +100,7 @@ function entries(manifest: Manifest): { specifier: string; typed: boolean }[] {
       specifier: `${manifest.name}${subpath.slice(1)}`,
       typed: hasTarget(value, (target) => /\.d\.(c|m)?ts$/.test(target)) || (subpath === '.' && typedRoot),
     }))
-    .filter(({ specifier }) => !skips.some((skip) => skip.test(specifier)));
+    .filter(({ specifier }) => !skips.some((skip) => specifier.includes(skip)));
 }
 
 const failures: string[] = [];
