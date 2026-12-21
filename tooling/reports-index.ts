@@ -66,7 +66,7 @@ import { parseArgs } from 'node:util';
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
 import { buildFamilyDashboard, nextBenchmarkHistory } from './dashboards/index.ts';
-import { hoverOnly } from './dashboards/kit.ts';
+import { hoverOnly, runDate } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
@@ -604,8 +604,6 @@ ${body}
 `;
 
 /** A date as a listing writes it: `2026-11-19 06:12 UTC`. */
-const dateOf = (iso: string | undefined): string =>
-  iso === undefined ? '-' : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
 /** Allows only `http(s)://` URLs or safe relative paths (rejecting protocol-relative `//`, `/\`, `\\`, and schemes like `javascript:`). */
 export function safeHref(href: string | undefined): string | undefined {
@@ -669,7 +667,7 @@ export function renderIndex(reports: readonly ReportMeta[]): string {
     .map(
       (report) => `<tr>
 <td><a href="${escape(report.family)}/">${escape(report.family === 'macos' ? `${report.title}/` : `${report.family}/`)}</a></td>
-<td>${escape(dateOf(report.published))}</td>
+<td>${escape(runDate(report.published))}</td>
 <td>${countsCell(report.counts, report.coverage)}</td>
 <td>${report.commit === undefined ? DASH : link(report.commit.sha, report.commit.url)}</td>
 <td>${report.run === undefined ? DASH : link(`#${report.run.number}`, report.run.url)}</td>
@@ -823,7 +821,7 @@ ${runs
   .map(
     (run) => `<tr>
 <td><a href="runs/${escape(run.name)}/">#${escape(run.name)}/</a></td>
-<td>${escape(dateOf(run.published))}</td>
+<td>${escape(runDate(run.published))}</td>
 <td>${countsCell(run.counts, undefined)}</td>
 </tr>`,
   )

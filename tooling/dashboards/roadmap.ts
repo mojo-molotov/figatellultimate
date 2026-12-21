@@ -18,11 +18,11 @@ interface RoadmapMilestone {
 }
 
 const ROADMAP_STYLE = `
-.board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gutter)}
 .m-card{overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
 .m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .m-title{font-weight:600;font-size:15.5px;line-height:1.35;color:var(--fg)}
-.m-summary{margin:0;font-size:14px;color:var(--muted);line-height:1.55}
+.m-summary{margin:0 0 auto;font-size:14px;color:var(--muted);line-height:1.55}
 .m-meta{display:flex;justify-content:space-between;font:500 13px var(--mono);color:var(--muted)}
 .ring-hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
 .dist-bar{display:flex;gap:3px;height:14px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:16px 0}

@@ -343,6 +343,7 @@ describe('custom report dashboards', () => {
 
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
+      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z' }, { name: '40' }],
       markdown: [
         scores,
         '### Optimized `/_next/image` files',
@@ -378,6 +379,12 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    // A run dated with its zone, one without a date marked so; on a phone, each run a centered card.
+    expect(lhHtml).toContain('<span>#41</span><span class="muted">2026-12-21 02:48 (UTC)</span>');
+    expect(lhHtml).toContain('<span>#40</span><span class="muted">-</span>');
+    expect(lhHtml).toContain('.run-row{flex-direction:column;justify-content:center');
+    // The title and its sentence stay one block, on a desktop as on a phone: the hero is never split in columns.
+    expect(lhHtml).not.toMatch(/\.hero\{[^}]*grid-template-columns/);
     expect(lhHtml).toContain('Best Practices');
     expect(lhHtml).toContain('.dumb-dot.equal::after');
     expect(lhHtml).toContain('--separation');
@@ -386,6 +393,12 @@ describe('custom report dashboards', () => {
     expect(exHtml).not.toContain('id="tab-diff"');
     expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
+    // One gutter between the board's cards, its head and its controls; each card's bar pushed to its bottom.
+    expect(rmHtml).toContain('gap:var(--gutter)}');
+    expect(rmHtml).toContain(
+      '.card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--gutter);margin-bottom:var(--gutter)}',
+    );
+    expect(rmHtml).toContain('.m-summary{margin:0 0 auto;');
     expect(rmHtml).not.toMatch(/view more/i);
     expect(rmHtml).not.toContain('markdown.html');
 
