@@ -38,7 +38,7 @@ const BENCH_STYLE = `
 .share-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:middle}
 .whisker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:14px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
 .whisker-row:last-child{border-bottom:0}
-.whisker-track{grid-column:1/-1;order:3;position:relative;height:26px;background:var(--surface-alt);border-radius:var(--r-sm)}
+.whisker-track{grid-column:1/-1;order:3;position:relative;height:36px;background:var(--surface-alt);border-radius:var(--r-sm)}
 .whisker-line{position:absolute;top:50%;height:2px;background:var(--muted);transform:translateY(-50%)}
 .whisker-box{position:absolute;top:22%;height:56%;background:var(--accent-soft);border:1.5px solid var(--accent);border-radius:3px}
 .whisker-med{position:absolute;top:10%;height:80%;width:2.5px;background:var(--accent);transform:translateX(-50%)}
@@ -493,10 +493,26 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
       med.style.left = `${((s.medianMs / max) * 100).toFixed(1)}%`;
       track.append(line, box, med);
 
-      s.timesMs.forEach((runMs, idx) => {
+      const placedDots = s.timesMs
+        .map((runMs, idx) => ({ runMs, idx, pct: (runMs / max) * 100 }))
+        .sort((a, b) => a.pct - b.pct);
+
+      const offsets = [0, -8, 8, -13, 13];
+      let clusterCount = 0;
+      let lastPct = -Infinity;
+
+      for (const { runMs, idx, pct } of placedDots) {
+        if (pct - lastPct < 2.2) clusterCount += 1;
+        else clusterCount = 0;
+
+        lastPct = pct;
+        const offsetY = offsets[clusterCount % offsets.length] ?? 0;
         const dot = rt.el('span', 'whisker-dot');
 
-        dot.style.left = `${((runMs / max) * 100).toFixed(1)}%`;
+        dot.style.left = `${pct.toFixed(1)}%`;
+
+        if (offsetY !== 0) dot.style.top = `calc(50% + ${String(offsetY)}px)`;
+
         dot.addEventListener('mousemove', (ev) => {
           ev.stopPropagation();
 
@@ -504,7 +520,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         });
         dot.addEventListener('mouseleave', rt.hideTip);
         track.append(dot);
-      });
+      }
 
       const numbered = s.timesMs.map((v, i) => `#${String(i + 1)}: ${fmtS(v)}`).join(', ');
 
