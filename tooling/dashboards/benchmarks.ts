@@ -64,6 +64,7 @@ const BENCH_STYLE = `
 .zoom-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border-soft)}
 .zoom-head h2{flex:1 1 12em;min-width:0;margin:0;font-size:15px;overflow-wrap:break-word}
 .zoom-level{min-width:4ch;text-align:center;font-size:13px}
+.zoom-head [aria-disabled="true"]{opacity:.45;cursor:default}
 .zoom-stage{overflow-x:auto;overscroll-behavior:contain;padding:40px 56px 16px}
 .zoom-canvas{min-width:100%}
 .zoom-readout{margin:0;padding:10px 16px 16px;font:500 13px var(--mono)}

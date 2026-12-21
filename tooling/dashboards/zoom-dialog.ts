@@ -18,7 +18,8 @@
  *
  * Invariants, checked by `zoom-dialog.test.ts`:
  *     - The focus never leaves an open dialog by Tab, and returns to its opener once it closes.
- *     - The zoom never goes below 1× nor above 8×, whether by buttons or the wheel.
+ *     - The zoom never goes below 1× nor above 8×, whether by buttons or the wheel, and a zoom button at its bound
+ *       keeps the focus.
  */
 
 /** What a zoom dialog shows. */
@@ -88,8 +89,9 @@ export function openZoomDialog(options: ZoomDialogOptions): HTMLDialogElement {
     zoom = Math.min(8, Math.max(1, Math.round(next * 4) / 4));
     canvas.style.width = `${String(zoom * 100)}%`;
     level.textContent = `${String(zoom)}×`;
-    zoomOut.disabled = zoom <= 1;
-    zoomIn.disabled = zoom >= 8;
+    // Marked, never disabled: a disabled button would drop the focus out of the dialog.
+    zoomOut.setAttribute('aria-disabled', String(zoom <= 1));
+    zoomIn.setAttribute('aria-disabled', String(zoom >= 8));
   };
 
   const finish = (): void => {
@@ -133,9 +135,7 @@ export function openZoomDialog(options: ZoomDialogOptions): HTMLDialogElement {
 
     if (event.key !== 'Tab') return;
 
-    const focusable = [...dialog.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter(
-      (el) => !(el instanceof HTMLButtonElement && el.disabled),
-    );
+    const focusable = [...dialog.querySelectorAll<HTMLElement>('button, [tabindex="0"]')];
 
     const first = focusable[0];
     const last = focusable.at(-1);

@@ -72,9 +72,7 @@ describe('the zoom dialog', () => {
   it('keeps Tab and Shift+Tab inside, and writes the focused point in its readout', () => {
     const { dialog } = open();
 
-    const focusable = [...dialog.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter(
-      (el) => !(el instanceof HTMLButtonElement && el.disabled),
-    );
+    const focusable = [...dialog.querySelectorAll<HTMLElement>('button, [tabindex="0"]')];
 
     const first = focusable[0];
     const last = focusable.at(-1);
@@ -104,12 +102,17 @@ describe('the zoom dialog', () => {
     };
 
     expect(zoomOf(dialog)).toBe('100%');
-    expect(control(dialog, 'Zoom out').disabled).toBe(true);
+    expect(control(dialog, 'Zoom out').getAttribute('aria-disabled')).toBe('true');
+
+    // Pressed by keyboard to its bound, a zoom button keeps the focus: disabled, it would drop it out of the dialog.
+    control(dialog, 'Zoom in').focus();
 
     for (let i = 0; i < 10; i += 1) control(dialog, 'Zoom in').click();
 
     expect(zoomOf(dialog)).toBe('800%');
-    expect(control(dialog, 'Zoom in').disabled).toBe(true);
+    expect(control(dialog, 'Zoom in').getAttribute('aria-disabled')).toBe('true');
+    expect(control(dialog, 'Zoom in').disabled).toBe(false);
+    expect(document.activeElement).toBe(control(dialog, 'Zoom in'));
 
     control(dialog, 'Reset the zoom').click();
     expect(zoomOf(dialog)).toBe('100%');
