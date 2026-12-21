@@ -10,8 +10,9 @@
  *     - Reuses `playwright` from the repository root and `axe-core/axe.min.js` from `examples/next` so the scaffold
  *       keeps zero extra runtime or test dependencies.
  *     - Always terminates the spawned `next start` process group and browser in `finally`.
- *     - `next start` listens on its default host, never `-H 127.0.0.1`: bound to an address, Next 16 rewrites a
- *       middleware's locale to an absolute `localhost` URL, and the scaffolded home page then redirects to itself.
+ *     - `next start` listens on `localhost`, and the check loads `localhost` too: bound to `127.0.0.1`, Next 16
+ *       rewrites a middleware's locale to an absolute `localhost` URL, and the scaffolded home page redirects to
+ *       itself; one name keeps the probe, the page and its redirects on one origin, and the site off the network.
  *     - A wait that times out names the last answer it got (a status, a redirect loop), not only that it waited.
  */
 import { spawn } from 'node:child_process';
@@ -102,10 +103,10 @@ async function main(): Promise<void> {
     return;
   }
 
-  const url = `http://127.0.0.1:${portArg}/`;
+  const url = `http://localhost:${portArg}/`;
   const axePath = resolveAxeScript();
 
-  const server = spawn(process.execPath, [nextBin, 'start', '-p', portArg], {
+  const server = spawn(process.execPath, [nextBin, 'start', '-H', 'localhost', '-p', portArg], {
     cwd: root,
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
