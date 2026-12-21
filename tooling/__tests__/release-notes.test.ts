@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatReleaseNotes,
+  hasMajorBump,
   parseChangesetMarkdown,
   readChangesetsDir,
   type BumpLevel,
@@ -35,6 +36,8 @@ describe('release-notes', () => {
     const md = formatReleaseNotes(entries);
 
     expect(md.indexOf('## Major')).toBeLessThan(md.indexOf('## Patch'));
+    expect(hasMajorBump(entries)).toBe(true);
+    expect(hasMajorBump([{ file: 'b.md', bump: 'patch', packages: ['pkg-b'], summary: 'Fix typo.' }])).toBe(false);
     expect(md).toContain('- **pkg-a**: Drop old API.');
     expect(formatReleaseNotes([])).toContain('No pending changesets.');
     expect(readChangesetsDir('.changeset').length).toBeGreaterThanOrEqual(0);
