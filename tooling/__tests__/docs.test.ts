@@ -9,6 +9,7 @@
  *         ├──> every export: a JSDoc
  *         ├──> every exported function: one `@param` per parameter, `@returns` unless it returns nothing
  *         └──> every public function (reachable from a package entry): shown in an `@example` of its module
+ *     every script, tests and the example included ──> no comment cites an issue or pull request number
  *
  * Key design decisions:
  *     - The compiler API, not regular expressions: overloads are one export documented once, re-exports resolve to
@@ -20,7 +21,8 @@
  *     - A compound component's parts are shown in their root's example (`<Pagination>` with `<PaginationLink>`):
  *       a public function counts as shown when any `@example` of its module uses it.
  *
- * Limitations: the content of a comment is not judged, only its presence; the example app is not checked.
+ * Limitations: the content of a comment is not judged, only its presence and the absence of process traces and issue
+ * numbers; the example app's exports are not checked.
  */
 import { globSync, readdirSync, readFileSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
@@ -186,6 +188,35 @@ const isDiagramLine = (line: string): boolean => /^ \* {4,}.*(?:──>|└─|�
 /** Process-trace phrases that belong to conversation history, not code comments. */
 const PROCESS_TRACE = /\b(?:as\s+)?(?:chosen|asked|requested|decided|agreed)\s+(?:with|by)\s+the\s+user\b/i;
 
+/**
+ * An issue or pull request number in a comment (`#222`), outside inline code: the code says what it does and why, a
+ * ticket number says where the conversation was. Hex colors (`#fff`, `#1e1e1e`) do not match.
+ */
+const ISSUE_NUMBER = /(?:^|[\s(,[])#\d{1,5}(?![\w-])/;
+
+/** Folders an issue-number scan never enters: dependencies, build output, generated code and disposable trees. */
+const UNREAD = new Set(['node_modules', 'dist', '.next', '.figatellultimate', '.tmp', 'fixtures']);
+
+/** Every script of the packages, the tooling and the example, tests included. */
+function scriptsUnder(dir: string): string[] {
+  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+
+    if (entry.isDirectory()) return UNREAD.has(entry.name) ? [] : scriptsUnder(path);
+
+    return /\.(?:tsx?|mts|mjs)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
+  });
+}
+
+/** The comment part of a line (`//` or a block comment's `*` line), its inline code removed. */
+function commentOf(line: string): string | undefined {
+  const block = /^\s*(?:\/\*+|\*)(.*)$/.exec(line);
+  const trailing = /(?:^|\s)\/\/(.*)$/.exec(line);
+  const comment = block?.[1] ?? trailing?.[1];
+
+  return comment?.replaceAll(/`[^`]*`/g, '');
+}
+
 /** Maximum column width for module header lines (matches `printWidth` in `prettier.config.js`). */
 const HEADER_MAX_COLUMNS = 120;
 
@@ -295,6 +326,25 @@ describe('documentation', () => {
     );
 
     expect(traces, `process traces:\n${traces.join('\n')}`).toEqual([]);
+  });
+
+  it('no comment cites an issue or pull request number @allure.label.tag:docs', () => {
+    const scripts = ['packages', 'tooling', 'examples/next'].flatMap(scriptsUnder);
+
+    const numbers = scripts.flatMap((file) =>
+      readFileSync(join(ROOT, file), 'utf8')
+        .split(/\r?\n/)
+        .flatMap((line, index) => {
+          const comment = commentOf(line);
+
+          return comment !== undefined && ISSUE_NUMBER.test(comment) ? [`${file}:${String(index + 1)}`] : [];
+        }),
+    );
+
+    // Precondition: the scan reads tests and the example's scripts, where such comments were found.
+    expect(scripts).toContain('examples/next/scripts/browse.ts');
+    expect(scripts.some((file) => file.includes('/__tests__/'))).toBe(true);
+    expect(numbers, `issue numbers in comments:\n${numbers.join('\n')}`).toEqual([]);
   });
 
   it('every export carries a JSDoc @allure.label.tag:docs', () => {

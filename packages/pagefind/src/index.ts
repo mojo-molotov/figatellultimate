@@ -198,8 +198,10 @@ async function foreignNames(outputDirectory: string): Promise<string[]> {
 }
 
 /**
- * Writes every locale's bundle into one sibling staging directory and swaps it into `outputDirectory` with backup and
- * rollback so stale locales are removed and an I/O error never clobbers the last valid index.
+ * Resolves `segment` inside `root`, refusing a null byte or a path that leaves `root` (`..`, an absolute path): a
+ * locale or a file path from Pagefind never writes outside the staging directory.
+ *
+ * @throws {TypeError} When `segment` holds a null byte or resolves outside `root`.
  */
 function assertContained(root: string, segment: string, label: string): string {
   if (segment.includes('\0')) throw new TypeError(`${label} must not contain null bytes.`);
@@ -213,6 +215,10 @@ function assertContained(root: string, segment: string, label: string): string {
   return destination;
 }
 
+/**
+ * Writes every locale's bundle into one sibling staging directory and swaps it into `outputDirectory` with backup and
+ * rollback so stale locales are removed and an I/O error never clobbers the last valid index.
+ */
 async function writeBundles(
   outputDirectory: string,
   bundles: readonly {
