@@ -9,6 +9,10 @@
  *     - Returned report and arrays are frozen and inputs are never mutated.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 /** Minimal GitHub Project snapshot inspected for repository linkage. */
 export interface GitHubProjectSnapshot {
   readonly number: number;
@@ -89,4 +93,81 @@ export function formatProjectLinkReportMarkdown(report: ProjectLinkReport): stri
   lines.push('');
 
   return lines.join('\n');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON array of `GitHubProjectSnapshot` entries without type assertions. */
+export function parseProjectSnapshots(raw: unknown): readonly GitHubProjectSnapshot[] {
+  if (!Array.isArray(raw)) {
+    throw new TypeError('Expected project snapshots to be a JSON array.');
+  }
+
+  const out: GitHubProjectSnapshot[] = [];
+
+  for (const [index, entry] of raw.entries()) {
+    if (!isRecord(entry)) {
+      throw new TypeError(`Expected project snapshot at index ${String(index)} to be an object.`);
+    }
+
+    const num = entry['number'];
+    const title = entry['title'];
+    const owner = entry['owner'];
+    const linked = entry['linkedRepositories'];
+
+    if (typeof num !== 'number' || typeof title !== 'string' || typeof owner !== 'string') {
+      throw new TypeError(
+        `Expected project snapshot at index ${String(index)} to declare numeric "number" and string "title"/"owner".`,
+      );
+    }
+
+    if (!Array.isArray(linked) || linked.some((item) => typeof item !== 'string')) {
+      throw new TypeError(`Expected project snapshot at index ${String(index)} "linkedRepositories" to be strings.`);
+    }
+
+    out.push(
+      Object.freeze({
+        number: num,
+        title,
+        owner,
+        linkedRepositories: Object.freeze(linked.filter((item): item is string => typeof item === 'string')),
+      }),
+    );
+  }
+
+  return Object.freeze(out);
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      input: { type: 'string' },
+      repo: { type: 'string', default: 'mojo-molotov/figatellultimate' },
+      format: { type: 'string', default: 'markdown' },
+    },
+  });
+
+  if (values.input === undefined || values.input.trim() === '') {
+    process.stderr.write(
+      'Usage: node tooling/project-link-check.ts --input <projects.json> [--repo owner/name] [--format markdown|json]\n',
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const snapshots = parseProjectSnapshots(JSON.parse(readFileSync(values.input, 'utf8')));
+  const report = checkProjectRepoLinks(snapshots, values.repo);
+
+  process.stdout.write(
+    values.format === 'json' ? `${JSON.stringify(report, null, 2)}\n` : formatProjectLinkReportMarkdown(report),
+  );
+
+  if (!report.ok) process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }

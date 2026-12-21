@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkProjectRepoLinks,
   formatProjectLinkReportMarkdown,
+  parseProjectSnapshots,
   type GitHubProjectSnapshot,
   type ProjectLinkFinding,
   type ProjectLinkReport,
@@ -43,5 +44,17 @@ describe('project-link-check', () => {
 
     expect(md).toContain('Project #7 (Floating) — linked: none');
     expect(md).toContain('gh project link 7 --owner mojo-molotov --repo figatellultimate');
+  });
+
+  it('parses valid snapshots and rejects malformed payloads', () => {
+    const parsed = parseProjectSnapshots([
+      { number: 3, title: 'Roadmap', owner: 'mojo-molotov', linkedRepositories: ['mojo-molotov/figatellultimate'] },
+    ]);
+
+    expect(parsed).toHaveLength(1);
+    expect(() => parseProjectSnapshots({})).toThrow(TypeError);
+    expect(() => parseProjectSnapshots([{ number: '3', title: 'Bad', owner: 'o', linkedRepositories: [] }])).toThrow(
+      TypeError,
+    );
   });
 });
