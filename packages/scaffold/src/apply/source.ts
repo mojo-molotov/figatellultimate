@@ -577,7 +577,32 @@ function unexpected(
 
 /** Code without its non-literal whitespace, to compare two writings of one value without collapsing spaces in strings. */
 function squeeze(code: string): string {
-  return code.replaceAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\s+/g, (token) =>
-    /^\s+$/.test(token) ? '' : token,
-  );
+  let out = '';
+  let quote: string | undefined;
+
+  for (let i = 0; i < code.length; i += 1) {
+    const ch = code[i] ?? '';
+
+    if (quote !== undefined) {
+      out += ch;
+
+      if (ch === '\\' && i + 1 < code.length) {
+        i += 1;
+        out += code[i] ?? '';
+      } else if (ch === quote) {
+        quote = undefined;
+      }
+
+      continue;
+    }
+
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      out += ch;
+    } else if (!/\s/.test(ch)) {
+      out += ch;
+    }
+  }
+
+  return out;
 }

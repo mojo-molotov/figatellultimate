@@ -849,7 +849,13 @@ function initDashboardShell(mobile: MediaQueryList): void {
   const switcher = document.querySelector<HTMLSelectElement>('[data-dash-switch]');
 
   switcher?.addEventListener('change', () => {
-    if (switcher.value.length > 0) window.location.href = switcher.value;
+    const raw = switcher.value;
+
+    if (raw.length === 0) return;
+
+    const target = new URL(raw, window.location.href);
+
+    if (target.origin === window.location.origin) window.location.href = target.href;
   });
 
   document.addEventListener('keydown', (event) => {

@@ -18,7 +18,7 @@
  *     - Fails cleanly on persistent HTML, metadata, raw asset, or HTTP mismatches.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -136,14 +136,20 @@ function collectSampleAssets(siteDir: string, family: string): readonly Expected
     if (assets.length >= MAX_ASSETS_PER_FAMILY) break;
 
     const fullPath = join(filesDir, entry);
-    const stat = statSync(fullPath);
+    const fd = openSync(fullPath, 'r');
 
-    if (!stat.isFile() || stat.size > MAX_ASSET_BYTES) continue;
+    try {
+      const stat = fstatSync(fd);
 
-    assets.push({
-      relativePath: `${family}/files/${entry}`,
-      sha256: sha256(readFileSync(fullPath)),
-    });
+      if (!stat.isFile() || stat.size > MAX_ASSET_BYTES) continue;
+
+      assets.push({
+        relativePath: `${family}/files/${entry}`,
+        sha256: sha256(readFileSync(fd)),
+      });
+    } finally {
+      closeSync(fd);
+    }
   }
 
   return assets;

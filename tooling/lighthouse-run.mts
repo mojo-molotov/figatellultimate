@@ -265,19 +265,31 @@ function imageRequest(item: NetworkItem): ImageRequest {
 async function localizeImage(image: ImageRequest, outDir: string): Promise<string | undefined> {
   const hash = createHash('sha256').update(image.url).digest('hex').slice(0, 12);
   const base = image.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]+/g, '-');
-  const extension = image.type.startsWith('image/') ? image.type.slice('image/'.length) : 'img';
+  const rawExt = image.type.startsWith('image/') ? image.type.slice('image/'.length) : 'img';
+  const extension = rawExt.replace(/[^a-zA-Z0-9]+/g, '') || 'img';
   const relative = `images/${hash}-${base}.${extension}`;
-  const absolute = join(outDir, relative);
-
-  if (existsSync(absolute)) return relative;
+  const imagesDir = join(outDir, 'images');
+  const absolute = join(imagesDir, `${hash}-${base}.${extension}`);
 
   try {
-    const response = await globalThis.fetch(image.url, { signal: globalThis.AbortSignal.timeout(15_000) });
+    const parsedUrl = new URL(image.url);
+
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') return undefined;
+
+    const response = await globalThis.fetch(parsedUrl.href, { signal: globalThis.AbortSignal.timeout(15_000) });
 
     if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
 
-    mkdirSync(join(outDir, 'images'), { recursive: true });
-    await writeFile(absolute, new Uint8Array(await response.arrayBuffer()));
+    mkdirSync(imagesDir, { recursive: true });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+
+    try {
+      await writeFile(absolute, bytes, { flag: 'wx' });
+    } catch (writeError) {
+      if (!(writeError instanceof Error) || !('code' in writeError) || writeError.code !== 'EEXIST') {
+        throw writeError;
+      }
+    }
 
     return relative;
   } catch (error) {
