@@ -10,6 +10,10 @@
  *     - Every formatted diagnostic contains the code, what happened, why, how to fix, and the documentation URL.
  */
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
 const ERROR_CODE_PATTERN = /^FIG-[0-9]{4}$/;
 
 /** One cataloged user-facing error entry. */
@@ -91,4 +95,78 @@ export function checkErrorDocsCoverage(entries: readonly ErrorCodeEntry[], docMa
   }
 
   return Object.freeze(missing.sort());
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Parses and validates a JSON array of `ErrorCodeEntry` objects without type assertions. */
+export function parseErrorCatalog(raw: unknown): readonly ErrorCodeEntry[] {
+  if (!Array.isArray(raw)) {
+    throw new TypeError('Expected error catalog to be a JSON array.');
+  }
+
+  const entries: ErrorCodeEntry[] = [];
+
+  for (const [index, item] of raw.entries()) {
+    if (!isRecord(item)) {
+      throw new TypeError(`Expected error catalog entry at index ${String(index)} to be an object.`);
+    }
+
+    const code = item['code'];
+    const what = item['what'];
+    const why = item['why'];
+    const fix = item['fix'];
+
+    if (typeof code !== 'string' || typeof what !== 'string' || typeof why !== 'string' || typeof fix !== 'string') {
+      throw new TypeError(`Invalid error catalog entry at index ${String(index)}.`);
+    }
+
+    entries.push(Object.freeze({ code, what, why, fix }));
+  }
+
+  return Object.freeze(entries);
+}
+
+function main(): void {
+  const { values } = parseArgs({
+    options: {
+      catalog: { type: 'string' },
+      docs: { type: 'string' },
+    },
+  });
+
+  if (values.catalog === undefined || values.catalog.trim() === '') {
+    process.stderr.write('Usage: node tooling/error-codes.ts --catalog <catalog.json> [--docs <errors.md>]\n');
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const entries = parseErrorCatalog(JSON.parse(readFileSync(values.catalog, 'utf8')));
+  const validation = validateErrorCatalog(entries);
+
+  const missingDocs =
+    values.docs === undefined ? [] : checkErrorDocsCoverage(entries, readFileSync(values.docs, 'utf8'));
+
+  if (validation.ok && missingDocs.length === 0) {
+    process.stdout.write(`Validated ${String(entries.length)} error code(s).\n`);
+
+    return;
+  }
+
+  for (const issue of validation.issues) {
+    process.stdout.write(`- ${issue.code}: ${issue.reason}\n`);
+  }
+
+  for (const code of missingDocs) {
+    process.stdout.write(`- ${code}: missing from documentation.\n`);
+  }
+
+  process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }

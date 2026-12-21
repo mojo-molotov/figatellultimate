@@ -4,6 +4,7 @@ import {
   checkErrorDocsCoverage,
   errorDocUrlOf,
   formatErrorDiagnostic,
+  parseErrorCatalog,
   validateErrorCatalog,
   type ErrorCatalogIssue,
   type ErrorCatalogValidation,
@@ -59,5 +60,13 @@ describe('error-codes catalog helpers', () => {
     const missing = checkErrorDocsCoverage(entries, '# Errors\n\n## FIG-0001\n\nExplained here.\n');
 
     expect(missing).toEqual(['FIG-0002']);
+  });
+
+  it('parses valid error catalogs and rejects malformed payloads', () => {
+    const parsed = parseErrorCatalog([{ code: 'FIG-0001', what: 'a', why: 'b', fix: 'c' }]);
+
+    expect(parsed).toHaveLength(1);
+    expect(() => parseErrorCatalog({})).toThrow(TypeError);
+    expect(() => parseErrorCatalog([{ code: 1, what: 'a', why: 'b', fix: 'c' }])).toThrow(TypeError);
   });
 });
