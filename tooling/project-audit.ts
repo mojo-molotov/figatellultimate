@@ -31,6 +31,7 @@ import {
   type HealthTrackingIssue,
   type ProjectHealthReport,
 } from './project-health.ts';
+import { checkProjectRepoLinks, type GitHubProjectSnapshot, type ProjectLinkReport } from './project-link-check.ts';
 
 /** Snapshot JSON consumed by `pnpm project:audit --input <path>`. */
 export interface ProjectAuditSnapshot {
@@ -39,6 +40,8 @@ export interface ProjectAuditSnapshot {
   readonly requiredFields: readonly string[];
   readonly trackingIssues?: readonly HealthTrackingIssue[] | undefined;
   readonly waveByIssue?: Readonly<Record<string, string>> | undefined;
+  readonly projects?: readonly GitHubProjectSnapshot[] | undefined;
+  readonly expectedRepo?: string | undefined;
 }
 
 /** One issue's pending derived-field updates. */
@@ -51,6 +54,7 @@ export interface IssueFieldDiff {
 export interface ProjectAuditResult {
   readonly health: ProjectHealthReport;
   readonly fieldDiffs: readonly IssueFieldDiff[];
+  readonly linkReport?: ProjectLinkReport | undefined;
   readonly ok: boolean;
 }
 
@@ -90,29 +94,49 @@ export function runProjectAudit(snapshot: ProjectAuditSnapshot): ProjectAuditRes
 
   fieldDiffs.sort((a, b) => a.issueNumber - b.issueNumber);
 
+  const linkReport =
+    snapshot.projects === undefined
+      ? undefined
+      : checkProjectRepoLinks(snapshot.projects, snapshot.expectedRepo ?? 'mojo-molotov/figatellultimate');
+
   const ok =
     health.missingFromProject.length === 0 &&
     health.missingFields.length === 0 &&
     health.orphanedItems.length === 0 &&
     health.trackingDrift.length === 0 &&
-    fieldDiffs.length === 0;
+    fieldDiffs.length === 0 &&
+    (linkReport === undefined || linkReport.ok);
 
   return Object.freeze({
     health,
     fieldDiffs: Object.freeze(fieldDiffs),
+    ...(linkReport === undefined ? {} : { linkReport }),
     ok,
   });
 }
 
 /** Renders a `ProjectAuditResult` as concise Markdown suitable for CI summaries or audit files. */
 export function formatProjectAuditMarkdown(result: ProjectAuditResult): string {
-  const { health, fieldDiffs, ok } = result;
+  const { health, fieldDiffs, linkReport, ok } = result;
   const lines: string[] = ['# Project audit', ''];
 
   if (ok) {
     lines.push('No project drift or pending derived-field updates detected.', '');
 
     return lines.join('\n');
+  }
+
+  if (linkReport !== undefined && !linkReport.ok) {
+    lines.push(`## Projects missing repository link (\`${linkReport.expectedRepo}\`)`, '');
+
+    for (const finding of linkReport.findings) {
+      const current = finding.linkedRepositories.length > 0 ? finding.linkedRepositories.join(', ') : 'none';
+
+      lines.push(`- Project #${String(finding.number)} (${finding.title}) — linked: ${current}`);
+      lines.push(`  Repair: \`${finding.repairCommand}\``);
+    }
+
+    lines.push('');
   }
 
   if (health.missingFromProject.length > 0) {
