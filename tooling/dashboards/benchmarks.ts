@@ -42,7 +42,7 @@ const BENCH_STYLE = `
 .whisker-line{position:absolute;top:50%;height:2px;background:var(--muted);transform:translateY(-50%)}
 .whisker-box{position:absolute;top:22%;height:56%;background:var(--accent-soft);border:1.5px solid var(--accent);border-radius:3px}
 .whisker-med{position:absolute;top:10%;height:80%;width:2.5px;background:var(--accent);transform:translateX(-50%)}
-.whisker-dot{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;background:var(--fg);opacity:.78;transform:translate(-50%,-50%);cursor:pointer}
+.whisker-dot{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--fg);opacity:1;transform:translate(-50%,-50%);cursor:pointer}
 .insight-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .insight-card .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .insight-card{padding:18px 20px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
