@@ -19,7 +19,7 @@
  *
  * Invariants, checked by `__tests__/train-merge.test.ts`:
  *     - Every commit aboard was read by a pass, fixes a finding of the last one, or is proved by a command.
- *     - The fixes of a first pass are read by a second.
+ *     - The fixes that any pass asked for are aboard, and those of a first pass are read by a second.
  *     - Each pass that found something names a skill that exists, or says why nothing could be learned.
  *     - Nothing is written on GitHub while a reason to wait remains.
  *
@@ -56,6 +56,9 @@ const cellsOf = (line: string): readonly string[] =>
 /** The pull requests a "Fixed by" cell names, those an answer mentions aside. */
 const fixesIn = (cell: string): readonly string[] =>
   [...(cell.split(/\banswered:/i)[0] ?? '').matchAll(/#(\d+)/g)].map(([, number = '']) => number);
+
+/** The head a line of the table says was read, by 12 characters of its SHA at least. */
+const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
 
 /** The pull request a squashed commit comes from, as GitHub ends its subject. */
 const boardedBy = (subject: string): string | undefined => /\(#(\d+)\)$/.exec(subject)?.[1];
@@ -95,6 +98,7 @@ export function reviewProblems(
   const end = after.findIndex((cells) => cells.length === 0);
   const passes = end === -1 ? after : after.slice(0, end);
   const isProof = ([pass = '']: readonly string[]): boolean => pass.toLowerCase() === 'proof';
+  const boardedSince = (read: string): readonly string[] => (head.startsWith(read) ? [] : since(read));
   const problems: string[] = [];
 
   if (passes.every(isProof)) problems.push('Its review has no pass: a proof only stands for the one that confirms.');
@@ -112,27 +116,31 @@ export function reviewProblems(
       if (!/#\d+/.test(fixed) && !answered)
         problems.push(`${name} has findings neither fixed nor answered: "Fixed by" takes #<n>, or "answered: <why>".`);
 
-      if (
-        !skills.some((skill) => new RegExp(`(?<![\\w-])${skill}(?![\\w-])`).test(lesson)) &&
-        !/^none:\s*\S/i.test(lesson)
-      )
-        problems.push(`${name} names no skill it changed: "Lesson" takes its name, or "none: <why it is one-off>".`);
+      const read = headOf(cells);
+      const boarded = read === undefined ? [] : boardedSince(read).map(boardedBy);
+      const missing = fixesIn(fixed).filter((fix) => !boarded.includes(fix));
+
+      if (missing.length > 0)
+        problems.push(`${name} has a fix that is not aboard: ${missing.map((fix) => `#${fix}`).join(', ')}.`);
+
+      const named = lesson.split(',').map((part) => part.replaceAll('`', '').trim());
+
+      if (!named.every((part) => skills.includes(part)) && !/^none:\s*\S/i.test(lesson))
+        problems.push(
+          `${name} names no skill it changed: "Lesson" takes their names alone, or "none: <why it is one-off>".`,
+        );
     }
   }
 
-  const [, lastHead = '', , , lastFixes = ''] = passes.at(-1) ?? [];
-  const last = /^`?([0-9a-f]{12,40})`?$/.exec(lastHead)?.[1];
+  const last = passes.at(-1) ?? [];
+  const read = headOf(last);
 
-  if (last === undefined)
+  if (read === undefined)
     return [...problems, 'Nobody read it: the last line of the table gives no head, 12 characters at least.'];
 
-  const fixes = fixesIn(lastFixes);
-  const boarded = head.startsWith(last) ? [] : since(last);
-  const missing = fixes.filter((fix) => !boarded.some((subject) => boardedBy(subject) === fix));
+  const fixes = fixesIn(last[4] ?? '');
+  const boarded = boardedSince(read);
   const unread = boarded.filter((subject) => !fixes.includes(boardedBy(subject) ?? ''));
-
-  if (missing.length > 0)
-    problems.push(`A fix of its last pass is not aboard: ${missing.map((fix) => `#${fix}`).join(', ')}.`);
 
   if (unread.length > 0)
     problems.push(`Nobody read what boarded since the last pass, and it asked for none of it: ${unread.join('; ')}.`);
@@ -175,9 +183,9 @@ function subjectsBetween(gh: Gh, from: string, to: string): readonly string[] {
     ),
   );
 
-  if (status !== 'ahead') throw new Error(`its last pass read ${from}, which it does not hold: review its head`);
+  if (status !== 'ahead') throw new Error(`a pass read ${from}, which it does not hold: review its head`);
 
-  if (total !== subjects.length) throw new Error(`${String(total)} commits since its last pass: review its head`);
+  if (total !== subjects.length) throw new Error(`${String(total)} commits since ${from}: review its head`);
 
   return subjects;
 }

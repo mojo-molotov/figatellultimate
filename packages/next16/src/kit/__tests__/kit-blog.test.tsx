@@ -451,10 +451,15 @@ describe('@figatellultimate/next16/kit: blog', () => {
     const keys = ['/blog/1', '/blog/2', '/blog/3'];
     let down = true;
 
-    const fetched = vi.fn<(url: string) => Promise<Response>>(() =>
+    const cards = Object.fromEntries(keys.map((key) => [key, card(key)]));
+    const items = keys.map((url, at) => ({ url, tags: [], authors: at === 1 ? [] : ['ada'], byDate: at, byTitle: at }));
+
+    const fetched = vi.fn<(url: string) => Promise<Response>>((url) =>
       down
         ? Promise.reject(new TypeError('Failed to fetch'))
-        : Promise.resolve(Response.json({ keys, cards: Object.fromEntries(keys.map((key) => [key, card(key)])) })),
+        : Promise.resolve(
+            Response.json(url === '/tag-listing/a' ? { strategy: 'whole', items, cards } : { keys, cards }),
+          ),
     );
 
     vi.stubGlobal('fetch', fetched);
@@ -515,6 +520,18 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(titles()).toEqual(['/blog/2']);
     expect(opened.container.querySelector('[data-slot="pagination"]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
+
+    // Filtered from there, its address holds no page any more: the list starts over, as when it is opened there.
+    Object.assign(address, { pathname: '/tags/a', search: 'authors=ada' });
+    opened.rerender(listing(2));
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/3']);
+    });
+    expect(opened.container.querySelector('[data-slot="pagination"]')).toBeNull();
+    fireEvent.click(more());
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/3', '/blog/1']);
+    });
   });
 
   it('filters and paginates BlogListingView through a stateful UrlAdapter', () => {
@@ -555,7 +572,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
         },
       },
       reset: 'Reset filters',
-      failure: { unavailable: 'Failed', retry: 'Retry' },
+      failure: { unavailable: 'Failed', retry: 'Retry', more: 'More' },
       pageSelect: {
         trigger: 'Page',
         current: (page, pages) => `Page ${String(page)} of ${String(pages)}`,

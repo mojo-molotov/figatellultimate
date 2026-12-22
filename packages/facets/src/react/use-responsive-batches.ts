@@ -24,6 +24,7 @@
  * Invariants, checked by `use-responsive-batches.test.tsx`:
  *     - The scroll observer is off on a desktop; a phone appends batches until none remain.
  *     - A late response can fill a batch only for the list instance that requested it.
+ *     - Another list never shows the batches of the one before, not even for one commit.
  *     - A failed batch stays `'error'` until `retry` loads it.
  *     - Back to a phone's list, its batches and its place are restored; a link opens the next page at its top.
  */
@@ -136,6 +137,18 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   }, [status]);
 
   const urlsKey = `${String(initialPage)}\u0000${firstBatchUrl ?? ''}\u0000${batchUrls.join('\u0000')}`;
+  const [listed, setListed] = useState(urlsKey);
+
+  // Another list starts over before it is drawn: reset by an effect, it would show the last one's batches for a commit.
+  if (listed !== urlsKey) {
+    setListed(urlsKey);
+    setBatches({});
+    setPage(initialPage);
+    setRenderedPage(initialPage);
+    setStatus('idle');
+    setFailed(undefined);
+  }
+
   // A new identity also invalidates requests from the first visit if the component returns to the same URLs.
   const activeList = useRef({ key: urlsKey });
 
@@ -144,12 +157,7 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
 
     activeList.current = { key: urlsKey };
     requestId.current += 1;
-    setBatches({});
-    setPage(initialPage);
-    setRenderedPage(initialPage);
-    setStatus('idle');
-    setFailed(undefined);
-  }, [urlsKey, initialPage]);
+  }, [urlsKey]);
 
   useEffect(() => {
     mountedRef.current = true;

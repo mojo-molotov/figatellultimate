@@ -576,7 +576,7 @@ scenario('Listings', 'Posts loaded on scroll on a phone', async (browser) => {
   for (const [path, filter, matches] of [
     ['/tags/accordion', 'authors=igor', (item) => item.terms.authors.includes('igor')],
     [AUTHOR_LISTING, 'tags=accordion', (item) => item.terms.tags.includes('accordion')],
-    [LISTING, 'tags=harp', (item) => item.terms.tags.includes('harp')],
+    [LISTING, 'authors=napoleon', (item) => item.terms.authors.includes('napoleon')],
   ] satisfies [string, string, (item: (typeof blogIndex)[number]) => boolean][]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -619,15 +619,17 @@ scenario('Listings', 'Posts loaded on scroll on a phone', async (browser) => {
 
     const narrowed = await shown(page);
     const total = Number((await page.locator('[data-slot="listing-total"]').innerText()).replace(/\D/g, ''));
-    const more = total > narrowed.length ? await scrollFor(page, narrowed.length) : narrowed;
 
-    check(total <= narrowed.length || more.length > narrowed.length, `${path}?${filter} on a phone: nothing added`);
+    check(total > narrowed.length, `${path}?${filter}: ${String(total)} posts, the check needs several pages`);
+    const more = await scrollFor(page, narrowed.length);
+
+    check(more.length > narrowed.length, `${path}?${filter} on a phone: nothing added`);
     check(
       more.every((key) => allowed.has(key)),
       `${path}?${filter} on a phone: a post the filter leaves out`,
     );
 
-    for (const address of [`${path}/page/2`, ...(total > narrowed.length ? [`${path}?${filter}&page=2`] : [])]) {
+    for (const address of [`${path}/page/2`, `${path}?${filter}&page=2`]) {
       await page.goto(`${base}${address}`, { waitUntil: 'networkidle' });
       await page.locator('[data-slot="pagination"]').waitFor();
 
@@ -639,6 +641,16 @@ scenario('Listings', 'Posts loaded on scroll on a phone', async (browser) => {
     }
 
     await page.close();
+
+    // Without scripts nothing loads on scroll: the links to the other pages are the only way to them.
+    const still = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+
+    await still.goto(`${base}${path}`);
+    check(
+      await still.locator(`[data-slot="pagination"] a[href="${path}/page/2"]`).first().isVisible(),
+      `${path} on a phone without scripts: no way to its second page`,
+    );
+    await still.close();
   }
 });
 
@@ -2667,17 +2679,24 @@ scenario('Listings', 'Desktop-only pagination code', async (browser) => {
 });
 
 scenario('Listings', 'Responsive controls follow the effective batch mode', async (browser) => {
-  const initialResponsive = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+  // Before hydration the pagination waits hidden, which scrolling replaces; without scripts it is all there is.
+  for (const scripts of [true, false]) {
+    const initial = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: scripts });
 
-  await initialResponsive.goto(`${base}/docs`);
-  check(
-    await initialResponsive
-      .locator('[data-slot="page-select-trigger"], [data-slot="page-select-fallback"], [data-slot="pagination"]')
+    await initial.route('**/*.js', (route) => route.abort());
+    await initial.goto(`${base}/docs`);
+
+    const hidden = await initial
+      .locator('[data-slot="pagination"]')
       .first()
-      .evaluate((element) => getComputedStyle(element).display === 'none'),
-    '/docs without hydration at the default phone width: pagination stays hidden',
-  );
-  await initialResponsive.close();
+      .evaluate((element) => getComputedStyle(element).display === 'none');
+
+    check(
+      hidden === scripts,
+      `/docs on a phone ${scripts ? 'before hydration' : 'without scripts'}: pagination ${hidden ? 'hidden' : 'shown'}`,
+    );
+    await initial.close();
+  }
 
   const customResponsive = await browser.newPage({ viewport: { width: 550, height: 800 } });
 

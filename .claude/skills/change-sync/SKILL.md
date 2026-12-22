@@ -11,7 +11,8 @@ Whenever behavior changes, update every artifact describing the old behavior in 
 
 1. Search the repository for every reference to the changed behavior, flag, export, slot, or file path.
    Look for what reads the same data as well. Once the content source forgot excluded files, `migrate` renamed every file but those and reported success.
-   Search for the old way of doing it too, not only for its name: when a command replaced boarding by hand, two skills still gave the steps by hand, or its old arguments.
+   Search for the old way of doing it too, by each word it was made of, its options included. When a command replaced boarding by hand, two skills still gave the steps by hand. When another replaced the merge, `gh pr merge` was searched, and a skill that named only `--match-head-commit` was missed.
+   An answer the site gives is checked in two places: `verify.ts` reads the built files at every pull request, `browse*.ts` the running site once a week. The media type of `ard.json` was updated in the first alone, and the weekly run broke on every system.
 2. Update or remove stale comments, JSDoc, `README.md` entries, skills under `.claude/skills/`, and `examples/next/public/skills/`.
    An option handed to a tool means what that tool reads in it: `exclude: 'drafts'` is a whole folder to Content Collections, and was one path to our own copy of the rule. Read how the tool's own code applies it, and test the short form, a pattern that names a folder and a hidden file: the first correction covered the short form alone, and the next review found the two others.
 3. Update or add tests matching the new contract (including `tooling/__tests__/repo-skills.test.ts`, `tooling/__tests__/skills.test.ts`, `tooling/__tests__/readmes.test.ts`, and `tooling/__tests__/docs.test.ts` when applicable).
