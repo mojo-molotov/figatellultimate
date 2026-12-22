@@ -62,6 +62,8 @@ One subject per branch. Two subjects in the working tree are two branches: stage
 
 Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' site: twenty merges in two days started some 180 runs. Pull requests ready together join `dev` as one. A lone one merges directly; a train never waits for a pull request that is not ready. Vercel deploys nothing for it (`examples/next/vercel.json`): only a batch has a preview.
 
+While a train is open, nothing else merges into `dev`: a pull request boards or waits, and a back-merge of `main` goes in before the train starts.
+
 1. Start it from `dev` (`-2` for a second one that day):
 
    ```sh
@@ -79,6 +81,7 @@ Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' s
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head reviewed and checked again. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
 3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
+   When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed like a passenger.
 4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `fix/<name>` pull request that boards like the others. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
 5. Check that the train holds only its passengers, on the head to merge:
 
@@ -86,7 +89,7 @@ Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' s
    git fetch origin && git rev-parse origin/train/<date> && git log --oneline origin/dev..origin/train/<date>
    ```
 
-   One commit per pull request boarded, each reviewed: that reading is the train's review. Then `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`.
+   One commit per pull request boarded, each reviewed, and the merge of `dev` when there was one: that reading is the train's review. Then `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`.
 6. Dispatch once the report workflows its passengers need.
 
 ## A batch

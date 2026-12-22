@@ -81,17 +81,21 @@ describe('gitflow in the repository', () => {
 
   const NEW = '0'.repeat(40);
   const EXISTING = '2'.repeat(40);
+  const PUSHED = '1'.repeat(40);
+  const DELETED = NEW;
 
   it.skipIf(process.platform === 'win32').each([
-    ['refs/heads/main', EXISTING, 1],
-    ['refs/heads/dev', EXISTING, 1],
-    ['refs/heads/train/2026-12-22', EXISTING, 1],
-    ['refs/heads/train/2026-12-22', NEW, 0],
-    ['refs/heads/feature/main', EXISTING, 0],
-    ['refs/tags/v1.0.0', NEW, 0],
-  ])('the hook answers a push to %s, at %s on GitHub, with the exit code %i', (ref, remote, code) => {
+    ['refs/heads/main', PUSHED, EXISTING, 1],
+    ['refs/heads/main', DELETED, EXISTING, 1],
+    ['refs/heads/dev', PUSHED, EXISTING, 1],
+    ['refs/heads/train/2026-12-22', PUSHED, EXISTING, 1],
+    ['refs/heads/train/2026-12-22', PUSHED, NEW, 0],
+    ['refs/heads/train/2026-12-22', DELETED, EXISTING, 0],
+    ['refs/heads/feature/main', PUSHED, EXISTING, 0],
+    ['refs/tags/v1.0.0', PUSHED, NEW, 0],
+  ])('the hook answers a push to %s of %s, at %s on GitHub, with the exit code %i', (ref, pushed, remote, code) => {
     const { status } = spawnSync('sh', [join(ROOT, '.husky', 'pre-push'), 'origin', 'url'], {
-      input: `refs/heads/here ${'1'.repeat(40)} ${ref} ${remote}\n`,
+      input: `refs/heads/here ${pushed} ${ref} ${remote}\n`,
     });
 
     expect(status).toBe(code);
