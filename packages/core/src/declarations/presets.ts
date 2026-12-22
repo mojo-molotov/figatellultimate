@@ -190,14 +190,32 @@ export interface BlogSeriesOptions {
   readonly messages?: readonly string[] | undefined;
 }
 
+/** Tag page options inside `blogPreset`. */
+export interface BlogTagPagesOptions {
+  /** URL base for tag pages; default `'tags'`. */
+  readonly base?: string | undefined;
+  /** Posts per tag page; default `12`. */
+  readonly perPage?: number | undefined;
+  /** Static JSON listing index prefix for paginated tags; default `'tag-listing'`. */
+  readonly index?: string | undefined;
+}
+
 /** Tag taxonomy options inside `blogPreset`. */
 export interface BlogTagsOptions {
   /** Closed list of tag keys. */
   readonly terms: readonly string[];
   /** Frontmatter field referencing tags; default `'tags'`. */
   readonly field?: string | undefined;
-  /** Required message fields per tag; default `['label']`. */
+  /**
+   * Required message fields per tag; default `['label']`. With `'description'` among them, it is the meta description
+   * of the tag's page.
+   */
   readonly messages?: readonly string[] | undefined;
+  /**
+   * A page per tag used by a published post, listing its posts: `true`, or its options; default `false`. A tag used
+   * once has its page too.
+   */
+  readonly pages?: boolean | BlogTagPagesOptions | undefined;
 }
 
 /** Options for `blogPreset`. */
@@ -337,7 +355,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   const taxonomies: Record<string, Taxonomy> = {};
 
   if (tagsConfig !== undefined) {
-    taxonomies['tags'] = defineTaxonomy(tagsConfig.terms, { messages: tagsConfig.messages ?? ['label'] });
+    taxonomies['tags'] = tagsOf(tagsConfig, options.indexed, name);
   }
 
   if (options.authors !== undefined) {
@@ -414,6 +432,27 @@ function folderPagesOf(
       ...(options.images === undefined ? {} : { images: options.images }),
     },
   };
+}
+
+/** The tags' taxonomy, with a page per tag when asked. */
+function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionName: string): Taxonomy {
+  const messages = tags.messages ?? ['label'];
+
+  if (tags.pages === undefined || tags.pages === false) return defineTaxonomy(tags.terms, { messages });
+
+  const { base = 'tags', perPage = 12, index = 'tag-listing' } = tags.pages === true ? {} : tags.pages;
+
+  return defineTaxonomy(tags.terms, {
+    messages,
+    pages: {
+      base,
+      perPage,
+      index,
+      collections: [collectionName],
+      ...(messages.includes('description') ? { metadata: { description: 'description' } } : {}),
+      ...(indexed === false ? { indexed: false } : {}),
+    },
+  });
 }
 
 /**

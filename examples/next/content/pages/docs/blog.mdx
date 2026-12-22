@@ -98,6 +98,39 @@ export const { GET, generateStaticParams } = blogRoutes.blogListingRoute;
 
 Les pages d’auteur suivent le même modèle, avec `blog.authorsRoute` dans `app/[locale]/authors/[...url]/page.tsx` et `blogRoutes.authorListingRoute` dans `app/[locale]/author-listing/[...term]/route.ts`.
 
+### Pages de tag
+
+Pour donner à chaque tag une page avec ses articles, activez `pages`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  tags: {
+    terms: ['announcement', 'guide'],
+    messages: ['label', 'description'], // la description que montrent les moteurs de recherche
+    pages: { perPage: 10 }, // ou `true`, pour 12 articles par page
+  },
+});
+```
+
+```tsx
+// app/[locale]/tags/[...url]/page.tsx
+import { blog } from '@/lib/blog';
+
+export const { generateStaticParams, generateMetadata } = blog.tagsRoute;
+export default blog.tagsRoute.Page;
+```
+
+```ts
+// app/[locale]/tag-listing/[...term]/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const { GET, generateStaticParams } = blogRoutes.tagListingRoute;
+```
+
+Le tag `guide` est alors servi sur `/tags/guide` dès qu’un article publié le porte.
+
 ## Catégories
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">

@@ -128,6 +128,32 @@ describe('presets', () => {
       (blog) => blog.collections['blog']?.related,
       null,
     ],
+    ['tags have no page unless asked', { tags: ['nextjs'] }, (blog) => blog.taxonomies['tags']?.pages, null],
+    [
+      'tag pages, with their defaults, follow the blog out of the search engines',
+      { tags: { terms: ['nextjs'], pages: true }, indexed: false },
+      (blog) => blog.taxonomies['tags']?.pages,
+      { base: 'tags', perPage: 12, index: 'tag-listing', collections: ['blog'], indexed: false },
+    ],
+    [
+      'tag pages take their own options, and their description from the messages that hold one',
+      {
+        name: 'news',
+        tags: {
+          terms: ['nextjs'],
+          messages: ['label', 'description'],
+          pages: { base: 'topics', perPage: 3, index: 'topic-listing' },
+        },
+      },
+      (blog) => blog.taxonomies['tags']?.pages,
+      {
+        base: 'topics',
+        perPage: 3,
+        index: 'topic-listing',
+        collections: ['news'],
+        metadata: { description: 'description' },
+      },
+    ],
     [
       'a renamed tags field is the reference, the related weight and the metadata field',
       { tags: { terms: ['nextjs'], field: 'topics' } },

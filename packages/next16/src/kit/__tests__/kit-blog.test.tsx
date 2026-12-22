@@ -133,7 +133,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(container.querySelector('[data-slot="post-footer"]')?.textContent).toContain('Ada');
   });
 
-  it('serves a blog configured without series, its series route answering 404', async () => {
+  it('serves a blog configured without series nor tag pages, their routes answering 404', async () => {
     const translator = (key: string): string => key;
 
     const siteCore = createNextSiteCore(
@@ -191,9 +191,10 @@ describe('@figatellultimate/next16/kit: blog', () => {
 
     const blog = createNextBlog(siteKit, blogRoutes);
 
-    await expect(blog.seriesRoute.Page({ params: Promise.resolve({ locale: 'en', url: ['x'] }) })).rejects.toThrow(
-      'NEXT_NOT_FOUND',
-    );
+    for (const { Page } of [blog.seriesRoute, blog.tagsRoute])
+      await expect(Page({ params: Promise.resolve({ locale: 'en', url: ['x'] }) })).rejects.toThrow('NEXT_NOT_FOUND');
+
+    expect(blogRoutes.tagListingRoute.generateStaticParams()).toEqual([]);
   });
 
   function blogWithSeries() {

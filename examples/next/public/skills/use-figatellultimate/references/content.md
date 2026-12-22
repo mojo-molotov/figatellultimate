@@ -1,6 +1,6 @@
 # Configuration and content
 
-Everything is declared once in `figatellultimate.config.ts`, as data: each `define…` validates its part where it is written and throws, saying what to fix, on an invalid declaration. For standard sections, prefer the high-level business presets (`pagesCollection`, `blogPreset`, `landingPagesCollection` from `@figatellultimate/core`) over hand-assembling grammars, `folderPages` and taxonomies; they compile to the exact same validated collections and mix freely with `defineCollection` / `defineTaxonomy`.
+Everything is declared once in `figatellultimate.config.ts`, as data: each `define…` validates its part where it is written and throws, saying what to fix, on an invalid declaration. For standard sections, prefer the high-level business presets (`pagesCollection`, `blogPreset`, `landingPagesCollection` from `@figatellultimate/core`) over hand-assembling grammars, `folderPages` and taxonomies; they compile to the exact same validated collections and mix freely with `defineCollection` / `defineTaxonomy`. Tags have no page by default: `tags: { terms, pages: true }` (or `{ base, perPage, index }`) gives each used tag one at `/tags/<tag>`, served by the blog kit's `blog.tagsRoute` (`app/[locale]/tags/[...url]/page.tsx`) and `blogRoutes.tagListingRoute` (`app/[locale]/tag-listing/[...term]/route.ts`).
 
 ```ts
 import { join } from 'node:path';
