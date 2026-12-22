@@ -161,6 +161,15 @@ describe('analyze', () => {
     expect(hasErrors(analysis)).toBe(false);
   });
 
+  it.each(['test---article', 'test-article---', 'test---article-', 'test---article---'])(
+    'warns once about %s, however many dashes it has, and suggests the tidy name',
+    (name) => {
+      expect(run(src('pages', `${name}.mdx`)).diagnostics).toEqual([
+        expect.objectContaining({ code: 'untidy-name', data: { name, part: 'slug' }, suggestions: ['test-article'] }),
+      ]);
+    },
+  );
+
   it('warns about a reservation that matches nothing, with suggestions', () => {
     const analysis = runReserving(src('pages', 'lp/sign-in.mdx'));
 
