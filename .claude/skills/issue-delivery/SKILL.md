@@ -39,7 +39,7 @@ gh pr comment "$pr" --body-file "$review/report.md"
 gh issue comment "$issue" --body-file "$review/report.md"
 ```
 
-Check both returned links and the current head. After a push or an issue edit, regenerate and verify again. Use a closing keyword only once every criterion has verified evidence on both threads and CI is green. Respect review holds and merge permissions independently. After an authorized merge confirm the change on `dev`, verify any required deployment, then check the issue and project status. Propose repeatable lessons with evidence and follow **gitflow** for cleanup.
+Check both returned links and the current head. After a push or an issue edit, regenerate and verify again. Use a closing keyword only once every criterion has verified evidence on both threads and CI is green. Respect review holds and merge permissions independently. After an authorized merge confirm the change on `dev`, verify any required deployment, then check the issue and project status. Follow **gitflow** for cleanup. Each review finding that could come back has gone into a skill before the merge (CLAUDE.md, "After a review"): its rule, the case that showed it, and the skill named in the pull request's review section.
 
 ## What counts as evidence
 
@@ -50,6 +50,7 @@ Check both returned links and the current head. After a push or an issue edit, r
 
 ## Working safely in the shell
 
-- One branch at a time in one checkout: commit (even a `wip` commit, rewritten before pushing) before switching branches. Uncommitted changes follow `git switch` to the next branch. Use a separate worktree for work that must go on in parallel.
+- One branch at a time in one checkout: commit (even a work-in-progress `chore: wip …` commit, rewritten before pushing: commitlint refuses a `wip:` type) before switching branches. Uncommitted changes follow `git switch` to the next branch. Use a separate worktree for work that must go on in parallel.
 - `rm` and `cp` may be interactive aliases on the maintainer's machine: use `command rm -f` and `command cp -f` in scripts and probes.
 - Run long commands such as `pnpm check` with the tool's background mode, never with a trailing `&`, and do not change the working tree until they finish.
+- A background command's notification reports how its wrapper ended, not the check: write the status into the log (`pnpm check > ../check.log 2>&1; echo "exit $?" >> ../check.log`) and read that last line before calling the check green. A red check was once taken for green from its notification, and CI found it.

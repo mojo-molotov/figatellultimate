@@ -72,6 +72,10 @@ The scenarios check the XML figatellultimate writes against what we believe is r
 - Check the mapping itself (order, escaping, dates) in the package's scenarios: they run at every push, the conformance tests weekly.
 - After a change to `feed.ts`, `sitemap.ts` or their routes, run `pnpm test:conformance` before pushing.
 
+## Tests that read the source
+
+A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
+
 ## Severity
 
 Allure sorts the reports by severity, read from the end of a test's title: `@allure.label.severity:critical`. A title without one is its own slice on the severity chart ("no severity"); the result badge falls back to normal. Most scenario tests carry none. A suite that is one failure mode, such as the watch lab, puts the label on the title the report reads. Judge what a user of the site loses when the behavior breaks, never copy the severity of the test above:
