@@ -60,17 +60,15 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
    git fetch origin && git push origin origin/dev:refs/heads/train/<YYYY-MM-DD>
    ```
 
-2. Board each pull request once its checks are green, pinned to the head they ran on, its full 40-character SHA (`gh pr view <n> --json headRefOid --jq .headRefOid`): an empty or short value is no pin (`gh` ignores the first, refuses the second). GitHub requires no check to join a train, and runs none when a pull request changes target, so the commands below stop at the first thing amiss: a branch that may not board, a check red or still running, a head that moved.
+2. Board each pull request once its checks are green:
 
    ```sh
-   node tooling/gitflow.ts "$(gh pr view <n> --json headRefName --jq .headRefName)" train/<date> &&
-     gh pr checks <n> &&
-     gh pr edit <n> --base train/<date> &&
-     gh pr merge <n> --squash --delete-branch --match-head-commit <sha> ||
-     { gh pr edit <n> --base dev; false; }
+   node tooling/train.ts <n> train/<date>
    ```
 
-   The last line puts a refused pull request back on `dev`: left on the train, it would lose its base when the train's branch is deleted.
+   It refuses a branch that may not board, a check that is red, running or missing, and a train that is full: five pull requests or 40 files, wagons aside. It pins the merge to the head it checked, and puts a refused pull request back on `dev`. Never board by hand with `gh pr merge`: GitHub requires nothing of a train. A pull request read before it boards (Dependabot's) takes the full SHA that was read as a third argument.
+
+   A full train closes: review it and merge it, and what is ready meanwhile takes the next one, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
 3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
@@ -82,7 +80,7 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
    git push -u origin wagon/<name> && gh pr create --base train/<date>
    ```
 
-   It boards with the commands of step 2, without `gh pr edit`. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
+   It boards with the command of step 2, on a full train too. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
 5. Check that the train holds only its passengers, on the head to merge:
 
    ```sh

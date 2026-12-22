@@ -58,6 +58,49 @@ describe('gitflowProblem', () => {
 });
 
 describe('gitflow in the repository', () => {
+  it('is what the gitflow skill’s table of branches says, row by row', () => {
+    const example = (branch: string): string =>
+      branch
+        .replace('<date>', '2026-12-22')
+        .replace('<version>', '0.2.0')
+        .replace('<name>', 'series')
+        .replace('…', 'npm/next');
+
+    const skill = read('.claude/skills/gitflow/SKILL.md');
+
+    const rows = [
+      ...skill.matchAll(/^\| `([a-z-]+(?:\/[^`]+)?)`[^|]*\| `[^|]+\| ([^|]+) \| (?:squash|merge commit) \|$/gm),
+    ].map(([, head = '', joins = '']) => ({
+      head: example(head),
+      // "that train" names no branch: its row starts from one.
+      joins: joins.startsWith('that train') ? 'train/2026-12-22' : (/`(dev|main)`/.exec(joins)?.[1] ?? ''),
+    }));
+
+    // Precondition: every kind of branch the check knows has its row.
+    expect(rows.map(({ head }) => head.split('/')[0]).sort()).toEqual([
+      'batch',
+      'dependabot',
+      'feature',
+      'fix',
+      'hotfix',
+      'main',
+      'release',
+      'train',
+      'wagon',
+    ]);
+
+    for (const { head, joins } of rows)
+      for (const base of ['dev', 'main', 'train/2026-12-22']) {
+        const boards = base.startsWith('train/') && /^(?:feature|fix|dependabot)\//.test(head);
+
+        expect({ head, base, joins: gitflowProblem(head, base) === undefined }).toEqual({
+          head,
+          base,
+          joins: base === joins || boards,
+        });
+      }
+  });
+
   it('is checked on every pull request, and CI runs on both long-lived branches', () => {
     const ci = read('.github/workflows/ci.yml');
 

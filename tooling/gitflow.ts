@@ -38,7 +38,7 @@
  * Limitations:
  *     - A feature's pull request targets `dev` until it boards, so that its CI runs: this check lets it join `dev`,
  *       and the gitflow skill alone says that it takes a train.
- *     - GitHub runs no check when a pull request changes target: the gitflow skill has this one run before boarding.
+ *     - GitHub runs no check when a pull request changes target: `tooling/train.ts`, which boards, runs this one.
  *     - Nothing checks that a release or hotfix on `main` was merged back into `dev` before the next batch, nor which
  *       merge method (squash vs merge commit) was selected on GitHub.
  */
