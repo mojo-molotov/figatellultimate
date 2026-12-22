@@ -143,6 +143,8 @@ describe('AppearancePicker', () => {
     await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
 
     expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'scandola']);
+    // The page's transitions, held during the change, run again.
+    expect(root.dataset['appearanceSettling']).toBeUndefined();
     expect(transition).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(SITE_THEME_STORAGE_KEY)).toBe('scandola');
     // No palette chosen yet: none remembered, the layout's own followed.
