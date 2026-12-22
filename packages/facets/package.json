@@ -62,7 +62,7 @@
   },
   "dependencies": {
     "cmdk": "^1.1.1",
-    "radix-ui": "^1.8.2"
+    "radix-ui": "^1.8.4"
   },
   "figatellultimate": {
     "role": "runtime"
