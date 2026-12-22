@@ -28,6 +28,7 @@ import {
   writeBenchmarkArtifacts,
   type BenchmarkMeasurement,
 } from '../../../tooling/benchmarks.ts';
+import { sizesOf } from '../../../tooling/sizes.ts';
 import { CACHES, cacheSizesOf, STEPS } from '../../../tooling/benchmarks/caches.ts';
 import { writeLoadReport, type LoadMeasurements } from '../../../tooling/load-report.ts';
 
@@ -461,10 +462,8 @@ for (const url of PAGES) {
 
   pages.set(url, {
     url,
-    htmlBytes: html.length,
-    htmlGzipBytes: gzipSync(html).length,
-    scriptsBytes: js.reduce((sum, script) => sum + script.length, 0),
-    scriptsGzipBytes: js.reduce((sum, script) => sum + gzipSync(script).length, 0),
+    html: sizesOf([html]),
+    scripts: sizesOf(js),
   });
 }
 
@@ -701,24 +700,18 @@ const budgets: [string, number, number][] = [
   ['typecheck (s)', timings['typecheck (tsc)'] ?? Infinity, 10],
   ...PAGES.map((url): [string, number, number] => [
     `JS gzip of ${url} (kB)`,
-    (pages.get(url)?.scriptsGzipBytes ?? Infinity) / KB,
+    (pages.get(url)?.scripts.gzip ?? Infinity) / KB,
     // A list brings its filters, its sort and its pagination, in a script no other page loads.
     LISTS.includes(url) ? 244 : 228,
   ]),
   // The home includes the seven reasons and their questions, the full editorial questions and their illustrated sections.
-  ['HTML gzip of / (kB)', (pages.get('/')?.htmlGzipBytes ?? Infinity) / KB, 27],
+  ['HTML gzip of / (kB)', (pages.get('/')?.html.gzip ?? Infinity) / KB, 27],
   // The root also carries its filters' labels, for an address that filters its posts.
-  ['HTML gzip of /blog (kB)', (pages.get('/blog')?.htmlGzipBytes ?? Infinity) / KB, 14],
+  ['HTML gzip of /blog (kB)', (pages.get('/blog')?.html.gzip ?? Infinity) / KB, 14],
   // `/docs` prerenders a paginated section list with desktop image preloads and anti-CLS pagination fallbacks.
-  ['HTML gzip of /docs (kB)', (pages.get('/docs')?.htmlGzipBytes ?? Infinity) / KB, 14],
+  ['HTML gzip of /docs (kB)', (pages.get('/docs')?.html.gzip ?? Infinity) / KB, 14],
   ...(posts > 0
-    ? [
-        [`HTML gzip of a post (kB)`, (pages.get(firstPost)?.htmlGzipBytes ?? Infinity) / KB, 25] as [
-          string,
-          number,
-          number,
-        ],
-      ]
+    ? [[`HTML gzip of a post (kB)`, (pages.get(firstPost)?.html.gzip ?? Infinity) / KB, 25] as [string, number, number]]
     : []),
   // A subcategory's page and an author's carry their slice alone: their size holds whatever the count of posts (an
   // author's page once listed every post of theirs, megabytes of HTML). Their indexes, fetched on a filter or a sort,
@@ -730,7 +723,7 @@ const budgets: [string, number, number][] = [
     : ([
         [
           `HTML gzip of /blog/${SUBCATEGORIES[0] ?? ''} (kB)`,
-          (pages.get(`/blog/${SUBCATEGORIES[0] ?? ''}`)?.htmlGzipBytes ?? Infinity) / KB,
+          (pages.get(`/blog/${SUBCATEGORIES[0] ?? ''}`)?.html.gzip ?? Infinity) / KB,
           25,
         ],
         [
@@ -738,7 +731,7 @@ const budgets: [string, number, number][] = [
           indexGzip / Math.max(1, listed(`/blog/${SUBCATEGORIES[0] ?? ''}`)),
           120,
         ],
-        ['HTML gzip of /authors/igor (kB)', (pages.get('/authors/igor')?.htmlGzipBytes ?? Infinity) / KB, 25],
+        ['HTML gzip of /authors/igor (kB)', (pages.get('/authors/igor')?.html.gzip ?? Infinity) / KB, 25],
         [
           'index gzip per listed post on /authors/igor (bytes)',
           authorIndexGzip / Math.max(1, listed('/authors/igor')),

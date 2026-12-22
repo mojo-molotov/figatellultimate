@@ -13,7 +13,7 @@ Baseline audit of custom generated report pages (`tooling/reports-index.ts`, `to
 
 | Report family          | Recommended navigation                                   | Rationale                                                                                                   |
 | ---------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `graphs`               | Single scrolling page + linked raw artifacts (`SVG`/`JSON`/`MD`) | Readers jump from the workspace big picture to coupling, cycles, violations, and package SVGs cleanly. |
+| `arch-graphs`               | Single scrolling page + linked raw artifacts (`SVG`/`JSON`/`MD`) | Readers jump from the workspace big picture to coupling, cycles, violations, and package SVGs cleanly. |
 | `lighthouse`           | Native `<details>` per mode (Desktop/Mobile) + History chart/table | Comparing current vs historical runs on one page avoids hiding regressions behind tabs.             |
 | `roadmap`              | Single sortable table + expandable summaries             | All milestones fit in one scannable table; tabs would split progress visibility unnecessarily.              |
 | `benchmarks` / `load`  | Overview page + linked previous runs (`runs/<n>/`)       | Historical runs already have immutable per-run URLs; tabs would add client-side state with no SEO/link gain. |

@@ -17,19 +17,16 @@ import { benchmarkHistory, benchmarkSnapshot } from './benchmark-history.ts';
 import { renderBenchmarksDashboard } from './benchmarks.ts';
 import { renderExampleDashboard } from './example.ts';
 import { renderGraphsDashboard } from './graphs.ts';
-import { f, renderDashboardPage, str, type PreviousRunLink } from './kit.ts';
+import { f, renderDashboardPage, str, type DashboardRun } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
 import { renderRoadmapDashboard } from './roadmap.ts';
 import { renderScaffoldingDashboard } from './scaffolding.ts';
 
-export interface BuildDashboardInput {
+export interface BuildDashboardInput extends DashboardRun {
   readonly family: string;
   readonly markdown: string;
   readonly assetsDir?: string | undefined;
-  readonly run?: string | undefined;
-  readonly backRoot?: string | undefined;
-  readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly history?: readonly { readonly name: string; readonly markdown: string }[] | undefined;
 }
 
@@ -70,9 +67,9 @@ function readTextFile(path: string): string | undefined {
 
 /** The workflow publishing each dashboard: its file under `.github/workflows/` and its name on GitHub. */
 export const DASHBOARD_WORKFLOWS = {
+  'arch-graphs': { file: 'graphs.yml', name: 'Graphs' },
   benchmarks: { file: 'benchmarks.yml', name: 'Benchmarks' },
   example: { file: 'example.yml', name: 'Example app' },
-  graphs: { file: 'graphs.yml', name: 'Graphs' },
   lighthouse: { file: 'lighthouse.yml', name: 'Lighthouse' },
   load: { file: 'load.yml', name: 'Load test' },
   roadmap: { file: 'roadmap.yml', name: 'Roadmap' },
@@ -123,7 +120,12 @@ export function missingDashboard(
  * @returns Complete HTML document string, or `undefined` when the family has no dedicated dashboard or lacks data.
  */
 export function buildFamilyDashboard(input: BuildDashboardInput): string | undefined {
-  const opts = { run: input.run, backRoot: input.backRoot, previousRuns: input.previousRuns };
+  const opts: DashboardRun = {
+    run: input.run,
+    backRoot: input.backRoot,
+    previousRuns: input.previousRuns,
+    latestRun: input.latestRun,
+  };
 
   switch (input.family) {
     case 'benchmarks': {
@@ -143,7 +145,7 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
       return data === undefined ? undefined : renderLoadDashboard(data, opts);
     }
 
-    case 'graphs': {
+    case 'arch-graphs': {
       const data = input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'graphs.json'));
 
       const history =

@@ -7,7 +7,7 @@
  * thumbnails), and Trends (spacious multi-run SVG polyline chart + bars when kept runs >= 2).
  */
 import { isLighthouseImagesHeading } from '../lighthouse-images.ts';
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
 
 interface LighthouseRow {
   readonly mode: 'desktop' | 'mobile';
@@ -875,10 +875,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
 /** Renders the interactive Core Web Vitals & Audit Observatory HTML from Lighthouse report Markdown + optional history. */
 export function renderLighthouseDashboard(
   markdown: string,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  options: DashboardRun & {
     readonly history?: readonly { readonly name: string; readonly markdown: string }[] | undefined;
   } = {},
 ): string | undefined {
@@ -955,6 +952,7 @@ export function renderLighthouseDashboard(
     data: { rows, findings, images, trends },
     extraStyle: LH_STYLE,
     previousRuns: options.previousRuns,
+    latestRun: options.latestRun,
     clientFns: [mountLhOverview, mountLhMatrix, mountLhFindings, mountLhImagesAndTrends],
   });
 }

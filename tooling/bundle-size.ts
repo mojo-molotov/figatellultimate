@@ -1,12 +1,12 @@
 /**
- * Bundle size and `sideEffects` report for workspace packages (`pnpm bundle:size`): measures raw and gzipped bytes
- * of every exported built artifact under `packages/*`, and verifies every package declares `sideEffects` explicitly.
+ * Bundle size and `sideEffects` report for workspace packages (`pnpm bundle:size`): measures the raw, Gzip
+ * and Brotli bytes of every exported built artifact under `packages/*`, and verifies every package declares `sideEffects` explicitly.
  *
  * Key design decisions:
  *     - Pure evaluation helpers (`verifySideEffects`, `findBudgetExceeded`, `formatBundleReport`) take collected
  *       measurements so unit tests verify every rule without touching built `dist/` folders.
- *     - Only built files referenced by `exports` (skipping missing/source-only entries) are measured, using Node's
- *       built-in `zlib.gzipSync` with zero extra dependencies.
+ *     - Only built files referenced by `exports` (skipping missing/source-only entries) are measured, by
+ *       `sizesOf` (`sizes.ts`), as every report does, with no extra dependency.
  *     - `--max-gzip-kb <n>` enforces an optional per-entry gzip budget, failing with the offending package and entry.
  *
  * Invariants, checked by `__tests__/bundle-size.test.ts`:
@@ -15,15 +15,14 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { gzipSync } from 'node:zlib';
 
-/** Measured raw and gzipped byte sizes for one exported entry file. */
-export interface EntrySize {
+import { BROTLI_LABEL, sizesOf, type Sizes } from './sizes.ts';
+
+/** Measured sizes of one exported entry file. */
+export interface EntrySize extends Sizes {
   readonly pkg: string;
   readonly entry: string;
   readonly file: string;
-  readonly rawBytes: number;
-  readonly gzipBytes: number;
 }
 
 /** One package's `sideEffects` declaration. */
@@ -51,17 +50,18 @@ export function verifySideEffects(packages: readonly PackageSideEffects[]): read
 
 /** Returns entries whose gzipped size exceeds `maxGzipBytes`. */
 export function findBudgetExceeded(entries: readonly EntrySize[], maxGzipBytes: number): readonly EntrySize[] {
-  return entries.filter((entry) => entry.gzipBytes > maxGzipBytes);
+  return entries.filter((entry) => entry.gzip > maxGzipBytes);
 }
 
 /** Formats a compact Markdown/terminal table of measured entry sizes. */
 export function formatBundleReport(entries: readonly EntrySize[]): string {
-  const header = '| Package | Entry | Raw | Gzip |\n| --- | --- | ---: | ---: |';
+  const header = `| Package | Entry | Raw | Gzip | ${BROTLI_LABEL} |\n| --- | --- | ---: | ---: | ---: |`;
 
-  const rows = entries.map(
-    (entry) =>
-      `| ${entry.pkg} | ${entry.entry} | ${(entry.rawBytes / 1024).toFixed(2)} kB | ${(entry.gzipBytes / 1024).toFixed(2)} kB |`,
-  );
+  const rows = entries.map(({ pkg, entry, raw, gzip, brotli }) => {
+    const sizes = [raw, gzip, brotli].map((bytes) => `${(bytes / 1024).toFixed(2)} kB`);
+
+    return `| ${[pkg, entry, ...sizes].join(' | ')} |`;
+  });
 
   return [header, ...rows].join('\n');
 }
@@ -121,15 +121,7 @@ export function collectPackageSizes(packagesDir = resolve(import.meta.dirname, '
 
       if (!existsSync(fullPath)) continue;
 
-      const buffer = readFileSync(fullPath);
-
-      entries.push({
-        pkg,
-        entry,
-        file: relPath,
-        rawBytes: buffer.byteLength,
-        gzipBytes: gzipSync(buffer).byteLength,
-      });
+      entries.push({ pkg, entry, file: relPath, ...sizesOf([readFileSync(fullPath)]) });
     }
   }
 
@@ -156,7 +148,7 @@ if (import.meta.main) {
     const exceeded = findBudgetExceeded(entries, maxGzipKb * 1024);
 
     if (exceeded.length > 0) {
-      const list = exceeded.map((e) => `${e.pkg} (${e.entry}): ${(e.gzipBytes / 1024).toFixed(2)} kB`).join('\n');
+      const list = exceeded.map((e) => `${e.pkg} (${e.entry}): ${(e.gzip / 1024).toFixed(2)} kB`).join('\n');
 
       process.stderr.write(`\nEntries exceeding ${String(maxGzipKb)} kB gzip budget:\n${list}\n`);
       process.exitCode = 1;

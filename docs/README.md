@@ -6,7 +6,7 @@ For help using figatellultimate, start with the [site documentation](../examples
 - [Coordinate agent work](contributing/agent-workflows.md) and [record user feedback](contributing/documentation-feedback.md).
 - Review the [parallel work sample](contributing/parallel-review.md) and [local search experiment](guides/local-search-context.md).
 - [Evaluate editorial sources](guides/editorial-sources.md) and [review search guidance](guides/search-guidance.md).
-- [Propose an architecture decision](adr/README.md) or [inspect the dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/). Run `pnpm graphs` to regenerate the architecture locally.
+- [Propose an architecture decision](adr/README.md) or [inspect the dependency graphs](https://mojo-molotov.github.io/figatellultimate/arch-graphs/). Run `pnpm graphs` to regenerate the architecture locally.
 - [Check the no-telemetry policy](guides/telemetry.md).
 - [Review the accessibility statement](guides/accessibility.md).
 - [Maintain the repository](operations/) or [prepare a release](operations/releases.md).
