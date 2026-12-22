@@ -48,7 +48,6 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `internal-docs` | organize or update internal docs under `docs/` |
 | `issue-delivery` | verify Done when evidence, finalize PRs, capture lessons, and clean up after merge |
 | `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
-| `issue-template-review` | match issue drafts to forms and propose refinements from recurring evidence |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `measure-before-optimizing` | propose or implement a performance optimization |
@@ -67,6 +66,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `session-handoff` | stop a work session or resume one without losing or repeating work |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back |
+| `template-review` | match drafts to the issue forms, refine the forms and the pull request template from real ones |
 | `test-families` | choose where a test goes, and write it |
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
