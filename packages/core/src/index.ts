@@ -126,6 +126,7 @@ export type {
   UnexpectedDepthDiagnostic,
   UnknownLocaleDiagnostic,
   UnknownRelatedEntryDiagnostic,
+  UntidyNameDiagnostic,
   UnknownTaxonomyTermDiagnostic,
   UnknownTermContentDiagnostic,
   UnreadableSourceDiagnostic,

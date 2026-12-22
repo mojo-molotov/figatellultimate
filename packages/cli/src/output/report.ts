@@ -59,7 +59,7 @@ export function explain(diagnostic: Diagnostic): Explanation {
   switch (d.code) {
     case 'invalid-name':
       return {
-        message: `${d.data.part === 'slug' ? 'file name' : `${d.data.part} folder`} ${quote(d.data.name)} breaks the naming rule (lowercase letters, digits and dashes)`,
+        message: `${d.data.part === 'slug' ? 'file name' : `${d.data.part} folder`} ${quote(d.data.name)} ${/^-[-a-z0-9]*$/.test(d.data.name) ? 'starts with a dash: a letter or a digit comes first' : 'breaks the naming rule (lowercase letters, digits and dashes)'}`,
         hint: d.suggestions[0] === undefined ? undefined : `rename it to ${quote(d.suggestions[0])}`,
       };
     case 'name-too-long':
@@ -159,6 +159,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
       return {
         message: `a ${quote(d.data.folder)} folder sits next to this file`,
         hint: d.suggestions[0] === undefined ? undefined : `move the file to ${quote(d.suggestions[0])}`,
+      };
+    case 'untidy-name':
+      return {
+        message: `${d.data.part === 'slug' ? 'file name' : 'folder'} ${quote(d.data.name)} has a dash too many: two in a row, or one at its end`,
+        hint: `rename it to ${quote(d.suggestions[0] ?? '')}, and redirect the old address if it was published`,
       };
     case 'unused-folder-image':
       return {

@@ -35,6 +35,19 @@ describe('report', () => {
         suggestions: ['cello'],
       }).hint,
     ).toBe('did you mean "cello"?');
+    // It holds only letters and dashes: reciting the rule would not say what is wrong.
+    expect(
+      explain({
+        ...base,
+        code: 'invalid-name',
+        sourcePath: '-start.mdx',
+        data: { name: '-start', part: 'slug' },
+        suggestions: ['start'],
+      }),
+    ).toEqual({
+      message: 'file name "-start" starts with a dash: a letter or a digit comes first',
+      hint: 'rename it to "start"',
+    });
   });
 
   it.each([

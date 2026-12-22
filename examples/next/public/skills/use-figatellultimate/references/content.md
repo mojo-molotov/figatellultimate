@@ -95,7 +95,7 @@ The path of a file is its structure: no frontmatter field says which category or
 | `content/blog/news/launch.mdx`    | default  | `/blog/news/launch`    |
 | `content/blog/news/en/launch.mdx` | `en`     | `/en/blog/news/launch` |
 
-- File and folder names are unaccented lowercase letters, digits and dashes, the extension in lowercase too: anything else fails the build (`invalid-name`); two names differing only by case are an error.
+- File and folder names are unaccented lowercase letters, digits and dashes, the extension in lowercase too: anything else fails the build (`invalid-name`), a dash at the start included; two dashes in a row or one at the end only give a warning (`untidy-name`); two names differing only by case are an error.
 - `index.mdx` is its folder's page (`content/pages/docs/index.mdx` is `/docs`).
 - Unless translations are strict, a missing translation is not an error: the page exists in the languages it was written in.
 - A translation writes only what differs: fields listed in `shared` come from the default language's version, and `inherit: <locale>` takes every field it leaves out from another language.

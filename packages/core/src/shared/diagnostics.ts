@@ -126,6 +126,12 @@ export type MigrationIdentityDiagnostic = DiagnosticOf<
 export type CaseCollisionDiagnostic = DiagnosticOf<'case-collision', 'error', { readonly others: readonly string[] }>;
 /** A file next to a folder of the same name: `a.mdx` beside `a/`, better moved to `a/index.mdx`. */
 export type UglyIndexDiagnostic = DiagnosticOf<'ugly-index', 'warning', { readonly folder: string }>;
+/** A valid name with two dashes in a row, or one at its end (`my--page`, `my-page-`); the tidy name suggested. */
+export type UntidyNameDiagnostic = DiagnosticOf<
+  'untidy-name',
+  'warning',
+  { readonly name: string; readonly part: 'folder' | 'slug' }
+>;
 /** A folder image declared for a folder the content does not have. */
 export type UnusedFolderImageDiagnostic = DiagnosticOf<
   'unused-folder-image',
@@ -477,6 +483,7 @@ export type ErrorDiagnostic =
 /** Every diagnostic reported without failing a build. */
 export type WarningDiagnostic =
   | UglyIndexDiagnostic
+  | UntidyNameDiagnostic
   | UnusedReservationDiagnostic
   | UnusedTestOnlyDiagnostic
   | UnusedFolderImageDiagnostic
