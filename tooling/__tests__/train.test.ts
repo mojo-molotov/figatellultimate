@@ -138,7 +138,9 @@ describe('board', () => {
 
         if (merge !== 'refuses') pull.state = 'MERGED';
 
-        return merge === 'merges' ? ok() : { status: 1, stdout: '', stderr: 'no' };
+        if (merge === 'merges elsewhere') pull.baseRefName = 'dev';
+
+        return merge.startsWith('merges') && !merge.includes('fails') ? ok() : { status: 1, stdout: '', stderr: 'no' };
       }
 
       return ok('a.ts\n');
@@ -165,6 +167,13 @@ describe('board', () => {
     ['whose target GitHub refuses to change', { edit: 'refuses' }, 'change its target: no', 'dev'],
     ['whose target changed though the command failed', { edit: 'changes, then fails' }, 'change its target: no', 'dev'],
     ['merged elsewhere meanwhile', { edit: 'merged meanwhile' }, 'merged into dev', 'dev'],
+    [
+      'merged into another branch by a command that succeeded',
+      { base: TRAIN, merge: 'merges elsewhere' },
+      'merged into dev',
+      'dev',
+    ],
+    ['merged by GitHub, which then answers no more', { readable: false }, 'did not say', TRAIN],
     ['refused by GitHub', { merge: 'refuses' }, 'refused the merge: no', 'dev'],
     ['refused, on the train from the start', { base: TRAIN, merge: 'refuses' }, 'refused the merge: no', TRAIN],
     ['that GitHub no longer describes', { merge: 'refuses', readable: false }, 'target dev again', TRAIN],
