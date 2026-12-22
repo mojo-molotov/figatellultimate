@@ -126,7 +126,8 @@ describe('board', () => {
 
         tried = true;
 
-        if (edit !== 'refuses' || !lost) pull.baseRefName = args.at(-1) ?? '';
+        if (edit === 'merged meanwhile') pull.state = 'MERGED';
+        else if (edit !== 'refuses' || !lost) pull.baseRefName = args.at(-1) ?? '';
 
         return lost ? { status: 1, stdout: '', stderr: 'no' } : ok();
       }
@@ -163,6 +164,7 @@ describe('board', () => {
     ['that answers another train', { base: 'train/2026-12-21', head: 'wagon/review' }, 'no other', 'train/2026-12-21'],
     ['whose target GitHub refuses to change', { edit: 'refuses' }, 'change its target: no', 'dev'],
     ['whose target changed though the command failed', { edit: 'changes, then fails' }, 'change its target: no', 'dev'],
+    ['merged elsewhere meanwhile', { edit: 'merged meanwhile' }, 'merged into dev', 'dev'],
     ['refused by GitHub', { merge: 'refuses' }, 'refused the merge: no', 'dev'],
     ['refused, on the train from the start', { base: TRAIN, merge: 'refuses' }, 'refused the merge: no', TRAIN],
     ['that GitHub no longer describes', { merge: 'refuses', readable: false }, 'target dev again', TRAIN],
