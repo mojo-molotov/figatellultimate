@@ -86,7 +86,7 @@ const GRAPHS_STYLE = `
 .doc-render p{margin:0;color:var(--fg-soft)}
 .pkg-split{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .pkg-mobile-sel{width:100%}
-.pkg-sidebar{display:none;gap:6px;max-height:680px;overflow-y:auto}
+.pkg-sidebar{display:none;gap:6px;max-height:clamp(240px,calc(100vh - 240px),680px);overflow-y:auto}
 .pkg-item{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 13.5px var(--mono);cursor:pointer;text-align:left}
 .pkg-item:hover{border-color:var(--border);background:var(--surface-alt)}
 .pkg-item[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
@@ -1934,6 +1934,25 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     }
   };
 
+  // The package the list was last placed on: a redraw for another reason leaves the list where the reader put it.
+  let placedOn = '';
+
+  /** Scrolls the list, never the page, to a package chosen elsewhere: the reader sees what the control carried over. */
+  const placeSidebar = (): void => {
+    const row = sidebar.querySelector('.pkg-item[aria-pressed="true"]');
+
+    // No height while its tab is hidden: `dash:tab` places it then.
+    if (row === null || placedOn === activeName || sidebar.clientHeight === 0) return;
+
+    placedOn = activeName;
+
+    const list = sidebar.getBoundingClientRect();
+    const item = row.getBoundingClientRect();
+
+    if (item.top < list.top || item.bottom > list.bottom)
+      sidebar.scrollTop += item.top - list.top - (list.height - item.height) / 2;
+  };
+
   const draw = (): void => {
     noticeBox.hidden = noticeMsg.length === 0;
     noticeBox.textContent = noticeMsg;
@@ -1955,6 +1974,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       });
       sidebar.append(b);
     }
+
+    placeSidebar();
 
     content.textContent = '';
     const pkg = pkgByName.get(activeName);
@@ -2182,6 +2203,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     setGraphUrlParams('explorer', activeName, '', false);
     draw();
   });
+  window.addEventListener('dash:tab', placeSidebar);
   window.addEventListener('graphs:pkg', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
       activeName = ev.detail;
@@ -2239,6 +2261,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   split.append(mobileSel, sidebar, content);
   card.append(head, searchHitsBox, noticeBox, split);
   panel.append(card);
+  // A link straight to a package: its tab may already be shown.
+  placeSidebar();
 }
 
 function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {

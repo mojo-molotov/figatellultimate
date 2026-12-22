@@ -368,6 +368,8 @@ describe('custom report dashboards', () => {
     expect(html).toContain('packages/codegen/src/routes.ts');
     expect(html).toContain('packages/next16/src/kit/routes.ts');
     expect(html).toContain('type-only');
+    // "Explore files" opens a tab hidden until then: the package list is placed on the package once it is shown.
+    expect(html).toMatch(/addEventListener\(["']dash:tab["'], placeSidebar\)/);
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
