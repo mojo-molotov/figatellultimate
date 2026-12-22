@@ -55,7 +55,7 @@ Write issues, pull requests, and **all comments** on them in **English** (even i
 - `dev` is the integration branch. Branch off `dev` and open pull requests against `dev`.
 - `main` holds released versions only. Do not push directly to `dev` or `main`.
 - Name topic branches `feature/<name>` or `fix/<name>` in lowercase letters, digits, and hyphens.
-- Once its CI is green, a maintainer retargets a pull request to a `train/<date>` branch and squash-merges it there. The train, one pull request or several, is reviewed whole before it joins `dev`: nothing changes for its author.
+- Once its CI is green, a maintainer retargets a pull request to a `train/<date>` branch and squash-merges it there. The train, one pull request or several, is reviewed whole before it joins `dev`: nothing changes for its author, and nobody merges a pull request into `dev` by its own button. A comment says so on each one once its CI is green.
 
 ## Commit messages
 
