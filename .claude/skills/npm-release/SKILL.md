@@ -63,6 +63,8 @@ Check, and fix with the user's agreement:
 - Workspace-only conditions (e.g. a `source` export condition) must be replaced at pack time (`publishConfig.exports` with pnpm) or removed.
 - No dependency on a private workspace package (pnpm refuses: `ERR_PNPM_PRIVATE_WORKSPACE_DEPENDENCY`); bundle it or publish it.
 
+Read `pnpm package:report` first, on built packages: what changed since the version on npm, and the changesets that announce too little (`public-contract-safety`).
+
 Run the static checkers on each package: `publint`, `attw --pack .` (or `--profile esm-only` for ESM-only packages), and knip for unlisted dependencies. Wire them into CI if they aren't.
 
 ## Step 3 — Dependabot pull requests (before every figatellultimate release)
