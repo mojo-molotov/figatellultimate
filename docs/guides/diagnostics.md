@@ -21,7 +21,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `folder-page-collision` | An entry shares the URL of a generated folder page. | Remove/rename the file or adjust the collection's `folderPages` levels. |
 | `listing-index-collision` | A listing's index collides with a paginated batch URL (`pages/<n>`). | Rename the folder so it avoids the pagination URL segment. |
 | `term-page-collision` | An entry or folder page shares the URL of a taxonomy term page. | Move the entry/folder or change `pages.base` on the taxonomy. |
-| `route-shadowed` | In a split-routes app, another route prefix catches this page's URL first (causing a 404). | Move the page out of the shadowing prefix, change the collection base, or set `splitRoutes: false`. |
+| `route-shadowed` | In a split-routes app, another route prefix catches this page's URL first (causing a 404). | Move the page out of the shadowing prefix, change the collection base, or set `splitRoutes: false`. For a page of your own at `/tags`, name the folder of the tag pages `[...url]`, not `[[...url]]`. |
 | `migration-identity` | A migrated file reparses to a different locale/key identity than before. | Rename the file or adjust the locale notation so migration preserves identity. |
 | `unused-reservation` | A declared `reserved` pattern matches no entry. | Fix the pattern or remove it from `reserved`. |
 | `unused-test-only` | A declared `testOnly` pattern matches no entry. | Fix the pattern or remove it from `testOnly`. |

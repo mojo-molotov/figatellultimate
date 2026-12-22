@@ -96,11 +96,12 @@ export type TermPageCollisionDiagnostic = DiagnosticOf<
 /**
  * A page of a split app under another route's prefix, which answers its path first: its own route never serves it.
  * `route` is its own route's base, `shadowedBy` the one taking it; `sourcePath` is `null` for a folder or term page.
+ * `folder`: the app's optional catch-all (`[locale]/tags/[[...url]]`) that takes the root of the term pages.
  */
 export type RouteShadowedDiagnostic = DiagnosticOf<
   'route-shadowed',
   'error',
-  { readonly url: string; readonly route: string; readonly shadowedBy: string },
+  { readonly url: string; readonly route: string; readonly shadowedBy: string; readonly folder?: string },
   string | null
 >;
 /**
