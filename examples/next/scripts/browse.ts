@@ -3182,9 +3182,11 @@ scenario('Navigation', 'Table-of-contents transitions', async (browser) => {
       const toc = document.querySelector('[data-layout="article"] > [data-slot="toc"]');
       const before = document.documentElement.dataset['siteTheme'];
       const seen: number[] = [];
+      const start = performance.now();
       let changedAt = Infinity;
 
-      while (performance.now() - changedAt < 400) {
+      // A layout that never changes ends the reading too, and fails the check of both sides.
+      while (performance.now() - changedAt < 400 && performance.now() - start < 15_000) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
 
         if (changedAt === Infinity && document.documentElement.dataset['siteTheme'] !== before)

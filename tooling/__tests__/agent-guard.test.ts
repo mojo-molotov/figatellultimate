@@ -1,6 +1,6 @@
 /** What the guard stops on a contributor's machine, and what installing it changes (`../agent-guard.ts`). */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -269,7 +269,16 @@ describe('install', () => {
     expect(readFileSync(file, 'utf8')).toBe(once);
     expect(JSON.parse(once)).toMatchObject({ model: 'mine', hooks: { Stop: [{ hooks: [] }] } });
     expect(once.split('agent-guard.mjs')).toHaveLength(2);
-    expect(existsSync(`${file}.before-agent-guard`)).toBe(true);
+    const backup = `${file}.before-agent-guard`;
+
+    expect(existsSync(backup)).toBe(true);
+
+    // The user's alone to read, one left by an earlier install included: these files can hold keys.
+    chmodSync(backup, 0o644);
+    writeFileSync(file, JSON.stringify({ key: 'secret' }));
+    install([tool], home);
+    expect(readFileSync(backup, 'utf8')).toContain('secret');
+    expect(process.platform === 'win32' || (statSync(backup).mode & 0o777) === 0o600).toBe(true);
     expect(existsSync(join(home, '.agent-guard', 'agent-guard.mjs'))).toBe(true);
   });
 

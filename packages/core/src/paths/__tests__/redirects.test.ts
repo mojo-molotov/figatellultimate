@@ -79,6 +79,17 @@ describe('validateRedirects', () => {
     expect(issues.map(({ kind }) => kind)).toEqual(kinds);
   });
 
+  it('takes a target in its exact letters, as a page answers, even beside one written right', () => {
+    const table = [
+      { from: '/a', to: '/about/' },
+      { from: '/b', to: '/About' },
+    ];
+
+    expect(validateRedirects(table, ['/about']).map(({ kind, from }) => [kind, from])).toEqual([
+      ['missing-target', '/b'],
+    ]);
+  });
+
   it('detects invalid paths, duplicate sources, self-loops, multi-hop cycles, chains, and missing targets', () => {
     const issues = validateRedirects(
       [

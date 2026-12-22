@@ -173,8 +173,8 @@ const returnsNothing = (signature: ts.SignatureDeclaration): boolean =>
   signature.type !== undefined && /^(void|never|Promise<void>)$/.test(signature.type.getText());
 
 function headerOf(file: string): string | undefined {
-  const afterDirectives = sourceOf(file)
-    .text.replace(/^#!.*\n/, '')
+  const afterDirectives = readFileSync(join(ROOT, file), 'utf8')
+    .replace(/^#!.*\n/, '')
     .replace(/^\s*['"]use client['"];?\s*/, '')
     .trimStart();
 
@@ -249,7 +249,7 @@ describe('documentation', () => {
   });
 
   it('every module header fits within 120 columns @allure.label.tag:docs', () => {
-    const overflow = files.flatMap((file) => {
+    const overflow = commentedFiles.flatMap((file) => {
       const header = headerOf(file);
 
       if (header === undefined) return [];

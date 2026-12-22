@@ -124,7 +124,8 @@ export interface NextBlogKit<L extends string = string, P = NextBlogPost> {
  * @param blogRoutes - Pure server blog routes and data helpers returned by `createNextBlogRoutes`.
  * @returns Ready-to-export App Router page handlers for posts, folders, authors, tags and series.
  * @throws {Error} When a paginated listing of the blog has no listing index (`folderPages.index`, or its authors'
- *   or tags' `pages.index`): an invalid configuration, raised as the kit is made, at build.
+ *   `pages.index`): an invalid configuration, raised as the kit is made, at build. `tagsRoute` raises the same for
+ *   the tags' `pages.index`, as Next lists its pages.
  *
  * @example
  * const blog = createNextBlog(siteKit, blogRoutes);
@@ -208,24 +209,35 @@ export function createNextBlog<
     return served ? { collection, terms: { [facet]: [term] }, title } : undefined;
   };
 
-  const unindexed = paginatedListingsWithoutIndex(
-    urls.mounted.flatMap((item) => {
-      const listing =
-        item.kind === 'folder' && item.collection === collection
-          ? findFolderByUrl(item.url)
-          : item.kind === 'term'
-            ? (authors.findByUrl(item.url) ?? tags.findByUrl?.(item.url))
-            : undefined;
+  /** Refuses the paginated listings that `listingAt` finds without an index, which their filters load. */
+  const requireIndexes = (
+    listingAt: (
+      item: (typeof urls.mounted)[number],
+    ) => Parameters<typeof paginatedListingsWithoutIndex>[0][number] | undefined,
+  ): void => {
+    const unindexed = paginatedListingsWithoutIndex(
+      urls.mounted.flatMap((item) => {
+        const listing = listingAt(item);
 
-      return listing === undefined ? [] : [listing];
-    }),
-  );
+        return listing === undefined ? [] : [listing];
+      }),
+    );
 
-  if (unindexed.length > 0)
+    if (unindexed.length === 0) return;
+
     throw new Error(
       `createNextBlog: ${unindexed.join(', ')} paginate${unindexed.length === 1 ? 's' : ''} posts with no listing ` +
         `index: declare \`index\` in the \`${collection}\` collection's folderPages, or in its authors' or tags' pages.`,
     );
+  };
+
+  requireIndexes((item) =>
+    item.kind === 'folder' && item.collection === collection
+      ? findFolderByUrl(item.url)
+      : item.kind === 'term'
+        ? authors.findByUrl(item.url)
+        : undefined,
+  );
 
   async function listingLabels(locale: L) {
     const [t, compile] = await Promise.all([i18n.getTranslations(locale), i18n.compileFor(locale)]);
@@ -582,7 +594,7 @@ export function createNextBlog<
 
   const { base: tagsBase, findByUrl: findTagByUrl } = tags;
 
-  const tagsRoute: AppPageRoute =
+  const servedTags: AppPageRoute =
     tagsBase === undefined || findTagByUrl === undefined
       ? absent('tags')
       : contentPage<Base, NextTagTermPage<L, Tag, K>>({
@@ -701,6 +713,16 @@ export function createNextBlog<
             );
           },
         });
+
+  // Checked as the route is built, not as the kit is made: an app may serve its tags' pages by itself.
+  const tagsRoute: AppPageRoute = {
+    ...servedTags,
+    generateStaticParams: () => {
+      requireIndexes((item) => (item.kind === 'term' ? findTagByUrl?.(item.url) : undefined));
+
+      return servedTags.generateStaticParams();
+    },
+  };
 
   return {
     blogRoute,

@@ -261,11 +261,13 @@ export function siteFile(
             initializer: (writer) => {
               writer.write('(url) => ').block(() => {
                 for (const { name, title, description } of exposedTaxonomies) {
-                  const keyOf = (field: string) => `\`taxonomies.${name}.\${${name}.term}.${field}\``;
+                  // Never the bare name: a taxonomy may be called `class`, or `url` as the parameter.
+                  const found = `${name}Term`;
+                  const keyOf = (field: string) => `\`taxonomies.${name}.\${${found}.term}.${field}\``;
 
-                  writer.writeLine(`const ${name} = find${pascal(name)}TermByUrl(url);`);
+                  writer.writeLine(`const ${found} = find${pascal(name)}TermByUrl(url);`);
                   writer.writeLine(
-                    `if (${name} !== undefined) return { locale: ${name}.locale, title: ${keyOf(title)}, ${description === undefined ? '' : `description: ${keyOf(description)}, `}entries: ${name}.entries.map(({ item }) => item.url) };`,
+                    `if (${found} !== undefined) return { locale: ${found}.locale, title: ${keyOf(title)}, ${description === undefined ? '' : `description: ${keyOf(description)}, `}entries: ${found}.entries.map(({ item }) => item.url) };`,
                   );
                 }
 

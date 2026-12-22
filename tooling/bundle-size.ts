@@ -1,6 +1,7 @@
 /**
  * Bundle size and `sideEffects` report for workspace packages (`pnpm bundle:size`): measures the raw, Gzip
- * and Brotli bytes of every exported built artifact under `packages/*`, and verifies every package declares `sideEffects` explicitly.
+ * and Brotli bytes of every exported built artifact under `packages/*`, and verifies every package declares
+ * `sideEffects` explicitly.
  *
  * Key design decisions:
  *     - Pure evaluation helpers (`verifySideEffects`, `findBudgetExceeded`, `formatBundleReport`) take collected

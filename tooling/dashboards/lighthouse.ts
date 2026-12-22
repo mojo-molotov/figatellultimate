@@ -1,8 +1,8 @@
 /**
  * Dedicated mobile-first Core Web Vitals & Audit Observatory (`lighthouse/index.html`).
  *
- * Modular tabs: Overview (Desktop & Mobile large hairline rings, metric-switchable `Perf | A11y | Best Practices | SEO` Desktop
- * vs Mobile paired dumbbell chart, priority alerts), Vitals Matrix (all-column click-to-sort heatmap via
+ * Modular tabs: Overview (Desktop & Mobile large hairline rings, metric-switchable `Perf | A11y | Best Practices | SEO`
+ * Desktop vs Mobile paired dumbbell chart, priority alerts), Vitals Matrix (all-column click-to-sort heatmap via
  * `rt.sortableHead`), Findings (root causes grouped by audit), Images (downloaded `/_next/image` weight audit with
  * thumbnails), and Trends (spacious multi-run SVG polyline chart + bars when kept runs >= 2).
  */

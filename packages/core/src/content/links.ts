@@ -68,9 +68,9 @@ export interface SiteAddresses {
   readonly answers: (link: string) => boolean;
   /** The one address of the page a link leads to, which another writing of it redirects to; `undefined` without a page. */
   readonly addressOf: (link: string) => string | undefined;
-  /** The closest pages of a link that leads nowhere, three at most. */
   /** Whether a redirect from this address would keep readers from a page: one has it, in any writing Next matches. */
   readonly hides: (from: string) => boolean;
+  /** The closest pages of a link that leads nowhere, three at most. */
   readonly closest: (link: string) => readonly string[];
 }
 

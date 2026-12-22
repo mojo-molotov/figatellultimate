@@ -221,7 +221,8 @@ async function termMarkdownOf(
     return linkLine(name, isLlmsExposed(urls, url) ? markdownUrlOf(url) : url, notes);
   });
 
-  const head = [`# ${oneLine(title)}`, ...(description === undefined ? [] : [paragraph(description)])];
+  const about = paragraph(description ?? '');
+  const head = [`# ${oneLine(title)}`, ...(about === '' ? [] : [about])];
 
   return `${[...head, links.join('\n')].join('\n\n')}\n`;
 }

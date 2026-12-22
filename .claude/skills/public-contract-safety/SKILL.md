@@ -10,6 +10,7 @@ Protect both npm consumers and generated userland projects from accidental break
 ## Rules
 
 1. **Classify by SemVer before editing:** decide whether the change is `patch` (bug fix), `minor` (backward-compatible addition), or `major` (breaking contract change) before writing code. This applies equally to exported npm package APIs, configuration options, schemas, frontmatter fields, CLI flags/output, and scaffolded userland files.
+   - **Try a new default on a site that already did it by hand.** The tag pages, on by default, stopped the build of a blog with its own `/tags` page, and the check of their configuration refused a site that serves them by itself. Name the way out in the diagnostic and the changeset, and check a feature's configuration where the site uses it.
 2. **Document migrations and deprecations:** when deprecating or renaming an option, export, or generated artifact field, keep a clear transition path or deprecation notice where consumers encounter it. Add or update compatibility fixtures for both npm consumers and generated userland projects before dropping old shapes.
 3. **Verify the real published surface:** check built exports, declarations, and tarballs with `tooling/release/check-tarballs.mts` and `tooling/release/smoke-consumer.mts` (plus `publint` and `attw` in CI).
 4. **Include an accurate changeset:** any change under `packages/` (including contract-facing changes) carries a matching `.changeset/*.md` file describing what users see, and feeds the release note.
