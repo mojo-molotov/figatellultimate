@@ -14,6 +14,10 @@
  *     - A quoted heredoc written to a file or a message is text: documentation that quotes an install command must not
  *       stop the work. One that a shell or a program runs is read as what it runs.
  *
+ *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`): the guard
+ *       then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands through
+ *       meanwhile, when nobody would see what was installed.
+ *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - What the hook cannot read is asked about, never let through in silence.
  *     - A command of any length is judged in time: a hook that times out lets the command run.
@@ -23,7 +27,8 @@
  *       skill is what protects; this catches the moment it was forgotten.
  *     - An ordinary `npm install` is not judged: the dependency-gate skill covers packages.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** The tools whose hook can call the guard. Grok reads Claude Code's. */
 export const TOOLS = ['claude', 'codex', 'gemini', 'copilot'] as const;
@@ -87,6 +92,12 @@ const RULES = [
     // Two patterns: in JavaScript, a reference to a folder that was not given would match nothing at all.
     String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w-]+)(?:\.git)?${END}${LATER}\k<repo>/`,
     String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${LATER}\k<folder>/`,
+  ),
+  rule(
+    'switches the AFK mode, which only the user does',
+    String.raw`\bguard:agents\s+afk\s+(?:on|off)\b`,
+    String.raw`\bagent-guard-install\.ts\s+afk\s+(?:on|off)\b`,
+    String.raw`(?:\b(?:rm|touch|unlink|mv|cp|tee)\b[^\n;&|]*|>\s*\S*)\.agent-guard/afk\b`,
   ),
   rule('runs an encoded script', String.raw`\bbase64\s+(?:-d|-D|--decode)\b[^\n;]*\|\s*${SHELL}`),
 ];
@@ -183,12 +194,13 @@ function commandOf(input: string): string | undefined {
  *
  * @param tool - The tool that asks.
  * @param input - What its hook receives, a JSON text.
+ * @param afk - Whether the user is away: it then refuses instead of asking.
  * @returns The JSON to print, or `undefined` to let the command run.
  *
  * @example
  * answerTo('codex', JSON.stringify({ tool_input: { command: 'ls' } })); // undefined
  */
-export function answerTo(tool: Tool, input: string): string | undefined {
+export function answerTo(tool: Tool, input: string, afk = false): string | undefined {
   let found: string | undefined;
 
   try {
@@ -201,12 +213,14 @@ export function answerTo(tool: Tool, input: string): string | undefined {
 
   if (found === undefined) return undefined;
 
-  const refuses = tool === 'codex' || tool === 'gemini';
+  const refuses = afk || tool === 'codex' || tool === 'gemini';
   const review = `This command ${found}. Has the exact source been read?`;
 
-  const reason = refuses
-    ? `${review} Refused: download it apart, read it, give your verdict, then let the user run the command themselves.`
-    : review;
+  const reason = afk
+    ? `${review} Refused without a question: the user is away. Do not reword it. Write it down with its exact source among what waits for them, and go on with something else.`
+    : refuses
+      ? `${review} Refused: download it apart, read it, give your verdict, then let the user run the command themselves.`
+      : review;
 
   if (tool === 'gemini') return JSON.stringify({ decision: 'deny', reason });
 
@@ -219,7 +233,7 @@ export function answerTo(tool: Tool, input: string): string | undefined {
 
 if (import.meta.main) {
   const tool = TOOLS.find((name) => name === process.argv[2]) ?? 'claude';
-  const answer = answerTo(tool, readFileSync(0, 'utf8'));
+  const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(join(import.meta.dirname, 'afk')));
 
   if (answer !== undefined) process.stdout.write(answer);
 }

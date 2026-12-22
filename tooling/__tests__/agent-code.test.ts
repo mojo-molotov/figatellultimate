@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { downloadArguments, findingsIn, linesOf, runsByItself, scanRepository } from '../agent-code.ts';
+import { downloadArguments, findingsIn, linesOf, runsByItself } from '../agent-code.ts';
 
 const levelsOf = (path: string, text: string): string[] =>
   findingsIn(path, Buffer.from(text)).map(({ level }) => level);
@@ -103,12 +103,4 @@ it('knows the files each tool runs by itself, and leaves a skill to be read', ()
     [],
   );
   expect(['.claude/skills/a/SKILL.md', '.vscode/settings.json', 'AGENTS.md'].filter(runsByItself)).toEqual([]);
-});
-
-it('this repository starts nothing for whoever opens it, and its instructions hide nothing @allure.label.tag:security', () => {
-  const { files, findings } = scanRepository(join(import.meta.dirname, '..', '..'));
-
-  // Precondition: the skills were read.
-  expect(files).toBeGreaterThan(40);
-  expect(linesOf(findings)).toEqual([]);
 });

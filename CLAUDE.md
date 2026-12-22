@@ -24,7 +24,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | --- | --- |
 | `abstraction-placement` | detect and move misplaced shared abstractions to the right layer without premature hoisting |
 | `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
-| `agent-code-review` | review a skill, a plugin, an MCP server or a hook before installing it, and a pull request that changes what agents read |
+| `agent-code-review` | review a skill, a plugin, an MCP server or a hook before installing it, or a suspicious pull request when asked |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
 | `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
@@ -185,7 +185,7 @@ The repository follows **gitflow**; the gitflow skill has the commands.
 - **pnpm and Turborepo**: the packages' own tasks run through Turborepo, cached and in dependency order (`turbo.json`). One package's tests: `pnpm vitest run --project <name>`. Workspace packages resolve each other through their sources, except where a tool loads a disposable project from `node_modules` (the package-entry skill).
 - **No `pnpm.overrides`**, nor any equivalent, to silence an advisory or force a transitive version: wait for upstream and Dependabot.
 - **Dependency build scripts are reviewed one by one**: `allowBuilds` in `pnpm-workspace.yaml` lists each with its reason, and only `isolated-vm` may run. A new one is never allowed to make an install pass.
-- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed, and nothing in what agents read hides from a reader (`pnpm scan:agents`, checked by `tooling/__tests__/agent-code.test.ts`). `AGENTS.md` sends the other tools (Codex, Cursor, Copilot…) here and repeats none of these rules.
+- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed, and nothing in what agents read hides from a reader (`pnpm scan:agents`, run by CI's security job alone). `AGENTS.md` sends the other tools (Codex, Cursor, Copilot…) here and repeats none of these rules.
 - **GitHub Actions are pinned** to a full commit SHA, container images to a digest (the workflow-security skill). Checked, with the matrix and cancellation rules, by `tooling/__tests__/github-actions.test.ts`; what each workflow runs is in the ci-triage skill.
 - Conventional Commits (commitlint): lowercase subject, header and body lines at most 100 characters. Releases through changesets, by `release.yml`, started by hand only: it rehearses by default and publishes nothing unless the user asks for it.
 - No coverage ignore on a whole file or a range (lint-checked); generated output (`.figatellultimate/`, `dist/`) is never committed.

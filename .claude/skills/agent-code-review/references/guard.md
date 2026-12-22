@@ -44,6 +44,15 @@ The shapes for Gemini and Copilot come from [their](https://geminicli.com/docs/h
 
 **Remove it** by deleting `~/.agent-guard/` and the hook that names it in the file of each tool.
 
+## When you are away
+
+```sh
+pnpm guard:agents afk on    # before you leave
+pnpm guard:agents afk off   # when you are back
+```
+
+While it is on, the guard refuses where it would have asked, in every tool: no question waits for you, and nothing is installed meanwhile. The agent is told to write the command down for your return. Type it yourself: saying that you leave changes nothing, and an agent that tries to switch it is stopped.
+
 ## When it stops you
 
 - **You were about to install something**: follow [the review](../SKILL.md#before-installing), then answer yes, or run the command yourself where the tool refused it.

@@ -3,6 +3,7 @@
  *
  *     pnpm guard:agents claude codex           what would change, nothing written
  *     pnpm guard:agents claude codex --write   copies the guard, then adds its hook to each tool's own file
+ *     pnpm guard:agents afk on                 refuses instead of asking, until `afk off`
  *
  * Key design decisions:
  *     - Nothing by default: it changes files outside the repository, which a person decides after reading what.
@@ -13,7 +14,7 @@
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - Nothing the user had in the file is lost, and running it twice adds nothing twice.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -139,14 +140,40 @@ export function install(tools: readonly Tool[], home: string): readonly string[]
   ];
 }
 
+/**
+ * Switches the guard's AFK mode, for every tool at once.
+ *
+ * @param on - Whether the user is leaving.
+ * @param home - The user's home folder: a seam for the tests.
+ *
+ * @example
+ * setAfk(true, homedir());
+ */
+export function setAfk(on: boolean, home: string): void {
+  const flag = join(home, '.agent-guard', 'afk');
+
+  if (on) {
+    mkdirSync(dirname(flag), { recursive: true });
+    writeFileSync(flag, '');
+  } else {
+    rmSync(flag, { force: true });
+  }
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  const [command, state] = args;
   // Grok reads Claude Code's hooks: a second copy would ask twice.
   const names = args.filter((arg) => arg !== '--write').map((name) => (name === 'grok' ? 'claude' : name));
   const tools = TOOLS.filter((tool) => names.includes(tool));
 
-  if (tools.length === 0 || names.some((name) => !TOOLS.some((tool) => tool === name))) {
-    process.stderr.write(`Usage: pnpm guard:agents <${[...TOOLS, 'grok'].join(' | ')}>… [--write]\n`);
+  if (command === 'afk' && (state === 'on' || state === 'off')) {
+    setAfk(state === 'on', homedir());
+    process.stdout.write(`AFK mode: ${state}\n`);
+  } else if (tools.length === 0 || names.some((name) => !TOOLS.some((tool) => tool === name))) {
+    process.stderr.write(
+      `Usage: pnpm guard:agents <${[...TOOLS, 'grok'].join(' | ')}>… [--write]\n       pnpm guard:agents afk <on | off>\n`,
+    );
     process.exitCode = 2;
   } else if (args.includes('--write')) {
     process.stdout.write(`${install(tools, homedir()).join('\n')}\n`);
