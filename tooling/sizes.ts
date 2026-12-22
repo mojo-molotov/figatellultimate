@@ -1,10 +1,11 @@
 /**
  * What a file weighs, as it is and as a server sends it: the one measure of every report that shows a size.
  *
- * Key design decision: Brotli at quality 3, Vercel's, where the example is served, which has no setting for it: on 12 of
- * its pages and scripts, what it sent was within 2 bytes of it (2026-12-22). Next.js itself only compresses with Gzip.
- * At that quality a script can weigh a little more in Brotli than in Gzip. Rejected: Node's default of 11, for files
- * compressed once in advance, a size no visitor of the example receives, about ninety times longer than Gzip to compute.
+ * Key design decision: Brotli at quality 3, Vercel's, where the example is served, which has no setting for it: on 12
+ * of its pages and scripts, what it sent was within 2 bytes of it (2026-12-22). Next.js itself only compresses with
+ * Gzip. At that quality a script can weigh a little more in Brotli than in Gzip. Rejected: Node's default of 11, for
+ * files compressed once in advance, a size no visitor of the example receives, about ninety times longer than Gzip to
+ * compute.
  */
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 

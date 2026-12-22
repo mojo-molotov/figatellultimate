@@ -105,6 +105,8 @@ beforeAll(async () => {
 
   await project.create('content-collections.ts', CONTENT_COLLECTIONS_CONFIG);
   await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
+  // A broken redirect is the build's business: indexing does not read the table.
+  await project.create('redirects.json', '[{ "from": "/old", "to": "/old" }]');
 });
 beforeEach(async () => {
   for (const [url, html] of Object.entries(BUILT)) await project.create(`site/${builtFileOf(url)}`, html);

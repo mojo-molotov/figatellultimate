@@ -1,5 +1,5 @@
 /**
- * What a site offers AI agents, after Agentic Resource Discovery (ARD v0.91, https://agenticresourcediscovery.org):
+ * What a site offers AI agents, after Agentic Resource Discovery (ARD v1.0, https://agenticresourcediscovery.org):
  * the manifest an agent fetches at `/.well-known/ard.json`, listing the site's agentic resources (an agent skill, an
  * MCP server card, an A2A agent card).
  *
@@ -8,9 +8,9 @@
  *
  * Key design decisions:
  *     - One document both formats read: ARD's (`entries`, each with an `identifier`
- *       `urn:air:<the site's domain>:<name>`, a `displayName`, a `type` and a `url`) and its predecessor's, AI Catalog
- *       (its `specVersion` and its `host`), which ARD ignores. The app serves it at both well-known paths: ARD's,
- *       which agents must fetch, and the older one, which a tool not yet on ARD (Lighthouse 13.5) still reads.
+ *       `urn:air:<the site's domain>:<name>`, a `displayName`, a `type` and a `url`) and AI Catalog's (its
+ *       `specVersion` and its `host`). The app serves it at both well-known paths, which ARD has every agent fetch, the
+ *       same bytes and the same media type at each.
  *     - The identifier anchored to the site's domain, its name checked against ARD's pattern: a name it could not
  *       hold is a programming error, thrown where it is written, never a manifest an agent rejects.
  *     - Plain spaces, one line, in what an agent reads (the names, the description), as in llms.txt.

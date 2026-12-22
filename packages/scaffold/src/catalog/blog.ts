@@ -1,5 +1,5 @@
 /**
- * The blog section: dated posts in categories, with tags, authors, filters, an RSS feed and author pages.
+ * The blog section: dated posts in categories, with tags, authors, filters, an RSS feed, author and tag pages.
  *
  * Key design decisions:
  *     - The example's blog through `blogPreset`, with one level of categories: a demo shows a category, tags and an
@@ -53,6 +53,11 @@ export const blog: Feature<'blog'> = defineFeature({
     {
       path: 'app/[locale]/author-listing/[...term]/route.ts',
       content: staticRoute('authorListingRoute', 'GET, generateStaticParams'),
+    },
+    { path: 'app/[locale]/tags/[...url]/page.tsx', content: pageRoute('tagsRoute') },
+    {
+      path: 'app/[locale]/tag-listing/[...term]/route.ts',
+      content: staticRoute('tagListingRoute', 'GET, generateStaticParams'),
     },
     { path: 'app/[locale]/feed.xml/route.ts', content: staticRoute('feedRoute', 'generateStaticParams, GET') },
     { path: 'app/[locale]/oembed/[...url]/route.ts', content: staticRoute('oembedRoute', 'GET, generateStaticParams') },
@@ -266,6 +271,6 @@ const BLOG_KIT = `import { createNextBlog } from '@figatellultimate/next16/kit/b
 import { blogRoutes } from './routes';
 import { siteKit } from './site';
 
-// The blog's pages: posts, categories, authors.
+// The blog's pages: posts, categories, authors, tags.
 export const blog = createNextBlog(siteKit, blogRoutes);
 `;

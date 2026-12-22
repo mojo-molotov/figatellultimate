@@ -7,8 +7,8 @@
  *                                         └──> load-summary.md        the job's summary: the tables alone
  *
  * Key design decisions:
- *     - the JSON is the source, the tables and the charts are drawn from it, so that they cannot disagree; its sizes are
- *       in bytes and its times in milliseconds or seconds, as each name says, never rounded;
+ *     - the JSON is the source, the tables and the charts are drawn from it, so that they cannot disagree; its sizes
+ *       are in bytes and its times in milliseconds or seconds, as each name says, never rounded;
  *     - the charts are SVG files rather than a script: the reports' page renders Markdown and runs no script. Each one
  *       follows the reader's light or dark theme by itself, and the table under it gives its values as text.
  *

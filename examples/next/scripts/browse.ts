@@ -221,12 +221,37 @@ scenario('Navigation', 'Pagination keeps the controls in place', async (_browser
 
 // Forward links start at the top on the next frame, including the article pager and the footer's Documentation link
 // on a phone. Back restores the previous page's scroll instead of the top forced by the forward navigation.
+// The page is moved as Brave on iPhone does, which no browser here can show: its toolbar returns once the new page is
+// placed, and each step of it gives the page the scroll of the one left behind, then resizes the view.
 scenario('Navigation', 'Forward navigation and Back restore scroll', async (browser) => {
   for (const [start, selector] of [
     ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]'],
     ['/', 'footer a[href="/docs"]'],
+    ['/', '[data-slot="call-to-action-button"] >> nth=-1'],
   ] as const) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    await page.addInitScript(() => {
+      const push = window.history.pushState.bind(window.history);
+
+      window.history.pushState = (...given) => {
+        const left = window.scrollY;
+        let steps = 0;
+
+        const slide = (): void => {
+          if (steps > 0 || window.scrollY === 0) {
+            steps += 1;
+            window.scrollTo({ top: left, behavior: 'instant' });
+            window.dispatchEvent(new Event('resize'));
+          }
+
+          if (steps < 5) requestAnimationFrame(slide);
+        };
+
+        push(...given);
+        requestAnimationFrame(slide);
+      };
+    });
 
     await page.goto(`${base}${start}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -3141,6 +3166,50 @@ scenario('Navigation', 'Table-of-contents transitions', async (browser) => {
       );
       await sliding.close();
     }
+
+  // Closed on a phone, it waits off one edge in a layout and off the other in the next: never seen going across.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  await phone.goto(`${base}/blog/academy/linting/workshop-on-airy-lines`, { waitUntil: 'networkidle' });
+  await phone.locator('header [data-slot="appearance-trigger"]').click();
+  const sides: number[] = [];
+
+  for (const option of ['Plein', 'Centré', 'Plein']) {
+    const button = phone.getByRole('dialog').getByRole('button', { name: option, exact: true });
+
+    // Its stylesheet loaded and the choice shown, the positions are read at each frame from the click on.
+    const reading = phone.evaluate(async () => {
+      const toc = document.querySelector('[data-layout="article"] > [data-slot="toc"]');
+      const before = document.documentElement.dataset['siteTheme'];
+      const seen: number[] = [];
+      const start = performance.now();
+      let changedAt = Infinity;
+
+      // A layout that never changes ends the reading too, and fails the check of both sides.
+      while (performance.now() - changedAt < 400 && performance.now() - start < 15_000) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+
+        if (changedAt === Infinity && document.documentElement.dataset['siteTheme'] !== before)
+          changedAt = performance.now();
+
+        if (toc !== null) seen.push(Math.round(toc.getBoundingClientRect().left));
+      }
+
+      return [...new Set(seen)];
+    });
+
+    await button.click();
+    const seen = await reading;
+
+    check(
+      seen.length <= 2 && seen.every((left) => left <= -200 || left >= 390),
+      `390px, to ${option}: the closed table of contents crosses the page (${seen.join(', ')})`,
+    );
+    sides.push(seen.at(-1) ?? Number.NaN);
+  }
+
+  check(new Set(sides).size === 2, `390px: both layouts close the table of contents at one side (${sides.join(', ')})`);
+  await phone.close();
 });
 
 // Scandola's docked table of contents on a wide desktop: under the attached bar at the page's top, then flush with

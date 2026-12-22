@@ -12,6 +12,8 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `name-too-long` | A folder or file name exceeds the collection's maximum length. | Shorten the segment name to fit within the limit. |
 | `unexpected-depth` | A file sits at a folder depth the collection's grammar does not accept. | Move the file to match the expected folder shape. |
 | `index-forbidden` | An `index.mdx` file sits where the collection forbids index files. | Give the file a regular slug name. |
+| `untidy-name` | A folder or file name has two dashes in a row, or one at its end. The page is built all the same. | Rename it to the suggested name, and redirect the old address if it was published. |
+| `own-root` | The site has a page of its own at the root of the tag pages (`/tags`), or `ownRoot: true` announces one that nothing serves. Everything is built all the same. | Set `ownRoot: true` in the tags' `pages` to confirm the page, or remove it when there is none. |
 | `ugly-index` | A folder with the same name sits next to this file. | Move the file inside that folder as `index.mdx`. |
 | `key-collision` | Two files resolve to the same entry key in one locale (including `.md` and `.mdx` side by side). | Keep one file/format and remove or rename the other. |
 | `case-collision` | Two paths differ only by letter case, which breaks case-insensitive filesystems such as Windows. | Rename one of the files. |
@@ -19,7 +21,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `folder-page-collision` | An entry shares the URL of a generated folder page. | Remove/rename the file or adjust the collection's `folderPages` levels. |
 | `listing-index-collision` | A listing's index collides with a paginated batch URL (`pages/<n>`). | Rename the folder so it avoids the pagination URL segment. |
 | `term-page-collision` | An entry or folder page shares the URL of a taxonomy term page. | Move the entry/folder or change `pages.base` on the taxonomy. |
-| `route-shadowed` | In a split-routes app, another route prefix catches this page's URL first (causing a 404). | Move the page out of the shadowing prefix, change the collection base, or set `splitRoutes: false`. |
+| `route-shadowed` | In a split-routes app, another route prefix catches this page's URL first (causing a 404). | Move the page out of the shadowing prefix, change the collection base, or set `splitRoutes: false`. For a page of your own at `/tags`, name the folder of the tag pages `[...url]`, not `[[...url]]`. |
 | `migration-identity` | A migrated file reparses to a different locale/key identity than before. | Rename the file or adjust the locale notation so migration preserves identity. |
 | `unused-reservation` | A declared `reserved` pattern matches no entry. | Fix the pattern or remove it from `reserved`. |
 | `unused-test-only` | A declared `testOnly` pattern matches no entry. | Fix the pattern or remove it from `testOnly`. |
@@ -52,6 +54,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `missing-document` | The content source produced no document for the file. | Check frontmatter syntax or `include`/`exclude` globs in `content-collections.ts`. |
 | `extension-mismatch` | `content-collections.ts` and `figatellultimate.config.ts` disagree on supported extensions. | Align the extension list in both configuration files. |
 | `cannot-list-directory` | A collection directory could not be listed. | Verify the directory path and permissions in the content source config. |
+| `nested-directories` | Two collections read the same folder, or one inside the other's. | Put the folders side by side; each collection's `base` sets its address. |
 | `long-article` | An article exceeds the configured length threshold. | Split it into shorter articles (optionally grouped in a series). |
 | `shallow-git-history` | Entries take their modification date from git, but the shallow clone the build runs on cuts their history off. | Fetch the whole history before building (`fetch-depth: 0`, `GIT_DEPTH: 0`, `git fetch --unshallow \|\| true`), or write the date in the frontmatter. |
 
@@ -91,6 +94,10 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `taxonomy-noindex` | Taxonomy pages have `indexed: false` and are omitted from the sitemap. | Expected for unindexed taxonomies; change `indexed` if they should be crawled. |
 | `indexing-mismatch` | One locale of a page is indexable while another locale is `noindex`. | Give every locale consistent `noindex`/`robots` directives. |
 | `dead-link` | An internal link points to no page of the site. | Update the link to an existing page URL (including its locale prefix when needed). |
+| `invalid-redirects-file` | `redirects.json` is not a list of `{ "from", "to" }`. | Fix the file, or remove it. |
+| `invalid-redirect` | A redirect of `redirects.json` is malformed, has a query in its old address, is written twice, loops, goes through another redirect, or leads to no page. | Point it directly at an existing page, or remove it. |
+| `doubtful-redirect` | A redirect's target is no page of the content, but a route of the app may answer it; or it is another writing of a page's address, redirected once more; or the redirect hides a page that exists. | Open the address. Write it in full (`https://…`) when something else answers it, use the page's own address, or remove the redirect that hides a page. |
+| `missing-redirect` | A page's file was renamed since `redirects.json` joined the repository, and its old address is not redirected. | Add the redirect the message gives, unless the page was never published. |
 | `unknown-canonical` | A canonical override points to a site path that does not exist. | Use a valid page path as readers see it, or remove the override. |
 | `canonical-elsewhere` | A page points its canonical URL elsewhere (or suppresses it via `noindex`). | Review whether you want search engines sent to the original (`canonical`) or kept out (`noindex`). |
 | `entry-noindex` | An entry carries `noindex` robots directives and is omitted from sitemap, `llms.txt`, feeds, and local search. | Keep `noindex` for hidden pages, or remove it to publish in discovery surfaces. |

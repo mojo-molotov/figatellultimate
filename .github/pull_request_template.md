@@ -1,18 +1,26 @@
-<!-- Use a Conventional Commit title. Feature and fix branches target dev.
-     Delete any checklist items or sections that do not apply. -->
+<!-- Title: a Conventional Commits header, which becomes the commit on dev. Delete every section and comment you do not need. -->
 
-## Change
+Closes #
 
-<!-- Link the issue with Closes #NUMBER for a full fix or Refs #NUMBER for partial work.
-     Explain what changed, why, and what remains open. -->
+<!-- What changes for whoever uses or maintains this, in a sentence or two. For a fix: what went wrong, and why.
+     Write Refs instead of Closes while a criterion waits for a deployment or a person, and say what remains. -->
+
+## Done when
+
+<!-- Each criterion of the issue, with its proof: a test, a command and its result, a figure before and after, a file.
+     Without an issue, delete this section. -->
+
+- **Criterion:** proof
+
+## Choices
+
+<!-- Only what a reviewer could question: an alternative rejected and why, what is left out, a known limit,
+     what a user must change. Delete it when there is nothing to say. -->
 
 ## Verification
 
-<!-- Pair each Done when item with a command and result, a screenshot or a file.
-     Use tooling/issue-evidence.ts and the issue-delivery skill to review each criterion.
-     Record the same evidence on the issue and PR. Use Refs while human or deployment checks remain. -->
+<!-- What you ran and its result. For a fix: the test that fails without it. For a page or a component: the browsers and
+     the widths. Say what you could not check. -->
 
-- [ ] Tests cover the changed behavior and `pnpm check` passes.
-- [ ] The changeset matches the release impact.
-- [ ] Documentation and examples reflect the change.
-- [ ] Compatibility risks and migration steps are documented.
+- `pnpm check`:
+- [ ] If a coding agent worked on this: [the repository's guard](https://github.com/mojo-molotov/figatellultimate/blob/dev/.claude/skills/agent-code-review/references/guard.md) was installed and on, the least protection against hostile skills, plugins and packages.

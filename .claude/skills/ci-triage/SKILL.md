@@ -23,6 +23,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Graphs | `graphs.yml` | push to dev changing a package's `src/` or the generator, dispatch on dev | who imports whom, drawn for the reports' site | `pnpm graphs` |
 | Packages | `packages.yml` | push to dev changing a package, a changeset or the generator, dispatch on dev | exports, weight and changesets against the version on npm; informs, never fails on what it finds | `pnpm build`, then `pnpm package:report` |
 | Roadmap | `roadmap.yml` | daily, push to dev changing the generator, dispatch on dev | public roadmap generated from GitHub milestones | `pnpm roadmap` |
+| Train notice | `train-notice.yml` | the end of a pull request's CI, when green | the comment that says a pull request arrives on a train; the status `Joins dev on a train`, for trains and the back-merge of `main` | `node tooling/train-notice.ts <sha>`, which writes on GitHub |
 | Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mts` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 | Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |

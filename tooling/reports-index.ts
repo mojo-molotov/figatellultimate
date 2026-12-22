@@ -34,9 +34,9 @@
  *     - Over the page's color, a light tile (`assets/reports-tile.avif`, copied beside `index.html`) drifts left by
  *       exactly its width each loop, so the loop has no seam; it stands still under `prefers-reduced-motion`.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
- *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole, several
- *       are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take precedence over
- *       the legacy status rows.
+ *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
+ *       several are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take
+ *       precedence over the legacy status rows.
  *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,

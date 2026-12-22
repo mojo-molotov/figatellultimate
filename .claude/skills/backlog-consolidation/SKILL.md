@@ -1,6 +1,6 @@
 ---
 name: backlog-consolidation
-description: Use this skill whenever comparing a draft or existing issue with open and closed work, proposing duplicate or related issues during triage, or organizing tracking issues and waves.
+description: Use this skill whenever comparing a draft or existing issue with open and closed work, proposing duplicate or related issues during triage, closing an issue as not planned, or organizing tracking issues and waves.
 ---
 
 # Backlog consolidation
@@ -33,6 +33,10 @@ For each plausible match, compare scope and exclusions, reproduction or evidence
 - If evidence is inconclusive, say what check would resolve the uncertainty. A matching template, milestone or title alone never settles it.
 
 Return one row per recommendation with both issue URLs (or the draft's source), relationship, evidence from each side, unique criteria and proposed action. Include the search scope and unresolved questions. Reuse this result during triage. Do not file a second issue or milestone to store the review.
+
+## Close as not planned
+
+Follow [Say no](../../../docs/contributing/triage.md#say-no) in the triage guide: it goes through the need, the objection and its proof, and the answers to try before a refusal (smaller, in parts, elsewhere, as a discussion, not yet).
 
 ## Apply confirmed decisions
 

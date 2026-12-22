@@ -10,8 +10,9 @@
  *       comfortable 42–46px touch targets, generous breathing room, and readable 15–16px body / 13.5–14px data
  *       typography on phone and desktop.
  *     - Sizes are fluid: a margin or a padding is a `fluid(min, max)`, one `clamp()` between a phone and a wide screen,
- *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its controls
- *       their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind plugin.
+ *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its
+ *       controls their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind
+ *       plugin.
  *     - Shared DOM, SVG, tooltip, sortable-header, ring, stacked bar, polyline, and clipboard helpers live once in
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
  *

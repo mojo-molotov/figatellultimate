@@ -1,17 +1,12 @@
 # Contributor documentation
 
-For help using figatellultimate, start with the [site documentation](../examples/next/content/pages/docs/).
+To use figatellultimate, read the [site's documentation](../examples/next/content/pages/docs/). How the code works is written in the code: each module opens with a header.
 
-- [Plan work](contributing/planning.md), [triage issues](contributing/triage.md), [configure Projects views manually](contributing/projects-manual-steps.md) or [prepare a first issue](contributing/good-first-issues.md).
-- [Coordinate agent work](contributing/agent-workflows.md) and [record user feedback](contributing/documentation-feedback.md).
-- Review the [parallel work sample](contributing/parallel-review.md) and [local search experiment](guides/local-search-context.md).
-- [Evaluate editorial sources](guides/editorial-sources.md) and [review search guidance](guides/search-guidance.md).
-- [Propose an architecture decision](adr/README.md) or [inspect the dependency graphs](https://mojo-molotov.github.io/figatellultimate/arch-graphs/). Run `pnpm graphs` to regenerate the architecture locally.
-- [Check the no-telemetry policy](guides/telemetry.md).
-- [Review the accessibility statement](guides/accessibility.md).
-- [Maintain the repository](operations/) or [prepare a release](operations/releases.md).
-- [Adopt figatellultimate in an existing Next.js app](guides/adopt-existing-nextjs.md).
+This folder holds what neither can: what a maintainer does outside the code, and what a user may ask about the project. No plan, design note nor decision record: a plan lives on its issue, a decision in the header of the module it shapes.
 
-## Inspect dependencies
+- **Contribute.** [Triage issues](contributing/triage.md), [prepare a first issue](contributing/good-first-issues.md), [set up GitHub Projects](contributing/projects-manual-steps.md), [delegate to agents](contributing/agent-delegation.md).
+- **Operate.** [Releases](operations/releases.md), [branch protection](operations/branch-protection.md), [dependencies](operations/dependencies.md).
+- **What figatellultimate promises.** [Supported versions](guides/supported-versions.md), [no telemetry](guides/telemetry.md), [threat model](guides/threat-model.md), [accessibility](guides/accessibility.md).
+- **What it does in detail.** [Diagnostics](guides/diagnostics.md), [redirects](guides/redirects.md), [last-modified dates](guides/last-modified.md), [drafts and scheduled articles](guides/scheduled-publishing.md), [deployment](guides/deployment.md), [checks on real phones](guides/mobile-verification.md).
 
-In **Workspace Map** or **Package Explorer**, select a node by clicking, tapping or pressing Enter or Space. The inspector shows its path, source and direct relationships in both directions. Dashed arrows and the **type-only** label identify type imports. Enable **Transitive** to include indirect relationships with their distance in hops. **Isolate** limits the graph to the selected node, these relationships and any traced path. Select another item in either list to follow a chain. Tap blank canvas to clear the selection.
+The [reports' site](https://mojo-molotov.github.io/figatellultimate/) draws the packages and their dependencies.

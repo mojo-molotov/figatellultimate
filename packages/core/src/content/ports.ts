@@ -119,6 +119,11 @@ export interface ContentSource {
    */
   reads?(collection: string, sourcePath: string): boolean;
   /**
+   * Optional: whether the source's configuration leaves a file out on purpose (its `exclude`), by its
+   * collection-relative path. Core then forgets the file: no page, no address, no diagnostic.
+   */
+  excludes?(collection: string, sourcePath: string): boolean;
+  /**
    * Documents and diagnostics, as a stream. `paths` is what figatellultimate just listed on disk, per collection
    * (collection-relative POSIX paths; a collection whose listing failed is absent): a stateful source reconciles
    * with it before delivering, so that a missed watcher event cannot leave it out of date.

@@ -11,8 +11,8 @@
  *       not a change of the agents' workflow. The largest area is always given.
  *     - A size says what there is to read: the lockfile, the changesets and generated files are not counted. `size:XL`
  *       starts at a thousand lines, where the gitflow skill finds a cloud review worth its cost.
- *     - A label put by hand wins: a type or an area is only added to a pull request where nobody chose one. Those CI put
- *       itself are drawn again at each push, as the size and `breaking` are: a branch changes subject as it grows.
+ *     - A label put by hand wins: a type or an area is only added to a pull request where nobody chose one. Those CI
+ *       put itself are drawn again at each push, as the size and `breaking` are: a branch changes subject as it grows.
  *     - It runs in CI's gitflow job, which every pull request starts anyway. Rejected: `pull_request_target`, which
  *       would label a fork's pull request too, but gives an outsider's run the right to write. Those, and Dependabot's,
  *       are labeled from the maintainer's machine, with the same command.
@@ -72,10 +72,13 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
     'area:reports',
     /^(?:tooling\/(?:__tests__\/)?(?:dashboards|assets|benchmarks?|reports?-|roadmap|lighthouse|load-report|dependency-graphs|graph-|image-viewer|example-report)|\.github\/(?:actions\/reports|workflows\/(?:reports|graphs|roadmap|lighthouse|benchmarks|load))|\.claude\/skills\/report-|docs\/operations\/reports)/,
   ],
-  ['area:agents', /^(?:\.claude\/|CLAUDE\.md$|docs\/contributing\/agent-|examples\/next\/public\/skills\/)/],
+  [
+    'area:agents',
+    /^(?:\.claude\/|(?:AGENTS|CLAUDE)\.md$|tooling\/(?:__tests__\/)?agent-|docs\/contributing\/agent-|examples\/next\/public\/skills\/)/,
+  ],
   [
     'area:contributors',
-    /^(?:docs\/(?:contributing|operations|adr)\/|\.github\/|\.husky\/|[A-Z_]+\.md$|tooling\/(?:__tests__\/)?(?:gitflow|issue-|bulk-issues|pr-|project-))/,
+    /^(?:docs\/(?:contributing|operations|adr)\/|\.github\/|\.husky\/|[A-Z_]+\.md$|tooling\/(?:__tests__\/)?(?:gitflow|train|issue-|bulk-issues|pr-|project-))/,
   ],
   [
     'area:testing',

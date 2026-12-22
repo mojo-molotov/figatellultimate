@@ -10,8 +10,8 @@
  *       itself says whether the new type fits where the old one did. Rejected: comparing texts, which calls a new
  *       optional parameter a break, and API Extractor, a dependency for what the installed compiler does.
  *     - A dependency from outside resolves to one copy for both versions, or React's types would not fit themselves.
- *     - An export is unchanged when its declaration and every declaration it relies on read the same. The compiler alone
- *       would not say so: a unique symbol or a class with private members only ever fits itself.
+ *     - An export is unchanged when its declaration and every declaration it relies on read the same. The compiler
+ *       alone would not say so: a unique symbol or a class with private members only ever fits itself.
  *     - What the compiler cannot settle is `check`, never `compatible`: `any` fits everything, two generics are
  *       compared by their constraints only, and a type that changed one way breaks those who write it or those who
  *       read it, which its declaration does not say.
