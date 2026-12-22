@@ -28,7 +28,7 @@ Updates join `dev`, security updates included: it is the repository's default br
    - pnpm's supply-chain policy stays as it is. A version too recent for pnpm to install waits for the next weekly run. Never add a `minimumReleaseAgeExclude` or any other exception to let it in, and never add `pnpm.overrides` to force transitive versions or silence advisories: wait for upstream releases and Dependabot pull requests instead.
    - A major version that needs code changes is not merged here: hand it back (below).
 
-3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones; CodeRabbit reviews nothing unless asked, so nobody else reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
+3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones; no other review reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
 
 4. **Merge one at a time, by squash, deleting the branch**:
 

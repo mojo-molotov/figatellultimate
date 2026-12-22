@@ -109,5 +109,5 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 ## Outside the repository
 
 - The security alerts of the repository on GitHub: Dependabot's, and CodeQL's.
-- CodeRabbit's remarks on the last pull requests: one that came back several times is a rule to write.
+- The "Review" sections of the last pull requests: a finding that came back several times is a rule to write (CLAUDE.md, "After a review").
 - The site in production, opened by hand on a phone's width and with the keyboard alone.
