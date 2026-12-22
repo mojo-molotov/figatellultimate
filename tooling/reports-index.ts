@@ -7,6 +7,8 @@
  *     a Markdown report  ──> renderMarkdownPage(report.md) ──> <family>/runs/<run>/index.html, its own page
  *                            └─> the newest, with the previous runs listed ──> <family>/index.html
  *
+ *     every page's data  ──> <family>/data.json, <family>/runs/<run>/data.json, listed by reports.json at the root
+ *
  *     node tooling/reports-index.ts meta --family ci --title … --frequency push --site .allure-reports
  *                                        [--report <allure report> [--coverage <coverage-summary.json>]]
  *                                        [--markdown <report.md>]
@@ -78,7 +80,7 @@ import {
   missingDashboard,
   nextBenchmarkHistory,
 } from './dashboards/index.ts';
-import { GAUGE_COLORS, gaugeTone, hoverOnly, runDate } from './dashboards/kit.ts';
+import { DATA_FILE, dashboardData, GAUGE_COLORS, gaugeTone, hoverOnly, runDate } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
 import { roadmapCompletion } from './dashboards/roadmap.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
@@ -253,6 +255,9 @@ export function markdownMeta(input: {
   };
 }
 
+/** The list of the reports at the site's root, for a program. */
+const REPORTS_FILE = 'reports.json';
+
 /** The pages' signature, as a listing signs its server: splits onto two lines without its separator when narrow. */
 const FOOTER_HTML =
   '<span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> | </span><span class="footer-sign">Bonaparte approves</span>';
@@ -291,7 +296,7 @@ h4 { font-size: 14px; margin: 20px 0 8px; }
 hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
 a { color: var(--link); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }
-.scroll { max-width: 100%; overflow-x: auto; margin: 12px 0; }
+.scroll { position: relative; max-width: 100%; overflow-x: auto; margin: 12px 0; }
 table { border-collapse: collapse; width: max-content; min-width: 100%; }
 th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 24px 6px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
@@ -622,14 +627,14 @@ footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 }
 `;
 
-const page = (title: string, body: string, footer: string, style: string): string =>
+const page = (title: string, body: string, footer: string, style: string, head = ''): string =>
   `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${hoverOnly(`${style}${REPORT_FOOTER_STYLE}`)}</style>
+<style>${hoverOnly(`${style}${REPORT_FOOTER_STYLE}`)}</style>${head}
 </head>
 <body>
 <main>
@@ -732,6 +737,7 @@ export function renderIndex(reports: readonly ReportMeta[]): string {
   return page(
     'figatellultimate test reports',
     `<h1>Index of /figatellultimate/</h1>
+<p>For a program: <a href="${REPORTS_FILE}">${REPORTS_FILE}</a></p>
 <div class="scroll">
 <table>
 <thead><tr><th>Name</th><th>Last modified</th><th>Results</th><th>Commit</th><th>Run</th><th>Frequency</th></tr></thead>
@@ -742,6 +748,7 @@ ${rows.join('\n')}
 </div>`,
     FOOTER_HTML,
     `${INDEX_STYLE}${INDEX_ICONS_STYLE}.kind-allure { background-image: ${icon('allure-logo.svg')}; }\n.kind-dashboard { background-image: ${icon('dashboard-gauge.svg')}; }`,
+    `\n<link rel="alternate" type="application/json" href="${REPORTS_FILE}">`,
   );
 }
 
@@ -1275,11 +1282,38 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   try {
     const page = join(staging, 'index.html');
 
+    const data = join(staging, DATA_FILE);
+
     writeFileSync(page, dashboard, { flag: 'wx' });
+    writeFileSync(data, dashboardData(dashboard), { flag: 'wx' });
+    renameSync(data, join(dir, DATA_FILE));
     renameSync(page, join(dir, 'index.html'));
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
+}
+
+/** A report's page: its dashboard with the data beside it, or its Markdown rendered when it has none. */
+function writePage(dir: string, dashboard: string | undefined, fallback: string): void {
+  const data = join(dir, DATA_FILE);
+
+  writeFileSync(join(dir, 'index.html'), dashboard ?? fallback);
+
+  if (dashboard === undefined) rmSync(data, { force: true });
+  else writeFileSync(data, dashboardData(dashboard));
+}
+
+/** What the site publishes, for a program: every report, its page, and its data when it has a `data.json`. */
+function reportsList(site: string, reports: readonly ReportMeta[]): string {
+  const known = new Map(reports.map((report) => [report.family, report]));
+
+  const list = [...new Set([...known.keys(), ...DASHBOARD_FAMILIES])].sort().map((family) => ({
+    ...(known.get(family) ?? { family }),
+    page: `${family}/`,
+    data: existsSync(join(site, family, DATA_FILE)) ? `${family}/${DATA_FILE}` : undefined,
+  }));
+
+  return `${JSON.stringify({ reports: list }, null, 2)}\n`;
 }
 
 /** A page for each dashboard the site has none of, never over a published one. */
@@ -1290,7 +1324,7 @@ function fillMissingDashboards(site: string): void {
     if (existsSync(page)) continue;
 
     mkdirSync(join(site, family), { recursive: true });
-    writeFileSync(page, missingDashboard(family, workflow));
+    writePage(join(site, family), missingDashboard(family, workflow), '');
   }
 }
 
@@ -1380,6 +1414,7 @@ if (import.meta.main) {
 
       fillMissingDashboards(site);
       writeFileSync(join(site, 'index.html'), renderIndex(reports));
+      writeFileSync(join(site, REPORTS_FILE), reportsList(site, reports));
       copyFileSync(new URL('assets/reports-tile.avif', import.meta.url), join(site, 'reports-tile.avif'));
       break;
     }
@@ -1489,10 +1524,7 @@ if (import.meta.main) {
         });
 
         rmSync(join(dir, 'markdown.html'), { force: true });
-        writeFileSync(
-          join(dir, 'index.html'),
-          dashboardHtml ?? renderMarkdownPage(title, markdown, '../', { family, run }),
-        );
+        writePage(dir, dashboardHtml, renderMarkdownPage(title, markdown, '../', { family, run }));
 
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
@@ -1535,10 +1567,7 @@ if (import.meta.main) {
         });
 
         rmSync(join(runDir, 'markdown.html'), { force: true });
-        writeFileSync(
-          join(runDir, 'index.html'),
-          runDash ?? renderMarkdownPage(title, runMd, '../../', { family, run: name }),
-        );
+        writePage(runDir, runDash, renderMarkdownPage(title, runMd, '../../', { family, run: name }));
       }
 
       const latestAssets = join(runs, newest, assetsName);
@@ -1559,9 +1588,10 @@ if (import.meta.main) {
       });
 
       rmSync(join(dir, 'markdown.html'), { force: true });
-      writeFileSync(
-        join(dir, 'index.html'),
-        dashboardHtml ?? renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+      writePage(
+        dir,
+        dashboardHtml,
+        renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
       );
 
       if (values.site !== undefined && latest !== undefined)
