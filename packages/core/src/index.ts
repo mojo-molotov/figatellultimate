@@ -87,7 +87,6 @@ export {
 } from './messages/code-groups.js';
 export type {
   CannotListDirectoryDiagnostic,
-  NestedDirectoriesDiagnostic,
   MissingImageDiagnostic,
   CaseCollisionDiagnostic,
   Diagnostic,
@@ -146,7 +145,6 @@ export type {
   CanonicalElsewhereDiagnostic,
   DeadLinkDiagnostic,
   LongArticleDiagnostic,
-  ShallowGitHistoryDiagnostic,
   InfoDiagnostic,
   UnusedReservationDiagnostic,
   UnusedTestOnlyDiagnostic,

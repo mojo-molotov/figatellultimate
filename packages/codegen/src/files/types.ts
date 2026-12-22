@@ -91,7 +91,6 @@ export function typesFile(
         property('draft', 'boolean'),
         property('reserved', 'boolean'),
         property('indexed', 'boolean'),
-        property('published', 'number | null'),
         property('query', 'Readonly<Record<string, string>>'),
         property('load', `() => Promise<{ readonly data: ${data}; readonly body: string }>`),
       ],

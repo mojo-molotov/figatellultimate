@@ -13,14 +13,8 @@ main:has([data-slot='section-list']) {
     [data-slot='page-select-trigger'],
     [data-slot='page-select-fallback'],
     [data-slot='pagination']
-  ),
-[data-filtered-listing='loading'][data-selects-posts] main[data-folder='root'] [data-slot='folder-list'] {
+  ) {
   visibility: hidden;
-}
-
-/* The blog root's posts replace its folders: until they arrive, their list keeps the footer out of sight. */
-[data-filtered-listing='loading'] main[data-folder='root'] [data-slot='listing-cards'] {
-  min-height: 100svh;
 }
 
 /* When the heading and the pagination do not fit on one line, the pagination wraps below. */
@@ -170,18 +164,18 @@ main[data-folder='category'] [data-slot='entry-card-media'] {
   aspect-ratio: auto;
 }
 
-:is(main[data-folder='category'], [data-listing]) [data-slot='entry-card-body'] {
+main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-body'] {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: calc(var(--fig-space) / 2) var(--fig-space);
 }
 
-:is(main[data-folder='category'], [data-listing])
+main:is([data-folder='category'], [data-listing])
   :is([data-slot='entry-card-title'], [data-slot='entry-card-meta'], [data-slot='entry-card-description']) {
   grid-column: 1 / -1;
 }
 
-:is(main[data-folder='category'], [data-listing]) [data-slot='entry-card-series'] {
+main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-series'] {
   grid-column: 1 / -1;
 }
 
@@ -194,7 +188,7 @@ main[data-folder='category'] [data-slot='entry-card-description'] {
 }
 
 /* The usual margin above the authors would put the avatars lower than the tags. */
-:is(main[data-folder='category'], [data-listing]) [data-slot='entry-card-authors'] {
+main:is([data-folder='category'], [data-listing]) [data-slot='entry-card-authors'] {
   margin-block-start: 0;
 }
 
@@ -208,12 +202,12 @@ main[data-folder='category'] [data-slot='listing-cards'] {
     grid-template-columns: 5.5rem 1fr;
   }
 
-  :is(main[data-folder='category'], [data-listing])
+  main:is([data-folder='category'], [data-listing])
     [data-slot='entry-card-author']:has([data-slot='entry-card-avatar']) {
     padding-inline: 0.2rem;
   }
 
-  :is(main[data-folder='category'], [data-listing])
+  main:is([data-folder='category'], [data-listing])
     [data-slot='entry-card-author']:has([data-slot='entry-card-avatar'])
     [data-slot='entry-card-author-label'] {
     position: absolute;
@@ -315,7 +309,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
       [data-slot='archive-controls'],
       [data-slot='pagination']
     ),
-  main[data-scroll-batches]:not([data-batch-mode='paged'], :has([data-listing='interactive']))
+  main[data-scroll-batches]:not([data-batch-mode='paged'])
     :is(
       [data-slot='page-select-trigger'],
       [data-slot='page-select-fallback'],

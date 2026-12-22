@@ -28,6 +28,5 @@ export const schema = { ...skeleton, ui: { toc: { title: _ } } } as const satisf
 Each language file must satisfy the schema exactly: a missing or extra key does not compile. Messages are ICU; the arguments are typed (`{count, plural, …}` takes a number) and each language must take the default one's. `build` and `check` warn about schema keys no code uses; keep one on purpose with a `// figatellultimate-keep: <reason>` comment above it. Translate with `createTranslator` of `@figatellultimate/use-intl`, `useTranslations` of `@figatellultimate/use-intl/react` in a client component, or next-intl in Next.js. To compile the messages at build time:
 
 - `createPrecompiled` (wrapping `precompiledLoader` and `precompiledFor`) of `@figatellultimate/use-intl/precompile` precompiles them on the server;
-- `precompiled(messages, key)` of the same entry picks one precompiled message, plain data a server component passes to a client one that formats it with values only the browser knows (`<SearchStatus found={precompiled(tree, 'ui.search.found')} />`, `SearchStatus` being the site's own client component);
 - `withPrecompiledMessages` of `@figatellultimate/next16/config`, in `next.config.ts`, then aliases use-intl's formatter to its format-only build;
 - `createPrecompiledFormatter` of `@figatellultimate/use-intl/format` formats them on the client.

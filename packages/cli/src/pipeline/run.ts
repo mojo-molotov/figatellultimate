@@ -25,7 +25,6 @@ import {
   type Assembly,
   type Environment,
   type FigatellultimateConfig,
-  type ShallowGitHistoryDiagnostic,
 } from '@figatellultimate/core';
 import {
   analyzeMessages,
@@ -226,66 +225,32 @@ export async function runOnce(input: RunInput): Promise<RunResult> {
   }
 }
 
-/** The modification dates git gives the entries, and a warning per collection that loses them to a shallow clone. */
-interface GitDates {
-  readonly lastModified: ReadonlyMap<string, string> | undefined;
-  readonly diagnostics: readonly ShallowGitHistoryDiagnostic[];
-}
-
-/**
- * Reads the entries' modification dates from git. A shallow clone (a host's or a CI's default) cuts its history
- * short: a file last changed before the cut has no known date, and each collection with such entries, undated in the
- * frontmatter too, gets a warning saying how to fetch the whole history.
- */
-function gitDatesOf(
-  config: FigatellultimateConfig,
+function entryLastModifiedMap(
   directory: string,
   directories: Readonly<Record<string, string>>,
   entries: Assembly['entries'],
-): GitDates {
-  if (entries.length === 0) return { lastModified: undefined, diagnostics: [] };
+): ReadonlyMap<string, string> | undefined {
+  if (entries.length === 0) return undefined;
 
   const batch = readGitLastModifiedMap(directory);
 
-  if (batch.root === undefined) return { lastModified: undefined, diagnostics: [] };
+  if (batch.shallow || batch.root === undefined || batch.dates.size === 0) return undefined;
 
   const prefix = relative(batch.root, directory).replaceAll('\\', '/');
   const mapped = new Map<string, string>();
-  const undated = new Map<string, { readonly entries: number; readonly field: string | null }>();
 
   for (const entry of entries) {
-    const { collection: name, sourcePath, reserved } = entry.descriptor;
-    const colDir = directories[name];
+    const colDir = directories[entry.descriptor.collection];
 
     if (colDir === undefined) continue;
 
-    const repoPath = posix.join(prefix, colDir.replaceAll('\\', '/'), sourcePath);
+    const repoPath = posix.join(prefix, colDir.replaceAll('\\', '/'), entry.descriptor.sourcePath);
     const date = batch.dates.get(repoPath);
 
-    if (date !== undefined) mapped.set(`${name}\u0000${sourcePath}`, date);
-
-    const collection: FigatellultimateConfig['collections'][string] | undefined = config.collections[name];
-
-    if (collection === undefined || !batch.truncated.has(repoPath) || reserved || !collection.mounted) continue;
-
-    const field = collection.metadata.modifiedTime;
-    const written = field !== undefined && typeof entry.data[field] === 'string' && entry.data[field] !== '';
-
-    if (!written) undated.set(name, { entries: (undated.get(name)?.entries ?? 0) + 1, field: field ?? null });
+    if (date !== undefined) mapped.set(`${entry.descriptor.collection}\u0000${entry.descriptor.sourcePath}`, date);
   }
 
-  const diagnostics = [...undated].map(([collection, data]): ShallowGitHistoryDiagnostic =>
-    Object.freeze({
-      code: 'shallow-git-history',
-      severity: 'warning',
-      collection,
-      sourcePath: null,
-      data: Object.freeze(data),
-      suggestions: [],
-    }),
-  );
-
-  return { lastModified: mapped.size === 0 ? undefined : mapped, diagnostics };
+  return mapped.size === 0 ? undefined : mapped;
 }
 
 async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<RunResult> {
@@ -320,23 +285,20 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   // A page left out by its own error would make every link to it look dead: the errors come first.
   const readable = !loaded.diagnostics.some(({ severity }) => severity === 'error');
   const links = readable ? await deadLinksOf(config, directory, loaded.entries) : [];
-  const git = gitDatesOf(config, directory, directories, loaded.entries);
-  const found = [...missing, ...links, ...git.diagnostics];
+  const found = [...missing, ...links];
 
   const assembly: Assembly =
     found.length === 0
       ? loaded
       : { ...loaded, diagnostics: [...loaded.diagnostics, ...found].sort(compareDiagnostics) };
 
-  // Folders inside one another: no entry was read, and every label of the content would look unknown.
-  const unread = loaded.diagnostics.some(({ code }) => code === 'nested-directories');
-  const messages = unread ? undefined : await analyzeMessagesOf(config, directory, assembly);
+  const messages = await analyzeMessagesOf(config, directory, assembly);
   const contentDone = performance.now();
   const messageDiagnostics = messages?.diagnostics ?? [];
   const hasErrors = [...assembly.diagnostics, ...messageDiagnostics].some((d) => d.severity === 'error');
   const importsMapped = await hasImportsMapping(directory);
   const outputDirectory = join(directory, ...(config.output ?? '.figatellultimate').split('/'));
-  const { lastModified } = git;
+  const lastModified = entryLastModifiedMap(directory, directories, assembly.entries);
   const checksUnused = input.unused === true && messages !== undefined && !hasErrors;
 
   if (!write || hasErrors) {

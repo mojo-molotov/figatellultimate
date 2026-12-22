@@ -246,7 +246,7 @@
 }
 
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
-  :is(main[data-folder='category'], [data-listing])
+  main:is([data-folder='category'], [data-listing])
   [data-slot='entry-card-body'] {
   gap: 0.6rem var(--fig-space);
 }

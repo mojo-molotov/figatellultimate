@@ -707,8 +707,7 @@ const budgets: [string, number, number][] = [
   ]),
   // The home includes the seven reasons and their questions, the full editorial questions and their illustrated sections.
   ['HTML gzip of / (kB)', (pages.get('/')?.htmlGzipBytes ?? Infinity) / KB, 27],
-  // The root also carries its filters' labels, for an address that filters its posts.
-  ['HTML gzip of /blog (kB)', (pages.get('/blog')?.htmlGzipBytes ?? Infinity) / KB, 14],
+  ['HTML gzip of /blog (kB)', (pages.get('/blog')?.htmlGzipBytes ?? Infinity) / KB, 13],
   // `/docs` prerenders a paginated section list with desktop image preloads and anti-CLS pagination fallbacks.
   ['HTML gzip of /docs (kB)', (pages.get('/docs')?.htmlGzipBytes ?? Infinity) / KB, 14],
   ...(posts > 0

@@ -65,19 +65,6 @@ export interface FeedSelection<T extends SiteEntryWithData = SiteEntryWithData> 
 }
 
 /**
- * How many entries a feed holds.
- *
- * @param limit - The limit asked for.
- * @returns A whole number, never negative; 20 when no finite limit is given.
- *
- * @example
- * feedSize(undefined); // 20
- */
-export function feedSize(limit: number | undefined): number {
-  return limit !== undefined && Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 20;
-}
-
-/**
  * Selects indexable entries once, newest first, before any feed-specific enrichment.
  *
  * @param entries - Loaded entries in any order.
@@ -110,7 +97,7 @@ export function selectFeedEntries<T extends SiteEntryWithData>(
 
       return a.entry.url < b.entry.url ? -1 : a.entry.url > b.entry.url ? 1 : 0;
     })
-    .slice(0, feedSize(limit));
+    .slice(0, limit !== undefined && Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 20);
 }
 
 /** A JSON Feed 1.1 author entry. */
@@ -124,8 +111,6 @@ export interface JsonFeedItem {
   readonly url: string;
   readonly title?: string | undefined;
   readonly summary?: string | undefined;
-  /** The entry's description, else its title or its address: the format requires a content of every item. */
-  readonly content_text: string;
   readonly date_published?: string | undefined;
   readonly authors?: readonly JsonFeedAuthor[] | undefined;
   readonly tags?: readonly string[] | undefined;
@@ -172,7 +157,6 @@ export function jsonFeedOfSelection(input: FeedInput, dated: readonly FeedSelect
       url: link,
       ...(title === undefined ? {} : { title }),
       ...(summary === undefined ? {} : { summary }),
-      content_text: summary ?? title ?? link,
       ...(date === undefined ? {} : { date_published: date.toISOString() }),
       ...(authors.length === 0 ? {} : { authors: Object.freeze(authors) }),
       ...(tags.length === 0 ? {} : { tags: Object.freeze([...tags]) }),

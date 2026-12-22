@@ -73,7 +73,7 @@ export function precompileMessages(messages: AbstractIntlMessages): PrecompiledM
  * @throws {Error} When the key names a group of messages, or nothing (the messages are not the generated ones).
  *
  * @example
- * <SearchStatus found={precompiled(tree, 'ui.search.found')} />
+ * <SearchBox found={precompiled(tree, 'ui.search.found')} />
  */
 export function precompiled<K extends Extract<keyof RegisteredTable, string>>(
   messages: PrecompiledMessages,

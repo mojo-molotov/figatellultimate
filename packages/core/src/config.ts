@@ -740,9 +740,6 @@ function withEvaluation(source: ContentSource, evaluation: MdxEvaluation): Conte
     ...(typeof source.reads === 'function'
       ? { reads: (collection, sourcePath) => source.reads?.(collection, sourcePath) ?? true }
       : {}),
-    ...(typeof source.excludes === 'function'
-      ? { excludes: (collection, sourcePath) => source.excludes?.(collection, sourcePath) ?? false }
-      : {}),
     ...(typeof source.validate === 'function'
       ? {
           validate: (collection, sourcePath, frontmatter) =>

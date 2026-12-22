@@ -21,7 +21,6 @@ import { NextBlogFolderSections, NextBlogPosts } from '#kit/lists';
 
 import { preloadDesktopCards } from '../images.js';
 import type { BlogListingLabelsInput } from './blog-labels.js';
-import type { NextFilteredPosts } from './blog-views.js';
 
 import { NextImage } from './next-interop.js';
 import { NextPostCard } from './post-card.js';
@@ -114,10 +113,6 @@ export interface NextBlogFolderPageProps<
         readonly paginationLabels: PaginationLabelsInput<Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>;
         readonly failureLabels: BlogListingLabelsInput['failure'];
         readonly cardLabels: EntryCardLabels;
-        /** The blog root's posts as one listing, shown when the address filters them. */
-        readonly filtered?:
-          | NextFilteredPosts<Precompiled<KCount>, Precompiled<KPage>, Precompiled<KPageOf>, Precompiled<KRange>>
-          | undefined;
       };
 }
 
@@ -210,7 +205,6 @@ export function NextBlogFolderPage<
         cardLabels={view.cardLabels}
         eagerCategories={BLOG_CARD_PRIORITY.root.mobile}
         eagerPosts={BLOG_CARD_PRIORITY.category.mobile}
-        filtered={view.filtered}
       />
     </NextSiteShell>
   );

@@ -85,34 +85,6 @@ const CONFIG_MODULE = 'content-collection-config.mjs';
 
 const toPosix = (path: string): string => path.split(sep).join('/');
 
-/**
- * What `exclude` leaves out, read as Content Collections reads it: a file goes with any of its folders that a pattern
- * names, and a name that starts with a dot is one like the others.
- */
-function excludedBy(exclude: string | readonly string[]): (sourcePath: string) => boolean {
-  const matches = picomatch(
-    [exclude].flat().map((pattern) => pattern.replace(/\/$/, '')),
-    { dot: true },
-  );
-
-  return (sourcePath) => {
-    const parts = sourcePath.split('/');
-
-    return parts.some((_, depth) => matches(parts.slice(0, depth + 1).join('/')));
-  };
-}
-
-/** What Content Collections reads: `include`, less what `exclude` leaves out. */
-function readBy(
-  include: string | readonly string[],
-  exclude: string | readonly string[] | undefined,
-): (sourcePath: string) => boolean {
-  const included = picomatch([include].flat());
-  const excluded = exclude === undefined ? () => false : excludedBy(exclude);
-
-  return (sourcePath) => included(sourcePath) && !excluded(sourcePath);
-}
-
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
@@ -322,8 +294,6 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   let schemas = new Map<string, unknown>();
   /** The files each collection takes, by its patterns, as of the last config read. */
   let selections: ReadonlyMap<string, (sourcePath: string) => boolean> = new Map();
-  /** What each collection's `exclude` leaves out. */
-  let exclusions: ReadonlyMap<string, (sourcePath: string) => boolean> = new Map();
   let originalBodies = new Map<string, string>();
   /** Prepared MDX snapshots scoped to this source instance so concurrent/test sources never clobber each other. */
   const preparedCache = new Map<string, PreparedSnapshot>();
@@ -335,18 +305,24 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   /** Moves each running watch to the current directories. */
   const followers = new Set<() => void>();
 
-  /** Collection and collection-relative path of a file reported by Content Collections or the watcher (folders never hold one another: core refuses it). */
+  /** Collection and collection-relative path of a file reported by Content Collections or the watcher (longest matching directory wins). */
   const locate = (filePath: string): CollectionFile | undefined => {
     const absolute = isAbsolute(filePath) ? filePath : join(configDirectory, filePath);
+    let best: { readonly match: CollectionFile; readonly depth: number } | undefined;
 
     for (const [collection, directory] of Object.entries(directories ?? {})) {
-      const inside = relative(join(options.projectRoot, directory), absolute);
+      const root = join(options.projectRoot, directory);
+      const inside = relative(root, absolute);
 
-      if (inside !== '..' && !inside.startsWith(`..${sep}`) && !isAbsolute(inside))
-        return { collection, sourcePath: toPosix(inside) };
+      if (inside !== '..' && !inside.startsWith(`..${sep}`) && !isAbsolute(inside)) {
+        const depth = root.length;
+
+        if (best === undefined || depth > best.depth)
+          best = { match: { collection, sourcePath: toPosix(inside) }, depth };
+      }
     }
 
-    return undefined;
+    return best?.match;
   };
 
   const absoluteOf = ({ collection, sourcePath }: CollectionFile): string =>
@@ -383,12 +359,10 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     directories = declaredIn(session);
     schemas = new Map(session.schemas);
     selections = new Map(
-      [...session.selections].map(([name, { include, exclude }]) => [name, readBy(include, exclude)]),
-    );
-    exclusions = new Map(
-      [...session.selections].flatMap(([name, { exclude }]) =>
-        exclude === undefined ? [] : [[name, excludedBy(exclude)]],
-      ),
+      [...session.selections].map(([name, { include, exclude }]) => [
+        name,
+        picomatch([include].flat(), exclude === undefined ? {} : { ignore: [exclude].flat() }),
+      ]),
     );
     // No `transformer:validation-error`: the schemas defer their verdict (`withFigatellultimate`), every file is
     // delivered with its frontmatter as written, and validated by `validate` once completed.
@@ -491,8 +465,6 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     },
 
     reads: (collection, sourcePath) => selections.get(collection)?.(sourcePath) ?? true,
-
-    excludes: (collection, sourcePath) => exclusions.get(collection)?.(sourcePath) ?? false,
 
     async *documents(documentOptions) {
       await prepare();

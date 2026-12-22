@@ -221,37 +221,12 @@ scenario('Navigation', 'Pagination keeps the controls in place', async (_browser
 
 // Forward links start at the top on the next frame, including the article pager and the footer's Documentation link
 // on a phone. Back restores the previous page's scroll instead of the top forced by the forward navigation.
-// The page is moved as Brave on iPhone does, which no browser here can show: its toolbar returns once the new page is
-// placed, and each step of it gives the page the scroll of the one left behind, then resizes the view.
 scenario('Navigation', 'Forward navigation and Back restore scroll', async (browser) => {
   for (const [start, selector] of [
     ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]'],
     ['/', 'footer a[href="/docs"]'],
-    ['/', '[data-slot="call-to-action-button"] >> nth=-1'],
   ] as const) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-    await page.addInitScript(() => {
-      const push = window.history.pushState.bind(window.history);
-
-      window.history.pushState = (...given) => {
-        const left = window.scrollY;
-        let steps = 0;
-
-        const slide = (): void => {
-          if (steps > 0 || window.scrollY === 0) {
-            steps += 1;
-            window.scrollTo({ top: left, behavior: 'instant' });
-            window.dispatchEvent(new Event('resize'));
-          }
-
-          if (steps < 5) requestAnimationFrame(slide);
-        };
-
-        push(...given);
-        requestAnimationFrame(slide);
-      };
-    });
 
     await page.goto(`${base}${start}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -513,40 +488,6 @@ scenario('Listings', 'Filters applied before the index loads', async (_browser, 
     (await filtered.locator('[data-slot="pagination"]').count()) === 0,
     `${LISTING}?tags=harp: the unfiltered list's pagination`,
   );
-});
-
-// The blog root opened on two authors, as a co-written post's link preview does: their posts rather than its folders,
-// paginated on a phone too, where the root alone loads its folders on scroll. A parameter that filters nothing leaves
-// the folders.
-scenario('Listings', 'Blog root filtered by its address', async (browser) => {
-  const pair = ['igor', 'napoleon'];
-
-  const expected = blogIndex.filter(
-    (item) => item.locale === 'fr' && !item.reserved && item.terms.authors.some((author) => pair.includes(author)),
-  ).length;
-
-  check(expected > perPage, `/blog: ${String(expected)} posts by ${pair.join(' or ')}, the check needs several pages`);
-
-  for (const phone of [false, true]) {
-    const page = await browser.newPage(
-      phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {},
-    );
-
-    const at = `/blog?${pair.map((author) => `authors=${author}`).join('&')}${phone ? ' on a phone' : ''}`;
-
-    await page.goto(`${base}/blog?authors=igor&authors=napoleon`, { waitUntil: 'networkidle' });
-    await page.locator('[data-slot="listing-cards"] [data-key]').first().waitFor();
-
-    const total = await page.locator('[data-slot="listing-total"]').innerText();
-
-    check(total.replace(/\D/g, '') === String(expected), `${at}: "${total}", not ${String(expected)} posts`);
-    check((await page.locator('[data-slot="folder-list"]').count()) === 0, `${at}: the folders still there`);
-    check(await page.locator('[data-slot="pagination"]').isVisible(), `${at}: no pagination`);
-
-    await page.goto(`${base}/blog?utm_source=feed`, { waitUntil: 'networkidle' });
-    check(await page.locator('[data-slot="folder-list"]').isVisible(), `/blog?utm_source=feed: its folders hidden`);
-    await page.close();
-  }
 });
 
 // The cards of a view the browser renders, from the listing's index, as the server's: their reading time kept.
@@ -2839,7 +2780,7 @@ scenario('Listings', 'Pagination menu size and keyboard access', async (browser)
   }
 });
 
-// Regression check: opening a filtered split-index listing must not collapse `<ol data-slot="listing-cards">`
+// Regression check for #222: opening a filtered split-index listing must not collapse `<ol data-slot="listing-cards">`
 // before the index and card chunks arrive (which pulled the footer into the viewport and caused CLS 0.77).
 scenario('Listings', 'Filtered registry initial load CLS', async (browser) => {
   const path =

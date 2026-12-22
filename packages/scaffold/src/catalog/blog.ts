@@ -95,14 +95,6 @@ export const blog: Feature<'blog'> = defineFeature({
       key: 'feedSegment',
       value: "'feed.xml'",
     },
-    {
-      kind: 'entry',
-      file: 'lib/site.tsx',
-      root: { kind: 'const', name: 'siteKit' },
-      path: ['head'],
-      key: 'feedCollection',
-      value: "'blog'",
-    },
     ...(has('search') ? [BLOG_SEARCH_LABEL] : []),
     {
       kind: 'item',

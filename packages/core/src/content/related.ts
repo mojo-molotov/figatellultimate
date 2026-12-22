@@ -17,18 +17,11 @@
  *       related entry has something in common.
  *     - Equal scores: the most recent first (the collection's `publishedTime` field), then by key, so that every
  *       build gives the same order.
- *     - Scored by groups: what an entry relates to depends on its language and its terms alone, so the entries that
- *       have the same ones are scored once, against the other groups. A blog with few tags has thousands of posts and
- *       few sets of them: entry by entry, its cost grew with the square of the posts (2.2 s for 10,000 a language).
- *       When no set comes back, each group holds one entry, and the cost is that of scoring entries. Rejected: a
- *       cache of the rankings, which kept that square for each set, and a choice of method by the collection's size,
- *       a threshold to tune for the same result.
  *     - At build time, pure: the generated index carries each entry's related URLs; nothing is computed on a page.
  *
  * Invariants, checked by `related.test.ts`:
  *     - Manual order and empty overrides win over scoring; the limit applies to every mode.
  *     - Automatic ranking is deterministic: shared terms' weight, then the most recent among equals.
- *     - Scoring by groups gives what scoring each entry against every other gives.
  *     - An automatic entry never lists itself, another language, a reserved entry or a part of its own series.
  */
 import type { Collection } from '../declarations/collection.js';
@@ -45,14 +38,6 @@ export interface RelatedInput {
   readonly all?: readonly Entry[] | undefined;
   readonly collection: Collection;
   readonly taxonomies: Readonly<Record<string, Taxonomy>>;
-}
-
-/** The entries with the same language and the same terms: related to the same others, but for themselves. */
-interface TermGroup {
-  /** One of them, for the terms they share. */
-  readonly sample: Entry;
-  /** Those that can be related to (not reserved), by their place among equal scores. */
-  readonly members: number[];
 }
 
 /** The highest score first, then the place among equals. */
@@ -123,60 +108,38 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
   // Each entry's place among equal scores, computed once: the comparison of two candidates is then one of numbers.
   const places = new Uint32Array(entries.length);
 
-  const byPlace = [...dated].sort((a, b) =>
-    a.time !== b.time
-      ? b.time - a.time
-      : compareText(b.raw, a.raw) || compareText(a.entry.descriptor.key, b.entry.descriptor.key),
-  );
+  [...dated]
+    .sort((a, b) =>
+      a.time !== b.time
+        ? b.time - a.time
+        : compareText(b.raw, a.raw) || compareText(a.entry.descriptor.key, b.entry.descriptor.key),
+    )
+    .forEach(({ index }, place) => {
+      places[index] = place;
+    });
 
-  // Every term counts, repeated ones too, in no particular order.
-  const groupedFields = [...new Set([...weightEntries.map(([field]) => field), ...ordered])];
+  // Inverted index per locale: `(field, term) -> non-reserved entries` so scoring only visits entries sharing a term.
+  const byLocale = new Map<string, Map<string, number[]>>();
 
-  const groupKeyOf = (entry: Entry): string =>
-    [
-      entry.descriptor.locale,
-      ...groupedFields.map((field) => {
-        const terms = entry.terms[field] ?? [];
+  for (const [index, entry] of entries.entries()) {
+    if (entry.descriptor.reserved) continue;
 
-        return (terms.length < 2 ? terms : [...terms].sort(compareText)).join('\u0000');
-      }),
-    ].join('\u0001');
+    let localeIndex = byLocale.get(entry.descriptor.locale);
 
-  const groups: TermGroup[] = [];
-  const groupByKey = new Map<string, number>();
-  const groupOfEntry = new Uint32Array(entries.length);
-
-  for (const [place, { index, entry }] of byPlace.entries()) {
-    const key = groupKeyOf(entry);
-    const known = groupByKey.get(key);
-    const group = known ?? groups.length;
-
-    if (known === undefined) {
-      groupByKey.set(key, group);
-      groups.push({ sample: entry, members: [] });
+    if (localeIndex === undefined) {
+      localeIndex = new Map<string, number[]>();
+      byLocale.set(entry.descriptor.locale, localeIndex);
     }
 
-    places[index] = place;
-    groupOfEntry[index] = group;
-
-    if (!entry.descriptor.reserved) groups[group]?.members.push(index);
-  }
-
-  const firstPlaces = Uint32Array.from(groups, ({ members }) => places[members[0] ?? 0] ?? 0);
-
-  // Inverted index: `(locale, field, term) -> groups`, so that scoring only visits groups sharing a term.
-  const byTerm = new Map<string, number[]>();
-
-  for (const [group, { sample, members }] of groups.entries()) {
-    if (members.length === 0) continue;
-
     for (const [field] of weightEntries) {
-      for (const term of new Set(sample.terms[field] ?? [])) {
-        const key = `${sample.descriptor.locale}\u0000${field}\u0000${term}`;
-        const bucket = byTerm.get(key);
+      const uniqueTerms = new Set(entry.terms[field] ?? []);
 
-        if (bucket === undefined) byTerm.set(key, [group]);
-        else bucket.push(group);
+      for (const term of uniqueTerms) {
+        const key = `${field}\u0000${term}`;
+        const bucket = localeIndex.get(key);
+
+        if (bucket === undefined) localeIndex.set(key, [index]);
+        else bucket.push(index);
       }
     }
   }
@@ -194,16 +157,34 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
     return false;
   };
 
-  // One score per group, reused from a group to the next: a large collection can have millions of pairs to score.
-  const scores = new Float64Array(groups.length);
+  // One score per entry, reused from an entry to the next: a large collection has millions of pairs to score.
+  const scores = new Float64Array(entries.length);
 
-  /** The entries a group relates to, best first: one more than the limit, since each of its own leaves itself out. */
-  const rankingOf = (group: TermGroup): readonly number[] => {
+  for (const [index, entry] of entries.entries()) {
+    const explicit = explicitOf(entry);
+
+    if (explicit !== undefined) {
+      result.set(entry, explicit);
+      continue;
+    }
+
+    if (related.mode === 'manual') {
+      result.set(entry, []);
+      continue;
+    }
+
+    const localeIndex = byLocale.get(entry.descriptor.locale);
+
+    if (localeIndex === undefined) {
+      result.set(entry, []);
+      continue;
+    }
+
     const visited: number[] = [];
 
     for (const [field, weight] of weightEntries) {
-      for (const term of group.sample.terms[field] ?? []) {
-        for (const other of byTerm.get(`${group.sample.descriptor.locale}\u0000${field}\u0000${term}`) ?? []) {
+      for (const term of entry.terms[field] ?? []) {
+        for (const other of localeIndex.get(`${field}\u0000${term}`) ?? []) {
           const score = scores[other] ?? 0;
 
           if (score === 0) visited.push(other);
@@ -216,63 +197,30 @@ export function relatedOf(input: RelatedInput): ReadonlyMap<Entry, readonly Entr
     const best: { readonly index: number; readonly score: number; readonly place: number }[] = [];
 
     for (const other of visited) {
-      const score = scores[other] ?? 0;
-      const last = best.length > related.limit ? best.at(-1) : undefined;
+      const candidate = { index: other, score: scores[other] ?? 0, place: places[other] ?? 0 };
+      const last = best.at(-1);
 
       scores[other] = 0;
 
-      if (score <= 0) continue;
+      if (other === index || candidate.score <= 0 || related.limit === 0) continue;
 
-      // Most groups stop here, on two numbers: their first member is already too far.
-      if (
-        last !== undefined &&
-        (score < last.score || (score === last.score && (firstPlaces[other] ?? 0) > last.place))
-      )
-        continue;
+      const full = best.length === related.limit;
 
-      const candidates = groups[other];
+      if (full && last !== undefined && compareCandidates(candidate, last) >= 0) continue;
 
-      if (candidates === undefined || sharesOrdered(group.sample, candidates.sample)) continue;
+      const otherEntry = entries[other];
 
-      for (const index of candidates.members) {
-        const candidate = { index, score, place: places[index] ?? 0 };
-        const worst = best.length > related.limit ? best.at(-1) : undefined;
+      if (otherEntry === undefined || sharesOrdered(entry, otherEntry)) continue;
 
-        // Members come by place: once one is too far, so are the next.
-        if (worst !== undefined && compareCandidates(candidate, worst) >= 0) break;
+      if (full) best.pop();
 
-        if (worst !== undefined) best.pop();
-
-        best.push(candidate);
-        best.sort(compareCandidates);
-      }
+      best.push(candidate);
+      best.sort(compareCandidates);
     }
-
-    return best.map(({ index }) => index);
-  };
-
-  const rankings = new Map<number, readonly number[]>();
-
-  for (const [index, entry] of entries.entries()) {
-    const explicit = explicitOf(entry);
-
-    if (explicit !== undefined || related.mode === 'manual') {
-      result.set(entry, explicit ?? []);
-      continue;
-    }
-
-    const id = groupOfEntry[index] ?? 0;
-    const group = groups[id];
-    const ranking = rankings.get(id) ?? (group === undefined ? [] : rankingOf(group));
-
-    rankings.set(id, ranking);
 
     result.set(
       entry,
-      ranking
-        .filter((other) => other !== index)
-        .slice(0, related.limit)
-        .flatMap((other) => entries[other] ?? []),
+      best.flatMap((candidate) => entries[candidate.index] ?? []),
     );
   }
 

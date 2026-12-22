@@ -11,11 +11,6 @@
  *     - figatellultimate drives: it lists paths and analyzes every file's structure itself, so a file whose frontmatter
  *       fails validation still gets its structural diagnostics.
  *     - Paths and descriptors in memory, documents streamed.
- *     - Collections read folders side by side: one inside another's is refused before anything is read, since each of
- *       its files would have two addresses. A rule saying which collection owns a file would have to be repeated in the
- *       listing, the watch, the migration and the redirects, for what two folders already do.
- *     - A file the source's `exclude` leaves out is forgotten as soon as it is listed. One that no pattern takes is
- *       still an error: a forgotten pattern must not make pages vanish.
  *     - A translation completing its frontmatter from another version (`inherit.ts`) is completed by the source, with
  *       the function core hands it, before the source's transforms: a value derived from an inherited field is right.
  *       A source that does not complete it delivers it as written: it waits for every document, then is validated
@@ -108,50 +103,18 @@ function checkSameCollections(declared: readonly string[], delegated: readonly s
   }
 }
 
-/** The collections whose folder is another's, or is inside it: each named once, with the closest folder around it. */
-function nestedDirectories(directories: Readonly<Record<string, string>>): Diagnostic[] {
-  const folders = Object.entries(directories);
-  const within = (path: string, folder: string): boolean => folder === '' || `${path}/`.startsWith(`${folder}/`);
-
-  return folders.flatMap(([collection, directory], index) => {
-    const around = folders
-      .filter(
-        ([, folder], other) => other !== index && within(directory, folder) && (folder !== directory || other < index),
-      )
-      .sort(([, a], [, b]) => b.length - a.length)[0];
-
-    if (around === undefined) return [];
-
-    const [other, otherDirectory] = around;
-
-    return diagnostic({
-      code: 'nested-directories',
-      severity: 'error',
-      collection,
-      sourcePath: null,
-      data: { directory, other, otherDirectory },
-      suggestions: [],
-    });
-  });
-}
-
 /** Lists every collection's paths through the port (paths stay in memory: global checks need them all). */
 async function listSources(input: LoadContentInput): Promise<{
   sources: SourceInput[];
   /** Listed paths of the collections whose listing succeeded only. */
   listed: Record<string, readonly string[]>;
   diagnostics: Diagnostic[];
-  /** Whether the folders cannot be read as they are declared: nothing was listed, and nothing else is worth saying. */
-  nested: boolean;
 }> {
   const { collections, paths, source, signal } = input;
   const directories = await source.directories();
 
   checkSameCollections(Object.keys(collections), Object.keys(directories));
-  const diagnostics: Diagnostic[] = nestedDirectories(directories);
-
-  if (diagnostics.length > 0) return { sources: [], listed: {}, diagnostics, nested: true };
-
+  const diagnostics: Diagnostic[] = [];
   const listedPaths: Record<string, readonly string[]> = {};
 
   const listed = await Promise.all(
@@ -159,11 +122,9 @@ async function listSources(input: LoadContentInput): Promise<{
       const result = await paths.list(directory, { signal });
 
       if (result.ok) {
-        const files = result.value.filter((sourcePath) => source.excludes?.(collection, sourcePath) !== true);
+        listedPaths[collection] = result.value;
 
-        listedPaths[collection] = files;
-
-        return files.map((sourcePath): SourceInput => ({ collection, sourcePath }));
+        return result.value.map((sourcePath): SourceInput => ({ collection, sourcePath }));
       }
 
       diagnostics.push(
@@ -184,7 +145,7 @@ async function listSources(input: LoadContentInput): Promise<{
   // Checkpoint after listing, before the delegated tool's (uninterruptible) build.
   signal?.throwIfAborted();
 
-  return { sources: listed.flat(), listed: listedPaths, diagnostics, nested: false };
+  return { sources: listed.flat(), listed: listedPaths, diagnostics };
 }
 
 /**
@@ -214,17 +175,6 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
     urls: input.urls,
     extensions: input.extensions,
   });
-
-  if (listing.nested) {
-    yield Object.freeze({
-      kind: 'summary',
-      analysis,
-      diagnostics: Object.freeze(listing.diagnostics.sort(compareDiagnostics)),
-      excluded: Object.freeze([]),
-    });
-
-    return;
-  }
 
   const descriptors = new Map<string, EntryDescriptor>(analysis.entries.map((d) => [idOf(d), d]));
 

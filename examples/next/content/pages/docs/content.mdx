@@ -99,54 +99,6 @@ Un article de blog a trois champs de plus, tous obligatoires&nbsp;: `date`, `aut
 
 Pour ajouter un champ, déclarez-le dans le schéma, dans `content-collections.ts`.
 
-### Schéma pour l’éditeur
-
-<Corsicamon who="figatellu" size="mini" mood="thinking">
-  Est-ce que je dois écrire ce schéma moi-même, et le tenir à jour&nbsp;?
-</Corsicamon>
-
-Non. Il se tire de la configuration, que vous écrivez déjà.  
-Le frontmatter de chaque collection s’écrit en JSON Schema, le format que lisent les éditeurs et les outils de validation, et `collectionFrontmatterJsonSchema` le tire de votre configuration. Un script l’écrit pour chaque collection&nbsp;:
-
-```ts
-// scripts/frontmatter-schemas.ts
-import { mkdir, writeFile } from 'node:fs/promises';
-
-import { collectionFrontmatterJsonSchema } from '@figatellultimate/core';
-
-import config from '../figatellultimate.config.ts';
-
-await mkdir('schemas', { recursive: true });
-
-for (const [name, collection] of Object.entries(config.collections)) {
-  // strict: false accepte les champs que seul content-collections.ts déclare
-  const schema = collectionFrontmatterJsonSchema(name, collection, config.taxonomies, { strict: false });
-
-  await writeFile(`schemas/${name}.json`, `${JSON.stringify(schema, null, 2)}\n`);
-}
-```
-
-Lancez-le après chaque changement de la configuration, avec `node scripts/frontmatter-schemas.ts`.  
-Chaque fichier liste les termes déclarés de chaque taxonomie, si bien qu’un auteur inconnu y est refusé&nbsp;:
-
-```jsonc
-// schemas/blog.json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Collection frontmatter: blog",
-  "type": "object",
-  "properties": {
-    "authors": { "oneOf": [{ "type": "string", "enum": ["igor", "napoleon"] } /* … */] },
-    "date": { "type": "string" },
-    /* … */
-  },
-  "required": ["title"],
-}
-```
-
-Le schéma ne connaît que les champs de la configuration&nbsp;: le titre, les dates, les termes, le brouillon.  
-Sans `strict: false`, il refuserait donc chaque champ que seul `content-collections.ts` déclare, comme le `seriesOpened` des articles de ce site.
-
 ## Mise en forme
 
 Le texte s’écrit en Markdown, avec les tableaux et les listes de tâches de GitHub.  
@@ -244,7 +196,6 @@ Deux champs règlent ce que les autres voient d’une page&nbsp;:
 | --------------- | ---------------- | ------------------ | ---------------------------------- |
 | `draft: true`   | Visible          | Absente            | Absente                            |
 | `noindex: true` | Visible          | Visible            | Absente                            |
-| `date` à venir  | Visible          | Absente            | Absente                            |
 
 `noindex` convient à une page que vous donnez par un lien, comme une archive ou la page de remerciement d’un formulaire&nbsp;:
 
@@ -261,28 +212,6 @@ Elle quitte aussi `llms.txt` et les flux RSS.
 
 Les sites créés avec `npm create figatellultimate` lisent déjà ces deux champs.  
 Dans un autre projet, ajoutez `noindex: 'noindex'` aux `metadata` de la collection, et `draft: 'draft'` si elle est écrite sans preset.
-
-### Publication programmée
-
-Un article daté d’un jour à venir paraît au premier build qui suit cette date.  
-Le site publié ne se reconstruit pourtant pas de lui-même ce jour-là&nbsp;: planifiez un build, par exemple chaque matin, en appelant le deploy hook de votre hébergeur depuis GitHub Actions&nbsp;:
-
-```yaml
-# .github/workflows/scheduled-posts.yml
-on:
-  schedule:
-    - cron: '0 6 * * *' # chaque jour à 6 h UTC
-
-permissions: {}
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - run: curl --fail --request POST "$DEPLOY_HOOK"
-        env:
-          DEPLOY_HOOK: ${{ secrets.DEPLOY_HOOK }} # l’adresse que donne l’hébergeur
-```
 
 ## Diagnostics
 

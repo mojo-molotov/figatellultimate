@@ -11,9 +11,7 @@
  *       value that is not a literal is left to the author.
  *     - `redirects.json` composes with the earlier table: an old link reaches its page in one hop, never a chain or a
  *       loop.
- *     - The app's route folders named after a locale are pointed out, never touched. So are the files a collection's
- *       `exclude` leaves out: their paths were never read, and they would be taken for the new default locale's once
- *       the pattern is lifted.
+ *     - The app's route folders named after a locale are pointed out, never touched.
  *
  * Invariants, checked by `migrate.test.ts` (with injected failures) and `migrate-e2e.test.ts`:
  *     - Nothing is written without `--write`, and a failed rename restores the tree.
@@ -25,14 +23,12 @@ import { dirname, join, posix } from 'node:path';
 import {
   DEFAULT_EXTENSIONS,
   planMigration,
-  type FigatellultimateConfig,
   type MigrationDiagnostic,
   type MigrationRedirect,
   type MigrationPlan,
   type MigrationTarget,
   type MigrationWarning,
 } from '@figatellultimate/core';
-import { createNodePathLister } from '@figatellultimate/fs-node';
 import { Node, Project, SyntaxKind } from 'ts-morph';
 
 import type { LoadedConfig } from '../input/load-config.js';
@@ -287,8 +283,6 @@ export interface MigrateResult {
   readonly invalidRedirects?: boolean | undefined;
   /** The app's route folders named after a declared locale: they depend on the default locale. */
   readonly appRoutes: readonly string[];
-  /** The files each collection's `exclude` leaves out, relative to the project root: they are not moved. */
-  readonly leftOut?: readonly string[] | undefined;
   /** With `--write`: what happened. */
   readonly applied?:
     | {
@@ -347,8 +341,7 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
   const edit =
     plan.value.moves.length === 0 && plan.warnings.length > 0 ? undefined : editLocalesConfig(configText, target);
 
-  const leftOut = await leftOutFiles(config, directory, run.directories);
-  const planned = { run, plan, moves, config: edit, appRoutes, leftOut, invalidRedirects };
+  const planned = { run, plan, moves, config: edit, appRoutes, invalidRedirects };
 
   if (!write || edit === undefined || invalidRedirects) return planned;
 
@@ -402,38 +395,15 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
 
     const files = (await fs.readdir(join(directory, ...folder.split('/')))).filter((entry) => entry.file);
 
-    // The files `exclude` leaves out are named apart: they are no entry that keeps the folder in use.
-    const others = files.map((entry) => `${folder}/${entry.name}`).filter((path) => !leftOut.includes(path));
-
-    if (!others.some((path) => (config.extensions ?? DEFAULT_EXTENSIONS).some((extension) => path.endsWith(extension))))
-      leftovers.push(...others);
+    if (
+      !files.some((entry) =>
+        (config.extensions ?? DEFAULT_EXTENSIONS).some((extension) => entry.name.endsWith(extension)),
+      )
+    )
+      leftovers.push(...files.map((entry) => `${folder}/${entry.name}`));
   }
 
   return { ...planned, applied: { ok: true, removed: applied.removed, leftovers: leftovers.sort(), redirectsFile } };
-}
-
-/** The files each collection's `exclude` leaves out, relative to the project root. */
-async function leftOutFiles(
-  { source, extensions = DEFAULT_EXTENSIONS }: FigatellultimateConfig,
-  directory: string,
-  directories: Readonly<Record<string, string>>,
-): Promise<string[]> {
-  const paths = createNodePathLister(directory);
-
-  const found = await Promise.all(
-    Object.entries(directories).map(async ([collection, folder]) => {
-      const listed = await paths.list(folder);
-
-      return listed.ok
-        ? listed.value
-            .filter((path) => extensions.some((extension) => path.endsWith(extension)))
-            .filter((path) => source.excludes?.(collection, path) === true)
-            .map((path) => posix.join(folder, path))
-        : [];
-    }),
-  );
-
-  return found.flat().sort();
 }
 
 /** The existing redirect table: `undefined` without a file, `'invalid'` when it is not a list of `{ from, to }`. */

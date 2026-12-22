@@ -3,16 +3,6 @@
  * `createNextSectionBatches`, `createNextBlogRoutes`) with zero React, `next/link`, `next/image` or client imports so
  * Next.js 16 App Route Handlers (`route.ts`, `robots.ts`) never pull React or router client modules into the
  * `app-route` module layer.
- *
- * Key design decisions:
- *     - The blog's root lists folders, yet an address may ask it for posts (`/blog?authors=ada&authors=grace`: a
- *       co-written post's oEmbed author link, a filtered feed's page). It then filters every post of its locale
- *       (`rootListingOf`), from an index of its own at the root of the listings' route, loaded for such an address
- *       only. Rejected: merging the subfolders' indexes, whose ranks compare within their own listing only.
- *
- * Invariants, checked by `kit-blog.test.tsx`:
- *     - A paginated root's index holds every post of its locale, and its folders' batches stay beside it.
- *     - A co-written post's oEmbed response links the root filtered on its authors.
  */
 import { batchItems } from '@figatellultimate/facets';
 import { toNextRobots } from '../index.js';
@@ -62,7 +52,6 @@ import {
   blogSeriesBadgeOf,
   blogSeriesOf,
   defineBlogListing,
-  postsEngine,
   subfolderKey,
   type BlogAuthor,
   type BlogFeedIndexItem,
@@ -734,25 +723,6 @@ export interface NextBlogSource<
   };
 }
 
-/** Posts per page of the filtered root when no listing of its locale is paginated. */
-const DEFAULT_ROOT_POSTS = 12;
-
-/** The blog root as one listing: its locale's every post, whatever their folder. */
-export interface BlogRootListing<L extends string> {
-  readonly locale: L;
-  /** None: its index lies at the root of the listings' route. */
-  readonly segments: Readonly<Record<string, string>>;
-  readonly url: string;
-  readonly first: string;
-  readonly page: number;
-  readonly pages: number;
-  /** Posts per page: a listing's, never the root's own, which counts folders. */
-  readonly perPage: number;
-  readonly index: string;
-  readonly entries: readonly BlogReference[];
-  readonly facets: readonly string[];
-}
-
 /** Pure server blog routes and shared data helpers returned by `createNextBlogRoutes`. */
 export interface NextBlogRoutesKit<
   L extends string,
@@ -782,11 +752,6 @@ export interface NextBlogRoutesKit<
     locale: L,
     root: boolean,
   ) => Promise<Record<string, SectionData>>;
-  /**
-   * The blog root read as one listing of its locale's every post, for an address that filters it; `undefined` for any
-   * other folder, and for a root without batches (`folderPages.index` and a page size), which has no route to serve it.
-   */
-  readonly rootListingOf: (folder: Folder) => BlogRootListing<L> | undefined;
   /** Computes full series navigation data for a post. */
   readonly seriesOfPost: (post: Post) => Promise<BlogPostSeries<Series> | undefined>;
   /** Ready-to-export `app/[locale]/feed.xml/route.ts` handlers. */
@@ -927,56 +892,6 @@ export function createNextBlogRoutes<
   const listing = defineBlogListing(findByUrl, cardDataOf, blogFields, termFields, collection);
   const { postsOf } = listing;
 
-  function rootListingOf(folder: Folder): BlogRootListing<L> | undefined {
-    if (folder.level !== null || folder.subfolders.length === 0 || folder.batches === undefined) return undefined;
-
-    const { locale } = folder;
-    const entries = index.filter((item) => item.locale === locale && item.reserved !== true);
-    const perPage = listingIndexes().find((leaf) => leaf.locale === locale)?.perPage ?? DEFAULT_ROOT_POSTS;
-
-    return {
-      locale,
-      segments: {},
-      url: folder.first,
-      first: folder.first,
-      page: 1,
-      pages: Math.max(1, Math.ceil(entries.length / perPage)),
-      perPage,
-      index: folder.batches,
-      entries,
-      facets: [tagsField, authorsField].filter((field) =>
-        entries.some((entry) => (readTermField(entry.terms, field) ?? []).length > 0),
-      ),
-    };
-  }
-
-  const rootListings = (): readonly BlogRootListing<L>[] =>
-    folderBatches().flatMap((folder) => rootListingOf(folder) ?? []);
-
-  // Each locale's root, found once: a build asks for it at every post.
-  const roots = new Map<L, { readonly first: string } | undefined>();
-
-  /** The page listing the posts of several authors: the blog's root, whether it lists folders or the posts themselves. */
-  function authorsUrlOf(keys: readonly Author[], locale: L): string | undefined {
-    if (keys.length < 2) return undefined;
-
-    if (!roots.has(locale))
-      roots.set(
-        locale,
-        [...folderBatches().filter((folder) => rootListingOf(folder) !== undefined), ...listingIndexes()].find(
-          (listed) => listed.locale === locale && listed.level === null,
-        ),
-      );
-
-    const root = roots.get(locale);
-
-    if (root === undefined) return undefined;
-
-    const engine = postsEngine([], 1);
-
-    return `${root.first}${engine.write({ facets: { authors: keys }, sort: engine.sorts[0] ?? '', page: 1 })}`;
-  }
-
   async function sectionDataOf(
     subfolders: readonly BlogSectionSubfolder<K, K>[],
     locale: L,
@@ -1058,19 +973,17 @@ export function createNextBlogRoutes<
     find: findByUrl,
     titleOf: (entry) => blogEditorialOf(entry, blogFields).title,
     authorsOf: (entry) => authorsOf(narrowTerms(readTermField(entry.terms, authorsField), authors.terms), entry.locale),
-    authorsUrlOf: (entry) =>
-      authorsUrlOf(narrowTerms(readTermField(entry.terms, authorsField), authors.terms), entry.locale),
     site,
   });
 
-  const blogListingRoute = createBlogListingRoute<L, Folder | BlogRootListing<L>>({
-    listings: () => [...listingIndexes(), ...rootListings()],
+  const blogListingRoute = createBlogListingRoute({
+    listings: listingIndexes,
     batches: folderBatches,
     listing,
     segment: 'folder',
     collection,
     sections: (folder, range) => {
-      if (!('subfolders' in folder) || folder.subfolders.length === 0) return undefined;
+      if (folder.subfolders.length === 0) return undefined;
 
       const folders = batchItems(folder.subfolders, range, folder.perPage);
 
@@ -1095,7 +1008,6 @@ export function createNextBlogRoutes<
     authorsOf,
     cardDataOf,
     sectionDataOf,
-    rootListingOf,
     seriesOfPost,
     feedRoute,
     jsonFeedRoute,

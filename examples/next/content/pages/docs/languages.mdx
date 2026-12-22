@@ -334,33 +334,6 @@ Ici, `/blog/news/launch` montre maintenant le texte anglais, et le sélecteur de
 
 Vous pourrez changer encore d’avis&nbsp;: après plusieurs migrations, un ancien lien mène toujours à sa page en une seule redirection.
 
-Si vous modifiez `redirects.json` à la main, vérifiez-le avant de publier.  
-Ce script, lancé après le build, y trouve les adresses mal écrites, les doublons, les boucles, les chaînes de redirections et les cibles absentes du site&nbsp;:
-
-```ts
-// scripts/check-redirects.ts
-import { readFile } from 'node:fs/promises';
-
-import { validateRedirects } from '@figatellultimate/core';
-import { mountedUrls } from '#figatellultimate/urls';
-
-const table = JSON.parse(await readFile('redirects.json', 'utf8'));
-
-for (const issue of validateRedirects(
-  table,
-  mountedUrls.map((page) => page.url),
-)) {
-  console.error(`✖ ${issue.message}  [${issue.kind}]`);
-  process.exitCode = 1;
-}
-```
-
-```text
-$ node scripts/check-redirects.ts
-✖ Redirect target "/blog/news/first-version" (from "/blog/news/launch") does not match any mounted URL.  [missing-target]
-✖ Redirect chain: "/old" -> "/blog/news/launch" -> "/blog/news/first-version". Point "/old" directly to "/blog/news/first-version".  [chain]
-```
-
 ### Dossier de la langue par défaut
 
 Les fichiers de la langue par défaut n’ont pas de dossier à eux.  

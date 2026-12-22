@@ -414,37 +414,6 @@ $ figatellultimate build
       → choose one of the two formats and remove the other file, or rename it if it is another page
 ```
 
-### One folder per collection
-
-Each collection reads its own folder.  
-`base` gives the address, so a blog can sit next to the pages and answer under `/docs/blog`:
-
-```ts
-// content-collections.ts
-defineCollection({ name: 'pages', directory: 'content/pages' /* … */ });
-defineCollection({ name: 'blog', directory: 'content/blog' /* … */ });
-
-// figatellultimate.config.ts
-pages: defineCollection({ base: '' /* … */ }),
-blog: defineCollection({ base: 'docs/blog' /* … */ }),
-```
-
-If a collection’s folder is inside another’s, the build refuses it:
-
-```text
-$ figatellultimate build
-  blog (collection)
-    ✖ the folder of the collection "blog", "content/pages/blog", is inside the one of "pages", "content/pages": its files would belong to both  [nested-directories]
-      → put them side by side, e.g. "content/blog" next to "content/pages", in content-collections.ts: the address comes from the collection’s `base`, not from its folder
-```
-
-To leave files out of a collection, name them in `exclude`:
-
-```ts
-// content-collections.ts
-defineCollection({ /* … */ include: '**/*.mdx', exclude: 'drafts/**' });
-```
-
 ### Name length
 
 A file or folder name becomes a piece of a URL.  

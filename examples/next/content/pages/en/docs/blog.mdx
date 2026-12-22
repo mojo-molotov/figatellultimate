@@ -221,9 +221,6 @@ taxonomies: {
 
 Readers can then filter the posts of a category or an author by tag.
 
-If the blog’s home is paginated, its address filters too. `/blog?tags=guide` shows every post with that tag, and `/blog?authors=ada&authors=leo` those by Ada or Leo.  
-The preview of a post written by several authors, on Discord for example, leads to that list.
-
 ## Authors
 
 Every author has a page, with a portrait, an introduction and their posts.  
@@ -403,7 +400,7 @@ const ui = {
 };
 ```
 
-A site created with a blog already serves this feed. In another project, add its route, then give its name to the kit, whose pages announce it to browsers and feed readers:
+A site created with a blog already serves this feed. In another project, add its route, then give its name to the kit so that browsers find it from any page:
 
 ```ts
 // app/[locale]/feed.xml/route.ts
@@ -416,49 +413,9 @@ export const { generateStaticParams, GET } = blogRoutes.feedRoute;
 // lib/site.tsx
 export const siteKit = createNextSite(siteCore, {
   /* … */
-  head: { feedSegment: 'feed.xml', feedCollection: 'blog' }, // <link rel="alternate" type="application/rss+xml">
+  head: { feedSegment: 'feed.xml' }, // <link rel="alternate" type="application/rss+xml">
 });
 ```
-
-A page written without the kit’s routes adds the feed to its own metadata:
-
-```tsx
-// app/[locale]/contact/page.tsx
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-
-import { siteKit } from '@/lib/site';
-
-export async function generateMetadata(props: PageProps<'/[locale]/contact'>): Promise<Metadata> {
-  const locale = siteKit.locales.resolve((await props.params).locale) ?? notFound();
-
-  return siteKit.announceFeeds({ title: 'Contact' }, locale);
-}
-```
-
-The same feed exists as a JSON Feed, at `/feed.json` and `/en/feed.json`.  
-To serve it too, add its route:
-
-```ts
-// app/[locale]/feed.json/route.ts
-import { blogRoutes } from '@/lib/routes';
-
-export const { generateStaticParams, GET } = blogRoutes.jsonFeedRoute;
-```
-
-### Filtered feeds
-
-To follow a tag, an author or a series, add it to the feed’s address:
-
-| Address                           | Posts in the feed            |
-| --------------------------------- | ---------------------------- |
-| `/feed.xml?tags=harp`             | Those tagged `harp`          |
-| `/feed.xml?authors=ada`           | Ada’s                        |
-| `/feed.xml?tags=harp&tags=flute`  | Those with either tag        |
-| `/feed.xml?tags=harp&authors=ada` | Ada’s that are tagged `harp` |
-
-With `feedCollection`, author and series pages announce their feed: paste their address into a feed reader, and it finds it.  
-A tag no post carries answers 404, so that a subscriber does not suddenly receive the whole blog.
 
 ## Blog address
 
