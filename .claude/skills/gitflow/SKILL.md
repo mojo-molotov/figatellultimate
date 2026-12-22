@@ -76,8 +76,11 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
    node tooling/gitflow.ts "$(gh pr view <n> --json headRefName --jq .headRefName)" train/<date> &&
      gh pr checks <n> &&
      gh pr edit <n> --base train/<date> &&
-     gh pr merge <n> --squash --delete-branch --match-head-commit <sha>
+     gh pr merge <n> --squash --delete-branch --match-head-commit <sha> ||
+     { gh pr edit <n> --base dev; false; }
    ```
+
+   The last line puts a refused pull request back on `dev`: left on the train, it would lose its base when the train's branch is deleted.
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head reviewed and checked again. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
 3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
