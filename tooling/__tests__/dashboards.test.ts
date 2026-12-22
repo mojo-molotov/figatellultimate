@@ -248,6 +248,7 @@ describe('custom report dashboards', () => {
     expect(html).not.toContain('Open in Mermaid Flow');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
+    expect(html).toContain('function renderMermaidLib(');
     expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
     expect(html).not.toContain('Violations &amp; Cycles');
@@ -462,6 +463,17 @@ describe('custom report dashboards', () => {
         '```',
         '',
         '</details>',
+        '',
+        '<details><summary>Generated project tree</summary>',
+        '',
+        '```',
+        'site/',
+        '├── app/',
+        '│   └── page.tsx',
+        '└── package.json',
+        '```',
+        '',
+        '</details>',
       ].join('\n'),
     });
 
@@ -471,6 +483,21 @@ describe('custom report dashboards', () => {
     for (const page of [lhHtml, exHtml, rmHtml, scHtml]) expectDashboardRules(page);
 
     expect(scHtml).toContain('Build failed');
+    // The tree's views follow its ASCII log: Mermaid from the pinned build, its source, the SVG, four downloads.
+    expect(scHtml).toContain('mermaid@13.0.0/dist/mermaid.min.js');
+    expect(scHtml).toContain('integrity="sha384-');
+    expect(scHtml).toContain('n0[\\"site/\\"]');
+    expect(scHtml).toContain('data-depth=\\"2\\"\\u003epage.tsx\\u003c/text\\u003e');
+    expect(scHtml).toContain('\\"name\\": \\"page.tsx\\"');
+    expect(scHtml).toMatch(
+      /\[\s*['"]SVG['"],\s*tree\.svg[\s\S]*\[\s*['"]ASCII['"],\s*tree\.ascii[\s\S]*\[\s*['"]Mermaid['"],\s*tree\.mermaid[\s\S]*\[\s*['"]JSON['"],\s*tree\.json/,
+    );
+    expect(scHtml).toContain('function renderMermaidLib(');
+    // Each rendering of the list releases the previous cards' theme listeners; a download's blob outlives its click.
+    expect(scHtml).toMatch(/cards\.abort\(\);\s*cards = new AbortController\(\);/);
+    expect(scHtml).toMatch(/projectTreeItems\)?\(\s*item\.name,\s*item\.tree,\s*cards\.signal\s*\)/);
+    expect(scHtml).toMatch(/\{\s*signal\s*\}/);
+    expect(scHtml).toMatch(/setTimeout\(\(\) => \{\s*URL\.revokeObjectURL\(url\);\s*\}, (?:1e3|1000)\)/);
     // An open console output scrolls inside its card, never the page; every state label is capitalized, as wide as
     // the others and at the same inset, the scenario's own included.
     expect(scHtml).toContain('.sc-grid>*,.sc-steps>*,.sc-logs>*,.sc-step>*{min-width:0}');

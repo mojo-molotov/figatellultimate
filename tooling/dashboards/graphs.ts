@@ -11,6 +11,7 @@ import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
 import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
 import { compareGraphs, mountComparison, revisionDiagram, revisionGraphs } from './graph-comparison.ts';
+import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
 
 interface WsNode {
   readonly id: string;
@@ -669,9 +670,6 @@ function drawMermaidFlowchartSvg(
   return svg;
 }
 
-const MERMAID_CDN_URL = 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js';
-const MERMAID_CDN_SRI = 'sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F';
-
 /** Mermaid 13 annotates each edge with its source and target. Keep selection on the rendered layout. */
 function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) => void): void {
   svg.setAttribute('role', 'group');
@@ -715,104 +713,6 @@ function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) 
     onSelect('');
   });
   highlight(selected);
-}
-
-function renderMermaidLib(
-  container: HTMLElement,
-  code: string,
-  opts: {
-    readonly dir?: 'LR' | 'TD' | undefined;
-    readonly onSvg?: ((node: SVGElement) => void) | undefined;
-  } = {},
-): void {
-  // A subsequent theme or orientation change supersedes any pending render.
-  const fallback = container.firstElementChild;
-
-  const apply = (): void => {
-    if (!container.isConnected || container.firstElementChild !== fallback) return;
-
-    const lib: unknown = Reflect.get(window, 'mermaid');
-
-    if (typeof lib !== 'object' || lib === null) return;
-
-    const init: unknown = Reflect.get(lib, 'initialize');
-    const render: unknown = Reflect.get(lib, 'render');
-
-    if (typeof init !== 'function' || typeof render !== 'function') return;
-
-    const cs = getComputedStyle(document.documentElement);
-    const css = (v: string, fb: string): string => cs.getPropertyValue(v).trim() || fb;
-
-    Reflect.apply(init, lib, [
-      {
-        startOnLoad: false,
-        securityLevel: 'strict',
-        theme: 'base',
-        themeVariables: {
-          fontFamily: css('--mono', 'ui-monospace, monospace'),
-          fontSize: '15px',
-          background: css('--bg', '#f7f7f6'),
-          primaryColor: css('--surface', '#ffffff'),
-          primaryTextColor: css('--fg', '#141312'),
-          primaryBorderColor: css('--border', '#d4d2ce'),
-          lineColor: css('--ink-bar', '#45423e'),
-          secondaryColor: css('--surface-alt', '#ececeb'),
-          tertiaryColor: css('--surface', '#ffffff'),
-          edgeLabelBackground: css('--bg', '#f7f7f6'),
-        },
-        flowchart: {
-          nodeSpacing: 52,
-          rankSpacing: 86,
-          padding: 18,
-          curve: 'basis',
-          useMaxWidth: false,
-          htmlLabels: false,
-        },
-      },
-    ]);
-
-    const directed =
-      opts.dir === undefined ? code : code.replace(/^(flowchart|graph)\s+(LR|RL|TD|TB)\b/im, `$1 ${opts.dir}`);
-
-    const uid = `mmd_${crypto.randomUUID().replaceAll('-', '')}`;
-
-    void Promise.resolve<unknown>(Reflect.apply(render, lib, [uid, directed]))
-      .then((res: unknown) => {
-        const rawSvg: unknown = typeof res === 'object' && res !== null ? Reflect.get(res, 'svg') : undefined;
-
-        if (typeof rawSvg !== 'string' || !container.isConnected || container.firstElementChild !== fallback) return;
-
-        const doc = new DOMParser().parseFromString(rawSvg, 'image/svg+xml');
-        const root = doc.documentElement;
-
-        if (root.tagName.toLowerCase() !== 'svg') return;
-
-        const imported = document.importNode(root, true);
-
-        if (!(imported instanceof SVGElement)) return;
-
-        const vb = imported.getAttribute('viewBox')?.split(/\s+/).map(Number) ?? [];
-        const baseW = Number.isFinite(vb[2]) && (vb[2] ?? 0) > 0 ? (vb[2] ?? 960) : 960;
-
-        imported.setAttribute('class', 'svg-chart');
-        imported.style.width = `${String(Math.round(baseW))}px`;
-        imported.style.minWidth = `${String(Math.round(baseW))}px`;
-        imported.style.maxWidth = 'none';
-        const active = document.activeElement;
-        const focusId = active instanceof SVGElement && container.contains(active) ? active.dataset['id'] : undefined;
-
-        container.replaceChildren(imported);
-        opts.onSvg?.(imported);
-
-        if (focusId !== undefined) imported.querySelector<SVGElement>(`[data-id="${CSS.escape(focusId)}"]`)?.focus();
-      })
-      .catch(() => {
-        // Keep the built-in zero-dependency SVG fallback if Mermaid fails.
-      });
-  };
-
-  if (typeof Reflect.get(window, 'mermaid') === 'object') queueMicrotask(apply);
-  else window.addEventListener('load', apply, { once: true });
 }
 
 function renderWorkspaceInspector(
@@ -2859,7 +2759,7 @@ export function renderGraphsDashboard(
     extraStyle: GRAPHS_STYLE,
     links: [{ label: 'Raw JSON', href: 'files/graphs.json' }],
     previousRuns: options.previousRuns,
-    externalScripts: [{ src: MERMAID_CDN_URL, integrity: MERMAID_CDN_SRI }],
+    externalScripts: [MERMAID_SCRIPT],
     clientHelpers: [
       bfsReach,
       isolateGraph,
