@@ -35,6 +35,8 @@ Start from what a tool sees, go on with what it cannot.
    | a version | `package.json`, a Dockerfile, a workflow, the scaffolder |
    | a rule of the project | `CLAUDE.md`, a skill, a module's header, a test |
 
+   Copy out the exact sentence of each place before comparing: a summary of it hides the difference. Look for a contradiction, an old value, the same number under another condition, a list that lacks an item, and a place that says nothing ([marketingskills](https://github.com/coreyhaines31/marketingskills/blob/52e78c716af7/skills/ai-seo/references/fact-consistency.md), MIT).
+
 4. **The same decision taken twice**: two ways to do one thing, such as two error shapes or two ways to read a route. Nothing is copied, yet a user has to learn both.
 
 ## Decide

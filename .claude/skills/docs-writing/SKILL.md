@@ -15,7 +15,7 @@ Record target language, tone, reading level and preferred terminology on the art
 
 ## Work in this order
 
-1. **Read before writing**: the page, the others of its section, its mirror in the other language. Reuse the project's words for its concepts.
+1. **Read before writing**: the page, the others of its section, its mirror in the other language. Reuse the project's words for its concepts. On a page that exists, choose the edit first ([marketingskills](https://github.com/coreyhaines31/marketingskills/blob/52e78c716af7/skills/copy-editing/SKILL.md), MIT): asked for one point, change that sentence in both languages, and say in a line what else is wrong without touching it; asked for a rewrite, start again from the facts. Then reread the diff and undo each change that is only different, not better.
 2. **Map the facts across the section** (« Across the documentation »): which page holds each command, file, option and snippet. A fact found on two pages is a decision to make, never two texts to polish.
 3. **Name the reader and the page type**: who arrives, knowing what, wanting what. One page, one type (`references/structure.md`): tutorial, how-to guide, reference, explanation, or editorial page.
 4. **Write the skeleton first**: the h1, the opening sentence, the headings alone. Read in sequence, they name the page's subjects in one grammar per kind. A page that builds something follows the arc of `references/human-tone.md`.
