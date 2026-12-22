@@ -37,7 +37,7 @@ Read [Say no](../../../docs/contributing/triage.md#say-no) in the triage guide f
 | Several subjects | Name the part ready to board, and ask for the others in their own pull requests |
 | Right idea, wrong place | Name the file or the package that owns it, with the import rule |
 | Good part in a diff that cannot land | Take that part in a new pull request, its author credited (`Co-authored-by:`) |
-| A feature, a dependency or a public option nobody agreed on | Move the discussion to an issue, the pull request a draft meanwhile |
+| A feature, a dependency or a public option nobody agreed on | Move the debate to an issue when the need is clear, to [Ideas](https://github.com/mojo-molotov/figatellultimate/discussions/categories/ideas) when it is not, the pull request a draft meanwhile |
 | Its issue was declined, or it does what `CLAUDE.md` or a module's header rejects | Refuse, the rule quoted |
 | It weakens a check to pass | Refuse that part, and offer to look for the cause together |
 

@@ -45,7 +45,8 @@ Answer three questions from the text, the code and the linked work: who is stuck
 | Objection | Proof | Offer instead | Skill |
 | --- | --- | --- | --- |
 | **Already possible** | The option, page or test that does it | The example they needed, added where they looked for it | [docs-writing](../../.claude/skills/docs-writing/SKILL.md) |
-| **No known need** | Nobody stuck, no case after asking | Keep the question open with what would settle it | [issue-pickup](../../.claude/skills/issue-pickup/SKILL.md) |
+| **A question, not a task** | Nothing to change in the repository once it is answered | The answer, in a discussion where the next person finds it | [issue-pickup](../../.claude/skills/issue-pickup/SKILL.md) |
+| **No known need** | Nobody stuck, no case after asking | A discussion, with what would settle it | [issue-pickup](../../.claude/skills/issue-pickup/SKILL.md) |
 | **Over-engineered** | One caller today; options or layers nobody uses | The direct code now, the abstraction at the second or third real use | [abstraction-placement](../../.claude/skills/abstraction-placement/SKILL.md) |
 | **Premature optimization** | No measurement, or a gain nobody would notice | A benchmark first, and the figure from which it is worth doing | [measure-before-optimizing](../../.claude/skills/measure-before-optimizing/SKILL.md) |
 | **Breaks the core** | The rule or the import it breaks, quoted | A port and an adapter, a callback, or code in the app | [layer-boundaries](../../.claude/skills/layer-boundaries/SKILL.md) |
@@ -65,8 +66,21 @@ Take the first that fits:
 1. **Yes, smaller.** Rewrite the Scope and Done when around the need, and say what was left out.
 2. **Yes, in parts.** Keep the first useful part here, and link an issue for each other part worth doing. A part nobody would use alone is not a part: the audit of December 2026 found many "first slices" that no package could import (#758).
 3. **Yes, elsewhere.** In the app, a recipe, another package or an upstream project: say where, and help it start.
-4. **Not yet.** Name the one thing awaited: a measurement, a second case, a blocker. Label it `state:blocked` or `needs-triage`, and keep it open.
-5. **No.** The need is gone, or no answer above serves it at a fair cost.
+4. **Yes, as a discussion.** There is something to talk about, but nothing to build yet: convert the issue (below).
+5. **Not yet.** Name the one thing awaited: a measurement, a second case, a blocker. Label it `state:blocked` or `needs-triage`, and keep it open.
+6. **No.** The need is gone, or no answer above serves it at a fair cost.
+
+**When to convert.** An issue is work someone can finish; a discussion is a conversation. Ask whether you could write one testable Done when:
+
+| The issue holds | Category |
+| --- | --- |
+| A question about using figatellultimate | [Q&A](https://github.com/mojo-molotov/figatellultimate/discussions/categories/q-a), its answer marked |
+| An idea without a case yet, or with several possible directions | [Ideas](https://github.com/mojo-molotov/figatellultimate/discussions/categories/ideas) |
+| Something made with figatellultimate, or an experience to share | [Show and tell](https://github.com/mojo-molotov/figatellultimate/discussions/categories/show-and-tell) |
+
+Keep the issue when it holds a bug, even badly described (ask for the steps), when a pull request or another issue depends on it, or when its need is clear and only its solution is debated. Never convert to avoid saying no: a request that will not be done deserves its reason. Tell the author why in a comment first, and what would make it an issue again: a real case, or an agreed direction. When the discussion gets there, open a new issue that links to it.
+
+Only GitHub's page converts, with "Convert to discussion" in the issue's right margin: neither `gh` nor the API does. An agent proposes the category and the comment, and the maintainer converts.
 
 A compromise must serve the need. An option added to please both sides, which nobody would turn on, is worse than a no. Do not say "not yet" for a no: it leaves someone waiting. Being hard or old is never the reason.
 
