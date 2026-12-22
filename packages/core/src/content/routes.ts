@@ -12,6 +12,8 @@
  *       specific route, so a page under another route's prefix (`/blog/about`, a page of the root route, under the
  *       blog's `blog/`) would be answered by that route, which does not know it: a 404. The longest base that is a
  *       path prefix of a page's route is the one serving it; any other than its own is a shadowing.
+ *     - A base that only term pages have is not a page of its route: `/tags` can be written by hand, in the content or
+ *       in the app, beside `/tags/guide` (`own-root` asks the config to confirm it).
  *     - Prefixes by whole segments: `/blogging` is under the root route, not the blog's.
  *
  * Invariants, checked by `routes.test.ts` and `load.test.ts`:
@@ -118,10 +120,24 @@ export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagn
     (a, b) => segmentsOf(b).length - segmentsOf(a).length,
   );
 
+  // A taxonomy's route answers a term, never its base alone: the root of the tags' pages stays free.
+  const termsOnly = new Set(
+    routesOf(collections, taxonomies)
+      .filter((route) => route.collections.length === 0)
+      .map((route) => route.base),
+  );
+
   const servingOf = (route: string): string | undefined => {
     const path = segmentsOf(route);
 
-    return bases.find((base) => segmentsOf(base).every((segment, index) => path[index] === segment));
+    return bases.find((base) => {
+      const prefix = segmentsOf(base);
+
+      return (
+        prefix.every((segment, index) => path[index] === segment) &&
+        !(termsOnly.has(base) && prefix.length === path.length)
+      );
+    });
   };
 
   const check = (

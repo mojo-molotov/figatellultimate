@@ -210,6 +210,11 @@ export interface BlogTagPagesOptions {
    * terms: neither `indexed` changes it. Default `false`, for the same reason. Needs `'label'` among `messages`.
    */
   readonly llms?: boolean | undefined;
+  /**
+   * `true` confirms that the site has a page of its own at the tags' root (`/tags`, an index of the tags), beside
+   * those of each tag. Default `false`: `figatellultimate build` warns of such a page.
+   */
+  readonly ownRoot?: boolean | undefined;
 }
 
 /** Tag taxonomy options inside `blogPreset`. */
@@ -459,6 +464,7 @@ function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionN
     index = 'tag-listing',
     indexed: listed = false,
     llms = false,
+    ownRoot = false,
   } = tags.pages === undefined || tags.pages === true ? {} : tags.pages;
 
   const metadata = {
@@ -476,6 +482,7 @@ function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionN
       ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
       ...(indexed === false || !listed ? { indexed: false } : {}),
       ...(llms ? { llms } : {}),
+      ownRoot,
     },
   });
 }

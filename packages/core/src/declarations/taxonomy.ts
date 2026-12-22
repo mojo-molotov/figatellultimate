@@ -69,6 +69,11 @@ export interface TermPages {
    */
   readonly llms?: boolean;
   /**
+   * Whether the site has a page of its own at the pages' root (`/authors`, an index of the authors): `true` confirms
+   * it, `false` warns of one, as `blogPreset` does for its tags. Left out, nothing is checked.
+   */
+  readonly ownRoot?: boolean;
+  /**
    * Optional list of collection names whose entries are included on this taxonomy's term pages (and counted toward
    * pagination). Omit to include every referencing collection.
    */
@@ -179,6 +184,12 @@ function validatePages(pages: unknown, terms: readonly string[], messages: reado
     );
   }
 
+  const ownRoot: unknown = Reflect.get(pages ?? {}, 'ownRoot');
+
+  if (ownRoot !== undefined && typeof ownRoot !== 'boolean') {
+    throw new InvalidTaxonomyError('Taxonomy pages: `ownRoot` must be a boolean.');
+  }
+
   const rawCollections: unknown =
     typeof pages === 'object' && pages !== null ? Reflect.get(pages, 'collections') : undefined;
 
@@ -203,6 +214,7 @@ function validatePages(pages: unknown, terms: readonly string[], messages: reado
     ...(metadata === undefined ? {} : { metadata }),
     ...(indexed === false ? { indexed: false } : {}),
     ...(llms === true ? { llms: true } : {}),
+    ...(ownRoot === undefined ? {} : { ownRoot }),
     ...(collections === undefined ? {} : { collections }),
   });
 }

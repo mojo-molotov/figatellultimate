@@ -145,6 +145,16 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, under the prefix of the ${quote(d.data.shadowedBy)} route: that route answers it, and does not know it (a 404)`,
         hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\`${d.data.shadowedBy === 'tags' ? "; for the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false` serves none" : ''}`,
       };
+    case 'own-root':
+      return d.data.declared
+        ? {
+            message: `\`ownRoot\` announces a page of yours at ${d.data.url}, and nothing serves one`,
+            hint: `write it, in the content or in \`app/\`, or remove \`ownRoot\` from the pages of the ${d.data.taxonomy} taxonomy`,
+          }
+        : {
+            message: `${d.sourcePath === null ? 'the app has' : 'this file is'} a page at ${d.data.url}, the root of the ${d.data.taxonomy} pages`,
+            hint: `if you want both, set \`ownRoot: true\` in the pages of the ${d.data.taxonomy} taxonomy; otherwise, give those pages another \`base\`, or turn them off with \`pages: false\``,
+          };
     case 'migration-identity':
       return {
         message: `the migrated file reparses as ${quote(`${d.data.found.locale}/${d.data.found.key}`)} instead of ${quote(`${d.data.expected.locale}/${d.data.expected.key}`)}`,

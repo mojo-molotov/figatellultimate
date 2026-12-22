@@ -47,6 +47,7 @@ import { loadMessageModules } from '../input/load-messages.js';
 import { missingImages } from './images.js';
 import { deadLinksOf } from './links.js';
 import { missingMdxComponents } from './mdx.js';
+import { ownRootsOf } from './own-roots.js';
 import { redirectProblems } from './redirects.js';
 import { loadReadings, saveReadings } from './build-cache.js';
 import { startScanAhead, type ScanAhead } from './usage-ahead.js';
@@ -323,6 +324,7 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   // A page left out by its own error would make every link to it look dead: the errors come first.
   const readable = !loaded.diagnostics.some(({ severity }) => severity === 'error');
   const links = readable ? await deadLinksOf(config, directory, loaded.entries) : [];
+  const ownRoots = readable ? await ownRootsOf(config, directory, loaded.entries) : [];
 
   const redirects =
     input.redirects === false
@@ -337,7 +339,7 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
         });
 
   const git = gitDatesOf(config, directory, directories, loaded.entries);
-  const found = [...missing, ...links, ...redirects, ...git.diagnostics];
+  const found = [...missing, ...links, ...ownRoots, ...redirects, ...git.diagnostics];
 
   const assembly: Assembly =
     found.length === 0

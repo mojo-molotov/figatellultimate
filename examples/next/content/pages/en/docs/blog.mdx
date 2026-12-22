@@ -136,6 +136,8 @@ export const { GET, generateStaticParams } = blogRoutes.tagListingRoute;
 
 The `guide` tag is then served at `/tags/guide` as soon as one published post carries it.
 
+You can also write a `/tags` page of your own, for example a list of all your tags. Then add `ownRoot: true` to `pages`: without it, `figatellultimate build` warns you that this page sits beside those of the tags.
+
 By default, these pages stay out of search engines, the sitemap and `llms.txt`: they repeat your blog’s listings and would dilute what crawlers read. Turn on `indexed` and `llms` separately if you need them.
 
 ## Categories
