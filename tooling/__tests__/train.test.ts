@@ -99,8 +99,8 @@ describe('board', () => {
   const TRAIN = 'train/2026-12-22';
 
   /** GitHub with one green pull request: what it answers to a merge, and whether it can be read after it. */
-  function github({ base = 'dev', state = 'OPEN', merge = 'merges', readable = true } = {}) {
-    const pull = { state, baseRefName: base, headRefName: 'fix/feed', headRefOid: 'a'.repeat(40) };
+  function github({ base = 'dev', head = 'fix/feed', state = 'OPEN', merge = 'merges', readable = true } = {}) {
+    const pull = { state, baseRefName: base, headRefName: head, headRefOid: 'a'.repeat(40) };
     let tried = false;
 
     const gh = (args: readonly string[]) => {
@@ -122,6 +122,7 @@ describe('board', () => {
 
       if (command === 'pr merge') {
         tried = true;
+        expect(args).not.toContain('--delete-branch');
 
         if (merge !== 'refuses') pull.state = 'MERGED';
 
@@ -137,7 +138,8 @@ describe('board', () => {
   it.each([
     ['one GitHub merges', {}],
     ['one that targets the train already', { base: TRAIN }],
-    ['one merged whose local branch stays', { merge: 'merges, then fails' }],
+    ['one merged though the command failed', { merge: 'merges, then fails' }],
+    ['a wagon on its train', { base: TRAIN, head: 'wagon/review' }],
   ])('boards %s', (_, answers) => {
     const { pull, gh } = github(answers);
 
@@ -147,6 +149,7 @@ describe('board', () => {
 
   it.each([
     ['merged elsewhere', { state: 'MERGED' }, 'merged already', 'dev'],
+    ['that answers another train', { base: 'train/2026-12-21', head: 'wagon/review' }, 'no other', 'train/2026-12-21'],
     ['refused by GitHub', { merge: 'refuses' }, 'refused the merge: no', 'dev'],
     ['refused, on the train from the start', { base: TRAIN, merge: 'refuses' }, 'refused the merge: no', TRAIN],
     ['that GitHub no longer describes', { merge: 'refuses', readable: false }, 'target dev again', TRAIN],

@@ -16,12 +16,15 @@
  *       week of them is a line or two each.
  *     - The lockfile and the changesets are not counted, nobody reviews them line by line. Nor is a `wagon/<name>`: it
  *       answers the train's own review, which could otherwise never end.
+ *     - The local branch is left alone: `gh --delete-branch` deletes it without looking at commits nobody pushed. GitHub
+ *       deletes its own copy, and the gitflow skill says what to compare before deleting the machine's.
  *     - The merge is pinned to the head the checks ran on: a commit pushed meanwhile makes GitHub refuse it.
  *
  * Invariants, checked by `__tests__/train.test.ts`:
  *     - A full train takes nothing but a wagon, and an empty one takes a pull request of any size.
  *     - Every job of `REQUIRED_CHECKS` has passed: another check that is green does not stand for one that never ran.
  *     - Success means merged in that train: a pull request merged elsewhere, or that GitHub refuses, says so.
+ *     - A wagon boards the train it was opened against, and no other.
  *     - A refused pull request targets again the branch it targeted before.
  *     - An update of Dependabot boards only at the head that was read.
  *
@@ -202,6 +205,11 @@ export function board(number: string, train: string, sha: string | undefined, gh
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already, its target being ${baseRefName}.`];
 
+  if (isWagon(headRefName) && baseRefName !== train)
+    return [
+      `It answers the review of ${baseRefName}, and would bring that branch's commits along: it boards no other.`,
+    ];
+
   if (sha !== undefined && sha !== headRefOid) return [`Its head is ${headRefOid}, not ${sha}: read it again.`];
 
   const aboard = v.parse(
@@ -231,13 +239,13 @@ export function board(number: string, train: string, sha: string | undefined, gh
   if (targeted !== undefined && targeted.status !== 0)
     return [`GitHub refused to change its target: ${targeted.stderr.trim()}`];
 
-  const merged = gh(['pr', 'merge', number, '--squash', '--delete-branch', '--match-head-commit', headRefOid]);
+  const merged = gh(['pr', 'merge', number, '--squash', '--match-head-commit', headRefOid]);
 
   if (merged.status === 0) return [];
 
   const refused = `GitHub refused the merge: ${merged.stderr.trim()}`;
 
-  // `gh` also fails when it merged and could not delete the local branch, which another worktree holds.
+  // An answer lost on the way is not a refusal: only the pull request's state says whether it merged.
   try {
     if (viewOf(gh, number).state === 'MERGED') return [];
   } catch {
