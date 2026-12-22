@@ -6,8 +6,11 @@
  * itself, Vercel Analytics and Speed Insights, and the inline scripts and styles that run before the first paint.
  * `scripts/browse.ts` checks them on a page, a 404 and a static file. In development only, scripts may also call
  * `eval()`: React's development build uses it to rebuild the call stacks of server components, and production never.
+ *
+ * The addresses of renamed articles are redirected from `redirects.json`, which `figatellultimate build` checks.
  */
 import { withFigatellultimateNext } from '@figatellultimate/cli/next';
+import { toNextRedirects } from '@figatellultimate/next16';
 import {
   createSecurityHeaders,
   FIGATELLULTIMATE_IMAGES,
@@ -15,6 +18,8 @@ import {
 } from '@figatellultimate/next16/config';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+
+import redirects from './redirects.json' with { type: 'json' };
 
 /** Every response's security headers, extended for Vercel Analytics and Speed Insights. */
 const SECURITY_HEADERS = createSecurityHeaders({
@@ -38,6 +43,7 @@ const RESPONSE_HEADERS =
 const nextConfig: NextConfig = {
   cacheComponents: process.env['CACHE_COMPONENTS'] === '1',
   headers: () => Promise.resolve([{ source: '/:path*', headers: RESPONSE_HEADERS }]),
+  redirects: () => Promise.resolve(toNextRedirects(redirects)),
   images: FIGATELLULTIMATE_IMAGES,
   experimental: {
     agentUpgrade: 'security',

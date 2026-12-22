@@ -5,7 +5,7 @@
  * scatter, closest milestones to ship), Board (filterable/searchable/sortable cards with expandable summaries),
  * Comparison Chart, and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
 
 interface RoadmapMilestone {
   readonly title: string;
@@ -67,6 +67,27 @@ function parseRoadmapMilestones(markdown: string): readonly RoadmapMilestone[] {
   }
 
   return milestones;
+}
+
+const completionOf = (milestones: readonly RoadmapMilestone[]): number => {
+  const closed = milestones.reduce((sum, m) => sum + m.closed, 0);
+  const total = milestones.reduce((sum, m) => sum + m.total, 0);
+
+  return total > 0 ? Math.round((closed / total) * 100) : 0;
+};
+
+/**
+ * The share of the roadmap's issues that are closed, as its overview's gauge shows it.
+ *
+ * @param markdown - The roadmap's Markdown, a row per milestone.
+ * @returns The percentage, rounded; `undefined` when the roadmap has no milestone.
+ * @example
+ * roadmapCompletion('| Core | Ship core | `████` 2 / 4 (50%) | 2 open |'); // 50
+ */
+export function roadmapCompletion(markdown: string): number | undefined {
+  const milestones = parseRoadmapMilestones(markdown);
+
+  return milestones.length === 0 ? undefined : completionOf(milestones);
 }
 
 function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
@@ -533,21 +554,14 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
 }
 
 /** Renders the interactive Milestone Portfolio Dashboard HTML from roadmap Markdown. */
-export function renderRoadmapDashboard(
-  markdown: string,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
-  } = {},
-): string | undefined {
+export function renderRoadmapDashboard(markdown: string, options: DashboardRun = {}): string | undefined {
   const milestones = parseRoadmapMilestones(markdown);
 
   if (milestones.length === 0) return undefined;
 
   const totalClosed = milestones.reduce((sum, m) => sum + m.closed, 0);
   const totalIssues = milestones.reduce((sum, m) => sum + m.total, 0);
-  const overallPct = totalIssues > 0 ? Math.round((totalClosed / totalIssues) * 100) : 0;
+  const overallPct = completionOf(milestones);
   const completed = milestones.filter((m) => m.total > 0 && m.closed === m.total).length;
   const remaining = totalIssues - totalClosed;
 
@@ -600,6 +614,7 @@ export function renderRoadmapDashboard(
     data: { milestones },
     extraStyle: ROADMAP_STYLE,
     previousRuns: options.previousRuns,
+    latestRun: options.latestRun,
     clientFns: [mountRoadmapOverview, mountRoadmapBoard, mountRoadmapCompare, mountRoadmapTable],
   });
 }

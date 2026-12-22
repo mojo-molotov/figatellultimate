@@ -327,7 +327,7 @@ describe('generated term pages, run', () => {
           base: 'blog',
           grammar: [slug()],
           metadata: { title: 'title' },
-          references: { authors: 'authors', topics: 'topics' },
+          references: { authors: 'authors', topics: 'topics', kinds: 'class', links: 'url' },
         }),
         profiles: defineCollection({
           entry: 'profile',
@@ -339,7 +339,20 @@ describe('generated term pages, run', () => {
       },
       taxonomies: {
         authors: defineTaxonomy(['gustave'], { pages: { base: 'authors' }, content: 'profiles' }),
-        topics: defineTaxonomy(['gustave'], { pages: { base: 'topics' }, content: 'profiles' }),
+        topics: defineTaxonomy(['gustave'], {
+          messages: ['label', 'about'],
+          pages: { base: 'topics', perPage: 1, metadata: { title: 'label', description: 'about' }, llms: true },
+          content: 'profiles',
+        }),
+        // Names JavaScript keeps for itself, or that the generated function already uses.
+        class: defineTaxonomy(['a'], {
+          messages: ['label'],
+          pages: { base: 'c', metadata: { title: 'label' }, llms: true },
+        }),
+        url: defineTaxonomy(['a'], {
+          messages: ['label'],
+          pages: { base: 'u', metadata: { title: 'label' }, llms: true },
+        }),
       },
       source: {
         directories: () => Promise.resolve({ blog: 'content/blog', profiles: 'content/profiles' }),
@@ -355,9 +368,10 @@ describe('generated term pages, run', () => {
       {
         collection: 'blog',
         sourcePath: 'post.mdx',
-        data: { title: 'Post', authors: ['gustave'], topics: ['gustave'] },
+        data: { title: 'Post', authors: ['gustave'], topics: ['gustave'], kinds: ['a'], links: ['a'] },
         body: '',
       },
+      { collection: 'blog', sourcePath: 'second.mdx', data: { title: 'Second', topics: ['gustave'] }, body: '' },
       { collection: 'profiles', sourcePath: 'gustave.mdx', data: { title: 'Gustave', topics: ['gustave'] }, body: '' },
     ];
 
@@ -388,6 +402,32 @@ describe('generated term pages, run', () => {
 
       expect(author?.term?.content?.key).toBe('gustave');
       expect(topic?.term?.content?.key).toBe('gustave');
+
+      // Of the two taxonomies, one exposes its terms to LLMs: their first page, by their message keys and entries.
+      const terms = loaded.mountedUrls.filter((item) => item.kind === 'term');
+
+      expect(Object.fromEntries(terms.map((item) => [item.url, item['llms']]))).toEqual({
+        '/authors/gustave': false,
+        '/c/a': true,
+        '/topics/gustave': true,
+        '/topics/gustave/page/2': false,
+        '/u/a': true,
+      });
+
+      const { siteManifest } = v.parse(
+        v.looseObject({ siteManifest: v.looseObject({ exposedTermOf: v.function() }) }),
+        await import(pathToFileURL(join(temp.basePath, 'site', 'index.js')).href),
+      );
+
+      expect(siteManifest.exposedTermOf('/topics/gustave')).toEqual({
+        locale: 'fr',
+        title: 'taxonomies.topics.gustave.label',
+        description: 'taxonomies.topics.gustave.about',
+        entries: ['/blog/post', '/blog/second'],
+      });
+      expect(siteManifest.exposedTermOf('/authors/gustave')).toBeUndefined();
+      expect(siteManifest.exposedTermOf('/c/a')).toMatchObject({ title: 'taxonomies.class.a.label' });
+      expect(siteManifest.exposedTermOf('/u/a')).toMatchObject({ title: 'taxonomies.url.a.label' });
     } finally {
       await temp.cleanup();
     }

@@ -11,6 +11,8 @@
  *       the browser's tab without a word.
  *     - Every default is overrideable, and the low-level `defineCollection` / `defineTaxonomy` APIs remain available
  *       alongside presets in the same config.
+ *     - A blog's tags have pages by default, which neither the sitemap nor the LLM artifacts list: a reader browses
+ *       them, while a crawler would read the blog's listings once more per tag. `indexed` and `llms` each ask for one.
  *     - What a preset is given is passed on, never dropped: a blog's listing index named without a paginated leaf
  *       level reaches the collection, which refuses it with its reason, rather than vanishing.
  */
@@ -190,14 +192,47 @@ export interface BlogSeriesOptions {
   readonly messages?: readonly string[] | undefined;
 }
 
+/** Tag page options inside `blogPreset`. */
+export interface BlogTagPagesOptions {
+  /** URL base for tag pages; default `'tags'`. */
+  readonly base?: string | undefined;
+  /** Posts per tag page; default `12`. */
+  readonly perPage?: number | undefined;
+  /** Static JSON listing index prefix for paginated tags; default `'tag-listing'`. */
+  readonly index?: string | undefined;
+  /**
+   * `true` lets search engines index the tag pages and lists them in the sitemap. Default `false`: they repeat the
+   * blog's listings, and would dilute what a crawler reads. A blog with `indexed: false` keeps them out in any case.
+   */
+  readonly indexed?: boolean | undefined;
+  /**
+   * `true` exposes each tag to LLMs (`llms.txt`, `llms-full.txt`, its Markdown) as the list of its posts, on its own
+   * terms: neither `indexed` changes it. Default `false`, for the same reason. Needs `'label'` among `messages`.
+   */
+  readonly llms?: boolean | undefined;
+  /**
+   * `true` confirms that the site has a page of its own at the tags' root (`/tags`, an index of the tags), beside
+   * those of each tag. Default `false`: `figatellultimate build` warns of such a page.
+   */
+  readonly ownRoot?: boolean | undefined;
+}
+
 /** Tag taxonomy options inside `blogPreset`. */
 export interface BlogTagsOptions {
   /** Closed list of tag keys. */
   readonly terms: readonly string[];
   /** Frontmatter field referencing tags; default `'tags'`. */
   readonly field?: string | undefined;
-  /** Required message fields per tag; default `['label']`. */
+  /**
+   * Required message fields per tag; default `['label']`. With `'description'` among them, it is the meta description
+   * of the tag's page.
+   */
   readonly messages?: readonly string[] | undefined;
+  /**
+   * A page per tag used by a published post, listing its posts: on by default, `false` for none, or its options. A tag
+   * used once has its page too.
+   */
+  readonly pages?: boolean | BlogTagPagesOptions | undefined;
 }
 
 /** Options for `blogPreset`. */
@@ -242,8 +277,9 @@ export interface BlogPresetOptions {
   /** Set `false` to disable generated folder pages. */
   readonly folderPages?: false | undefined;
   /**
-   * Whether search engines may index the blog, its folder pages, author pages and series pages (`false` sets `noindex`
-   * and omits them from sitemaps while leaving local search enabled); default `true`.
+   * Whether search engines may index the blog, its folder pages, author pages and series pages (`false` sets
+   * `noindex` and omits them from sitemaps while leaving local search enabled); default `true`. Tag pages stay out
+   * unless their own `indexed` asks for them.
    */
   readonly indexed?: boolean | undefined;
 }
@@ -337,7 +373,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   const taxonomies: Record<string, Taxonomy> = {};
 
   if (tagsConfig !== undefined) {
-    taxonomies['tags'] = defineTaxonomy(tagsConfig.terms, { messages: tagsConfig.messages ?? ['label'] });
+    taxonomies['tags'] = tagsOf(tagsConfig, options.indexed, name);
   }
 
   if (options.authors !== undefined) {
@@ -414,6 +450,41 @@ function folderPagesOf(
       ...(options.images === undefined ? {} : { images: options.images }),
     },
   };
+}
+
+/** The tags' taxonomy, with a page per tag when asked. */
+function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionName: string): Taxonomy {
+  const messages = tags.messages ?? ['label'];
+
+  if (tags.pages === false) return defineTaxonomy(tags.terms, { messages });
+
+  const {
+    base = 'tags',
+    perPage = 12,
+    index = 'tag-listing',
+    indexed: listed = false,
+    llms = false,
+    ownRoot = false,
+  } = tags.pages === undefined || tags.pages === true ? {} : tags.pages;
+
+  const metadata = {
+    ...(llms ? { title: 'label' } : {}),
+    ...(messages.includes('description') ? { description: 'description' } : {}),
+  };
+
+  return defineTaxonomy(tags.terms, {
+    messages,
+    pages: {
+      base,
+      perPage,
+      index,
+      collections: [collectionName],
+      ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+      ...(indexed === false || !listed ? { indexed: false } : {}),
+      ...(llms ? { llms } : {}),
+      ownRoot,
+    },
+  });
 }
 
 /**

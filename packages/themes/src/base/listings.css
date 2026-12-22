@@ -14,7 +14,7 @@ main:has([data-slot='section-list']) {
     [data-slot='page-select-fallback'],
     [data-slot='pagination']
   ),
-[data-filtered-listing='loading'] main[data-folder='root'] [data-slot='folder-list'] {
+[data-filtered-listing='loading'][data-selects-posts] main[data-folder='root'] [data-slot='folder-list'] {
   visibility: hidden;
 }
 
@@ -454,15 +454,15 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   color: var(--fig-muted);
 }
 
-[data-slot='series-header'] {
+:is([data-slot='series-header'], [data-slot='tag-header']) {
   margin-block-end: calc(var(--fig-space) * 4);
 }
 
-[data-slot='series-header'] h1 {
+:is([data-slot='series-header'], [data-slot='tag-header']) h1 {
   margin: 0;
 }
 
-[data-slot='series-header'] p {
+:is([data-slot='series-header'], [data-slot='tag-header']) p {
   margin: var(--fig-space) 0 0;
   color: var(--fig-muted);
 }

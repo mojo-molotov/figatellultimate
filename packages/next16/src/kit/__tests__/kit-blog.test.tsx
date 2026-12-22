@@ -133,14 +133,16 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(container.querySelector('[data-slot="post-footer"]')?.textContent).toContain('Ada');
   });
 
-  it('serves a blog configured without series, its series route answering 404', async () => {
+  it('serves a blog configured without series nor tag pages, their routes answering 404', async () => {
     const translator = (key: string): string => key;
 
     const siteCore = createNextSiteCore(
       {
         locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
         urls: {
-          mounted: [],
+          mounted: [
+            { url: '/tags/guide', locale: 'en', kind: 'term', collection: 'tags', key: 'guide', alternates: {} },
+          ],
           findByUrl: () => Promise.resolve(undefined),
           pageAt: () => Promise.resolve(undefined),
           routeParamsOf: () => [],
@@ -168,7 +170,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
       search: { collections: () => ({ blog: 'Blog' }) },
     });
 
-    const blogRoutes = createNextBlogRoutes(siteCore, {
+    const source = {
       collection: 'blog',
       base: 'blog',
       index: [],
@@ -187,13 +189,43 @@ describe('@figatellultimate/next16/kit: blog', () => {
           listingIndexes: () => [],
         },
       },
-    });
+    } as const;
 
+    const blogRoutes = createNextBlogRoutes(siteCore, source);
     const blog = createNextBlog(siteKit, blogRoutes);
 
-    await expect(blog.seriesRoute.Page({ params: Promise.resolve({ locale: 'en', url: ['x'] }) })).rejects.toThrow(
-      'NEXT_NOT_FOUND',
+    for (const { Page } of [blog.seriesRoute, blog.tagsRoute])
+      await expect(Page({ params: Promise.resolve({ locale: 'en', url: ['x'] }) })).rejects.toThrow('NEXT_NOT_FOUND');
+
+    expect(blogRoutes.tagListingRoute.generateStaticParams()).toEqual([]);
+
+    // Tag pages an app serves by itself, paginated without an index: refused only where the kit would serve them.
+    const page = {
+      term: 'guide' as const,
+      locale: 'en' as const,
+      page: 1,
+      pages: 1,
+      perPage: 10,
+      facets: [],
+      entries: [],
+      url: '/tags/guide',
+      first: '/tags/guide',
+      metadata: {},
+      alternates: {},
+    };
+
+    const own = createNextBlog(
+      siteKit,
+      createNextBlogRoutes(siteCore, {
+        ...source,
+        taxonomies: {
+          ...source.taxonomies,
+          tags: { terms: ['guide'], base: 'tags', findByUrl: () => page, listingIndexes: () => [] },
+        },
+      }),
     );
+
+    expect(() => own.tagsRoute.generateStaticParams()).toThrow('/tags/guide paginates posts with no listing index');
   });
 
   function blogWithSeries() {
@@ -787,6 +819,14 @@ describe('@figatellultimate/next16/kit: blog', () => {
       </NextUiProvider>
     );
 
+    const slotOf = (slot: string): Element => {
+      const found = document.querySelector(`[data-slot="${slot}"]`);
+
+      if (found === null) throw new Error(`No ${slot} yet.`);
+
+      return found;
+    };
+
     // A parameter of someone else's: the folders, shown again after the script hid them, and nothing loaded.
     Object.assign(address, { pathname: '/blog', search: 'utm_source=feed' });
     document.documentElement.dataset['filteredListing'] = 'loading';
@@ -806,6 +846,28 @@ describe('@figatellultimate/next16/kit: blog', () => {
     // One post a page, the newest first, and its pages kept.
     expect(screen.queryByRole('heading', { name: 'One' })).toBeNull();
     expect(container.querySelector('[data-slot="pagination"]')).not.toBeNull();
+
+    // The last filter unticked on a post that is the second of all: the root, never the folders' second page.
+    const written = vi.spyOn(window.history, 'replaceState');
+
+    for (const slot of ['facet-options-trigger', 'facet-options-item'])
+      fireEvent.click(await waitFor(() => slotOf(slot)));
+
+    expect(written.mock.calls.map(([, , to]) => to)).toEqual(['/blog']);
+    written.mockRestore();
+
+    // Terms no post has, or the default sort: nothing is selected, so the folders, never a list of every post.
+    for (const search of ['authors=gone', 'sort=date-desc']) {
+      address.search = search;
+      rerender(root());
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+      });
+      expect(screen.queryByRole('heading', { name: 'Three' })).toBeNull();
+      address.search = 'authors=ada';
+      rerender(root());
+      expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
+    }
 
     address.search = '';
     rerender(root());

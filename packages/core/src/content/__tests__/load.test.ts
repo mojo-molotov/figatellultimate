@@ -145,6 +145,37 @@ describe('loadContent', () => {
     );
   });
 
+  it.each([
+    {
+      title: 'one inside the other',
+      folders: { blog: 'content/pages', notes: 'content/pages/notes' },
+      found: [['notes', { directory: 'content/pages/notes', other: 'blog', otherDirectory: 'content/pages' }]],
+    },
+    {
+      title: 'the same one',
+      folders: { blog: 'content/pages', notes: 'content/pages' },
+      found: [['notes', { directory: 'content/pages', other: 'blog', otherDirectory: 'content/pages' }]],
+    },
+    { title: 'two whose names start alike', folders: { blog: 'content/page', notes: 'content/pages' }, found: [] },
+  ])('refuses two collections whose folders hold one another, before reading any: $title', async (site) => {
+    const paths = memoryLister(Object.fromEntries(Object.values(site.folders).map((folder) => [folder, []])));
+
+    const { diagnostics } = await loadContent({
+      ...base,
+      collections: { blog: blogWithContent, notes: defineCollection({ ...blogWithContent, base: 'notes' }) },
+      paths,
+      source: fakeSource(site.folders, []),
+    });
+
+    const nested = diagnostics.filter(({ code }) => code === 'nested-directories');
+
+    expect(nested.map(({ collection, data }) => [collection, data])).toEqual(site.found);
+
+    // Refused, it is the only thing said, and nothing was read.
+    if (site.found.length > 0) expect([diagnostics.length, paths.calls]).toEqual([1, []]);
+    else expect(paths.calls).toHaveLength(2);
+  });
+
   it('throws when a collection is declared on one side only (invalid configuration)', async () => {
     const paths = memoryLister({ a: [] });
 

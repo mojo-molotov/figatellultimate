@@ -44,7 +44,7 @@ import {
   splitArchiveBatches,
   type AgentCatalog,
   type ArchiveBatchItem,
-  type ExposedEntryLookup,
+  type ExposedLookup,
   type ListingLocales,
   type LlmsHelpers,
   type MetadataFields,
@@ -144,6 +144,14 @@ export interface NextMdxEvaluation {
   readonly memoryLimitMb?: number | undefined;
 }
 
+/** A term whose page is exposed to LLMs, as `#figatellultimate/site` gives it. */
+export interface ExposedTerm<L extends string, K extends string> {
+  readonly locale: L;
+  readonly title: K;
+  readonly description?: K;
+  readonly entries: readonly string[];
+}
+
 /** Generated `#figatellultimate/site` manifest shape consumed directly by `createNextSiteCore`. */
 export interface NextSiteManifest<
   L extends string,
@@ -162,6 +170,11 @@ export interface NextSiteManifest<
   readonly urls: NextSiteUrls<L, Base, C, Found>;
   /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`, omitted when the site has no navigation. */
   readonly navigationOf?: ((locale: L) => readonly NavigationNode<K>[]) | undefined;
+  /**
+   * Generated when a taxonomy exposes its term pages to LLMs (`pages.llms`): the message keys of a term's texts and
+   * the URLs of its entries, by its page's URL.
+   */
+  readonly exposedTermOf?: ((url: string) => ExposedTerm<L, K> | undefined) | undefined;
   /** Limits of isolated MDX evaluation, declared in `figatellultimate.config.ts`. */
   readonly evaluation?: NextMdxEvaluation | undefined;
 }
@@ -298,7 +311,16 @@ export function createNextSiteCore<
 
   const llms = createLlms({
     urls: urls.mounted,
-    find: async (url): Promise<ExposedEntryLookup | undefined> => {
+    find: async (url): Promise<ExposedLookup | undefined> => {
+      const term = manifest.exposedTermOf?.(url);
+
+      if (term !== undefined) {
+        const t = await i18n.getTranslations(term.locale);
+        const description = term.description === undefined ? {} : { description: t(term.description) };
+
+        return { kind: 'term', term: { title: t(term.title), ...description, entries: term.entries } };
+      }
+
       const found = await urls.findByUrl(url);
 
       if (found === undefined || !isEntry(found)) return undefined;
@@ -667,6 +689,12 @@ export interface NextAuthorTermPage<
     | undefined;
 }
 
+/** Generated tag term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
+export type NextTagTermPage<L extends string = string, Tag extends string = string, K extends string = string> = Omit<
+  NextAuthorTermPage<L, Tag, K>,
+  'content'
+>;
+
 /** Generated series term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
 export interface NextSeriesTermPage<L extends string = string, Series extends string = string> {
   readonly url: string;
@@ -712,7 +740,14 @@ export interface NextBlogSource<
   readonly folderBatches: () => readonly Folder[];
   /** Generated referenced taxonomies and their term-page helpers. */
   readonly taxonomies: {
-    readonly tags: { readonly terms: readonly Tag[]; readonly field?: string | undefined };
+    /** Its page helpers are there when the tags have pages (`blogPreset`'s `tags.pages`), all together. */
+    readonly tags: {
+      readonly terms: readonly Tag[];
+      readonly field?: string | undefined;
+      readonly base?: Base | undefined;
+      readonly findByUrl?: ((url: string) => NextTagTermPage<L, Tag, K> | undefined) | undefined;
+      readonly listingIndexes?: (() => readonly NextTagTermPage<L, Tag, K>[]) | undefined;
+    };
     readonly authors: {
       readonly base: Base;
       readonly field?: string | undefined;
@@ -805,13 +840,15 @@ export interface NextBlogRoutesKit<
   readonly blogListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
   /** Ready-to-export `app/[locale]/author-listing/[...term]/route.ts` handlers. */
   readonly authorListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
+  /** Ready-to-export `app/[locale]/tag-listing/[...term]/route.ts` handlers; no address without tag pages. */
+  readonly tagListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
 }
 
 /**
- * Creates pure server blog Route Handlers (`feedRoute`, `oembedRoute`, `blogListingRoute`, `authorListingRoute`) and
- * shared data loaders over a `NextSiteCore` and a generated blog collection source (`siteManifest.collections.blog`)
+ * Creates pure server blog Route Handlers (`feedRoute`, `oembedRoute`, `blogListingRoute`, `authorListingRoute`,
+ * `tagListingRoute`) and shared data loaders over a `NextSiteCore` and a generated blog collection source (`siteManifest.collections.blog`)
  * with zero React or client imports. Pass the returned kit to `createNextBlog(siteKit, blogRoutes)` for the React
- * blog/author/series page routes.
+ * blog/author/tag/series page routes.
  *
  * @param siteCore - Pure server core returned by `createNextSiteCore`.
  * @param source - Generated blog collection descriptor (e.g. `siteManifest.collections.blog`).
@@ -1088,6 +1125,13 @@ export function createNextBlogRoutes<
     collection,
   });
 
+  const tagListingRoute = createBlogListingRoute({
+    listings: taxonomies.tags.listingIndexes ?? (() => []),
+    listing,
+    segment: 'term',
+    collection,
+  });
+
   return {
     source,
     fields: blogFields,
@@ -1102,5 +1146,6 @@ export function createNextBlogRoutes<
     oembedRoute,
     blogListingRoute,
     authorListingRoute,
+    tagListingRoute,
   };
 }

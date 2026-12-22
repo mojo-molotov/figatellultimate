@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 
 it('publishes the latest graph and retains distinct runs in publication order', () => {
   const root = mkdtempSync(join(tmpdir(), 'graphs-'));
-  const dir = join(root, 'site', 'graphs');
+  const dir = join(root, 'site', 'arch-graphs');
   const files = join(dir, 'files');
   const source = join(root, 'input');
   const md = join(root, 'report.md');
@@ -24,7 +24,7 @@ it('publishes the latest graph and retains distinct runs in publication order', 
           'tooling/reports-index.ts',
           'page',
           '--family',
-          'graphs',
+          'arch-graphs',
           '--markdown',
           md,
           '--dir',

@@ -46,7 +46,9 @@ Choose the measurement for the behavior being tested. Use an element’s `client
 
 For an object anchored in the page, compare its document position (`getBoundingClientRect().top + scrollY`) before and after the bars retract. Use the same height reference for initial placement and subsequent positioning. Record `innerHeight`, root `clientHeight`, scroll position and viewport width at each transition. A change in height alone does not establish that the window was resized.
 
-On a phone, scroll down and back up with the bars expanded and collapsed. Repeat after rotating and zooming. For navigation, record the outgoing position, destination URL and hash, then the position after layout settles and after Back. Report the browser, device and input method. Desktop viewport resizing exercises the resize path but cannot reproduce mobile browser chrome.
+On a phone, scroll down and back up with the bars expanded and collapsed. Repeat after rotating and zooming. For navigation, record the outgoing position, destination URL and hash, then the position after layout settles and after Back. Report the browser, device and input method. An address also changes when a list is filtered, without a page opening: test that what a new page does (scroll, focus, announcement) stays out of it. Desktop viewport resizing exercises the resize path but cannot reproduce mobile browser chrome.
+
+`pnpm iphone:check` reads the site in iOS Safari on a Mac's simulator, and `pnpm iphone:record` records what moves a page on a real phone, in any browser (`docs/guides/mobile-verification.md`). Neither is a test of the suite: once the cause is known, replay what the browser does in `browse.ts`. A page that opened at its end in Brave alone stayed unexplained until a phone was recorded; its toolbar, returning, put the old scroll back, and the scenario of forward links now does the same.
 
 ## A process and its signals
 

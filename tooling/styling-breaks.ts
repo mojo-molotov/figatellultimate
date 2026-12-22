@@ -4,7 +4,7 @@
  * changeset bumping it as a break does.
  *
  *     styling-surface.json at the base ──┐
- *     styling-surface.json now ──────────┼──> names gone ──> their packages ──> released? ──> bumped enough? ──> findings
+ *     styling-surface.json now ──────────┼──> names gone ──> their packages ──> released? ──> enough bump? ──> findings
  *     packages/<name>/package.json ──────┤                                     (version)     (.changeset/*.md)
  *     .changeset/*.md ───────────────────┘
  *

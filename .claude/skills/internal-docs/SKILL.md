@@ -13,16 +13,15 @@ Use this skill whenever adding, moving, or updating repository documentation for
 - **Internal repository docs** (contributors, maintainers, operations): `docs/`.
 - **Package-level API & usage**: `packages/<name>/README.md` (checked by `tooling/__tests__/readmes.test.ts`).
 
-## Folder layout under `docs/`
+## What belongs in `docs/`
 
-```text
-docs/
-  README.md          # Index and boundary between internal docs/ and public site docs
-  adr/               # Immutable Architecture Decision Records (0000-template + numbered records)
-  contributing/      # Contributor workflows (good-first-issues, triage)
-  operations/        # CI, branch protection, dependencies, releases & runbooks
-  guides/            # Internal or staging guides not yet published on the docs site
-```
+| Folder | Holds |
+| --- | --- |
+| `contributing/` | what a contributor or a maintainer does on GitHub |
+| `operations/` | runbooks: releases, branch protection, dependencies |
+| `guides/` | what exists and is promised or explained to users, not yet on the site |
+
+A plan or a design note goes on its issue, a decision in the header of the module it shapes, a way of working in a skill. In December 2026, 32 of 53 files were plans, general advice or copies of the site: nothing linked to most of them, and several had become false within two days. Before adding a file, name who will open it and from which link.
 
 ## Architecture documentation rule (never stale)
 
@@ -38,6 +37,6 @@ Whenever package roles, manifests, or boundaries change, run `pnpm graphs` (CI p
 
 ## Checklist before merging doc changes
 
-1. Place new internal docs in the matching subdirectory and link them from `docs/README.md`.
+1. Place new internal docs in the matching subdirectory and link them from `docs/README.md` (`tooling/__tests__/docs.test.ts` checks the folders and the links).
 2. Verify all relative Markdown links after any move (`CONTRIBUTING.md`, `docs/**`).
 3. Keep files formatted with Prettier and verify `tooling/__tests__/skills.test.ts`, `tooling/__tests__/readmes.test.ts`, and `tooling/__tests__/dependency-graphs.test.ts` pass if touched.

@@ -3,7 +3,7 @@
  *
  *     dependency-cruiser (its own rules' configuration) ──> imports ──> graph (what is worth an arrow) ──> DOT
  *     DOT ──> Graphviz (WebAssembly) ──> SVG, light and dark
- *     report.md + files/*.svg + files/graphs.json ──> reports-index.ts ──> the reports' site (`.github/workflows/graphs.yml`)
+ *     report.md + files/*.svg + files/graphs.json ──> reports-index.ts ──> the reports' site (`graphs.yml`)
  *
  *     pnpm graphs [<folder>]   writes them, in `.tmp/dependency-graphs` by default
  *

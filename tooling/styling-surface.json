@@ -298,6 +298,7 @@
     "sparkles": ["@figatellultimate/visual-effects"],
     "sunburst": ["@figatellultimate/visual-effects"],
     "sunburst-viewport": ["@figatellultimate/visual-effects"],
+    "tag-header": ["@figatellultimate/next16"],
     "theme-horizon": ["@figatellultimate/ui"],
     "toc": ["@figatellultimate/ui"],
     "toc-indicator": ["@figatellultimate/ui"],

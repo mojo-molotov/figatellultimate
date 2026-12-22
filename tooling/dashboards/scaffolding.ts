@@ -11,7 +11,7 @@
  * is written (`tree-views.ts`): after the log, the card shows it rendered by Mermaid, its Mermaid source in a nested
  * item, the tree as SVG, then downloads of the SVG, the ASCII, the Mermaid source and the JSON (`projectTreeItems`).
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
 import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
 import {
   parseAsciiTree,
@@ -539,14 +539,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 }
 
 /** Renders the complete standalone HTML dashboard for the `scaffolding` report family. */
-export function renderScaffoldingDashboard(
-  markdown: string,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
-  } = {},
-): string {
+export function renderScaffoldingDashboard(markdown: string, options: DashboardRun = {}): string {
   const scenarios = parseScaffoldingScenarios(markdown);
   const totalPassed = scenarios.reduce((sum, item) => sum + item.passed, 0);
   const totalFailed = scenarios.reduce((sum, item) => sum + item.failed, 0);
@@ -592,6 +585,7 @@ export function renderScaffoldingDashboard(
     run: options.run,
     backRoot: options.backRoot,
     previousRuns: options.previousRuns,
+    latestRun: options.latestRun,
     extraStyle: SCAFFOLD_STYLE,
     kpis,
     tabs: [

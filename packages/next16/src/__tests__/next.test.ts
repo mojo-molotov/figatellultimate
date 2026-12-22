@@ -114,6 +114,18 @@ describe('toNextRedirects', () => {
     expectTypeOf(redirects).toExtend<Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>>();
   });
 
+  it('writes the old address as a browser sends it, which is what Next compares', () => {
+    const sources = toNextRedirects([
+      { from: '/guide/', to: '/handbook' },
+      { from: '/', to: '/en' },
+      { from: '/thé vert', to: '/tea' },
+      { from: '/caf%C3%A9', to: '/coffee' },
+      { from: '/?p=1', to: '/first' },
+    ]);
+
+    expect(sources.map(({ source }) => source)).toEqual(['/guide', '/', '/th%C3%A9%20vert', '/caf%C3%A9', '/\\?p=1']);
+  });
+
   it("escapes Next's pattern syntax, so a URL only matches itself @allure.label.severity:critical", () => {
     expect(toNextRedirects([{ from: '/a:b/(c)*', to: '/x' }])[0]?.source).toBe('/a\\:b/\\(c\\)\\*');
   });

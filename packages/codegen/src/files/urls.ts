@@ -4,7 +4,8 @@
  * route's base (`routeBase`) and whether it is searchable, indexed and exposed to LLMs. `metadataFields` carries each
  * collection's metadata fields and indexing default. `urlOf` and `segmentsOf` hold the project's URL strategy so that
  * an app never rewrites it. `pageSegment` is the segment of a further page. An entry is exposed to LLMs (`llms`) when
- * its collection's `llms` takes it, its exclusion field is not set and it is indexed; a folder or term page never is.
+ * its collection's `llms` takes it, its exclusion field is not set and it is indexed; a term's first page is
+ * when its taxonomy's `pages.llms` asks for it; a folder page never is.
  */
 import {
   exposedToLlms,
@@ -155,7 +156,9 @@ export function urlsFile(
         property('searchable', 'boolean'),
         {
           ...property('llms', 'boolean'),
-          docs: ["Exposed to LLMs (`llms.txt`, its Markdown): its collection's `llms` takes it, and it is indexed."],
+          docs: [
+            "Exposed to LLMs (`llms.txt`, its Markdown): its collection's `llms` takes it and it is indexed, or its taxonomy's `pages.llms` is `true`.",
+          ],
         },
         property('key', 'string'),
         {
@@ -312,7 +315,7 @@ export function urlsFile(
             .concat(
               terms.length === 0
                 ? []
-                : [`...(${file.data(literal(termItems(terms, seo, termBaseOf)))} as readonly UrlItem[])`],
+                : [`...(${file.data(literal(termItems(config, terms, seo, termBaseOf)))} as readonly UrlItem[])`],
             )
             .join(', ')}]`,
         },
@@ -532,6 +535,7 @@ function folderItems(
 
 /** Term pages as mounted URLs, further pages included: their translations, their taxonomy's name, and the term as their key. */
 function termItems(
+  config: FigatellultimateConfig,
   terms: readonly TermPage[],
   seo: ReadonlyMap<string, PageSeo>,
   baseOf: (taxonomy: string) => string,
@@ -554,7 +558,8 @@ function termItems(
     // The same page of the same term elsewhere: a further page's translations are that page.
     alternates: { ...(alternatesByRoute.get(`${page.taxonomy}\u0000${page.route}`) ?? {}) },
     searchable: false,
-    llms: false,
+    // Its first page lists its every entry there: a further one would repeat it.
+    llms: page.page === 1 && config.taxonomies?.[page.taxonomy]?.pages?.llms === true,
     key: page.term,
     routeBase: baseOf(page.taxonomy),
     ...(seo.get(page.url) ?? { indexed: true }),

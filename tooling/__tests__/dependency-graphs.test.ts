@@ -78,7 +78,7 @@ describe('the dependency graphs', () => {
     if (workspace === undefined) throw new Error('a workspace graph expected');
 
     const html = renderMarkdownPage('Dependency graphs', galleryReport(workspace, packages), '../', {
-      family: 'graphs',
+      family: 'arch-graphs',
     });
 
     const shown = [...html.matchAll(/<div class="(plate|gallery)">(.*?)<\/div>/g)];

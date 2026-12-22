@@ -11,7 +11,7 @@ Write code comments and JSDoc in English. In multilingual documentation, transla
 
 Before outlining an article, [check the evidence and plan an independent structure](references/claims-and-originality.md). Repeat the review on the final wording in each language. Flag claims that need evidence or qualification, reject invented citations and rewrite passages that track a source too closely.
 
-Record target language, tone, reading level and preferred terminology on the article plan before drafting, and validate the brief with `node tooling/article-calibration.ts --file <plan.json>` (see `tooling/article-calibration.ts`). Verify that the final article follows those choices consistently in each language.
+Record target language, tone, reading level and preferred terminology on the article plan before drafting, and validate the brief with `node tooling/article-calibration.ts --spec <plan.json>` (see `tooling/article-calibration.ts`). Verify that the final article follows those choices consistently in each language.
 
 ## Work in this order
 

@@ -9,6 +9,19 @@ import { join } from 'node:path';
 export interface Served {
   readonly status: number;
   readonly body: string;
+  /** Where a redirect leads, not followed; `null` for any other answer. */
+  readonly location: string | null;
+}
+
+/** Fails when something already listens on the port: its answers would pass for the built site's. */
+async function assertFree(port: number): Promise<void> {
+  const probe = createServer().listen(port);
+
+  await once(probe, 'listening').catch((cause: unknown) => {
+    throw new Error(`port ${String(port)} is already in use`, { cause });
+  });
+  probe.close();
+  await once(probe, 'close');
 }
 
 /** Fails when something already listens on the port: its answers would pass for the built site's. */
@@ -62,9 +75,12 @@ export async function serve(paths: readonly string[], port: number): Promise<Rea
     return new Map(
       await Promise.all(
         paths.map(async (path): Promise<[string, Served]> => {
-          const response = await fetch(`${base}${path}`);
+          const response = await fetch(`${base}${path}`, { redirect: 'manual' });
 
-          return [path, { status: response.status, body: await response.text() }];
+          return [
+            path,
+            { status: response.status, body: await response.text(), location: response.headers.get('location') },
+          ];
         }),
       ),
     );
