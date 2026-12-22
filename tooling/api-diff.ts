@@ -255,10 +255,10 @@ class Comparison {
 
     if (read && written) return { verdict: 'compatible', reason: 'both versions fit each other' };
 
-    if (read) return { verdict: 'check', reason: 'breaks whoever writes one' };
+    if (read) return { verdict: 'check', reason: 'code that writes one may break' };
 
     return written
-      ? { verdict: 'check', reason: 'breaks whoever reads one' }
+      ? { verdict: 'check', reason: 'code that reads one may break' }
       : { verdict: 'breaking', reason: 'neither version fits the other' };
   }
 

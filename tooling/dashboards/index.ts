@@ -20,6 +20,8 @@ import { renderGraphsDashboard } from './graphs.ts';
 import { f, renderDashboardPage, str, type DashboardRun } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
+import { packageHistory } from './package-history.ts';
+import { renderPackagesDashboard } from './packages.ts';
 import { renderRoadmapDashboard } from './roadmap.ts';
 import { renderScaffoldingDashboard } from './scaffolding.ts';
 
@@ -55,6 +57,15 @@ export function nextBenchmarkHistory(previous: string, assets: string, run: stri
   return benchmarkHistory(recorded, benchmarkSnapshot(readJsonFile(join(assets, 'benchmark.json')), run, published));
 }
 
+/** The packages' weights, this run's added to those already published; none without the run's report. */
+export function nextPackageHistory(previous: string, assets: string, run: string, published: string) {
+  const data = readJsonFile(join(assets, 'packages.json'));
+
+  if (data === undefined) return [];
+
+  return packageHistory(readJsonFile(join(previous, 'package-history.json')), data, run, published);
+}
+
 function readTextFile(path: string): string | undefined {
   if (!existsSync(path)) return undefined;
 
@@ -72,6 +83,7 @@ export const DASHBOARD_WORKFLOWS = {
   example: { file: 'example.yml', name: 'Example app' },
   lighthouse: { file: 'lighthouse.yml', name: 'Lighthouse' },
   load: { file: 'load.yml', name: 'Load test' },
+  packages: { file: 'packages.yml', name: 'Packages' },
   roadmap: { file: 'roadmap.yml', name: 'Roadmap' },
   scaffolding: { file: 'scaffold.yml', name: 'Scaffolding' },
 } as const;
@@ -154,6 +166,14 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
       const archMd = input.assetsDir === undefined ? undefined : readTextFile(join(input.assetsDir, 'architecture.md'));
 
       return data === undefined ? undefined : renderGraphsDashboard(data, { ...opts, history, architectureMd: archMd });
+    }
+
+    case 'packages': {
+      const [data, history] = ['packages.json', 'package-history.json'].map((file) =>
+        input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, file)),
+      );
+
+      return renderPackagesDashboard(data, history, opts);
     }
 
     case 'lighthouse':

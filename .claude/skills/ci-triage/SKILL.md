@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Graphs, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Graphs, Packages, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
 ---
 
 # Triaging CI
@@ -21,6 +21,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
 | Security | `security.yml` | weekly, dispatch | CodeQL on the code and the workflows, the tests of hostile input; an alert's place is in the Security tab only | `pnpm test:security` |
 | Graphs | `graphs.yml` | push to dev changing a package's `src/` or the generator, dispatch on dev | who imports whom, drawn for the reports' site | `pnpm graphs` |
+| Packages | `packages.yml` | push to dev changing a package, a changeset or the generator, dispatch on dev | exports, weight and changesets against the version on npm; informs, never fails on what it finds | `pnpm build`, then `pnpm package:report` |
 | Roadmap | `roadmap.yml` | daily, push to dev changing the generator, dispatch on dev | public roadmap generated from GitHub milestones | `pnpm roadmap` |
 | Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mts` |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |

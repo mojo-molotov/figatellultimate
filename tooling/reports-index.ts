@@ -79,6 +79,7 @@ import {
   DASHBOARD_WORKFLOWS,
   missingDashboard,
   nextBenchmarkHistory,
+  nextPackageHistory,
 } from './dashboards/index.ts';
 import { DATA_FILE, dashboardData, GAUGE_COLORS, gaugeTone, hoverOnly, runDate } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
@@ -1254,12 +1255,13 @@ function runContext(runs: string, family: string, kept: readonly string[]) {
 function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   if (!run || !SAFE_RUN.test(run.number)) return;
 
-  if (!['benchmarks', 'arch-graphs', 'scaffolding', 'example', 'load', 'lighthouse'].includes(family)) return;
+  if (!['benchmarks', 'arch-graphs', 'scaffolding', 'example', 'load', 'lighthouse', 'packages'].includes(family))
+    return;
 
   const dir = join(site, family);
   const runs = join(dir, 'runs');
 
-  const assetsOnly = family === 'benchmarks' || family === 'arch-graphs';
+  const assetsOnly = ['benchmarks', 'arch-graphs', 'packages'].includes(family);
 
   const names =
     !assetsOnly && existsSync(runs)
@@ -1515,6 +1517,11 @@ if (import.meta.main) {
             ? nextBenchmarkHistory(rootAssets, assets, run, now.toISOString())
             : [];
 
+        const weights =
+          family === 'packages' && assets !== undefined
+            ? nextPackageHistory(rootAssets, assets, run, now.toISOString())
+            : [];
+
         rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
 
@@ -1523,6 +1530,8 @@ if (import.meta.main) {
         if (existsSync(rootAssets)) saveGraphs?.(rootAssets);
 
         if (snapshots.length > 0) writeFileSync(join(rootAssets, 'benchmark-history.json'), JSON.stringify(snapshots));
+
+        if (weights.length > 0) writeFileSync(join(rootAssets, 'package-history.json'), JSON.stringify(weights));
 
         const dashboardHtml = buildFamilyDashboard({
           family,

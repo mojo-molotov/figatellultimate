@@ -1302,6 +1302,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     ['load', 'load'],
     ['lighthouse', 'lighthouse'],
     ['example', 'example'],
+    ['packages', 'packages'],
     ['roadmap', 'roadmap'],
     ['scaffolding', 'scaffolding'],
   ] as const;

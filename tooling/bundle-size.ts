@@ -142,6 +142,21 @@ export function entrySizesOf(dir: string): readonly EntrySize[] {
   });
 }
 
+/**
+ * Weighs a package once: the files its entries load, each counted a single time.
+ *
+ * @param dir - The package's folder, built or unpacked from npm.
+ * @returns Its sizes, in bytes.
+ *
+ * @example
+ * packageSizeOf('packages/ui').gzip;
+ */
+export function packageSizeOf(dir: string): Sizes {
+  const files = new Set(entrySizesOf(dir).flatMap(({ file }) => loadedBy(resolve(dir, file)).files));
+
+  return sizesOf([...files].map((path) => readFileSync(path)));
+}
+
 /** Scans all packages under `packagesDir`, returning measured entry sizes and `sideEffects` declarations. */
 export function collectPackageSizes(packagesDir = resolve(import.meta.dirname, '../packages')): {
   readonly entries: readonly EntrySize[];

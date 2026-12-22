@@ -19,11 +19,12 @@
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
 import { compareApis, type ApiChange } from './api-diff.ts';
-import { entrySizesOf, type EntrySize } from './bundle-size.ts';
+import { entrySizesOf, packageSizeOf, type EntrySize } from './bundle-size.ts';
+import { BROTLI_LABEL, type Sizes } from './sizes.ts';
 
 const run = promisify(execFile);
 const ROOT = resolve(import.meta.dirname, '..');
@@ -48,6 +49,8 @@ export interface PackageReport {
   readonly announced?: Bump | undefined;
   /** The bump its breaking changes ask, when what is announced is less. */
   readonly expected?: Bump | undefined;
+  /** The whole package, each file counted once: its entries share some. */
+  readonly total: { readonly now: Sizes; readonly npm?: Sizes | undefined };
   readonly sizes: readonly { readonly now?: EntrySize | undefined; readonly npm?: EntrySize | undefined }[];
   readonly changes: readonly ApiChange[];
 }
@@ -196,6 +199,7 @@ export function reportOf(
       published,
       announced,
       expected: published === undefined ? undefined : missingBumpOf(changes, published, announced),
+      total: { now: packageSizeOf(dir), npm: before === undefined ? undefined : packageSizeOf(before) },
       sizes: [...new Set([...now, ...old].map(({ entry }) => entry))].map((entry) => ({
         now: now.find((size) => size.entry === entry),
         npm: old.find((size) => size.entry === entry),
@@ -203,6 +207,18 @@ export function reportOf(
       changes,
     };
   });
+}
+
+/**
+ * What the reports' index counts: the packages whose changesets announce enough, and the others.
+ *
+ * @param reports - The report.
+ * @returns The two counts.
+ */
+export function countsOf(reports: readonly PackageReport[]): { readonly passed: number; readonly failed: number } {
+  const failed = reports.filter(({ expected }) => expected !== undefined).length;
+
+  return { passed: reports.length - failed, failed };
 }
 
 /** The report in a few lines, one per package that has something to say. */
@@ -222,7 +238,7 @@ export function summaryOf(reports: readonly PackageReport[]): string {
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { out: { type: 'string', default: '.tmp/packages/report.json' } } });
+  const { values } = parseArgs({ options: { out: { type: 'string', default: '.tmp/packages/report' } } });
   const packages = publishedPackagesOf(join(ROOT, 'packages'));
   const download = join(ROOT, '.tmp', 'packages', 'npm');
 
@@ -242,7 +258,15 @@ if (import.meta.main) {
 
   const reports = reportOf(packages, (name) => dirs.get(name), announcedBumpsOf(changesets));
 
-  mkdirSync(dirname(resolve(values.out)), { recursive: true });
-  writeFileSync(values.out, `${JSON.stringify(reports, null, 2)}\n`);
+  mkdirSync(join(values.out, 'files'), { recursive: true });
+  writeFileSync(
+    join(values.out, 'files', 'packages.json'),
+    `${JSON.stringify({ brotliLabel: BROTLI_LABEL, packages: reports })}\n`,
+  );
+  writeFileSync(join(values.out, 'counts.json'), `${JSON.stringify(countsOf(reports))}\n`);
+  writeFileSync(
+    join(values.out, 'report.md'),
+    `# Packages against npm\n\n${summaryOf(reports).replace(/^/gm, '- ')}\n`,
+  );
   process.stdout.write(`${summaryOf(reports)}\n`);
 }
