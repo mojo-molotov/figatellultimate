@@ -19,6 +19,8 @@
  *     - `readGitLastModifiedMap` reads commit dates in a single `git log` invocation so large sites avoid spawning
  *       one subprocess per content file.
  *     - Errors are contained cleanly and return `undefined` or an empty map rather than failing builds.
+ *     - The CLI's build calls them, once per build: a site sets dates through its frontmatter and its clone's depth,
+ *       never by calling them, so the skill published for users describes the dates and leaves these functions out.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';

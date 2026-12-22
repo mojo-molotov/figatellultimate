@@ -419,6 +419,16 @@ export const siteKit = createNextSite(siteCore, {
 });
 ```
 
+Le même flux existe au format JSON Feed, à `/feed.json` et `/en/feed.json`.  
+Pour le servir aussi, ajoutez sa route&nbsp;:
+
+```ts
+// app/[locale]/feed.json/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const { generateStaticParams, GET } = blogRoutes.jsonFeedRoute;
+```
+
 ## Adresse du blog
 
 Un blog peut s’appeler autrement, par exemple `/journal`.  

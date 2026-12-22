@@ -12,16 +12,23 @@
  * Key design decisions:
  *     - The names read from the text, not from a list kept beside it: a document rewritten is checked as written.
  *     - The CLI's commands read from its argument parser's `COMMANDS`, the list it dispatches on.
- *     - An export found in its entry's source file (an exported declaration, or a name in an export list): cheaper than
- *       the compiler, and enough to tell a name renamed, removed, or imported from the wrong entry.
+ *     - An export found in its entry's source file by TypeScript's parser, without the type checker: every form of
+ *       export (a declaration, a destructuring, a list, `export *`, `export * as`) and none in a comment's example.
+ *       Regular expressions took `@example` code for exports and missed destructurings; the checker costs a program.
  *
  * The other way round, `unnamedApi` lists the commands and entries a document leaves out, for a document meant to
  * cover them all (the agent skill): a command or an entry added later is then missing from it, not forgotten.
  *
- * Limitations: a function's signature or an option's name in prose is not checked, only the names above.
+ * `uncitedExports` goes the same way for the runtime API: each value an entry exports that a document never names
+ * in code, so that an export added later shows up as missing from the skill instead of going undocumented.
+ *
+ * Limitations: a function's signature or an option's name in prose is not checked, only the names above. A name an
+ * export list re-exports from another file without `type` counts as a value, even when that file declares a type.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+
+import ts from 'typescript';
 
 const ROOT = join(import.meta.dirname, '..');
 const PACKAGES = join(ROOT, 'packages');
@@ -37,43 +44,80 @@ const COMMANDS: readonly string[] = [
   ).matchAll(/'([a-z-]+)'/g),
 ].map((match) => match[1] ?? '');
 
-/** A package's entries (`.`, `./scripts`…), each with the names it exports. */
+/** What an exported name is: a value a program runs (a function, a constant, a class), or a type only. */
+type ExportKind = 'value' | 'type';
+
+/** A package's entries (`.`, `./scripts`…), each with the names it exports and their kind. */
 interface PackageApi {
   readonly private: boolean;
-  readonly entries: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly entries: ReadonlyMap<string, ReadonlyMap<string, ExportKind>>;
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
-/** The names a source file exports: its exported declarations, its export lists, and the files it re-exports whole. */
-function exportsOf(path: string): ReadonlySet<string> {
-  const source = readFileSync(path, 'utf8');
-  const exported = new Set<string>();
+/** The names a binding declares: `a`, or each name of a destructuring (`const { a, b: [c] } = …`). */
+function boundNames(name: ts.BindingName): readonly string[] {
+  if (ts.isIdentifier(name)) return [name.text];
 
-  for (const [, from] of source.matchAll(/export\s+(?:type\s+)?\*\s+from\s+'([^']+)'/g)) {
-    const file = join(dirname(path), (from ?? '').replace(/\.js$/, ''));
-    const target = [`${file}.ts`, `${file}.tsx`].find((candidate) => existsSync(candidate));
+  return name.elements.flatMap((element) => (ts.isOmittedExpression(element) ? [] : boundNames(element.name)));
+}
 
-    if (target === undefined) throw new Error(`${path}: no source file for \`export * from '${from ?? ''}'\``);
+/** Whether a statement exports what it declares by name: `export default function f` exports `default`, not `f`. */
+const isExported = (statement: ts.Statement): boolean => {
+  const modifiers = ts.canHaveModifiers(statement) ? (ts.getModifiers(statement) ?? []) : [];
 
-    for (const name of exportsOf(target)) exported.add(name);
+  return (
+    modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) &&
+    !modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  );
+};
+
+/**
+ * The names a source file exports, each with its kind: its exported declarations, its export lists, and the files it
+ * re-exports whole. A name re-exported through a list takes the kind the list gives it (`type X`, `export type { X }`);
+ * a name both a value and a type (`export const Sort` beside `export type Sort`) is a value, whatever their order.
+ */
+function exportsOf(path: string): ReadonlyMap<string, ExportKind> {
+  const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, false);
+  const exported = new Map<string, ExportKind>();
+
+  const add = (name: string, kind: ExportKind): void => {
+    exported.set(name, exported.get(name) === 'value' ? 'value' : kind);
+  };
+
+  for (const statement of file.statements) {
+    if (ts.isExportDeclaration(statement)) {
+      const { exportClause, isTypeOnly, moduleSpecifier } = statement;
+
+      if (exportClause === undefined) {
+        const from = moduleSpecifier !== undefined && ts.isStringLiteral(moduleSpecifier) ? moduleSpecifier.text : '';
+        const base = join(dirname(path), from.replace(/\.js$/, ''));
+        const target = [`${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate));
+
+        if (target === undefined) throw new Error(`${path}: no source file for \`export * from '${from}'\``);
+
+        for (const [name, kind] of exportsOf(target)) add(name, isTypeOnly ? 'type' : kind);
+      } else if (ts.isNamespaceExport(exportClause)) add(exportClause.name.text, isTypeOnly ? 'type' : 'value');
+      else
+        for (const element of exportClause.elements)
+          add(element.name.text, isTypeOnly || element.isTypeOnly ? 'type' : 'value');
+    } else if (isExported(statement))
+      if (ts.isVariableStatement(statement))
+        for (const declaration of statement.declarationList.declarations)
+          for (const name of boundNames(declaration.name)) add(name, 'value');
+      else if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement))
+        add(statement.name.text, 'type');
+      else if (
+        (ts.isFunctionDeclaration(statement) ||
+          ts.isClassDeclaration(statement) ||
+          ts.isEnumDeclaration(statement) ||
+          ts.isModuleDeclaration(statement)) &&
+        statement.name !== undefined &&
+        ts.isIdentifier(statement.name)
+      )
+        add(statement.name.text, 'value');
   }
-
-  for (const [, declared] of source.matchAll(
-    /export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type)\s+(\w+)/g,
-  ))
-    if (declared !== undefined) exported.add(declared);
-
-  for (const [, list] of source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g))
-    for (const item of (list ?? '').split(','))
-      exported.add(
-        item
-          .replace(/^\s*type\s+/, '')
-          .split(/\s+as\s+/)
-          .at(-1)
-          ?.trim() ?? '',
-      );
 
   return exported;
 }
@@ -89,7 +133,7 @@ function packageOf(folder: string): [string, PackageApi] {
     const exported =
       typeof source === 'string' && /\.tsx?$/.test(source)
         ? exportsOf(join(PACKAGES, folder, source))
-        : new Set<string>();
+        : new Map<string, ExportKind>();
 
     return [entry, exported] as const;
   });
@@ -208,4 +252,74 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
       .filter((entry) => !entries.has(entry))
       .map((entry) => `entry: ${entry}`),
   ];
+}
+
+/** The fences whose lines are code a site writes; an untagged fence or a `text`, `sh` or `yaml` one is not. */
+const SCRIPT_FENCES: ReadonlySet<string> = new Set(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs']);
+
+/**
+ * The identifiers of some code, read by TypeScript's parser: not the words of its comments, strings, templates or JSX
+ * text, which a bare scanner would misread after a template's substitution.
+ */
+function identifiersOf(code: string): ReadonlySet<string> {
+  const identifiers = new Set<string>();
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node)) identifiers.add(node.text);
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(ts.createSourceFile('piece.tsx', code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX));
+
+  return identifiers;
+}
+
+/** A path in a code span (`@figatellultimate/use-intl/format`, `docs/**`): characters on both sides of a slash. */
+const PATH = /[@\w.-]+\/[\w./[\]*-]+/g;
+
+/**
+ * The runtime API a document never names: each value (a function, a component, a constant) exported by an entry of
+ * a published package whose name the document never writes as an identifier of its code (a code span, a script's
+ * fenced block): the same word in prose, a comment, a string or a terminal's output ("format", "ok") names nothing. Types are left aside: a reader meets them through the values that take or
+ * return them. A name two entries export is named for both by one mention.
+ *
+ * @param text - The document's text.
+ * @param internal - Packages a document needs not name, such as those only the CLI imports.
+ * @returns Each value the document leaves out, as `<entry> <name>`.
+ *
+ * @example
+ * uncitedExports('`toNextRedirects`', ['@figatellultimate/codegen']); // ['@figatellultimate/core validateRedirects', …]
+ */
+export function uncitedExports(text: string, internal: readonly string[] = []): readonly string[] {
+  const code: string[] = [];
+  let fence: { readonly script: boolean; readonly lines: string[] } | undefined;
+
+  // Line by line, as Markdown reads fences: a script fence is one piece of code, another fence (a terminal's output,
+  // YAML) is none, and elsewhere each code span is one, without its paths, which name no export.
+  for (const line of text.split('\n')) {
+    const opening = /^\s*```(\w*)/.exec(line);
+
+    if (opening !== null && fence === undefined) fence = { script: SCRIPT_FENCES.has(opening[1] ?? ''), lines: [] };
+    else if (opening !== null && fence !== undefined) {
+      if (fence.script) code.push(fence.lines.join('\n'));
+
+      fence = undefined;
+    } else if (fence === undefined)
+      code.push(...[...line.matchAll(/`([^`]+)`/g)].map((match) => (match[1] ?? '').replaceAll(PATH, ' ')));
+    else fence.lines.push(line);
+  }
+
+  // Each piece scanned on its own: a span such as `docs/**` must not open a comment that swallows the next ones.
+  const words = new Set(code.flatMap((piece) => [...identifiersOf(piece)]));
+
+  return [...packages]
+    .filter(([name, api]) => !api.private && !internal.includes(name))
+    .flatMap(([name, api]) =>
+      [...api.entries].flatMap(([entry, exported]) =>
+        [...exported]
+          .filter(([value, kind]) => kind === 'value' && !words.has(value))
+          .map(([value]) => `${name}${entry.slice(1)} ${value}`),
+      ),
+    );
 }
