@@ -121,7 +121,6 @@ const UNCITED = {
     '@figatellultimate/site creativeWorkSeriesOf',
     '@figatellultimate/site personOf',
     '@figatellultimate/site jsonFeedOfSelection',
-    '@figatellultimate/site sitemapXmlOf',
     '@figatellultimate/site archiveOf',
     '@figatellultimate/site groupArchiveItems',
     '@figatellultimate/site splitArchiveBatches',
