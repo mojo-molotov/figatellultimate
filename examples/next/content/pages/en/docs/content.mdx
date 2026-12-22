@@ -97,6 +97,54 @@ A blog post has three more fields, all required: `date`, `authors` and `tags`.
 
 To add a field, declare it in the schema, in `content-collections.ts`.
 
+### Schema for the editor
+
+<Corsicamon who="figatellu" size="mini" mood="thinking">
+  Do I have to write this schema myself, and keep it up to date?
+</Corsicamon>
+
+No. It is derived from the configuration you already write.  
+Each collection’s frontmatter can be written as a JSON Schema, the format editors and validation tools read, and `collectionFrontmatterJsonSchema` derives it from your configuration. A script writes it for each collection:
+
+```ts
+// scripts/frontmatter-schemas.ts
+import { mkdir, writeFile } from 'node:fs/promises';
+
+import { collectionFrontmatterJsonSchema } from '@figatellultimate/core';
+
+import config from '../figatellultimate.config.ts';
+
+await mkdir('schemas', { recursive: true });
+
+for (const [name, collection] of Object.entries(config.collections)) {
+  // strict: false accepts the fields only content-collections.ts declares
+  const schema = collectionFrontmatterJsonSchema(name, collection, config.taxonomies, { strict: false });
+
+  await writeFile(`schemas/${name}.json`, `${JSON.stringify(schema, null, 2)}\n`);
+}
+```
+
+Run it after each change to the configuration, with `node scripts/frontmatter-schemas.ts`.  
+Each file lists the declared terms of each taxonomy, so an unknown author is refused there:
+
+```jsonc
+// schemas/blog.json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Collection frontmatter: blog",
+  "type": "object",
+  "properties": {
+    "authors": { "oneOf": [{ "type": "string", "enum": ["igor", "napoleon"] } /* … */] },
+    "date": { "type": "string" },
+    /* … */
+  },
+  "required": ["title"],
+}
+```
+
+The schema knows only the configuration’s fields: the title, the dates, the terms, the draft flag.  
+Without `strict: false`, it would therefore refuse every field only `content-collections.ts` declares, such as this site’s posts’ `seriesOpened`.
+
 ## Formatting
 
 The text is written in Markdown, with GitHub’s tables and task lists.  
@@ -194,6 +242,7 @@ Two fields decide what others see of a page:
 | --------------- | -------------- | --------------------- | ---------------------------- |
 | `draft: true`   | Visible        | Absent                | Absent                       |
 | `noindex: true` | Visible        | Visible               | Absent                       |
+| A future `date` | Visible        | Absent                | Absent                       |
 
 `noindex` suits a page you hand out by its link, such as an archive or a form’s thank-you page:
 
@@ -210,6 +259,26 @@ It also leaves `llms.txt` and the RSS feeds.
 
 Sites created with `npm create figatellultimate` already read both fields.  
 In another project, add `noindex: 'noindex'` to the collection’s `metadata`, and `draft: 'draft'` if it is written without a preset.
+
+### Scheduled publication
+
+A post dated on a day to come goes live with the first build after that date.  
+The published site does not rebuild itself on that day, though: schedule a build, every morning for instance, by calling your host’s deploy hook from GitHub Actions:
+
+```yaml
+# .github/workflows/scheduled-posts.yml
+on:
+  schedule:
+    - cron: '0 6 * * *' # every day at 6:00 UTC
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --request POST "$DEPLOY_HOOK"
+        env:
+          DEPLOY_HOOK: ${{ secrets.DEPLOY_HOOK }} # the address the host gives
+```
 
 ## Diagnostics
 

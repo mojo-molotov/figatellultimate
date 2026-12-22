@@ -103,6 +103,8 @@ The path of a file is its structure: no frontmatter field says which category or
 - Callouts are GitHub's (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`, folded with `-` or `+`) through `rehypeCallouts`, shown by `Callout`; an image alone in its paragraph with a title becomes a figure, its title the caption (`rehypeFigures`). Prefer `createMdxTransform` of `@figatellultimate/content-collections/config` to wire all built-in plugins (`rehypeCodeGroups`, `rehypeCallouts`, `rehypeFigures`, `rehypeLlmExclude`, `rehypeExternalLinks`, headings, extra rehype plugins and component collection) in the right order.
 - MDX is static data: no `import`, no `export`, no JSX spread (`{...props}`). An expression (`{1 + 2}`, `<Chart data={[1, 2]} />`) is evaluated once at build in an isolated V8 context, without `process`, the file system or the network, and must give text, a finite number or JSON data. The build refuses the rest (`unsupported-mdx-esm`, `unsupported-mdx-expression`, `unsupported-mdx-prop`). Make a component available to the content through the MDX components or `mdx.clientComponents`, never by importing it in the file. `mdx.evaluation` (`{ timeoutMs, memoryLimitMb }`, 100 ms and 32 MiB by default) raises the limits of one expression.
 - `draft: true` (with the collection's `draft` option) keeps a file out of production builds; `figatellultimate watch` runs in development mode and keeps drafts.
+- A publication date in the future schedules an entry: `figatellultimate build` and `check` leave it out of the modules, listings, feeds, sitemap and search until a build runs after that date, while `watch` and `dev` keep it. Nothing rebuilds the site by itself when the date passes: schedule a rebuild (a daily CI job calling the host's deploy hook).
+- An entry's modification date, in its metadata and the sitemap, is the frontmatter field its collection's `metadata.modifiedTime` names, when given, else the last commit of its file, else its publication date. A shallow clone has no commit date for files older than its history, and warns `shallow-git-history`: fetch the whole history in CI (`fetch-depth: 0`).
 - A file leaves itself out of llms.txt with its collection's exclusion field (`llmExclude: true`); a passage with `<llm-exclude>`, blank lines around its content:
 
 ```mdx
@@ -113,6 +115,8 @@ Shown on the page, left out of its Markdown for LLMs.
 </llm-exclude>
 ```
 
+
+For editors and validators, `collectionFrontmatterJsonSchema(name, collection, taxonomies)` of `@figatellultimate/core` derives a JSON Schema (draft 2020-12) of a collection's frontmatter from its configuration: the metadata fields, the draft and llms flags, related entries and taxonomy fields, each term an `enum`. It knows only those fields, so pass `{ strict: false }` when the collection's schema declares others; `taxonomyJsonSchema(name, taxonomy)` gives one taxonomy's terms.
 
 To change the default language or the notation (implicit or explicit language folders), use `figatellultimate migrate default-locale <locale>` or `figatellultimate migrate notation explicit`: it prints its plan, and with `--write` moves every file, edits the config and writes `redirects.json`, all or nothing. Do not move many files by hand for that.
 

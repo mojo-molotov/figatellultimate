@@ -18,6 +18,9 @@
  * The other way round, `unnamedApi` lists the commands and entries a document leaves out, for a document meant to
  * cover them all (the agent skill): a command or an entry added later is then missing from it, not forgotten.
  *
+ * `uncitedExports` goes the same way for the runtime API: each value an entry exports that a document never names,
+ * so that an export added later shows up as missing from the skill instead of going undocumented.
+ *
  * Limitations: a function's signature or an option's name in prose is not checked, only the names above.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -37,43 +40,52 @@ const COMMANDS: readonly string[] = [
   ).matchAll(/'([a-z-]+)'/g),
 ].map((match) => match[1] ?? '');
 
-/** A package's entries (`.`, `./scripts`…), each with the names it exports. */
+/** What an exported name is: a value a program runs (a function, a constant, a class), or a type only. */
+type ExportKind = 'value' | 'type';
+
+/** A package's entries (`.`, `./scripts`…), each with the names it exports and their kind. */
 interface PackageApi {
   readonly private: boolean;
-  readonly entries: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly entries: ReadonlyMap<string, ReadonlyMap<string, ExportKind>>;
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
-/** The names a source file exports: its exported declarations, its export lists, and the files it re-exports whole. */
-function exportsOf(path: string): ReadonlySet<string> {
+/**
+ * The names a source file exports, each with its kind: its exported declarations, its export lists, and the files it
+ * re-exports whole. A name re-exported through a list takes the kind the list gives it (`type X`, `export type { X }`).
+ */
+function exportsOf(path: string): ReadonlyMap<string, ExportKind> {
   const source = readFileSync(path, 'utf8');
-  const exported = new Set<string>();
+  const exported = new Map<string, ExportKind>();
 
-  for (const [, from] of source.matchAll(/export\s+(?:type\s+)?\*\s+from\s+'([^']+)'/g)) {
+  for (const [, onlyTypes, from] of source.matchAll(/export\s+(type\s+)?\*\s+from\s+'([^']+)'/g)) {
     const file = join(dirname(path), (from ?? '').replace(/\.js$/, ''));
     const target = [`${file}.ts`, `${file}.tsx`].find((candidate) => existsSync(candidate));
 
     if (target === undefined) throw new Error(`${path}: no source file for \`export * from '${from ?? ''}'\``);
 
-    for (const name of exportsOf(target)) exported.add(name);
+    for (const [name, kind] of exportsOf(target)) exported.set(name, onlyTypes === undefined ? kind : 'type');
   }
 
-  for (const [, declared] of source.matchAll(
-    /export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type)\s+(\w+)/g,
+  for (const [, keyword, declared] of source.matchAll(
+    /export\s+(?:declare\s+)?(?:async\s+)?(function\*?|const|let|class|interface|type)\s+(\w+)/g,
   ))
-    if (declared !== undefined) exported.add(declared);
+    if (declared !== undefined)
+      exported.set(declared, keyword === 'interface' || keyword === 'type' ? 'type' : 'value');
 
-  for (const [, list] of source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g))
-    for (const item of (list ?? '').split(','))
-      exported.add(
+  for (const [, onlyTypes, list] of source.matchAll(/export\s+(type\s+)?\{([^}]*)\}/g))
+    for (const item of (list ?? '').split(',')) {
+      const name =
         item
           .replace(/^\s*type\s+/, '')
           .split(/\s+as\s+/)
           .at(-1)
-          ?.trim() ?? '',
-      );
+          ?.trim() ?? '';
+
+      if (name !== '') exported.set(name, onlyTypes !== undefined || /^\s*type\s+/.test(item) ? 'type' : 'value');
+    }
 
   return exported;
 }
@@ -89,7 +101,7 @@ function packageOf(folder: string): [string, PackageApi] {
     const exported =
       typeof source === 'string' && /\.tsx?$/.test(source)
         ? exportsOf(join(PACKAGES, folder, source))
-        : new Set<string>();
+        : new Map<string, ExportKind>();
 
     return [entry, exported] as const;
   });
@@ -208,4 +220,30 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
       .filter((entry) => !entries.has(entry))
       .map((entry) => `entry: ${entry}`),
   ];
+}
+
+/**
+ * The runtime API a document never names: each value (a function, a component, a constant) exported by an entry of
+ * a published package whose name the document never writes. Types are left aside: a reader meets them through the
+ * values that take or return them.
+ *
+ * @param text - The document's text.
+ * @param internal - Packages a document needs not name, such as those only the CLI imports.
+ * @returns Each value the document leaves out, as `<entry> <name>`.
+ *
+ * @example
+ * uncitedExports('`toNextRedirects`', ['@figatellultimate/codegen']); // ['@figatellultimate/core validateRedirects', …]
+ */
+export function uncitedExports(text: string, internal: readonly string[] = []): readonly string[] {
+  const words = new Set(text.match(/\w+/g));
+
+  return [...packages]
+    .filter(([name, api]) => !api.private && !internal.includes(name))
+    .flatMap(([name, api]) =>
+      [...api.entries].flatMap(([entry, exported]) =>
+        [...exported]
+          .filter(([value, kind]) => kind === 'value' && !words.has(value))
+          .map(([value]) => `${name}${entry.slice(1)} ${value}`),
+      ),
+    );
 }
