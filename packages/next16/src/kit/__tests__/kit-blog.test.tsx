@@ -607,42 +607,45 @@ describe('@figatellultimate/next16/kit: blog', () => {
       batches: '/listing',
     };
 
-    const blogRoutes = createNextBlogRoutes(siteCore, {
-      collection: 'blog',
-      base: 'blog',
-      index: [
-        {
-          url: post.url,
-          locale: 'en',
-          alternates: post.alternates,
-          reserved: false,
-          segments: post.segments,
-          terms: post.terms,
-          load: () => Promise.resolve({ data: post.data }),
+    const routesOf = (folders: readonly (typeof root)[], listings: readonly (typeof root)[]) =>
+      createNextBlogRoutes(siteCore, {
+        collection: 'blog',
+        base: 'blog',
+        index: [
+          {
+            url: post.url,
+            locale: 'en',
+            alternates: post.alternates,
+            reserved: false,
+            segments: post.segments,
+            terms: post.terms,
+            load: () => Promise.resolve({ data: post.data }),
+          },
+        ],
+        findByUrl: (url) => Promise.resolve(url === post.url ? post : undefined),
+        findFolderByUrl: (url) => (url === root.url ? root : undefined),
+        listingIndexes: () => listings,
+        folderBatches: () => folders,
+        taxonomies: {
+          tags: { terms: ['ts'] as const },
+          authors: {
+            base: 'blog',
+            terms: ['ada', 'grace'] as const,
+            data: { ada: { avatar: '/ada.png' }, grace: { avatar: '/grace.png' } },
+            findByUrl: () => undefined,
+            termUrl: (term) => `/authors/${term}`,
+            listingIndexes: () => [],
+          },
+          series: {
+            base: 'blog',
+            terms: [] as const,
+            findByUrl: () => undefined,
+            termUrl: () => undefined,
+          },
         },
-      ],
-      findByUrl: (url) => Promise.resolve(url === post.url ? post : undefined),
-      findFolderByUrl: (url) => (url === root.url ? root : undefined),
-      listingIndexes: () => [],
-      folderBatches: () => [root],
-      taxonomies: {
-        tags: { terms: ['ts'] as const },
-        authors: {
-          base: 'blog',
-          terms: ['ada', 'grace'] as const,
-          data: { ada: { avatar: '/ada.png' }, grace: { avatar: '/grace.png' } },
-          findByUrl: () => undefined,
-          termUrl: (term) => `/authors/${term}`,
-          listingIndexes: () => [],
-        },
-        series: {
-          base: 'blog',
-          terms: [] as const,
-          findByUrl: () => undefined,
-          termUrl: () => undefined,
-        },
-      },
-    });
+      });
+
+    const blogRoutes = routesOf([root], []);
 
     expect(blogRoutes.feedRoute.generateStaticParams()).toEqual([{ locale: 'en' }]);
 
@@ -698,8 +701,18 @@ describe('@figatellultimate/next16/kit: blog', () => {
       author_url: 'https://example.com/blog?authors=ada&authors=grace',
     });
 
+    // A blog without folders: its root lists the posts itself, and filters them as well.
+    const flat = await routesOf([], [{ ...root, subfolders: [] }]).oembedRoute.GET(
+      new Request('https://example.com/en/oembed/blog/guides/ts-intro'),
+      { params: Promise.resolve({ locale: 'en', url: ['blog', 'guides', 'ts-intro'] }) },
+    );
+
+    expect(await flat.json()).toHaveProperty('author_url', 'https://example.com/blog?authors=ada&authors=grace');
+
     // The root's index holds the posts, beside its folders' batches.
     expect(blogRoutes.rootListingOf(root)?.facets).toEqual(['tags', 'authors']);
+    // Its own page size counts folders, never the posts of its filtered list.
+    expect(blogRoutes.rootListingOf(root)?.perPage).not.toBe(root.perPage);
     expect(blogRoutes.blogListingRoute.generateStaticParams()).toEqual([
       { locale: 'en', folder: [] },
       { locale: 'en', folder: ['pages', '1'] },
