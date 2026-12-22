@@ -11,7 +11,7 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 | --- | --- | --- | --- |
 | `feature/<name>` | `dev` | `dev`, on a train | squash |
 | `fix/<name>` | `dev` | `dev`, on a train | squash |
-| `dependabot/…` | `dev` | `dev`, on a train (the dependabot skill) | squash |
+| `dependabot/…` | `dev` | `dev`, on a train of its own kind, `train/dependabot-<date>` (the dependabot skill) | squash |
 | `wagon/<name>` | `train/<date>` | that train, and nothing else | squash |
 | `train/<date>` | `dev` | `dev`, carrying one or more pull requests, reviewed together | merge commit |
 | `batch/<date>` | `dev` | `main` | merge commit |
@@ -52,7 +52,9 @@ One subject per branch. Two subjects in the working tree are two branches: stage
 
 Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' site: twenty merges in two days started some 180 runs. Pull requests ready together join `dev` as one, reviewed as one: a review of each cost as many passes as there were pull requests, and none saw them together. One that is ready alone takes a train of its own, since merged directly it would reach `dev` unread; a train never waits for a pull request that is not ready. Vercel deploys nothing for it (`examples/next/vercel.json`): only a batch has a preview.
 
-While a train is open, nothing else merges into `dev`: a pull request boards or waits, and a back-merge of `main` goes in before the train starts.
+Dependabot's updates never share a train with our work: they take `train/dependabot-<date>` (the dependabot skill), which follows the same steps. CI refuses the mix, both ways.
+
+While a train is open, of either kind, nothing else merges into `dev`: a pull request boards or waits, and a back-merge of `main` goes in before the train starts.
 
 1. Start it from `dev` (`-2` for a second one that day):
 
@@ -70,7 +72,7 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
 
    A full train closes: review it and merge it, and what is ready meanwhile takes the next one, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
 
-   A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
+   A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite.
 3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
 4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:

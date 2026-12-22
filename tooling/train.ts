@@ -12,6 +12,8 @@
  *       none when a pull request changes target, so a step skipped by hand let anything board.
  *     - A train is full at `MAX_PASSENGERS` pull requests or `MAX_FILES` files, the first reached. Past that its review
  *       finds less, and one slow passenger holds up all the others. A pull request bigger than that travels alone.
+ *     - A Dependabot train has no limit of pull requests, only of files: each update was read before it boards, and a
+ *       week of them is a line or two each.
  *     - The lockfile and the changesets are not counted, nobody reviews them line by line. Nor is a `wagon/<name>`: it
  *       answers the train's own review, which could otherwise never end.
  *     - The merge is pinned to the head the checks ran on: a commit pushed meanwhile makes GitHub refuse it.
@@ -28,7 +30,7 @@ import { spawnSync } from 'node:child_process';
 
 import * as v from 'valibot';
 
-import { gitflowProblem } from './gitflow.ts';
+import { gitflowProblem, isDependabotTrain } from './gitflow.ts';
 
 /** Pull requests a train carries at most, its wagons aside. */
 export const MAX_PASSENGERS = 5;
@@ -81,7 +83,7 @@ export function boardingProblems({ head, train, checks, files, passengers, train
 
   const total = new Set([...trainFiles, ...files].filter(isRead)).size;
 
-  if (carried.length >= MAX_PASSENGERS)
+  if (carried.length >= MAX_PASSENGERS && !isDependabotTrain(train))
     problems.push(`${train} is full, with ${String(carried.length)} pull requests: it takes the next train.`);
   else if (total > MAX_FILES)
     problems.push(

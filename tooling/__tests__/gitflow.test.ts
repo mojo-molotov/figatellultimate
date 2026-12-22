@@ -19,8 +19,11 @@ describe('gitflowProblem', () => {
     ['train/2026-12-22', 'dev'],
     ['feature/series-panel', 'train/2026-12-22'],
     ['fix/lighthouse-history-colors', 'train/2026-12-22-2'],
-    ['dependabot/npm_and_yarn/next-16.5.0', 'train/2026-12-22'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'train/dependabot-2026-12-22'],
+    ['dependabot/docker/tooling/qlty-0.682.1', 'train/dependabot-2026-12-22-2'],
     ['wagon/review-findings', 'train/2026-12-22'],
+    ['wagon/commitlint-sibling', 'train/dependabot-2026-12-22'],
+    ['train/dependabot-2026-12-22', 'dev'],
     ['batch/2026-12-16', 'main'],
     ['batch/2026-12-16-2', 'main'],
     ['release/0.2.0', 'main'],
@@ -46,6 +49,11 @@ describe('gitflowProblem', () => {
     ['feature/panel', 'feature/series', 'takes no pull request'],
     ['train/2026-12-22', 'main', 'only batch/<date>'],
     ['train/next', 'dev', 'feature/<name>'],
+    ['train/dependabot-next', 'dev', 'feature/<name>'],
+    ['train/dependabot-2026-12-22', 'main', 'only batch/<date>'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'train/2026-12-22', 'their own trains'],
+    ['feature/series-panel', 'train/dependabot-2026-12-22', 'a Dependabot train takes'],
+    ['fix/feed', 'train/dependabot-2026-12-22', 'a Dependabot train takes'],
     ['feature/panel', 'train/next', 'takes no pull request'],
     ['wagon/review-findings', 'dev', 'joins that train alone'],
     ['wagon/review-findings', 'main', 'joins that train alone'],
@@ -90,8 +98,11 @@ describe('gitflow in the repository', () => {
     ]);
 
     for (const { head, joins } of rows)
-      for (const base of ['dev', 'main', 'train/2026-12-22']) {
-        const boards = base.startsWith('train/') && /^(?:feature|fix|dependabot)\//.test(head);
+      for (const base of ['dev', 'main', 'train/2026-12-22', 'train/dependabot-2026-12-22']) {
+        const boards =
+          base === 'train/2026-12-22'
+            ? /^(?:feature|fix)\//.test(head)
+            : base.startsWith('train/') && /^(?:dependabot|wagon)\//.test(head);
 
         expect({ head, base, joins: gitflowProblem(head, base) === undefined }).toEqual({
           head,

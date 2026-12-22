@@ -20,6 +20,14 @@ describe('boardingProblems', () => {
     ['a green pull request on a train with room', {}],
     ['the last one that fits', { passengers: some(MAX_PASSENGERS - 1, 'fix/f') }],
     ['one of any size on an empty train', { passengers: [], trainFiles: [], files: some(MAX_FILES * 3, 'a') }],
+    [
+      'one more update of a long week',
+      {
+        head: 'dependabot/npm_and_yarn/knip-6.56.0',
+        train: 'train/dependabot-2026-12-22',
+        passengers: some(MAX_PASSENGERS, 'dependabot/docker/d'),
+      },
+    ],
     ['a wagon on a full train', { head: 'wagon/review', passengers: some(MAX_PASSENGERS, 'fix/f') }],
     ['one more when wagons fill the list', { passengers: ['fix/one', ...some(MAX_PASSENGERS, 'wagon/w')] }],
     ['files that both change, counted once', { files: some(MAX_FILES, 'a'), trainFiles: some(MAX_FILES, 'a') }],
@@ -30,6 +38,7 @@ describe('boardingProblems', () => {
 
   it.each<[string, Partial<Boarding>, string]>([
     ['a branch gitflow refuses', { head: 'series' }, 'a train takes feature/<name>'],
+    ['an update on an ordinary train', { head: 'dependabot/npm_and_yarn/knip-6.56.0' }, 'their own trains'],
     ['a check still running', { checks: ['pass', 'pending'] }, 'pending'],
     ['a failed check', { checks: ['pass', 'fail'] }, 'fail'],
     ['a pull request without any check', { checks: [] }, 'No check has passed'],

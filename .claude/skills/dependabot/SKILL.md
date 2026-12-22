@@ -1,6 +1,6 @@
 ---
 name: dependabot
-description: Merge figatellultimate's Dependabot pull requests cleanly and leave nothing behind - list them, read each update against the repository's rules (the lowest supported Node, versions already ignored for a bug, sibling packages that move together, pnpm's supply-chain policy), merge them by squash with their branch deleted, on a train, rebase the ones a previous merge made conflict, then check main and remove every leftover dependabot branch on GitHub. Use this skill whenever the user mentions Dependabot, dependency bumps, "merge the PRs", "update the deps", security alerts on the default branch, stale or leftover branches on GitHub, or prepares a release (the npm-release skill calls it), even if they only say "clean up the PRs" or "what's waiting on GitHub".
+description: Merge figatellultimate's Dependabot pull requests cleanly and leave nothing behind - list them, read each update against the repository's rules (the lowest supported Node, versions already ignored for a bug, sibling packages that move together, pnpm's supply-chain policy), merge them by squash on trains of their own, never with our work, rebase the ones a previous merge made conflict, then check main and remove every leftover dependabot branch on GitHub. Use this skill whenever the user mentions Dependabot, dependency bumps, "merge the PRs", "update the deps", security alerts on the default branch, stale or leftover branches on GitHub, or prepares a release (the npm-release skill calls it), even if they only say "clean up the PRs" or "what's waiting on GitHub".
 ---
 
 # Merging Dependabot pull requests
@@ -18,7 +18,7 @@ Updates join `dev`, security updates included: it is the repository's default br
    git ls-remote --heads origin 'dependabot/*'
    ```
 
-   A dependabot branch with no open pull request is a leftover: step 6.
+   A dependabot branch with no open pull request is a leftover: step 7.
 
 2. **Read each update against the repository's rules**, before its checks. This reading is the pull request's review (the gitflow skill asks for one before every merge): note the full SHA of the head you read (`gh pr view <n> --json headRefOid --jq .headRefOid`) before reading it.
 
@@ -30,13 +30,16 @@ Updates join `dev`, security updates included: it is the repository's default br
 
 3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones; no other review reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
 
-4. **Merge each by squash, deleting the branch**; they board a train, alone or several together, and never join `dev` directly (the gitflow skill, "A train"):
+4. **Give them a train of their own**, `train/dependabot-<YYYY-MM-DD>` (`-2` for a second one that day). It carries every update that is ready, and nothing of ours: an update that breaks something then holds up no feature, and a fault met on `dev` is known to come from an update or from our code. CI and the boarding command refuse the mix, both ways. No other train may be open: start it once the last one is on `dev`.
 
-   Run `node tooling/train.ts <n> train/<date> <the sha noted in step 2>`. A Dependabot pull request targets `dev`: a bare `gh pr merge` would put it there, unreviewed.
+   ```sh
+   git fetch origin && git push origin origin/dev:refs/heads/train/dependabot-<date>
+   node tooling/train.ts <n> train/dependabot-<date> <sha read in step 2>
+   ```
 
-   If Dependabot rebased it since, the merge is refused: go back to step 2 for it, read the update again and note its new head, never just fetch the new SHA and merge.
+   The command squashes the pull request and deletes its branch. Never merge by hand with `gh pr merge`: a Dependabot pull request targets `dev`, and would land there. If Dependabot rebased it since it was read, the command refuses the SHA: go back to step 2, read the update again and note its new head, never just fetch the new SHA.
 
-   Dependabot and feature pull requests are merged by squash so each update is one commit on `dev`. `--delete-branch` keeps GitHub clean, with the repository's own setting that deletes a merged branch; a pull request closed without a merge may still leave its branch behind (step 6).
+   A security update does not wait for the others: it takes a Dependabot train at once, alone if need be.
 
    Then look for the Vercel deployments of that pull request alone, and delete them:
 
@@ -47,9 +50,11 @@ Updates join `dev`, security updates included: it is the repository's default br
 
    **Never delete the production deployment, nor the project's latest one.** The script refuses both, as it refuses any branch but the pull request's own: delete through it, never by hand with `vercel rm`. Dependabot's branches deploy nothing any more (`examples/next/vercel.json`), so it usually finds nothing; a preview it does find after that file was in place means the rule drifted.
 
-5. **Rebase what the previous merge made conflict.** An update that conflicts with a train waits until the train is on `dev`: Dependabot rebases on `dev`, so asking sooner changes nothing. Updates share the lockfile, so the next one often conflicts once the first is in. Comment `@dependabot rebase` on it (`gh pr comment <n> --body '@dependabot rebase'`), wait until its head has changed from the conflicting one and its checks pass again, then go back to step 2 for it: read it again, note its new head and merge it as in step 4. Never resolve the lockfile by hand on Dependabot's branch.
+5. **Take the train to `dev`** as the gitflow skill says ("A train", from step 3), titled `chore: train of Dependabot updates <YYYY-MM-DD>`, one line per update with its versions. Its CI is the first to test the updates together. When it fails, find the update at fault and revert it by a `wagon/<name>` pull request, so that the others arrive; a sibling package to bump goes in a wagon too. Its review checks that the diff holds only versions, digests and the lockfile, and that no rule of step 2 was missed.
 
-6. **Remove the leftovers.** For each remaining `dependabot/*` branch, find its pull request (`gh pr list --state all --head <branch>`). If it is merged or closed, and `dev` has the version it brought or a later one, delete it:
+6. **Rebase what conflicts.** Updates share the lockfile, so some conflict once others are aboard. Leave them for the next Dependabot train: Dependabot rebases on `dev`, so asking before this one arrives changes nothing. Then comment `@dependabot rebase` (`gh pr comment <n> --body '@dependabot rebase'`), wait until its head has changed and its checks pass again, and go back to step 2. Never resolve the lockfile by hand on Dependabot's branch.
+
+7. **Remove the leftovers.** For each remaining `dependabot/*` branch, find its pull request (`gh pr list --state all --head <branch>`). If it is merged or closed, and `dev` has the version it brought or a later one, delete it:
 
    ```sh
    git push origin --delete <branch>…
@@ -58,9 +63,9 @@ Updates join `dev`, security updates included: it is the repository's default br
 
    Only `dependabot/*` branches are touched. `reports/*` branches hold the reports and stay.
 
-7. **Check dev**: `git switch dev && git pull`, `pnpm install`, `pnpm check`. When a release follows, its tarballs are built from this state.
+8. **Check dev**: `git switch dev && git pull`, `pnpm install`, `pnpm check`. When a release follows, its tarballs are built from this state.
 
-8. **Report** each pull request (merged, rebased then merged, closed, or handed back, with the reason) and the branches deleted. Mention the security alerts GitHub prints on push (`git push` shows their count) when there are any: Dependabot's security updates fix them through the same pull requests.
+9. **Report** each pull request (merged, rebased then merged, closed, or handed back, with the reason) and the branches deleted. Mention the security alerts GitHub prints on push (`git push` shows their count) when there are any: Dependabot's security updates fix them through the same pull requests.
 
 ## When a pull request cannot be merged
 
