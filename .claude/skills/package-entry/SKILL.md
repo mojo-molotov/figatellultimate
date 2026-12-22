@@ -58,6 +58,8 @@ Then import the entry the way a user will, from the example or a disposable proj
 
 ## Pitfalls met here
 
+- **Sources or build**: workspace packages resolve each other through their sources (the `@figatellultimate/source` export condition; in tests, through Vite only, `tooling/sources.ts`). A tool that loads a disposable project from `node_modules` (Content Collections) gets the built package, as a user's project does: the tests of `cli` and `content-collections`, `pnpm test:lab` and `pnpm test:coverage` build it first through Turborepo.
+- **Turborepo's cache**: a `transit` task makes a change in a package invalidate the cached tests and type checks of those depending on it, which read its sources. Turborepo needs a declared `packageManager`: without it, it is stuck at 2.10.0 (from 2.10.1, `turbo run` finds no package once that check is disabled).
 - **A source path in a test.** Importing `../../content-collections/src/index.ts` by path from a test works under Vite and breaks once a tool loads the module natively. Import the package by name; the alias or the build resolves it.
 - **Resolve conditions in a vitest configuration.** `resolve.conditions` is forwarded to Node as `--conditions`, so a tool loading a project natively gets TypeScript sources it cannot run. The workspace uses exact Vite aliases (`tooling/sources.ts`) instead; the browser configuration, which Node never loads, keeps the condition.
 - **A subpath added to `exports` only.** It typechecks and tests pass, through the sources; the tarball has no `dist/<entry>.js`. Only `lint:packages` sees it.
