@@ -1,6 +1,6 @@
 ---
 name: pr-triage
-description: Use this skill whenever reviewing a queue of pull requests for overlap, CI failures, merge order, promotion readiness, or safe cleanup of merged branches.
+description: Use this skill whenever reviewing a queue of pull requests for overlap, CI failures, merge order, refusing a pull request, promotion readiness, or safe cleanup of merged branches.
 ---
 
 # Triage pull requests
@@ -25,6 +25,29 @@ gh pr list --search 'label:area:reports -label:breaking'
 ```
 
 A fork's pull request and Dependabot's have none, their token cannot write: run `node tooling/pr-labels.ts <number>…`. Correct a wrong type or area by hand: the script only replaces those CI put. A label sorts, it proves nothing: read the diff before merging.
+
+## Say no
+
+Read [Say no](../../../docs/contributing/triage.md#say-no) in the triage guide first: find the need, prove the objection, then take the first answer that fits. A pull request adds work already done, so look for what can be kept before refusing the rest:
+
+| What is wrong | Answer |
+| --- | --- |
+| A red check, a conflict, a missing test | Not a refusal: ask for the change, or make it when the author allows it |
+| Right need, heavier than needed | Show the smaller diff that gives the same result, and ask for it |
+| Several subjects | Name the part ready to board, and ask for the others in their own pull requests |
+| Right idea, wrong place | Name the file or the package that owns it, with the import rule |
+| Good part in a diff that cannot land | Take that part in a new pull request, its author credited (`Co-authored-by:`) |
+| A feature, a dependency or a public option nobody agreed on | Move the discussion to an issue, the pull request a draft meanwhile |
+| Its issue was declined, or it does what `CLAUDE.md` or a module's header rejects | Refuse, the rule quoted |
+| It weakens a check to pass | Refuse that part, and offer to look for the cause together |
+
+Say all of it in one review: objections that come one by one cost the author a round each. The user decides on a refusal: propose it with the evidence, and close once they agree.
+
+```sh
+gh pr close <n> --comment "<the need, why not, what is kept, what would be accepted>"
+```
+
+The issue stays open while the need remains, and the contributor's branch is theirs to delete. Never run or discuss in public what looks malicious: follow [SECURITY.md](../../../SECURITY.md) and tell the user at once. For a Dependabot update, follow the dependabot skill.
 
 ## Review evidence and repair failures
 
