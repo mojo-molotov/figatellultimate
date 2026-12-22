@@ -37,5 +37,3 @@ Return one row per recommendation with both issue URLs (or the draft's source), 
 ## Apply confirmed decisions
 
 Recheck status before writing. Transfer unique findings first, then link the canonical issue and explain the decision in English. Preserve independent issues and their ownership. Group related work under one tracking parent per issue, order waves by prerequisites and keep each wave usable. Confirm the final links and status afterward.
-
-Use `tooling/horizon-triage.ts` for horizon classification and `tooling/project-sync-plan.ts` for project synchronization planning.

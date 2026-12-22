@@ -14,7 +14,8 @@
     "example:verify": "node scripts/verify.ts",
     "example:browse": "node scripts/browse.ts",
     "example:load": "node scripts/load-test.ts",
-    "example:registry": "node scripts/registry.ts"
+    "example:registry": "node scripts/registry.ts",
+    "example:favicons": "node ../../tooling/generate-favicons.mts --source app/icon.svg --out-dir public/icons --apple-icon app/apple-icon.png"
   },
   "dependencies": {
     "@content-collections/core": "0.15.5",
