@@ -63,9 +63,15 @@ function boundNames(name: ts.BindingName): readonly string[] {
   return name.elements.flatMap((element) => (ts.isOmittedExpression(element) ? [] : boundNames(element.name)));
 }
 
-const isExported = (statement: ts.Statement): boolean =>
-  ts.canHaveModifiers(statement) &&
-  (ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false);
+/** Whether a statement exports what it declares by name: `export default function f` exports `default`, not `f`. */
+const isExported = (statement: ts.Statement): boolean => {
+  const modifiers = ts.canHaveModifiers(statement) ? (ts.getModifiers(statement) ?? []) : [];
+
+  return (
+    modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) &&
+    !modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  );
+};
 
 /**
  * The names a source file exports, each with its kind: its exported declarations, its export lists, and the files it
@@ -252,14 +258,19 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
 const SCRIPT_FENCES: ReadonlySet<string> = new Set(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs']);
 
 /**
- * The identifiers of some code, read by TypeScript's scanner: not the words of its comments and strings.
+ * The identifiers of some code, read by TypeScript's parser: not the words of its comments, strings, templates or JSX
+ * text, which a bare scanner would misread after a template's substitution.
  */
 function identifiersOf(code: string): ReadonlySet<string> {
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.JSX, code);
   const identifiers = new Set<string>();
 
-  for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan())
-    if (token === ts.SyntaxKind.Identifier) identifiers.add(scanner.getTokenValue());
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node)) identifiers.add(node.text);
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(ts.createSourceFile('piece.tsx', code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX));
 
   return identifiers;
 }
