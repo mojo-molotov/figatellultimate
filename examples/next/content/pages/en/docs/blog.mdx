@@ -427,6 +427,20 @@ import { blogRoutes } from '@/lib/routes';
 export const { generateStaticParams, GET } = blogRoutes.jsonFeedRoute;
 ```
 
+### Filtered feeds
+
+To follow a tag, an author or a series, use the post list’s filters in the feed’s address:
+
+| Address                            | Posts in the feed             |
+| ---------------------------------- | ----------------------------- |
+| `/feed.xml?tags=harp`              | Those tagged `harp`           |
+| `/feed.xml?authors=igor`           | Igor’s                        |
+| `/feed.xml?tags=harp&tags=flute`   | Those with either tag         |
+| `/feed.xml?tags=harp&authors=igor` | Igor’s that are tagged `harp` |
+
+Author and series pages already announce their feed: paste their address into a feed reader, and it finds it.  
+A tag no post carries answers 404, so that a subscriber does not suddenly receive the whole blog.
+
 ## Blog address
 
 A blog can go by another name, such as `/journal`.  

@@ -26,6 +26,7 @@ import { findBlogFolderByUrl } from '#figatellultimate/blog';
 import { listingFacets } from '@figatellultimate/site/blog';
 
 import { createAcceptanceSuite } from './acceptance.ts';
+import { serve } from './served.ts';
 
 const ORIGIN = site.origin;
 const app = join(import.meta.dirname, '..', '.next', 'server', 'app');
@@ -1336,9 +1337,44 @@ check(
   'seo: the updated post keeps its modification date',
 );
 
+// The feeds, run at each request: read as a feed reader does. An author's, the one their page announces, holds their
+// posts only.
+const feedPath = (locale: string, query = '', type = 'xml'): string =>
+  `${locale === 'fr' ? '' : `/${locale}`}/feed.${type}${query}`;
+
+const BY_AUTHOR = '?authors=igor';
+const GONE = '?authors=nobody';
+
+const served = await serve(
+  locales.flatMap((locale) => [
+    ...['', BY_AUTHOR, GONE].map((query) => feedPath(locale, query)),
+    feedPath(locale, '', 'json'),
+  ]),
+  3197,
+);
+
 for (const locale of locales) {
-  const file = join(app, locale, 'feed.xml.body');
-  const feed = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const own = blogIndex.filter(
+    (item) => item.locale === locale && !item.reserved && item.terms.authors.includes('igor'),
+  );
+
+  const byAuthor = served.get(feedPath(locale, BY_AUTHOR))?.body ?? '';
+  const authored = [...byAuthor.matchAll(/<item><title>[^<]*<\/title><link>([^<]*)<\/link>/g)].map((match) => match[1]);
+
+  check(
+    authored.length === Math.min(20, own.length) &&
+      authored.every((link) => own.some((item) => absolute(item.url) === link)),
+    `feed ${locale}: ${BY_AUTHOR} does not hold that author's posts`,
+  );
+  check(served.get(feedPath(locale, GONE))?.status === 404, `feed ${locale}: ${GONE} is not a 404`);
+  check(
+    htmlOf(`${locale === 'fr' ? '' : `/${locale}`}/authors/igor`)?.includes(
+      `href="${absolute(feedPath(locale, BY_AUTHOR))}"`,
+    ) === true,
+    `feed ${locale}: the author's page does not announce their feed`,
+  );
+
+  const feed = served.get(feedPath(locale))?.body ?? '';
   const links = [...feed.matchAll(/<item><title>[^<]*<\/title><link>([^<]*)<\/link>/g)].map((match) => match[1]);
   const posts = blogIndex.filter((item) => item.locale === locale && !item.reserved);
 
@@ -1352,8 +1388,7 @@ for (const locale of locales) {
   );
   check(feed.includes(`<language>${locale}</language>`), `feed ${locale}: no language`);
 
-  const jsonFeedFile = join(app, locale, 'feed.json.body');
-  const jsonFeedRaw = existsSync(jsonFeedFile) ? readFileSync(jsonFeedFile, 'utf8') : '';
+  const jsonFeedRaw = served.get(feedPath(locale, '', 'json'))?.body ?? '';
   const jsonFeedParsed: unknown = jsonFeedRaw === '' ? undefined : JSON.parse(jsonFeedRaw);
 
   check(

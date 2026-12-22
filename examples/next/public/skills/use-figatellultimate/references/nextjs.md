@@ -88,7 +88,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[[...url]]'>)
 ## Page and route factories
 
 - `@figatellultimate/next16/pages`: `contentPage` and `sectionPage` for App Router `page.tsx` files, without `generateStaticParams`, `pageAt`, `notFound()` or paged-section metadata to write; `ownPage` for an entry's own page (below).
-- `@figatellultimate/next16/routes`: `blogFeedRoute`, `blogJsonFeedRoute` (`app/[locale]/feed.json/route.ts`, the kit's `blogRoutes.jsonFeedRoute`), `blogTermFeedRoute` and `blogTermJsonFeedRoute` (one feed per term of a taxonomy: its `field`, a `feedPrefix` such as `['feeds', 'tags']`, and `forTerm` for each feed's title), `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `ardRoute`, `aiCatalogRoute`, `localeTextRoute`, `createMarkdownProxy` and `createPageResolver`.
+- `@figatellultimate/next16/routes`: `blogFeedRoute`, `blogJsonFeedRoute` (`app/[locale]/feed.json/route.ts`, the kit's `blogRoutes.jsonFeedRoute`), both answering the listing's query (below), `llmsTxtRoute`, `llmsFullRoute`, `llmsMarkdownRoute`, `oembedRoute`, `oembedUrlOf`, `ardRoute`, `aiCatalogRoute`, `localeTextRoute`, `createMarkdownProxy` and `createPageResolver`.
 
 ## An entry's own page
 
@@ -126,7 +126,7 @@ The entry stays mounted everywhere: sitemap, listings, language switcher, search
 - **Composition roots**: `createNextSite` (`@figatellultimate/next16/kit`), `createNextSections` (`@figatellultimate/next16/kit/sections`) and `createNextBlog` (`@figatellultimate/next16/kit/blog`).
 - **The layout**: wrap it in `NextLocaleDocument` or `NextUiProvider` (or `UiProvider` of `@figatellultimate/ui` directly).
 - **The header**: `NextSiteHeader` and `NextHeaderBar` of `@figatellultimate/next16/kit/header`.
-- **Search and feed**: `createNextSite` shows the search (button, dialog, Ctrl+K) only with its `search` option, for a site whose build runs `figatellultimate search`, and announces an RSS feed only with `head: { feedSegment: 'feed.xml' }`.
+- **Search and feed**: `createNextSite` shows the search (button, dialog, Ctrl+K) only with its `search` option, for a site whose build runs `figatellultimate search`, and announces an RSS feed only with `head: { feedSegment: 'feed.xml' }`. The feed takes the query string of the blog's listing: `/feed.xml?tags=release&authors=ada` holds the posts `/blog?tags=release&authors=ada` shows (any of a facet's terms, every facet), and a term no post carries answers 404. Write no route per tag, author or series: author and series pages already announce theirs, and `siteKit.feedUrlOf(locale, { tags: ['release'] })` gives any other's address.
 - **MDX**: `createNextMdxComponents` of `@figatellultimate/next16/kit/mdx` gives the MDX components, code groups, links and images included, and passes `headingLinks` on to `createMdxComponents`.
 - **Heading links**: `createNextSite(siteCore, { mdx: { render, headingLinks } })` makes section headings links to themselves when rendering, `h2` to `h4` by default (`[2, 3]` for other levels, `false` for none); no rehype plugin is needed. A language's home page gets none, as it gets no table of contents: its headings are its parts. `siteKit.EntryPage` and `siteKit.Body` take `headingLinks: true | false` to force the choice on one page.
 - **Message schemas**: `siteUiMessageSchema`, `blogUiMessageSchema` and `sectionsUiMessageSchema` of `@figatellultimate/next16/kit/messages` provide composable `ui` schema fragments for `messages/schema.ts` with zero React or Next.js runtime imports.

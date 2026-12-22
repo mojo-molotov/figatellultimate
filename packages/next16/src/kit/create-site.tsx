@@ -251,6 +251,11 @@ export interface NextSiteKit<
   readonly SiteHeader: (props: BoundSiteHeaderProps<L>) => Promise<ReactNode>;
   /** Server footer bound to this site's navigation and signature. */
   readonly SiteFooter: (props: { readonly locale: L }) => Promise<ReactNode>;
+  /**
+   * The path of a locale's announced RSS feed (`head.feedSegment`), narrowed to the terms given per facet as the blog's
+   * listing writes them (`{ authors: ['ada'] }`); `undefined` when the site announces none.
+   */
+  readonly feedUrlOf: (locale: L, terms?: Readonly<Record<string, readonly string[]>>) => string | undefined;
   /** Static locale params for `app/[locale]/layout.tsx`. */
   readonly generateLocaleStaticParams: () => { locale: string }[];
   /** Root locale layout component (`app/[locale]/layout.tsx`). */
@@ -444,6 +449,16 @@ export function createNextSite<
     );
   }
 
+  function feedUrlOf(locale: L, terms: Readonly<Record<string, readonly string[]>> = {}): string | undefined {
+    if (head?.feedSegment === undefined) return undefined;
+
+    const query = new URLSearchParams(
+      Object.entries(terms).flatMap(([facet, values]) => values.map((value) => [facet, value])),
+    ).toString();
+
+    return `${urls.urlOf(locale, [head.feedSegment])}${query === '' ? '' : `?${query}`}`;
+  }
+
   async function LocaleLayout({
     params,
     head: extraHead,
@@ -458,7 +473,7 @@ export function createNextSite<
     if (locale === undefined) notFound();
 
     const t = await i18n.getTranslations(locale);
-    const feedUrl = head?.feedSegment === undefined ? undefined : urls.urlOf(locale, [head.feedSegment]);
+    const feedUrl = feedUrlOf(locale);
     const ardUrl = head?.ardUrl ?? (hasAgents ? '/.well-known/ard.json' : undefined);
 
     return (
@@ -618,6 +633,7 @@ export function createNextSite<
     Body,
     SiteHeader,
     SiteFooter,
+    feedUrlOf,
     generateLocaleStaticParams: () => locales.list.map((locale) => ({ locale })),
     LocaleLayout,
     NotFound,

@@ -5,8 +5,7 @@ import {
   aiCatalogRoute,
   ardRoute,
   blogFeedRoute,
-  blogTermFeedRoute,
-  blogTermJsonFeedRoute,
+  blogJsonFeedRoute,
   CONTENT_TYPES,
   createMarkdownProxy,
   createPageResolver,
@@ -259,93 +258,121 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(await ai.json()).toEqual({ specVersion: '0.9', host: { displayName: 'Example' }, entries: [] });
   });
 
-  it('blogTermFeedRoute and blogTermJsonFeedRoute scope feeds per term, preserve French typography, and 404 unknown terms', async () => {
-    const site = { origin: 'https://example.dev', name: 'Example', defaultLocale: 'fr' };
-
-    const urlOf = (locale: 'fr', segments: readonly string[] = []): string =>
-      segments.length === 0 ? `/${locale}` : `/${locale}/${segments.join('/')}`;
+  describe('a feed answers the query string of its listing', () => {
+    const post = (
+      slug: string,
+      title: string,
+      date: string,
+      terms: { readonly labels: readonly string[]; readonly authors: readonly string[]; readonly series?: string[] },
+      reserved = false,
+    ) => ({
+      url: `/fr/blog/${slug}`,
+      locale: 'fr' as const,
+      alternates: {},
+      segments: {},
+      terms,
+      reserved,
+      load: () => Promise.resolve({ data: { title, description: '«\u00a0Guide\u00a0»', date } }),
+    });
 
     const index = [
-      {
-        url: '/fr/blog/corse',
-        locale: 'fr' as const,
-        alternates: { fr: '/fr/blog/corse' },
-        segments: {},
-        terms: { tags: ['corse'] },
-        load: () =>
-          Promise.resolve({
-            data: {
-              title: 'Bonjour\u00a0!',
-              description: '«\u00a0Guide\u00a0» de Corse.',
-              date: '2026-12-01',
-            },
-          }),
-      },
-      {
-        url: '/fr/blog/other',
-        locale: 'fr' as const,
-        alternates: { fr: '/fr/blog/other' },
-        segments: {},
-        terms: { tags: ['news'] },
-        load: () =>
-          Promise.resolve({
-            data: { title: 'Autre', description: 'Autre article.', date: '2026-12-02' },
-          }),
-      },
+      post('one', 'Un\u00a0!', '2026-12-04', { labels: ['corse'], authors: ['ada'] }),
+      post('two', 'Deux', '2026-12-03', { labels: ['news'], authors: ['ada'], series: ['tour'] }),
+      post('three', 'Trois', '2026-12-02', { labels: ['news', 'corse'], authors: ['bob'] }),
+      post('hidden', 'Réservé', '2026-12-01', { labels: ['secret'], authors: ['bob'] }, true),
     ];
 
-    const shared = {
+    const builds: string[] = [];
+
+    const options = {
       locales: ['fr'] as const,
       index,
-      urls: [],
+      urls: [{ kind: 'folder' as const, collection: 'blog', locale: 'fr', key: '', url: '/fr/blog', alternates: {} }],
       fields: { title: 'title', description: 'description', publishedTime: 'date' },
-      site,
-      urlOf,
-      field: 'tags',
-      feedPrefix: ['feeds', 'tags'],
-      forTerm: (_locale: 'fr', term: string) => ({
-        title: `Tag ${term}`,
-        description: `Articles pour ${term}`,
-      }),
+      // The tags' field renamed: the query keeps the listing's name.
+      termFields: { tags: 'labels' },
+      site: { origin: 'https://example.dev', name: 'Example', defaultLocale: 'fr' },
+      urlOf: (locale: 'fr', segments: readonly string[] = []): string => ['', locale, ...segments].join('/'),
+      forLocale: (locale: 'fr') => {
+        builds.push(locale);
+
+        return {
+          title: 'Blog',
+          description: 'Articles',
+          tag: (key: string) => key.toUpperCase(),
+          series: (key: string) => `Série ${key}`,
+          authors: (keys: readonly string[]) => keys.map((key) => `@${key}`),
+        };
+      },
     };
 
-    const rss = blogTermFeedRoute(shared);
-    const json = blogTermJsonFeedRoute(shared);
+    const rss = blogFeedRoute(options);
+    const json = blogJsonFeedRoute(options);
+    const context = { params: Promise.resolve({ locale: 'fr' }) };
 
-    expect(rss.generateStaticParams()).toEqual([
-      { locale: 'fr', term: 'corse' },
-      { locale: 'fr', term: 'news' },
-    ]);
+    const get = (route: typeof rss, address: string) =>
+      route.GET(new Request(`https://example.dev${address}`), context);
 
-    const rssRes = await rss.GET(new Request('https://example.dev/fr/feeds/tags/corse/feed.xml'), {
-      params: Promise.resolve({ locale: 'fr', term: 'corse' }),
+    it.each([
+      ['', ['Un\u00a0!', 'Deux', 'Trois'], 'Blog', ''],
+      ['?tags=corse', ['Un\u00a0!', 'Trois'], 'Blog (CORSE)', '?tags=corse'],
+      ['?series=tour', ['Deux'], 'Blog (Série tour)', '?series=tour'],
+      // Any of a facet's terms, every facet, in one canonical order whatever the reader wrote.
+      [
+        '?tags=news&authors=ada&tags=corse',
+        ['Un\u00a0!', 'Deux'],
+        'Blog (@ada, CORSE, NEWS)',
+        '?authors=ada&tags=corse&tags=news',
+      ],
+      ['?utm_source=mail&tags=news&page=9', ['Deux', 'Trois'], 'Blog (NEWS)', '?tags=news'],
+    ])('%s @allure.label.tag:navigation', async (search, titles, title, canonical) => {
+      const response = await get(json, `/fr/feed.json${search}`);
+      const body: unknown = await response.json();
+
+      expect(response.headers.get('content-type')).toBe(CONTENT_TYPES.jsonFeed);
+      expect(response.headers.get('cache-control')).toContain('s-maxage');
+      expect(body).toMatchObject({
+        title,
+        home_page_url: `https://example.dev/fr/blog${canonical}`,
+        feed_url: `https://example.dev/fr/feed.json${canonical}`,
+        items: titles.map((name) => ({ title: name, summary: '«\u00a0Guide\u00a0»' })),
+      });
+
+      const xml = await (await get(rss, `/fr/feed.xml${search}`)).text();
+
+      expect([...xml.matchAll(/<item><title>([^<]*)</g)].map((match) => match[1])).toEqual(titles);
     });
 
-    const xml = await rssRes.text();
+    // Never the whole blog: who follows a term that is gone would receive every post.
+    it.each(['?tags=gone', '?tags=corse&tags=gone', '?tags=', '?tags=secret', '?authors=corse'])(
+      '404 to %s, which names a term no listed post carries',
+      async (search) => {
+        expect((await get(rss, `/fr/feed.xml${search}`)).status).toBe(404);
+      },
+    );
 
-    expect(rssRes.status).toBe(200);
-    expect(rssRes.headers.get('content-type')).toBe(CONTENT_TYPES.rss);
-    expect(xml).toContain('Bonjour\u00a0!');
-    expect(xml).not.toContain('<title>Autre</title>');
+    it('builds the unfiltered feed once, a failed build apart', async () => {
+      let failing = true;
 
-    const jsonRes = await json.GET(new Request('https://example.dev/fr/feeds/tags/corse/feed.json'), {
-      params: Promise.resolve({ locale: 'fr', term: 'corse' }),
+      const route = blogFeedRoute({
+        ...options,
+        forLocale: (locale) => {
+          if (failing) throw new Error('no messages');
+
+          return options.forLocale(locale);
+        },
+      });
+
+      await expect(get(route, '/fr/feed.xml')).rejects.toThrow('no messages');
+
+      failing = false;
+      builds.length = 0;
+
+      const bodies = await Promise.all([1, 2].map(async () => (await get(route, '/fr/feed.xml?utm_source=a')).text()));
+
+      expect(bodies[0]).toContain('<title>Deux</title>');
+      expect(bodies[1]).toBe(bodies[0]);
+      expect(builds).toHaveLength(1);
     });
-
-    const feedBody: unknown = await jsonRes.json();
-
-    expect(jsonRes.status).toBe(200);
-    expect(jsonRes.headers.get('content-type')).toBe(CONTENT_TYPES.jsonFeed);
-    expect(feedBody).toMatchObject({
-      version: 'https://jsonfeed.org/version/1.1',
-      feed_url: 'https://example.dev/fr/feeds/tags/corse/feed.json',
-      items: [expect.objectContaining({ title: 'Bonjour\u00a0!', summary: '«\u00a0Guide\u00a0» de Corse.' })],
-    });
-
-    const missingTerm = await json.GET(new Request('https://example.dev/fr/feeds/tags/unknown/feed.json'), {
-      params: Promise.resolve({ locale: 'fr', term: 'unknown' }),
-    });
-
-    expect(missingTerm.status).toBe(404);
   });
 });

@@ -13,14 +13,21 @@
  *       (`cacheComponents`), which `create-next-app` turns on and which refuse `dynamic` and `dynamicParams`. Next
  *       prerenders a `GET` beside a `generateStaticParams` in both modes, so every factory gives one, those of a route
  *       without parameters included.
+ *     - A blog's feed answers the query string of its listing (`feed.xml?tags=release&authors=ada`), read by the same
+ *       codec: a feed per term and per combination of terms from the one route file, none to write or keep up to date
+ *       as terms come and go. Reading the query has Next run the route instead of prerendering it, so the unfiltered
+ *       feed is built once per server and every answer is cacheable by a CDN. A route file per term, prerendered,
+ *       would be one more file per taxonomy, and could not combine terms.
  *     - Without `dynamicParams = false`, an address nobody prerendered reaches the handler: each one answers 404 by
  *       itself.
  *     - `proxy.ts`'s `export const config = { matcher: [...] }` stays a literal in the app's file, as Next.js requires.
  *
  * Invariants, checked by `routes.test.ts`:
  *     - A route without parameters gives one empty set of them, without which Next runs it at each request.
- *     - Parameters the site does not have answer 404.
+ *     - Parameters the site does not have answer 404, a feed's unknown term included: a subscription to a term that is
+ *       gone must not start delivering the whole blog.
  */
+import { defineFacetedCollection, type Engine } from '@figatellultimate/facets';
 import {
   absoluteUrl,
   llmsFullOf,
@@ -509,6 +516,63 @@ export interface BlogFeedRouteOptions<L extends string, FLabel extends string = 
   readonly forLocale: (locale: L) => BlogFeedLocaleTexts<FLabel> | Promise<BlogFeedLocaleTexts<FLabel>>;
 }
 
+/** An hour in a shared cache, then served stale while it is fetched again; a feed reader always revalidates. */
+const FEED_CACHE = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+
+/**
+ * The engine reading a feed's query as the blog's listing reads it: `tags`, `authors` and `series` whatever their
+ * fields are called, another taxonomy by its field, over the terms the entries carry.
+ */
+function feedEngineOf<L extends string>(
+  items: readonly BlogFeedIndexItem<L>[],
+  termFields: BlogTermFields | undefined,
+): Engine<BlogFeedIndexItem<L>> {
+  const names = new Map(Object.entries(termFields ?? {}).map(([name, field]) => [field, name]));
+  const fields = [...new Set(items.flatMap(({ terms }) => Object.keys(terms)))].sort();
+
+  return defineFacetedCollection({
+    items,
+    key: ({ url }) => url,
+    facets: Object.fromEntries(
+      fields.map((field) => [
+        names.get(field) ?? field,
+        { values: ({ terms }: BlogFeedIndexItem<L>) => terms[field] ?? [] },
+      ]),
+    ),
+    // One page of every entry, in the index's order: the feed itself puts the newest first and keeps its limit.
+    sorts: { index: () => 0 },
+    perPage: Math.max(1, items.length),
+  });
+}
+
+/** What a feed holds: its entries, the terms that select them, and the canonical query string naming those. */
+interface FeedSelection<L extends string> {
+  readonly items: readonly BlogFeedIndexItem<L>[];
+  readonly facets: Readonly<Record<string, readonly string[]>>;
+  readonly search: string;
+}
+
+/** The selection a feed's address asks for; `undefined` when it names a term no entry carries. */
+function feedSelectionOf<L extends string>(
+  url: string,
+  engine: Engine<BlogFeedIndexItem<L>>,
+): FeedSelection<L> | undefined {
+  const { searchParams } = new URL(url);
+  const state = engine.read(searchParams);
+
+  // The engine drops a term it does not know, which would leave the whole blog. Other parameters mean nothing here.
+  for (const [facet, selected] of Object.entries(state.facets))
+    if (searchParams.getAll(facet).some((value) => !selected.includes(value))) return undefined;
+
+  const keys = new Set(engine.view(state).keys);
+
+  return {
+    items: engine.items.filter((item) => keys.has(item.url)),
+    facets: state.facets,
+    search: engine.write(state),
+  };
+}
+
 function blogFeedRouteOf<L extends string, FLabel extends string = string>(
   options: BlogFeedRouteOptions<L, FLabel>,
   defaultSegment: string,
@@ -533,50 +597,99 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
     forLocale,
   } = options;
 
-  return localeTextRoute({
-    locales,
-    contentType,
-    build: async (locale) => {
-      const texts = await forLocale(locale);
+  const entriesOf = (locale: L): readonly BlogFeedIndexItem<L>[] =>
+    index.filter(
+      (item) =>
+        item.locale === locale &&
+        item.reserved !== true &&
+        (term === undefined || (item.terms[term.field] ?? []).includes(term.value)) &&
+        (filter === undefined || filter(item)),
+    );
 
-      const blogRoot =
-        urls.find(
-          (page) =>
-            page.kind === 'folder' && page.collection === collection && page.locale === locale && page.key === '',
-        )?.url ?? urlOf(locale);
+  const build = async (locale: L, { items, facets, search }: FeedSelection<L>): Promise<string> => {
+    const texts = await forLocale(locale);
 
-      return render({
-        locale,
-        index,
-        fields,
-        ...(termFields === undefined ? {} : { termFields }),
-        site,
-        channel: {
-          title: texts.title,
-          description: texts.description,
-          url: blogRoot,
-          feed: urlOf(locale, [feedSegment]),
-        },
-        urlOf,
-        base,
-        ...(findFolder === undefined ? {} : { findFolder }),
-        ...(texts.label === undefined ? {} : { label: texts.label }),
-        ...(texts.tag === undefined ? {} : { tag: texts.tag }),
-        ...(texts.series === undefined ? {} : { series: texts.series }),
-        ...(texts.authors === undefined ? {} : { authors: texts.authors }),
-        ...(term === undefined ? {} : { term }),
-        ...(filter === undefined ? {} : { filter }),
-        ...(limit === undefined ? {} : { limit }),
-      });
+    const labels: Readonly<Record<string, ((key: string) => string) | undefined>> = {
+      tags: texts.tag,
+      series: texts.series,
+    };
+
+    const selected: string[] = [];
+
+    for (const [facet, values] of Object.entries(facets))
+      if (facet === 'authors' && texts.authors !== undefined && values.length > 0)
+        selected.push(...(await texts.authors(values)));
+      else selected.push(...values.map((value) => labels[facet]?.(value) ?? value));
+
+    const blogRoot =
+      urls.find(
+        (page) => page.kind === 'folder' && page.collection === collection && page.locale === locale && page.key === '',
+      )?.url ?? urlOf(locale);
+
+    return render({
+      locale,
+      index: items,
+      fields,
+      ...(termFields === undefined ? {} : { termFields }),
+      site,
+      channel: {
+        title: selected.length === 0 ? texts.title : `${texts.title} (${selected.join(', ')})`,
+        description: texts.description,
+        url: `${blogRoot}${search}`,
+        feed: `${urlOf(locale, [feedSegment])}${search}`,
+      },
+      urlOf,
+      base,
+      ...(findFolder === undefined ? {} : { findFolder }),
+      ...(texts.label === undefined ? {} : { label: texts.label }),
+      ...(texts.tag === undefined ? {} : { tag: texts.tag }),
+      ...(texts.series === undefined ? {} : { series: texts.series }),
+      ...(texts.authors === undefined ? {} : { authors: texts.authors }),
+      ...(limit === undefined ? {} : { limit }),
+    });
+  };
+
+  // What each locale's requests share: its engine, and its unfiltered feed, the one most readers ask for.
+  const engines = new Map<L, Engine<BlogFeedIndexItem<L>>>();
+  const whole = new Map<L, Promise<string>>();
+
+  return {
+    generateStaticParams: () => locales.map((locale) => ({ locale })),
+    GET: async (request, context) => {
+      const { locale: requested } = await context.params;
+      const locale = locales.find((candidate) => candidate === requested);
+
+      if (locale === undefined) return new Response(null, { status: 404 });
+
+      const engine = engines.get(locale) ?? feedEngineOf(entriesOf(locale), termFields);
+
+      engines.set(locale, engine);
+
+      const selection = feedSelectionOf(request.url, engine);
+
+      if (selection === undefined) return new Response(null, { status: 404 });
+
+      if (selection.search === '' && !whole.has(locale)) {
+        const building = build(locale, selection);
+
+        whole.set(locale, building);
+        // A failed build is not the feed of every later request.
+        building.catch(() => whole.delete(locale));
+      }
+
+      const body = await (selection.search === '' ? whole.get(locale) : build(locale, selection));
+
+      return new Response(body, { headers: { 'content-type': contentType, 'cache-control': FEED_CACHE } });
     },
-  });
+  };
 }
 
 /**
- * Static RSS 2.0 feed route per locale for a blog collection (`app/[locale]/feed.xml/route.ts`).
+ * RSS 2.0 feed route per locale for a blog collection (`app/[locale]/feed.xml/route.ts`), filtered by the query string
+ * of the blog's listing: `feed.xml?tags=release&authors=ada` holds the entries that listing shows.
  *
  * @param options - Locales, generated index, mounted URLs, metadata fields, site, URL helpers and locale formatters.
- * @returns `generateStaticParams` and `GET` handlers.
+ * @returns `generateStaticParams` and `GET` handlers; `GET` answers 404 to a term no entry carries.
  *
  * @example
  * export const { generateStaticParams, GET } = blogFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });
@@ -588,10 +701,12 @@ export function blogFeedRoute<L extends string, FLabel extends string = string>(
 }
 
 /**
- * Static JSON Feed 1.1 route per locale for a blog collection (`app/[locale]/feed.json/route.ts`).
+ * JSON Feed 1.1 route per locale for a blog collection (`app/[locale]/feed.json/route.ts`), filtered by the query string of
+ * the blog's listing: `feed.json?tags=release&authors=ada` holds the entries that listing shows.
  *
  * @param options - Locales, generated index, mounted URLs, metadata fields, site, URL helpers and locale formatters.
- * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8`.
+ * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8`, or 404 for a term no
+ *   entry carries.
  *
  * @example
  * export const { generateStaticParams, GET } = blogJsonFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });
@@ -600,147 +715,6 @@ export function blogJsonFeedRoute<L extends string, FLabel extends string = stri
   options: BlogFeedRouteOptions<L, FLabel>,
 ): LocaleTextRoute<L> {
   return blogFeedRouteOf(options, 'feed.json', CONTENT_TYPES.jsonFeed, async (params) =>
-    JSON.stringify(await blogJsonFeedOf(params)),
-  );
-}
-
-/** Handlers returned by `blogTermFeedRoute` and `blogTermJsonFeedRoute`. */
-export interface LocaleTermTextRoute<L extends string> {
-  readonly generateStaticParams: () => { locale: L; term: string }[];
-  readonly GET: (request: Request, context: { params: Promise<{ locale: string; term: string }> }) => Promise<Response>;
-}
-
-/** Options of `blogTermFeedRoute` and `blogTermJsonFeedRoute`. */
-export interface BlogTermFeedRouteOptions<L extends string, FLabel extends string = string> extends Omit<
-  BlogFeedRouteOptions<L, FLabel>,
-  'term' | 'forLocale'
-> {
-  /** Taxonomy field in `item.terms` (e.g. `'tags'`, `'authors'`, `'series'`). */
-  readonly field: string;
-  /** Explicit allowlist of term slugs; defaults to every term found in `index`. */
-  readonly terms?: readonly string[] | undefined;
-  /** URL base segments prefixing each term's feed link (e.g. `['feeds', 'tags']`). */
-  readonly feedPrefix: readonly string[];
-  /** Localized channel metadata and formatters for one `(locale, term)` pair. */
-  readonly forTerm: (locale: L, term: string) => BlogFeedLocaleTexts<FLabel> | Promise<BlogFeedLocaleTexts<FLabel>>;
-}
-
-function blogTermFeedRouteOf<L extends string, FLabel extends string = string>(
-  options: BlogTermFeedRouteOptions<L, FLabel>,
-  defaultFilename: string,
-  contentType: string,
-  render: (params: Parameters<typeof blogRssOf<L, FLabel>>[0]) => Promise<string>,
-): LocaleTermTextRoute<L> {
-  const {
-    locales,
-    index,
-    urls,
-    fields,
-    termFields,
-    site,
-    urlOf,
-    findFolder,
-    collection = 'blog',
-    base = 'blog',
-    field,
-    terms: explicitTerms,
-    feedPrefix,
-    feedSegment = defaultFilename,
-    filter,
-    limit,
-    forTerm,
-  } = options;
-
-  const allowedLocales = new Set<string>(locales);
-  const termsSet = new Set<string>(explicitTerms ?? []);
-
-  if (explicitTerms === undefined) {
-    for (const item of index) {
-      if (item.reserved === true) continue;
-
-      for (const value of item.terms[field] ?? []) termsSet.add(value);
-    }
-  }
-
-  const knownTerms = [...termsSet].sort();
-  const knownTermsSet = new Set(knownTerms);
-
-  return {
-    generateStaticParams: () => locales.flatMap((locale) => knownTerms.map((term) => ({ locale, term }))),
-    GET: async (_request, context) => {
-      const { locale: rawLocale, term } = await context.params;
-
-      if (!allowedLocales.has(rawLocale) || !knownTermsSet.has(term)) return new Response(null, { status: 404 });
-
-      const locale = locales.find((candidate) => candidate === rawLocale);
-
-      if (locale === undefined) return new Response(null, { status: 404 });
-
-      const texts = await forTerm(locale, term);
-
-      const blogRoot =
-        urls.find(
-          (page) =>
-            page.kind === 'folder' && page.collection === collection && page.locale === locale && page.key === '',
-        )?.url ?? urlOf(locale);
-
-      const body = await render({
-        locale,
-        index,
-        fields,
-        ...(termFields === undefined ? {} : { termFields }),
-        site,
-        channel: {
-          title: texts.title,
-          description: texts.description,
-          url: blogRoot,
-          feed: urlOf(locale, [...feedPrefix, term, feedSegment]),
-        },
-        urlOf,
-        base,
-        ...(findFolder === undefined ? {} : { findFolder }),
-        ...(texts.label === undefined ? {} : { label: texts.label }),
-        ...(texts.tag === undefined ? {} : { tag: texts.tag }),
-        ...(texts.series === undefined ? {} : { series: texts.series }),
-        ...(texts.authors === undefined ? {} : { authors: texts.authors }),
-        term: { field, value: term },
-        ...(filter === undefined ? {} : { filter }),
-        ...(limit === undefined ? {} : { limit }),
-      });
-
-      return new Response(body, { headers: { 'content-type': contentType } });
-    },
-  };
-}
-
-/**
- * Static per-term RSS 2.0 feed route (`app/[locale]/feeds/<taxonomy>/[term]/feed.xml/route.ts`).
- *
- * @param options - Locales, index, taxonomy field, URL helpers and per-term localized formatters.
- * @returns `generateStaticParams` and `GET` handlers returning `application/rss+xml; charset=utf-8` or `404`.
- *
- * @example
- * export const { generateStaticParams, GET } = blogTermFeedRoute({ locales, index, urls, fields, site, urlOf, field: 'tags', feedPrefix: ['feeds', 'tags'], forTerm });
- */
-export function blogTermFeedRoute<L extends string, FLabel extends string = string>(
-  options: BlogTermFeedRouteOptions<L, FLabel>,
-): LocaleTermTextRoute<L> {
-  return blogTermFeedRouteOf(options, 'feed.xml', CONTENT_TYPES.rss, blogRssOf);
-}
-
-/**
- * Static per-term JSON Feed 1.1 route (`app/[locale]/feeds/<taxonomy>/[term]/feed.json/route.ts`).
- *
- * @param options - Locales, index, taxonomy field, URL helpers and per-term localized formatters.
- * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8` or `404`.
- *
- * @example
- * export const { generateStaticParams, GET } = blogTermJsonFeedRoute({ locales, index, urls, fields, site, urlOf, field: 'tags', feedPrefix: ['feeds', 'tags'], forTerm });
- */
-export function blogTermJsonFeedRoute<L extends string, FLabel extends string = string>(
-  options: BlogTermFeedRouteOptions<L, FLabel>,
-): LocaleTermTextRoute<L> {
-  return blogTermFeedRouteOf(options, 'feed.json', CONTENT_TYPES.jsonFeed, async (params) =>
     JSON.stringify(await blogJsonFeedOf(params)),
   );
 }

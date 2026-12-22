@@ -183,6 +183,7 @@ describe('Next16 kit & codegen contracts', () => {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: { render: () => <p>Rendered</p> },
       search: { collections: () => ({ pages: 'Pages', blog: 'Blog' }) },
+      head: { feedSegment: 'feed.xml' },
     });
 
     const blogRoutes = createNextBlogRoutes(core, {
@@ -269,6 +270,22 @@ describe('Next16 kit & codegen contracts', () => {
     });
 
     expect(authorPageResult).toBeTruthy();
+
+    // An author's and a series' page announce the site's feed narrowed to them, which the route serves under these
+    // names, whatever the frontmatter calls its fields (`writers`, `trilogy`).
+    for (const [route, term, query, title] of [
+      [blog.authorsRoute, 'ada', '?authors=ada', 'taxonomies.authors.ada.name'],
+      [blog.seriesRoute, 'intro', '?series=intro', 'taxonomies.series.intro.title'],
+    ] as const) {
+      const metadata = await route.generateMetadata({ params: Promise.resolve({ locale: 'en', url: [term] }) });
+      const url = `https://example.com/feed.xml${query}`;
+
+      expect(metadata.alternates?.types).toEqual({ 'application/rss+xml': [{ url, title }] });
+
+      const feed = await blogRoutes.feedRoute.GET(new Request(url), { params: Promise.resolve({ locale: 'en' }) });
+
+      expect(await feed.text()).toContain('<title>Hello Root Blog</title>');
+    }
 
     // 6. Reserved entries work in siteKit.own, blog.own, and sections.own even when urls.findByUrl returns undefined.
     const ownSite = siteKit.own(() => Promise.resolve(reservedPage));
