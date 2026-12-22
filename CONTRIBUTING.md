@@ -30,13 +30,13 @@ pnpm install
 | `pnpm test:tooling`  | Tooling and workflow contract tests                               |
 | `pnpm check`         | Full local gate (format, example, lint, boundaries, tests, build) |
 
-For deeper guidance on repository conventions, see the skills in `.claude/skills/` and the contract documents in the repository.
+[`CLAUDE.md`](CLAUDE.md) holds the project's rules, and its table of skills says which guide of `.claude/skills/` to read before a recurring task. Which package may import which is written in [`tooling/boundaries/roles.ts`](tooling/boundaries/roles.ts). The [published reports](https://mojo-molotov.github.io/figatellultimate/) show the state of `dev`.
 
 ## Choosing, claiming, and finishing an issue
 
 Write issues, pull requests, and **all comments** on them in **English** (even if you discuss the task with a collaborator in another language).
 
-1. Pick an open issue from the [issue tracker](https://github.com/mojo-molotov/figatellultimate/issues) or the project roadmap (newcomers can start with [`good first issue`](docs/contributing/good-first-issues.md) candidates).
+1. Pick an open issue from the [issue tracker](https://github.com/mojo-molotov/figatellultimate/issues) or the [project roadmap](docs/contributing/projects-workflow.md) (newcomers can start with [`good first issue`](docs/contributing/good-first-issues.md) candidates).
 2. Comment on the issue to say you are working on it (or ask to be assigned) so work is not duplicated.
 3. Keep pull requests focused on one logical change. Link the issue with `Closes #<number>` (or `Refs #<number>` when manual verification remains).
 4. Before requesting review, make sure the relevant checks pass locally and CI is green on your pull request.
@@ -44,7 +44,7 @@ Write issues, pull requests, and **all comments** on them in **English** (even i
 ## Gitflow and branches
 
 - `dev` is the integration branch. Branch off `dev` and open pull requests against `dev`.
-- `main` holds released versions only. Do not push directly to `dev` or `main`.
+- `main` holds what is stable, published or not. Do not push directly to `dev` or `main`.
 - Name topic branches `feature/<name>` or `fix/<name>` in lowercase letters, digits, and hyphens.
 - Once its CI is green, a maintainer retargets a pull request to a `train/<date>` branch and squash-merges it there. The train, one pull request or several, is reviewed whole before it joins `dev`: nothing changes for its author.
 

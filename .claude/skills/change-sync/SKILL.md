@@ -5,12 +5,8 @@ description: Use this skill whenever changing behavior, CLI flags, exports, or p
 
 # Change Synchronization
 
-Whenever behavior changes, update every artifact describing the old behavior in the same pull request.
+A change updates every text that describes the old behavior, in the same pull request.
 
-## Checklist
-
-1. Search the repository for every reference to the changed behavior, flag, export, slot, or file path.
-2. Update or remove stale comments, JSDoc, `README.md` entries, skills under `.claude/skills/`, and `examples/next/public/skills/`.
-3. Update or add tests matching the new contract (including `tooling/__tests__/repo-skills.test.ts`, `tooling/__tests__/skills.test.ts`, `tooling/__tests__/readmes.test.ts`, and `tooling/__tests__/docs.test.ts` when applicable).
-4. Include a changeset under `.changeset/` whenever any file under `packages/*` changes (empty changeset for test-only changes).
-5. Run the relevant verification commands locally before pushing.
+1. Search the whole repository (`git grep`) for the old name, option, default, command, slot or path, and for the sentences that describe it without naming it.
+2. Update what it finds: module headers and JSDoc, the package's `README.md`, the example's pages in both languages, `examples/next/public/skills/`, `.claude/skills/`, `CLAUDE.md`, `CONTRIBUTING.md` and `docs/`.
+3. Run the tests that compare those texts with the code: `pnpm vitest run --project tooling docs readmes skills`. They check names and paths, never whether a sentence is still true: reread those.

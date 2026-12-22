@@ -5,18 +5,10 @@ description: Use this skill whenever writing, reviewing, or debugging automated 
 
 # Test Integrity
 
-A test must be trustworthy, deterministic, independent, and able to fail for the behavior it claims to verify.
+`CLAUDE.md` ("Tests") holds the rules: the public contract, no network, seeded data, no fixed pause. This skill adds what a test that follows them can still get wrong.
 
-## Rules
+- **It depends on another test.** Give each its own temporary directory, and restore the mocks and environment variables it changes: it must pass alone and in any order.
+- **It bends the code.** Never change production code only to satisfy a brittle test: rewrite the test.
+- **It matches the source's text, not what the code does.** A dashboard's test looked for `addEventListener('dash:tab', placeSidebar)` in the page: renaming the function failed it, and inverting its condition did not. Take the calculation out as a pure function (`listScrollBy`, `tabScrollTarget` in `tooling/dashboards/`), test it on its cases, and keep the match for the wiring alone.
 
-1. **Keep unit tests offline and deterministic:** inject fakes for network, filesystem, clock, and subprocess boundaries rather than hitting live services.
-2. **Control shared state and cleanup:** isolate temp directories, restore mocks/env vars, and avoid order-dependent tests.
-3. **Avoid arbitrary sleeps and retries:** synchronize on observable conditions instead of fixed pauses, retries, or inflated timeouts.
-4. **Test behavior, not implementation artifacts:** never change production code solely to satisfy a weak or brittle test.
-   - **A match on the source's text is not a test of what it does.** A dashboard's test looked for `addEventListener('dash:tab', placeSidebar)` in the page: renaming the function failed it, and inverting its condition did not. Take the calculation out as a pure function (`listScrollBy`, `tabScrollTarget` in `tooling/dashboards/`), test it on its cases, and keep the match for the wiring alone.
-5. **Use the right layer:** promote browser, watch-mode, and integration scenarios to dedicated suites rather than forcing fragile unit mocks.
-
-## Related skills
-
-- Read `test-families` (`.claude/skills/test-families/SKILL.md`) for test placement and structure.
-- Read `test-upkeep` (`.claude/skills/test-upkeep/SKILL.md`) before adding overlapping tests.
+Where a test goes is in `test-families`; whether it deserves to exist, in `test-upkeep`.

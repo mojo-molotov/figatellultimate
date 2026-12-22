@@ -33,8 +33,8 @@ The 100-character limit on body lines is the one most often broken: a paragraph 
 
 - **Subject**: what the commit does, imperative and lowercase, about 50 to 80 characters: `fix(next16): lay out a locale's home page without a table of contents`. Product names keep their case inside the subject (`Next.js`, `Tailwind`), but never as its first word.
 - **Body**: why, and what a reviewer would not guess from the diff, in two to five wrapped lines. No ids, no ticket numbers, no process traces ("as asked").
-- **Trailer**: the attribution line the session gives, after a blank line, e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- No changeset before the first npm release. From then on, a changed package needs one (the npm-release skill says how to write it).
+- **Trailer**: the attribution line the session gives, after a blank line, copied as it is given: it names the model at work.
+- **Changeset**: a change to a package goes with one (the npm-release skill says how to write it).
 
 ## Check before committing
 

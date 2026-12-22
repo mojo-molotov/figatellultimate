@@ -29,7 +29,6 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
 | `backlog-consolidation` | organize tracking epics, waves, cross-references, and duplicate closures |
 | `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
-| `boy-scout-rule` | make small, safe quality improvements inside the nearby blast radius of touched files |
 | `change-sync` | keep code, tests, docs, READMEs, and skills aligned after a behavior change |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
@@ -38,7 +37,6 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
-| `developer-onboarding` | guide a new developer through setup, branches, docs, issues, checks, and skills |
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
