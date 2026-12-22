@@ -388,10 +388,15 @@ export function explain(diagnostic: Diagnostic): Explanation {
       const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
 
       return {
-        invalid: {
-          message: `${redirect} is not one of an address of this site`,
-          hint: 'start both with "/"; only the target may be a full address, https:// included',
-        },
+        invalid: /^\/.*[?#]/.test(d.data.from)
+          ? {
+              message: `${redirect} never applies: an old address is matched without what follows "?" or "#"`,
+              hint: 'write the path alone; to redirect by query, use `has` in the redirects of next.config',
+            }
+          : {
+              message: `${redirect} is not one of an address of this site`,
+              hint: 'start both with "/"; only the target may be a full address, https:// included',
+            },
         duplicate: {
           message: `${quote(d.data.from)} is redirected twice: only the first redirect counts`,
           hint: 'keep one of them',

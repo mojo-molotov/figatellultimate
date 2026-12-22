@@ -48,7 +48,7 @@ import {
 } from '@figatellultimate/core';
 import { readGitRenames } from '@figatellultimate/fs-node';
 
-import { appRoutesOf } from './links.js';
+import { appRoutesOf, pathOf } from './links.js';
 
 /** The redirect table's file, at the project's root. */
 export const REDIRECTS_FILE = 'redirects.json';
@@ -104,20 +104,8 @@ export async function readRedirects(
   return table;
 }
 
-/** Whether two addresses are written alike, their query, fragment and encoding aside. */
-function samePath(one: string, other: string): boolean {
-  const [a, b] = [one, other].map((address) => {
-    const path = address.split(/[?#]/)[0] ?? '';
-
-    try {
-      return decodeURIComponent(path);
-    } catch {
-      return path;
-    }
-  });
-
-  return a === b;
-}
+/** Whether an address's path ends with a slash. */
+const slashed = (address: string): boolean => (address.split(/[?#]/)[0] ?? '').endsWith('/');
 
 /** What `redirectProblems` reads of a run. */
 export interface RedirectsInput {
@@ -250,17 +238,18 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
     suggestions,
   });
 
-  const broken = validateRedirects(table, readable ? table.map(({ to }) => to).filter(accepted) : undefined).map(
-    ({ kind, from, to, end = null }): Diagnostic =>
-      kind === 'missing-target' && !isContent(to)
-        ? doubtful(kind, { from, to }, end, site.closest(to))
-        : {
-            code: 'invalid-redirect',
-            severity: 'error',
-            ...LOCATED,
-            data: { problem: kind, from, to, end },
-            suggestions: kind === 'missing-target' ? site.closest(to) : [],
-          },
+  const issues = validateRedirects(table, readable ? table.map(({ to }) => to).filter(accepted) : undefined);
+
+  const broken = issues.map(({ kind, from, to, end = null }): Diagnostic =>
+    kind === 'missing-target' && !isContent(to)
+      ? doubtful(kind, { from, to }, end, site.closest(to))
+      : {
+          code: 'invalid-redirect',
+          severity: 'error',
+          ...LOCATED,
+          data: { problem: kind, from, to, end },
+          suggestions: kind === 'missing-target' ? site.closest(to) : [],
+        },
   );
 
   if (!readable) return broken;
@@ -275,17 +264,28 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
       suggestions: [],
     }));
 
+  const useless = new Set(
+    issues.filter(({ kind }) => kind === 'invalid' || kind === 'loop').map(({ from, to }) => `${from}\0${to}`),
+  );
+
   const others = table.flatMap((redirect): Diagnostic[] => {
     const { from, to } = redirect;
+
+    // Already an error, whose fix comes first: it never applies, or never arrives.
+    if (useless.has(`${from}\0${to}`)) return [];
+
     const own = site.addressOf(from);
 
     // A redirect is read before the pages: this one keeps its readers from the page that has its address.
-    if ((own !== undefined && samePath(own, from)) || (from !== '/' && app.hasPage(from)))
+    if ((own !== undefined && pathOf(own) === pathOf(from)) || (from !== '/' && app.hasPage(from)))
       return [doubtful('hidden-page', redirect, null)];
 
     const end = app.answers(to) ? undefined : site.addressOf(to);
 
-    return end === undefined || samePath(end, to) ? [] : [doubtful('chain', redirect, end)];
+    // Here the final slash counts: the site redirects the writing that is not its own.
+    return end === undefined || (pathOf(end) === pathOf(to) && slashed(end) === slashed(to))
+      ? []
+      : [doubtful('chain', redirect, end)];
   });
 
   return [...broken, ...others, ...forgotten];
