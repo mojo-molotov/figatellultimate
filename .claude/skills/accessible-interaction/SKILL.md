@@ -11,6 +11,7 @@ Make every interactive experience operable by keyboard, touch, and assistive tec
 
 1. **Use semantic HTML and native controls first:** prefer `<button>`, `<a>`, `<details>`, `<label>`, and native inputs over custom ARIA widgets.
 2. **Cover every input and sensory mode:** verify keyboard navigation, visible focus, touch target sizing, screen-reader names/announcements, contrast, and `prefers-reduced-motion`.
+   - **A button that disables itself drops the focus.** At the last zoom level, `disabled` sent the focus to `<body>`, out of the dialog and its Tab trap. Mark the bound with `aria-disabled`, dim it, and let the click do nothing.
 3. **Never rely on color, hover, or geometry alone:** pair status colors and chart series with text labels, patterns, or accessible tables.
 4. **Verify light and dark themes plus responsive layouts:** check contrast and readability in both themes and narrow mobile viewports.
 5. **Pair automation with manual checks:** run `axe-core` and keyboard assertions where applicable, and note what still requires real assistive-technology verification.

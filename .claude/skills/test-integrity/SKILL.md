@@ -13,6 +13,7 @@ A test must be trustworthy, deterministic, independent, and able to fail for the
 2. **Control shared state and cleanup:** isolate temp directories, restore mocks/env vars, and avoid order-dependent tests.
 3. **Avoid arbitrary sleeps and retries:** synchronize on observable conditions instead of fixed pauses, retries, or inflated timeouts.
 4. **Test behavior, not implementation artifacts:** never change production code solely to satisfy a weak or brittle test.
+   - **A match on the source's text is not a test of what it does.** A dashboard's test looked for `addEventListener('dash:tab', placeSidebar)` in the page: renaming the function failed it, and inverting its condition did not. Take the calculation out as a pure function (`listScrollBy`, `tabScrollTarget` in `tooling/dashboards/`), test it on its cases, and keep the match for the wiring alone.
 5. **Use the right layer:** promote browser, watch-mode, and integration scenarios to dedicated suites rather than forcing fragile unit mocks.
 
 ## Related skills
