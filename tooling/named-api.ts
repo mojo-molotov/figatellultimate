@@ -19,8 +19,8 @@
  * The other way round, `unnamedApi` lists the commands and entries a document leaves out, for a document meant to
  * cover them all (the agent skill): a command or an entry added later is then missing from it, not forgotten.
  *
- * `uncitedExports` goes the same way for the runtime API: each value an entry exports that a document never names,
- * so that an export added later shows up as missing from the skill instead of going undocumented.
+ * `uncitedExports` goes the same way for the runtime API: each value an entry exports that a document never names
+ * in code, so that an export added later shows up as missing from the skill instead of going undocumented.
  *
  * Limitations: a function's signature or an option's name in prose is not checked, only the names above. A name an
  * export list re-exports from another file without `type` counts as a value, even when that file declares a type.
@@ -250,8 +250,9 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
 
 /**
  * The runtime API a document never names: each value (a function, a component, a constant) exported by an entry of
- * a published package whose name the document never writes. Types are left aside: a reader meets them through the
- * values that take or return them.
+ * a published package whose name the document never writes in code, a code span or a fenced block: the same word in
+ * prose ("format", "ok") names nothing. Types are left aside: a reader meets them through the values that take or
+ * return them. A name two entries export is named for both by one mention.
  *
  * @param text - The document's text.
  * @param internal - Packages a document needs not name, such as those only the CLI imports.
@@ -261,7 +262,22 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
  * uncitedExports('`toNextRedirects`', ['@figatellultimate/codegen']); // ['@figatellultimate/core validateRedirects', …]
  */
 export function uncitedExports(text: string, internal: readonly string[] = []): readonly string[] {
-  const words = new Set(text.match(/\w+/g));
+  const code: string[] = [];
+  let fenced = false;
+
+  // Line by line, as Markdown reads fences: a fence's lines are code, elsewhere only the code spans are.
+  for (const line of text.split('\n'))
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    else if (fenced) code.push(line);
+    else code.push(...[...line.matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ''));
+
+  // An entry's or a file's path (`@figatellultimate/use-intl/format`, `app/manifest.ts`) names no export.
+  const words = new Set(
+    code
+      .join('\n')
+      .replaceAll(/[@\w.-]*\/[\w./[\]-]*/g, ' ')
+      .match(/[\w$]+/g),
+  );
 
   return [...packages]
     .filter(([name, api]) => !api.private && !internal.includes(name))

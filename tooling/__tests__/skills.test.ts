@@ -43,6 +43,8 @@ const UNCITED = {
   // What the kit, the page factories and the CLI call to build the site: a site gets their result from
   // `createNextSite`, `contentPage` or `figatellultimate build`, and imports them only to build an adapter of its own.
   machinery: [
+    '@figatellultimate/cli main',
+    'create-figatellultimate main',
     '@figatellultimate/cli/next indexNextSearch',
     '@figatellultimate/content-collections/config rehypeHeadings',
     '@figatellultimate/content-collections/config compileWithHeadings',
@@ -184,7 +186,6 @@ const UNCITED = {
     '@figatellultimate/facets/react useResponsiveBatches',
     '@figatellultimate/search/react SearchBoxFilter',
     '@figatellultimate/search/react SearchBoxSort',
-    '@figatellultimate/search/react SearchBox',
     '@figatellultimate/search/react SearchBoxField',
     '@figatellultimate/search/react SearchBoxSpinner',
     '@figatellultimate/search/react SearchBoxInput',
