@@ -6,8 +6,9 @@
  *     redirects               ──> formatRedirectsFile     ──> Netlify / Cloudflare `_redirects` text
  *                             └─> formatVercelRedirects   ──> `vercel.json` redirects array
  *
- * Key design decision: addresses are compared as a host matches them, by their path alone, with or without its final
- * slash (`sourceOf`), in every check. Compared as written, `/about/` to `/about` passed, and never opened.
+ * Key design decision: every check compares addresses as Next matches a redirect (`sourceOf`), which was read from its
+ * server and not guessed: the path a browser sends, percent-encoded, without query nor final slash, in any letter case.
+ * Compared as written, `/About` or `/about/` to `/about` passed, and the page never opened.
  *
  * Invariants, checked by `redirects.test.ts`:
  *     - Duplicate sources, invalid paths, self-loops, multi-hop cycles, chains and missing internal targets are all
@@ -44,9 +45,36 @@ function isValidPath(value: string): boolean {
   return value.startsWith('/') && !value.includes('\n') && !value.includes('\r');
 }
 
-/** What a host matches a redirect's source against: the address's path, without its final slash. */
-function sourceOf(address: string): string {
-  return (address.split(/[?#]/)[0] ?? '').replace(/(?<=.)\/$/, '');
+/**
+ * The path a browser sends for an address of the site: percent-encoded, without query, fragment nor final slash. What
+ * is already encoded stays so. Written without `URL`, which the core's types leave out.
+ *
+ * @param address - An address, from its first `/`; a full address is returned as it is.
+ * @returns The path, its letter case kept.
+ *
+ * @example
+ * requestPath('/café/?a=1'); // '/caf%C3%A9'
+ */
+export function requestPath(address: string): string {
+  if (!address.startsWith('/')) return address;
+
+  return (address.split(/[?#]/)[0] ?? '')
+    .replace(/(?<=.)\/$/, '')
+    .replace(/\p{Cs}/gu, '\uFFFD')
+    .replace(/[^!-~]|["<>`{}]/gu, encodeURIComponent);
+}
+
+/**
+ * What tells whether two addresses are one for a redirect: Next matches a source in any letter case.
+ *
+ * @param address - An address of the site.
+ * @returns The same text for every writing of one address.
+ *
+ * @example
+ * sourceOf('/About/') === sourceOf('/about'); // true
+ */
+export function sourceOf(address: string): string {
+  return requestPath(address).toLowerCase();
 }
 
 /**
@@ -193,7 +221,9 @@ export function findUnredirectedRenames(
 ): readonly MigrationRedirect[] {
   const covered = new Set(table.map((entry) => sourceOf(entry.from)));
 
-  return Object.freeze(renames.filter((rename) => rename.from !== rename.to && !covered.has(sourceOf(rename.from))));
+  return Object.freeze(
+    renames.filter(({ from, to }) => sourceOf(from) !== sourceOf(to) && !covered.has(sourceOf(from))),
+  );
 }
 
 /**

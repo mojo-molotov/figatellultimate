@@ -37,6 +37,7 @@ import {
   analyze,
   createUrlBuilder,
   findUnredirectedRenames,
+  requestPath,
   siteAddressesOf,
   validateRedirects,
   type Diagnostic,
@@ -48,7 +49,7 @@ import {
 } from '@figatellultimate/core';
 import { readGitRenames } from '@figatellultimate/fs-node';
 
-import { appRoutesOf, pathOf } from './links.js';
+import { appRoutesOf } from './links.js';
 
 /** The redirect table's file, at the project's root. */
 export const REDIRECTS_FILE = 'redirects.json';
@@ -274,16 +275,13 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
     // Already an error, whose fix comes first: it never applies, or never arrives.
     if (useless.has(`${from}\0${to}`)) return [];
 
-    const own = site.addressOf(from);
-
     // A redirect is read before the pages: this one keeps its readers from the page that has its address.
-    if ((own !== undefined && pathOf(own) === pathOf(from)) || (from !== '/' && app.hasPage(from)))
-      return [doubtful('hidden-page', redirect, null)];
+    if (site.hides(from) || (from !== '/' && app.hasPage(from))) return [doubtful('hidden-page', redirect, null)];
 
     const end = app.answers(to) ? undefined : site.addressOf(to);
 
     // Here the final slash counts: the site redirects the writing that is not its own.
-    return end === undefined || (pathOf(end) === pathOf(to) && slashed(end) === slashed(to))
+    return end === undefined || (requestPath(end) === requestPath(to) && slashed(end) === slashed(to))
       ? []
       : [doubtful('chain', redirect, end)];
   });

@@ -4,6 +4,7 @@ import {
   findUnredirectedRenames,
   formatRedirectsFile,
   formatVercelRedirects,
+  requestPath,
   validateRedirects,
 } from '../redirects.js';
 
@@ -51,6 +52,24 @@ describe('validateRedirects', () => {
     ['a source with a query', [['/?p=123', '/ok']], ['invalid']],
     ['a source with a fragment', [['/old#part', '/ok']], ['invalid']],
     ['a target with a query', [['/old', '/ok?from=old']], []],
+    ['a page sent to itself in other letters', [['/About', '/about']], ['loop']],
+    ['a page sent to itself by its encoding', [['/caf%C3%A9', '/café']], ['loop']],
+    [
+      'a source written plain and encoded',
+      [
+        ['/thé', '/ok'],
+        ['/th%c3%a9', '/ok'],
+      ],
+      ['duplicate'],
+    ],
+    [
+      'two addresses an escape tells apart',
+      [
+        ['/a%2Fb', '/ok'],
+        ['/a/b', '/ok'],
+      ],
+      [],
+    ],
   ] as const)('compares addresses as a host matches them: %s', (_case, table, kinds) => {
     const issues = validateRedirects(
       table.map(([from, to]) => ({ from, to })),
@@ -89,11 +108,28 @@ describe('validateRedirects', () => {
   });
 });
 
+describe('requestPath', () => {
+  // The right column is what `new URL(address, origin).pathname` gives, its final slash aside.
+  it.each([
+    ['/café/', '/caf%C3%A9'],
+    ['/th%C3%A9 vert', '/th%C3%A9%20vert'],
+    ['/a%2Fb', '/a%2Fb'],
+    ['/a+b:c(d)*', '/a+b:c(d)*'],
+    ['/{x}<y>"z"`', '/%7Bx%7D%3Cy%3E%22z%22%60'],
+    ['/日本/😀', '/%E6%97%A5%E6%9C%AC/%F0%9F%98%80'],
+    ['/', '/'],
+  ])('writes %s as a browser sends it', (address, sent) => {
+    expect(requestPath(address)).toBe(sent);
+  });
+});
+
 describe('findUnredirectedRenames', () => {
   it('reports only actual renames absent from the redirect table', () => {
     const missing = findUnredirectedRenames(
       [
         { from: '/same', to: '/same' },
+        // Redirected, it would loop.
+        { from: '/Cased', to: '/cased' },
         { from: '/covered', to: '/new-covered' },
         { from: '/slashed/', to: '/new-slashed/' },
         { from: '/old-post', to: '/new-post' },

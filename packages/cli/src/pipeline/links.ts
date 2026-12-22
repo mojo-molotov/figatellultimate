@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import {
   createUrlBuilder,
   deadLinks,
+  sourceOf,
   type DeadLinkDiagnostic,
   type Entry,
   type FigatellultimateConfig,
@@ -33,25 +34,6 @@ const ROUTE = /(?:^|\/)(?:page|route)\.\w+$/;
 const LANGUAGE = /^\[(?:locale|lang|language|lng)\]$/;
 
 const within = (path: string, base: string): boolean => path === base || path.startsWith(`${base}/`);
-
-/**
- * An address as Next matches it: its path decoded, without its final slash.
- *
- * @param address - An address of the site.
- * @returns What two writings of the same address share.
- *
- * @example
- * pathOf('/caf%C3%A9/?a=1'); // '/café'
- */
-export function pathOf(address: string): string {
-  const path = (address.split(/[?#]/)[0] ?? '').replace(/(?<=.)\/$/, '');
-
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-}
 
 /** What the app's own routes say of an address. */
 export interface AppRoutes {
@@ -108,10 +90,10 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
       .slice(0, -1)
       .filter((segment) => !segment.startsWith('(') && !segment.startsWith('@'));
 
-    if (!segments.some((segment) => segment.startsWith('['))) pages.add(pathOf(`/${segments.join('/')}`));
+    if (!segments.some((segment) => segment.startsWith('['))) pages.add(sourceOf(`/${segments.join('/')}`));
     else if (LANGUAGE.test(segments[0] ?? '') && !segments.slice(1).some((segment) => segment.startsWith('[')))
       for (const locale of config.locales.list)
-        pages.add(pathOf(urls.url({ locale, route: `/${segments.slice(1).join('/')}` })));
+        pages.add(sourceOf(urls.url({ locale, route: `/${segments.slice(1).join('/')}` })));
 
     // The language, the first parameter: an address is compared without its own.
     // A name that is not a language's may be a page's (`app/[city]`): its shape is then kept whole too.
@@ -145,7 +127,7 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
 
       return fixed.has(path) || [...open].some((base) => within(path, base));
     },
-    hasPage: (link) => pages.has(pathOf(link)),
+    hasPage: (link) => pages.has(sourceOf(link)),
     mayAnswer: (link) => {
       const segments = segmentsOf(link);
 

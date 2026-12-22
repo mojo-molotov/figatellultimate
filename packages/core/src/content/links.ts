@@ -21,6 +21,7 @@ import type { Collection } from '../declarations/collection.js';
 import type { Locales } from '../declarations/locales.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
 import { folderPagesOf } from '../paths/folders.js';
+import { sourceOf } from '../paths/redirects.js';
 import { createUrlBuilder, type UrlBuilder } from '../paths/url.js';
 import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
@@ -68,6 +69,8 @@ export interface SiteAddresses {
   /** The one address of the page a link leads to, which another writing of it redirects to; `undefined` without a page. */
   readonly addressOf: (link: string) => string | undefined;
   /** The closest pages of a link that leads nowhere, three at most. */
+  /** Whether a redirect from this address would keep readers from a page: one has it, in any writing Next matches. */
+  readonly hides: (from: string) => boolean;
   readonly closest: (link: string) => readonly string[];
 }
 
@@ -97,6 +100,7 @@ export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
   // Each writing of a page's address, as compared, with the address the site gives it.
   const known = new Map(pages.map((page) => [pageOf(urls.url(page)) ?? '/', urls.url(page)]));
   const addresses = [...known.keys()];
+  const own = new Set(Array.from(known.values(), sourceOf));
 
   for (const page of pages) {
     const { locale, route } = page;
@@ -114,6 +118,7 @@ export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
       return page === undefined || known.has(page);
     },
     addressOf: (link) => known.get(pageOf(link) ?? ''),
+    hides: (from) => own.has(sourceOf(from)),
     closest: (link) => suggest(pageOf(link) ?? link, addresses).slice(0, 3),
   };
 }

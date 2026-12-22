@@ -4,7 +4,7 @@ Use `redirects.json` (generated and composed by `figatellultimate migrate`, or m
 
 ## Validate redirects
 
-`validateRedirects(table, mountedUrls)` from `@figatellultimate/core` compares addresses as a host matches them, by their path, with or without its final slash. It checks:
+`validateRedirects(table, mountedUrls)` from `@figatellultimate/core` compares addresses as Next matches them: by the path a browser sends, with or without its final slash, in any letter case, written plain or percent-encoded. It checks:
 
 - **Invalid paths** (`invalid`): `from` must start with `/` and hold no query nor fragment, which hosts leave out when they match it, and `to` must start with `/` or `http(s)://`.
 - **Duplicate sources** (`duplicate`): each `from` path may appear once.

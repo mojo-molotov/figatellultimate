@@ -267,6 +267,8 @@ export {
 export { createUrlBuilder, InvalidUrlOptionsError, type UrlBuilder, type UrlOptions } from './paths/url.js';
 export {
   findUnredirectedRenames,
+  requestPath,
+  sourceOf,
   formatRedirectsFile,
   formatVercelRedirects,
   validateRedirects,

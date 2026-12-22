@@ -14,6 +14,7 @@
  *     - Next's own types are returned, `x-default` included in the languages.
  *     - A redirect matches its own URL only, with or without its trailing slash.
  */
+import { requestPath } from '@figatellultimate/core';
 import { absoluteUrl, pageMetadataOf, type EntryMetadata, type Site } from '@figatellultimate/site';
 import type { Metadata, MetadataRoute, NextConfig } from 'next';
 
@@ -201,8 +202,9 @@ function escapeDestination(url: string): string {
  */
 export function toNextRedirects(table: readonly Redirect[]): NextRedirect[] {
   return table.map((redirect) => ({
-    // With its trailing slash, Next would only match it when `trailingSlash` is on; without it, always.
-    source: escapePattern(redirect.from.replace(/(?<=.)\/$/, '')),
+    // Next compares it with the path a browser sends: `/café` or a final slash would never match. One with a query,
+    // which `build` refuses, stays whole: cut, `/?p=1` would redirect the home page.
+    source: escapePattern(/[?#]/.test(redirect.from) ? redirect.from : requestPath(redirect.from)),
     destination: escapeDestination(redirect.to),
     permanent: true,
   }));
