@@ -23,6 +23,7 @@ import {
   blogListingLabelsFrom,
   createNextBlog,
   NextBlogFolderSections,
+  NextBlogPosts,
   NextPostFooter,
   NextPostMeta,
   NextPostSeries,
@@ -437,6 +438,85 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(container.querySelector('details')?.open).toBe(false);
   });
 
+  it('adds the posts of a listing on a phone from the batches its pages use, unless it was opened on a page', async () => {
+    const card = (href: string) => ({
+      href,
+      title: href,
+      locale: 'en',
+      tags: [],
+      authors: [],
+      labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+    });
+
+    const keys = ['/blog/1', '/blog/2', '/blog/3'];
+    let down = true;
+
+    const fetched = vi.fn<(url: string) => Promise<Response>>(() =>
+      down
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(Response.json({ keys, cards: Object.fromEntries(keys.map((key) => [key, card(key)])) })),
+    );
+
+    vi.stubGlobal('fetch', fetched);
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      media,
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+    const labels = blogListingLabelsFrom({ t: testTranslator, compile: testCompiler, tags: {}, authors: {} });
+
+    const listing = (page: number) => {
+      const key = keys[page - 1] ?? '';
+
+      return (
+        <NextUiProvider>
+          <NextBlogPosts
+            items={[{ url: key, tags: [], authors: [], byDate: 0, byTitle: 0 }]}
+            cards={{ [key]: <NextPostCard card={card(key)} /> }}
+            locale="en"
+            labels={labels}
+            paged={{ page, pages: 3, total: 3, perPage: 1, first: '/tags/a', segment: 'page', index: '/tag-listing/a' }}
+          />
+        </NextUiProvider>
+      );
+    };
+
+    const titles = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    const more = () => screen.getByRole('button', { name: labels.failure.more });
+
+    Object.assign(address, { pathname: '/tags/a', search: '' });
+    const { container, unmount } = render(listing(1));
+
+    expect(titles()).toEqual(['/blog/1']);
+
+    // A batch that fails says so and leaves the list as it is; asked again, it goes on.
+    fireEvent.click(more());
+    const retry = await screen.findByRole('button', { name: labels.failure.retry });
+
+    expect(titles()).toEqual(['/blog/1']);
+    down = false;
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/1', '/blog/2']);
+    });
+    fireEvent.click(more());
+    await waitFor(() => {
+      expect(titles()).toEqual(keys);
+    });
+    expect(new Set(fetched.mock.calls.map(([url]) => url))).toEqual(new Set(['/tag-listing/a/pages/1']));
+    expect(container.querySelector('[data-slot="pagination"]')).toBeNull();
+    unmount();
+
+    address.pathname = '/tags/a/page/2';
+    const opened = render(listing(2));
+
+    expect(titles()).toEqual(['/blog/2']);
+    expect(opened.container.querySelector('[data-slot="pagination"]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
+  });
+
   it('filters and paginates BlogListingView through a stateful UrlAdapter', () => {
     const items: readonly PostItem[] = [
       { url: '/blog/ts-1', tags: ['ts'], authors: ['ada'], byDate: 0, byTitle: 0 },
@@ -843,9 +923,35 @@ describe('@figatellultimate/next16/kit: blog', () => {
     });
     expect(fetched.mock.calls.map(([url]) => url)).toEqual(['/listing']);
     expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
-    // One post a page, the newest first, and its pages kept.
-    expect(screen.queryByRole('heading', { name: 'One' })).toBeNull();
+    // One post a page, the newest first: the next one is added below, from the index at hand, the filter kept.
+    const titles = () => screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+
+    expect(titles()).toEqual(['Two']);
+    expect(container.querySelector('[data-slot="pagination"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: labels.failure.more }));
+    await waitFor(() => {
+      expect(titles()).toEqual(['Two', 'One']);
+    });
+    expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
+    expect(fetched).toHaveBeenCalledOnce();
+
+    // Another selection starts over; an address with a page in it keeps its pagination, on that page.
+    address.search = 'authors=grace';
+    rerender(root());
+    await waitFor(() => {
+      expect(titles()).toEqual(['Three']);
+    });
+    address.search = 'authors=ada&page=2';
+    rerender(root());
+    await waitFor(() => {
+      expect(titles()).toEqual(['One']);
+    });
     expect(container.querySelector('[data-slot="pagination"]')).not.toBeNull();
+    address.search = 'authors=ada';
+    rerender(root());
+    await waitFor(() => {
+      expect(titles()).toEqual(['Two']);
+    });
 
     // The last filter unticked on a post that is the second of all: the root, never the folders' second page.
     const written = vi.spyOn(window.history, 'replaceState');
