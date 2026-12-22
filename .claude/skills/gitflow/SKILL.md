@@ -40,7 +40,7 @@ Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged
 
    The title becomes the commit on `dev`: a Conventional Commits header.
 
-3. Wait for CI (the ci-triage skill). CodeRabbit reviews only when a comment asks it to (`@coderabbitai review`), and each review costs money: never write that comment unless the user asks for it. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
+3. Wait for CI (the ci-triage skill).
 4. Before merging, get an independent review of the diff. Note the head it reads, the full 40-character SHA of `gh pr view <n> --json headRefOid --jq .headRefOid`, then run the review its diff calls for (below). Fix or answer each finding in a comment on the pull request that names that SHA: a shell variable does not survive from one command to the next, the comment does. The author's own reading, a green CI or a passing local check do not replace the review. A fix pushed after the review is a head nobody read: note the new SHA and review again, a fix of prose proved by a command excepted (below).
 
    How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
@@ -160,7 +160,7 @@ git branch --force dev origin/dev
 ## Guardrails
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
-- Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
+- Never merge with a failing or pending check, never with `--admin`.
 - Never merge without an answered review of the diff at the head being merged (or, for prose, at the head before a fix proved by a command: step 4). Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a feature.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
