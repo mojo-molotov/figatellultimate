@@ -209,8 +209,20 @@ describe('renderIndex', () => {
     expect(html).toContain(
       '<a href="roadmap/"><span class="kind kind-dashboard" role="img" aria-label="Dashboard"></span>roadmap/</a>',
     );
-    expect(html).toMatch(/\.kind-allure \{ background-image: url\("data:image\/svg\+xml,%3Csvg/);
-    expect(html).toMatch(/\.kind-dashboard \{ background-image: url\("data:image\/svg\+xml,%3Csvg/);
+
+    // Each kind draws its own picture: only the dashboard's gauge has a needle's hub, a circle.
+    for (const [kind, hub] of [
+      ['allure', false],
+      ['dashboard', true],
+    ] as const) {
+      const [, picture = ''] =
+        new RegExp(`\\.kind-${kind} \\{ background-image: url\\("data:image/svg\\+xml,(%3Csvg[^"]*)"\\)`).exec(html) ??
+        [];
+
+      expect(picture, kind).not.toBe('');
+      expect(decodeURIComponent(picture).includes('<circle'), kind).toBe(hub);
+    }
+
     // The tile drifts by exactly its width each loop, and stands still for whoever asks for less motion.
     expect(html).toContain('background: url(reports-tile.avif) 0 0 / 600px 600px repeat');
     expect(html).toContain('@keyframes tile-drift { to { background-position: -600px 0; } }');
