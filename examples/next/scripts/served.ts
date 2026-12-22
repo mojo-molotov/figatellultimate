@@ -2,12 +2,24 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 
 /** What the site answered to one address. */
 export interface Served {
   readonly status: number;
   readonly body: string;
+}
+
+/** Fails when something already listens on the port: its answers would pass for the built site's. */
+async function assertFree(port: number): Promise<void> {
+  const probe = createServer().listen(port);
+
+  await once(probe, 'listening').catch((cause: unknown) => {
+    throw new Error(`port ${String(port)} is already in use`, { cause });
+  });
+  probe.close();
+  await once(probe, 'close');
 }
 
 /**
@@ -20,6 +32,9 @@ export interface Served {
  */
 export async function serve(paths: readonly string[], port: number): Promise<ReadonlyMap<string, Served>> {
   const base = `http://localhost:${String(port)}`;
+
+  await assertFree(port);
+
   const nextCli = createRequire(import.meta.url).resolve('next/dist/bin/next');
 
   const server = spawn(process.execPath, [nextCli, 'start', '-p', String(port)], {

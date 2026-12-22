@@ -9,16 +9,16 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 
 | Branch | Starts from | Joins | Merge method |
 | --- | --- | --- | --- |
-| `feature/<name>` | `dev` | `dev` | squash |
-| `fix/<name>` | `dev` | `dev` | squash |
-| `dependabot/…` | `dev` | `dev` (the dependabot skill) | squash |
-| `train/<date>` | `dev` | `dev`, carrying several reviewed pull requests | merge commit |
+| `feature/<name>` | `dev` | `dev`, on a train | squash |
+| `fix/<name>` | `dev` | `dev`, on a train | squash |
+| `dependabot/…` | `dev` | `dev`, on a train (the dependabot skill) | squash |
+| `train/<date>` | `dev` | `dev`, carrying one or more pull requests, reviewed together | merge commit |
 | `batch/<date>` | `dev` | `main` | merge commit |
 | `release/<version>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `hotfix/<name>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `main` (back-merge) | `main` | `dev` | merge commit |
 
-Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged into `dev` by **squash**: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts; a `train/<date>` does too, to keep one commit per pull request it carries.
+Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is **squashed** into a train, which joins `dev`: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts; a `train/<date>` does too, to keep one commit per pull request it carries.
 
 `<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. Use `fix/<name>` for a correction that can join `dev`; reserve `hotfix/<name>` for a fault of `main` that cannot wait for the next batch.
 
@@ -206,12 +206,12 @@ git branch --force dev origin/dev
 
 ## Guardrails
 
-- Never push to `main` or `dev`, never with `--no-verify`, never force either.
+- Never push to `main` or `dev`, never force either, and never push with `--no-verify`, but for the one case below.
 - Never merge with a failing or pending check, never with `--admin`.
 - Never merge a train into `dev` without an answered review of its diff at the head being merged (or, for prose, at the head before a fix proved by a command). A pull request boards on green checks alone, and never joins `dev` without a train. Dependabot's are read one by one, by the dependabot skill, before they board. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a train.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked. Nor `train/*`: its passengers would become one commit, their messages lost and none of them revertible alone.
-- Never push to a train once it exists: what it carries was tested because it boarded by pull request (the `pre-push` hook refuses it).
+- Never push to a train once it exists: what it carries was tested because it boarded by pull request (the `pre-push` hook refuses it). One exception, for both rules: the merge of `dev` into a train that conflicts with it ("A train", step 3).
 - Push and merge when the user asks for it, or has said once and for all that finished work goes out.
 - GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.

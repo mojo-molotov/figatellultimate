@@ -734,6 +734,9 @@ export interface NextBlogSource<
   };
 }
 
+/** Posts per page of the filtered root when no listing of its locale is paginated. */
+const DEFAULT_ROOT_POSTS = 12;
+
 /** The blog root as one listing: its locale's every post, whatever their folder. */
 export interface BlogRootListing<L extends string> {
   readonly locale: L;
@@ -929,7 +932,7 @@ export function createNextBlogRoutes<
 
     const { locale } = folder;
     const entries = index.filter((item) => item.locale === locale && item.reserved !== true);
-    const perPage = listingIndexes().find((leaf) => leaf.locale === locale)?.perPage ?? folder.perPage ?? 1;
+    const perPage = listingIndexes().find((leaf) => leaf.locale === locale)?.perPage ?? DEFAULT_ROOT_POSTS;
 
     return {
       locale,
@@ -950,13 +953,26 @@ export function createNextBlogRoutes<
   const rootListings = (): readonly BlogRootListing<L>[] =>
     folderBatches().flatMap((folder) => rootListingOf(folder) ?? []);
 
-  /** The page listing the posts of these authors: the blog's root, filtered on them. */
+  // Each locale's root, found once: a build asks for it at every post.
+  const roots = new Map<L, { readonly first: string } | undefined>();
+
+  /** The page listing the posts of several authors: the blog's root, whether it lists folders or the posts themselves. */
   function authorsUrlOf(keys: readonly Author[], locale: L): string | undefined {
-    const root = rootListings().find((listed) => listed.locale === locale);
+    if (keys.length < 2) return undefined;
+
+    if (!roots.has(locale))
+      roots.set(
+        locale,
+        [...folderBatches().filter((folder) => rootListingOf(folder) !== undefined), ...listingIndexes()].find(
+          (listed) => listed.locale === locale && listed.level === null,
+        ),
+      );
+
+    const root = roots.get(locale);
 
     if (root === undefined) return undefined;
 
-    const engine = postsEngine([], root.perPage);
+    const engine = postsEngine([], 1);
 
     return `${root.first}${engine.write({ facets: { authors: keys }, sort: engine.sorts[0] ?? '', page: 1 })}`;
   }

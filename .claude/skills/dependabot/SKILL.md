@@ -32,9 +32,7 @@ Updates join `dev`, security updates included: it is the repository's default br
 
 4. **Merge each by squash, deleting the branch**; they board a train, alone or several together, and never join `dev` directly (the gitflow skill, "A train"):
 
-   ```sh
-   gh pr merge <n> --squash --delete-branch --match-head-commit <the sha noted in step 2>
-   ```
+   Run the boarding commands of that section, step 2, with the sha noted in step 2 here. A Dependabot pull request targets `dev`: a bare `gh pr merge` would put it there, unreviewed.
 
    If Dependabot rebased it since, the merge is refused: go back to step 2 for it, read the update again and note its new head, never just fetch the new SHA and merge.
 

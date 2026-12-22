@@ -350,6 +350,21 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
         items: titles.map((name) => ({ title: name, summary: '«\u00a0Guide\u00a0»' })),
       });
 
+      // Who already holds this feed downloads nothing, even through a proxy that weakened its validator.
+      const etag = response.headers.get('etag') ?? '';
+
+      const revalidated = await json.GET(
+        new Request(`https://example.dev/fr/feed.json${search}`, { headers: { 'if-none-match': `"old", W/${etag}` } }),
+        context,
+      );
+
+      expect(etag).toMatch(/^"[0-9a-f]{32}"$/);
+      expect([revalidated.status, await revalidated.text()]).toEqual([304, '']);
+
+      const stale = new Request(`https://example.dev/fr/feed.json${search}`, { headers: { 'if-none-match': '"old"' } });
+
+      expect((await json.GET(stale, context)).status).toBe(200);
+
       const xml = await (await get(rss, `/fr/feed.xml${search}`)).text();
 
       expect([...xml.matchAll(/<item><title>([^<]*)</g)].map((match) => match[1])).toEqual(titles);
