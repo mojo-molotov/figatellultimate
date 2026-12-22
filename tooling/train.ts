@@ -133,7 +133,8 @@ function board(number: string, train: string, read: string | undefined): readonl
     run(['pr', 'edit', number, '--base', train]) &&
     run(['pr', 'merge', number, '--squash', '--delete-branch', '--match-head-commit', headRefOid]);
 
-  if (boarded) return [];
+  // `gh` also fails when it merged and could not delete the local branch, which another worktree holds.
+  if (boarded || gh(['pr', 'view', number, '--json', 'state', '--jq', '.state']).trim() === 'MERGED') return [];
 
   // Left on the train, it would lose its target when the train's branch is deleted. A wagon has no other.
   if (!isWagon(headRefName)) run(['pr', 'edit', number, '--base', 'dev']);
