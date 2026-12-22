@@ -5,6 +5,7 @@ name: Release
 #     changesets waiting ── release ──> version: the "version packages" pull request, to read and merge
 #     none waiting ──> pack: the tarballs ──> verify: installed as a user does ── release ──> publish: npm, tags, releases
 #                                                                                             └──> published: npm read back
+#                                                                                                   └──> announce: a post
 #
 # A rehearsal, the default, stops before `version` and `publish`: it writes nothing, on npm or here. With changesets
 # waiting it has nothing to pack yet: rehearse once their pull request is merged.
@@ -245,6 +246,34 @@ jobs:
             sleep 60
           done
           exit 1
+
+  # A short post in GitHub Discussions, once npm serves what it announces. Run again, it finds its own and posts nothing.
+  announce:
+    name: Announce the release in Discussions
+    needs: [published]
+    if: inputs.mode == 'release'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      discussions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The tags `publish` pushed say which packages this release holds.
+          fetch-tags: true
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install dependencies, without their scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Post the announcement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tooling/release/announce.mts --post | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Runs separately from `publish` so attaching SBOMs never shares a job with trusted publishing.
   attach-sbom:

@@ -511,6 +511,7 @@ describe('GitHub Actions', () => {
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
     const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';
     const published = jobs.find((job) => job.startsWith('  published:')) ?? '';
+    const announce = jobs.find((job) => job.startsWith('  announce:')) ?? '';
 
     // Precondition: the jobs were read.
     expect(jobs.map((job) => job.trim().split(':')[0])).toEqual([
@@ -520,6 +521,7 @@ describe('GitHub Actions', () => {
       'verify',
       'publish',
       'published',
+      'announce',
     ]);
 
     // A push would publish every package at 0.0.0: without a changeset, what npm does not have is to be published.
@@ -554,6 +556,10 @@ describe('GitHub Actions', () => {
     // What npm serves is read back after the publish, by a job that holds no right to publish.
     expect(published).toContain('needs: [publish]');
     expect(published).toContain('node tooling/release/verify-published.mts');
+    // Nothing is announced before npm serves it.
+    expect(announce).toContain('needs: [published]');
+    expect(announce).toContain('node tooling/release/announce.mts --post');
+    expect(release.match(/discussions: write/g)).toHaveLength(1);
     expect(published).not.toContain('id-token');
 
     // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
