@@ -248,10 +248,29 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
   ];
 }
 
+/** The fences whose lines are code a site writes; an untagged fence or a `text`, `sh` or `yaml` one is not. */
+const SCRIPT_FENCES: ReadonlySet<string> = new Set(['ts', 'tsx', 'js', 'jsx', 'mts', 'mjs']);
+
+/**
+ * The identifiers of some code, read by TypeScript's scanner: not the words of its comments and strings.
+ */
+function identifiersOf(code: string): ReadonlySet<string> {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.JSX, code);
+  const identifiers = new Set<string>();
+
+  for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan())
+    if (token === ts.SyntaxKind.Identifier) identifiers.add(scanner.getTokenValue());
+
+  return identifiers;
+}
+
+/** A path in a code span (`@figatellultimate/use-intl/format`, `docs/**`): characters on both sides of a slash. */
+const PATH = /[@\w.-]+\/[\w./[\]*-]+/g;
+
 /**
  * The runtime API a document never names: each value (a function, a component, a constant) exported by an entry of
- * a published package whose name the document never writes in code, a code span or a fenced block: the same word in
- * prose ("format", "ok") names nothing. Types are left aside: a reader meets them through the values that take or
+ * a published package whose name the document never writes as an identifier of its code (a code span, a script's
+ * fenced block): the same word in prose, a comment, a string or a terminal's output ("format", "ok") names nothing. Types are left aside: a reader meets them through the values that take or
  * return them. A name two entries export is named for both by one mention.
  *
  * @param text - The document's text.
@@ -263,21 +282,25 @@ export function unnamedApi(text: string, internal: readonly string[] = []): read
  */
 export function uncitedExports(text: string, internal: readonly string[] = []): readonly string[] {
   const code: string[] = [];
-  let fenced = false;
+  let fence: { readonly script: boolean; readonly lines: string[] } | undefined;
 
-  // Line by line, as Markdown reads fences: a fence's lines are code, elsewhere only the code spans are.
-  for (const line of text.split('\n'))
-    if (/^\s*```/.test(line)) fenced = !fenced;
-    else if (fenced) code.push(line);
-    else code.push(...[...line.matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ''));
+  // Line by line, as Markdown reads fences: a script fence is one piece of code, another fence (a terminal's output,
+  // YAML) is none, and elsewhere each code span is one, without its paths, which name no export.
+  for (const line of text.split('\n')) {
+    const opening = /^\s*```(\w*)/.exec(line);
 
-  // An entry's or a file's path (`@figatellultimate/use-intl/format`, `app/manifest.ts`) names no export.
-  const words = new Set(
-    code
-      .join('\n')
-      .replaceAll(/[@\w.-]*\/[\w./[\]-]*/g, ' ')
-      .match(/[\w$]+/g),
-  );
+    if (opening !== null && fence === undefined) fence = { script: SCRIPT_FENCES.has(opening[1] ?? ''), lines: [] };
+    else if (opening !== null && fence !== undefined) {
+      if (fence.script) code.push(fence.lines.join('\n'));
+
+      fence = undefined;
+    } else if (fence === undefined)
+      code.push(...[...line.matchAll(/`([^`]+)`/g)].map((match) => (match[1] ?? '').replaceAll(PATH, ' ')));
+    else fence.lines.push(line);
+  }
+
+  // Each piece scanned on its own: a span such as `docs/**` must not open a comment that swallows the next ones.
+  const words = new Set(code.flatMap((piece) => [...identifiersOf(piece)]));
 
   return [...packages]
     .filter(([name, api]) => !api.private && !internal.includes(name))

@@ -153,6 +153,7 @@ const UNCITED = {
   // Parts and hooks of the components the kit renders (the search box, the faceted listing, the archive, the
   // code blocks): the skill names the kit, which assembles them, and a site imports them only to compose its own.
   parts: [
+    '@figatellultimate/search/react SearchBox',
     '@figatellultimate/facets/react useScrollBatchFocus',
     '@figatellultimate/facets/react BatchStatus',
     '@figatellultimate/facets/react BatchFailure',
