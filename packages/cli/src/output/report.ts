@@ -379,6 +379,65 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `the link to ${quote(d.data.link)} leads to no page of this site`,
         hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
       };
+    case 'invalid-redirects-file':
+      return {
+        message: `the redirect table is not a list of ${d.data.expected}`,
+        hint: 'fix the file, or remove it',
+      };
+    case 'invalid-redirect': {
+      const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
+
+      return {
+        invalid: /^\/.*[?#]/.test(d.data.from)
+          ? {
+              message: `${redirect} never applies: an old address is matched without what follows "?" or "#"`,
+              hint: 'write the path alone; to redirect by query, use `has` in the redirects of next.config',
+            }
+          : {
+              message: `${redirect} is not one of an address of this site`,
+              hint: 'start both with "/"; only the target may be a full address, https:// included',
+            },
+        duplicate: {
+          message: `${quote(d.data.from)} is redirected twice: only the first redirect counts`,
+          hint: 'keep one of them',
+        },
+        loop: {
+          message: `${redirect} comes back to where it started: the page never opens`,
+          hint: 'remove it, or point it at the page that exists',
+        },
+        chain: {
+          message: `${redirect} leads to another redirect`,
+          hint: `point it at the last address: ${quote(d.data.end ?? d.data.to)}`,
+        },
+        'missing-target': {
+          message: `${redirect} leads to no page of this site`,
+          hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
+        },
+      }[d.data.problem];
+    }
+    case 'doubtful-redirect': {
+      const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
+
+      return {
+        chain: {
+          message: `${redirect} leads to another writing of the page's address, redirected once more`,
+          hint: `point it at the page's own address: ${quote(d.data.end ?? d.data.to)}`,
+        },
+        'hidden-page': {
+          message: `${redirect} hides a page: ${quote(d.data.from)} is the address of one, which nobody can open`,
+          hint: 'remove the redirect, or the page',
+        },
+        'missing-target': {
+          message: `${redirect} leads to no page of the content: only the app can tell whether it answers`,
+          hint: didYouMean(d.suggestions) ?? 'open the address; if it is right, write it in full, https:// included',
+        },
+      }[d.data.problem];
+    }
+    case 'missing-redirect':
+      return {
+        message: `a page moved from ${quote(d.data.from)} to ${quote(d.data.to)}, and its old address is not redirected`,
+        hint: `if it was published, add { "from": "${d.data.from}", "to": "${d.data.to}" }`,
+      };
     case 'unknown-canonical':
       return {
         message: `field ${quote(d.data.field)} names ${quote(d.data.url)} as the original, but no page of this site has this address`,
@@ -502,6 +561,15 @@ const METADATA_EXPECTATIONS = {
 
 /** The file a content diagnostic is about, from the project's root; `null` when it is about the declaration itself. */
 function fileOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string | null {
+  // The redirect table belongs to no collection: at the project's root.
+  if (
+    d.code === 'invalid-redirects-file' ||
+    d.code === 'invalid-redirect' ||
+    d.code === 'doubtful-redirect' ||
+    d.code === 'missing-redirect'
+  )
+    return d.sourcePath;
+
   return d.sourcePath === null ? null : `${directories[d.collection] ?? d.collection}/${d.sourcePath}`;
 }
 
