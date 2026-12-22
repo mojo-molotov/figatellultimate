@@ -63,6 +63,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
+| `session-handoff` | stop a work session or resume one without losing or repeating work |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back |
 | `test-families` | choose where a test goes, and write it |

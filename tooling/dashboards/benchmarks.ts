@@ -1217,10 +1217,7 @@ export function renderBenchmarksDashboard(
     kpis,
     data: { steps, baseline, caches, envs, profiles, history, mixedRunners, run: options.run },
     extraStyle: BENCH_STYLE,
-    links: [
-      { label: 'Raw JSON', href: 'files/benchmark.json' },
-      ...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : []),
-    ],
+    links: [...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : [])],
     previousRuns: options.previousRuns,
     clientHelpers: [openZoomDialog],
     clientFns: [
