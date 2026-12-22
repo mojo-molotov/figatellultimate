@@ -78,7 +78,7 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'area:contributors',
-    /^(?:docs\/(?:contributing|operations|adr)\/|\.github\/|\.husky\/|[A-Z_]+\.md$|tooling\/(?:__tests__\/)?(?:gitflow|issue-|bulk-issues|pr-|project-))/,
+    /^(?:docs\/(?:contributing|operations|adr)\/|\.github\/|\.husky\/|[A-Z_]+\.md$|tooling\/(?:__tests__\/)?(?:gitflow|train|issue-|bulk-issues|pr-|project-))/,
   ],
   [
     'area:testing',
