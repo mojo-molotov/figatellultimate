@@ -136,7 +136,11 @@ describe('board', () => {
         tried = true;
         expect(args).not.toContain('--delete-branch');
 
-        if (merge !== 'refuses') pull.state = 'MERGED';
+        if (merge.startsWith('merges')) pull.state = 'MERGED';
+
+        if (merge === 'closed meanwhile') pull.state = 'CLOSED';
+
+        if (merge === 'moved meanwhile') pull.baseRefName = 'train/2026-12-22-2';
 
         if (merge === 'merges elsewhere') pull.baseRefName = 'dev';
 
@@ -176,6 +180,13 @@ describe('board', () => {
     ['merged by GitHub, which then answers no more', { readable: false }, 'did not say', TRAIN],
     ['refused by GitHub', { merge: 'refuses' }, 'refused the merge: no', 'dev'],
     ['refused, on the train from the start', { base: TRAIN, merge: 'refuses' }, 'refused the merge: no', TRAIN],
+    [
+      'moved to another train meanwhile',
+      { merge: 'moved meanwhile' },
+      'targets train/2026-12-22-2',
+      'train/2026-12-22-2',
+    ],
+    ['closed meanwhile', { merge: 'closed meanwhile' }, 'closed meanwhile', TRAIN],
     ['that GitHub no longer describes', { merge: 'refuses', readable: false }, 'target dev again', TRAIN],
   ])('never reports as boarded one %s', (_, answers, reason, base) => {
     const { pull, gh } = github(answers);
