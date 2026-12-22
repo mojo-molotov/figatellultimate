@@ -321,6 +321,13 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
       [data-slot='page-select-fallback'],
       [data-slot='archive-controls'],
       [data-slot='pagination']
+    ),
+  [data-listing='interactive'][data-scroll-batches]:not([data-batch-mode='paged'])
+    :is(
+      [data-slot='page-select-trigger'],
+      [data-slot='page-select-fallback'],
+      [data-slot='pagination'],
+      [data-slot='listing-toolbar']:not(:has(> :is(h1, h2)))
     ) {
     display: none;
   }

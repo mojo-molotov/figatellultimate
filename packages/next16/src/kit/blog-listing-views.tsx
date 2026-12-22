@@ -4,6 +4,21 @@
  * Turnkey React views for conventional blog listings and folder sections: absorbs the full split-index, card-chunk,
  * desktop-batch and mobile-scroll-batch orchestration so applications supply only their translated labels, URL
  * adapter and card renderer.
+ *
+ *     a listing's address ─┬─ a page in it, or a desktop ──> its pages (`usePagedCollection`)
+ *                          └─ none, on a phone ──> its first page, the next ones added on scroll:
+ *                                 no selection ──> from the listing's batches, the files its pages come from
+ *                                 a filter, a sort ──> from the index and its card chunks
+ *
+ * Key design decisions:
+ *     - A listing loads on scroll on a phone, filtered or not, as folders do. An address that holds a page keeps the
+ *       pagination there: it was shared or kept for that page, which a list starting over would lose.
+ *     - What scrolling adds comes from the files the pages already use, by the same loaders and their cache: nothing is
+ *       built nor fetched twice.
+ *
+ * Invariants, checked by `kit-blog.test.tsx`:
+ *     - On a phone, a filter keeps to its posts as they load on scroll, and another one starts the list over.
+ *     - An address with a page in it is paginated on a phone too.
  */
 import {
   batchPath,
@@ -13,6 +28,7 @@ import {
   chunksOf,
   defineFacetedCollection,
   isDefaultView,
+  readPage,
   type Engine,
   type UrlAdapter,
 } from '@figatellultimate/facets';
@@ -73,6 +89,12 @@ export function selectsPosts(search: string | URLSearchParams): boolean {
   return SELECTION.some((name) => params.has(name));
 }
 
+/** A post scrolling added: its card, unless the app holds it already (every item at hand). */
+interface ScrolledCard {
+  readonly key: string;
+  readonly card: CardData | undefined;
+}
+
 /** Translated labels for `BlogListingView`. */
 export interface BlogListingViewLabels {
   readonly total: (count: number) => string;
@@ -113,8 +135,8 @@ export interface BlogListingViewProps {
 }
 
 /**
- * Interactive blog post listing with facets, sorting, pagination, whole/split static index fetching, card chunks and
- * idle batch preloading.
+ * Interactive blog post listing with facets, sorting, pagination (posts added on scroll on a phone), whole/split
+ * static index fetching, card chunks and idle batch preloading.
  *
  * @param props - Listing items, URL adapter, locale/direction, pagination descriptor, labels and card renderer.
  * @returns The interactive listing section (`data-listing="interactive"`).
@@ -250,14 +272,86 @@ export function BlogListingView({
     return index?.cards[key] ?? fromChunk ?? batches.find((batch) => key in batch.cards)?.cards[key];
   };
 
+  // Every post at hand, or the index: what a selection reads its next pages from.
+  const whole = useMemo(() => (paged === undefined ? engine(items) : nextEngine), [paged, engine, items, nextEngine]);
+  const selection = whole?.write({ ...whole.read(url.search), page: 1 }) ?? '';
+  const { pages } = binding.view;
+  const paginated = readPage(url.search) > 1 || (paged !== undefined && paged.page > 1);
+  const listed = paged?.index ?? '';
+
+  const scrollPages = useMemo(
+    () =>
+      paginated
+        ? []
+        : Array.from({ length: Math.max(0, pages - 1) }, (_, at) => `${listed}${selection}#${String(at + 2)}`),
+    [paginated, pages, listed, selection],
+  );
+
+  const loadScrollPage = useCallback(
+    async (entry: string): Promise<readonly ScrolledCard[]> => {
+      const page = Number(entry.slice(entry.lastIndexOf('#') + 1));
+
+      if (paged !== undefined && selection === '') {
+        const from = batchStart(page);
+        const batch = await loadListingBatch(`${paged.index}/${batchPath(from).join('/')}`);
+        const keys = batch.keys.slice((page - from) * paged.perPage, (page - from + 1) * paged.perPage);
+
+        return keys.map((key) => ({ key, card: batch.cards[key] }));
+      }
+
+      if (whole === undefined) return [];
+
+      const { keys } = whole.view({ ...whole.read(selection), page });
+
+      if (loadChunk === undefined || size === undefined) return keys.map((key) => ({ key, card: index?.cards[key] }));
+
+      const numbers = chunksOf(
+        keys.flatMap((key) => positions.get(key) ?? []),
+        size,
+      );
+
+      const chunksRead = await Promise.all(numbers.map(loadChunk));
+
+      return keys.map((key) => ({ key, card: chunksRead.find((chunk) => key in chunk.cards)?.cards[key] }));
+    },
+    [paged, selection, whole, loadChunk, size, index, positions],
+  );
+
+  const { phone, mediaResolved, scrollMode, loadedScrollBatches, hasMoreScroll, status, loadMore, retry, sentinelRef } =
+    useResponsiveBatches({ batchUrls: scrollPages, load: loadScrollPage });
+
+  // Known before the pages are: a selection waiting for its index shows no pagination it would take back.
+  const scrolls = phone && !paginated;
+  const scrolled = scrollMode ? loadedScrollBatches.flat() : [];
+  const itemNodes = useRef<(HTMLElement | null)[]>([]);
+
+  const bindItem =
+    (at: number) =>
+    (node: HTMLElement | null): void => {
+      itemNodes.current[at] = node;
+    };
+
+  const focus = useScrollBatchFocus({
+    itemCount: visibleKeys.length + scrolled.length,
+    hasMoreScroll,
+    status,
+    loadMore,
+    retry,
+    itemAt: (at) => itemNodes.current[at] ?? undefined,
+  });
+
   if (unselected !== undefined && nextEngine?.write({ ...nextEngine.read(url.search), page: 1 }) === '')
     return unselected;
 
   return (
-    <section data-listing="interactive">
+    <section
+      data-listing="interactive"
+      data-scroll-batches={paginated ? undefined : ''}
+      data-batch-mode={mediaResolved ? (scrolls ? 'scroll' : 'paged') : undefined}
+    >
       <div data-slot="listing-toolbar">
         {heading}
-        <PageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />
+        {scrolls ? null : <PageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />}
       </div>
       <div data-slot="listing-controls" onPointerEnter={prefetch} onFocus={prefetch}>
         <p data-slot="listing-total" role="status" aria-busy={paged !== undefined && !ready}>
@@ -289,10 +383,33 @@ export function BlogListingView({
       ) : null}
       <ol data-slot="listing-cards">
         {visibleKeys.map((key, rank) => (
-          <li key={key}>{renderCard(key, rank, dataOf(key))}</li>
+          <li key={key} ref={bindItem(rank)}>
+            {renderCard(key, rank, dataOf(key))}
+          </li>
+        ))}
+        {scrolled.map(({ key, card }, at) => (
+          <li key={key} ref={bindItem(visibleKeys.length + at)}>
+            {renderCard(key, visibleKeys.length + at, card)}
+          </li>
         ))}
       </ol>
-      <Pagination binding={binding} labels={labels.pagination} locale={locale} dir={dir} icons={paginationIcons} />
+      {hasMoreScroll || (scrollMode && status === 'loading') ? (
+        <BatchStatus
+          ref={sentinelRef}
+          status={status}
+          onMore={focus.onLoadMore}
+          moreLabel={labels.failure.more}
+          moreRef={focus.moreRef}
+          onMoreFocus={focus.onMoreFocus}
+          onMoreBlur={focus.onMoreBlur}
+        />
+      ) : null}
+      {scrollMode && status === 'error' ? (
+        <BatchFailure labels={labels.failure} onRetry={focus.onRetry} retryRef={focus.retryRef} />
+      ) : null}
+      {scrolls ? null : (
+        <Pagination binding={binding} labels={labels.pagination} locale={locale} dir={dir} icons={paginationIcons} />
+      )}
     </section>
   );
 }
