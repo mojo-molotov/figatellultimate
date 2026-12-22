@@ -296,6 +296,15 @@ describe('reports publication', () => {
       expect(page.includes('Nothing has been generated yet')).toBe(family !== 'load');
     }
 
+    // One list for a program: each report's page, and its data for a dashboard (an Allure report has its own format).
+    const list: unknown = JSON.parse(readFileSync(join(site, '.site', 'reports.json'), 'utf8'));
+
+    expect(list).toHaveProperty(
+      'reports',
+      expect.arrayContaining([{ family: 'graphs', page: 'graphs/', data: 'graphs/data.json' }]),
+    );
+    expect(readFileSync(join(site, '.site', 'graphs', 'data.json'), 'utf8')).toContain('gh workflow run graphs.yml');
+
     // The index's tile is published beside it, byte for byte.
     expect(readFileSync(join(site, '.site', 'reports-tile.avif'))).toEqual(
       readFileSync(join(ROOT, 'tooling', 'assets', 'reports-tile.avif')),
@@ -491,6 +500,13 @@ describe('reports publication', () => {
     expect(() => readFileSync(join(previous, 'markdown.html'))).toThrow();
     expect(indexHtml).toContain('Ship core');
     expect(indexHtml).toContain('Roadmap Portfolio');
+    // Each run's data beside its page, the newest's leading to the previous one's.
+    expect(readFileSync(join(previous, 'data.json'), 'utf8')).toContain('Earlier goal');
+    expect(JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8'))).toMatchObject({
+      family: 'roadmap',
+      run: '2',
+      previousRuns: [{ name: '1', data: 'runs/1/data.json' }],
+    });
     expect(indexHtml).not.toContain('markdown.html');
     expect(() => readFileSync(join(dir, 'markdown.html'))).toThrow();
   });
