@@ -6,9 +6,6 @@
  *     redirects               ──> formatRedirectsFile     ──> Netlify / Cloudflare `_redirects` text
  *                             └─> formatVercelRedirects   ──> `vercel.json` redirects array
  *
- * Key design decision: addresses are compared as a host matches them, by their path alone, with or without its final
- * slash (`sourceOf`), in every check. Compared as written, `/about/` to `/about` passed, and never opened.
- *
  * Invariants, checked by `redirects.test.ts`:
  *     - Duplicate sources, invalid paths, self-loops, multi-hop cycles, chains and missing internal targets are all
  *       reported deterministically without mutating inputs.
@@ -25,8 +22,6 @@ export interface RedirectIssue {
   readonly from: string;
   readonly to: string;
   readonly message: string;
-  /** Where a `chain` ends: the address to redirect to directly. */
-  readonly end?: string | undefined;
 }
 
 /** One entry for a `vercel.json` `redirects` array. */
@@ -44,11 +39,6 @@ function isValidPath(value: string): boolean {
   return value.startsWith('/') && !value.includes('\n') && !value.includes('\r');
 }
 
-/** What a host matches a redirect's source against: the address's path, without its final slash. */
-function sourceOf(address: string): string {
-  return (address.split(/[?#]/)[0] ?? '').replace(/(?<=.)\/$/, '');
-}
-
 /**
  * Validates a redirect table for invalid paths, duplicate sources, loops, chains, and missing internal targets.
  *
@@ -64,8 +54,8 @@ export function validateRedirects(
   mountedUrls?: ReadonlySet<string> | readonly string[],
 ): readonly RedirectIssue[] {
   const issues: RedirectIssue[] = [];
-  const bySource = new Map<string, MigrationRedirect>();
-  const live = mountedUrls === undefined ? undefined : new Set(Array.from(mountedUrls, sourceOf));
+  const bySource = new Map<string, string>();
+  const live = mountedUrls === undefined ? undefined : mountedUrls instanceof Set ? mountedUrls : new Set(mountedUrls);
 
   for (const entry of table) {
     const { from, to } = entry;
@@ -82,19 +72,7 @@ export function validateRedirects(
       continue;
     }
 
-    if (/[?#]/.test(from)) {
-      issues.push(
-        Object.freeze({
-          kind: 'invalid',
-          from,
-          to,
-          message: `Redirect source "${from}" must be a path alone: hosts match it without its query or fragment.`,
-        }),
-      );
-      continue;
-    }
-
-    if (bySource.has(sourceOf(from))) {
+    if (bySource.has(from)) {
       issues.push(
         Object.freeze({
           kind: 'duplicate',
@@ -106,13 +84,11 @@ export function validateRedirects(
       continue;
     }
 
-    bySource.set(sourceOf(from), entry);
+    bySource.set(from, to);
   }
 
-  for (const [source, { from, to }] of bySource.entries()) {
-    const target = sourceOf(to);
-
-    if (source === target) {
+  for (const [from, to] of bySource.entries()) {
+    if (from === to) {
       issues.push(
         Object.freeze({
           kind: 'loop',
@@ -124,18 +100,22 @@ export function validateRedirects(
       continue;
     }
 
-    const visited = new Set<string>([source]);
-    let end = to;
+    const visited = new Set<string>([from]);
+    let cursor = to;
     let looped = false;
 
-    for (let next = bySource.get(target); next !== undefined; next = bySource.get(sourceOf(end))) {
-      if (visited.has(sourceOf(end))) {
+    while (bySource.has(cursor)) {
+      if (visited.has(cursor)) {
         looped = true;
         break;
       }
 
-      visited.add(sourceOf(end));
-      end = next.to;
+      visited.add(cursor);
+      const next = bySource.get(cursor);
+
+      if (next === undefined) break;
+
+      cursor = next;
     }
 
     if (looped) {
@@ -150,19 +130,18 @@ export function validateRedirects(
       continue;
     }
 
-    if (bySource.has(target)) {
+    if (bySource.has(to)) {
       issues.push(
         Object.freeze({
           kind: 'chain',
           from,
           to,
-          message: `Redirect chain: "${from}" -> "${to}" -> "${end}". Point "${from}" directly to "${end}".`,
-          end,
+          message: `Redirect chain: "${from}" -> "${to}" -> "${cursor}". Point "${from}" directly to "${cursor}".`,
         }),
       );
     }
 
-    if (live !== undefined && !isExternalUrl(to) && !bySource.has(target) && !live.has(target)) {
+    if (live !== undefined && !isExternalUrl(to) && !bySource.has(to) && !live.has(to)) {
       issues.push(
         Object.freeze({
           kind: 'missing-target',
@@ -191,9 +170,9 @@ export function findUnredirectedRenames(
   renames: readonly MigrationRedirect[],
   table: readonly MigrationRedirect[],
 ): readonly MigrationRedirect[] {
-  const covered = new Set(table.map((entry) => sourceOf(entry.from)));
+  const covered = new Set(table.map((entry) => entry.from));
 
-  return Object.freeze(renames.filter((rename) => rename.from !== rename.to && !covered.has(sourceOf(rename.from))));
+  return Object.freeze(renames.filter((rename) => rename.from !== rename.to && !covered.has(rename.from)));
 }
 
 /**

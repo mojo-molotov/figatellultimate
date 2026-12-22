@@ -334,25 +334,32 @@ Ici, `/blog/news/launch` montre maintenant le texte anglais, et le sélecteur de
 
 Vous pourrez changer encore d’avis&nbsp;: après plusieurs migrations, un ancien lien mène toujours à sa page en une seule redirection.
 
-Vous pouvez aussi modifier `redirects.json` à la main, pour rediriger une page que vous avez renommée.  
-`figatellultimate build` et `figatellultimate check` le lisent, et s’arrêtent sur une adresse mal écrite, un doublon, une boucle, une chaîne de redirections ou un article introuvable&nbsp;:
+Si vous modifiez `redirects.json` à la main, vérifiez-le avant de publier.  
+Ce script, lancé après le build, y trouve les adresses mal écrites, les doublons, les boucles, les chaînes de redirections et les cibles absentes du site&nbsp;:
 
-```text
-✖ the redirect from "/blog/news/launch" to "/blog/news/first-versoin" leads to no page of this site  [invalid-redirect]
-  → did you mean "/blog/news/first-version"?
+```ts
+// scripts/check-redirects.ts
+import { readFile } from 'node:fs/promises';
+
+import { validateRedirects } from '@figatellultimate/core';
+import { mountedUrls } from '#figatellultimate/urls';
+
+const table = JSON.parse(await readFile('redirects.json', 'utf8'));
+
+for (const issue of validateRedirects(
+  table,
+  mountedUrls.map((page) => page.url),
+)) {
+  console.error(`✖ ${issue.message}  [${issue.kind}]`);
+  process.exitCode = 1;
+}
 ```
 
-Un brouillon ou un article programmé est accepté. Vous recevez un simple avertissement, et rien ne s’arrête, si seule votre application peut dire qu’une adresse répond, ou si une redirection cache une page qui existe.
-
-Ils vous préviennent aussi quand vous renommez une page sans rediriger son ancienne adresse&nbsp;:
-
 ```text
-▲ a page moved from "/blog/news/launch" to "/blog/news/first-version", and its old address is not redirected  [missing-redirect]
-  → if it was published, add { "from": "/blog/news/launch", "to": "/blog/news/first-version" }
+$ node scripts/check-redirects.ts
+✖ Redirect target "/blog/news/first-version" (from "/blog/news/launch") does not match any mounted URL.  [missing-target]
+✖ Redirect chain: "/old" -> "/blog/news/launch" -> "/blog/news/first-version". Point "/old" directly to "/blog/news/first-version".  [chain]
 ```
-
-Les renommages sont lus dans Git, à partir du commit qui ajoute `redirects.json`&nbsp;: sur une CI, récupérez tout l’historique (`fetch-depth: 0` sur GitHub Actions).  
-Pour être prévenu dès le début, créez le fichier avec une liste vide, `[]`.
 
 ### Dossier de la langue par défaut
 
