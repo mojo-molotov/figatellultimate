@@ -100,8 +100,6 @@ export interface NextPageMetadataOptions<D extends string = string> {
   readonly image?: string | undefined;
   /** Optional robots directives for the page (e.g. `'noindex'`). */
   readonly robots?: string | undefined;
-  /** The page's own RSS feed, announced in its `<head>`: its path, and the name a feed reader offers it under. */
-  readonly feed?: { readonly url: string; readonly title: string } | undefined;
 }
 
 /**
@@ -129,7 +127,7 @@ export function toNextPageMetadata<D extends string = string>(
 
   const image = options.image ?? page.image;
 
-  const metadata = toNextMetadata(
+  return toNextMetadata(
     pageMetadataOf(
       {
         url: page.url,
@@ -143,12 +141,6 @@ export function toNextPageMetadata<D extends string = string>(
       site,
     ),
   );
-
-  if (options.feed === undefined) return metadata;
-
-  const feed = { url: absoluteUrl(site, options.feed.url), title: options.feed.title };
-
-  return { ...metadata, alternates: { ...metadata.alternates, types: { 'application/rss+xml': [feed] } } };
 }
 
 /**

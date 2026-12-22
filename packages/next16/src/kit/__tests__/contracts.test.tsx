@@ -210,7 +210,12 @@ describe('Next16 kit & codegen contracts', () => {
           field: 'writers',
           terms: ['ada'] as const,
           data: { ada: { avatar: '/ada.png' } },
-          findByUrl: (url) => (url === authorUrl ? authorPage : undefined),
+          findByUrl: (url) =>
+            url === authorUrl
+              ? authorPage
+              : url === '/authors/editors'
+                ? { ...authorPage, url, entries: authorPage.entries.filter((entry) => entry.collection === 'guides') }
+                : undefined,
           termUrl: () => authorUrl,
           listingIndexes: () => [authorPage],
         },
@@ -271,6 +276,8 @@ describe('Next16 kit & codegen contracts', () => {
 
     expect(authorPageResult).toBeTruthy();
 
+    const siteFeed = { url: 'https://example.com/feed.xml', title: 'Demo' };
+
     // An author's and a series' page announce the site's feed narrowed to them, which the route serves under these
     // names, whatever the frontmatter calls its fields (`writers`, `trilogy`).
     for (const [route, term, query, title] of [
@@ -280,12 +287,22 @@ describe('Next16 kit & codegen contracts', () => {
       const metadata = await route.generateMetadata({ params: Promise.resolve({ locale: 'en', url: [term] }) });
       const url = `https://example.com/feed.xml${query}`;
 
-      expect(metadata.alternates?.types).toEqual({ 'application/rss+xml': [{ url, title }] });
+      // Theirs first: a feed reader given the page's address follows the first it finds.
+      expect(metadata.alternates?.types).toEqual({ 'application/rss+xml': [{ url, title }, siteFeed] });
 
       const feed = await blogRoutes.feedRoute.GET(new Request(url), { params: Promise.resolve({ locale: 'en' }) });
 
       expect(await feed.text()).toContain('<title>Hello Root Blog</title>');
     }
+
+    // A term no post of the blog carries has a page, and no feed of its own: its address would answer 404.
+    const editors = await blog.authorsRoute.generateMetadata({
+      params: Promise.resolve({ locale: 'en', url: ['editors'] }),
+    });
+
+    expect(editors.title).toBeDefined();
+    expect(editors.alternates?.types).toEqual({ 'application/rss+xml': [siteFeed] });
+    expect(postMeta.alternates?.types).toEqual({ 'application/rss+xml': [siteFeed] });
 
     // 6. Reserved entries work in siteKit.own, blog.own, and sections.own even when urls.findByUrl returns undefined.
     const ownSite = siteKit.own(() => Promise.resolve(reservedPage));

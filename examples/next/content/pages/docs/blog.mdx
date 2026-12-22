@@ -431,14 +431,14 @@ export const { generateStaticParams, GET } = blogRoutes.jsonFeedRoute;
 
 ### Flux filtrés
 
-Pour suivre un tag, un auteur ou une série, reprenez les filtres de la liste d’articles dans l’adresse du flux&nbsp;:
+Pour suivre un tag, un auteur ou une série, ajoutez-le à l’adresse du flux&nbsp;:
 
-| Adresse                            | Articles du flux                      |
-| ---------------------------------- | ------------------------------------- |
-| `/feed.xml?tags=harp`              | Ceux du tag `harp`                    |
-| `/feed.xml?authors=igor`           | Ceux d’Igor                           |
-| `/feed.xml?tags=harp&tags=flute`   | Ceux de l’un ou l’autre tag           |
-| `/feed.xml?tags=harp&authors=igor` | Ceux d’Igor qui portent le tag `harp` |
+| Adresse                           | Articles du flux                     |
+| --------------------------------- | ------------------------------------ |
+| `/feed.xml?tags=harp`             | Ceux du tag `harp`                   |
+| `/feed.xml?authors=ada`           | Ceux d’Ada                           |
+| `/feed.xml?tags=harp&tags=flute`  | Ceux de l’un ou l’autre tag          |
+| `/feed.xml?tags=harp&authors=ada` | Ceux d’Ada qui portent le tag `harp` |
 
 Les pages des auteurs et des séries annoncent déjà leur flux&nbsp;: collez leur adresse dans un lecteur de flux, il le trouve.  
 Un tag qu’aucun article ne porte répond 404, pour qu’un abonné ne reçoive pas soudain tout le blog.

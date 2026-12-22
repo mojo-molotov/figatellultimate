@@ -158,7 +158,10 @@ export function createNextBlog<
   const { authors, series } = taxonomies;
   const { base: authorsBase } = authors;
   const { fields: blogFields, postsOf, authorsOf, cardDataOf, sectionDataOf, seriesOfPost } = blogRoutes;
-  const { site, locales, urls, navigationOf, i18n, Body, SiteHeader, EntryPage, entryMetadata, feedUrlOf } = siteKit;
+
+  const { site, locales, urls, navigationOf, i18n, Body, SiteHeader, EntryPage, entryMetadata, announceFeeds } =
+    siteKit;
+
   const tagsField = taxonomies.tags.field ?? 'tags';
   const authorsField = authors.field ?? 'authors';
   const seriesField = series?.field ?? 'series';
@@ -186,6 +189,13 @@ export function createNextBlog<
     entries.filter(
       (entry) => !('collection' in entry) || entry.collection === undefined || entry.collection === collection,
     );
+
+  /** A term page's own feed; none for a term only other collections carry, whose feed would answer 404. */
+  const ownFeedOf = (
+    entries: readonly BlogReference[],
+    terms: Readonly<Record<string, readonly string[]>>,
+    title: string,
+  ) => (blogEntriesOf(entries).length === 0 ? undefined : { terms, title });
 
   const unindexed = paginatedListingsWithoutIndex(
     urls.mounted.flatMap((item) => {
@@ -380,10 +390,13 @@ export function createNextBlog<
 
       const [t, title] = await Promise.all([i18n.getTranslations(matched.folder.locale), folderTitle(matched.folder)]);
 
-      return toNextPageMetadata(
-        matched.folder,
-        { title, translate: (key) => t(key), robots: robotsOf(matched.folder.url) },
-        site,
+      return announceFeeds(
+        toNextPageMetadata(
+          matched.folder,
+          { title, translate: (key) => t(key), robots: robotsOf(matched.folder.url) },
+          site,
+        ),
+        matched.folder.locale,
       );
     },
     render: async (matched) => {
@@ -479,19 +492,19 @@ export function createNextBlog<
     metadata: async (page) => {
       const t = await i18n.getTranslations(page.locale);
       const title = t(`taxonomies.authors.${page.term}.name`);
-      const feed = feedUrlOf(page.locale, { authors: [page.term] });
 
-      return toNextPageMetadata(
+      const metadata = toNextPageMetadata(
         page,
         {
           title,
-          feed: feed === undefined ? undefined : { url: feed, title },
           image: taxonomies.authors.data[page.term].avatar,
           translate: (key) => t(key),
           robots: robotsOf(page.url),
         },
         site,
       );
+
+      return announceFeeds(metadata, page.locale, ownFeedOf(page.entries, { authors: [page.term] }, title));
     },
     render: async (page) => {
       const { locale, term } = page;
@@ -562,18 +575,18 @@ export function createNextBlog<
           metadata: async (page) => {
             const t = await i18n.getTranslations(page.locale);
             const title = t(`taxonomies.series.${page.term}.title`);
-            const feed = feedUrlOf(page.locale, { series: [page.term] });
 
-            return toNextPageMetadata(
+            const metadata = toNextPageMetadata(
               page,
               {
                 title,
-                feed: feed === undefined ? undefined : { url: feed, title },
                 description: t(`taxonomies.series.${page.term}.description`),
                 robots: robotsOf(page.url),
               },
               site,
             );
+
+            return announceFeeds(metadata, page.locale, ownFeedOf(page.entries, { series: [page.term] }, title));
           },
           render: async (page) => {
             const { locale, term } = page;

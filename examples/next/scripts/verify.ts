@@ -1343,11 +1343,12 @@ const feedPath = (locale: string, query = '', type = 'xml'): string =>
   `${locale === 'fr' ? '' : `/${locale}`}/feed.${type}${query}`;
 
 const BY_AUTHOR = '?authors=igor';
+const OF_SERIES = '?series=type-discipline';
 const GONE = '?authors=nobody';
 
 const served = await serve(
   locales.flatMap((locale) => [
-    ...['', BY_AUTHOR, GONE].map((query) => feedPath(locale, query)),
+    ...['', BY_AUTHOR, OF_SERIES, GONE].map((query) => feedPath(locale, query)),
     feedPath(locale, '', 'json'),
   ]),
   3197,
@@ -1367,12 +1368,23 @@ for (const locale of locales) {
     `feed ${locale}: ${BY_AUTHOR} does not hold that author's posts`,
   );
   check(served.get(feedPath(locale, GONE))?.status === 404, `feed ${locale}: ${GONE} is not a 404`);
+
+  // A reader given the page's address follows the first feed it announces: theirs, before the site's.
+  const announced = [
+    ...(htmlOf(`${locale === 'fr' ? '' : `/${locale}`}/authors/igor`) ?? '').matchAll(
+      /<link rel="alternate" type="application\/rss\+xml"[^>]*href="([^"]*)"/g,
+    ),
+  ].map((match) => match[1]);
+
   check(
-    htmlOf(`${locale === 'fr' ? '' : `/${locale}`}/authors/igor`)?.includes(
-      `href="${absolute(feedPath(locale, BY_AUTHOR))}"`,
-    ) === true,
-    `feed ${locale}: the author's page does not announce their feed`,
+    announced.join(' ') === `${absolute(feedPath(locale, BY_AUTHOR))} ${absolute(feedPath(locale))}`,
+    `feed ${locale}: the author's page announces ${announced.join(', ')}, not their feed, then the site's`,
   );
+
+  const ofSeries = served.get(feedPath(locale, OF_SERIES))?.body ?? '';
+  const seriesPage = absolute(`${locale === 'fr' ? '' : `/${locale}`}/series/type-discipline`);
+
+  check(ofSeries.includes(`<link>${seriesPage}</link>`), `feed ${locale}: ${OF_SERIES} does not lead to its page`);
 
   const feed = served.get(feedPath(locale))?.body ?? '';
   const links = [...feed.matchAll(/<item><title>[^<]*<\/title><link>([^<]*)<\/link>/g)].map((match) => match[1]);
@@ -1553,9 +1565,13 @@ check(
   '/en/docs/cli: no link to the ARD manifest',
 );
 
-const feedLink = '<link rel="alternate" type="application/rss+xml" href="/en/feed.xml"/>';
+for (const page of ['/en', '/en/docs', '/en/docs/page/2', '/en/blog'])
+  check(
+    /<link rel="alternate" type="application\/rss\+xml"[^>]*href="([^"]*)"/.exec(htmlOf(page) ?? '')?.[1] ===
+      absolute('/en/feed.xml'),
+    `${page}: no link to its feed`,
+  );
 
-check(htmlOf('/en/docs')?.includes(feedLink) === true, '/en/docs: no link to its feed');
 const robotsFile = join(app, 'robots.txt.body');
 const robotsTxt = existsSync(robotsFile) ? readFileSync(robotsFile, 'utf8') : '';
 

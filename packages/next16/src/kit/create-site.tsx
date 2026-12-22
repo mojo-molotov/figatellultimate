@@ -13,6 +13,8 @@
  *     - An app's own `page.tsx` at an entry's URL is served by Next before the catch-all route, with nothing to
  *       declare: the entry stays mounted (sitemap, search, locale switcher, llms.txt), and `own` renders it as the
  *       route does, with the page's own additions. Rejected: `reserved`, which would unmount it from all of these.
+ *     - The feeds are announced by each page's metadata, the page's own before the site's: Next writes a page's
+ *       metadata after what the layout puts in the head, and a feed reader follows the first feed it finds.
  *     - The search and the feed show only when the app declares them (`search`, `head.feedSegment`): the kit cannot
  *       know whether an index is built or a feed served, and a button that finds nothing, or a link to a missing feed,
  *       is worse than none.
@@ -30,6 +32,7 @@ import {
   type SearchStaticLabelKey,
 } from '@figatellultimate/search/react';
 import {
+  absoluteUrl,
   formatTitle,
   localeLinksOf,
   metadataOf,
@@ -256,6 +259,16 @@ export interface NextSiteKit<
    * listing writes them (`{ authors: ['ada'] }`); `undefined` when the site announces none.
    */
   readonly feedUrlOf: (locale: L, terms?: Readonly<Record<string, readonly string[]>>) => string | undefined;
+  /**
+   * Adds the site's feed to a page's metadata, after the page's `own` when it has one: a feed reader given the page's
+   * address follows the first. The kit's routes do it; an app's hand-written page calls it. Unchanged when the site
+   * announces no feed.
+   */
+  readonly announceFeeds: (
+    metadata: Metadata,
+    locale: L,
+    own?: { readonly terms: Readonly<Record<string, readonly string[]>>; readonly title: string },
+  ) => Metadata;
   /** Static locale params for `app/[locale]/layout.tsx`. */
   readonly generateLocaleStaticParams: () => { locale: string }[];
   /** Root locale layout component (`app/[locale]/layout.tsx`). */
@@ -459,6 +472,25 @@ export function createNextSite<
     return `${urls.urlOf(locale, [head.feedSegment])}${query === '' ? '' : `?${query}`}`;
   }
 
+  function announceFeeds(
+    metadata: Metadata,
+    locale: L,
+    own?: { readonly terms: Readonly<Record<string, readonly string[]>>; readonly title: string },
+  ): Metadata {
+    const url = feedUrlOf(locale);
+
+    if (url === undefined) return metadata;
+
+    const ownUrl = own === undefined ? undefined : feedUrlOf(locale, own.terms);
+
+    const feeds = [
+      ...(own === undefined || ownUrl === undefined ? [] : [{ url: absoluteUrl(site, ownUrl), title: own.title }]),
+      { url: absoluteUrl(site, url), title: site.name },
+    ];
+
+    return { ...metadata, alternates: { ...metadata.alternates, types: { 'application/rss+xml': feeds } } };
+  }
+
   async function LocaleLayout({
     params,
     head: extraHead,
@@ -473,7 +505,6 @@ export function createNextSite<
     if (locale === undefined) notFound();
 
     const t = await i18n.getTranslations(locale);
-    const feedUrl = feedUrlOf(locale);
     const ardUrl = head?.ardUrl ?? (hasAgents ? '/.well-known/ard.json' : undefined);
 
     return (
@@ -482,7 +513,6 @@ export function createNextSite<
         dir={locales.info[locale].dir}
         appearance={appearance}
         skipLabel={t('ui.skip')}
-        feedUrl={feedUrl}
         ardUrl={ardUrl}
         head={extraHead}
         footer={<SiteFooter locale={locale} />}
@@ -544,7 +574,10 @@ export function createNextSite<
   ): Metadata {
     const robots = indexedByUrl.get(found.entry.url) === false ? 'noindex' : undefined;
 
-    return toNextMetadata(metadataOf(found.entry, urls.metadataFields[found.collection], site, { ...extra, robots }));
+    return announceFeeds(
+      toNextMetadata(metadataOf(found.entry, urls.metadataFields[found.collection], site, { ...extra, robots })),
+      found.entry.locale,
+    );
   }
 
   async function EntryPage({
@@ -634,6 +667,7 @@ export function createNextSite<
     SiteHeader,
     SiteFooter,
     feedUrlOf,
+    announceFeeds,
     generateLocaleStaticParams: () => locales.list.map((locale) => ({ locale })),
     LocaleLayout,
     NotFound,

@@ -287,7 +287,17 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     const options = {
       locales: ['fr'] as const,
       index,
-      urls: [{ kind: 'folder' as const, collection: 'blog', locale: 'fr', key: '', url: '/fr/blog', alternates: {} }],
+      urls: [
+        { kind: 'folder' as const, collection: 'blog', locale: 'fr', key: '', url: '/fr/blog', alternates: {} },
+        {
+          kind: 'term' as const,
+          collection: 'series',
+          locale: 'fr',
+          key: 'tour',
+          url: '/fr/series/tour',
+          alternates: {},
+        },
+      ],
       fields: { title: 'title', description: 'description', publishedTime: 'date' },
       // The tags' field renamed: the query keeps the listing's name.
       termFields: { tags: 'labels' },
@@ -316,7 +326,9 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     it.each([
       ['', ['Un\u00a0!', 'Deux', 'Trois'], 'Blog', ''],
       ['?tags=corse', ['Un\u00a0!', 'Trois'], 'Blog (CORSE)', '?tags=corse'],
-      ['?series=tour', ['Deux'], 'Blog (Série tour)', '?series=tour'],
+      // The listing has no series filter: its feed leads to the series' page, or to what the listing does filter.
+      ['?series=tour', ['Deux'], 'Blog (Série tour)', '?series=tour', '/fr/series/tour'],
+      ['?series=tour&tags=news', ['Deux'], 'Blog (Série tour, NEWS)', '?series=tour&tags=news', '/fr/blog?tags=news'],
       // Any of a facet's terms, every facet, in one canonical order whatever the reader wrote.
       [
         '?tags=news&authors=ada&tags=corse',
@@ -325,7 +337,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
         '?authors=ada&tags=corse&tags=news',
       ],
       ['?utm_source=mail&tags=news&page=9', ['Deux', 'Trois'], 'Blog (NEWS)', '?tags=news'],
-    ])('%s @allure.label.tag:navigation', async (search, titles, title, canonical) => {
+    ])('%s @allure.label.tag:navigation', async (search, titles, title, canonical, home = `/fr/blog${canonical}`) => {
       const response = await get(json, `/fr/feed.json${search}`);
       const body: unknown = await response.json();
 
@@ -333,7 +345,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
       expect(response.headers.get('cache-control')).toContain('s-maxage');
       expect(body).toMatchObject({
         title,
-        home_page_url: `https://example.dev/fr/blog${canonical}`,
+        home_page_url: `https://example.dev${home}`,
         feed_url: `https://example.dev/fr/feed.json${canonical}`,
         items: titles.map((name) => ({ title: name, summary: '«\u00a0Guide\u00a0»' })),
       });
@@ -350,6 +362,19 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
         expect((await get(rss, `/fr/feed.xml${search}`)).status).toBe(404);
       },
     );
+
+    it.each(['?tags=corse', '?series=tour'])('404 to %s once no post has the field at all', async (search) => {
+      const bare = index.map((item) => ({ ...item, terms: {} }));
+
+      expect((await get(blogFeedRoute({ ...options, index: bare }), `/fr/feed.xml${search}`)).status).toBe(404);
+    });
+
+    it('serves a blog whose own fields are called as the listing names its parameters', async () => {
+      const extra = index.map((item) => ({ ...item, terms: { ...item.terms, sort: ['a'], page: ['b'], tags: ['c'] } }));
+      const xml = await (await get(blogFeedRoute({ ...options, index: extra }), '/fr/feed.xml?tags=corse')).text();
+
+      expect(xml.match(/<item>/g)).toHaveLength(2);
+    });
 
     it('builds the unfiltered feed once, a failed build apart', async () => {
       let failing = true;

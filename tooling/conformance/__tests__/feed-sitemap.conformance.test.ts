@@ -125,6 +125,11 @@ describe('interoperability: the feed in FreshRSS', () => {
     // One new article per language, and no other: the edited one was not read as another.
     expect(await feedReader().articles()).toHaveLength(before + 2);
   });
+
+  // Last: the articles of this subscription would change what the others count.
+  it("finds an author's own feed from their page, which announces the site's too @allure.label.tag:navigation", async () => {
+    expect(await feedReader().subscribe(`${site.origin}/authors/igor`)).toBe(`${site.origin}/feed.xml?authors=igor`);
+  });
 });
 
 describe('interoperability: the sitemap in a crawler', () => {

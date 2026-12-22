@@ -519,24 +519,25 @@ export interface BlogFeedRouteOptions<L extends string, FLabel extends string = 
 /** An hour in a shared cache, then served stale while it is fetched again; a feed reader always revalidates. */
 const FEED_CACHE = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
 
+/** What a feed filters on: the listing's facets, and a series, which has its own page. */
+const FEED_FACETS = ['authors', 'series', 'tags'] as const;
+
 /**
- * The engine reading a feed's query as the blog's listing reads it: `tags`, `authors` and `series` whatever their
- * fields are called, another taxonomy by its field, over the terms the entries carry.
+ * The engine reading a feed's query. Its facets are always the same three, whatever the entries carry and their fields
+ * are called: were a facet missing because its last term is gone, its parameter would be ignored, and the whole blog
+ * delivered.
  */
 function feedEngineOf<L extends string>(
   items: readonly BlogFeedIndexItem<L>[],
   termFields: BlogTermFields | undefined,
 ): Engine<BlogFeedIndexItem<L>> {
-  const names = new Map(Object.entries(termFields ?? {}).map(([name, field]) => [field, name]));
-  const fields = [...new Set(items.flatMap(({ terms }) => Object.keys(terms)))].sort();
-
   return defineFacetedCollection({
     items,
     key: ({ url }) => url,
     facets: Object.fromEntries(
-      fields.map((field) => [
-        names.get(field) ?? field,
-        { values: ({ terms }: BlogFeedIndexItem<L>) => terms[field] ?? [] },
+      FEED_FACETS.map((name) => [
+        name,
+        { values: ({ terms }: BlogFeedIndexItem<L>) => terms[termFields?.[name] ?? name] ?? [] },
       ]),
     ),
     // One page of every entry, in the index's order: the feed itself puts the newest first and keeps its limit.
@@ -545,11 +546,12 @@ function feedEngineOf<L extends string>(
   });
 }
 
-/** What a feed holds: its entries, the terms that select them, and the canonical query string naming those. */
+/** What a feed holds: its entries, the terms that select them, and its canonical query string and the listing's. */
 interface FeedSelection<L extends string> {
   readonly items: readonly BlogFeedIndexItem<L>[];
   readonly facets: Readonly<Record<string, readonly string[]>>;
   readonly search: string;
+  readonly listingSearch: string;
 }
 
 /** The selection a feed's address asks for; `undefined` when it names a term no entry carries. */
@@ -570,6 +572,7 @@ function feedSelectionOf<L extends string>(
     items: engine.items.filter((item) => keys.has(item.url)),
     facets: state.facets,
     search: engine.write(state),
+    listingSearch: engine.write({ ...state, facets: { ...state.facets, series: [] } }),
   };
 }
 
@@ -606,7 +609,7 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
         (filter === undefined || filter(item)),
     );
 
-  const build = async (locale: L, { items, facets, search }: FeedSelection<L>): Promise<string> => {
+  const build = async (locale: L, { items, facets, search, listingSearch }: FeedSelection<L>): Promise<string> => {
     const texts = await forLocale(locale);
 
     const labels: Readonly<Record<string, ((key: string) => string) | undefined>> = {
@@ -626,6 +629,17 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
         (page) => page.kind === 'folder' && page.collection === collection && page.locale === locale && page.key === '',
       )?.url ?? urlOf(locale);
 
+    // The listing does not filter on a series: a feed of one series alone leads to its page.
+    const [only, ...others] = listingSearch === '' ? (facets['series'] ?? []) : [];
+
+    const seriesPage =
+      others.length > 0
+        ? undefined
+        : urls.find(
+            (page) =>
+              page.kind === 'term' && page.collection === 'series' && page.locale === locale && page.key === only,
+          )?.url;
+
     return render({
       locale,
       index: items,
@@ -635,7 +649,7 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
       channel: {
         title: selected.length === 0 ? texts.title : `${texts.title} (${selected.join(', ')})`,
         description: texts.description,
-        url: `${blogRoot}${search}`,
+        url: seriesPage ?? `${blogRoot}${listingSearch}`,
         feed: `${urlOf(locale, [feedSegment])}${search}`,
       },
       urlOf,
@@ -701,12 +715,12 @@ export function blogFeedRoute<L extends string, FLabel extends string = string>(
 }
 
 /**
- * JSON Feed 1.1 route per locale for a blog collection (`app/[locale]/feed.json/route.ts`), filtered by the query string of
- * the blog's listing: `feed.json?tags=release&authors=ada` holds the entries that listing shows.
+ * JSON Feed 1.1 route per locale for a blog collection (`app/[locale]/feed.json/route.ts`), filtered by the query
+ * string of the blog's listing: `feed.json?tags=release&authors=ada` holds the entries that listing shows.
  *
  * @param options - Locales, generated index, mounted URLs, metadata fields, site, URL helpers and locale formatters.
- * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8`, or 404 for a term no
- *   entry carries.
+ * @returns `generateStaticParams` and `GET` handlers returning `application/feed+json; charset=utf-8`, or 404 for a
+ *   term no entry carries.
  *
  * @example
  * export const { generateStaticParams, GET } = blogJsonFeedRoute({ locales, index: blogIndex, urls: mountedUrls, fields: metadataFields.blog, site, urlOf, forLocale });

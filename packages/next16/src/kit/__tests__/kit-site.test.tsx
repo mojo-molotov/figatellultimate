@@ -575,15 +575,18 @@ describe('@figatellultimate/next16/kit: site', () => {
     });
 
     it.each([
-      ['the feed it names', { head: { feedSegment: 'news.xml' } }, '/news.xml'],
+      [
+        'the feed it names',
+        { head: { feedSegment: 'news.xml' } },
+        { url: 'https://example.com/news.xml', title: 'Demo' },
+      ],
       ['no feed when it names none', {}, undefined],
-    ])('announces %s', async (_, options, expected) => {
-      const layout = await kitWith(options).LocaleLayout({
-        params: Promise.resolve({ locale: 'en' }),
-        children: null,
-      });
+    ])('announces %s', (_, options, expected) => {
+      const page = { title: 'Mine', alternates: { canonical: '/mine' } };
+      const { alternates } = kitWith(options).announceFeeds(page, 'en');
+      const feeds = expected === undefined ? {} : { types: { 'application/rss+xml': [expected] } };
 
-      expect(isValidElement<{ readonly feedUrl?: string }>(layout) ? layout.props.feedUrl : 'no layout').toBe(expected);
+      expect(alternates).toEqual({ canonical: '/mine', ...feeds });
     });
   });
 
