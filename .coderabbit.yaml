@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit, by its GitHub app, only when asked: each review costs money, so nothing starts one but a comment on the pull
+# request, `@coderabbitai review` (what changed since the last one) or `@coderabbitai full review`.
+language: en-US
+reviews:
+  profile: chill
+  poem: false
+  # No comment to say that a review was skipped.
+  review_status: false
+  auto_review:
+    enabled: false
+    # A review asked for once does not start another at each push.
+    auto_incremental_review: false
+  path_filters:
+    - '!pnpm-lock.yaml'
+    - '!**/package-lock.json'
+    - '!tooling/conformance/schemas/**'
+chat:
+  # Answers only a comment that names it.
+  auto_reply: false
+issue_enrichment:
+  planning:
+    enabled: false
+    auto_planning:
+      enabled: false
