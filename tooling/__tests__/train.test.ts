@@ -4,7 +4,15 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { boardingProblems, MAX_FILES, MAX_PASSENGERS, REQUIRED_CHECKS, type Boarding, type Check } from '../train.ts';
+import {
+  board,
+  boardingProblems,
+  MAX_FILES,
+  MAX_PASSENGERS,
+  REQUIRED_CHECKS,
+  type Boarding,
+  type Check,
+} from '../train.ts';
 
 const some = (count: number, prefix: string): string[] =>
   Array.from({ length: count }, (_, index) => `${prefix}${String(index)}`);
@@ -84,5 +92,68 @@ describe('boardingProblems', () => {
     const ci = readFileSync(join(import.meta.dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
 
     for (const job of REQUIRED_CHECKS) expect(ci).toContain(`\n    name: ${job}`);
+  });
+});
+
+describe('board', () => {
+  const TRAIN = 'train/2026-12-22';
+
+  /** GitHub with one green pull request: what it answers to a merge, and whether it can be read after it. */
+  function github({ base = 'dev', state = 'OPEN', merge = 'merges', readable = true } = {}) {
+    const pull = { state, baseRefName: base, headRefName: 'fix/feed', headRefOid: 'a'.repeat(40) };
+    let tried = false;
+
+    const gh = (args: readonly string[]) => {
+      const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' });
+      const command = args.slice(0, 2).join(' ');
+
+      if (command === 'pr view')
+        return tried && !readable ? { status: 1, stdout: '', stderr: 'timeout' } : ok(JSON.stringify(pull));
+
+      if (command === 'pr checks') return ok(JSON.stringify(green));
+
+      if (command === 'pr list') return ok('[]');
+
+      if (command === 'pr edit') {
+        pull.baseRefName = args.at(-1) ?? '';
+
+        return ok();
+      }
+
+      if (command === 'pr merge') {
+        tried = true;
+
+        if (merge !== 'refuses') pull.state = 'MERGED';
+
+        return merge === 'merges' ? ok() : { status: 1, stdout: '', stderr: 'no' };
+      }
+
+      return ok('a.ts\n');
+    };
+
+    return { pull, gh };
+  }
+
+  it.each([
+    ['one GitHub merges', {}],
+    ['one that targets the train already', { base: TRAIN }],
+    ['one merged whose local branch stays', { merge: 'merges, then fails' }],
+  ])('boards %s', (_, answers) => {
+    const { pull, gh } = github(answers);
+
+    expect(board('7', TRAIN, undefined, gh)).toEqual([]);
+    expect(pull).toMatchObject({ state: 'MERGED', baseRefName: TRAIN });
+  });
+
+  it.each([
+    ['merged elsewhere', { state: 'MERGED' }, 'merged already', 'dev'],
+    ['refused by GitHub', { merge: 'refuses' }, 'refused the merge: no', 'dev'],
+    ['refused, on the train from the start', { base: TRAIN, merge: 'refuses' }, 'refused the merge: no', TRAIN],
+    ['that GitHub no longer describes', { merge: 'refuses', readable: false }, 'target dev again', TRAIN],
+  ])('never reports as boarded one %s', (_, answers, reason, base) => {
+    const { pull, gh } = github(answers);
+
+    expect(board('7', TRAIN, undefined, gh).join(' ')).toContain(reason);
+    expect(pull.baseRefName).toBe(base);
   });
 });
