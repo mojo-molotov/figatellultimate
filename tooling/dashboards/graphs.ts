@@ -2806,7 +2806,6 @@ export function renderGraphsDashboard(
     kpis,
     data: { graph: rawJson, history: options.history, architectureMd: options.architectureMd ?? '' },
     extraStyle: GRAPHS_STYLE,
-    links: [{ label: 'Raw JSON', href: 'files/graphs.json' }],
     previousRuns: options.previousRuns,
     externalScripts: [MERMAID_SCRIPT],
     clientHelpers: [

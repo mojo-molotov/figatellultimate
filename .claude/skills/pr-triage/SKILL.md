@@ -15,6 +15,17 @@ Start with `gh pr list --state open --limit 100 --json number,title,baseRefName,
 - Compare each acceptance criterion, including tests and migration work. Shared files alone do not prove duplication. Keep unique work visible, order prerequisites first, and narrow a partially superseded PR to its remaining change with the author's agreement.
 - For a fully superseded PR, cite the replacement URL and the evidence covering every criterion. With closure authorized, close it as superseded and link the replacement. Keep the issue open if any promised outcome remains.
 
+## Sort by label
+
+CI labels each pull request (`tooling/pr-labels.ts`): its type, the `area:*` of the issues, its `size:*` and `breaking`. Use them to fill a train, small ones and one area together, and to read `breaking` first:
+
+```sh
+gh pr list --label size:XS --json number,title,labels
+gh pr list --search 'label:area:reports -label:breaking'
+```
+
+A fork's pull request and Dependabot's have none, their token cannot write: run `node tooling/pr-labels.ts <number>…`. Correct a wrong type or area by hand: the script only replaces those CI put. A label sorts, it proves nothing: read the diff before merging.
+
 ## Review evidence and repair failures
 
 Use **issue-delivery** for criterion-level proof and **gitflow** for branch and base validation. A normal contribution starts on `feature/*` or `fix/*` and targets `dev`. Check the conventional title, review requests, unresolved threads, scope, and exact head SHA. A draft, a user hold or missing evidence stays pending.
