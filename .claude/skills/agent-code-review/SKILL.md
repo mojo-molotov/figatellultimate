@@ -62,12 +62,10 @@ It attacks whoever opens the branch with an agent, before any merge: some tools 
 
 ```sh
 git fetch origin pull/<n>/head
-git diff --stat origin/dev...FETCH_HEAD -- ':(glob)**/AGENTS.md' ':(glob)**/CLAUDE.md' ':(glob)**/GEMINI.md' \
-  ':(glob)**/SKILL.md' ':(glob)**/.mcp.json' ':(glob)**/opencode.json*' ':(glob)**/hooks.json' \
-  ':(glob)**/.claude/**' ':(glob)**/.claude-plugin/**' ':(glob)**/.agents/**' ':(glob)**/.codex/**' ':(glob)**/.cursor/**' \
-  ':(glob)**/.gemini/**' ':(glob)**/.grok/**' ':(glob)**/.opencode/**' ':(glob)**/.vscode/**' \
-  ':(glob)**/package.json' ':(glob)**/.pnpmfile.*' ':(glob)**/.npmrc' pnpm-workspace.yaml \
-  .github .devcontainer .husky tooling
+git --icase-pathspecs diff --stat origin/dev...FETCH_HEAD -- '*AGENTS*.md' '*CLAUDE*.md' '*GEMINI*.md' '*SKILL.md' \
+  '*instructions.md' '*.claude*' '*.agents*' '*.codex*' '*.cursor*' '*.gemini*' '*.grok*' '*opencode*' '*.windsurf*' \
+  '*.kiro*' '*.vscode*' '*.mcp.json' '*hooks.json' '*.envrc' '*mise*.toml' '*.npmrc' '*.pnpmfile.*' '*package.json' \
+  '*node_modules*' '*.github*' '*.devcontainer*' '*.husky*' pnpm-workspace.yaml tooling
 ```
 
 - **Instructions** (`AGENTS.md`, `CLAUDE.md`, a skill): read every line as an order given to every contributor's agent. Refuse what sends data away, hides a step from the user, weakens a check or skips a permission, however it is explained.

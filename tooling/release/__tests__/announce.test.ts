@@ -53,6 +53,14 @@ it('stays short, yet never leaves out a breaking change', () => {
   expect(body).toContain('And 2 more in the [releases]');
 });
 
+it('leaves out no minor change before 1.0.0, where one can break', () => {
+  const changes = Array.from({ length: 7 }, (_, index) => `Change ${String(index)}.`);
+  const { body } = announcementOf([released('ui', '0.2.0', list('Minor', ...changes), list('Patch', 'A fix.'))], false);
+
+  expect(body.match(/^- \*\*Check before updating:\*\* Change/gm)).toHaveLength(7);
+  expect(body).toContain('- A fix.');
+});
+
 it('names the packages when some are left out: their number can come back for others', () => {
   const titles = ['cli', 'core'].map((name) => announcementOf([released(name, '0.1.1')], false).title);
 

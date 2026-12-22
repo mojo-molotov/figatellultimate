@@ -50,7 +50,8 @@ const HOOKS: Readonly<
     moved: 'CLAUDE_CONFIG_DIR',
     file: 'settings.json',
     event: 'PreToolUse',
-    hook: (command) => ({ matcher: 'Bash', hooks: [{ type: 'command', command, timeout: 10 }] }),
+    // Every tool that takes a command: `Bash` covers `Monitor` from Claude Code 2.1.314 only.
+    hook: (command) => ({ matcher: 'Bash|Monitor|PowerShell', hooks: [{ type: 'command', command, timeout: 10 }] }),
   },
   codex: {
     folder: '.codex',

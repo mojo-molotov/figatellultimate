@@ -13,7 +13,7 @@
  *     - Printed unless asked otherwise: a post is public, and its subscribers are notified at once.
  *
  * Invariants, checked by `tooling/release/__tests__/announce.test.ts`:
- *     - A breaking change is always listed, whatever the number of changes.
+ *     - A change that can break is always listed, whatever their number: a major one, or a minor one before 1.0.0.
  *     - A change shared by several packages is told once.
  *     - Two releases never share a title, by which a post already made is known.
  *
@@ -30,7 +30,7 @@ const REPOSITORY = { owner: 'mojo-molotov', name: 'figatellultimate' } as const;
 const SITE = `https://github.com/${REPOSITORY.owner}/${REPOSITORY.name}`;
 const LEVELS = ['Major', 'Minor', 'Patch'] as const;
 
-/** Changes listed at most, the breaking ones aside. */
+/** Changes listed at most, those that can break aside. */
 const MAX_CHANGES = 5;
 
 /** A package released, with its whole changelog. */
@@ -43,6 +43,8 @@ export interface ReleasedPackage {
 interface Change {
   readonly level: (typeof LEVELS)[number];
   readonly text: string;
+  /** Before 1.0.0, a break is a minor version, and so are some features: the reader has to look. */
+  readonly mayBreak: boolean;
 }
 
 /** The changes a changelog gives to a version: the first paragraph of each, the updates of dependencies aside. */
@@ -58,6 +60,7 @@ function changesOf({ version, changelog }: ReleasedPackage): readonly Change[] {
       .filter((entry) => !entry.startsWith('Updated dependencies'))
       .map((entry) => ({
         level,
+        mayBreak: level === 'Major' || (level === 'Minor' && version.startsWith('0.')),
         // Up to a blank line, a list or a block of code, which one line cannot hold.
         text: (entry.split(/\r?\n(?=\s*(?:\r?\n|[-*+]\s|\d+\.\s|```))/)[0] ?? '')
           .replace(/^[\da-f]{7,40}: /, '')
@@ -99,14 +102,21 @@ export function announcementOf(
     ({ text }, index, sorted) => sorted.findIndex((change) => change.text === text) === index,
   );
 
-  const breaking = changes.filter(({ level }) => level === 'Major');
-  const listed = [...breaking, ...changes.slice(breaking.length, breaking.length + MAX_CHANGES)];
+  const listed = [
+    ...changes.filter(({ mayBreak }) => mayBreak),
+    ...changes.filter(({ mayBreak }) => !mayBreak).slice(0, MAX_CHANGES),
+  ];
   const left = changes.length - listed.length;
   const count = packages.length === 1 ? 'One package is' : `${String(packages.length)} packages are`;
 
   const body = [
     `${count} out on npm.`,
-    listed.map(({ level, text }) => `- ${level === 'Major' ? '**Breaking:** ' : ''}${text}`).join('\n'),
+    listed
+      .map(
+        ({ level, text, mayBreak }) =>
+          `- ${level === 'Major' ? '**Breaking:** ' : mayBreak ? '**Check before updating:** ' : ''}${text}`,
+      )
+      .join('\n'),
     left > 0
       ? `And ${String(left)} more in the [releases](${SITE}/releases).`
       : `Details in the [releases](${SITE}/releases).`,

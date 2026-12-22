@@ -28,7 +28,9 @@ A test must be trustworthy, deterministic, independent, and able to fail for the
   - the rule itself removed, replaced or switched off;
   - then what it must let through, as close as possible to what it refuses.
 
-  In December 2026, two reviews of train #874 found 31 faults in our guard and its scanner, most of them on this list; a first version of this rule, which only said to think of the ways around, had not prevented the second. Try the filter as it is installed too, not only as a function.
+  - an input made to hold it up: 20,000 lines, one line of 100 KB, each line joined to the next.
+
+  **Then write what the filter promises, and stop there.** Three reviews of train #874 (December 2026) found 46 faults in our guard and its scanner, a dozen each time: a list of forbidden commands never ends, and each fix invited the next spelling. Its header now bounds it. A finding within the promise is fixed for its whole kind; one outside is answered with that sentence, not fixed. What must never pass needs a list of what is allowed, as the actions of our workflows have, not a list of what is refused.
 
 ## Related skills
 
