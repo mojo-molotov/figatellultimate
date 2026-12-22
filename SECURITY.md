@@ -27,3 +27,7 @@ A vulnerability in a dependency is best reported to its own project. Report it h
 ## Threat model
 
 See [docs/guides/threat-model.md](docs/guides/threat-model.md) for assets, trust boundaries, existing controls, and open security work.
+
+## No agent in CI
+
+No coding agent, model or AI review ever runs in our workflows, and a pull request that adds one is refused: anyone can write what it would read, and so steer it. A test checks it (`tooling/__tests__/github-actions.test.ts`).

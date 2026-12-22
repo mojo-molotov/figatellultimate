@@ -10,6 +10,7 @@
  *     - `stop` is refused unless a person reads the line and says why it is harmless; `look` is ordinary in a script,
  *       to be read. This repository holds no `stop`, and no file that a tool runs by itself (`runsByItself`): whoever
  *       clones it, whatever their agent, starts nothing by opening it.
+ *     - A plain search in files: it starts no agent and asks no model, so that CI can run it, where neither ever runs.
  *     - Patterns, not a verdict: an attacker who knows them writes around them. The agent-code-review skill says what
  *       to read besides, and a clean scan says so.
  *     - Here and not only on a maintainer's machine, so that a contributor has it whatever their tool.

@@ -29,6 +29,20 @@ const uses = files.flatMap((file) =>
 const PINNED = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
 const VERSION_COMMENT = /^\s+#\s*v\d+\.\d+\.\d+\s*$/;
 
+/** The actions allowed, GitHub's own `actions/` and ours aside. A new one is added once known to call no agent nor model. */
+const ALLOWED_ACTIONS = [
+  'changesets/action',
+  'docker/login-action',
+  'github/codeql-action',
+  'pnpm/action-setup',
+  'SocketDev/action',
+  'vercel/setup-turborepo-remote-cache-action',
+];
+
+/** An agent, a model or its key, in a workflow or a script it can call; `models:` is the right to GitHub's own. */
+const AGENT =
+  /(?<![\w./-])(?:claude|codex|gemini|copilot|grok|cursor-agent|aider|opencode|goose|ollama|llm)(?![\w./]*\.md)\b|anthropic|openai|openrouter|coderabbit|generativelanguage|_AI_API_KEY|^\s*models:/im;
+
 const TURBO = v.object({
   tasks: v.record(
     v.string(),
@@ -105,6 +119,48 @@ describe('GitHub Actions', () => {
       .map(({ at, action }) => `${at} ${action}`);
 
     expect(loose).toEqual([]);
+  });
+
+  it('never runs an agent nor a model: its actions are all known, and nothing names one @allure.label.tag:security', () => {
+    const unknown = uses.filter(
+      ({ action }) =>
+        !action.startsWith('actions/') &&
+        !action.startsWith('./') &&
+        !ALLOWED_ACTIONS.some((allowed) => action.startsWith(`${allowed}@`) || action.startsWith(`${allowed}/`)),
+    );
+
+    expect(unknown).toEqual([]);
+
+    // Precondition: the pattern sees the usual ways in.
+    for (const way of [
+      'run: claude -p "review this"',
+      'run: npx @openai/codex exec',
+      'run: gh copilot suggest',
+      'ANTHROPIC_API_KEY: x',
+      '      models: read',
+    ])
+      expect(way).toMatch(AGENT);
+
+    const manifests = ['package.json', 'examples/next/package.json'].concat(
+      readdirSync(join(ROOT, 'packages')).map((folder) => `packages/${folder}/package.json`),
+    );
+
+    const scripts = manifests.flatMap((path) =>
+      Object.entries(v.parse(MANIFEST, JSON.parse(read(path))).scripts).map(([name, run]) => ({
+        at: `${path} ${name}`,
+        text: run,
+      })),
+    );
+
+    const lines = files
+      .filter((file) => !file.includes('ISSUE_TEMPLATE'))
+      .flatMap((file) =>
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .map((text, index) => ({ at: `${relative(ROOT, file)}:${String(index + 1)}`, text })),
+      );
+
+    expect([...lines, ...scripts].filter(({ text }) => AGENT.test(text)).map(({ at }) => at)).toEqual([]);
   });
 
   it('keeps the full example matrix out of pull requests, so its name can read the matrix', () => {
