@@ -23,3 +23,4 @@ Closes #
      the widths. Say what you could not check. -->
 
 - `pnpm check`:
+- [ ] If a coding agent worked on this: [the repository's guard](https://github.com/mojo-molotov/figatellultimate/blob/dev/.claude/skills/agent-code-review/references/guard.md) was installed and on, the least protection against hostile skills, plugins and packages.

@@ -44,7 +44,7 @@ Short-lived work (`feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot
 
 3. Wait for CI (the ci-triage skill).
 4. Reread the diff against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the train's review's to find.
-5. Once every check is green, it boards a train (below), the only way into `dev` for a feature or a fix, alone or with others. A pull request gets no `/code-review` of its own: its CI is enough to board, and the train is reviewed whole before it reaches `dev`.
+5. Once every check is green, it boards a train (below), the only way into `dev` for a feature or a fix, alone or with others. A pull request gets no `/code-review` of its own: its CI is enough to board, and the train is reviewed whole before it reaches `dev`. A comment tells its author so (`tooling/train-notice.ts`).
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
 
@@ -93,26 +93,28 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
 
    One commit per pull request boarded, and the merge of `dev` when there was one.
 6. Review it, once nothing more boards (below).
-7. Merge once the review of that head (or the proof of its prose fix) is answered and every check is green: `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`. Then `git switch dev && git pull`, and check that no dead branch is left (below).
+7. Merge once the review is answered, its last fixes aboard, and every check is green: `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`. Then `git switch dev && git pull`, and check that no dead branch is left (below).
 8. Dispatch once the report workflows its passengers need.
 
 ### The train's review
 
-Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), and makes a head nobody read: review again, a fix of prose proved by a command excepted. A passenger whose findings take long is reverted, and boards a later train.
+Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
+
+**Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
 
 How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
 - **Code, a test, a script, a workflow or the published skill** in any passenger: `/code-review medium --max-findings all --include-nits <n>`, then a confirming pass on the fixed head, without the nits. A broken rule of CLAUDE.md is ranked as a nit, which the review leaves out unless asked.
-- **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass; a fix no command can prove is reviewed again. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
+- **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
 
 **A large train can have the cloud review instead**, `/code-review ultra <n>` (formerly `/ultrareview`), as its first pass, while the user has free ones left. Only the user can start it and see how many remain: when the train is worth it, give them the command in one line of an answer, as information, never as a question (`AskUserQuestion` stops the work until it is answered). It is worth it with code in several packages, or more than about a thousand changed lines without counting the lockfile and generated files. On a small train it is wasted: do not suggest it. When none is free, or the user has not started it by the time the train's checks are green, run the review above without waiting.
 
-Aim for two passes: one that finds, one that confirms. What made reviews run longer, with its remedy:
+What made reviews run longer, with its remedy:
 
 - **The review reports only its top findings.** Run the first pass with `--max-findings all`, so that every finding comes at once instead of one batch per pass.
 - **A fix mended the instance, not its kind.** Before pushing a fix, look for the same fault in the rest of the diff: after the way exports were read was fixed, the way names were matched in the text, the same question of how precise a match is, was the next pass's finding.
 
-About one train in five, add a third pass at the `high` level once the second has confirmed: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and the review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
+The third pass, when the draw gives one (`node -p "Math.random() < 0.2"`, once, before the first pass), is at the `high` level: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and the review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
 
 ## A batch
 

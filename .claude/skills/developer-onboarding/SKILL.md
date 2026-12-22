@@ -9,7 +9,7 @@ Provide an ordered, self-contained tour of `figatellultimate` without assuming p
 
 ## Ordered tour
 
-1. **Setup & rules:** read `CLAUDE.md` and `CONTRIBUTING.md` (English-only on GitHub, gitflow branches, local checks).
+1. **Setup & rules:** read `CLAUDE.md` (every tool's rules, `AGENTS.md` sends there) and `CONTRIBUTING.md` (English-only on GitHub, gitflow branches, local checks).
 2. **Branches & PR flow:** read `.claude/skills/gitflow/SKILL.md` (`dev` default, `feature/*` and `fix/*` squash-merged into a `train/<date>`, reviewed whole before `dev`, `main` stable).
 3. **Architecture & boundaries:** inspect `tooling/boundaries/roles.ts` and `.claude/skills/layer-boundaries/SKILL.md`.
 4. **Active work:** inspect GitHub Projects (`docs/contributing/projects-manual-steps.md`), open issues, and milestones.
