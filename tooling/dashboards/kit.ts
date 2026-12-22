@@ -48,6 +48,8 @@ export interface DashboardKpi {
 
 export interface PreviousRunLink {
   readonly name: string;
+  /** Whether its page has its data beside it: a run drawn from its Markdown has none. */
+  readonly hasData?: boolean | undefined;
   readonly published?: string | undefined;
 }
 
@@ -1298,7 +1300,10 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     summary: options.subtitle,
     figures: options.kpis.map(({ label, value, sub }) => ({ label, value, detail: sub })),
     notice: options.notice,
-    previousRuns: prevRuns.map((run) => ({ ...run, data: `runs/${run.name}/${DATA_FILE}` })),
+    previousRuns: prevRuns.map(({ hasData, ...run }) => ({
+      ...run,
+      data: hasData === true ? `runs/${run.name}/${DATA_FILE}` : undefined,
+    })),
     data: options.data,
   };
 

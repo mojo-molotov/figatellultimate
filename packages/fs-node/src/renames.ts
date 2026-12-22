@@ -65,7 +65,8 @@ export function readGitRenames(directory: string, since: string, folders: readon
   const options = ['-z', '-M', '--diff-filter=R', '--name-status', '--relative'];
 
   try {
-    const added = git(directory, 'log', '-1', '--diff-filter=A', '--format=%H', '--', since).trim();
+    // `--root`: the first commit lists its files whatever the machine's `log.showRoot`.
+    const added = git(directory, 'log', '--root', '-1', '--diff-filter=A', '--format=%H', '--', since).trim();
 
     const committed =
       added === ''

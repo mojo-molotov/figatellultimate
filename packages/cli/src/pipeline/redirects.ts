@@ -2,23 +2,29 @@
  * The site's redirect table (`redirects.json`, written by `migrate` or by hand), checked by `build`, `check` and
  * `watch` when the site keeps one: an old address must lead its reader to a page, in one hop.
  *
- *     redirects.json ──> validateRedirects ──> loop, chain, duplicate, missing target ──> `invalid-redirect`, an error
- *     git ──> renamed files ──> their old addresses, not redirected                   ──> `missing-redirect`, a warning
+ *     redirects.json ──> loop, chain, duplicate, missing target    ──> `invalid-redirect`, an error
+ *                    ──> target only the app knows, second hop     ──> `doubtful-redirect`, a warning
+ *     git            ──> renamed files, old address not redirected ──> `missing-redirect`, a warning
  *
  * Key design decisions:
  *     - Opted in by the file: a site without a table redirects its old addresses elsewhere (its host, its Next
  *       config), and is told nothing.
  *     - Renames come from git, not from the previous build: the warning lasts until the redirect is written, and a CI
  *       that never built the site gives it too.
- *     - An error for a broken redirect, which is always a fault; a warning for a missing one: the page may never have
- *       been published.
+ *     - An error only for what is a fault for certain: it stops the build. A target a route of the app may answer is a
+ *       warning, and so is a missing redirect: the page may never have been published. Rejected: the addresses the site
+ *       answers declared in the config, when a full address (`https://…`) already says that the target is elsewhere.
+ *     - A target this build leaves out (a draft, a scheduled article) is accepted: `migrate` writes such redirects, and
+ *       the page is to come.
  *     - Targets are not checked while the content has errors: a page left out by its own would look missing.
  *
  * Invariants, checked by `redirects-e2e.test.ts`:
  *     - A target the content, the app or another site answers is accepted.
  *     - A renamed page is reported until its old address is redirected or used again.
  *
- * Limitation: a renamed folder is reported by its entries, not by its own page.
+ * Limitations: a renamed folder is reported by its entries, not by its own page. An old address is the one today's
+ * config would give the old file: after a change of `base` or of default locale, it may never have existed. A shallow
+ * clone reports only the renames it holds. A target that a rewrite answers looks missing: written in full, it is not.
  */
 import { readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
@@ -37,7 +43,7 @@ import {
 } from '@figatellultimate/core';
 import { readGitRenames } from '@figatellultimate/fs-node';
 
-import { answeredByApp } from './links.js';
+import { appRoutesOf } from './links.js';
 
 /** The redirect table's file, at the project's root. */
 export const REDIRECTS_FILE = 'redirects.json';
@@ -93,6 +99,21 @@ export async function readRedirects(
   return table;
 }
 
+/** Whether two addresses are written alike, their query, fragment and encoding aside. */
+function samePath(one: string, other: string): boolean {
+  const [a, b] = [one, other].map((address) => {
+    const path = address.split(/[?#]/)[0] ?? '';
+
+    try {
+      return decodeURIComponent(path);
+    } catch {
+      return path;
+    }
+  });
+
+  return a === b;
+}
+
 /** What `redirectProblems` reads of a run. */
 export interface RedirectsInput {
   readonly config: FigatellultimateConfig;
@@ -100,6 +121,8 @@ export interface RedirectsInput {
   /** Each collection's folder, from the project's root. */
   readonly directories: Readonly<Record<string, string>>;
   readonly entries: readonly Entry[];
+  /** Every page of the content, those this build leaves out included. */
+  readonly structure: readonly EntryDescriptor[];
   /** Whether the content has no error: only then are the pages all known. */
   readonly readable: boolean;
 }
@@ -154,11 +177,11 @@ function renamedPages({ config, directory, directories, entries }: RedirectsInpu
  * @returns The diagnostics; none when the site keeps no `redirects.json`.
  *
  * @example
- * await redirectProblems({ config, directory, directories, entries, readable: true });
+ * await redirectProblems({ config, directory, directories, entries, structure, readable: true });
  * // [{ code: 'invalid-redirect', data: { problem: 'loop', from: '/a', to: '/a', end: null }, … }]
  */
 export async function redirectProblems(input: RedirectsInput): Promise<Diagnostic[]> {
-  const { config, directory, entries, readable } = input;
+  const { config, directory, entries, structure, readable } = input;
   const table = await readRedirects(directory);
 
   if (table === undefined) return [];
@@ -176,25 +199,38 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
 
   const { locales, collections, taxonomies = {} } = config;
 
-  const site = siteAddressesOf({
+  const urls = createUrlBuilder(locales, config.urls);
+  const site = siteAddressesOf({ locales, collections, taxonomies, entries, urls });
+
+  const planned = siteAddressesOf({
     locales,
     collections,
     taxonomies,
-    entries,
-    urls: createUrlBuilder(locales, config.urls),
+    entries: structure.map((descriptor) => ({ descriptor, terms: {}, body: '' })),
+    urls,
   });
 
-  const answered = await answeredByApp(config, directory);
-  const live = (link: string): boolean => site.answers(link) || answered(link);
+  const app = await appRoutesOf(config, directory);
+  const live = (link: string): boolean => site.answers(link) || app.answers(link);
+  const accepted = (link: string): boolean => live(link) || planned.answers(link);
 
-  const broken = validateRedirects(table, readable ? table.map(({ to }) => to).filter(live) : undefined).map(
-    ({ kind, from, to, end = null }): Diagnostic => ({
-      code: 'invalid-redirect',
-      severity: 'error',
-      ...LOCATED,
-      data: { problem: kind, from, to, end },
-      suggestions: kind === 'missing-target' ? site.closest(to) : [],
-    }),
+  const broken = validateRedirects(table, readable ? table.map(({ to }) => to).filter(accepted) : undefined).map(
+    ({ kind, from, to, end = null }): Diagnostic =>
+      kind === 'missing-target' && app.mayAnswer(to)
+        ? {
+            code: 'doubtful-redirect',
+            severity: 'warning',
+            ...LOCATED,
+            data: { problem: kind, from, to, end },
+            suggestions: site.closest(to),
+          }
+        : {
+            code: 'invalid-redirect',
+            severity: 'error',
+            ...LOCATED,
+            data: { problem: kind, from, to, end },
+            suggestions: kind === 'missing-target' ? site.closest(to) : [],
+          },
   );
 
   if (!readable) return broken;
@@ -209,5 +245,21 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
       suggestions: [],
     }));
 
-  return [...broken, ...forgotten];
+  const hops = table.flatMap(({ from, to }): Diagnostic[] => {
+    const end = app.answers(to) ? undefined : site.addressOf(to);
+
+    return end === undefined || samePath(end, to)
+      ? []
+      : [
+          {
+            code: 'doubtful-redirect',
+            severity: 'warning',
+            ...LOCATED,
+            data: { problem: 'chain', from, to, end },
+            suggestions: [],
+          },
+        ];
+  });
+
+  return [...broken, ...hops, ...forgotten];
 }

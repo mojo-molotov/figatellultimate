@@ -454,7 +454,7 @@ describe('custom report dashboards', () => {
 
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
-      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z' }, { name: '40' }],
+      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z', hasData: true }, { name: '40' }],
       markdown: [
         scores,
         '### Optimized `/_next/image` files',
@@ -472,6 +472,9 @@ describe('custom report dashboards', () => {
       ].join('\n'),
     });
 
+    // Only a run whose page has its data is given an address for it.
+    expect(lhHtml).toContain('"data":"runs/41/data.json"');
+    expect(lhHtml).not.toContain('runs/40/data.json');
     expect(lhHtml).toContain('id="tab-images"');
     expect(lhHtml).toContain('2 images');
     expect(lhHtml).toContain(safeJson('https://example.org/_next/image?url=%2Flogo.png&w=640'));

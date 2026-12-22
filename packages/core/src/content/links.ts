@@ -65,6 +65,8 @@ function pageOf(link: string): string | undefined {
 export interface SiteAddresses {
   /** Whether a link leads to one of the pages, or to a file, which is none of the content's. */
   readonly answers: (link: string) => boolean;
+  /** The one address of the page a link leads to, which another writing of it redirects to; `undefined` without a page. */
+  readonly addressOf: (link: string) => string | undefined;
   /** The closest pages of a link that leads nowhere, three at most. */
   readonly closest: (link: string) => readonly string[];
 }
@@ -92,14 +94,17 @@ export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
     ...termPagesOf({ locales, collections, taxonomies, urls, entries }),
   ];
 
-  const addresses = new Set(pages.map((page) => pageOf(urls.url(page)) ?? '/'));
-  const known = new Set(addresses);
+  // Each writing of a page's address, as compared, with the address the site gives it.
+  const known = new Map(pages.map((page) => [pageOf(urls.url(page)) ?? '/', urls.url(page)]));
+  const addresses = [...known.keys()];
 
-  for (const { locale, route } of pages) {
+  for (const page of pages) {
+    const { locale, route } = page;
+
     if (locale !== locales.default) continue;
 
-    known.add(route);
-    known.add(route === '/' ? `/${locale}` : `/${locale}${route}`);
+    for (const written of [route, route === '/' ? `/${locale}` : `/${locale}${route}`])
+      if (!known.has(written)) known.set(written, urls.url(page));
   }
 
   return {
@@ -108,7 +113,8 @@ export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
 
       return page === undefined || known.has(page);
     },
-    closest: (link) => suggest(pageOf(link) ?? link, [...addresses]).slice(0, 3),
+    addressOf: (link) => known.get(pageOf(link) ?? ''),
+    closest: (link) => suggest(pageOf(link) ?? link, addresses).slice(0, 3),
   };
 }
 

@@ -430,6 +430,21 @@ export type InvalidRedirectDiagnostic = DiagnosticOf<
     readonly end: string | null;
   }
 >;
+/**
+ * A redirect that may work and deserves a look: its target is no page of the content but the app may answer it, or it
+ * is another writing of a page's address (`/fr/about` for `/about`), which the site redirects once more to `end`.
+ */
+export type DoubtfulRedirectDiagnostic = DiagnosticOf<
+  'doubtful-redirect',
+  'warning',
+  {
+    readonly problem: 'missing-target' | 'chain';
+    readonly from: string;
+    readonly to: string;
+    /** The page's own address for a `chain`; `null` otherwise. */
+    readonly end: string | null;
+  }
+>;
 /** A page's file renamed since the site keeps a redirect table, which does not redirect its old address. */
 export type MissingRedirectDiagnostic = DiagnosticOf<
   'missing-redirect',
@@ -512,6 +527,7 @@ export type WarningDiagnostic =
   | DeadLinkDiagnostic
   | LongArticleDiagnostic
   | ShallowGitHistoryDiagnostic
+  | DoubtfulRedirectDiagnostic
   | MissingRedirectDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */

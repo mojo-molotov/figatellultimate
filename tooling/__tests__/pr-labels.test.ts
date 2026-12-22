@@ -57,6 +57,15 @@ describe('labelChangeOf', () => {
       remove: ['size:XL', 'breaking'],
     });
   });
+
+  it('draws again the type and the area CI put, once the title and the files say something else', () => {
+    const labels = ['documentation', 'area:agents', 'size:S'];
+
+    expect(labelChangeOf({ title: 'feat(core): add a field', labels, automatic: labels, files: [core] })).toEqual({
+      add: ['enhancement', 'area:core'],
+      remove: ['documentation', 'area:agents'],
+    });
+  });
 });
 
 it.each([

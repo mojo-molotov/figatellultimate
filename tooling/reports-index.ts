@@ -848,6 +848,7 @@ function appendFollowingTable(html: string[], lines: readonly string[], index: n
 /** A previous run of the load test, listed below the newest: its folder's name (its run number), date and budgets. */
 export interface PreviousRun {
   readonly name: string;
+  readonly hasData?: boolean | undefined;
   readonly published?: string | undefined;
   readonly counts?: Counts | undefined;
 }
@@ -1231,7 +1232,12 @@ function runContext(runs: string, family: string, kept: readonly string[]) {
   const previous = older.map((name): PreviousRun => {
     const meta = readRun(name);
 
-    return { name, published: meta?.published, counts: meta?.counts };
+    return {
+      name,
+      hasData: existsSync(join(runs, name, DATA_FILE)),
+      published: meta?.published,
+      counts: meta?.counts,
+    };
   });
 
   const history: readonly LighthouseHistoryReport[] =
@@ -1547,7 +1553,7 @@ if (import.meta.main) {
 
       for (const name of dropped) rmSync(join(runs, name), { recursive: true, force: true });
 
-      const { newest, previous, history, latest } = runContext(runs, family, kept);
+      const { newest, history, latest } = runContext(runs, family, kept);
 
       for (const name of kept) {
         const runDir = join(runs, name);
@@ -1570,6 +1576,8 @@ if (import.meta.main) {
         writePage(runDir, runDash, renderMarkdownPage(title, runMd, '../../', { family, run: name }));
       }
 
+      // Read once their pages are drawn: which of them have their data is only known then.
+      const { previous } = runContext(runs, family, kept);
       const latestAssets = join(runs, newest, assetsName);
 
       rmSync(rootAssets, { recursive: true, force: true });

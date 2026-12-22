@@ -5,6 +5,7 @@
  *     app/[locale]/contact/page.tsx    ──> /contact            answered
  *     app/(shop)/shop/[id]/page.tsx    ──> /shop, /shop/…      answered
  *     app/[locale]/[[...url]]/page.tsx ──> nothing: the content's own route, whose pages the core knows
+ *     app/[locale]/[city]/page.tsx     ──> /…                  may be answered: only the app knows which
  *
  * Key design decision: a route with a parameter answers everything under its fixed part, unless that part belongs to a
  * collection or a taxonomy: those addresses are the content's, and hiding them would hide the dead links too.
@@ -24,24 +25,34 @@ import {
 
 /** Where Next reads the routes, the first that exists. */
 const APP_FOLDERS = ['app', 'src/app'];
+/** Next's older router, whose routes are not read. */
+const PAGES_FOLDERS = ['pages', 'src/pages'];
 const ROUTE = /(?:^|\/)(?:page|route)\.[cm]?[jt]sx?$/;
 
 const within = (path: string, base: string): boolean => path === base || path.startsWith(`${base}/`);
+
+/** What the app's own routes say of an address, its language included or not. */
+export interface AppRoutes {
+  /** Whether the app answers it. */
+  readonly answers: (link: string) => boolean;
+  /**
+   * Whether the app may answer it, which only running it would tell: a route with a parameter has its shape, or the
+   * routes cannot be read (Next's `pages/`, another framework).
+   */
+  readonly mayAnswer: (link: string) => boolean;
+}
 
 /**
  * The addresses the app's own routes answer, read from their files.
  *
  * @param config - The config: its locales, its collections and its taxonomies.
  * @param directory - The project's root, where `app/` or `src/app/` is.
- * @returns Whether the app answers a link, its language included or not.
+ * @returns What tells whether the app answers a link, or may.
  *
  * @example
- * (await answeredByApp(config, directory))('/en/contact'); // true, with app/[locale]/contact/page.tsx
+ * (await appRoutesOf(config, directory)).answers('/en/contact'); // true, with app/[locale]/contact/page.tsx
  */
-export async function answeredByApp(
-  config: FigatellultimateConfig,
-  directory: string,
-): Promise<(link: string) => boolean> {
+export async function appRoutesOf(config: FigatellultimateConfig, directory: string): Promise<AppRoutes> {
   let files: string[] = [];
 
   for (const app of APP_FOLDERS) {
@@ -50,6 +61,12 @@ export async function answeredByApp(
     if (files.length > 0) break;
   }
 
+  const others = await Promise.all(
+    PAGES_FOLDERS.map((pages) => readdir(join(directory, pages), { recursive: true }).catch(() => [])),
+  );
+
+  const unread = files.length === 0 || others.flat().some((file) => /\.[cm]?[jt]sx?$/.test(file));
+
   const bases = [
     ...Object.values(config.collections).map(({ base }) => base),
     ...Object.values(config.taxonomies ?? {}).flatMap(({ pages }) => pages?.base ?? []),
@@ -57,6 +74,7 @@ export async function answeredByApp(
 
   const fixed = new Set<string>();
   const open = new Set<string>();
+  const shapes: string[][] = [];
 
   for (const file of files.map((path) => path.replaceAll('\\', '/')).filter((path) => ROUTE.test(path))) {
     const segments = file
@@ -72,16 +90,36 @@ export async function answeredByApp(
 
     if (parameter === -1) fixed.add(path);
     else if (path !== '/' && !bases.some((base) => within(path, `/${base}`))) open.add(path);
+    // A catch-all there is the content's own route, whose pages are known.
+    else if (!segments.some((segment) => segment.includes('[...'))) shapes.push(segments);
   }
 
-  return (link) => {
+  const segmentsOf = (link: string): string[] => {
     const segments = (link.split(/[?#]/)[0] ?? '').split('/').filter((segment) => segment !== '');
 
     if (Object.hasOwn(config.locales.info, segments[0] ?? '')) segments.shift();
 
-    const path = `/${segments.join('/')}`;
+    return segments;
+  };
 
-    return fixed.has(path) || [...open].some((base) => within(path, base));
+  return {
+    answers: (link) => {
+      const path = `/${segmentsOf(link).join('/')}`;
+
+      return fixed.has(path) || [...open].some((base) => within(path, base));
+    },
+    mayAnswer: (link) => {
+      const segments = segmentsOf(link);
+
+      return (
+        unread ||
+        shapes.some(
+          (shape) =>
+            shape.length === segments.length &&
+            shape.every((segment, index) => segment.startsWith('[') || segment === segments[index]),
+        )
+      );
+    },
   };
 }
 
@@ -103,7 +141,7 @@ export async function deadLinksOf(
 
   if (dead.length === 0) return dead;
 
-  const answered = await answeredByApp(config, directory);
+  const app = await appRoutesOf(config, directory);
 
-  return dead.filter(({ data }) => !answered(data.link));
+  return dead.filter(({ data }) => !app.answers(data.link));
 }

@@ -339,17 +339,19 @@ Vous pouvez aussi modifier `redirects.json` à la main, pour rediriger une page 
 
 ```text
 ✖ the redirect from "/blog/news/launch" to "/blog/news/first-versoin" leads to no page of this site  [invalid-redirect]
-  did you mean "/blog/news/first-version"?
+  → did you mean "/blog/news/first-version"?
 ```
+
+Un brouillon ou un article programmé est accepté. Si seule votre application peut dire qu’une adresse répond, vous recevez un avertissement, et rien ne s’arrête.
 
 Ils vous préviennent aussi quand vous renommez une page sans rediriger son ancienne adresse&nbsp;:
 
 ```text
-⚠ a page moved from "/blog/news/launch" to "/blog/news/first-version", and its old address is not redirected  [missing-redirect]
-  if it was published, add { "from": "/blog/news/launch", "to": "/blog/news/first-version" }
+▲ a page moved from "/blog/news/launch" to "/blog/news/first-version", and its old address is not redirected  [missing-redirect]
+  → if it was published, add { "from": "/blog/news/launch", "to": "/blog/news/first-version" }
 ```
 
-Les renommages sont lus dans Git, à partir du commit qui ajoute `redirects.json`.  
+Les renommages sont lus dans Git, à partir du commit qui ajoute `redirects.json`&nbsp;: sur une CI, récupérez tout l’historique (`fetch-depth: 0` sur GitHub Actions).  
 Pour être prévenu dès le début, créez le fichier avec une liste vide, `[]`.
 
 ### Dossier de la langue par défaut
