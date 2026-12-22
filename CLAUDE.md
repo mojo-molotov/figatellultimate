@@ -64,6 +64,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `single-source` | find what is written twice, choose the one that holds the truth |
+| `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back |
 | `test-families` | choose where a test goes, and write it |
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
@@ -81,6 +82,10 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 - Only the skills that maintain the repository are concerned for now. Once work starts on those written for the library's users, the review covers them too.
 - The user is told what was added and why, or that nothing was worth it.
 
+### The monthly review of the skills
+
+Once a month, the skills themselves are reviewed with the `skill-review` skill: those that became counterproductive, too long, repeated, or that hold back what the latest Claude models do by themselves. The first entry of its changelog (`.claude/skills/skill-review/references/changelog.md`) holds the date of the last review: the first session that finds none, or one more than a month old, does it. Only a Claude model does; any other skips it and leaves the date as it is.
+
 ## Workflow
 
 ### From a GitHub issue to a verified change
@@ -93,9 +98,9 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 **Prepare the PR** when delivery is authorized. Follow [commits](.claude/skills/commits/SKILL.md) and open a PR against `dev`. Pair each acceptance criterion with a command and result, a file or a screenshot. Use `Closes #<number>` for a complete resolution. For partial work, link the issue with `Refs #<number>` and list what remains.
 
-**Review the diff** and the checks on the latest commit. A pull request is merged only after an independent review of its diff (`/code-review` on it, never the author's own reading; the gitflow skill says how deep, by what the diff touches, and what stands for it on Dependabot, batch, version and back-merge pull requests) whose findings are each fixed or answered on the pull request, and pull requests are merged one at a time, never in a batch: a green CI says the change breaks nothing, not that it is right or needed. Use [ci-triage](.claude/skills/ci-triage/SKILL.md) to investigate a failed job. Reproduce the failure, fix it, rerun the affected checks and update the PR evidence. Address review feedback in the same loop. If blocked, leave the branch, verified results and next step on the issue.
+**Review the diff** and the checks on the latest commit. A pull request boards a `train/<date>` once its CI is green, with no review of its own. The train is what is reviewed, whole, before it joins `dev`: an independent review of its diff (`/code-review` on it, never the author's own reading; the gitflow skill says how deep, by what the diff touches, and what stands for it on batch, version and back-merge pull requests) whose findings are each fixed or answered on the train's pull request. A green CI says the change breaks nothing, not that it is right or needed. Use [ci-triage](.claude/skills/ci-triage/SKILL.md) to investigate a failed job. Reproduce the failure, fix it, rerun the affected checks and update the PR evidence. Address review feedback in the same loop. If blocked, leave the branch, verified results and next step on the issue.
 
-**Verify the result on `dev`** after an authorized squash merge with green checks. Check any affected report that publishes only there. For a completed issue, post `Resolved in #<PR number>` with the evidence and confirm the issue is closed and its project cards are **Done**.
+**Verify the result on `dev`** after an authorized merge with green checks, its own or its train's. Check any affected report that publishes only there. For a completed issue, post `Resolved in #<PR number>` with the evidence and confirm the issue is closed and its project cards are **Done**.
 
 ### Local work
 
@@ -114,14 +119,17 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 ### The todolist
 
-Shown in the terminal **only when the user asks for it**, never as a reminder, nor after a push. It is then whole, done tasks included, in the user's language:
+Shown in the terminal **only when the user asks for it**, never as a reminder, nor after a push. It is then whole, done tasks included:
 
 - sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
 - a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
 - audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
 - last, what waits for the user ("Waiting for the user"), or that nothing does.
+  It opens with "Ultra reviews you can start": a line per train large enough for one (the gitflow skill says which), with its pull requests, its size and the exact command, `/code-review ultra <n>`. It is information, nothing waits for it, and it is never asked as a question. A line stays after the train's merge, so that the user can still start the review afterwards, and goes once the review is run or the user drops it; the findings of a late one are fixed on a new branch.
 
-It lives in `TODO.md`, at the root, in the same layout and in English, as everything written in the repository (only its display in the terminal is translated): a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
+It lives in `TODO.md`, at the root, in the same layout and in English, as everything written in the repository: a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
+
+Anyone may leave raw notes in it, in any language and any form. Whoever resumes the work normalizes them first, before any task: each request becomes a numbered line of the layout above, and one already covered goes to the task that covers it. A question, or a note whose meaning is not certain, is never guessed at: it goes under "Waiting for the user", word for word. Git keeps no history of this file, so the raw text is added at the end of `.tmp/todo-notes/<YYYY-MM-DD>.md`, whatever that file already holds, before it is removed, and the answer to the user says what each note became.
 
 ### After an audit
 
@@ -129,14 +137,14 @@ An audit ends with the repository's skills (`.claude/skills/`) updated with what
 
 ### After a review
 
-Each finding of a review, automated or human, is sorted as one-off (a slip in this diff) or one that could come back (a kind of fault the next change could make again). One that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script, and into a test or a lint rule where one can catch it, in the same pull request or the next. The pull request's review section names the skill changed for each, or says why the finding was one-off: a review that only fixes its findings teaches nothing, and the same fault returns in the next diff. A rule enters a skill once a finding has shown it here, written with the case of this repository that showed it, never as generic advice ahead of a fault; and a rule a later finding contradicts is corrected, not stacked with another. The gitflow skill says how a pull request gets to two passes.
+Each finding of a review, automated or human, is sorted as one-off (a slip in this diff) or one that could come back (a kind of fault the next change could make again). One that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script, and into a test or a lint rule where one can catch it, in the same pull request or the next. The train's review section names the skill changed for each, or says why the finding was one-off: a review that only fixes its findings teaches nothing, and the same fault returns in the next diff. A rule enters a skill once a finding has shown it here, written with the case of this repository that showed it, never as generic advice ahead of a fault; and a rule a later finding contradicts is corrected, not stacked with another. The gitflow skill says how a review gets to two passes.
 
 ## Branches
 
 The repository follows **gitflow**; the gitflow skill has the commands.
 
-- `main` holds what is stable and tested, published or not; `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green. `feature/<name>`, `fix/<name>` and `dependabot/…` join `dev` by **squash**; `batch/<date>`, `release/<version>`, `changeset-release/*`, `hotfix/<name>`, and back-merges from `main` to `dev` join by **merge commit** so `main` and `dev` share a history.
-- Work starts from `dev` on a `feature/<name>` or `fix/<name>` branch, one subject per branch, and joins `dev` by squash. A `batch/<date>` branch starts from `dev` once it is all green, weekly workflows included, and its tests have been reviewed (below); it joins `main` by merge commit, which puts the site in production and publishes nothing. When the user decides to publish, `release.yml` opens a `changeset-release/*` version pull request, or a manual `release/<version>` branch starts from `main`; either joins `main` by merge commit, and `main` is merged back into `dev` by merge commit; a `hotfix/<name>` branch starts from `main`, joins it by merge commit, and `main` is merged back into `dev` by merge commit.
+- `main` holds what is stable and tested, published or not; `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green. `feature/<name>`, `fix/<name>` and `dependabot/…` join a `train/<date>` by **squash**, alone or several together, which takes them to `dev`; `train/<date>`, `batch/<date>`, `release/<version>`, `changeset-release/*`, `hotfix/<name>`, and back-merges from `main` to `dev` join by **merge commit** so `main` and `dev` share a history.
+- Work starts from `dev` on a `feature/<name>` or `fix/<name>` branch, one subject per branch, and joins `dev` on a train. A `batch/<date>` branch starts from `dev` once it is all green, weekly workflows included, and its tests have been reviewed (below); it joins `main` by merge commit, which puts the site in production and publishes nothing. When the user decides to publish, `release.yml` opens a `changeset-release/*` version pull request, or a manual `release/<version>` branch starts from `main`; either joins `main` by merge commit, and `main` is merged back into `dev` by merge commit; a `hotfix/<name>` branch starts from `main`, joins it by merge commit, and `main` is merged back into `dev` by merge commit.
 - **The tests are reviewed before anything new reaches `main`**: before each batch, the suite is gone through with the test-upkeep and test-integrity skills, and what that teaches goes into them. A release carries only what batches already brought; a hotfix does not wait, its own tests are reviewed with it. The gitflow skill has the steps.
 - A merged branch is deleted at once, on GitHub and on the machine, its worktree with it: only `main`, `dev`, the branches of open work and the reports' (`reports/*`) stay.
 - "Commit and push" means: on the branch of that work, with its pull request to `dev`.
@@ -195,6 +203,7 @@ Test what matters, from the outside, the way a user meets it: the public contrac
 
 ## Language
 
+- **Always answer the user in English**, whatever the language of their messages, which are read as they are written.
 - **Write code, tool output, commit messages, READMEs and this file in English.**
 - **Always write code comments and JSDoc in English.** The only exception is a comment addressed to readers inside a code snippet in multilingual documentation. Translate that comment into the language of the article.
 - **American spelling in code**: identifiers (variables, functions, types, properties) and test titles use American English, `center`, `meter`, `liter`, `theater`, `fiber`, `caliber`, `specter`, `luster`, never the British `centre`, `metre`, `litre`, `theatre`, `fibre`, `calibre`, `spectre`, `lustre`, which read as French; and `color`, `behavior`, `honor`, `neighbor`, never the `-our` spellings. Checked by `tooling/__tests__/american-spelling.test.ts`.

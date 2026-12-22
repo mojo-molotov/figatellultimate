@@ -29,6 +29,7 @@ afterEach(() => {
   delete root.dataset['toc'];
   delete root.dataset['archiveView'];
   delete root.dataset['filteredListing'];
+  delete root.dataset['selectsPosts'];
   delete root.dataset['siteTheme'];
   delete root.dataset['sitePalette'];
   localStorage.clear();
@@ -89,6 +90,14 @@ describe('filtered listings', () => {
     expect(script.toLowerCase()).not.toContain('</');
     run(script);
     expect(root.dataset['filteredListing']).toBe('loading');
+    expect(root.dataset['selectsPosts']).toBe('');
+  });
+
+  it("tells a parameter that selects posts from someone else's, whose page keeps showing what it was served with", () => {
+    window.history.replaceState({}, '', '/blog?utm_source=mail');
+    run(filteredListingScript());
+    expect(root.dataset['filteredListing']).toBe('loading');
+    expect(root.dataset['selectsPosts']).toBeUndefined();
   });
 
   it('leaves a default page alone', () => {

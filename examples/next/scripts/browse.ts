@@ -490,6 +490,40 @@ scenario('Listings', 'Filters applied before the index loads', async (_browser, 
   );
 });
 
+// The blog root opened on two authors, as a co-written post's link preview does: their posts rather than its folders,
+// paginated on a phone too, where the root alone loads its folders on scroll. A parameter that filters nothing leaves
+// the folders.
+scenario('Listings', 'Blog root filtered by its address', async (browser) => {
+  const pair = ['igor', 'napoleon'];
+
+  const expected = blogIndex.filter(
+    (item) => item.locale === 'fr' && !item.reserved && item.terms.authors.some((author) => pair.includes(author)),
+  ).length;
+
+  check(expected > perPage, `/blog: ${String(expected)} posts by ${pair.join(' or ')}, the check needs several pages`);
+
+  for (const phone of [false, true]) {
+    const page = await browser.newPage(
+      phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {},
+    );
+
+    const at = `/blog?${pair.map((author) => `authors=${author}`).join('&')}${phone ? ' on a phone' : ''}`;
+
+    await page.goto(`${base}/blog?authors=igor&authors=napoleon`, { waitUntil: 'networkidle' });
+    await page.locator('[data-slot="listing-cards"] [data-key]').first().waitFor();
+
+    const total = await page.locator('[data-slot="listing-total"]').innerText();
+
+    check(total.replace(/\D/g, '') === String(expected), `${at}: "${total}", not ${String(expected)} posts`);
+    check((await page.locator('[data-slot="folder-list"]').count()) === 0, `${at}: the folders still there`);
+    check(await page.locator('[data-slot="pagination"]').isVisible(), `${at}: no pagination`);
+
+    await page.goto(`${base}/blog?utm_source=feed`, { waitUntil: 'networkidle' });
+    check(await page.locator('[data-slot="folder-list"]').isVisible(), `/blog?utm_source=feed: its folders hidden`);
+    await page.close();
+  }
+});
+
 // The cards of a view the browser renders, from the listing's index, as the server's: their reading time kept.
 scenario('Listings', 'Server and browser card parity', async (_browser, open) => {
   const filtered = await open(`${LISTING}?tags=harp`);

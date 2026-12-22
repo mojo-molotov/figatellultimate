@@ -27,9 +27,9 @@ Hand failing jobs to **ci-triage**. In the PR worktree verify that HEAD matches 
 
 For an authorized repair, reproduce the failure, fix its cause, run the focused checks and `pnpm check`, then update the same PR and wait for the new head's checks.
 
-## Merge and clean up one at a time
+## Merge and clean up
 
-Immediately before each authorized merge, refresh the head, base, reviews and checks. A pull request without an answered independent review (as deep as **gitflow**'s step 4 says; Dependabot's are reviewed by the dependabot skill's reading) is not ready, however green its checks. Require the current head's applicable checks to pass and GitHub to allow the merge. Stop on changes, conflicts or blocked checks. Use the merge method in **gitflow** and pin the SHA its step 4 noted with `--match-head-commit`. Squash ordinary contributions into `dev`. Reassess remaining PRs against the updated base after each merge.
+Immediately before each authorized merge, refresh the head, base, reviews and checks. A pull request is ready to board a train once its checks are green (Dependabot's, once read by the dependabot skill). A train without an answered independent review (**gitflow**, "The train's review") is not ready for `dev`, however green its checks. Require the current head's applicable checks to pass and GitHub to allow the merge. Stop on changes, conflicts or blocked checks. Use the merge method in **gitflow** and pin the SHA it notes with `--match-head-commit`. Squash ordinary contributions into a train, never into `dev`. Reassess remaining PRs against the updated base after each merge.
 
 For a linked worktree, omit `--delete-branch` during merge. Verify GitHub reports MERGED and record the merge commit. Compare the local and remote branch tips against the reviewed SHA. Inspect `git worktree list` and the worktree status. Preserve any unexpected commits, edits or untracked work. From outside the clean temporary worktree remove it first, then follow **gitflow** to delete only verified merged branches that remain. Report what was removed or retained.
 

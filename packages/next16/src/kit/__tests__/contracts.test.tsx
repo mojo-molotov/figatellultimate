@@ -183,6 +183,7 @@ describe('Next16 kit & codegen contracts', () => {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: { render: () => <p>Rendered</p> },
       search: { collections: () => ({ pages: 'Pages', blog: 'Blog' }) },
+      head: { feedSegment: 'feed.xml', feedCollection: 'blog' },
     });
 
     const blogRoutes = createNextBlogRoutes(core, {
@@ -207,9 +208,14 @@ describe('Next16 kit & codegen contracts', () => {
         authors: {
           base: 'authors',
           field: 'writers',
-          terms: ['ada'] as const,
-          data: { ada: { avatar: '/ada.png' } },
-          findByUrl: (url) => (url === authorUrl ? authorPage : undefined),
+          terms: ['ada', 'editors'] as const,
+          data: { ada: { avatar: '/ada.png' }, editors: { avatar: '/editors.png' } },
+          findByUrl: (url) =>
+            url === authorUrl
+              ? authorPage
+              : url === '/authors/editors'
+                ? { ...authorPage, url, term: 'editors' as const }
+                : undefined,
           termUrl: () => authorUrl,
           listingIndexes: () => [authorPage],
         },
@@ -269,6 +275,41 @@ describe('Next16 kit & codegen contracts', () => {
     });
 
     expect(authorPageResult).toBeTruthy();
+
+    const siteFeed = { url: 'https://example.com/feed.xml', title: 'Demo' };
+
+    // An author's and a series' page announce the site's feed narrowed to them, which the route serves under these
+    // names, whatever the frontmatter calls its fields (`writers`, `trilogy`).
+    for (const [route, term, query, title] of [
+      [blog.authorsRoute, 'ada', '?authors=ada', 'taxonomies.authors.ada.name'],
+      [blog.seriesRoute, 'intro', '?series=intro', 'taxonomies.series.intro.title'],
+    ] as const) {
+      const metadata = await route.generateMetadata({ params: Promise.resolve({ locale: 'en', url: [term] }) });
+      const url = `https://example.com/feed.xml${query}`;
+
+      // Theirs first: a feed reader given the page's address follows the first it finds.
+      expect(metadata.alternates?.types).toEqual({ 'application/rss+xml': [{ url, title }, siteFeed] });
+
+      const feed = await blogRoutes.feedRoute.GET(new Request(url), { params: Promise.resolve({ locale: 'en' }) });
+
+      expect(await feed.text()).toContain('<title>Hello Root Blog</title>');
+    }
+
+    // A page can list a post that carries its term in another field than the one the feed filters on (a reviewer of
+    // the same taxonomy, not in `writers`): it has no feed of its own, whose address would answer 404.
+    const unknown = await blogRoutes.feedRoute.GET(new Request('https://example.com/feed.xml?authors=editors'), {
+      params: Promise.resolve({ locale: 'en' }),
+    });
+
+    expect(unknown.status).toBe(404);
+
+    const editors = await blog.authorsRoute.generateMetadata({
+      params: Promise.resolve({ locale: 'en', url: ['editors'] }),
+    });
+
+    expect(editors.title).toBeDefined();
+    expect(editors.alternates?.types).toEqual({ 'application/rss+xml': [siteFeed] });
+    expect(postMeta.alternates?.types).toEqual({ 'application/rss+xml': [siteFeed] });
 
     // 6. Reserved entries work in siteKit.own, blog.own, and sections.own even when urls.findByUrl returns undefined.
     const ownSite = siteKit.own(() => Promise.resolve(reservedPage));

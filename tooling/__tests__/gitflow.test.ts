@@ -16,6 +16,10 @@ describe('gitflowProblem', () => {
     ['fix/lighthouse-history-colors', 'dev'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'dev'],
     ['main', 'dev'],
+    ['train/2026-12-22', 'dev'],
+    ['feature/series-panel', 'train/2026-12-22'],
+    ['fix/lighthouse-history-colors', 'train/2026-12-22-2'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'train/2026-12-22'],
     ['batch/2026-12-16', 'main'],
     ['batch/2026-12-16-2', 'main'],
     ['release/0.2.0', 'main'],
@@ -39,6 +43,11 @@ describe('gitflowProblem', () => {
     ['release/0.2.0', 'dev', 'feature/<name>'],
     ['changeset-release/main', 'dev', 'feature/<name>'],
     ['feature/panel', 'feature/series', 'takes no pull request'],
+    ['train/2026-12-22', 'main', 'only batch/<date>'],
+    ['train/next', 'dev', 'feature/<name>'],
+    ['feature/panel', 'train/next', 'takes no pull request'],
+    ['main', 'train/2026-12-22', 'a train takes feature/<name>'],
+    ['train/2026-12-21', 'train/2026-12-22', 'a train takes feature/<name>'],
   ])('refuses %s into %s, saying what to do', (head, base, advice) => {
     expect(gitflowProblem(head, base)).toContain(advice);
   });
@@ -52,8 +61,9 @@ describe('gitflow in the repository', () => {
     expect(ci).toContain('run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"');
   });
 
-  it('has Vercel deploy main and the batches that feed it alone: the site, and a preview before it changes', () => {
-    // A branch is deployed as soon as one rule it matches is true, and by default when it matches none.
+  it('has Vercel deploy main and the batches that feed it alone, never a train: the site, and a preview before it changes', () => {
+    // A branch is deployed as soon as one rule it matches is true, and by default when it matches none: a
+    // `train/<date>` matches `**` alone.
     expect(JSON.parse(read('examples/next/vercel.json'))).toHaveProperty('git.deploymentEnabled', {
       '**': false,
       main: true,
@@ -69,14 +79,23 @@ describe('gitflow in the repository', () => {
     expect(dependabot.match(/target-branch: dev/g)).toHaveLength(updates ?? 0);
   });
 
+  const NEW = '0'.repeat(40);
+  const EXISTING = '2'.repeat(40);
+  const PUSHED = '1'.repeat(40);
+  const DELETED = NEW;
+
   it.skipIf(process.platform === 'win32').each([
-    ['refs/heads/main', 1],
-    ['refs/heads/dev', 1],
-    ['refs/heads/feature/main', 0],
-    ['refs/tags/v1.0.0', 0],
-  ])('the hook answers a push to %s with the exit code %i', (ref, code) => {
+    ['refs/heads/main', PUSHED, EXISTING, 1],
+    ['refs/heads/main', DELETED, EXISTING, 1],
+    ['refs/heads/dev', PUSHED, EXISTING, 1],
+    ['refs/heads/train/2026-12-22', PUSHED, EXISTING, 1],
+    ['refs/heads/train/2026-12-22', PUSHED, NEW, 0],
+    ['refs/heads/train/2026-12-22', DELETED, EXISTING, 0],
+    ['refs/heads/feature/main', PUSHED, EXISTING, 0],
+    ['refs/tags/v1.0.0', PUSHED, NEW, 0],
+  ])('the hook answers a push to %s of %s, at %s on GitHub, with the exit code %i', (ref, pushed, remote, code) => {
     const { status } = spawnSync('sh', [join(ROOT, '.husky', 'pre-push'), 'origin', 'url'], {
-      input: `refs/heads/here ${'1'.repeat(40)} ${ref} ${'0'.repeat(40)}\n`,
+      input: `refs/heads/here ${pushed} ${ref} ${remote}\n`,
     });
 
     expect(status).toBe(code);

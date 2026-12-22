@@ -1,0 +1,74 @@
+/** Pages of the built site as a visitor gets them, for what Next runs at each request and leaves no file of. */
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+
+/** What the site answered to one address. */
+export interface Served {
+  readonly status: number;
+  readonly body: string;
+}
+
+/** Fails when something already listens on the port: its answers would pass for the built site's. */
+async function assertFree(port: number): Promise<void> {
+  const probe = createServer().listen(port);
+
+  await once(probe, 'listening').catch((cause: unknown) => {
+    throw new Error(`port ${String(port)} is already in use`, { cause });
+  });
+  probe.close();
+  await once(probe, 'close');
+}
+
+/**
+ * Starts the built site, asks it for each path, and stops it.
+ *
+ * @param paths - The paths, with their query string.
+ * @param port - A free port.
+ * @returns Each path's answer.
+ * @throws {Error} When the site does not start (not built, port taken) or does not answer within thirty seconds.
+ */
+export async function serve(paths: readonly string[], port: number): Promise<ReadonlyMap<string, Served>> {
+  const base = `http://localhost:${String(port)}`;
+
+  await assertFree(port);
+
+  const nextCli = createRequire(import.meta.url).resolve('next/dist/bin/next');
+
+  const server = spawn(process.execPath, [nextCli, 'start', '-p', String(port)], {
+    cwd: join(import.meta.dirname, '..'),
+    stdio: 'ignore',
+  });
+
+  try {
+    await once(server, 'spawn');
+    const deadline = Date.now() + 30_000;
+
+    while (
+      !(await fetch(base).then(
+        ({ ok }) => ok,
+        () => false,
+      ))
+    ) {
+      if (server.exitCode !== null) throw new Error(`next start exited with code ${String(server.exitCode)}`);
+
+      if (Date.now() > deadline) throw new Error(`next start did not answer on ${base} within 30 s`);
+
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+
+    return new Map(
+      await Promise.all(
+        paths.map(async (path): Promise<[string, Served]> => {
+          const response = await fetch(`${base}${path}`);
+
+          return [path, { status: response.status, body: await response.text() }];
+        }),
+      ),
+    );
+  } finally {
+    server.kill();
+  }
+}

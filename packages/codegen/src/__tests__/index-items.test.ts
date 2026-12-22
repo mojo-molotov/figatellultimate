@@ -55,7 +55,7 @@ const POSTS: Readonly<Record<string, { tags: string[]; authors: string[]; words:
   'news/b.mdx': { tags: ['bot'], authors: [], words: 10 },
   'news/c.mdx': { tags: [], authors: ['igor'], words: 10, written: { related: ['pages:setup', 'news/b'] } },
   'news/d.mdx': { tags: ['bot', 'release'], authors: [], words: 10 },
-  'news/en/a.mdx': { tags: ['bot'], authors: [], words: 10 },
+  'news/en/a.mdx': { tags: ['bot'], authors: [], words: 10, written: { date: undefined } },
 };
 
 const Index = v.looseObject({
@@ -63,6 +63,7 @@ const Index = v.looseObject({
     v.looseObject({
       url: v.string(),
       reading: v.object({ words: v.number(), minutes: v.number() }),
+      published: v.nullable(v.number()),
       related: v.array(v.string()),
     }),
   ),
@@ -105,6 +106,11 @@ afterAll(() => folder.cleanup());
 const item = (url: string) => items.find((one) => one.url === url);
 
 describe('generated index items, run', () => {
+  it('carry each entry’s publication instant, null when it has no date', () => {
+    expect(item('/blog/news/a')?.published).toBe(Date.UTC(2026, 0, 1));
+    expect(item('/en/blog/news/a')?.published).toBeNull();
+  });
+
   it('carry each entry’s reading: its words of prose, code left out, and the minutes they take', () => {
     expect(item('/blog/news/a')?.reading).toEqual({ words: WORDS_PER_MINUTE * 2 + 1, minutes: 3 });
     expect(item('/blog/news/b')?.reading).toEqual({ words: 10, minutes: 1 });

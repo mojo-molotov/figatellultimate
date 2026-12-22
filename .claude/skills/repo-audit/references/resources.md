@@ -100,6 +100,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
 | `single-source` | what is written twice, what disagrees |
+| `skill-review` | whether the skills still help, its changelog what past reviews changed |
 | `test-families` | whether each test is where it catches the most |
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |

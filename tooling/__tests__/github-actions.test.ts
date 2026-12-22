@@ -256,12 +256,18 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it('does not request another changeset from a version pull request or the back-merge of main into dev', () => {
+  it('does not request another changeset from a version pull request, a train or the back-merge of main into dev', () => {
     const ci = read('.github/workflows/ci.yml');
     const changesets = /\n {6}- name: Changesets\n([\s\S]*?)\n {6}- name:/.exec(ci)?.[1] ?? '';
 
     expect(changesets).toContain("!startsWith(github.event.pull_request.head.ref, 'changeset-release/')");
     expect(changesets).toContain("!(github.head_ref == 'main' && github.base_ref == 'dev')");
+
+    // A train's pull requests had both checks one by one, on commits GitHub has squashed since.
+    const messages = /\n {6}- name: Conventional commits\n([\s\S]*?)\n\n/.exec(ci)?.[1] ?? '';
+
+    for (const step of [changesets, messages])
+      expect(step).toContain("!(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')");
   });
 
   it('keeps the dependencies and the pinned actions up to date with Dependabot, its pull requests let through', () => {
@@ -490,9 +496,17 @@ describe('GitHub Actions', () => {
     const release = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
     const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';
+    const published = jobs.find((job) => job.startsWith('  published:')) ?? '';
 
     // Precondition: the jobs were read.
-    expect(jobs.map((job) => job.trim().split(':')[0])).toEqual(['plan', 'version', 'pack', 'verify', 'publish']);
+    expect(jobs.map((job) => job.trim().split(':')[0])).toEqual([
+      'plan',
+      'version',
+      'pack',
+      'verify',
+      'publish',
+      'published',
+    ]);
 
     // A push would publish every package at 0.0.0: without a changeset, what npm does not have is to be published.
     expect(head).toMatch(/^on:\n {2}workflow_dispatch:\n/m);
@@ -522,6 +536,11 @@ describe('GitHub Actions', () => {
     for (const script of ['check-tarballs.mts', 'local-registry.mts', 'smoke-consumer.mts']) {
       expect(release).toContain(`node tooling/release/${script}`);
     }
+
+    // What npm serves is read back after the publish, by a job that holds no right to publish.
+    expect(published).toContain('needs: [publish]');
+    expect(published).toContain('node tooling/release/verify-published.mts');
+    expect(published).not.toContain('id-token');
 
     // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.
     for (const script of ['local-registry.mts', 'smoke-consumer.mts']) {

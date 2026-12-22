@@ -27,7 +27,8 @@
  *       run is its number;
  *       the frequency its shortest word (`push`, `weekly`). No size, no notes, no host: what the reader scans for.
  *     - A row's name opens with an icon saying what it opens, named for screen readers: Allure's logo (from the
- *       favicon of its reports, Apache-2.0, `assets/allure-logo.svg`) or a dashboard's, drawn in the link's color.
+ *       favicon of its reports, Apache-2.0, `assets/allure-logo.svg`) or a dashboard's, a gauge drawn with that
+ *       logo's stroke and colors (`assets/dashboard-gauge.svg`), so that the two read as one set.
  *     - Over the page's color, a light tile (`assets/reports-tile.avif`, copied beside `index.html`) drifts left by
  *       exactly its width each loop, so the loop has no seam; it stands still under `prefers-reduced-motion`.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
@@ -251,17 +252,9 @@ const FOOTER_HTML =
 const KIND_ALLURE = '<span class="kind kind-allure" role="img" aria-label="Allure report"></span>';
 const KIND_DASHBOARD = '<span class="kind kind-dashboard" role="img" aria-label="Dashboard"></span>';
 
-/** A dashboard's icon: four panels, one of them a chart, as a mask the link's color fills. */
-const DASHBOARD_ICON = encodeURIComponent(
-  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'>" +
-    "<rect x='3' y='3' width='8' height='8' rx='1.5'/><rect x='13' y='3' width='8' height='5' rx='1.5'/>" +
-    "<rect x='13' y='10' width='8' height='11' rx='1.5'/><path d='M3 21v-6m4 6v-4m4 4v-8'/></svg>",
-);
-
 /** The rows' icons and the page's drifting tile, its width the distance of one loop. */
 const INDEX_ICONS_STYLE = `
 .kind { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; background: center / contain no-repeat; }
-.kind-dashboard { background: var(--link); mask: url("data:image/svg+xml,${DASHBOARD_ICON}") center / contain no-repeat; }
 html { background: var(--paper); }
 body { background: transparent; }
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(reports-tile.avif) 0 0 / 600px 600px repeat; opacity: .07; animation: tile-drift 240s linear infinite; }
@@ -690,7 +683,8 @@ function countsCell(counts: Counts | undefined, coverage: ReportMeta['coverage']
  * renderIndex([{ family: 'ci', title: 'CI', frequency: 'push', counts: { passed: 8512 } }]);
  */
 export function renderIndex(reports: readonly ReportMeta[]): string {
-  const allure = readFileSync(new URL('assets/allure-logo.svg', import.meta.url), 'utf8');
+  const icon = (file: string): string =>
+    `url("data:image/svg+xml,${encodeURIComponent(readFileSync(new URL(`assets/${file}`, import.meta.url), 'utf8'))}")`;
 
   const rows = [...reports]
     .sort((a, b) => (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
@@ -717,7 +711,7 @@ ${rows.join('\n')}
 </table>
 </div>`,
     FOOTER_HTML,
-    `${INDEX_STYLE}${INDEX_ICONS_STYLE}.kind-allure { background-image: url("data:image/svg+xml,${encodeURIComponent(allure)}"); }`,
+    `${INDEX_STYLE}${INDEX_ICONS_STYLE}.kind-allure { background-image: ${icon('allure-logo.svg')}; }\n.kind-dashboard { background-image: ${icon('dashboard-gauge.svg')}; }`,
   );
 }
 
