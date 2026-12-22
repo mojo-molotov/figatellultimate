@@ -192,6 +192,10 @@ jobs:
       - name: Read the workflows with zizmor
         if: always()
         run: pnpm scan:workflows
+      # A search for patterns in files: no agent and no model runs here, nor in any workflow.
+      - name: Scan the files coding agents read
+        if: always()
+        run: pnpm scan:agents
       # It reads the report with valibot: the packages are needed, installed after the firewall has let them through.
       - name: Look for duplicated code with Qlty
         if: always()

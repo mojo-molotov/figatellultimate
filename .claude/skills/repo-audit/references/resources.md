@@ -15,6 +15,7 @@ Run from the repository's root with `pnpm <script>`. `pnpm check` already runs t
 | `knip` | unused files, exports and dependencies |
 | `lint` | the code's rules, the packages' roles |
 | `lint:packages` | the published exports and types (publint, attw) |
+| `scan:agents` | what agents read here: hidden text, dangerous commands, files a tool runs by itself |
 | `scan:code` | security faults in the code (Semgrep) |
 | `scan:smells` | duplicated code, the most complex functions (Qlty) |
 | `scan:workflows` | security faults in the workflows (zizmor) |
@@ -61,6 +62,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | --- | --- |
 | `abstraction-placement` | whether shared abstractions sit at the right architectural layer |
 | `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
+| `agent-code-review` | whether what agents obey or run was reviewed, ours and third-party |
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
