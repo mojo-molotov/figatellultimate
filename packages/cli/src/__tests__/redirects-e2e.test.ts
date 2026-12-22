@@ -43,8 +43,11 @@ beforeAll(async () => {
   await project.create('package.json', JSON.stringify({ type: 'module' }));
   await project.create('.gitignore', 'node_modules/\n.figatellultimate/\n');
 
-  for (const route of ['contact', 'cities/[city]/map', '[section]/print', '[[...url]]'])
-    await project.create(`app/[locale]/${route}/page.tsx`, 'export default () => null;\n');
+  for (const route of ['contact/page.tsx', 'terms/page.mdx', 'cities/[city]/map/page.tsx', '[[...url]]/page.tsx'])
+    await project.create(`app/[locale]/${route}`, 'export default () => null;\n');
+
+  await project.create('app/[country]/[city]/page.tsx', 'export default () => null;\n');
+  await project.create('content/notes/2026/first.mdx', `---\ntitle: First\n---\n${'A first note. '.repeat(20)}\n`);
 
   await project.create('content/pages/plan.mdx', '---\ntitle: Plan\ndraft: true\n---\nNot published yet.\n');
 
@@ -61,14 +64,17 @@ const schema = v.object({ title: v.string(), draft: v.optional(v.boolean()), con
 const pages = withFigatellultimate(
   defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema }),
 );
-export default defineConfig({ content: [pages] });
+const notes = withFigatellultimate(
+  defineCollection({ name: 'notes', directory: 'content/notes', include: '**/*.mdx', schema }),
+);
+export default defineConfig({ content: [pages, notes] });
 `,
   );
 
   await project.create(
     'figatellultimate.config.ts',
     `import { join } from 'node:path';
-import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
+import { defineCollection, defineConfig, defineLocales, defineTaxonomy, locale, rest, slug } from '@figatellultimate/core';
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';
 
 export default defineConfig({
@@ -76,7 +82,9 @@ export default defineConfig({
   splitRoutes: false,
   collections: {
     pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()], strict: false }),
+    notes: defineCollection({ entry: 'note', base: 'notes', grammar: [locale(), rest('path'), slug()], strict: false }),
   },
+  taxonomies: { authors: defineTaxonomy(['ada'], { pages: { base: 'authors' } }) },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
     projectRoot: import.meta.dirname,
@@ -94,6 +102,7 @@ describe('the redirect table, checked by the build', () => {
         ['/old', '/about'],
         ['/en/old', '/en/about'],
         ['/write', '/contact'],
+        ['/conditions', '/terms'],
         ['/code', 'https://example.com/code'],
         ['/project', '/plan'],
       ),
@@ -106,7 +115,7 @@ describe('the redirect table, checked by the build', () => {
   it.each([
     ['a loop', tableOf(['/a', '/b'], ['/b', '/a']), 'comes back to where it started'],
     ['a chain', tableOf(['/older', '/old'], ['/old', '/about']), 'point it at the last address: "/about"'],
-    ['a missing page', tableOf(['/old', '/abuot']), 'did you mean "/about"'],
+    ['a missing page', tableOf(['/old', '/notes/2026/frist']), 'did you mean "/notes/2026/first"'],
     ['a source written twice', tableOf(['/old', '/about'], ['/old', '/guide']), 'is redirected twice'],
     ['a malformed address', tableOf(['old', '/about']), 'start both with "/"'],
     ['a table that is not a list', '{ "/old": "/about" }', 'is not a list of'],
@@ -119,10 +128,15 @@ describe('the redirect table, checked by the build', () => {
   });
 
   it.each([
-    ['a page only the app may know', '/about/print', 'only the app can tell'],
-    ["another writing of a page's address", '/fr/about', 'point it at the page\'s own address: "/about"'],
-  ])('warns about %s, and does not stop the build', async (_doubt, target, said) => {
-    const { code, output } = await check(tableOf(['/old', target]));
+    ['an address outside the collections', ['/old', '/abuot'], 'did you mean "/about"'],
+    ['a page a parameter at the root may answer', ['/old', '/notes/rome'], 'only the app can tell'],
+    ['the page of a term no article has yet', ['/old', '/authors/ada'], 'only the app can tell'],
+    ["another writing of a page's address", ['/old', '/fr/about'], 'point it at the page\'s own address: "/about"'],
+    ['a page of the content it hides', ['/about', '/guide'], '"/about" is the address of one'],
+    ['a page of the app it hides', ['/contact', '/about'], '"/contact" is the address of one'],
+    ['a page it sends back to itself', ['/about', '/fr/about'], '"/about" is the address of one'],
+  ] as const)('warns about %s, and does not stop the build', async (_doubt, redirect, said) => {
+    const { code, output } = await check(tableOf(redirect));
 
     expect(code).toBe(EXIT.ok);
     expect(output).toContain('[doubtful-redirect]');

@@ -27,7 +27,10 @@ import {
 const APP_FOLDERS = ['app', 'src/app'];
 /** Next's older router, whose routes are not read. */
 const PAGES_FOLDERS = ['pages', 'src/pages'];
-const ROUTE = /(?:^|\/)(?:page|route)\.[cm]?[jt]sx?$/;
+/** A route's file, whatever its extension: the app may add its own (`pageExtensions`), such as `.mdx`. */
+const ROUTE = /(?:^|\/)(?:page|route)\.\w+$/;
+/** The names a language's parameter goes by. */
+const LANGUAGE = /^\[(?:locale|lang|language|lng)\]$/;
 
 const within = (path: string, base: string): boolean => path === base || path.startsWith(`${base}/`);
 
@@ -35,6 +38,8 @@ const within = (path: string, base: string): boolean => path === base || path.st
 export interface AppRoutes {
   /** Whether the app answers it. */
   readonly answers: (link: string) => boolean;
+  /** Whether a page of the app has this very address, without any parameter. */
+  readonly hasPage: (link: string) => boolean;
   /**
    * Whether the app may answer it, which only running it would tell: a route with a parameter has its shape, or the
    * routes cannot be read (Next's `pages/`, another framework).
@@ -83,7 +88,13 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
       .filter((segment) => !segment.startsWith('(') && !segment.startsWith('@'));
 
     // The language, the first parameter: an address is compared without its own.
-    if (/^\[\w+\]$/.test(segments[0] ?? '')) segments.shift();
+    // A name that is not a language's may be a page's (`app/[city]`): its shape is then kept whole too.
+    if (/^\[\w+\]$/.test(segments[0] ?? '')) {
+      if (!LANGUAGE.test(segments[0] ?? '') && !segments.some((segment) => segment.includes('[...')))
+        shapes.push([...segments]);
+
+      segments.shift();
+    }
 
     const parameter = segments.findIndex((segment) => segment.startsWith('['));
     const path = `/${(parameter === -1 ? segments : segments.slice(0, parameter)).join('/')}`;
@@ -108,6 +119,7 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
 
       return fixed.has(path) || [...open].some((base) => within(path, base));
     },
+    hasPage: (link) => fixed.has(`/${segmentsOf(link).join('/')}`),
     mayAnswer: (link) => {
       const segments = segmentsOf(link);
 
