@@ -3,7 +3,7 @@ import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import type { UrlAdapter } from '@figatellultimate/facets';
 import type { NavigationNode } from '@figatellultimate/site';
 import type { PostItem } from '@figatellultimate/site/blog';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { isValidElement, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -521,6 +521,17 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(opened.container.querySelector('[data-slot="pagination"]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
 
+    // Its own links lead back to the first page: the pagination in use stays, and the keyboard focus with it.
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: /1/ }));
+    address.pathname = '/tags/a';
+    opened.rerender(listing(2));
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/1']);
+    });
+    expect(document.activeElement?.closest('[data-slot="pagination"]')).not.toBeNull();
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
+
     // Filtered from there, its address holds no page any more: the list starts over, as when it is opened there.
     Object.assign(address, { pathname: '/tags/a', search: 'authors=ada' });
     opened.rerender(listing(2));
@@ -532,6 +543,14 @@ describe('@figatellultimate/next16/kit: blog', () => {
     await waitFor(() => {
       expect(titles()).toEqual(['/blog/3', '/blog/1']);
     });
+
+    // The filter removed, the pages turned before it are forgotten: this list too starts over.
+    address.search = '';
+    opened.rerender(listing(2));
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/1']);
+    });
+    expect(opened.container.querySelector('[data-slot="pagination"]')).toBeNull();
   });
 
   it('filters and paginates BlogListingView through a stateful UrlAdapter', () => {

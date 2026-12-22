@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { COLUMNS, mergeTrain, REVIEWED, reviewProblems } from '../train-merge.ts';
+import { COLUMNS, mergeTrain, REVIEWED, reviewProblems, type Commit } from '../train-merge.ts';
 import { ARRIVAL } from '../train-notice.ts';
 import { REQUIRED_CHECKS } from '../train.ts';
 
@@ -21,9 +21,23 @@ const body = (...passes: readonly (readonly string[])[]): string =>
     .join('\r\n');
 
 const found = ['1', `\`${OLDER}\``, '3', '#1', '#4', 'honest-errors, test-integrity'];
+const FIX: Commit = { sha: 'c'.repeat(40), subject: 'fix: one thing (#4)' };
+const FEATURE: Commit = { sha: 'd'.repeat(40), subject: 'feat: another (#9)' };
+const DEV: Commit = { sha: 'e'.repeat(40), subject: "Merge branch 'dev' into train/2026-12-22" };
 /** What boarded since `OLDER`: the fix that `found` names. */
-const since = (): readonly string[] => ['fix: one thing (#4)'];
+const since = (): readonly Commit[] => [FIX];
 const clean = ['2', `\`${HEAD.slice(0, 12)}\``, '0', '', '', ''];
+const nothing = ['1', `\`${OLDER}\``, '0', '', '', ''];
+
+/** A line proving by a command the fixes it names, on the train as it stood at `read`. */
+const proof = (fixes = '', read = HEAD): readonly string[] => [
+  'proof',
+  `\`${read}\``,
+  '0',
+  '`git grep old`',
+  fixes,
+  '',
+];
 
 describe('reviewProblems', () => {
   it.each<[string, readonly (readonly string[])[]]>([
@@ -44,7 +58,7 @@ describe('reviewProblems', () => {
       'an answer that names another pull request',
       [['1', `\`${HEAD}\``, '1', '#1', 'answered: a limit #9 lifts', 'none: a slip']],
     ],
-    ['a fix of prose proved by a command', [found, ['proof', `\`${HEAD}\``, '0', '`git grep -n old`', '', '']]],
+    ['a fix of prose proved by a command', [found, proof('#4')]],
   ])('accepts %s', (_, passes) => {
     expect(reviewProblems(body(...passes), HEAD, SKILLS, since)).toEqual([]);
   });
@@ -81,12 +95,30 @@ describe('reviewProblems', () => {
     ],
     ['a one-off without its reason', body([...found.slice(0, 5), 'none'], clean), 'names no skill'],
     ['a fix that is not aboard', body(['1', `\`${HEAD}\``, '1', '#1', '#4', 'none: a slip']), 'is not aboard'],
-    ['a proof without its command', body(found, ['proof', `\`${HEAD}\``, '0', 'looked', '', '']), 'no command'],
-    ['a proof without any review', body(['proof', `\`${HEAD}\``, '0', '`git grep old`', '', '']), 'no pass'],
+    ['a proof without its command', body(found, ['proof', `\`${HEAD}\``, '0', 'looked', '#4', '']), 'no command'],
+    ['a proof without any review', body(proof('#4')), 'no pass'],
+    ['a first pass whose fixes no proof names', body(found, proof()), 'a second one'],
   ])('refuses %s', (_, text, reason) => {
     expect(reviewProblems(text, HEAD, SKILLS, since).join('\n')).toContain(reason);
   });
+
+  it.each<[string, readonly Commit[], readonly (readonly string[])[], string | undefined]>([
+    ['takes dev merged in, proved', [DEV], [nothing, proof()], undefined],
+    ['refuses dev merged in, unproved', [DEV], [nothing], "Merge branch 'dev'"],
+    ['refuses dev merged in after the proof', [FIX, DEV], [found, proof('#4', FIX.sha)], "Merge branch 'dev'"],
+    ['refuses what boarded before a proof that does not name it', [FEATURE, DEV], [nothing, proof()], '(#9)'],
+    ['refuses it after a fix that is proved', [FIX, FEATURE], [found, proof('#4')], '(#9)'],
+  ])('%s', (_, commits, passes, reason) => {
+    const after = (read: string) => commits.slice(commits.findIndex(({ sha }) => sha === read) + 1);
+    const problems = reviewProblems(body(...passes), HEAD, SKILLS, after);
+
+    if (reason === undefined) expect(problems).toEqual([]);
+    else expect(problems.join('\n')).toContain(reason);
+  });
 });
+
+/** A commit of `dev`, that its merge brought aboard: read on the train that took it there. */
+const OTHER: Commit = { sha: 'f'.repeat(40), subject: 'feat: from another train (#3)' };
 
 /** GitHub with one pull request; `after` is what it says once the merge was asked. */
 function github(
@@ -117,7 +149,10 @@ function github(
         );
 
       if (call.includes(`/compare/${OLDER}...${HEAD}`))
-        return ok(JSON.stringify({ status: compared, total: since().length, subjects: since() }));
+        return ok(JSON.stringify({ status: compared, total: 2, commits: [OTHER, FIX] }));
+
+      if (call.includes(`/compare/dev...${HEAD}`))
+        return ok(JSON.stringify({ status: 'diverged', total: 1, commits: [FIX] }));
 
       if (call.startsWith('pr view'))
         return ok(

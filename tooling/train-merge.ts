@@ -15,6 +15,8 @@
  *       the right to write statuses for what a command already knows.
  *     - Two passes are enough, and the last one's fixes merge without another: each more pass read only the fixes of
  *       the one before, and held finished work back for hours. So the commits since are compared with those fixes.
+ *     - A proof stands for what it names, and for `dev` merged in, never for all that boarded before it: written after
+ *       a merge of `dev`, it would have let through a feature that no pass had read.
  *     - `main`, merged back into `dev`, brings commits already reviewed: its checks are enough.
  *
  * Invariants, checked by `__tests__/train-merge.test.ts`:
@@ -24,8 +26,8 @@
  *     - Nothing is written on GitHub while a reason to wait remains.
  *
  * Limitations:
- *     - It reads what the table says: that a pass took place, or that the skill named holds the lesson, stays a matter
- *       of honesty.
+ *     - It reads what the table says: that a pass took place, that a command proves a fix, or that the skill named
+ *       holds the lesson, stays a matter of honesty.
  *     - GitHub's button waits for `REVIEWED` only because `dev` requires it, a setting of the repository.
  */
 import { readdirSync } from 'node:fs';
@@ -42,6 +44,12 @@ export const REVIEWED = 'Review answered';
 
 /** The columns of the review's table, in order. */
 export const COLUMNS = ['Pass', 'Head read', 'Findings', 'Concerns', 'Fixed by', 'Lesson'] as const;
+
+/** A commit aboard a train, by the first line of its message. */
+export interface Commit {
+  readonly sha: string;
+  readonly subject: string;
+}
 
 /** The cells of a table's line; none when it is not one. */
 const cellsOf = (line: string): readonly string[] =>
@@ -61,7 +69,11 @@ const fixesIn = (cell: string): readonly string[] =>
 const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
 
 /** The pull request a squashed commit comes from, as GitHub ends its subject. */
-const boardedBy = (subject: string): string | undefined => /\(#(\d+)\)$/.exec(subject)?.[1];
+const boardedBy = ({ subject }: Commit): string | undefined => /\(#(\d+)\)$/.exec(subject)?.[1];
+
+/** Whether a commit merges `dev` into the train, as `gh pr update-branch` and Git name it. */
+const mergesDev = ({ subject }: Commit): boolean =>
+  /^Merge (?:remote-tracking )?branch '(?:origin\/)?dev'/.test(subject);
 
 /**
  * What the review of a train still lacks.
@@ -69,7 +81,7 @@ const boardedBy = (subject: string): string | undefined => /\(#(\d+)\)$/.exec(su
  * @param body - The description of its pull request.
  * @param head - The full SHA to merge.
  * @param skills - The names of the repository's skills.
- * @param since - Gives the subjects of the commits between a head that was read and the one to merge.
+ * @param since - Gives the train's own commits between a head that was read and the one to merge.
  * @returns Every reason to wait; none when the review is answered.
  *
  * @example
@@ -79,7 +91,7 @@ export function reviewProblems(
   body: string,
   head: string,
   skills: readonly string[],
-  since: (read: string) => readonly string[],
+  since: (read: string) => readonly Commit[],
 ): readonly string[] {
   const lines = body.split(/\r?\n/);
   const start = lines.findIndex((line) => /^## Review\s*$/.test(line));
@@ -98,7 +110,7 @@ export function reviewProblems(
   const end = after.findIndex((cells) => cells.length === 0);
   const passes = end === -1 ? after : after.slice(0, end);
   const isProof = ([pass = '']: readonly string[]): boolean => pass.toLowerCase() === 'proof';
-  const boardedSince = (read: string): readonly string[] => (head.startsWith(read) ? [] : since(read));
+  const boardedSince = (read: string): readonly Commit[] => (head.startsWith(read) ? [] : since(read));
   const problems: string[] = [];
 
   if (passes.every(isProof)) problems.push('Its review has no pass: a proof only stands for the one that confirms.');
@@ -132,19 +144,36 @@ export function reviewProblems(
     }
   }
 
-  const last = passes.at(-1) ?? [];
+  const reads = passes.filter((cells) => !isProof(cells));
+  const last = reads.at(-1) ?? [];
   const read = headOf(last);
 
-  if (read === undefined)
-    return [...problems, 'Nobody read it: the last line of the table gives no head, 12 characters at least.'];
+  if (read === undefined) return [...problems, 'Nobody read it: its last pass gives no head, 12 characters at least.'];
+
+  const proofs = passes.filter(isProof).flatMap((cells) => {
+    const proved = headOf(cells);
+
+    return proved === undefined
+      ? []
+      : [{ fixes: fixesIn(cells[4] ?? ''), later: new Set(boardedSince(proved).map(({ sha }) => sha)) }];
+  });
+
+  const isProved = (commit: Commit): boolean =>
+    proofs.some(
+      ({ fixes, later }) => !later.has(commit.sha) && (mergesDev(commit) || fixes.includes(boardedBy(commit) ?? '')),
+    );
 
   const fixes = fixesIn(last[4] ?? '');
-  const boarded = boardedSince(read);
-  const unread = boarded.filter((subject) => !fixes.includes(boardedBy(subject) ?? ''));
+  const boarded = boardedSince(read).filter((commit) => !isProved(commit));
+  const unread = boarded.filter((commit) => !fixes.includes(boardedBy(commit) ?? ''));
 
   if (unread.length > 0)
-    problems.push(`Nobody read what boarded since the last pass, and it asked for none of it: ${unread.join('; ')}.`);
-  else if (boarded.length > 0 && passes.filter((cells) => !isProof(cells)).length < 2)
+    problems.push(
+      `Nobody read what boarded since the last pass, which asked for none of it, and no proof names it: ${unread
+        .map(({ subject }) => subject)
+        .join('; ')}.`,
+    );
+  else if (boarded.length > 0 && reads.length < 2)
     problems.push('Nobody read the fixes of its first pass: a second one confirms them.');
 
   return problems;
@@ -167,27 +196,40 @@ const viewOf = (gh: Gh, number: string): v.InferOutput<typeof pullRequest> =>
     ),
   );
 
-const comparison = v.object({ status: v.string(), total: v.number(), subjects: v.array(v.string()) });
+const comparison = v.object({
+  status: v.string(),
+  total: v.number(),
+  commits: v.array(v.object({ sha: v.string(), subject: v.string() })),
+});
 
-/** The subjects of the commits from one head to another, which GitHub lists up to 250. */
-function subjectsBetween(gh: Gh, from: string, to: string): readonly string[] {
-  const { status, total, subjects } = v.parse(
+/** The commits that one reference holds and another does not, which GitHub lists up to 250, and how the two stand. */
+function commitsBetween(gh: Gh, from: string, to: string): { status: string; commits: readonly Commit[] } {
+  const { status, total, commits } = v.parse(
     comparison,
     JSON.parse(
       read(gh, [
         'api',
         `repos/{owner}/{repo}/compare/${from}...${to}`,
         '--jq',
-        '{status, total: .total_commits, subjects: [.commits[].commit.message | split("\\n")[0]]}',
+        '{status, total: .total_commits, commits: [.commits[] | {sha, subject: (.commit.message | split("\\n")[0])}]}',
       ]),
     ),
   );
 
-  if (status !== 'ahead') throw new Error(`a pass read ${from}, which it does not hold: review its head`);
+  if (total !== commits.length) throw new Error(`${String(total)} commits since ${from}: review its head`);
 
-  if (total !== subjects.length) throw new Error(`${String(total)} commits since ${from}: review its head`);
+  return { status, commits };
+}
 
-  return subjects;
+/** What boarded a train since a head that was read, `dev`'s own commits aside: each was read on its train. */
+function boardedAfter(gh: Gh, read: string, head: string): readonly Commit[] {
+  const { status, commits } = commitsBetween(gh, read, head);
+
+  if (status !== 'ahead') throw new Error(`a pass read ${read}, which it does not hold: review its head`);
+
+  const own = new Set(commitsBetween(gh, 'dev', head).commits.map(({ sha }) => sha));
+
+  return commits.filter(({ sha }) => own.has(sha));
 }
 
 /** Whether `tooling/train-notice.ts` marked the head: a merge just after CI had left three trains without it. */
@@ -224,7 +266,7 @@ export function mergeTrain(number: string, skills: readonly string[], gh: Gh = r
   const problems = [
     ...(headRefName === 'main'
       ? []
-      : reviewProblems(body, headRefOid, skills, (last) => subjectsBetween(gh, last, headRefOid))),
+      : reviewProblems(body, headRefOid, skills, (last) => boardedAfter(gh, last, headRefOid))),
     ...(late.length > 0 ? late : arrivalProblems(checks)),
   ];
 
