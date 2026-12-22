@@ -10,6 +10,7 @@ import {
   defineTaxonomy,
   loadContent,
   locale,
+  rest,
   segment,
   slug,
   type ContentSource,
@@ -444,6 +445,82 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
 
     expect(new Set(messages)).toEqual(new Set([`line 4, ${told}`, `line 5, ${told}`]));
   });
+});
+
+describe('createContentCollectionsSource: exclude', () => {
+  it.each([
+    ['a pattern', "'drafts/**'"],
+    ['several', "['drafts/**', '**/*.old.mdx']"],
+  ])(
+    'forgets the files left out on purpose by %s, in a build and a watch, and still reports one that no pattern takes',
+    async (_, exclude) => {
+      const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+      const page = '---\ntitle: A\n---\nA.\n';
+
+      for (const path of ['a.mdx', 'drafts/b.mdx', 'drafts/Not a name.mdx', 'other/c.mdx'])
+        await site.create(`content/blog/${path}`, page);
+
+      await site.create(
+        'content-collections.ts',
+        `
+import { defineCollection, defineConfig } from '@content-collections/core';
+import * as v from 'valibot';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+
+export default defineConfig({ content: [withFigatellultimate(defineCollection({
+  name: 'blog', directory: 'content/blog', include: ['*.mdx', 'drafts/**/*.mdx'], exclude: ${exclude},
+  schema: v.object({ title: v.string(), content: v.string() }),
+}))] });
+`,
+      );
+
+      const source = createContentCollectionsSource({
+        configPath: join(site.basePath, 'content-collections.ts'),
+        projectRoot: site.basePath,
+      });
+
+      const run = async () => {
+        const { entries, diagnostics } = await loadContent({
+          locales: defineLocales({ list: ['fr'], default: 'fr' }),
+          collections: {
+            blog: defineCollection({ entry: 'post', base: 'blog', grammar: [locale(), rest('path'), slug()] }),
+          },
+          environment: { drafts: 'include', testContent: 'include' },
+          paths: createNodePathLister(site.basePath),
+          source,
+        });
+
+        return [entries.map((entry) => entry.descriptor.sourcePath), summarize(diagnostics)];
+      };
+
+      let watcher: Awaited<ReturnType<NonNullable<ContentSource['watch']>>> | undefined;
+
+      try {
+        expect(await run()).toEqual([['a.mdx'], [['other/c.mdx', 'missing-document', null]]]);
+
+        let changes = 0;
+
+        watcher = await source.watch?.(() => {
+          changes += 1;
+        });
+
+        // One file of each kind, written until the watch signals it (macOS starts a watch late).
+        await vi.waitFor(
+          async () => {
+            await site.create('content/blog/drafts/d.mdx', page);
+            await site.create('content/blog/e.mdx', page);
+            await wait(100);
+            expect(changes).toBeGreaterThan(0);
+            expect(await run()).toEqual([['a.mdx', 'e.mdx'], [['other/c.mdx', 'missing-document', null]]]);
+          },
+          { timeout: 30_000 },
+        );
+      } finally {
+        await watcher?.stop();
+        await site.cleanup();
+      }
+    },
+  );
 });
 
 describe('createContentCollectionsSource: watch', () => {
