@@ -147,7 +147,6 @@ const UNCITED = {
     '@figatellultimate/ui/scripts filteredListingScript',
     '@figatellultimate/ui/scripts lazyStylesheetsOf',
     '@figatellultimate/use-intl/precompile precompileMessages',
-    '@figatellultimate/use-intl/precompile precompiledMessages',
     '@figatellultimate/use-intl/format formatPrecompiled',
   ],
   // Parts and hooks of the components the kit renders (the search box, the faceted listing, the archive, the

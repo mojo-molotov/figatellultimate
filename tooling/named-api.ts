@@ -12,8 +12,9 @@
  * Key design decisions:
  *     - The names read from the text, not from a list kept beside it: a document rewritten is checked as written.
  *     - The CLI's commands read from its argument parser's `COMMANDS`, the list it dispatches on.
- *     - An export found in its entry's source file (an exported declaration, or a name in an export list): cheaper than
- *       the compiler, and enough to tell a name renamed, removed, or imported from the wrong entry.
+ *     - An export found in its entry's source file by TypeScript's parser, without the type checker: every form of
+ *       export (a declaration, a destructuring, a list, `export *`, `export * as`) and none in a comment's example.
+ *       Regular expressions took `@example` code for exports and missed destructurings; the checker costs a program.
  *
  * The other way round, `unnamedApi` lists the commands and entries a document leaves out, for a document meant to
  * cover them all (the agent skill): a command or an entry added later is then missing from it, not forgotten.
@@ -21,10 +22,13 @@
  * `uncitedExports` goes the same way for the runtime API: each value an entry exports that a document never names,
  * so that an export added later shows up as missing from the skill instead of going undocumented.
  *
- * Limitations: a function's signature or an option's name in prose is not checked, only the names above.
+ * Limitations: a function's signature or an option's name in prose is not checked, only the names above. A name an
+ * export list re-exports from another file without `type` counts as a value, even when that file declares a type.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+
+import ts from 'typescript';
 
 const ROOT = join(import.meta.dirname, '..');
 const PACKAGES = join(ROOT, 'packages');
@@ -52,40 +56,62 @@ interface PackageApi {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
+/** The names a binding declares: `a`, or each name of a destructuring (`const { a, b: [c] } = …`). */
+function boundNames(name: ts.BindingName): readonly string[] {
+  if (ts.isIdentifier(name)) return [name.text];
+
+  return name.elements.flatMap((element) => (ts.isOmittedExpression(element) ? [] : boundNames(element.name)));
+}
+
+const isExported = (statement: ts.Statement): boolean =>
+  ts.canHaveModifiers(statement) &&
+  (ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false);
+
 /**
  * The names a source file exports, each with its kind: its exported declarations, its export lists, and the files it
- * re-exports whole. A name re-exported through a list takes the kind the list gives it (`type X`, `export type { X }`).
+ * re-exports whole. A name re-exported through a list takes the kind the list gives it (`type X`, `export type { X }`);
+ * a name both a value and a type (`export const Sort` beside `export type Sort`) is a value, whatever their order.
  */
 function exportsOf(path: string): ReadonlyMap<string, ExportKind> {
-  const source = readFileSync(path, 'utf8');
+  const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, false);
   const exported = new Map<string, ExportKind>();
 
-  for (const [, onlyTypes, from] of source.matchAll(/export\s+(type\s+)?\*\s+from\s+'([^']+)'/g)) {
-    const file = join(dirname(path), (from ?? '').replace(/\.js$/, ''));
-    const target = [`${file}.ts`, `${file}.tsx`].find((candidate) => existsSync(candidate));
+  const add = (name: string, kind: ExportKind): void => {
+    exported.set(name, exported.get(name) === 'value' ? 'value' : kind);
+  };
 
-    if (target === undefined) throw new Error(`${path}: no source file for \`export * from '${from ?? ''}'\``);
+  for (const statement of file.statements) {
+    if (ts.isExportDeclaration(statement)) {
+      const { exportClause, isTypeOnly, moduleSpecifier } = statement;
 
-    for (const [name, kind] of exportsOf(target)) exported.set(name, onlyTypes === undefined ? kind : 'type');
+      if (exportClause === undefined) {
+        const from = moduleSpecifier !== undefined && ts.isStringLiteral(moduleSpecifier) ? moduleSpecifier.text : '';
+        const base = join(dirname(path), from.replace(/\.js$/, ''));
+        const target = [`${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate));
+
+        if (target === undefined) throw new Error(`${path}: no source file for \`export * from '${from}'\``);
+
+        for (const [name, kind] of exportsOf(target)) add(name, isTypeOnly ? 'type' : kind);
+      } else if (ts.isNamespaceExport(exportClause)) add(exportClause.name.text, isTypeOnly ? 'type' : 'value');
+      else
+        for (const element of exportClause.elements)
+          add(element.name.text, isTypeOnly || element.isTypeOnly ? 'type' : 'value');
+    } else if (isExported(statement))
+      if (ts.isVariableStatement(statement))
+        for (const declaration of statement.declarationList.declarations)
+          for (const name of boundNames(declaration.name)) add(name, 'value');
+      else if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement))
+        add(statement.name.text, 'type');
+      else if (
+        (ts.isFunctionDeclaration(statement) ||
+          ts.isClassDeclaration(statement) ||
+          ts.isEnumDeclaration(statement) ||
+          ts.isModuleDeclaration(statement)) &&
+        statement.name !== undefined &&
+        ts.isIdentifier(statement.name)
+      )
+        add(statement.name.text, 'value');
   }
-
-  for (const [, keyword, declared] of source.matchAll(
-    /export\s+(?:declare\s+)?(?:async\s+)?(function\*?|const|let|class|interface|type)\s+(\w+)/g,
-  ))
-    if (declared !== undefined)
-      exported.set(declared, keyword === 'interface' || keyword === 'type' ? 'type' : 'value');
-
-  for (const [, onlyTypes, list] of source.matchAll(/export\s+(type\s+)?\{([^}]*)\}/g))
-    for (const item of (list ?? '').split(',')) {
-      const name =
-        item
-          .replace(/^\s*type\s+/, '')
-          .split(/\s+as\s+/)
-          .at(-1)
-          ?.trim() ?? '';
-
-      if (name !== '') exported.set(name, onlyTypes !== undefined || /^\s*type\s+/.test(item) ? 'type' : 'value');
-    }
 
   return exported;
 }
