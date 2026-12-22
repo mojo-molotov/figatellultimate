@@ -56,7 +56,7 @@ const FACETS = ['tags', 'authors'] as const;
  * @example
  * filteredListingScript(undefined, POSTS_SELECTION);
  */
-export const POSTS_SELECTION = [...FACETS, 'sort'] as const;
+export const POSTS_SELECTION: readonly (Facet | 'sort')[] = [...FACETS, 'sort'];
 
 /** A listing's facet. */
 export type Facet = (typeof FACETS)[number];

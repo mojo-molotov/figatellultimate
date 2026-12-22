@@ -20,6 +20,8 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 **A click on the prerendered page is lost.** `Archive controls on arrival: page.waitForFunction: Timeout` on Windows alone, the toggle never pressed. A list that reads its address is prerendered, then drawn again by the browser: until then its controls look ready and answer nothing. A slow runner clicks before that. `networkidle` does not prove hydration, nor does an element the prerendered page already has: wait for one that only hydration writes (`data-batch-mode` on a section's list). To reproduce it, raise `Emulation.setCPUThrottlingRate` to 20.
 
+**`ResizeObserver loop completed with undelivered notifications` in Chromium.** The browser's own message: a size changed while sizes were being told, and it tells the rest at the next frame. Seen once, in the search box's tests (run 51192333660, 22 December 2026), never in 60 runs of the same test. Run the job again; seen a second time on the same test, find which observer writes a size there, rather than hiding the message.
+
 ## Workflow
 
 **A skipped matrix job is named with the expression itself.** The check read `github.event_name == 'pull_request' && 'Example app (full matrix)' || format(..., matrix.os, ...)`. GitHub resolves every context in a job name before `&&` and `||`, and a job skipped before the matrix exists has no `matrix`. Keep that job in a workflow a pull request does not start, and let its name read the matrix.
@@ -27,5 +29,7 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 **`ECONNREFUSED http://localhost:4873/pnpm/-/pnpm-….tgz` in pnpm's setup.** `npm_config_registry` pointed at the local registry for the whole job, so `pnpm/action-setup` fetched pnpm from a registry not yet started. Set a registry variable on the steps that use it, after the step that starts it.
 
 ## Regression
+
+**`TS9018: Arrays with spread elements can't inferred with --isolatedDeclarations`, though `tsc` passed here.** The packages build their declarations file by file, so an export says its type itself (`readonly (Facet | 'sort')[]`). The root's `tsconfig.check.json` does not ask for it: before pushing, run `pnpm typecheck`, which runs both, never its first half alone.
 
 **Vitest hands its resolve conditions to Node.** A tool that loads a disposable project natively (Content Collections) received the TypeScript sources through `--conditions` and failed on their `.js` imports. Workspace sources resolve through Vite aliases (`tooling/sources.ts`), and such tests build the package first through Turborepo.
