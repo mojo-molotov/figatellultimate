@@ -19,11 +19,12 @@
  * Invariants, checked by `__tests__/api-diff.test.ts`:
  *     - An unchanged API gives no change, whatever its comments and the order of its exports.
  *     - A change is compatible only when the compiler accepted it.
+ *     - An entry that was not compared stops the report: it is never an entry without change.
  *
  * Limitations: a behavior that changes under the same type is not seen, nor a stylesheet's content.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { join, resolve as absolute, sep } from 'node:path';
 
 import ts from 'typescript';
 
@@ -70,6 +71,12 @@ const FORMAT: ts.TypeFormatFlags =
   ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
   ts.TypeFormatFlags.AllowUniqueESSymbolType;
 
+/**
+ * A path as the compiler writes those it compares: absolute, with slashes. It keeps the name an import resolves to as
+ * it was given, so one written the Windows way would belong to no package, and its changes would go unseen.
+ */
+const named = (path: string): string => absolute(path).replaceAll(sep, '/');
+
 function fieldOf(value: unknown, key: string): unknown {
   return typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
 }
@@ -84,7 +91,7 @@ function entriesOf(dir: string | undefined): Map<string, string | undefined> {
 
   for (const entry of Object.keys(exports)) {
     const types = fieldOf(fieldOf(exports, entry), 'types');
-    const file = typeof types === 'string' ? join(dir, types) : undefined;
+    const file = typeof types === 'string' ? named(join(dir, types)) : undefined;
 
     if (entry !== './package.json') entries.set(entry, file !== undefined && existsSync(file) ? file : undefined);
   }
@@ -97,7 +104,7 @@ function hostOf(packages: readonly ComparedPackage[]): ts.CompilerHost {
   const host = ts.createCompilerHost(OPTIONS);
 
   const resolve = (specifier: string, from: string): ts.ResolvedModuleFull | undefined => {
-    const owner = packages.find(({ before }) => before !== undefined && from.startsWith(before.replaceAll(sep, '/')));
+    const owner = packages.find(({ before }) => before !== undefined && from.startsWith(`${before}/`));
     const side: Side = owner === undefined ? 'after' : 'before';
     const target = packages.find(({ name }) => specifier === name || specifier.startsWith(`${name}/`));
     const file = target && entriesOf(target[side]).get(`.${specifier.slice(target.name.length)}`);
@@ -108,7 +115,7 @@ function hostOf(packages: readonly ComparedPackage[]): ts.CompilerHost {
     const base =
       owner?.before === undefined || owner.after === undefined || specifier.startsWith('.')
         ? from
-        : join(owner.after, 'index.d.ts');
+        : `${owner.after}/index.d.ts`;
 
     return ts.resolveModuleName(specifier, base, OPTIONS, host).resolvedModule;
   };
@@ -136,14 +143,18 @@ class Comparison {
       program
         .getSourceFiles()
         .map(({ fileName }) => fileName)
-        .filter((file) => folders.some((dir) => file.startsWith(`${dir.replaceAll(sep, '/')}/dist/`))),
+        .filter((file) => folders.some((dir) => file.startsWith(`${dir}/dist/`))),
     );
     this.#checker = program.getTypeChecker();
   }
 
   exportsOf(file: string): Map<string, ts.Symbol> {
     const source = this.#program.getSourceFile(file);
-    const module = source && this.#checker.getSymbolAtLocation(source);
+
+    if (source === undefined || !this.#files.has(source.fileName))
+      throw new Error(`${file}: not compared, as it is not a declaration under its package's \`dist/\``);
+
+    const module = this.#checker.getSymbolAtLocation(source);
 
     return new Map(
       (module === undefined ? [] : this.#checker.getExportsOfModule(module)).map((symbol) => [
@@ -298,13 +309,20 @@ class Comparison {
 /**
  * Every difference between the public APIs of two versions.
  *
- * @param packages - The packages, each with its folder in both versions.
+ * @param given - The packages, each with its folder in both versions.
  * @returns The changes, breaking ones first, then by package, entry and name.
+ * @throws {Error} When an entry's declarations were not compared: that is never told as "no change".
  *
  * @example
  * compareApis([{ name: '@figatellultimate/core', before: '.tmp/npm/core', after: 'packages/core' }]);
  */
-export function compareApis(packages: readonly ComparedPackage[]): readonly ApiChange[] {
+export function compareApis(given: readonly ComparedPackage[]): readonly ApiChange[] {
+  const packages = given.map(({ name, before, after }) => ({
+    name,
+    before: before === undefined ? undefined : named(before),
+    after: after === undefined ? undefined : named(after),
+  }));
+
   const known = packages.map((pkg) => ({ ...pkg, old: entriesOf(pkg.before), next: entriesOf(pkg.after) }));
 
   const roots = known

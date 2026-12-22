@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -26,7 +26,10 @@ async function changesOf(
     for (const [name, text] of Object.entries(entries)) await fs.create(`${version}/dist/${name}.d.ts`, text);
   }
 
-  return compareApis([{ name: 'pkg', before: join(fs.basePath, 'before'), after: join(fs.basePath, 'after') }]);
+  // Written with their final separator: a folder is the same one however its path reads.
+  const [old, next] = ['before', 'after'].map((version) => join(fs.basePath, version) + sep);
+
+  return compareApis([{ name: 'pkg', before: old, after: next }]);
 }
 
 describe('compareApis', () => {
@@ -109,5 +112,21 @@ export { Store, KEY, type Box };`,
       expect.objectContaining({ entry: './inner', name: 'Inner', verdict: 'breaking', reason: 'lost y' }),
       expect.objectContaining({ entry: '.', name: 'read', verdict: 'check', via: ['Inner'] }),
     ]);
+  });
+
+  it('refuses to answer for declarations it did not compare, rather than finding no change', async () => {
+    const exports = { '.': { types: './lib/index.d.ts' } };
+
+    for (const [version, text] of [
+      ['before', 'export declare const a: 1;'],
+      ['after', 'export declare const a: 2;'],
+    ] as const) {
+      await fs.create(`${version}/package.json`, JSON.stringify({ name: 'pkg', exports }));
+      await fs.create(`${version}/lib/index.d.ts`, text);
+    }
+
+    const [before, after] = [join(fs.basePath, 'before'), join(fs.basePath, 'after')];
+
+    expect(() => compareApis([{ name: 'pkg', before, after }])).toThrow(/lib\/index\.d\.ts.*not compared/);
   });
 });
