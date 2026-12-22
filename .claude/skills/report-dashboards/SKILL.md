@@ -35,6 +35,10 @@ A change to the reports is written for the new format alone: no reader of the ol
 
 A dashboard without a report, never published or reset, has a page that names the workflow to run (`missingDashboard` in `tooling/dashboards/index.ts`), so a reset leaves no dead link in the menu. A new dashboard is added to `DASHBOARD_WORKFLOWS` there, and to the menu in the kit.
 
+## Data for programs
+
+Every dashboard has a `data.json` beside its page, for its latest run and each run kept, and `reports.json` at the site's root lists every report with its page and its data. An agent reads those rather than the HTML: the headline figures are in `figures`, what the views draw is in `data`. The file is read back from the page (`dashboardData` in `tooling/dashboards/kit.ts`), so whatever a new view draws goes into the page's `data`, never into its markup alone.
+
 ## Avoid duplicate navigation
 
 Across all seven dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Matrix Diff and Mermaid Flow tabs replaced `Compare differences →` and `Open in Mermaid Flow →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.

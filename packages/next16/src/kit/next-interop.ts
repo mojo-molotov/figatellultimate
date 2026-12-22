@@ -10,6 +10,12 @@
  *       the old scroll when the destination's top is visible. Back restores the previous page's scroll at the same
  *       point. A newer history traversal replaces the pending one, never racing a timer against another navigation.
  *       Hash links and `scroll={false}` keep Next's behavior; cancelled navigations change nothing.
+ *     - A page opened by a link keeps the place it was given while the browser's toolbar returns. Brave on iPhone, its
+ *       toolbar hidden by the scroll down, slides it back on a new address and puts the scroll of the page left behind
+ *       back with it, some 20 ms after the new page was placed: the reader arrived at its end. Each step of the slide
+ *       resizes the view, and that is when the place is given again, whatever the link (`next/link` too). Rejected: a
+ *       scroll given again after a delay, which the next step of the slide undoes, and which pulls back a reader who
+ *       has already started to scroll.
  *     - On Back, scroll-loaded lists restore their batches before this module moves the page. Their snapshots belong
  *       to the browser history entry, since two visits to the same URL can have different batches.
  *     - The browser's history listener is a capturing one: it runs before Next's own listener on the window, whichever
@@ -23,10 +29,12 @@
  *       renders.
  *     - History scroll waits for a returning list's batches, applies once, and never teleports later remounts.
  *     - A Back pressed while the router is pending still restores the reader's place.
+ *     - The place of a page is held against the browser alone: any gesture of the reader lets go of it, and an address
+ *       that changes without placing the page, as a list's filter does, holds nothing.
  */
 import type { BatchScrollSnapshot, BatchScrollVisit } from '@figatellultimate/facets/react';
 import { usePathname, useSearchParams } from 'next/navigation.js';
-import { createElement, useEffect, useLayoutEffect, type ComponentProps, type ReactNode } from 'react';
+import { createElement, useEffect, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import NextImageModule from 'next/image.js';
 import NextLinkModule from 'next/link.js';
 
@@ -61,12 +69,21 @@ interface BatchHistoryEntry {
 
 const MAX_BATCH_ENTRIES = 50;
 
+/** How long a page's place is held, in milliseconds: three times what Brave's toolbar takes to return. */
+const HOLD_MS = 1000;
+
+/** What a reader does to move the page, or to act on it. */
+const GESTURES = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'] as const;
+
 const normalizePathname = (pathname: string): string =>
   pathname.length > 1 ? pathname.replace(/(?<!\/)\/+$/, '') : pathname;
 
 const normalizedSearch = (params: URLSearchParams): string => (params.size === 0 ? '' : `?${params.toString()}`);
 
 let pendingScroll: PendingScroll | undefined;
+/** The browser's address after Back or Forward, until the page commits. */
+let traversedTo: string | undefined;
+let held: AbortController | undefined;
 const batchEntries = new Map<string, BatchHistoryEntry>();
 
 function stateValue(state: unknown, key: string): unknown {
@@ -113,18 +130,78 @@ function applyScroll(pending: PendingScroll): void {
   if (pending.hadWaiting || pending.entry === undefined) pendingScroll = undefined;
 }
 
+/** The address the browser shows, base path included, which Next's own leaves out. */
+const browserAddress = (): string =>
+  normalizePathname(window.location.pathname) + normalizedSearch(new URLSearchParams(window.location.search));
+
+/** Puts the page back where a link opened it: at the anchor of its address once it is there, else at its top. */
+function placeAgain(): void {
+  const { hash } = window.location;
+
+  if (hash === '') {
+    if (window.scrollY !== 0) window.scrollTo({ top: 0, behavior: 'instant' });
+
+    return;
+  }
+
+  let id = hash.slice(1);
+
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Malformed (`#%E0`): read as it is written.
+  }
+
+  document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+}
+
+/** Keeps the page where a link opened it while the browser's toolbar returns, until the reader moves it. */
+function holdScroll(): void {
+  held?.abort();
+
+  const hold = new AbortController();
+  const end = performance.now() + HOLD_MS;
+  const { signal } = hold;
+
+  held = hold;
+
+  window.addEventListener(
+    'resize',
+    () => {
+      if (performance.now() > end) hold.abort();
+      else placeAgain();
+    },
+    { signal },
+  );
+
+  for (const gesture of GESTURES) {
+    window.addEventListener(
+      gesture,
+      () => {
+        hold.abort();
+      },
+      { capture: true, passive: true, signal },
+    );
+  }
+}
+
 /** Reads the entry a history traversal lands on, and holds its scroll until the destination commits. */
 function traversed(event: PopStateEvent): void {
   const storedTop = stateValue(event.state, '__figScroll');
   const id = batchEntryOf(event.state);
   const entry = id === undefined ? undefined : batchEntries.get(id);
   const top = entry?.scrollY ?? (typeof storedTop === 'number' ? storedTop : undefined);
+  const pathname = normalizePathname(window.location.pathname);
+  const search = normalizedSearch(new URLSearchParams(window.location.search));
+
+  held?.abort();
+  traversedTo = browserAddress();
 
   pendingScroll =
     top !== undefined
       ? {
-          pathname: normalizePathname(window.location.pathname),
-          search: normalizedSearch(new URLSearchParams(window.location.search)),
+          pathname,
+          search,
           top,
           entry,
           committed: false,
@@ -204,12 +281,14 @@ export function useHistoryTraversals(): void {
 
     return () => {
       window.removeEventListener('popstate', traversed, { capture: true });
+      held?.abort();
     };
   }, []);
 }
 
 /**
- * Applies the latest navigation's scroll only once its URL has committed, after Next's own layout scroll handlers.
+ * Applies the latest navigation's scroll only once its URL has committed, after Next's own layout scroll handlers, then
+ * holds the page there while the browser's toolbar returns.
  *
  * @returns Nothing rendered.
  */
@@ -217,14 +296,30 @@ export function NextNavigationScroll(): ReactNode {
   const pathname = normalizePathname(usePathname());
   const params = useSearchParams();
   const search = normalizedSearch(params);
+  const shown = useRef<{ readonly pathname: string; readonly address: string }>(undefined);
 
   useLayoutEffect(() => {
     const pending = pendingScroll;
+    const address = pathname + search;
+    const left = shown.current;
+    const forward = left !== undefined && left.address !== address && traversedTo !== browserAddress();
+    let placed = false;
 
-    if (pending === undefined || pending.pathname !== pathname || pending.search !== search) return;
+    shown.current = { pathname, address };
+    traversedTo = undefined;
 
-    pending.committed = true;
-    applyScroll(pending);
+    if (pending !== undefined && pending.pathname === pathname && pending.search === search) {
+      const before = pending.applied;
+
+      pending.committed = true;
+      applyScroll(pending);
+      placed = pending.applied && !before;
+    }
+
+    // Next placed a page that another link opened: at its top, or at the anchor of its address.
+    if (left?.pathname !== pathname && (window.scrollY === 0 || window.location.hash !== '')) placed = true;
+
+    if (forward && placed) holdScroll();
   }, [pathname, search]);
 
   return null;

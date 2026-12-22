@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import { buildFamilyDashboard, DASHBOARD_WORKFLOWS, missingDashboard } from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
-import { fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
+import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -31,7 +31,8 @@ afterEach(() => {
 /**
  * The rules every dashboard follows, whatever its data: no em dash and no middle dot anywhere on the page, and no
  * hover style outside the fine-pointer media query, so a phone never shows one; the page, its cards and its figures
- * have a padding which grows with the screen, never a value per breakpoint (print aside, which has none).
+ * have a padding which grows with the screen, never a value per breakpoint (print aside, which has none); and its data
+ * linked as a file, which holds its headline figures as the page shows them.
  */
 function expectDashboardRules(html: string | undefined): void {
   expect(html).toBeDefined();
@@ -52,6 +53,16 @@ function expectDashboardRules(html: string | undefined): void {
 
     at = end;
   }
+
+  const data: unknown = JSON.parse(dashboardData(html ?? ''));
+
+  expect(html).toContain('<link rel="alternate" type="application/json" href="data.json">');
+  expect(html).toContain('href="data.json">Raw JSON</a>');
+  expect(data).toMatchObject({
+    family: /<span>figatellultimate \/ ([a-z]+)<\/span>/.exec(html ?? '')?.[1],
+    figures: [...(html ?? '').matchAll(/<span class="kpi-value">([^<]*)</g)].map(([, value]) => ({ value })),
+  });
+  expect(data).toHaveProperty('data');
 
   expect(css).toContain(':hover');
   expect(`${outside}${css.slice(at)}`).not.toContain(':hover');
@@ -164,6 +175,9 @@ describe('custom report dashboards', () => {
     expect(html).toContain('gh workflow run load.yml --ref dev');
     expect(html).toContain('<option value="../load/" selected>load</option>');
     expect(html).toContain('<option value="../graphs/">graphs</option>');
+    expect(JSON.parse(dashboardData(html))).toMatchObject({
+      notice: { command: 'gh workflow run load.yml --ref dev' },
+    });
     // No view to choose from, so no tab strip nor empty figures.
     expect(html).not.toContain('role="tablist"');
     expect(html).not.toContain('class="kpis"');
@@ -440,7 +454,7 @@ describe('custom report dashboards', () => {
 
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
-      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z' }, { name: '40' }],
+      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z', hasData: true }, { name: '40' }],
       markdown: [
         scores,
         '### Optimized `/_next/image` files',
@@ -458,6 +472,9 @@ describe('custom report dashboards', () => {
       ].join('\n'),
     });
 
+    // Only a run whose page has its data is given an address for it.
+    expect(lhHtml).toContain('"data":"runs/41/data.json"');
+    expect(lhHtml).not.toContain('runs/40/data.json');
     expect(lhHtml).toContain('id="tab-images"');
     expect(lhHtml).toContain('2 images');
     expect(lhHtml).toContain(safeJson('https://example.org/_next/image?url=%2Flogo.png&w=640'));

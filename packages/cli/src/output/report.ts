@@ -355,6 +355,24 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `cannot list ${quote(d.data.directory)} (${d.data.reason})`,
         hint: 'check the collection directory in the content source config',
       };
+    case 'nested-directories': {
+      const { directory, other, otherDirectory } = d.data;
+      const name = directory.slice(directory.lastIndexOf('/') + 1);
+      const parent = otherDirectory.includes('/') ? otherDirectory.slice(0, otherDirectory.lastIndexOf('/') + 1) : '';
+
+      const beside = `${parent}${name}`;
+
+      return {
+        message:
+          directory === otherDirectory
+            ? `the collections ${quote(d.collection)} and ${quote(other)} read the same folder, ${quote(directory)}`
+            : `the folder of the collection ${quote(d.collection)}, ${quote(directory)}, is inside the one of ${quote(other)}, ${quote(otherDirectory)}: its files would belong to both`,
+        hint:
+          directory === otherDirectory || otherDirectory === '' || beside === otherDirectory
+            ? 'give each collection its own folder, side by side, in content-collections.ts'
+            : `put them side by side, e.g. ${quote(beside)} next to ${quote(otherDirectory)}, in content-collections.ts: the address comes from the collection’s \`base\`, not from its folder`,
+      };
+    }
     case 'missing-image':
       return {
         message: `${quote(d.data.image)}${d.data.field === null ? ', an image of the text,' : ` (${d.data.field})`} is not in ${quote(d.data.publicDirectory)}: the page would show a broken image`,

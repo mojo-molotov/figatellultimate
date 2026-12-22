@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { missingMdxComponents } from '../mdx.js';
 
-const project = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+const project = new FileSystem(join(import.meta.dirname, '..', '..', '..', '.tmp', randomUUID()));
 
 const source: ContentSource = {
   directories: () => Promise.resolve({ pages: 'content/pages' }),

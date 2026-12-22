@@ -403,6 +403,15 @@ export type CannotListDirectoryDiagnostic = DiagnosticOf<
   { readonly directory: string; readonly reason: string },
   null
 >;
+
+/** Two collections whose folders are the same, or one inside the other (`directory` inside `otherDirectory`). */
+export type NestedDirectoriesDiagnostic = DiagnosticOf<
+  'nested-directories',
+  'error',
+  { readonly directory: string; readonly other: string; readonly otherDirectory: string },
+  null
+>;
+
 /**
  * A local image the content references that is not in the app's public folder: in an entry's frontmatter field or
  * body (its `sourcePath`), or in a collection's folder images (`sourcePath` `null`); the closest files suggested.
@@ -478,6 +487,7 @@ export type ErrorDiagnostic =
   | UnsupportedMdxExpressionDiagnostic
   | UnsupportedMdxPropDiagnostic
   | CannotListDirectoryDiagnostic
+  | NestedDirectoriesDiagnostic
   | MissingImageDiagnostic;
 
 /** Every diagnostic reported without failing a build. */

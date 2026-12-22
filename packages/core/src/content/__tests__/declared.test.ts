@@ -15,6 +15,8 @@ interface Site {
   readonly files: readonly string[];
   /** What the content source's own selection takes; every file when left out. */
   readonly reads?: (sourcePath: string) => boolean;
+  /** What its configuration leaves out on purpose; nothing when left out. */
+  readonly excludes?: (sourcePath: string) => boolean;
   readonly extensions?: readonly string[];
   readonly collection?: Parameters<typeof loadContent>[0]['collections'][string];
   readonly taxonomies?: Parameters<typeof loadContent>[0]['taxonomies'];
@@ -23,7 +25,7 @@ interface Site {
 }
 
 /** Loads a one-collection site through fake ports: the diagnostics about what it declares. */
-async function declared({ files, reads = () => true, data = {}, written, ...site }: Site) {
+async function declared({ files, reads = () => true, excludes, data = {}, written, ...site }: Site) {
   const documents = files.filter(reads).map((sourcePath): SourceDocument => {
     const document = { collection: 'blog', sourcePath, data, body: '' };
 
@@ -40,6 +42,9 @@ async function declared({ files, reads = () => true, data = {}, written, ...site
     source: {
       directories: () => Promise.resolve({ blog: 'content/blog' }),
       reads: (_collection, sourcePath) => reads(sourcePath),
+      ...(excludes === undefined
+        ? {}
+        : { excludes: (_collection: string, sourcePath: string) => excludes(sourcePath) }),
       async *documents() {
         await Promise.resolve();
 
@@ -96,6 +101,12 @@ describe('the extensions of the config and of the content source', () => {
 
   it.each([
     { title: 'both list the same', files: ['news/a.mdx', 'news/b.md'], extensions: ['.mdx', '.md'] },
+    {
+      title: 'files left out on purpose, a name the grammar refuses among them',
+      files: ['news/a.mdx', 'drafts/b.mdx', 'drafts/Not a name.mdx'],
+      reads: (path: string) => !path.startsWith('drafts/'),
+      excludes: (path: string) => path.startsWith('drafts/'),
+    },
     { title: 'a file neither reads', files: ['news/a.mdx', 'news/cover.png'], reads: mdxOnly },
   ])('says nothing: $title', async (site) => {
     expect(await declared(site)).toEqual([]);

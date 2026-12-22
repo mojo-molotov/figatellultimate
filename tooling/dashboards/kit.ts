@@ -20,7 +20,11 @@
  * `rt.legend`, a mark in its color beside each meaning; hover styles moved under a fine pointer by `hoverOnly`; the
  * search hint inside the input it describes, never between two controls.
  *
+ * The data a page embeds is also its `data.json`, linked by the page: an agent or a script reads the figures without
+ * parsing HTML. Rejected: one more file written by each producer, which could say something else than the page.
+ *
  * Invariants, checked by `tooling/__tests__/dashboards.test.ts`:
+ *     - Every dashboard links its `data.json`, which holds what the page draws.
  *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
  *     - The page's, the cards' and the figures' paddings are fluid: no breakpoint gives them a fixed one.
  *     - `hoverOnly` keeps every rule, in its order: a hover rule never moves past a state rule it used to precede.
@@ -44,6 +48,8 @@ export interface DashboardKpi {
 
 export interface PreviousRunLink {
   readonly name: string;
+  /** Whether its page has its data beside it: a run drawn from its Markdown has none. */
+  readonly hasData?: boolean | undefined;
   readonly published?: string | undefined;
 }
 
@@ -1232,6 +1238,29 @@ function initDashboardShell(mobile: MediaQueryList): void {
 const noticeHtml = ({ heading, text, action, command }: NonNullable<DashboardPageOptions['notice']>): string =>
   `<section class="card notice"><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p><p><a class="pill-link" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p><p>Or from a terminal:</p><pre tabindex="0">${escapeHtml(command)}</pre></section>`;
 
+/** The file beside each dashboard's page, holding what the page embeds. */
+export const DATA_FILE = 'data.json';
+
+const DATA_OPENING = '<script type="application/json" id="dash-data">';
+
+/**
+ * What a dashboard embeds, as the text of its `data.json`: read back from the page, so the two cannot differ.
+ *
+ * @param html - A page of `renderDashboardPage`.
+ * @returns The JSON text, ended by a line break.
+ * @throws When the page embeds no data: it is not a dashboard.
+ *
+ * @example
+ * writeFileSync('load/data.json', dashboardData(html));
+ */
+export function dashboardData(html: string): string {
+  const embedded = html.split(DATA_OPENING)[1]?.split('</script>')[0];
+
+  if (embedded === undefined) throw new Error('This page is not a dashboard: it embeds no data.');
+
+  return `${JSON.stringify(JSON.parse(embedded), null, 2)}\n`;
+}
+
 /**
  * Renders a complete self-contained mobile-first interactive dashboard HTML document.
  *
@@ -1264,7 +1293,21 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     )
     .join('');
 
-  const navLinks = (options.links ?? [])
+  const published = {
+    family: options.family,
+    title: options.title,
+    run: options.run,
+    summary: options.subtitle,
+    figures: options.kpis.map(({ label, value, sub }) => ({ label, value, detail: sub })),
+    notice: options.notice,
+    previousRuns: prevRuns.map(({ hasData, ...run }) => ({
+      ...run,
+      data: hasData === true ? `runs/${run.name}/${DATA_FILE}` : undefined,
+    })),
+    data: options.data,
+  };
+
+  const navLinks = [{ label: 'Raw JSON', href: DATA_FILE }, ...(options.links ?? [])]
     .map((item) => `<a class="pill-link" href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`)
     .join('');
 
@@ -1313,7 +1356,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     .join('\n');
 
   const helpersCode = (options.clientHelpers ?? []).map((fn) => fn.toString()).join('\n');
-  const appBoot = `(()=>{${gaugeTone.toString()}const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}');${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
+  const appBoot = `(()=>{${gaugeTone.toString()}const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}').data;${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
 
   return `<!doctype html>
 <html lang="en">
@@ -1321,6 +1364,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(options.run === undefined ? options.title : `#${options.run} ${options.title}`)}</title>
+<link rel="alternate" type="application/json" href="${DATA_FILE}">
 <style>${hoverOnly(`${REPORT_FOOTER_STYLE}${DASHBOARD_STYLE}${options.extraStyle ?? ''}`)}</style>
 ${externalScriptTags}
 </head>
@@ -1359,7 +1403,7 @@ ${externalScriptTags}
     </div>
   </footer>
 </div>
-<script type="application/json" id="dash-data">${safeJson(options.data)}</script>
+${DATA_OPENING}${safeJson(published)}</script>
 <script data-dash-shell>${tabScrollTarget.toString()}(${initDashboardShell.toString()})(matchMedia('${MOBILE_QUERY}'));</script>
 <script data-dash-app>${appBoot}(${initDashboardRows.toString()})();</script>
 </body>
