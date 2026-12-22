@@ -100,7 +100,8 @@ export interface BlogListingViewLabels {
   readonly options: ListingOptionsLabels;
   readonly facets: Readonly<Record<Facet, FacetOptionsProps['labels']>>;
   readonly reset: string;
-  readonly failure: BatchFailureLabels;
+  /** `more` names the button that loads posts without scrolling, a keyboard's only way to them on a phone. */
+  readonly failure: BatchFailureLabels & { readonly more: string };
   readonly pageSelect: PageSelectLabels;
   readonly pagination: PaginationLabels;
 }
@@ -274,7 +275,8 @@ export function BlogListingView({
   const whole = useMemo(() => (paged === undefined ? engine(items) : nextEngine), [paged, engine, items, nextEngine]);
   const selection = whole?.write({ ...whole.read(url.search), page: 1 }) ?? '';
   const { pages } = binding.view;
-  const paginated = readPage(url.search) > 1 || (paged !== undefined && paged.page > 1);
+  // The address alone, `/page/2` read as `?page=2`: a filter chosen on that page moves it away, `paged` staying.
+  const paginated = readPage(url.search) > 1;
   const listed = paged?.index ?? '';
 
   const scrollPages = useMemo(

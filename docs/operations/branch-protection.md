@@ -37,7 +37,11 @@ Note: `required_status_checks.strict` is `false` so independent pull requests ca
 
 1. Update the relevant workflow job name in `.github/workflows/ci.yml` if a check is added, renamed, or removed.
 2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request.
-3. Apply or restore a snapshot using the GitHub API:
+3. A maintainer applies the change, by hand, in **Settings → Branches**, once the pull request is merged. An agent never does: it reads the live state, says which page to open and what to click, then checks the result with step 4. The rules of both branches were once set through the API by an agent, and the maintainer found out a week later.
+
+   A status can be selected there only after GitHub has received it once: `Review answered` waits for the first train merged by its command.
+
+   To restore a whole snapshot, the maintainer runs:
 
 ```sh
 gh api --method PUT repos/mojo-molotov/figatellultimate/branches/dev/protection \

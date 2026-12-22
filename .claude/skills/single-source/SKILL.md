@@ -62,6 +62,7 @@ Behavior stays the same: the tests of every caller pass before and after. Two co
 
 - A loaded entry was recognized by three copies in `next16` (site, sections, blog). Qlty saw two, the third had one condition less. A search for the name found it.
 - The warnings for an unused `reserved` and an unused `testOnly` pattern were one function under two names, in two layers of `core`. The higher layer now calls the lower one.
+- Whether a listing was opened on a page was read in its address, and also in the page it was built for. A filter moves the address through the History API and leaves the second as it was: the list stayed paginated. What the address says is read there alone.
 - Several packages had their own `isRecord`, and not the same one: some accept an array, some refuse it. A shared name hides the difference from whoever moves code between them, so compare the bodies before sharing.
 
 ## Report

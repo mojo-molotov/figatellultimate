@@ -10,7 +10,7 @@ import { REQUIRED_CHECKS } from '../train.ts';
 
 const HEAD = 'b'.repeat(40);
 const OLDER = 'a'.repeat(12);
-const SKILLS = ['honest-errors', 'test-integrity'];
+const SKILLS = ['commits', 'honest-errors', 'test-integrity'];
 
 const line = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
 
@@ -58,6 +58,11 @@ describe('reviewProblems', () => {
     ['a head too short to be one', body(['1', '`bbbb`', '0', '', '', '']), 'Nobody read'],
     ['the fixes of a single pass', body(found), 'a second one'],
     ['a fix of the last pass left behind', body(clean, [...found.slice(0, 4), '#4, #5', 'none: a slip']), 'aboard: #5'],
+    [
+      'a fix of the first pass left behind',
+      body([...found.slice(0, 4), '#4, #9', 'honest-errors'], clean),
+      'aboard: #9',
+    ],
     ['a commit the last pass did not ask for', body(clean, [...found.slice(0, 4), '#5', 'none: a slip']), '(#4)'],
     ['findings nobody counted', body(['1', `\`${HEAD}\``, 'some', '#1', '#4', 'none: a slip']), 'how many findings'],
     ['findings left open', body([...found.slice(0, 4), '', 'honest-errors'], clean), 'neither fixed nor answered'],
@@ -69,6 +74,11 @@ describe('reviewProblems', () => {
     ],
     ['no lesson', body([...found.slice(0, 5), ''], clean), 'names no skill'],
     ['a lesson in no skill of ours', body([...found.slice(0, 5), 'be careful'], clean), 'names no skill'],
+    [
+      'a lesson that only holds the name of a skill',
+      body([...found.slice(0, 5), 'care with commits'], clean),
+      'no skill',
+    ],
     ['a one-off without its reason', body([...found.slice(0, 5), 'none'], clean), 'names no skill'],
     ['a fix that is not aboard', body(['1', `\`${HEAD}\``, '1', '#1', '#4', 'none: a slip']), 'is not aboard'],
     ['a proof without its command', body(found, ['proof', `\`${HEAD}\``, '0', 'looked', '', '']), 'no command'],
