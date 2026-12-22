@@ -128,7 +128,7 @@ export function boardingProblems({
 }
 
 /** What a command answered. */
-export interface Answer {
+interface Answer {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
