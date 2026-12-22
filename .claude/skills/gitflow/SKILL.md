@@ -95,10 +95,24 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
 
    One commit per pull request boarded, and the merge of `dev` when there was one.
 6. Review it, once nothing more boards (below).
-7. Merge once the review is answered, its last fixes aboard, and every check is green: `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`. Then `git switch dev && git pull`, and check that no dead branch is left (below).
+7. Merge with `node tooling/train-merge.ts <n>`, never by hand: it refuses while its review is not answered, a commit is aboard that no pass read, a lesson is missing or a check is not green, and says why. It marks the head `Review answered`, then merges it. Then `git switch dev && git pull`, and check that no dead branch is left (below).
 8. Dispatch once the report workflows its passengers need.
 
 ### The train's review
+
+The command reads this table under "## Review" in the train's description, a line per pass:
+
+```md
+| Pass | Head read | Findings | Concerns | Fixed by | Lesson |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `46e49cba7aef` | 18 | #865, #859 | #876 | test-integrity |
+| 2 | `38025c309535` | 1 | #865 | #879 | none: a slip in one sentence |
+```
+
+- **Fixed by**: the wagon, or `answered: <why it stays>`.
+- **Lesson**: the skill changed, or `none: <why it cannot come back>`. A lesson that did not prevent a repeat is rewritten, not added to.
+- **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
+- **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, and the command under Concerns.
 
 Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
 
@@ -183,7 +197,7 @@ After a release or a hotfix lands on `main`, merge `main` back into `dev` by pul
 
 ```sh
 gh pr create --base dev --head main --title "chore: merge main back into dev"
-gh pr merge <n> --merge --match-head-commit <sha>
+node tooling/train-merge.ts <n>
 ```
 
 A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so the next batch merges cleanly from that shared ancestor.

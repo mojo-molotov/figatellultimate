@@ -1,0 +1,272 @@
+/**
+ * Merges a train into `dev`, or says what its review still lacks:
+ *
+ *     node tooling/train-merge.ts <pull request>
+ *
+ *     its description, "## Review" ──> reviewProblems ──┐
+ *     its checks ──────────────────> checkProblems ─────┴─ none ──> a status on its head ──> merge commit, pinned
+ *
+ * Key design decisions:
+ *     - The lesson of a review is asked for where nobody can skip it, at the merge: a review that only fixes its
+ *       findings teaches nothing, and a rule that nothing checks had been forgotten.
+ *     - The table is read, never the text around it: a sentence saying that all is answered proves nothing.
+ *     - The status `REVIEWED` is given by this command alone, just before it merges. Required on `dev`, GitHub's own
+ *       button waits for it, in yellow. Rejected: a workflow started by each edit of the description, which would hold
+ *       the right to write statuses for what a command already knows.
+ *     - Two passes are enough, and the last one's fixes merge without another: each more pass read only the fixes of
+ *       the one before, and held finished work back for hours. So the commits since are compared with those fixes.
+ *     - `main`, merged back into `dev`, brings commits already reviewed: its checks are enough.
+ *
+ * Invariants, checked by `__tests__/train-merge.test.ts`:
+ *     - Every commit aboard was read by a pass, fixes a finding of the last one, or is proved by a command.
+ *     - The fixes of a first pass are read by a second.
+ *     - Each pass that found something names a skill that exists, or says why nothing could be learned.
+ *     - Nothing is written on GitHub while a reason to wait remains.
+ *
+ * Limitations:
+ *     - It reads what the table says: that a pass took place, or that the skill named holds the lesson, stays a matter
+ *       of honesty.
+ *     - GitHub's button waits for `REVIEWED` only because `dev` requires it, a setting of the repository.
+ */
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import * as v from 'valibot';
+
+import { isTrain } from './gitflow.ts';
+import { ARRIVAL } from './train-notice.ts';
+import { checkProblems, checksOf, read, runGh, type Check, type Gh } from './train.ts';
+
+/** The status of a head whose review is answered. */
+export const REVIEWED = 'Review answered';
+
+/** The columns of the review's table, in order. */
+export const COLUMNS = ['Pass', 'Head read', 'Findings', 'Concerns', 'Fixed by', 'Lesson'] as const;
+
+/** The cells of a table's line; none when it is not one. */
+const cellsOf = (line: string): readonly string[] =>
+  /^\s*\|.*\|\s*$/.test(line)
+    ? line
+        .trim()
+        .slice(1, -1)
+        .split(/(?<!\\)\|/)
+        .map((cell) => cell.trim())
+    : [];
+
+/** The pull requests a "Fixed by" cell names, those an answer mentions aside. */
+const fixesIn = (cell: string): readonly string[] =>
+  [...(cell.split(/\banswered:/i)[0] ?? '').matchAll(/#(\d+)/g)].map(([, number = '']) => number);
+
+/** The pull request a squashed commit comes from, as GitHub ends its subject. */
+const boardedBy = (subject: string): string | undefined => /\(#(\d+)\)$/.exec(subject)?.[1];
+
+/**
+ * What the review of a train still lacks.
+ *
+ * @param body - The description of its pull request.
+ * @param head - The full SHA to merge.
+ * @param skills - The names of the repository's skills.
+ * @param since - Gives the subjects of the commits between a head that was read and the one to merge.
+ * @returns Every reason to wait; none when the review is answered.
+ *
+ * @example
+ * reviewProblems('## Review\n\nUnder way.', head, ['gitflow'], () => []); // ['Its "## Review" section has no table: …']
+ */
+export function reviewProblems(
+  body: string,
+  head: string,
+  skills: readonly string[],
+  since: (read: string) => readonly string[],
+): readonly string[] {
+  const lines = body.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^## Review\s*$/.test(line));
+
+  if (start === -1) return ['Its description has no "## Review" section: review it (the gitflow skill).'];
+
+  const section = lines.slice(start + 1);
+  const next = section.findIndex((line) => /^##? /.test(line));
+  const rows = (next === -1 ? section : section.slice(0, next)).map(cellsOf);
+  const header = rows.findIndex((cells) => cells.join('|') === COLUMNS.join('|'));
+
+  if (header === -1)
+    return [`Its "## Review" section has no table: a line per pass, under ${COLUMNS.join(', ')} (the gitflow skill).`];
+
+  const after = rows.slice(header + 2);
+  const end = after.findIndex((cells) => cells.length === 0);
+  const passes = end === -1 ? after : after.slice(0, end);
+  const isProof = ([pass = '']: readonly string[]): boolean => pass.toLowerCase() === 'proof';
+  const problems: string[] = [];
+
+  if (passes.every(isProof)) problems.push('Its review has no pass: a proof only stands for the one that confirms.');
+
+  for (const [index, cells] of passes.entries()) {
+    const [pass = '', , findings = '', concerns = '', fixed = '', lesson = ''] = cells;
+    const name = `Pass ${pass || String(index + 1)}`;
+    const answered = /\banswered:\s*\S/i.test(fixed);
+
+    if (isProof(cells) && !/`[^`]+`/.test(concerns))
+      problems.push(`${name} gives no command: write under "Concerns" the one that shows the fault is nowhere left.`);
+
+    if (!/^\d+\b/.test(findings)) problems.push(`${name} does not say how many findings it had.`);
+    else if (Number.parseInt(findings, 10) > 0) {
+      if (!/#\d+/.test(fixed) && !answered)
+        problems.push(`${name} has findings neither fixed nor answered: "Fixed by" takes #<n>, or "answered: <why>".`);
+
+      if (
+        !skills.some((skill) => new RegExp(`(?<![\\w-])${skill}(?![\\w-])`).test(lesson)) &&
+        !/^none:\s*\S/i.test(lesson)
+      )
+        problems.push(`${name} names no skill it changed: "Lesson" takes its name, or "none: <why it is one-off>".`);
+    }
+  }
+
+  const [, lastHead = '', , , lastFixes = ''] = passes.at(-1) ?? [];
+  const last = /^`?([0-9a-f]{12,40})`?$/.exec(lastHead)?.[1];
+
+  if (last === undefined)
+    return [...problems, 'Nobody read it: the last line of the table gives no head, 12 characters at least.'];
+
+  const fixes = fixesIn(lastFixes);
+  const boarded = head.startsWith(last) ? [] : since(last);
+  const missing = fixes.filter((fix) => !boarded.some((subject) => boardedBy(subject) === fix));
+  const unread = boarded.filter((subject) => !fixes.includes(boardedBy(subject) ?? ''));
+
+  if (missing.length > 0)
+    problems.push(`A fix of its last pass is not aboard: ${missing.map((fix) => `#${fix}`).join(', ')}.`);
+
+  if (unread.length > 0)
+    problems.push(`Nobody read what boarded since the last pass, and it asked for none of it: ${unread.join('; ')}.`);
+  else if (boarded.length > 0 && passes.filter((cells) => !isProof(cells)).length < 2)
+    problems.push('Nobody read the fixes of its first pass: a second one confirms them.');
+
+  return problems;
+}
+
+const pullRequest = v.object({
+  state: v.string(),
+  baseRefName: v.string(),
+  headRefName: v.string(),
+  headRefOid: v.pipe(v.string(), v.length(40)),
+  isCrossRepository: v.boolean(),
+  body: v.string(),
+});
+
+const viewOf = (gh: Gh, number: string): v.InferOutput<typeof pullRequest> =>
+  v.parse(
+    pullRequest,
+    JSON.parse(
+      read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid,isCrossRepository,body']),
+    ),
+  );
+
+const comparison = v.object({ status: v.string(), total: v.number(), subjects: v.array(v.string()) });
+
+/** The subjects of the commits from one head to another, which GitHub lists up to 250. */
+function subjectsBetween(gh: Gh, from: string, to: string): readonly string[] {
+  const { status, total, subjects } = v.parse(
+    comparison,
+    JSON.parse(
+      read(gh, [
+        'api',
+        `repos/{owner}/{repo}/compare/${from}...${to}`,
+        '--jq',
+        '{status, total: .total_commits, subjects: [.commits[].commit.message | split("\\n")[0]]}',
+      ]),
+    ),
+  );
+
+  if (status !== 'ahead') throw new Error(`its last pass read ${from}, which it does not hold: review its head`);
+
+  if (total !== subjects.length) throw new Error(`${String(total)} commits since its last pass: review its head`);
+
+  return subjects;
+}
+
+/** Whether `tooling/train-notice.ts` marked the head: a merge just after CI had left three trains without it. */
+const arrivalProblems = (checks: readonly Check[]): readonly string[] =>
+  checks.some(({ name, bucket }) => name === ARRIVAL && bucket === 'pass')
+    ? []
+    : [`GitHub has not marked it "${ARRIVAL}", which takes a minute after its CI: run this again.`];
+
+/**
+ * Merges a train, or the back-merge of `main`, into `dev`.
+ *
+ * @param number - The pull request's.
+ * @param skills - The names of the repository's skills.
+ * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @returns Why it did not merge; nothing once it is in `dev`.
+ * @throws When GitHub cannot be read, or refuses the status.
+ *
+ * @example
+ * mergeTrain('874', ['gitflow']); // []
+ */
+export function mergeTrain(number: string, skills: readonly string[], gh: Gh = runGh): readonly string[] {
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = viewOf(gh, number);
+
+  if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
+
+  if (baseRefName !== 'dev') return [`It targets ${baseRefName}: this command merges into dev alone.`];
+
+  if (isCrossRepository || (!isTrain(headRefName) && headRefName !== 'main'))
+    return [`${headRefName} boards a train: node tooling/train.ts ${number} train/<date>`];
+
+  const checks = checksOf(gh, number);
+  const late = checkProblems(checks);
+
+  const problems = [
+    ...(headRefName === 'main'
+      ? []
+      : reviewProblems(body, headRefOid, skills, (last) => subjectsBetween(gh, last, headRefOid))),
+    ...(late.length > 0 ? late : arrivalProblems(checks)),
+  ];
+
+  if (problems.length > 0) return problems;
+
+  read(gh, [
+    'api',
+    `repos/{owner}/{repo}/statuses/${headRefOid}`,
+    '-f',
+    'state=success',
+    '-f',
+    `context=${REVIEWED}`,
+    '--silent',
+  ]);
+
+  const merged = gh(['pr', 'merge', number, '--merge', '--match-head-commit', headRefOid]);
+
+  // An answer gets lost: only the pull request says whether it merged.
+  const now = viewOf(gh, number).state;
+
+  if (now === 'MERGED') return [];
+
+  return [
+    merged.status === 0
+      ? `GitHub accepted the merge, and it is still ${now.toLowerCase()}: look at it.`
+      : `GitHub refused the merge: ${merged.stderr.trim()}. The status just given may take a moment to count: run this again.`,
+  ];
+}
+
+if (import.meta.main) {
+  const [number] = process.argv.slice(2);
+
+  if (number === undefined || !/^\d+$/.test(number)) {
+    process.stderr.write('Usage: node tooling/train-merge.ts <pull request>\n');
+    process.exitCode = 2;
+  } else {
+    try {
+      const skills = readdirSync(join(import.meta.dirname, '../.claude/skills'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map(({ name }) => name);
+
+      const problems = mergeTrain(number, skills);
+
+      for (const problem of problems) process.stderr.write(`#${number} does not merge: ${problem}\n`);
+
+      if (problems.length > 0) process.exitCode = 1;
+      else process.stdout.write(`#${number} is in dev.\n`);
+    } catch (error) {
+      process.stderr.write(`#${number} may not be merged: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    }
+  }
+}
