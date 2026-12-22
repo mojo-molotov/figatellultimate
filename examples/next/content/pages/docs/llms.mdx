@@ -186,6 +186,15 @@ import { siteCore } from '@/lib/routes';
 export const { GET, generateStaticParams } = siteCore.ardRoutes.ard;
 ```
 
+Servez-le aussi à l’adresse d’AI Catalog, une seconde convention que lisent les agents&nbsp;:
+
+```ts
+// app/.well-known/ai-catalog.json/route.ts
+import { siteCore } from '@/lib/routes';
+
+export const { GET, generateStaticParams } = siteCore.ardRoutes.aiCatalog;
+```
+
 Ce site y liste la skill qui apprend aux agents à l’utiliser, [use-figatellultimate](https://figatellultimate.vercel.app/skills/use-figatellultimate/SKILL.md).
 
 ## Projet sans le kit

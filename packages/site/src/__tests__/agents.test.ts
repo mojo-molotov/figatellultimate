@@ -15,7 +15,7 @@ const skill: AgentResource = {
   representativeQueries: ['Add a language to my figatellultimate site', 'Fix a figatellultimate build error'],
 };
 
-/** ARD v0.91's entry schema: its identifier pattern, its required terms, exactly one of `url` and `data`. */
+/** ARD v1.0's entry schema: its identifier pattern, its required terms, exactly one of `url` and `data`. */
 const ARD_IDENTIFIER = /^urn:air:[a-zA-Z0-9.-]+(:[a-zA-Z0-9._-]+)+$/;
 
 const ardEntryProblems = (entry: AgentCatalogEntry): string[] => [

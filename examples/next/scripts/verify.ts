@@ -1587,8 +1587,8 @@ for (const [locale, after] of [
   );
 }
 
-// What the site offers AI agents (ARD): one manifest at ARD's well-known path and its predecessor's, the same
-// document, listing the agent skill with an identifier ARD's pattern accepts and a URL the site serves; the skill
+// What the site offers AI agents (ARD): one manifest at ARD's well-known path and AI Catalog's, the same document
+// and media type, listing the agent skill with an identifier ARD's pattern accepts and a URL the site serves; the skill
 // served as the repository holds it; every page pointing agents to the manifest (`rel="ard"`).
 suite.group('Discovery', 'Agent manifest and skill');
 const ard = readBody(join(app, '.well-known', 'ard.json.body'));
@@ -1613,6 +1613,13 @@ check(
   readBody(join(app, '.well-known', 'ai-catalog.json.body')) === ard,
   '/.well-known/ai-catalog.json: not the same manifest as ard.json',
 );
+
+for (const name of ['ard.json', 'ai-catalog.json'])
+  check(
+    readBody(join(app, '.well-known', `${name}.meta`)).includes('"content-type":"application/ai-catalog+json'),
+    `/.well-known/${name}: not served as application/ai-catalog+json`,
+  );
+
 check(
   skillFile.startsWith('---\nname: use-figatellultimate\n'),
   '/skills/use-figatellultimate/SKILL.md: missing or invalid skill in public/',

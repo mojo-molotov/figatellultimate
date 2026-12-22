@@ -1,19 +1,21 @@
 /**
- * What a site exposes to LLMs, after the llms.txt proposal (https://llmstxt.org): the `llms.txt` file, each page's
- * Markdown, and `llms-full.txt`, every page in one file.
+ * What a site exposes to LLMs, after the llms.txt proposal (v2.1, https://llmstxt.org): the `llms.txt` file, each
+ * page's Markdown, and `llms-full.txt`, every page in one file.
  *
  *     the app's route ──> llmsTxtOf({ title, summary, details, sections, optional })   /llms.txt
  *                     ──> each page's Markdown (`@figatellultimate/content-collections/llms`), at markdownUrlOf
  *                     ──> llmsFullOf({ title, summary, pages })                         /llms-full.txt
  *
  * Key design decisions:
- *     - The proposal followed to the letter: an H1 (the only part it requires), a blockquote
- *       summary, free text without headings, then H2 file lists of `- [name](url): notes`, `## Optional` last for
- *       what an agent may skip. Every text is made one line and every link text escaped, so that no title, note or
- *       summary breaks the grammar (a property of `llms.test.ts`).
+ *     - The proposal followed to the letter: an H1 (the only part it requires), a blockquote summary, free text
+ *       without headings, then H2 file lists of `- [name](url): notes`. Every text is made one line and every link
+ *       text escaped, so that no title, note or summary breaks the grammar (a property of `llms.test.ts`).
  *     - Each page linked by its Markdown version, as the proposal asks: `markdownUrlOf` appends `.md`, and
  *       `index.md` to a URL ending with a slash; `pageUrlOfMarkdown` undoes it, for the route serving it, so that the
  *       two never disagree.
+ *     - Every link absolute, which any reader follows wherever it read the file. Rejected: the proposal's `Base URL:`
+ *       line with relative links, which only a reader of its v2.1 resolves; on the example's file of 20 links it saves
+ *       672 bytes of 4,122, and 14 once compressed.
  *     - `llms-full.txt` is not in the proposal: an extra many tools read, kept apart so that `llms.txt` stays exactly
  *       its format. Each page follows a rule and its source, its own H1 kept.
  *     - A page's Markdown is written by the MDX tool's adapter (`@figatellultimate/content-collections/llms`, which
@@ -123,7 +125,7 @@ export interface LlmsInput {
   readonly details?: readonly string[] | undefined;
   /** The file lists, each under its H2; an empty one is left out. */
   readonly sections: readonly LlmsSection[];
-  /** The `## Optional` list: what an agent may skip when it needs a shorter context. */
+  /** The last file list, under `## Optional`: a heading like another, which the proposal gives no meaning of its own. */
   readonly optional?: readonly LlmsLink[] | undefined;
   readonly site: Site;
 }
