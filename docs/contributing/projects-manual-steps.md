@@ -8,11 +8,11 @@ Remove an item from this list as soon as the GitHub API or `gh project` CLI gain
 
 Open the repository's project board in GitHub and configure the views below from the **View** menu (`+ New view`).
 
-### Active board (`Now`)
+### Active board
 
 1. Layout: **Board**.
 2. Filter: `is:open -label:"tracking"`.
-3. Column field (**Group by**): `Horizon` (or `Status` when the board has no `Horizon` field).
+3. Column field (**Group by**): `Status`.
 4. Sort within columns: `Priority` ascending (`P0` first), then `Milestone` ascending.
 5. Save changes (`Save changes` button on the view tab).
 

@@ -17,4 +17,5 @@ Set up and maintain GitHub Projects idempotently through documented interfaces.
 
 ## Reference
 
-- Workflow conventions: `docs/contributing/projects-workflow.md`.
+- Labels, milestones and tracking issues drive the derived fields (`tooling/project-fields.ts`); a field set by hand, such as `Priority`, is never overwritten silently.
+- Views and built-in workflows, set by hand in GitHub: `docs/contributing/projects-manual-steps.md`.

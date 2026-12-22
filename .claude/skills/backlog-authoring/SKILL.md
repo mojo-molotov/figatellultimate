@@ -14,4 +14,4 @@ Write clear, English-only issues that both humans and agents can execute without
 3. **Reuse existing milestones and labels:** create a new milestone or label only when none fits.
 4. **Write testable `Done when` items:** describe observable outcomes a reviewer can verify, never internal process steps.
 5. **Estimate effort** with existing `effort:*` labels (`effort:XS`, `effort:S`, `effort:M`, `effort:L`, `effort:XL`).
-6. **Verify readiness:** review drafts against the [pickup criteria](../../../docs/contributing/jit-refinement.md#check-an-issue-before-pickup). Run the check on the filed issue before handoff.
+6. **Verify readiness:** review drafts against the [pickup criteria](../../../docs/contributing/triage.md#check-an-issue-before-pickup). Run the check on the filed issue before handoff.

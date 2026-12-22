@@ -19,7 +19,7 @@ For vulnerability reporting, see [SECURITY.md](../../SECURITY.md).
 | **CLI** (`figatellultimate`) | Local project config & flags | Malicious content files, symlinks, crafted paths, unexpected filenames | Path traversal outside the project root, arbitrary file write, silent network egress |
 | **Scaffolder** (`create-figatellultimate`) | Built-in template files | Crafted project names / target directories | Path traversal, command injection during package install |
 | **CI & release workflows** | Pinned workflow actions & protected branches | Pull request titles/bodies/branches, compromised transitive npm dependencies | Workflow secret exfiltration, script injection, supply-chain compromise |
-| **Studio** *(planned, see [ADR 0003](../adr/0003-studio-architecture.md))* | Local workspace opened by user | Imported content, previews | Local privilege escalation, unauthorized network access |
+| **Studio** *(planned, [#388](https://github.com/mojo-molotov/figatellultimate/issues/388))* | Local workspace opened by user | Imported content, previews | Local privilege escalation, unauthorized network access |
 
 ## Threats and controls
 
@@ -30,9 +30,9 @@ For vulnerability reporting, see [SECURITY.md](../../SECURITY.md).
 | **Silent telemetry / unexpected network calls in CLI or scaffolder** | [No-telemetry policy](telemetry.md) and offline preload test fixture `tooling/__tests__/fixtures/offline.mjs` enforced in `pnpm test:cli` | Mitigated |
 | **Malicious transitive dependencies** | Socket firewall check in `.github/workflows/ci.yml` (`Security scan` job) and lockfile pinning | Mitigated |
 | **Static code & workflow vulnerabilities** | CodeQL (`.github/workflows/security.yml`), Semgrep, and zizmor in CI; all GitHub Actions pinned to commit SHAs | Mitigated |
-| **Missing HTTP security headers / CSP defaults** | Tracked in `#357` (*Generate security headers and a content security policy*) | Open |
+| **Missing HTTP security headers / CSP defaults** | `securityHeadersOf` (`packages/site/src/security.ts`) and `createSecurityHeaders` for Next.js, which a site turns on itself | Mitigated when used |
 | **Missing SBOM and automated license verification** | Tracked in `#344` (*Publish a software bill of materials*) | Open |
-| **Studio local workspace isolation** | Design phase in [ADR 0003](../adr/0003-studio-architecture.md) (no shipped Studio binary yet) | Planned |
+| **Studio local workspace isolation** | No Studio is shipped yet, [#388](https://github.com/mojo-molotov/figatellultimate/issues/388) | Planned |
 
 ## Out of scope
 

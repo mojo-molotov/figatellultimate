@@ -6,7 +6,7 @@ This file is self-contained: every rule that applies to the project is written h
 
 ## Where knowledge lives
 
-There are no architecture, spec, roadmap or decision documents: **the code and the tests are the documentation**.
+There are no architecture, spec, roadmap or decision documents: **the code and the tests are the documentation**. `docs/` holds only what code cannot say: `contributing/` and `operations/` (what is done on GitHub and npm), `guides/` (what exists and is promised or explained to users). A plan stays on its issue. Checked by `tooling/__tests__/docs.test.ts`.
 
 - **Every module opens with a header comment**: what it is, its architecture (an ASCII diagram of the flow when it helps), its key design decisions and why (including the alternatives rejected when it matters), its essential invariants, its limitations. The invariants are only those a change could break silently, one sentence each, bulleted under "Invariants, checked by" and the test file that checks them ("Invariants, checked by the test each one names:" when each bullet names its own); the exhaustive list lives in the test titles. Header lines stay within 120 columns (`printWidth` in `prettier.config.js`), ASCII diagrams must stay aligned without wrapped continuation lines, and invariants keep that form and name test files that exist (all checked by `tooling/__tests__/docs.test.ts`).
 - **Every export carries a full JSDoc**: a summary, `@param`, `@returns`, `@throws` when it throws, and an `@example` for public functions and components. Keep examples short: the detail lives in the module header. A member of an exported type gets a comment only when it says more than its name and type (a unit, a default, a format, a constraint).

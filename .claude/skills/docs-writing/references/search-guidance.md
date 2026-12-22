@@ -29,12 +29,12 @@ pnpm --filter figatellultimate-example-next example:build
 pnpm --filter figatellultimate-example-next example:verify
 ```
 
-Use the [verification script](../../examples/next/scripts/verify.ts) to locate a failing assertion.
+Use the [verification script](../../../../examples/next/scripts/verify.ts) to locate a failing assertion.
 
 | Question | Expected evidence | Where to investigate |
 | --- | --- | --- |
-| Should the landing page appear in the sitemap? | Both `/lp/launch-v1` and `/en/lp/launch-v1` declare `noindex` and stay out of the sitemap. | [Indexing policy](../../examples/next/content/pages/en/docs/seo.mdx) and page metadata |
-| Can a reader discover the localized Markdown? | `/docs/installation` links to `/docs/installation.md` and `/llms.txt`. The English CLI guide points to `/en/llms.txt`. | [Markdown configuration](../../examples/next/content/pages/en/docs/llms.mdx) and locale routing |
-| Did the export omit the right passage? | The French Tailwind page keeps its marked passage in HTML and omits it from Markdown. The guide explaining the tag keeps its code sample. | [Tailwind source](../../examples/next/content/pages/docs/tailwind.mdx) and the Markdown transform |
+| Should the landing page appear in the sitemap? | Both `/lp/launch-v1` and `/en/lp/launch-v1` declare `noindex` and stay out of the sitemap. | [Indexing policy](../../../../examples/next/content/pages/en/docs/seo.mdx) and page metadata |
+| Can a reader discover the localized Markdown? | `/docs/installation` links to `/docs/installation.md` and `/llms.txt`. The English CLI guide points to `/en/llms.txt`. | [Markdown configuration](../../../../examples/next/content/pages/en/docs/llms.mdx) and locale routing |
+| Did the export omit the right passage? | The French Tailwind page keeps its marked passage in HTML and omits it from Markdown. The guide explaining the tag keeps its code sample. | [Tailwind source](../../../../examples/next/content/pages/docs/tailwind.mdx) and the Markdown transform |
 
 For each failure, record the URL and locale, expected and actual output, the smallest proposed fix and the result of repeating the same check. A successful build establishes local behavior only. External indexing and answer quality require separate evidence.
