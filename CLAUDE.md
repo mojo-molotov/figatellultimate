@@ -123,7 +123,7 @@ Shown in the terminal **only when the user asks for it**, never as a reminder, n
 
 It lives in `TODO.md`, at the root, in the same layout and in English, as everything written in the repository: a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
 
-Anyone may leave raw notes in it, in any language and any form. Whoever resumes the work normalizes them first, before any task: each request becomes a numbered line of the layout above, one already covered goes to the task that covers it, and the raw text is removed once nothing in it is left out.
+Anyone may leave raw notes in it, in any language and any form. Whoever resumes the work normalizes them first, before any task: each request becomes a numbered line of the layout above, and one already covered goes to the task that covers it. A question, or a note whose meaning is not certain, is never guessed at: it goes under "Waiting for the user", word for word. Git keeps no history of this file, so the raw text is copied to `.tmp/todo-notes/<YYYY-MM-DD>.md` before it is removed, and the answer to the user says what each note became.
 
 ### After an audit
 
