@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 
@@ -58,6 +59,21 @@ describe('indexSite, with the real Pagefind', () => {
 
     expect(filters.length).toBeGreaterThan(0);
   });
+
+  it.each(['../escape', '/escape', '..'])(
+    'refuses a locale (%j) that would write its bundle outside the output folder @allure.label.severity:critical @allure.label.tag:security',
+    async (locale) => {
+      const site = join(folder.basePath, 'contained', randomUUID());
+
+      const indexing = indexSite({
+        outputDirectory: join(site, 'pagefind'),
+        pages: [page('/a', locale, 'pages', 'Titre', 'Les chevaux galopent.')],
+      });
+
+      await expect(indexing).rejects.toThrow(/escapes its output directory/);
+      expect(existsSync(join(site, 'escape'))).toBe(false);
+    },
+  );
 
   it('reads the pages given as functions one at a time', async () => {
     const reading: string[] = [];

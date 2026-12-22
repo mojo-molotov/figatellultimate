@@ -13,6 +13,8 @@
  *     - An app's own `page.tsx` at an entry's URL is served by Next before the catch-all route, with nothing to
  *       declare: the entry stays mounted (sitemap, search, locale switcher, llms.txt), and `own` renders it as the
  *       route does, with the page's own additions. Rejected: `reserved`, which would unmount it from all of these.
+ *     - The feeds are announced by each page's metadata, the page's own before the site's: Next writes a page's
+ *       metadata after what the layout puts in the head, and a feed reader follows the first feed it finds.
  *     - The search and the feed show only when the app declares them (`search`, `head.feedSegment`): the kit cannot
  *       know whether an index is built or a feed served, and a button that finds nothing, or a link to a missing feed,
  *       is worse than none.
@@ -30,6 +32,7 @@ import {
   type SearchStaticLabelKey,
 } from '@figatellultimate/search/react';
 import {
+  absoluteUrl,
   formatTitle,
   localeLinksOf,
   metadataOf,
@@ -178,6 +181,11 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly ardUrl?: string | undefined;
     /** Segment of the RSS feed announced in `<head>`, e.g. `'feed.xml'`; no feed is announced when left out. */
     readonly feedSegment?: string | undefined;
+    /**
+     * The collection that feed serves, e.g. `'blog'`: its author and series pages then announce their own feed, the
+     * site's narrowed to them. Left out, they announce the site's alone, whose posts the kit cannot tell.
+     */
+    readonly feedCollection?: string | undefined;
   };
   /**
    * Optional back-to-top buttons: mounts the floating button coordinated with the revealed footer and the inline
@@ -231,6 +239,16 @@ export interface BoundLocaleLayoutProps {
   readonly children: ReactNode;
 }
 
+/** A page's own feed: the site's, narrowed to what the page lists. */
+export interface OwnFeed {
+  /** The collection the page lists: its feed is announced only when the site's feed serves it (`head.feedCollection`). */
+  readonly collection: string;
+  /** The terms, per filter of the feed: `{ authors: ['ada'] }`. */
+  readonly terms: Readonly<Record<string, readonly string[]>>;
+  /** The name a feed reader offers it under. */
+  readonly title: string;
+}
+
 /** Bound React site kit returned by `createNextSite`. */
 export interface NextSiteKit<
   L extends string,
@@ -251,6 +269,17 @@ export interface NextSiteKit<
   readonly SiteHeader: (props: BoundSiteHeaderProps<L>) => Promise<ReactNode>;
   /** Server footer bound to this site's navigation and signature. */
   readonly SiteFooter: (props: { readonly locale: L }) => Promise<ReactNode>;
+  /**
+   * The path of a locale's announced RSS feed (`head.feedSegment`), narrowed to the terms given per facet as the blog's
+   * listing writes them (`{ authors: ['ada'] }`); `undefined` when the site announces none.
+   */
+  readonly feedUrlOf: (locale: L, terms?: Readonly<Record<string, readonly string[]>>) => string | undefined;
+  /**
+   * Adds the site's feed to a page's metadata, after the page's `own` when it has one: a feed reader given the page's
+   * address follows the first. The kit's routes do it; an app's hand-written page calls it. Unchanged when the site
+   * announces no feed.
+   */
+  readonly announceFeeds: (metadata: Metadata, locale: L, own?: OwnFeed) => Metadata;
   /** Static locale params for `app/[locale]/layout.tsx`. */
   readonly generateLocaleStaticParams: () => { locale: string }[];
   /** Root locale layout component (`app/[locale]/layout.tsx`). */
@@ -444,6 +473,42 @@ export function createNextSite<
     );
   }
 
+  function feedUrlOf(locale: L, terms: Readonly<Record<string, readonly string[]>> = {}): string | undefined {
+    if (head?.feedSegment === undefined) return undefined;
+
+    const query = new URLSearchParams(
+      Object.entries(terms).flatMap(([facet, values]) => values.map((value) => [facet, value])),
+    ).toString();
+
+    return `${urls.urlOf(locale, [head.feedSegment])}${query === '' ? '' : `?${query}`}`;
+  }
+
+  function announceFeeds(metadata: Metadata, locale: L, own?: OwnFeed): Metadata {
+    const url = feedUrlOf(locale);
+
+    if (url === undefined) return metadata;
+
+    const types = metadata.alternates?.types;
+    const announced = types?.['application/rss+xml'] ?? [];
+
+    const ownUrl =
+      own !== undefined && own.collection === head?.feedCollection ? feedUrlOf(locale, own.terms) : undefined;
+
+    const added = [
+      ...(own === undefined || ownUrl === undefined ? [] : [{ url: absoluteUrl(site, ownUrl), title: own.title }]),
+      { url: absoluteUrl(site, url), title: site.name },
+    ];
+
+    // The page's feeds stay, before the site's, one announced twice kept once.
+    const kept = (Array.isArray(announced) ? announced : [{ url: announced }]).filter(
+      (feed) => !added.some(({ url: known }) => known === String(feed.url)),
+    );
+
+    const feeds = [...added.slice(0, -1), ...kept, ...added.slice(-1)];
+
+    return { ...metadata, alternates: { ...metadata.alternates, types: { ...types, 'application/rss+xml': feeds } } };
+  }
+
   async function LocaleLayout({
     params,
     head: extraHead,
@@ -458,7 +523,6 @@ export function createNextSite<
     if (locale === undefined) notFound();
 
     const t = await i18n.getTranslations(locale);
-    const feedUrl = head?.feedSegment === undefined ? undefined : urls.urlOf(locale, [head.feedSegment]);
     const ardUrl = head?.ardUrl ?? (hasAgents ? '/.well-known/ard.json' : undefined);
 
     return (
@@ -467,7 +531,6 @@ export function createNextSite<
         dir={locales.info[locale].dir}
         appearance={appearance}
         skipLabel={t('ui.skip')}
-        feedUrl={feedUrl}
         ardUrl={ardUrl}
         head={extraHead}
         footer={<SiteFooter locale={locale} />}
@@ -529,7 +592,10 @@ export function createNextSite<
   ): Metadata {
     const robots = indexedByUrl.get(found.entry.url) === false ? 'noindex' : undefined;
 
-    return toNextMetadata(metadataOf(found.entry, urls.metadataFields[found.collection], site, { ...extra, robots }));
+    return announceFeeds(
+      toNextMetadata(metadataOf(found.entry, urls.metadataFields[found.collection], site, { ...extra, robots })),
+      found.entry.locale,
+    );
   }
 
   async function EntryPage({
@@ -618,6 +684,8 @@ export function createNextSite<
     Body,
     SiteHeader,
     SiteFooter,
+    feedUrlOf,
+    announceFeeds,
     generateLocaleStaticParams: () => locales.list.map((locale) => ({ locale })),
     LocaleLayout,
     NotFound,

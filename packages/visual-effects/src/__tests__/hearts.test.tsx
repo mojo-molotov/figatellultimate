@@ -50,13 +50,19 @@ describe('Hearts', () => {
     expect(container.querySelector('[data-slot="hearts-label"]')?.textContent).toBe('love');
   });
 
-  it('changes heart every `every` milliseconds, never to the same one, one shown at a time', () => {
-    const { container } = render(<Hearts label="love" every={1000} />);
+  it('changes heart every `every` milliseconds, never to the same one, one shown at a time, whatever the app renders meanwhile', () => {
+    // The app's props written inline: a new list and a new function at each of its renders.
+    const hearts = () => <Hearts label="love" every={1000} values={[...HEARTS]} random={() => 0.5} />;
+    const { container, rerender } = render(hearts());
     let previous = shown(container);
 
     for (let change = 0; change < 20; change++) {
       act(() => {
-        vi.advanceTimersByTime(999);
+        vi.advanceTimersByTime(500);
+      });
+      rerender(hearts());
+      act(() => {
+        vi.advanceTimersByTime(499);
       });
       expect(shown(container)).toBe(previous);
       act(() => {

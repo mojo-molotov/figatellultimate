@@ -222,6 +222,9 @@ taxonomies: {
 
 Les lecteurs peuvent ensuite filtrer les articles d’une catégorie ou d’un auteur par tag.
 
+Si l’accueil du blog est paginé, son adresse filtre aussi. `/blog?tags=guide` montre tous les articles de ce tag, et `/blog?authors=ada&authors=leo` ceux d’Ada ou de Leo.  
+L’aperçu d’un article écrit à plusieurs, sur Discord par exemple, mène à cette liste.
+
 ## Auteurs
 
 Chaque auteur a sa page, avec son portrait, sa présentation et ses articles.  
@@ -402,7 +405,7 @@ const ui = {
 };
 ```
 
-Un site créé avec un blog sert déjà ce flux. Dans un autre projet, ajoutez sa route, puis donnez son nom au kit pour que les navigateurs le trouvent depuis n’importe quelle page&nbsp;:
+Un site créé avec un blog sert déjà ce flux. Dans un autre projet, ajoutez sa route, puis donnez son nom au kit, dont les pages l’annoncent aux navigateurs et aux lecteurs de flux&nbsp;:
 
 ```ts
 // app/[locale]/feed.xml/route.ts
@@ -415,9 +418,49 @@ export const { generateStaticParams, GET } = blogRoutes.feedRoute;
 // lib/site.tsx
 export const siteKit = createNextSite(siteCore, {
   /* … */
-  head: { feedSegment: 'feed.xml' }, // <link rel="alternate" type="application/rss+xml">
+  head: { feedSegment: 'feed.xml', feedCollection: 'blog' }, // <link rel="alternate" type="application/rss+xml">
 });
 ```
+
+Une page écrite sans les routes du kit ajoute le flux à ses propres métadonnées&nbsp;:
+
+```tsx
+// app/[locale]/contact/page.tsx
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { siteKit } from '@/lib/site';
+
+export async function generateMetadata(props: PageProps<'/[locale]/contact'>): Promise<Metadata> {
+  const locale = siteKit.locales.resolve((await props.params).locale) ?? notFound();
+
+  return siteKit.announceFeeds({ title: 'Contact' }, locale);
+}
+```
+
+Le même flux existe au format JSON Feed, à `/feed.json` et `/en/feed.json`.  
+Pour le servir aussi, ajoutez sa route&nbsp;:
+
+```ts
+// app/[locale]/feed.json/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const { generateStaticParams, GET } = blogRoutes.jsonFeedRoute;
+```
+
+### Flux filtrés
+
+Pour suivre un tag, un auteur ou une série, ajoutez-le à l’adresse du flux&nbsp;:
+
+| Adresse                           | Articles du flux                     |
+| --------------------------------- | ------------------------------------ |
+| `/feed.xml?tags=harp`             | Ceux du tag `harp`                   |
+| `/feed.xml?authors=ada`           | Ceux d’Ada                           |
+| `/feed.xml?tags=harp&tags=flute`  | Ceux de l’un ou l’autre tag          |
+| `/feed.xml?tags=harp&authors=ada` | Ceux d’Ada qui portent le tag `harp` |
+
+Avec `feedCollection`, les pages des auteurs et des séries annoncent leur flux&nbsp;: collez leur adresse dans un lecteur de flux, il le trouve.  
+Un tag qu’aucun article ne porte répond 404, pour qu’un abonné ne reçoive pas soudain tout le blog.
 
 ## Adresse du blog
 

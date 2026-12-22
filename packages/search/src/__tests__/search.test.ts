@@ -530,8 +530,13 @@ describe('createSearch', () => {
     expect(seen).toEqual([undefined, { scope: { any: ['docs'] } }, { scope: { any: ['docs', 'blog'] } }]);
   });
 
-  it('rejects invalid options at construction (invalid config)', () => {
-    expect(() => createSearch({ collections: COLLECTIONS, locale: '' })).toThrow(TypeError);
+  it('rejects invalid options at construction, a locale that is not one path segment included (invalid config) @allure.label.tag:security', () => {
+    for (const locale of ['', '../en', 'fr/en', 'fr en', '.', '%2e%2e', 'fr?x'])
+      expect(() => createSearch({ collections: COLLECTIONS, locale }), locale).toThrow(TypeError);
+
+    for (const locale of ['pt-BR', 'zh_Hant'])
+      expect(() => createSearch({ collections: COLLECTIONS, locale })).not.toThrow();
+
     expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', batch: 0 })).toThrow(TypeError);
     expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', minLength: -1 })).toThrow(TypeError);
     expect(() => createSearch({ collections: COLLECTIONS, locale: 'fr', throttle: Number.NaN })).toThrow(TypeError);

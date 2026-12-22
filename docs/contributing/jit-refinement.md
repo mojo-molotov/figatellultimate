@@ -29,4 +29,4 @@ gh api repos/{owner}/{repo}/issues/312 | node tooling/issue-readiness.ts
 
 An open work item needs a title, a concrete **Scope**, testable **Done when** bullets, an assigned milestone and exactly one confirmed effort label (`effort:XS`, `effort:S`, `effort:M`, `effort:L` or `effort:XL`). Resolve open blocking dependencies and the `state:blocked` or `needs-triage` labels. For a tracking issue, pick an actionable child.
 
-The checker accepts Markdown sections and GitHub form headings. Suggested effort in a form still needs a maintainer's label. Bug reports can arrive without acceptance criteria. Refine them during triage. Lightweight Later proposals can wait until promotion.
+The checker accepts Markdown sections and GitHub form headings. The forms ask for no effort: a maintainer sets the `effort:*` label during triage. Bug reports can arrive without acceptance criteria. Refine them during triage. Lightweight Later proposals can wait until promotion.

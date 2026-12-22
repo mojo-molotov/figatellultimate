@@ -11,7 +11,7 @@ Write code comments and JSDoc in English. In multilingual documentation, transla
 
 Before outlining an article, [check the evidence and plan an independent structure](references/claims-and-originality.md). Repeat the review on the final wording in each language. Flag claims that need evidence or qualification, reject invented citations and rewrite passages that track a source too closely.
 
-Record target language, tone, reading level and preferred terminology on the article plan before drafting, and validate the brief with `node tooling/article-calibration.ts --file <plan.json>` (see `tooling/article-calibration.ts`). Verify that the final article follows those choices consistently in each language.
+Record target language, tone, reading level and preferred terminology on the article plan before drafting, and validate the brief with `node tooling/article-calibration.ts --spec <plan.json>` (see `tooling/article-calibration.ts`). Verify that the final article follows those choices consistently in each language.
 
 ## Work in this order
 
@@ -126,6 +126,8 @@ What stays is what changes what the reader types or decides. An index page such 
 ```sh
 node .claude/skills/docs-writing/scripts/extract-snippets.mts page.mdx <site> --map "app/blog/page.tsx=app/[locale]/x/page.tsx"
 ```
+
+**A claim about the API is run, not reasoned.** A sentence saying what a function returns, that two functions give the same result, or where a value goes (« pass it to `app/manifest.ts` ») is checked by running it: print the result, compile the documented use in the example. Two such sentences were wrong although each function's code had been read: `securityHeadersOf` started from a stricter policy than `createSecurityHeaders`, under which a Next.js page does not hydrate, and `webManifestOf`'s result does not type as Next's `MetadataRoute.Manifest`. A sequence of steps names every function down to the last file it produces: a split sitemap named the function that splits the entries and the one that writes the index, but not the one that writes each child sitemap the index points to. A workflow given to readers follows the workflow-security skill like the repository's own: `permissions: {}` when it needs no token.
 
 **Lists where the reader scans.** Prerequisites, supported versions and requirements are a short bullet list, never a paragraph. A version is written as a constraint, « Node.js ≥ 24 », never « Node 24 ou plus récent ». Only what could stop the reader is listed: a hard constraint they may not meet (« ESM uniquement (`"type": "module"`) »), never the obvious (« npm, pnpm, Yarn ou Bun »).
 

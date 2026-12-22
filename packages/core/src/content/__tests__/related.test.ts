@@ -203,6 +203,61 @@ describe('relatedOf', () => {
     );
   });
 
+  it('gives what the definition gives: every other entry scored, series and reserved ones out (equivalence property)', () => {
+    const terms = (names: readonly string[]) => array(constantFrom(...names), { maxLength: 2 });
+
+    const spec = record({
+      key: stringMatching(/^[a-z]{1,6}$/),
+      locale: constantFrom('fr', 'en'),
+      tags: terms(['bot', 'rust']),
+      authors: terms(['igor', 'nadia']),
+      series: terms(['saga']),
+      date: constantFrom('2025-01-01', '2026-01-01'),
+      reserved: constantFrom(false, false, false, true),
+    });
+
+    const limited = defineCollection({ ...collection, related: { weights: { tags: 2, authors: 1 }, limit: 2 } });
+    let repeated = 0;
+
+    assert(
+      property(uniqueArray(spec, { selector: (one) => one.key, maxLength: 14 }), (specs) => {
+        const built = specs.map(({ key, tags, authors, series, ...options }) =>
+          entry(key, { tags, authors, series }, options),
+        );
+
+        const shared = (a: readonly string[], b: readonly string[]): number =>
+          a.filter((term) => b.includes(term)).length;
+
+        const expected = specs.map((one) => [
+          `${one.locale}:${one.key}`,
+          specs
+            .filter((other) => other !== one && other.locale === one.locale && !other.reserved)
+            .filter((other) => shared(one.series, other.series) === 0)
+            .map((other) => ({
+              ...other,
+              score: 2 * shared(one.tags, other.tags) + shared(one.authors, other.authors),
+            }))
+            .filter(({ score }) => score > 0)
+            .sort(
+              (a, b) => b.score - a.score || (a.date === b.date ? (a.key < b.key ? -1 : 1) : a.date < b.date ? 1 : -1),
+            )
+            .slice(0, 2)
+            .map(({ key }) => key),
+        ]);
+
+        repeated +=
+          specs.length -
+          new Set(specs.map(({ locale, tags, authors, series }) => JSON.stringify([locale, tags, authors, series])))
+            .size;
+
+        expect(keysOf(built, limited)).toEqual(Object.fromEntries(expected));
+      }),
+    );
+
+    // Precondition: entries with the same terms came up, those a group holds together.
+    expect(repeated).toBeGreaterThan(0);
+  });
+
   it('relates pairs symmetrically when limit covers the collection (symmetry property)', () => {
     const unlimited = defineCollection({ ...collection, related: { weights: { tags: 2, authors: 1 }, limit: 20 } });
 

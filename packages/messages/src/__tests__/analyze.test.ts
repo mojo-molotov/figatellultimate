@@ -167,8 +167,8 @@ describe('analyzeMessages', () => {
     ]);
   });
 
-  it('checks the ICU syntax, the `other` clause and the arguments of every locale against the reference', () => {
-    const en = complete('Patch notes', '{count, plural, one {# post}}');
+  it('checks the ICU syntax, the `other` clause (once per argument) and the arguments of every locale against the reference', () => {
+    const en = complete('Patch notes', '{count, plural, one {# post}} {count, plural, one {# draft}}');
 
     group(en, 'home')['welcome'] = 'Hello {firstName}';
     const ar = complete('ملاحظات', '{count, plural, other {#}');
@@ -205,9 +205,9 @@ describe('analyzeMessages', () => {
     ]);
   });
 
-  it('warns about plural categories a locale uses but a message lacks (exact `=n` selectors do not count)', () => {
+  it('warns once per argument about plural categories a locale uses but its messages lack (exact `=n` selectors do not count)', () => {
     const fr = complete('Notes', '{count, plural, =0 {aucun} one {# billet} other {# billets}}');
-    const ar = complete('ملاحظات', '{count, plural, one {#} other {#}}');
+    const ar = complete('ملاحظات', '{count, plural, one {#} other {#}} {count, plural, two {#} other {#}}');
     const { diagnostics } = analyzeMessages({ locales, tree: TREE, modules: { ...VALID, 'fr.ts': fr, 'ar.ts': ar } });
 
     expect(diagnostics.map((d) => [d.file, d.code, d.severity, d.data])).toEqual([
@@ -215,7 +215,7 @@ describe('analyzeMessages', () => {
         'ar.ts',
         'missing-plural-category',
         'warning',
-        { argument: 'count', categories: ['zero', 'two', 'few', 'many'] },
+        { argument: 'count', categories: ['zero', 'two', 'few', 'many', 'one'] },
       ],
       ['fr.ts', 'missing-plural-category', 'warning', { argument: 'count', categories: ['many'] }],
     ]);
@@ -250,17 +250,19 @@ describe('analyzeMessages', () => {
     expect(Object.keys(model.reference.children)).toEqual(['content', 'taxonomies', 'codeGroups']);
   });
 
-  it('types the arguments of select, date and nested arguments; a plural count reused as text stays a number', () => {
+  it('types the arguments of select, date and nested arguments; repeated selects merge their options; a plural count reused as text stays a number', () => {
     const fr = complete('Notes', '{count, plural, one {# billet de {author}} other {{count} billets le {day, date}}}');
 
-    group(fr, 'home')['welcome'] = '{gender, select, female {Elle} male {Il} other {On}} {name}';
+    group(fr, 'home')['welcome'] =
+      '{gender, select, female {Elle} other {On}} {name}, {gender, select, male {il} other {on}}';
 
     const en = complete(
       'Patch notes',
       '{count, plural, one {# post by {author}} other {{count} posts on {day, date}}}',
     );
 
-    group(en, 'home')['welcome'] = '{gender, select, female {She} male {He} other {They}} {name}';
+    group(en, 'home')['welcome'] =
+      '{gender, select, female {She} male {He} other {They}} {name}, {gender, select, other {}}';
 
     const { model, diagnostics } = analyzeMessages({
       locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),

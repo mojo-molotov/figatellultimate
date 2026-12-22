@@ -15,6 +15,7 @@ Run from the repository's root with `pnpm <script>`. `pnpm check` already runs t
 | `knip` | unused files, exports and dependencies |
 | `lint` | the code's rules, the packages' roles |
 | `lint:packages` | the published exports and types (publint, attw) |
+| `scan:agents` | what agents read here: hidden text, dangerous commands, files a tool runs by itself |
 | `scan:code` | security faults in the code (Semgrep) |
 | `scan:smells` | duplicated code, the most complex functions (Qlty) |
 | `scan:workflows` | security faults in the workflows (zizmor) |
@@ -46,6 +47,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `example.yml` | the example built whole, and browsed in Chromium |
 | `graphs.yml` | who imports whom, drawn; cycles |
 | `roadmap.yml` | public roadmap generated from GitHub milestones |
+| `train-notice.yml` | what tells a pull request that it arrives on a train |
 | `lighthouse.yml` | performance, accessibility, best practices and SEO of the site in production |
 | `load.yml` | the served site under load, with budgets |
 | `macos.yml` | the packages and the CLI on macOS |
@@ -61,6 +63,8 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | --- | --- |
 | `abstraction-placement` | whether shared abstractions sit at the right architectural layer |
 | `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
+| `agent-code-review` | whether what agents obey or run was reviewed, ours and third-party |
+| `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
 | `backlog-brainstorming` | whether new backlog candidates cover fixed angles without duplicates |
@@ -84,7 +88,6 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
 | `issue-delivery` | whether PRs carry verified evidence, changesets, lessons, and post-merge cleanup |
 | `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
-| `issue-template-review` | whether issue form proposals cite recurring patterns and preserve distinctive details |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
@@ -99,7 +102,10 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
+| `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
 | `single-source` | what is written twice, what disagrees |
+| `skill-review` | whether the skills still help, its changelog what past reviews changed |
+| `template-review` | whether the issue forms and the pull request template match what people really write |
 | `test-families` | whether each test is where it catches the most |
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |
@@ -109,5 +115,5 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 ## Outside the repository
 
 - The security alerts of the repository on GitHub: Dependabot's, and CodeQL's.
-- CodeRabbit's remarks on the last pull requests: one that came back several times is a rule to write.
+- The "Review" sections of the last pull requests: a finding that came back several times is a rule to write (CLAUDE.md, "After a review").
 - The site in production, opened by hand on a phone's width and with the keyboard alone.

@@ -1,5 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Writable } from 'node:stream';
 
 import { FileSystem } from '@japa/file-system';
@@ -57,6 +60,11 @@ const run = (...argv: string[]): Promise<{ code: number; output: string }> => ru
 
 /** As `run`, with what a caller of the CLI adds to it. */
 async function runWith(io: Partial<MainIo>, ...argv: string[]): Promise<{ code: number; output: string }> {
+  return runIn(project.basePath, io, ...argv);
+}
+
+/** As `runWith`, on a copy of the project elsewhere (a clone). */
+async function runIn(root: string, io: Partial<MainIo>, ...argv: string[]): Promise<{ code: number; output: string }> {
   let output = '';
 
   const stdout = new Writable({
@@ -66,8 +74,8 @@ async function runWith(io: Partial<MainIo>, ...argv: string[]): Promise<{ code: 
     },
   });
 
-  const config = ['--config', join(project.basePath, 'figatellultimate.config.ts')];
-  const code = await main([...argv, ...config], { ...io, stdout, fancy: false, cwd: project.basePath });
+  const config = ['--config', join(root, 'figatellultimate.config.ts')];
+  const code = await main([...argv, ...config], { ...io, stdout, fancy: false, cwd: root });
 
   return { code, output };
 }
@@ -316,5 +324,51 @@ export async function rejected(): Promise<void> {
     await run('build');
     expect((await project.contents(index)).split(kept).length - 1).toBe(forged.length - 1);
     expect(await project.contents(index)).toContain('"reading":{"words":4,"minutes":1}');
+  });
+
+  it('warns when the modification dates would come from a shallow clone, never from a full history', async () => {
+    // Settings of its own, whatever the machine's: no signing, no global identity needed.
+    const git = (cwd: string, ...args: string[]): void => {
+      execFileSync(
+        'git',
+        ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args],
+        { cwd, stdio: 'ignore' },
+      );
+    };
+
+    const clone = `${project.basePath}-shallow`;
+
+    await project.create('.gitignore', 'node_modules/\n.figatellultimate/\n');
+
+    try {
+      git(project.basePath, 'init', '-q');
+      git(project.basePath, 'add', '-A');
+      git(project.basePath, 'commit', '-q', '-m', 'content');
+      git(project.basePath, 'commit', '-q', '--allow-empty', '-m', 'later');
+      await project.create('content/pages/about.mdx', '---\ntitle: About\n---\nAbout, edited.\n');
+      git(project.basePath, 'commit', '-q', '-am', 'edit');
+
+      const full = await run('check');
+
+      expect(full.code).toBe(EXIT.ok);
+      expect(full.output).not.toContain('shallow-git-history');
+
+      // A host's clone, two commits deep: the page edited in the newest keeps its date, the others lose theirs.
+      git(project.basePath, 'clone', '-q', '--depth', '2', pathToFileURL(project.basePath).href, clone);
+
+      const shallow = await runIn(clone, {}, 'check');
+
+      expect(shallow.code).toBe(EXIT.ok);
+      expect(shallow.output).toContain(
+        `${String(Object.keys(CONTENT).length - 1)} entries get no modification date from git: this clone is shallow`,
+      );
+      expect(shallow.output).toContain('`fetch-depth: 0` in actions/checkout');
+      expect(shallow.output).toContain('[shallow-git-history]');
+    } finally {
+      await rm(join(project.basePath, '.git'), { recursive: true, force: true });
+      await rm(clone, { recursive: true, force: true });
+      await project.remove('.gitignore');
+      await project.create('content/pages/about.mdx', CONTENT['content/pages/about.mdx'] ?? '');
+    }
   });
 });

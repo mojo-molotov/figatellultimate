@@ -8,7 +8,13 @@ body:
     id: scope
     attributes:
       label: Scope
-      description: What should change, who benefits, and what is out of scope?
+      description: >-
+        Start with the need: who is stuck, doing what, and how do they manage today? Then the change you have in mind, and
+        what it leaves out. The need matters more: there may be a simpler answer.
+      placeholder: |
+        When I ..., I cannot ... Today I work around it by ...
+        I would like ...
+        Out of scope: ...
     validations:
       required: true
 
@@ -17,11 +23,10 @@ body:
     attributes:
       label: Evidence
       description: >-
-        What demonstrates the need? Examples: user feedback, measurements, failed commands, missing APIs, or
-        existing source lines. If this is a proposal without direct evidence yet, state explicitly that it is an
-        assumption or hypothesis.
+        What shows the need? A real case, a measurement, a command that fails, someone who asked for it. For speed or
+        size, the figures of today. Without any, write "Assumption:" and what would confirm it.
       placeholder: |
-        - Source / measurement / user feedback (or state "Assumption: ..."):
+        - ...
     validations:
       required: true
 
@@ -29,9 +34,10 @@ body:
     id: done-when
     attributes:
       label: Done when
-      description: Concrete acceptance criteria and how to verify the change.
+      description: Results someone else can check, not steps of the work. One per line.
       placeholder: |
-        - ...
+        - [ ] A renamed page whose old address is not redirected gives a warning, with the line to add
+        - [ ] A redirect loop stops the build
     validations:
       required: true
 
@@ -56,25 +62,10 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: effort
-    attributes:
-      label: Suggested effort
-      description: Optional relative estimate (maintainers confirm during triage).
-      options:
-        - unsure
-        - effort:XS (1 point)
-        - effort:S (2 points)
-        - effort:M (3 points)
-        - effort:L (5 points)
-        - effort:XL (8 points — consider splitting)
-    validations:
-      required: false
-
   - type: textarea
     id: notes
     attributes:
       label: Notes
-      description: Optional alternatives considered, related issues, or constraints.
+      description: Optional. What you already tried or ruled out, related issues, constraints.
     validations:
       required: false

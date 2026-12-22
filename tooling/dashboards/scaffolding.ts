@@ -6,8 +6,21 @@
  *
  * Modular tabs: Overview (step pass-rate bars + manager filter + quick failure focus), Scenarios (cards with step
  * commands and expandable logs), and Step Matrix (searchable, sortable table across every scenario and step).
+ *
+ * A scenario's "Generated project tree" log, the ASCII the workflow printed, is read back into a tree when the page
+ * is written (`tree-views.ts`): after the log, the card shows it rendered by Mermaid, its Mermaid source in a nested
+ * item, the tree as SVG, then downloads of the SVG, the ASCII, the Mermaid source and the JSON (`projectTreeItems`).
  */
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
+import {
+  parseAsciiTree,
+  projectTreeItems,
+  treeToJson,
+  treeToMermaid,
+  treeToSvg,
+  type TreeViews,
+} from './tree-views.ts';
 
 interface ScaffoldStep {
   readonly step: string;
@@ -20,6 +33,9 @@ interface ScaffoldLog {
   readonly content: string;
 }
 
+/** The title of the log that holds a scenario's generated project tree, as `scaffold.yml` writes it. */
+const TREE_LOG = 'Generated project tree';
+
 interface ScaffoldScenario {
   readonly name: string;
   readonly manager: string;
@@ -29,14 +45,27 @@ interface ScaffoldScenario {
   readonly skipped: number;
   readonly steps: readonly ScaffoldStep[];
   readonly logs: readonly ScaffoldLog[];
+  readonly tree?: TreeViews | undefined;
+}
+
+function treeViews(logs: readonly ScaffoldLog[]): TreeViews | undefined {
+  const ascii = logs.find((log) => log.title === TREE_LOG)?.content;
+  const tree = ascii === undefined ? undefined : parseAsciiTree(ascii);
+
+  return ascii === undefined || tree === undefined
+    ? undefined
+    : { ascii, mermaid: treeToMermaid(tree), svg: treeToSvg(tree), json: treeToJson(tree) };
 }
 
 const SCAFFOLD_STYLE = `
 .sc-filters{padding-block:8px 24px}
-.sc-grid{display:grid;gap:14px}
+.sc-grid{display:grid;gap:var(--gutter)}
+.sc-grid>*,.sc-steps>*,.sc-logs>*,.sc-step>*{min-width:0}
 .sc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
-.sc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.sc-title{font-size:15px;font-weight:600;margin:0}
+.sc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding-inline:10px}
+.sc-head>:first-child{flex:1;min-width:0}
+.sc-title{font-size:15px;font-weight:600;margin:0;overflow-wrap:anywhere}
+.sc-step>span:first-child{overflow-wrap:anywhere}
 .sc-meta{font-size:12px;color:var(--muted)}
 .sc-steps{display:grid;gap:8px;margin-top:10px}
 .sc-step{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-alt);align-items:center}
@@ -45,7 +74,15 @@ const SCAFFOLD_STYLE = `
 .sc-log{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-alt)}
 .sc-log summary{cursor:pointer;padding:8px 10px;font-size:12px;font-weight:500}
 .sc-log pre{margin:0;padding:10px;border-top:1px solid var(--border);font-family:var(--mono);font-size:11.5px;overflow-x:auto;max-height:360px}
-.sc-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.sc-tree{border-top:1px solid var(--border);padding:10px;overflow:auto;max-height:520px;background:var(--surface)}
+.sc-tree svg{display:block;max-width:none}
+.sc-log .sc-log{margin:0 10px 10px}
+.sc-downloads{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+.sc-downloads>span{font-size:12px;color:var(--muted)}
+.sc-downloads button{font:500 12px var(--sans);padding:6px 12px;min-height:32px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--fg);cursor:pointer}
+.sc-downloads button:hover{border-color:var(--accent)}
+.sc-downloads button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sc-badge{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
 .sc-badge[data-tone="ok"]{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .sc-badge[data-tone="bad"]{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
 .sc-badge[data-tone="warn"]{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
@@ -141,16 +178,9 @@ function parseScaffoldingScenarios(markdown: string): readonly ScaffoldScenario[
       skipped = steps.filter((s) => s.status === 'skipped').length;
     }
 
-    scenarios.push({
-      name,
-      manager,
-      managerVersion,
-      passed,
-      failed,
-      skipped,
-      steps,
-      logs: parseLogs(block),
-    });
+    const logs = parseLogs(block);
+
+    scenarios.push({ name, manager, managerVersion, passed, failed, skipped, steps, logs, tree: treeViews(logs) });
   }
 
   return scenarios;
@@ -317,7 +347,12 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     grid.replaceChildren(stepCard, summaryCard);
   };
 
+  // The cards of one rendering: rebuilding the list releases what the previous cards listened to.
+  let cards = new AbortController();
+
   const renderScenarios = (): void => {
+    cards.abort();
+    cards = new AbortController();
     list.replaceChildren();
 
     for (const item of filtered()) {
@@ -330,7 +365,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
         rt.el(
           'div',
           'sc-meta',
-          `${item.manager} ${item.managerVersion} · ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
+          `${item.manager} ${item.managerVersion}, ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
         ),
       );
       head.append(
@@ -345,7 +380,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
         row.append(
           rt.el('span', undefined, step.step),
-          badge(step.status, toneOf(step.status)),
+          badge(`${step.status.charAt(0).toUpperCase()}${step.status.slice(1)}`, toneOf(step.status)),
           rt.el('code', 'sc-cmd', step.command),
         );
         stepList.append(row);
@@ -369,6 +404,8 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
           details.append(summary, pre);
           logsWrap.append(details);
         }
+
+        if (item.tree !== undefined) logsWrap.append(...projectTreeItems(item.name, item.tree, cards.signal));
 
         card.append(logsWrap);
       }
@@ -550,7 +587,7 @@ export function renderScaffoldingDashboard(
     title: 'Scaffolding Matrix',
     subtitle:
       totalFailed > 0
-        ? `${String(failingScenarios)} scenario(s) failed — inspect failing steps and console logs.`
+        ? `${String(failingScenarios)} scenario(s) failed. Inspect the failing steps and their console output.`
         : 'All verified package manager and preset combinations.',
     run: options.run,
     backRoot: options.backRoot,
@@ -563,6 +600,8 @@ export function renderScaffoldingDashboard(
       { id: 'matrix', label: 'Step Matrix' },
     ],
     data: { scenarios },
+    externalScripts: [MERMAID_SCRIPT],
+    clientHelpers: [renderMermaidLib, projectTreeItems],
     clientFns: [mountScaffoldingDashboard],
   });
 }

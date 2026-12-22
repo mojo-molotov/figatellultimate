@@ -7,14 +7,15 @@
  *     the page  ──> <link rel="alternate" type="application/json+oembed" href="…">   (how a reader finds it)
  *
  * Key design decisions:
- *     - Every author named, in the entry's language (`Igor et Napoléon`, `Igor and Napoléon`), linked to the first
- *       one's page: oEmbed holds one author and one link, and an entry written by several leaves none of them out.
+ *     - Every author named, in the entry's language (`Igor et Napoléon`, `Igor and Napoléon`), under the one link
+ *       oEmbed holds: an author's own page when alone; for several, the page of them all when the app has one
+ *       (`authorsUrl`), since the first one's page would leave the others out of what the names promise.
  *     - The author's page in the entry's locale, as the app gives it: a French post links the French page.
  *     - A link (`type: 'link'`): the entry has no player nor picture of its own to embed; its image is Open Graph's.
  *     - Plain spaces and absolute URLs, as everything a machine reads (Open Graph's, the structured data's).
  *
  * Invariants, checked by `oembed.test.ts`:
- *     - Every author is named in the entry's language, the first one's page linked.
+ *     - Every author is named in the entry's language; several are linked to their common page, one to their own.
  *     - Descriptions have plain spaces, and the result is frozen.
  */
 import { absoluteOn, plainSpaces } from './shared.js';
@@ -26,6 +27,8 @@ export interface OEmbedInput {
   readonly locale: string;
   /** In their order on the entry; an author's page is absolute or from the site's root, `undefined` without one. */
   readonly authors: readonly { readonly name: string; readonly url?: string | undefined }[];
+  /** The page of all its authors together, linked when it has several; the first one's page without it. */
+  readonly authorsUrl?: string | undefined;
 }
 
 /** An oEmbed response of the `link` type, its optional fields left out when the entry has none. */
@@ -40,9 +43,9 @@ export interface OEmbed {
 }
 
 /**
- * An entry's oEmbed response: its title, the site, and its authors, named in its language and linked to the first.
+ * An entry's oEmbed response: its title, the site, and its authors, named in its language and linked.
  *
- * @param entry - Its title, its locale (the language its authors' names are joined in) and its authors.
+ * @param entry - Its title, its locale (the language its authors' names are joined in), its authors and their common page.
  * @param site - The site: its origin, for absolute URLs, and its name, the response's provider.
  * @returns The response, frozen, ready to be served as JSON.
  *
@@ -52,7 +55,8 @@ export interface OEmbed {
  */
 export function oEmbedOf(entry: OEmbedInput, site: Site): OEmbed {
   const absolute = absoluteOn(site);
-  const [first] = entry.authors;
+  const [first, ...others] = entry.authors;
+  const link = (others.length === 0 ? undefined : entry.authorsUrl) ?? first?.url;
 
   const names = new Intl.ListFormat(entry.locale, { type: 'conjunction' }).format(
     entry.authors.map((author) => plainSpaces(author.name)),
@@ -65,6 +69,6 @@ export function oEmbedOf(entry: OEmbedInput, site: Site): OEmbed {
     ...(site.name === undefined ? {} : { provider_name: plainSpaces(site.name) }),
     provider_url: absolute('/'),
     ...(first === undefined ? {} : { author_name: names }),
-    ...(first?.url === undefined ? {} : { author_url: absolute(first.url) }),
+    ...(link === undefined ? {} : { author_url: absolute(link) }),
   });
 }

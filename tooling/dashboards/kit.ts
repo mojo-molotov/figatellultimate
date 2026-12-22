@@ -6,10 +6,28 @@
  *     - Grounded in `@figatellultimate/themes/palette-scandola.css`: warm stone paper (`#f7f7f6`) and near-black ink
  *       (`#141312`) with Corsican terracotta (`#b33814`) in light mode; warm charcoal (`#131110`) and parchment
  *       (`#f3ede4`) with apricot (`#f08c54`) in dark mode — synced via `localStorage['fig-report-theme']`.
- *     - Mobile-first progressive layout (`375px` base -> `640px` -> `900px` -> `1120px`), comfortable 42–46px touch
- *       targets, generous breathing room, and readable 15–16px body / 13.5–14px data typography on phone and desktop.
+ *     - Mobile-first progressive layout (a phone's, then a layout change at `640px`, `760px` and `1024px`),
+ *       comfortable 42–46px touch targets, generous breathing room, and readable 15–16px body / 13.5–14px data
+ *       typography on phone and desktop.
+ *     - Sizes are fluid: a margin or a padding is a `fluid(min, max)`, one `clamp()` between a phone and a wide screen,
+ *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its controls
+ *       their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind plugin.
  *     - Shared DOM, SVG, tooltip, sortable-header, ring, stacked bar, polyline, and clipboard helpers live once in
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
+ *
+ * Written for every screen: no em dash and no middle dot on a page (the producers write colons, commas, `n/a`, and a
+ * change of their text means resetting the report branches, never parsing the old format); legends drawn by
+ * `rt.legend`, a mark in its color beside each meaning; hover styles moved under a fine pointer by `hoverOnly`; the
+ * search hint inside the input it describes, never between two controls.
+ *
+ * The data a page embeds is also its `data.json`, linked by the page: an agent or a script reads the figures without
+ * parsing HTML. Rejected: one more file written by each producer, which could say something else than the page.
+ *
+ * Invariants, checked by `tooling/__tests__/dashboards.test.ts`:
+ *     - Every dashboard links its `data.json`, which holds what the page draws.
+ *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
+ *     - The page's, the cards' and the figures' paddings are fluid: no breakpoint gives them a fixed one.
+ *     - `hoverOnly` keeps every rule, in its order: a hover rule never moves past a state rule it used to precede.
  */
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './footer.ts';
@@ -30,6 +48,8 @@ export interface DashboardKpi {
 
 export interface PreviousRunLink {
   readonly name: string;
+  /** Whether its page has its data beside it: a run drawn from its Markdown has none. */
+  readonly hasData?: boolean | undefined;
   readonly published?: string | undefined;
 }
 
@@ -54,6 +74,17 @@ export interface DashRuntime {
   readonly hideTip: () => void;
   readonly exportSvg: (node: SVGElement, filename: string) => void;
   readonly copyBtn: (label: string, getText: () => string) => HTMLButtonElement;
+  /**
+   * A chart's legend: each item's mark drawn in its color beside its meaning, chips in a row on a desktop, one per
+   * line on a phone. `shape` is the mark: a square (default), a dot, a line or a dashed line.
+   */
+  readonly legend: (
+    items: readonly {
+      readonly color: string;
+      readonly label: string;
+      readonly shape?: 'square' | 'dot' | 'line' | 'dash';
+    }[],
+  ) => HTMLElement;
   readonly barRow: (label: string, pct: number, valueText: string, tone?: string, markerPct?: number) => HTMLElement;
   readonly ring: (label: string, pct: number, size?: number, suffix?: string) => HTMLElement;
   readonly arrowDefs: (svg: SVGElement, prefix: string) => void;
@@ -88,6 +119,15 @@ export interface DashboardPageOptions {
   readonly links?: readonly { readonly label: string; readonly href: string }[] | undefined;
   readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly externalScripts?: readonly { readonly src: string; readonly integrity: string }[] | undefined;
+  /** What the page says instead of its figures and tabs when it has no report: plain text, then where to go. */
+  readonly notice?:
+    | {
+        readonly heading: string;
+        readonly text: string;
+        readonly action: { readonly label: string; readonly href: string };
+        readonly command: string;
+      }
+    | undefined;
 }
 
 /** Server-side safe JSON property helpers shared across all dashboard modules. */
@@ -117,18 +157,155 @@ export const safeJson = (value: unknown): string =>
 
 const MOBILE_QUERY = '(max-width:639px), (hover:none), (pointer:coarse)';
 
+/** Where hover styles apply: a mouse or a trackpad, never a touch screen, whose taps would leave them stuck on. */
+const POINTER_HOVER = '(hover:hover) and (pointer:fine)';
+
+/**
+ * A run's date as the reports show it, minutes and zone: `2026-12-21 02:48 (UTC)`.
+ *
+ * @param iso - An ISO-8601 timestamp, or `undefined`.
+ * @returns The date in UTC, or `-` when it is missing or unreadable.
+ * @example
+ * runDate('2026-12-21T02:48:31.000Z'); // '2026-12-21 02:48 (UTC)'
+ */
+export function runDate(iso: string | undefined): string {
+  const time = iso === undefined ? Number.NaN : Date.parse(iso);
+
+  if (Number.isNaN(time)) return '-';
+
+  const utc = new Date(time).toISOString();
+
+  return `${utc.slice(0, 10)} ${utc.slice(11, 16)} (UTC)`;
+}
+
+/** Splits a CSS selector list on its top-level commas, those inside `:is(…)` or `:not(…)` kept. */
+function selectorsOf(prelude: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+
+  for (let i = 0; i < prelude.length; i++) {
+    const ch = prelude[i];
+
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === ',' && depth === 0) {
+      parts.push(prelude.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+
+  parts.push(prelude.slice(start).trim());
+
+  return parts.filter((part) => part !== '');
+}
+
+/**
+ * A stylesheet whose `:hover` selectors only apply under a fine pointer: each rule naming one is split, its other
+ * selectors (`:focus-visible`) kept as they were and its hover selectors wrapped in a media query at the same place,
+ * so that no hover style ever shows on a phone and the cascade's order stays the stylesheet's (a selected item keeps
+ * its look when hovered). Consecutive hover rules share one media query, to keep the page small.
+ *
+ * @param stylesheet - A stylesheet; its comments are dropped.
+ * @returns The same rules in the same order, every `:hover` selector inside `@media (hover:hover) and (pointer:fine)`.
+ */
+export function hoverOnly(stylesheet: string): string {
+  const css = stylesheet.replaceAll(/\/\*[\s\S]*?\*\//g, '');
+  // Hover rules waiting for the next other rule: written before it, in one media query.
+  let hovers = '';
+  let out = '';
+  let i = 0;
+
+  const flush = (): void => {
+    if (hovers !== '') out += `@media ${POINTER_HOVER}{${hovers}}`;
+
+    hovers = '';
+  };
+
+  while (i < css.length) {
+    const open = css.indexOf('{', i);
+
+    if (open === -1) {
+      flush();
+      out += css.slice(i);
+      break;
+    }
+
+    let depth = 1;
+    let close = open + 1;
+
+    while (close < css.length && depth > 0) {
+      if (css[close] === '{') depth++;
+      else if (css[close] === '}') depth--;
+
+      close++;
+    }
+
+    const prelude = css.slice(i, open);
+    const body = css.slice(open + 1, close - 1);
+    const lead = /^\s*/.exec(prelude)?.[0] ?? '';
+    const selector = prelude.trim();
+
+    if (selector.startsWith('@') || !selector.includes(':hover')) {
+      flush();
+      out +=
+        /^@(?:media|supports|container|layer)\b/.test(selector) && body.includes(':hover')
+          ? `${prelude}{${hoverOnly(body)}}`
+          : css.slice(i, close);
+    } else {
+      const all = selectorsOf(selector);
+      const rest = all.filter((item) => !item.includes(':hover'));
+
+      if (rest.length > 0) {
+        flush();
+        out += `${lead}${rest.join(',')}{${body}}`;
+      }
+
+      hovers += `${all.filter((item) => item.includes(':hover')).join(',')}{${body.replaceAll(/\s*([:;,])\s*/g, '$1').trim()}}`;
+    }
+
+    i = close;
+  }
+
+  flush();
+
+  return out;
+}
+
+/** The gauges' colors by tone, in each theme: the reports' index shows a gauge's value in the same ones. */
+export const GAUGE_COLORS = {
+  light: { ok: '#1b6b45', warn: '#864b0f', bad: '#b42318' },
+  dark: { ok: '#5bb98b', warn: '#e5a94c', bad: '#f07167' },
+} as const;
+
+/**
+ * A size that grows with the screen: `min` up to 640px wide, `max` from 1280px, and a straight line between the two.
+ *
+ * @param min - The size on a phone, in pixels.
+ * @param max - The size on a wide screen, in pixels.
+ * @returns The CSS `clamp()`.
+ * @example
+ * fluid(16, 40); // 'clamp(16px, calc(-8px + 3.75vw), 40px)'
+ */
+export function fluid(min: number, max: number): string {
+  const slope = (max - min) / (1280 - 640);
+  const start = Number((min - slope * 640).toFixed(3));
+
+  return `clamp(${String(min)}px, calc(${String(start)}px + ${String(Number((slope * 100).toFixed(4)))}vw), ${String(max)}px)`;
+}
+
 /** Shared mobile-first CSS design system: Scandola warm stone/terracotta, generous scale, readable type. */
 const DASHBOARD_STYLE = `
-:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#864b0f;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px}
-@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
-:root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
+:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:${GAUGE_COLORS.light.ok};--ok-soft:rgba(27,107,69,.11);--warn:${GAUGE_COLORS.light.warn};--warn-soft:rgba(154,91,19,.12);--bad:${GAUGE_COLORS.light.bad};--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px;--gutter:16px}
+@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:${GAUGE_COLORS.dark.ok};--ok-soft:rgba(91,185,139,.13);--warn:${GAUGE_COLORS.dark.warn};--warn-soft:rgba(229,169,76,.14);--bad:${GAUGE_COLORS.dark.bad};--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
+:root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:${GAUGE_COLORS.dark.ok};--ok-soft:rgba(91,185,139,.13);--warn:${GAUGE_COLORS.dark.warn};--warn-soft:rgba(229,169,76,.14);--bad:${GAUGE_COLORS.dark.bad};--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
 *{box-sizing:border-box}
 body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 button,input,select{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.shell{max-width:1440px;margin:0 auto;padding:16px 16px 64px}
+.shell{max-width:1440px;margin:0 auto;padding:${fluid(16, 32)} ${fluid(16, 40)} ${fluid(64, 88)}}
 .topbar{display:flex;flex-direction:column;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border-soft);margin-bottom:20px}
 .crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 14px var(--mono);color:var(--muted)}
 .crumbs a{font:inherit;white-space:nowrap;color:var(--fg-soft)}
@@ -152,15 +329,15 @@ button.kpi .kpi-label{display:flex;justify-content:space-between;align-items:fle
 button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--accent)}
 .kpi-value,.kpi-sub{display:block;overflow-wrap:anywhere}
 .sortable button{padding:0;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
-@media(min-width:1024px){.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:32px}.hero-sub{margin:0;border-left:2px solid var(--border);padding-left:22px}}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border-soft);border:1px solid var(--border-soft);border-radius:var(--r-lg);margin-bottom:24px;overflow:hidden}
-.kpi{padding:16px 18px;background:var(--surface);display:flex;flex-direction:column;align-items:stretch}
+.kpi{padding:${fluid(14, 20)} ${fluid(14, 22)};background:var(--surface);display:flex;flex-direction:column;align-items:stretch}
 .kpi:last-child:nth-child(odd){grid-column:1/-1}
 .kpi-label{display:block;font:500 13px/1.35 var(--sans);color:var(--muted)}
 .kpi-value{margin-top:6px;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
 .kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
 .kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
-.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 16px 0}
+.tabs-place{display:block;height:0}
+.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 0 0;border-inline:16px solid var(--bg)}
 .tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
 .tab:focus-visible{outline-offset:-3px}
 .tab:hover{color:var(--fg)}
@@ -169,15 +346,24 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .tab[aria-selected='true'] .tab-badge{color:var(--accent)}
 .panel{scroll-margin-top:60px}.panel[hidden]{display:none}
 .grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:24px}
-.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:20px;margin-bottom:24px;min-width:0}
-.card-head{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:${fluid(16, 28)} ${fluid(16, 32)};margin-bottom:24px;min-width:0}
+.notice>*,.card.notice>h2{margin:0 0 16px}.notice>pre{margin:0;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface-alt);font:13.5px var(--mono);overflow-x:auto}
+.card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--gutter);margin-bottom:var(--gutter)}
 .card h2{margin:0;font:600 18px/1.3 var(--sans);color:var(--fg)}
 .card-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
-.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.search-field{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1 1 160px;max-width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.legend-item{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:2px 10px;border:1px solid var(--border-soft);border-radius:999px;font-size:13px;line-height:1.35;color:var(--fg-soft)}
+.legend-mark{flex:none;width:12px;height:12px;border-radius:3px;background:var(--mark)}
+.legend-mark.dot{border-radius:999px}
+.legend-mark.line{height:3px;width:18px;border-radius:2px}
+.legend-mark.dash{height:0;width:18px;border-top:2px dashed var(--mark);background:none;border-radius:0}
+@media(max-width:639px){.legend{flex-direction:column;align-items:flex-start;gap:6px}}
+.controls{display:flex;align-items:center;gap:var(--gutter);flex-wrap:wrap}
+.search-field{position:relative;display:inline-flex;align-items:center;min-width:0;flex:1 1 160px;max-width:100%}
+.search-field>.search-input{padding-right:40px}
 .search-input,.select-input{min-height:40px;padding:0 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:400 14px var(--sans);min-width:0;flex:1 1 160px;max-width:100%}
 .search-field>:is(.search-input,.select-input){flex:1 1 auto;min-width:0}
-.search-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
+.search-info{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
 .search-info:hover,.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}
 .card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
@@ -215,12 +401,13 @@ tbody tr:hover{background:var(--surface-alt)}
 .tip{position:fixed;z-index:80;pointer-events:none;max-width:min(360px,calc(100vw - 24px));overflow-wrap:anywhere;padding:10px 14px;border-radius:var(--r-md);background:var(--fg);color:var(--bg);font:500 13px/1.5 var(--mono);white-space:pre-line}
 .tip[hidden]{display:none}
 .empty{padding:36px 20px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:var(--r-md);font-size:15px}
-.runs-list{display:grid;gap:10px}
+.runs-list{display:grid;gap:var(--gutter)}
 .run-row{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:10px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:500 14px var(--mono);color:var(--fg)}
+@media(max-width:639px){.runs-list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.run-row{flex-direction:column;justify-content:center;gap:2px;padding:12px 18px;text-align:center}.run-row>*{white-space:nowrap}}
 .run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}
 .foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;flex-wrap:wrap}
 .foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
-@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.card{padding:16px}.kpi{padding:14px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
+@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
 .topbar{position:relative;padding-right:82px;align-items:flex-start}
 .topbar .theme-btn{position:absolute;right:0;top:0}
 .crumbs{min-height:40px}
@@ -236,7 +423,7 @@ tbody tr:hover{background:var(--surface-alt)}
 .controls:has(.more-toggle:not([hidden])){width:100%}
 .button-row{display:flex;flex:1 1 auto;align-items:center;gap:inherit;min-width:0;max-width:100%}
 .button-row>button,.more-list button{white-space:nowrap;flex:none}
-.more-toggle{flex:none;width:40px;min-width:40px;padding:0;font-size:21px;align-self:center}
+.more-toggle{flex:none;width:40px;min-width:40px;margin-left:auto;padding:0;font-size:21px;align-self:center}
 .more-toggle[hidden]{display:none}
 .more-list{position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 24px);max-height:50dvh;overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 6px 24px #0002}
 .more-list:popover-open{display:grid;gap:6px}
@@ -250,15 +437,17 @@ tbody tr:hover{background:var(--surface-alt)}
 .theme-btn::before{content:'☾';font:22px/1 var(--sans)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
-@media(forced-colors:active){.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
+@media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
+@media(min-width:640px){.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
+@media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>.select-input{flex:1 1 auto;field-sizing:content}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
   .bar-list>*{grid-column:1/-1}
   .bar-row{display:grid;grid-template-columns:subgrid;gap:16px}
   .bar-row .bar-val{white-space:normal;overflow-wrap:anywhere}
   .bar-label{white-space:normal}.bar-track{order:0}}
-@media(min-width:1024px){body{font-size:16px}.shell{padding:32px 40px 88px}.card{padding:28px 32px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){body{font-size:16px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px),(hover:none),(pointer:coarse){.search-field>.search-input{padding-right:12px}}
 @media print{
   :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
   body{print-color-adjust:exact;font-size:11pt}
@@ -403,6 +592,26 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     return btn;
   };
 
+  const legend: DashRuntime['legend'] = (items) => {
+    const list = el('ul', 'legend');
+
+    for (const item of items) {
+      const entry = el('li', 'legend-item');
+
+      const mark = el(
+        'span',
+        `legend-mark${item.shape === undefined || item.shape === 'square' ? '' : ` ${item.shape}`}`,
+      );
+
+      mark.style.setProperty('--mark', item.color);
+      mark.setAttribute('aria-hidden', 'true');
+      entry.append(mark, item.label);
+      list.append(entry);
+    }
+
+    return list;
+  };
+
   const barRow = (label: string, pct: number, valueText: string, tone?: string, markerPct?: number): HTMLElement => {
     const row = el('div', 'bar-row interactive');
     const lbl = el('span', 'bar-label', label);
@@ -430,7 +639,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     const wrap = el('div', 'ring-card');
     const r = 38;
     const circ = 2 * Math.PI * r;
-    const color = pct >= 90 ? 'var(--ok)' : pct >= 50 ? 'var(--warn)' : 'var(--bad)';
+    const color = `var(--${gaugeTone(pct)})`;
     const sNode = svg('svg', { viewBox: '0 0 96 96', width: String(size), height: String(size) });
 
     sNode.append(
@@ -598,6 +807,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     hideTip,
     exportSvg,
     copyBtn,
+    legend,
     barRow,
     ring,
     arrowDefs,
@@ -719,6 +929,35 @@ function initDashboardRows(): void {
   }
 }
 
+/**
+ * The tone of a percentage, shared by the gauges and the reports' index, so that both show one color for one value.
+ *
+ * @param pct - The percentage, from 0 to 100.
+ * @returns The token's name: `ok` from 90, `warn` from 50, `bad` below.
+ * @example
+ * gaugeTone(72); // 'warn'
+ */
+export function gaugeTone(pct: number): 'ok' | 'warn' | 'bad' {
+  return pct >= 90 ? 'ok' : pct >= 50 ? 'warn' : 'bad';
+}
+
+/**
+ * Where a tab switch scrolls: back up to where the tab bar sits in the page, when the reader is below it (the bar
+ * then stuck to the top of the screen); nowhere when the bar is in its place. Never down.
+ *
+ * @param scrollY - The page's scroll position, in pixels.
+ * @param barTop - Where the tab bar sits in the page when it is not stuck, in pixels from the top.
+ * @returns The scroll position to go to, never below `scrollY`; `undefined` to stay.
+ * @example
+ * tabScrollTarget(2400, 380); // 380: the bar was stuck, the new tab is read from its top
+ * tabScrollTarget(120, 380); // undefined: the bar is in its place
+ */
+export function tabScrollTarget(scrollY: number, barTop: number): number | undefined {
+  const target = Math.max(0, Math.round(barTop));
+
+  return target < Math.round(scrollY) ? target : undefined;
+}
+
 function initDashboardShell(mobile: MediaQueryList): void {
   const tipEl = document.getElementById('dash-tip');
   const SEARCH_TIP = 'Press / to focus search';
@@ -743,6 +982,21 @@ function initDashboardShell(mobile: MediaQueryList): void {
     if (tipEl !== null) tipEl.hidden = true;
   };
 
+  /**
+   * Its field is wide enough for the whole placeholder and the hint (the wrapper's ch, at 15px, is wider than the
+   * input's, at 14px), never wider than its row. The minimum goes on the field, a width along every axis (a flex
+   * basis would set its height in a column), and not on the input, whose percentage would fall back to its default
+   * size inside a field sized by its content.
+   */
+  const sizeField = (input: HTMLInputElement): void => {
+    // Named here, where it is sized: a field a tab mounts later is decorated before any other pass.
+    input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
+    const field = input.parentElement;
+
+    if (field?.classList.contains('search-field') === true)
+      field.style.minWidth = `min(100%, calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'}))`;
+  };
+
   const decorateSearchInputs = (): void => {
     for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
       const parent = input.parentElement;
@@ -755,16 +1009,12 @@ function initDashboardShell(mobile: MediaQueryList): void {
         continue;
 
       const fields = parent.querySelectorAll<HTMLElement>(':scope > .search-input, :scope > .select-input');
-      const last = fields[fields.length - 1];
-
-      if (!last) continue;
-
       const hints = new Set<string>();
 
       for (const field of fields) {
         const label = field.getAttribute('aria-label');
 
-        if (field === input) hints.add(label ? `${label} · ${SEARCH_TIP}` : SEARCH_TIP);
+        if (field === input) hints.add(label ? `${label}\n${SEARCH_TIP}` : SEARCH_TIP);
         else if (label) hints.add(label);
 
         if (field.dataset['help']) hints.add(field.dataset['help']);
@@ -788,14 +1038,17 @@ function initDashboardShell(mobile: MediaQueryList): void {
       info.addEventListener('mouseleave', hideSearchTip);
       info.addEventListener('blur', hideSearchTip);
 
-      last.before(wrap);
-      wrap.append(last, info);
+      // Inside the input it describes, on its right: never between two controls.
+      input.before(wrap);
+      wrap.append(input, info);
+      sizeField(input);
     }
   };
 
   const updateInputs = (): void => {
-    for (const input of document.querySelectorAll<HTMLInputElement>('.search-input'))
-      input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
+    for (const input of document.querySelectorAll<HTMLInputElement>('.search-input')) {
+      sizeField(input);
+    }
 
     for (const node of document.querySelectorAll<HTMLElement>('[title],[data-tooltip]')) {
       if (mobile.matches && node.title) {
@@ -861,7 +1114,12 @@ function initDashboardShell(mobile: MediaQueryList): void {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const panels = [...document.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
 
-  const activate = (id: string, focusTab = false, scrollToTop = false): void => {
+  // `up`: a switch from the tabs, which goes back up to the tab's top only from below it, never down. `reveal`: a
+  // control elsewhere on the page (a KPI, a link to a view), which brings the bar to the top of the screen.
+  const activate = (id: string, focusTab = false, scroll: 'none' | 'up' | 'reveal' = 'none'): void => {
+    // Read before the panels change: a shorter tab would already have pulled the page up.
+    const fromY = window.scrollY;
+
     for (const tab of tabs) {
       const selected = tab.dataset['tab'] === id;
 
@@ -879,7 +1137,17 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
     window.dispatchEvent(new CustomEvent('dash:tab', { detail: id }));
 
-    if (scrollToTop) document.querySelector('.tabs')?.scrollIntoView({ block: 'start' });
+    // A bar stuck to the top is already in view, so `scrollIntoView` would leave the reader at the old tab's depth:
+    // the empty mark written just before the bar never sticks, so it gives the bar's place in the page.
+    // Rendered with the HTML, it sits above anything a dashboard inserts before the bar (Example's matrix bar).
+    const place = document.querySelector<HTMLElement>('.tabs-place');
+
+    if (scroll !== 'none' && place !== null) {
+      const top = place.getBoundingClientRect().top + window.scrollY;
+      const target = scroll === 'up' ? tabScrollTarget(fromY, top) : Math.max(0, Math.round(top));
+
+      if (target !== undefined) window.scrollTo({ top: target });
+    }
 
     if (focusTab) tabs.find((tab) => tab.dataset['tab'] === id)?.focus({ preventScroll: true });
   };
@@ -890,18 +1158,18 @@ function initDashboardShell(mobile: MediaQueryList): void {
 
       if (id === undefined) return;
 
-      activate(id, true, true);
+      activate(id, true, 'reveal');
     });
 
   window.addEventListener('dash:goto', (ev) => {
-    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail, false, true);
+    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail, false, 'reveal');
   });
 
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => {
       const id = tab.dataset['tab'];
 
-      if (id !== undefined) activate(id, false, true);
+      if (id !== undefined) activate(id, false, 'up');
     });
 
     tab.addEventListener('keydown', (event) => {
@@ -917,7 +1185,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
       event.preventDefault();
       const nextId = tabs[target]?.dataset['tab'];
 
-      if (nextId !== undefined) activate(nextId, true, true);
+      if (nextId !== undefined) activate(nextId, true, 'up');
     });
   });
 
@@ -967,6 +1235,32 @@ function initDashboardShell(mobile: MediaQueryList): void {
   });
 }
 
+const noticeHtml = ({ heading, text, action, command }: NonNullable<DashboardPageOptions['notice']>): string =>
+  `<section class="card notice"><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p><p><a class="pill-link" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p><p>Or from a terminal:</p><pre tabindex="0">${escapeHtml(command)}</pre></section>`;
+
+/** The file beside each dashboard's page, holding what the page embeds. */
+export const DATA_FILE = 'data.json';
+
+const DATA_OPENING = '<script type="application/json" id="dash-data">';
+
+/**
+ * What a dashboard embeds, as the text of its `data.json`: read back from the page, so the two cannot differ.
+ *
+ * @param html - A page of `renderDashboardPage`.
+ * @returns The JSON text, ended by a line break.
+ * @throws When the page embeds no data: it is not a dashboard.
+ *
+ * @example
+ * writeFileSync('load/data.json', dashboardData(html));
+ */
+export function dashboardData(html: string): string {
+  const embedded = html.split(DATA_OPENING)[1]?.split('</script>')[0];
+
+  if (embedded === undefined) throw new Error('This page is not a dashboard: it embeds no data.');
+
+  return `${JSON.stringify(JSON.parse(embedded), null, 2)}\n`;
+}
+
 /**
  * Renders a complete self-contained mobile-first interactive dashboard HTML document.
  *
@@ -999,7 +1293,21 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     )
     .join('');
 
-  const navLinks = (options.links ?? [])
+  const published = {
+    family: options.family,
+    title: options.title,
+    run: options.run,
+    summary: options.subtitle,
+    figures: options.kpis.map(({ label, value, sub }) => ({ label, value, detail: sub })),
+    notice: options.notice,
+    previousRuns: prevRuns.map(({ hasData, ...run }) => ({
+      ...run,
+      data: hasData === true ? `runs/${run.name}/${DATA_FILE}` : undefined,
+    })),
+    data: options.data,
+  };
+
+  const navLinks = [{ label: 'Raw JSON', href: DATA_FILE }, ...(options.links ?? [])]
     .map((item) => `<a class="pill-link" href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`)
     .join('');
 
@@ -1029,7 +1337,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
       : `<section class="card"><div class="card-head"><h2>Previous runs</h2></div><div class="runs-list">${prevRuns
           .map(
             (r) =>
-              `<a class="run-row" href="runs/${escapeHtml(r.name)}/"><span>#${escapeHtml(r.name)}</span><span class="muted">${escapeHtml(r.published === undefined ? '' : r.published.slice(0, 16).replace('T', ' '))}</span></a>`,
+              `<a class="run-row" href="runs/${escapeHtml(r.name)}/"><span>#${escapeHtml(r.name)}</span><span class="muted">${escapeHtml(runDate(r.published))}</span></a>`,
           )
           .join('')}</div></section>`;
 
@@ -1048,7 +1356,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     .join('\n');
 
   const helpersCode = (options.clientHelpers ?? []).map((fn) => fn.toString()).join('\n');
-  const appBoot = `(()=>{const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}');${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
+  const appBoot = `(()=>{${gaugeTone.toString()}const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}').data;${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
 
   return `<!doctype html>
 <html lang="en">
@@ -1056,7 +1364,8 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(options.run === undefined ? options.title : `#${options.run} ${options.title}`)}</title>
-<style>${REPORT_FOOTER_STYLE}${DASHBOARD_STYLE}${options.extraStyle ?? ''}</style>
+<link rel="alternate" type="application/json" href="${DATA_FILE}">
+<style>${hoverOnly(`${REPORT_FOOTER_STYLE}${DASHBOARD_STYLE}${options.extraStyle ?? ''}`)}</style>
 ${externalScriptTags}
 </head>
 <body>
@@ -1077,20 +1386,25 @@ ${externalScriptTags}
     <h1>${escapeHtml(options.title)}</h1>
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
   </section>
-  <section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
+  ${
+    options.notice === undefined
+      ? `<section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
+  <span class="tabs-place" aria-hidden="true"></span>
   <nav class="tabs" role="tablist" aria-label="Views">${tabButtons}</nav>
-  <main id="dash-main">${tabPanels}</main>
+  <main id="dash-main">${tabPanels}</main>`
+      : `<main id="dash-main">${noticeHtml(options.notice)}</main>`
+  }
   <div class="tip" id="dash-tip" hidden></div>
   <footer class="foot">
-    <span>figatellultimate · ${escapeHtml(options.family)}</span>
+    <span>figatellultimate / ${escapeHtml(options.family)}</span>
     <div class="foot-actions">
       <span><a href="${escapeHtml(backRoot)}">Reports index</a></span>
       ${REPORT_GITHUB_LINK}
     </div>
   </footer>
 </div>
-<script type="application/json" id="dash-data">${safeJson(options.data)}</script>
-<script data-dash-shell>(${initDashboardShell.toString()})(matchMedia('${MOBILE_QUERY}'));</script>
+${DATA_OPENING}${safeJson(published)}</script>
+<script data-dash-shell>${tabScrollTarget.toString()}(${initDashboardShell.toString()})(matchMedia('${MOBILE_QUERY}'));</script>
 <script data-dash-app>${appBoot}(${initDashboardRows.toString()})();</script>
 </body>
 </html>

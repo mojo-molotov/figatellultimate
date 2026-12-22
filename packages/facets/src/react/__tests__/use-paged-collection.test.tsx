@@ -197,21 +197,31 @@ describe('usePagedCollection', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it('returns a failed load as a value, and loads again on the next prefetch', async () => {
-    const { result, load, fail } = setup('', { paged: PAGED });
+  it.each(['rejects', 'throws at once'])(
+    'returns a load that %s as a value, and loads again on the next prefetch',
+    async (how) => {
+      const { result, load, fail } = setup('', { paged: PAGED });
 
-    act(() => {
-      result.current.prefetch();
-    });
-    await fail();
-    expect(result.current.error).toBeInstanceOf(Error);
-    // The page's slice stays: a failed index never empties the list.
-    expect(result.current.binding.view.keys).toEqual(SLICE.map((post) => post.url));
-    act(() => {
-      result.current.prefetch();
-    });
-    expect(load).toHaveBeenCalledTimes(2);
-  });
+      if (how === 'throws at once')
+        load.mockImplementationOnce(() => {
+          throw new Error('offline');
+        });
+
+      act(() => {
+        result.current.prefetch();
+      });
+
+      if (how === 'rejects') await fail();
+
+      expect(result.current.error).toBeInstanceOf(Error);
+      // The page's slice stays: a failed index never empties the list.
+      expect(result.current.binding.view.keys).toEqual(SLICE.map((post) => post.url));
+      act(() => {
+        result.current.prefetch();
+      });
+      expect(load).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('keeps a filter through a failed index, and applies it once a retry loads the index', async () => {
     const { result, navigated, fail, arrive } = setup('', { paged: PAGED });

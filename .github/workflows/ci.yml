@@ -31,6 +31,9 @@ jobs:
     if: github.event_name == 'pull_request'
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # its labels
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +46,15 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
         run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"
+      # Here rather than in a workflow of its own: this job runs for every pull request already. A label that could not
+      # be given does not make the branch wrong.
+      - name: Label the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: node tooling/pr-labels.ts "$NUMBER"
 
   checks:
     name: Checks (lint, boundaries, dead code, packages)
@@ -115,8 +127,9 @@ jobs:
       # change packages without a changeset (none before the first release). Nor for a version pull request, which has
       # consumed its changesets, or the back-merge of main into dev, which brings released versions without adding a
       # release. Dependabot's commit bodies also quote release notes over commitlint's line length.
+      # A train's pull requests had theirs checked one by one, Dependabot's excepted, which need none.
       - name: Changesets
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/') && !(github.head_ref == 'main' && github.base_ref == 'dev')
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/') && !(github.head_ref == 'main' && github.base_ref == 'dev') && !(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -132,10 +145,10 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm styling:breaks "origin/$BASE_REF"
-      # Batch pull requests promote commits already checked on dev (where GitHub's squash merge can push a
-      # 94-100 character PR title past 100 chars by appending " (#NNN)"), and cannot rewrite dev's history.
+      # Batches and trains carry commits already checked, squashed since by GitHub, which can push a 94-100 character PR
+      # title past 100 chars by appending " (#NNN)", and cannot rewrite their history.
       - name: Conventional commits
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !(startsWith(github.head_ref, 'batch/') && github.base_ref == 'main')
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !(startsWith(github.head_ref, 'batch/') && github.base_ref == 'main') && !(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -179,6 +192,10 @@ jobs:
       - name: Read the workflows with zizmor
         if: always()
         run: pnpm scan:workflows
+      # A search for patterns in files: no agent and no model runs here, nor in any workflow.
+      - name: Scan the files coding agents read
+        if: always()
+        run: pnpm scan:agents
       # It reads the report with valibot: the packages are needed, installed after the firewall has let them through.
       - name: Look for duplicated code with Qlty
         if: always()

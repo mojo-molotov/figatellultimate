@@ -8,6 +8,7 @@ on:
       - 'tooling/roadmap.ts'
       - 'tooling/dashboards/**'
       - 'tooling/reports-index.ts'
+      - 'tooling/assets/**'
       - '.github/workflows/roadmap.yml'
   schedule:
     - cron: '0 6 * * *'

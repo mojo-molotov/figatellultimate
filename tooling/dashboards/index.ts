@@ -1,5 +1,14 @@
 /**
  * Dispatches generation of each custom report family's dedicated interactive dashboard (`<family>/index.html`).
+ *
+ * Key design decision: a dashboard without a report (never published, or reset) has a page all the same, written when
+ * the site is assembled (`missingDashboard`), since the other dashboards' menu leads to it. Rejected: a `404.html` for
+ * the whole site, which could not say which workflow to run, and leaving the entry out of the menu, which every
+ * dashboard draws when it is rendered, whatever is published later.
+ *
+ * Invariants, checked by the test each one names:
+ *     - Every dashboard of the menu has a page in the assembled site: `reports-publish.test.ts`.
+ *     - The workflow named for a dashboard is the one that publishes it: `reports-index.test.ts`.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +17,7 @@ import { benchmarkHistory, benchmarkSnapshot } from './benchmark-history.ts';
 import { renderBenchmarksDashboard } from './benchmarks.ts';
 import { renderExampleDashboard } from './example.ts';
 import { renderGraphsDashboard } from './graphs.ts';
-import { f, str, type PreviousRunLink } from './kit.ts';
+import { f, renderDashboardPage, str, type PreviousRunLink } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
 import { renderRoadmapDashboard } from './roadmap.ts';
@@ -57,6 +66,54 @@ function readTextFile(path: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The workflow publishing each dashboard: its file under `.github/workflows/` and its name on GitHub. */
+export const DASHBOARD_WORKFLOWS = {
+  benchmarks: { file: 'benchmarks.yml', name: 'Benchmarks' },
+  example: { file: 'example.yml', name: 'Example app' },
+  graphs: { file: 'graphs.yml', name: 'Graphs' },
+  lighthouse: { file: 'lighthouse.yml', name: 'Lighthouse' },
+  load: { file: 'load.yml', name: 'Load test' },
+  roadmap: { file: 'roadmap.yml', name: 'Roadmap' },
+  scaffolding: { file: 'scaffold.yml', name: 'Scaffolding' },
+} as const;
+
+/** The families whose report is a dashboard of ours; every other one publishes an Allure report. */
+export const DASHBOARD_FAMILIES: ReadonlySet<string> = new Set(Object.keys(DASHBOARD_WORKFLOWS));
+
+/**
+ * The page of a dashboard that has no report yet: what to run to get one, in the look and with the menu of the others.
+ *
+ * @param family - The dashboard's family.
+ * @param workflow - The workflow publishing it (`DASHBOARD_WORKFLOWS`): its file and its name.
+ * @returns Complete HTML document string.
+ *
+ * @example
+ * missingDashboard('benchmarks', DASHBOARD_WORKFLOWS.benchmarks);
+ */
+export function missingDashboard(
+  family: string,
+  { file, name }: { readonly file: string; readonly name: string },
+): string {
+  return renderDashboardPage({
+    family,
+    title: name,
+    subtitle: 'No report published.',
+    tabs: [],
+    kpis: [],
+    data: {},
+    clientFns: [],
+    notice: {
+      heading: 'Nothing has been generated yet',
+      text: `Run the ${name} workflow on the dev branch: its report takes the place of this page once it is published.`,
+      action: {
+        label: `Open the ${name} workflow`,
+        href: `https://github.com/mojo-molotov/figatellultimate/actions/workflows/${file}`,
+      },
+      command: `gh workflow run ${file} --ref dev`,
+    },
+  });
 }
 
 /**

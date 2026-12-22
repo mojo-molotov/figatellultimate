@@ -10,6 +10,6 @@ Rebuild published reports cleanly while keeping `main` and `dev` completely unto
 ## Rules
 
 1. **Never touch `main` or `dev`:** report resets apply only to report generation branches or generated static outputs.
-2. **Confirm before destructive resets:** back up or inspect current `reports/*` state before deleting history or artifacts.
+2. **Reset when a change needs it, without asking:** the reports keep no backward compatibility (the report-dashboards skill), so a format that cannot live beside the published runs is a reason to reset. Look at the `reports/<family>` branches first, reset only the families concerned, and say which ones. Any other reset (tidying, saving space) is asked for.
 3. **Regenerate via workflows:** rebuild dashboards through their documented GitHub Actions workflows (`.github/workflows/reports-site.yml`, `.github/workflows/graphs.yml`).
 4. **Verify after rebuild:** confirm links, freshness, and dashboard rendering match `.claude/skills/report-dashboards/SKILL.md`.

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -21,6 +21,13 @@ describe('createNodeFiles', () => {
 
     expect(await files.read('content/pages/index.mdx')).toBe('# Accueil\n');
     expect(await folder.contents('content/pages/index.mdx')).toBe('# Accueil\n');
+  });
+
+  it('reads and refuses paths alike when the project is the root of a disk', async () => {
+    const files = createNodeFiles(parse(folder.basePath).root);
+
+    expect(await files.read(`figatellultimate-missing-${randomUUID()}.txt`)).toBeUndefined();
+    await expect(files.read('../outside.txt')).rejects.toThrow('outside the project root');
   });
 
   it('round-trips JPEG cover bytes through the file port', async () => {

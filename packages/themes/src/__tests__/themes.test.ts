@@ -351,10 +351,11 @@ describe('base.css', () => {
   it("compacts a category's previews alone, a listing's cards keeping their size", () => {
     // The folder pages' rules on cards: their size a category's alone, never a listing's.
     const cards = rules.filter(
-      (rule) => /^main(\[data-|:is\()/.test(rule.selector) && rule.selector.includes("[data-slot='entry-card"),
+      (rule) =>
+        /^(main\[data-|:is\(main\[data-)/.test(rule.selector) && rule.selector.includes("[data-slot='entry-card"),
     );
 
-    const shared = "main:is([data-folder='category'], [data-listing]) ";
+    const shared = ":is(main[data-folder='category'], [data-listing]) ";
     const sized = cards.filter((rule) => !rule.selector.startsWith(shared));
 
     // Precondition: both kinds are styled here.

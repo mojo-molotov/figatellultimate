@@ -112,23 +112,32 @@ describe('ImageZoom', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('opens a dialog named by the alt, with the image and a close button, and passes axe closed and open @allure.label.tag:accessibility', async () => {
-    device(true);
-    const user = userEvent.setup();
+  it.each([
+    ['unknown', {}],
+    ['zero high', { width: 320, height: 0 }],
+  ])(
+    'opens a dialog named by the alt, with the image (its size %s, no ratio drawn from it) and a close button, and passes axe closed and open @allure.label.tag:accessibility',
+    async (_, size) => {
+      device(true);
+      const user = userEvent.setup();
 
-    render(<ImageZoom labels={LABELS} src={SRC} alt={ALT} />);
-    const closed = await axe.run(document.body, { rules: { region: { enabled: false } } });
+      render(<ImageZoom labels={LABELS} src={SRC} alt={ALT} {...size} />);
+      const closed = await axe.run(document.body, { rules: { region: { enabled: false } } });
 
-    expect(closed.violations).toEqual([]);
-    await user.click(trigger());
-    const dialog = screen.getByRole('dialog', { name: ALT });
+      expect(closed.violations).toEqual([]);
+      await user.click(trigger());
+      const dialog = screen.getByRole('dialog', { name: ALT });
 
-    expect(dialog.querySelector('[data-slot="image-zoom-full"]')?.getAttribute('src')).toBe(SRC);
-    expect(screen.getByRole('button', { name: '«fermer»' })).toBeTruthy();
-    const open = await axe.run(dialog);
+      const full = dialog.querySelector('[data-slot="image-zoom-full"]');
 
-    expect(open.violations).toEqual([]);
-  });
+      expect(full?.getAttribute('src')).toBe(SRC);
+      expect(full?.getAttribute('style') ?? '').not.toContain('--fig-zoom-ratio');
+      expect(screen.getByRole('button', { name: '«fermer»' })).toBeTruthy();
+      const open = await axe.run(dialog);
+
+      expect(open.violations).toEqual([]);
+    },
+  );
 
   it('keyboard: Enter opens, focus inside, Escape closes, focus back on the image @allure.label.tag:accessibility', async () => {
     device(true);

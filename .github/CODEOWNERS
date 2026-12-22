@@ -8,6 +8,13 @@
 /.github/ @mojo-molotov
 /.github/workflows/ @mojo-molotov
 /.changeset/ @mojo-molotov
+
+# What agents obey: every contributor's tool reads it
+/.claude/ @mojo-molotov
+/AGENTS.md @mojo-molotov
+/CLAUDE.md @mojo-molotov
+
+# Governance
 /SECURITY.md @mojo-molotov
 /CODE_OF_CONDUCT.md @mojo-molotov
 /CONTRIBUTING.md @mojo-molotov

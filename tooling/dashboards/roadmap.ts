@@ -18,11 +18,11 @@ interface RoadmapMilestone {
 }
 
 const ROADMAP_STYLE = `
-.board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gutter)}
 .m-card{overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--border-soft);border-radius:var(--r-md);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
 .m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .m-title{font-weight:600;font-size:15.5px;line-height:1.35;color:var(--fg)}
-.m-summary{margin:0;font-size:14px;color:var(--muted);line-height:1.55}
+.m-summary{margin:0 0 auto;font-size:14px;color:var(--muted);line-height:1.55}
 .m-meta{display:flex;justify-content:space-between;font:500 13px var(--mono);color:var(--muted)}
 .ring-hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
 .dist-bar{display:flex;gap:3px;height:14px;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-alt);margin:16px 0}
@@ -67,6 +67,27 @@ function parseRoadmapMilestones(markdown: string): readonly RoadmapMilestone[] {
   }
 
   return milestones;
+}
+
+const completionOf = (milestones: readonly RoadmapMilestone[]): number => {
+  const closed = milestones.reduce((sum, m) => sum + m.closed, 0);
+  const total = milestones.reduce((sum, m) => sum + m.total, 0);
+
+  return total > 0 ? Math.round((closed / total) * 100) : 0;
+};
+
+/**
+ * The share of the roadmap's issues that are closed, as its overview's gauge shows it.
+ *
+ * @param markdown - The roadmap's Markdown, a row per milestone.
+ * @returns The percentage, rounded; `undefined` when the roadmap has no milestone.
+ * @example
+ * roadmapCompletion('| Core | Ship core | `████` 2 / 4 (50%) | 2 open |'); // 50
+ */
+export function roadmapCompletion(markdown: string): number | undefined {
+  const milestones = parseRoadmapMilestones(markdown);
+
+  return milestones.length === 0 ? undefined : completionOf(milestones);
 }
 
 function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
@@ -139,7 +160,16 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
   quadCard.append(
     rt.el('h2', undefined, 'Progress vs Remaining Effort'),
-    rt.el('p', 'card-note', 'Bottom-right = closest quick wins · Dot size = total issues · Tap a dot to open.'),
+    rt.el(
+      'p',
+      'card-note',
+      'Each dot is a milestone: further right, more of it is done; lower, fewer issues remain. The quick wins sit at the bottom right. A larger dot holds more issues; open one to see its milestone.',
+    ),
+    rt.legend([
+      { color: 'var(--ok)', label: 'Complete', shape: 'dot' },
+      { color: 'var(--accent)', label: 'Close: 65% done or at most 5 issues left', shape: 'dot' },
+      { color: 'var(--ink-bar)', label: 'In progress', shape: 'dot' },
+    ]),
   );
   const w = 640;
   const h = 310;
@@ -230,7 +260,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${m.title}\n${String(m.closed)} / ${String(m.total)} closed (${String(m.pct)}%) · ${String(m.remaining)} open`,
+          `${m.title}\n${String(m.closed)} / ${String(m.total)} closed (${String(m.pct)}%), ${String(m.remaining)} open`,
         );
     });
     dot.addEventListener('mouseleave', rt.hideTip);
@@ -255,7 +285,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   if (almostDone.length > 0) {
     const qCard = rt.el('section', 'card');
 
-    qCard.append(rt.el('h2', undefined, 'Almost Done — Closest Milestones to Ship'));
+    qCard.append(rt.el('h2', undefined, 'Almost Done: Closest Milestones to Ship'));
     const box = rt.el('div');
 
     box.style.marginTop = '16px';
@@ -266,7 +296,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
       if (titleEl instanceof HTMLAnchorElement) titleEl.href = m.href;
 
-      row.append(titleEl, rt.el('span', 'chip chip-ok', `${String(m.pct)}% · ${String(m.remaining)} open`));
+      row.append(titleEl, rt.el('span', 'chip chip-ok', `${String(m.pct)}%, ${String(m.remaining)} open`));
       box.append(row);
     }
 
@@ -538,7 +568,7 @@ export function renderRoadmapDashboard(
 
   const totalClosed = milestones.reduce((sum, m) => sum + m.closed, 0);
   const totalIssues = milestones.reduce((sum, m) => sum + m.total, 0);
-  const overallPct = totalIssues > 0 ? Math.round((totalClosed / totalIssues) * 100) : 0;
+  const overallPct = completionOf(milestones);
   const completed = milestones.filter((m) => m.total > 0 && m.closed === m.total).length;
   const remaining = totalIssues - totalClosed;
 
@@ -578,7 +608,7 @@ export function renderRoadmapDashboard(
     subtitle:
       closest === undefined
         ? 'Track milestones and open issues.'
-        : `Closest to completion · ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
+        : `Closest to completion, ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
     run: options.run,
     backRoot: options.backRoot,
     tabs: [

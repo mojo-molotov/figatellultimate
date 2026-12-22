@@ -85,7 +85,7 @@ export function dependencyLists(
         const btn = rt.el(
           'button',
           `mini-node ${cls}`,
-          `${labels.get(id) ?? id}${hop > 1 ? ` · ${String(hop)} hops` : ''}${typed.has(id) ? ' · type-only' : ''}`,
+          `${labels.get(id) ?? id}${hop > 1 ? `, ${String(hop)} hops` : ''}${typed.has(id) ? ', type-only' : ''}`,
         );
 
         btn.type = 'button';

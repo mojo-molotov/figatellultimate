@@ -10,10 +10,27 @@ A test must be trustworthy, deterministic, independent, and able to fail for the
 ## Rules
 
 1. **Keep unit tests offline and deterministic:** inject fakes for network, filesystem, clock, and subprocess boundaries rather than hitting live services.
+   Test the part that drives the boundary too, not only the pure rules beside it. The boarding command had every rule tested and none of its calls to GitHub: two reviews found seven faults there. A fake that keeps a state (open, merged, its target) and fails at each step shows what is left behind.
 2. **Control shared state and cleanup:** isolate temp directories, restore mocks/env vars, and avoid order-dependent tests.
+   - **A temporary folder one level too high is shared state.** A test of the CLI wrote its site in `src/.tmp`, and `popups.test.ts`, which reads every source, failed on a file removed under it: once in a while, on whichever pull request ran then. `workspace.test.ts` refuses such a folder. When an unrelated update fails, look for the file it names before running the job again.
 3. **Avoid arbitrary sleeps and retries:** synchronize on observable conditions instead of fixed pauses, retries, or inflated timeouts.
 4. **Test behavior, not implementation artifacts:** never change production code solely to satisfy a weak or brittle test.
+   - **A match on the source's text is not a test of what it does.** A dashboard's test looked for `addEventListener('dash:tab', placeSidebar)` in the page: renaming the function failed it, and inverting its condition did not. Take the calculation out as a pure function (`listScrollBy`, `tabScrollTarget` in `tooling/dashboards/`), test it on its cases, and keep the match for the wiring alone.
+   - **A precondition fails for the reason it names.** To prove that a schema refuses an article without content, a test renamed the field to `_text`; the schema refused that name's type, so the check passed whether or not content was required. Remove the thing itself, and expect the exact error.
 5. **Use the right layer:** promote browser, watch-mode, and integration scenarios to dedicated suites rather than forcing fragile unit mocks.
+- **A filter is tested by the ways around it.** A rule that refuses (a command, a file, a character) holds the examples its author had in mind, and no more. Go through this list for each rule, one row of the table per line that applies:
+  - a word or an option in front, or between the two words the rule joins (`timeout 60 …`, `pnpm --silent dlx`);
+  - another program that does the same (`gh repo clone` for `git clone`, `pushd` for `cd`), its full path, its scoped name;
+  - the same in two steps, the folder entered first, or over two lines;
+  - a name with a dot, a dash, another case, without its `https://`;
+  - a byte or a character that makes the reader give up, and what the rule then says;
+  - the configuration somewhere else (`CODEX_HOME`), another version of the program that runs the rule;
+  - the rule itself removed, replaced or switched off;
+  - then what it must let through, as close as possible to what it refuses.
+
+  - an input made to hold it up: 20,000 lines, one line of 100 KB, each line joined to the next.
+
+  **Then write what the filter promises, and stop there.** Three reviews of train #874 (December 2026) found 46 faults in our guard and its scanner, a dozen each time: a list of forbidden commands never ends, and each fix invited the next spelling. Its header now bounds it. A finding within the promise is fixed for its whole kind; one outside is answered with that sentence, not fixed. **Text with a grammar is read before it is matched**: a fourth review found ten more, nearly all because patterns know nothing of quotes, continued lines or options, so that `grep 'a|npx skills add'` was refused and `--depth 1` after an address let a script through. Reading those first (`textOf`) settled the kind. What must never pass needs a list of what is allowed, as the actions of our workflows have, not a list of what is refused.
 
 ## Related skills
 

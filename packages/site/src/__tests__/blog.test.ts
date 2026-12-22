@@ -177,6 +177,50 @@ describe('@figatellultimate/site/blog', () => {
     expect(Object.keys(second.cards)).toEqual(posts.slice(CARD_CHUNK, 2 * CARD_CHUNK).map((post) => post.url));
   });
 
+  it('loads only the posts a feed can hold when the index carries their dates, with the same result', async () => {
+    const loaded: string[] = [];
+
+    const item = (day: number) => {
+      const url = `/blog/${String(day).padStart(2, '0')}`;
+      const date = day % 10 === 0 ? undefined : `2026-01-${String(day).padStart(2, '0')}`;
+
+      return {
+        url,
+        locale: 'en',
+        alternates: {},
+        segments: {},
+        terms: {},
+        published: date === undefined ? null : Date.parse(date),
+        load: () => {
+          loaded.push(url);
+
+          // The newest is kept out by its robots, which only its frontmatter says.
+          return Promise.resolve({ data: { title: url, date, noindex: day === 29 } });
+        },
+      };
+    };
+
+    const index = Array.from({ length: 30 }, (_, i) => item(((i * 7) % 30) + 1));
+
+    const options = {
+      locale: 'en',
+      fields: { title: 'title', publishedTime: 'date', noindex: 'noindex' },
+      site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'en' },
+      channel: { title: 'Blog', description: 'Posts', url: '/blog' },
+      limit: 3,
+    };
+
+    const feed = await blogJsonFeedOf({ ...options, index });
+
+    expect(feed.items.map(({ title }) => title)).toEqual(['/blog/28', '/blog/27', '/blog/26']);
+    expect(loaded).toHaveLength(6);
+    // An index without dates (written by hand) is loaded whole.
+    expect(await blogJsonFeedOf({ ...options, index: index.map((one) => ({ ...one, published: undefined })) })).toEqual(
+      feed,
+    );
+    expect(loaded).toHaveLength(36);
+  });
+
   it('builds a localized RSS feed from a generated blog index via blogRssOf', async () => {
     const xml = await blogRssOf({
       locale: 'en',
@@ -291,6 +335,7 @@ describe('@figatellultimate/site/blog', () => {
         url: 'https://example.com/en/blog/news/launch',
         title: 'Launch',
         summary: 'Hello\u00a0!',
+        content_text: 'Hello\u00a0!',
         date_published: '2026-02-01T00:00:00.000Z',
         authors: [{ name: 'author:ada' }],
         tags: ['tag:release', 'label:news.title', 'series:intro'],

@@ -180,16 +180,16 @@ export const { GET, generateStaticParams } = sectionBatches.sectionBatchesRoute;
 `createNextSite` a deux options obligatoires, `appearance` et `mdx`.  
 Les autres ajoutent une partie au site&nbsp;:
 
-| Option       | Ce qu’elle règle                                                                                                                 |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `appearance` | Les mises en page et les palettes proposées au lecteur.                                                                          |
-| `mdx`        | Le rendu du texte&nbsp;: `render`, vos `components`, les liens des titres (`headingLinks`), la taille des images (`imageSizes`). |
-| `search`     | La fenêtre de recherche&nbsp;: le nom des collections (`collections`) et ses boutons (`filter`).                                 |
-| `toc`        | Les niveaux de titres du sommaire.                                                                                               |
-| `header`     | Un élément au bout du menu (`end`), comme un lien vers votre dépôt.                                                              |
-| `footer`     | Des liens dans chaque langue (`extraLinks`) et un élément final (`end`).                                                         |
-| `head`       | Le flux RSS annoncé aux navigateurs (`feedSegment`).                                                                             |
-| `backToTop`  | Un bouton qui ramène en haut de la page, avec son texte&nbsp;: `{ label: (t) => t('ui.backToTop') }`.                            |
+| Option       | Ce qu’elle règle                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `appearance` | Les mises en page et les palettes proposées au lecteur.                                                                                  |
+| `mdx`        | Le rendu du texte&nbsp;: `render`, vos `components`, les liens des titres (`headingLinks`), la taille des images (`imageSizes`).         |
+| `search`     | La fenêtre de recherche&nbsp;: le nom des collections (`collections`) et ses boutons (`filter`).                                         |
+| `toc`        | Les niveaux de titres du sommaire.                                                                                                       |
+| `header`     | Un élément au bout du menu (`end`), comme un lien vers votre dépôt.                                                                      |
+| `footer`     | Des liens dans chaque langue (`extraLinks`) et un élément final (`end`).                                                                 |
+| `head`       | Le flux RSS annoncé aux navigateurs (`feedSegment`) et le blog dont les pages d’auteur et de série annoncent le leur (`feedCollection`). |
+| `backToTop`  | Un bouton qui ramène en haut de la page, avec son texte&nbsp;: `{ label: (t) => t('ui.backToTop') }`.                                    |
 
 ## Mise en page
 

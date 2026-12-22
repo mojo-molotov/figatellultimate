@@ -46,7 +46,7 @@ Choose the measurement for the behavior being tested. Use an element’s `client
 
 For an object anchored in the page, compare its document position (`getBoundingClientRect().top + scrollY`) before and after the bars retract. Use the same height reference for initial placement and subsequent positioning. Record `innerHeight`, root `clientHeight`, scroll position and viewport width at each transition. A change in height alone does not establish that the window was resized.
 
-On a phone, scroll down and back up with the bars expanded and collapsed. Repeat after rotating and zooming. For navigation, record the outgoing position, destination URL and hash, then the position after layout settles and after Back. Report the browser, device and input method. Desktop viewport resizing exercises the resize path but cannot reproduce mobile browser chrome.
+On a phone, scroll down and back up with the bars expanded and collapsed. Repeat after rotating and zooming. For navigation, record the outgoing position, destination URL and hash, then the position after layout settles and after Back. Report the browser, device and input method. An address also changes when a list is filtered, without a page opening: test that what a new page does (scroll, focus, announcement) stays out of it. Desktop viewport resizing exercises the resize path but cannot reproduce mobile browser chrome.
 
 ## A process and its signals
 
@@ -71,6 +71,10 @@ The scenarios check the XML figatellultimate writes against what we believe is r
 - Free tools only, run in containers on the machine, pinned (`tooling/conformance/*.Dockerfile`): never an online validator.
 - Check the mapping itself (order, escaping, dates) in the package's scenarios: they run at every push, the conformance tests weekly.
 - After a change to `feed.ts`, `sitemap.ts` or their routes, run `pnpm test:conformance` before pushing.
+
+## Tests that read the source
+
+A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A check that looks for an API name in a document reads only its code (fenced blocks, line by line as Markdown reads them, and code spans), and not the paths in it: a name found as a word of prose ("format", "ok") or as a segment of `@figatellultimate/use-intl/format` would pass for documented. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
 
 ## Severity
 

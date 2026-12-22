@@ -1,15 +1,18 @@
 // @vitest-environment happy-dom
 import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import type { UrlAdapter } from '@figatellultimate/facets';
+import type { NavigationNode } from '@figatellultimate/site';
 import type { PostItem } from '@figatellultimate/site/blog';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { isValidElement, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const address = vi.hoisted(() => ({ pathname: '/archive', search: '' }));
+
 vi.mock('next/navigation.js', () => ({
-  usePathname: () => '/archive',
+  usePathname: () => address.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(address.search),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
@@ -17,7 +20,9 @@ vi.mock('next/navigation.js', () => ({
 
 import {
   BlogListingView,
+  blogListingLabelsFrom,
   createNextBlog,
+  NextBlogFolderSections,
   NextPostFooter,
   NextPostMeta,
   NextPostSeries,
@@ -32,6 +37,7 @@ import { testCompiler, testTranslator } from './kit-i18n.js';
 describe('@figatellultimate/next16/kit: blog', () => {
   afterEach(() => {
     cleanup();
+    Object.assign(address, { pathname: '/archive', search: '' });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -517,7 +523,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
       locale: 'en' as const,
       alternates: { en: '/blog/guides/ts-intro' },
       segments: { category: 'guides' },
-      terms: { tags: ['ts'] as const, authors: ['ada'] as const, series: [] as const },
+      terms: { tags: ['ts'] as const, authors: ['grace', 'ada'] as const, series: [] as const },
       reading: { minutes: 3 },
       data: { title: 'TypeScript Intro', description: 'Learn TS', date: '2026-05-01' },
       related: [] as const,
@@ -547,7 +553,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
           metadataFields: { blog: { title: 'title', description: 'description', publishedTime: 'date' } },
           pageSegment: 'page',
         },
-        navigationOf: () => [],
+        navigationOf: (): readonly NavigationNode<'guides'>[] => [],
       },
       {
         site: { name: 'Demo', origin: 'https://example.com', defaultLocale: 'en' },
@@ -560,6 +566,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
                 'taxonomies.tags.ts.label': 'TypeScript',
                 'taxonomies.authors.ada.name': 'Ada Lovelace',
                 'taxonomies.authors.ada.bio': 'Pioneer',
+                'taxonomies.authors.grace.name': 'Grace Hopper',
               };
 
               return map[key] ?? key;
@@ -571,42 +578,74 @@ describe('@figatellultimate/next16/kit: blog', () => {
       },
     );
 
-    const blogRoutes = createNextBlogRoutes(siteCore, {
-      collection: 'blog',
-      base: 'blog',
-      index: [
+    // The blog's root lists folders, paginated: its posts are reached through an address that filters them.
+    const root = {
+      url: '/blog',
+      locale: 'en' as const,
+      segments: {},
+      level: null,
+      label: null,
+      metadata: {},
+      alternates: { en: '/blog' },
+      subfolders: [
         {
-          url: post.url,
-          locale: 'en',
-          alternates: post.alternates,
-          reserved: false,
-          segments: post.segments,
-          terms: post.terms,
-          load: () => Promise.resolve({ data: post.data }),
+          segments: { category: 'guides' },
+          level: 'category',
+          label: 'guides' as const,
+          messages: {},
+          url: '/blog/guides',
+          total: 1,
+          latest: [{ url: post.url }],
         },
       ],
-      findByUrl: (url) => Promise.resolve(url === post.url ? post : undefined),
-      findFolderByUrl: () => undefined,
-      listingIndexes: () => [],
-      folderBatches: () => [],
-      taxonomies: {
-        tags: { terms: ['ts'] as const },
-        authors: {
-          base: 'blog',
-          terms: ['ada'] as const,
-          data: { ada: { avatar: '/ada.png' } },
-          findByUrl: () => undefined,
-          termUrl: (term) => `/authors/${term}`,
-          listingIndexes: () => [],
+      entries: [],
+      facets: [],
+      page: 1,
+      pages: 1,
+      first: '/blog',
+      perPage: 4,
+      batches: '/listing',
+    };
+
+    const routesOf = (folders: readonly (typeof root)[], listings: readonly (typeof root)[]) =>
+      createNextBlogRoutes(siteCore, {
+        collection: 'blog',
+        base: 'blog',
+        index: [
+          {
+            url: post.url,
+            locale: 'en',
+            alternates: post.alternates,
+            reserved: false,
+            segments: post.segments,
+            terms: post.terms,
+            load: () => Promise.resolve({ data: post.data }),
+          },
+        ],
+        findByUrl: (url) => Promise.resolve(url === post.url ? post : undefined),
+        findFolderByUrl: (url) => (url === root.url ? root : undefined),
+        listingIndexes: () => listings,
+        folderBatches: () => folders,
+        taxonomies: {
+          tags: { terms: ['ts'] as const },
+          authors: {
+            base: 'blog',
+            terms: ['ada', 'grace'] as const,
+            data: { ada: { avatar: '/ada.png' }, grace: { avatar: '/grace.png' } },
+            findByUrl: () => undefined,
+            termUrl: (term) => `/authors/${term}`,
+            listingIndexes: () => [],
+          },
+          series: {
+            base: 'blog',
+            terms: [] as const,
+            findByUrl: () => undefined,
+            termUrl: () => undefined,
+          },
         },
-        series: {
-          base: 'blog',
-          terms: [] as const,
-          findByUrl: () => undefined,
-          termUrl: () => undefined,
-        },
-      },
-    });
+      });
+
+    const blogRoutes = routesOf([root], []);
 
     expect(blogRoutes.feedRoute.generateStaticParams()).toEqual([{ locale: 'en' }]);
 
@@ -634,7 +673,12 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(jsonFeed).toMatchObject({
       version: 'https://jsonfeed.org/version/1.1',
       language: 'en',
-      items: [expect.objectContaining({ title: 'TypeScript Intro', authors: [{ name: 'Ada Lovelace' }] })],
+      items: [
+        expect.objectContaining({
+          title: 'TypeScript Intro',
+          authors: [{ name: 'Grace Hopper' }, { name: 'Ada Lovelace' }],
+        }),
+      ],
     });
 
     expect(blogRoutes.oembedRoute.generateStaticParams()).toEqual([
@@ -651,6 +695,151 @@ describe('@figatellultimate/next16/kit: blog', () => {
     const oembedJson: unknown = await oembedRes.json();
 
     expect(oembedRes.status).toBe(200);
-    expect(oembedJson).toMatchObject({ title: 'TypeScript Intro', author_name: 'Ada Lovelace' });
+    expect(oembedJson).toMatchObject({
+      title: 'TypeScript Intro',
+      author_name: 'Grace Hopper and Ada Lovelace',
+      author_url: 'https://example.com/blog?authors=ada&authors=grace',
+    });
+
+    // A blog without folders: its root lists the posts itself, and filters them as well.
+    const flat = await routesOf([], [{ ...root, subfolders: [] }]).oembedRoute.GET(
+      new Request('https://example.com/en/oembed/blog/guides/ts-intro'),
+      { params: Promise.resolve({ locale: 'en', url: ['blog', 'guides', 'ts-intro'] }) },
+    );
+
+    expect(await flat.json()).toHaveProperty('author_url', 'https://example.com/blog?authors=ada&authors=grace');
+
+    // The root's index holds the posts, beside its folders' batches.
+    expect(blogRoutes.rootListingOf(root)?.facets).toEqual(['tags', 'authors']);
+    // Its own page size counts folders, never the posts of its filtered list.
+    expect(blogRoutes.rootListingOf(root)?.perPage).not.toBe(root.perPage);
+    expect(blogRoutes.blogListingRoute.generateStaticParams()).toEqual([
+      { locale: 'en', folder: [] },
+      { locale: 'en', folder: ['pages', '1'] },
+    ]);
+
+    const served = async (folder?: readonly string[]): Promise<unknown> => {
+      const response = await blogRoutes.blogListingRoute.GET(new Request('https://example.com/listing'), {
+        params: Promise.resolve({ locale: 'en', folder }),
+      });
+
+      return response.json();
+    };
+
+    expect(await served()).toMatchObject({ items: [{ url: post.url, authors: ['grace', 'ada'] }] });
+    expect(await served(['pages', '1'])).toHaveProperty('sections');
+  });
+
+  it('shows the blog root as its folders, or as its posts when the address filters them, on a phone too', async () => {
+    const card = (href: string, title: string) => ({
+      href,
+      title,
+      locale: 'en',
+      tags: [],
+      authors: [],
+      labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+    });
+
+    const fetched = vi.fn<(url: string) => Promise<Response>>(() =>
+      Promise.resolve(
+        Response.json({
+          strategy: 'whole',
+          items: [
+            { url: '/blog/a/one', tags: [], authors: ['ada'], byDate: 0, byTitle: 0 },
+            { url: '/blog/a/two', tags: [], authors: ['ada'], byDate: 1, byTitle: 1 },
+            { url: '/blog/b/three', tags: [], authors: ['grace'], byDate: 2, byTitle: 2 },
+          ],
+          cards: {
+            '/blog/a/one': card('/blog/a/one', 'One'),
+            '/blog/a/two': card('/blog/a/two', 'Two'),
+            '/blog/b/three': card('/blog/b/three', 'Three'),
+          },
+        }),
+      ),
+    );
+
+    vi.stubGlobal('fetch', fetched);
+    // A phone: every media query matches.
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      media,
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+    const labels = blogListingLabelsFrom({ t: testTranslator, compile: testCompiler, tags: {}, authors: {} });
+    const paged = { page: 1, perPage: 1, first: '/blog', segment: 'page' };
+
+    const root = () => (
+      <NextUiProvider>
+        <NextBlogFolderSections
+          level={null}
+          title="Blog"
+          keys={['a']}
+          sections={{ a: { title: 'Folder A', href: '/blog/a', posts: [] } }}
+          paged={{ ...paged, pages: 1, total: 1 }}
+          locale="en"
+          labels={labels.pagination}
+          failureLabels={labels.failure}
+          cardLabels={{ tags: 'Tags', authors: 'Authors', more: 'More' }}
+          filtered={{ paged: { ...paged, pages: 3, total: 3, index: '/listing' }, facets: ['authors'], labels }}
+        />
+      </NextUiProvider>
+    );
+
+    const slotOf = (slot: string): Element => {
+      const found = document.querySelector(`[data-slot="${slot}"]`);
+
+      if (found === null) throw new Error(`No ${slot} yet.`);
+
+      return found;
+    };
+
+    // A parameter of someone else's: the folders, shown again after the script hid them, and nothing loaded.
+    Object.assign(address, { pathname: '/blog', search: 'utm_source=feed' });
+    document.documentElement.dataset['filteredListing'] = 'loading';
+    const { container, rerender } = render(root());
+
+    expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+    expect(document.documentElement.dataset['filteredListing']).toBeUndefined();
+    expect(fetched).not.toHaveBeenCalled();
+
+    address.search = 'authors=ada';
+    rerender(root());
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Two' })).toBeTruthy();
+    });
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual(['/listing']);
+    expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
+    // One post a page, the newest first, and its pages kept.
+    expect(screen.queryByRole('heading', { name: 'One' })).toBeNull();
+    expect(container.querySelector('[data-slot="pagination"]')).not.toBeNull();
+
+    // The last filter unticked on a post that is the second of all: the root, never the folders' second page.
+    const written = vi.spyOn(window.history, 'replaceState');
+
+    for (const slot of ['facet-options-trigger', 'facet-options-item'])
+      fireEvent.click(await waitFor(() => slotOf(slot)));
+
+    expect(written.mock.calls.map(([, , to]) => to)).toEqual(['/blog']);
+    written.mockRestore();
+
+    // Terms no post has, or the default sort: nothing is selected, so the folders, never a list of every post.
+    for (const search of ['authors=gone', 'sort=date-desc']) {
+      address.search = search;
+      rerender(root());
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+      });
+      expect(screen.queryByRole('heading', { name: 'Three' })).toBeNull();
+      address.search = 'authors=ada';
+      rerender(root());
+      expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
+    }
+
+    address.search = '';
+    rerender(root());
+    expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Blog' }));
   });
 });

@@ -8,7 +8,14 @@ import { CARD_CHUNK, indexStrategyOf, ranksOf, termsOf } from '@figatellultimate
 import { archiveOf, type ArchiveYear } from './archive.js';
 import type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
 import type { BlogTermFields, PostItem } from './blog-facets.js';
-import { jsonFeedOfSelection, rssOfSelection, selectFeedEntries, type FeedInput, type JsonFeed } from './feed.js';
+import {
+  feedSize,
+  jsonFeedOfSelection,
+  rssOfSelection,
+  selectFeedEntries,
+  type FeedInput,
+  type JsonFeed,
+} from './feed.js';
 import { seriesOf, type SeriesNavigation } from './index.js';
 import { parseDate, text } from './shared.js';
 import type { MetadataFields, Site } from './types.js';
@@ -534,6 +541,8 @@ export interface BlogFeedIndexItem<L extends string = string> {
   readonly locale: L;
   readonly alternates: Readonly<Partial<Record<string, string>>>;
   readonly reserved?: boolean | undefined;
+  /** Its publication instant in milliseconds, `null` when undated (generated): a feed then loads its newest entries only. */
+  readonly published?: number | null | undefined;
   readonly segments: Readonly<Record<string, string>>;
   readonly terms: Readonly<Record<string, readonly string[] | undefined>>;
   readonly load: () => Promise<{ readonly data: Readonly<Record<string, unknown>> }>;
@@ -579,6 +588,19 @@ export interface BlogRssOptions<L extends string, FLabel extends string = string
   readonly limit?: number | undefined;
 }
 
+/** Entries in a feed's order by the dates the index carries; `undefined` when one does not say (an index not generated). */
+function newestFirst<L extends string>(
+  items: readonly BlogFeedIndexItem<L>[],
+): readonly BlogFeedIndexItem<L>[] | undefined {
+  if (items.some(({ published }) => published === undefined)) return undefined;
+
+  const time = ({ published }: BlogFeedIndexItem<L>): number => published ?? -Infinity;
+
+  return [...items].sort((a, b) =>
+    time(a) === time(b) ? (a.url < b.url ? -1 : a.url > b.url ? 1 : 0) : time(b) - time(a),
+  );
+}
+
 async function prepareBlogFeed<L extends string, FLabel extends string = string>(
   options: BlogRssOptions<L, FLabel>,
 ): Promise<{
@@ -616,17 +638,33 @@ async function prepareBlogFeed<L extends string, FLabel extends string = string>
       (filter === undefined || filter(item)),
   );
 
-  const loaded = await Promise.all(
-    items.map(async (item) => ({
-      url: item.url,
-      locale: item.locale,
-      alternates: item.alternates,
-      data: (await item.load()).data,
-      item,
-    })),
-  );
+  const loadAll = (some: readonly BlogFeedIndexItem<L>[]) =>
+    Promise.all(
+      some.map(async (item) => ({
+        url: item.url,
+        locale: item.locale,
+        alternates: item.alternates,
+        data: (await item.load()).data,
+        item,
+      })),
+    );
 
-  const selected = selectFeedEntries(loaded, fields, limit);
+  const ranked = newestFirst(items);
+  let selected: ReturnType<typeof selectFeedEntries<Awaited<ReturnType<typeof loadAll>>[number]>>;
+
+  if (ranked === undefined) selected = selectFeedEntries(await loadAll(items), fields, limit);
+  else {
+    const size = feedSize(limit);
+    const loaded: Awaited<ReturnType<typeof loadAll>> = [];
+
+    selected = [];
+
+    // An entry its robots exclude leaves its place to the next one, known once loaded.
+    for (let from = 0; from < ranked.length && selected.length < size; from += size) {
+      loaded.push(...(await loadAll(ranked.slice(from, from + size))));
+      selected = selectFeedEntries(loaded, fields, limit);
+    }
+  }
 
   const folderLabelsOf = (item: BlogFeedIndexItem<L>): readonly string[] => {
     if (findFolder === undefined || urlOf === undefined || label === undefined) return [];

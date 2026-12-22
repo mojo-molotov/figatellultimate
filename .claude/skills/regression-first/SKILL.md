@@ -13,7 +13,10 @@ Never declare a bug fixed without reproducing it and guarding the behavior again
 2. **Show the test catches the bug:** verify the regression test fails against the old behavior and passes after the fix.
 3. **Exercise the real scenario:** test the observable contract or end-to-end flow the user hit, not an unrelated internal detail.
 4. **Never hide failures:** do not fix bugs by inflating timeouts, adding retries, or weakening assertions.
-5. **Document unverifiable cases honestly:** if a bug depends on physical hardware or an external system, record exact reproduction steps and manual verification status instead of claiming automation covers it.
+5. **Revert the fix, not the test, to prove it:** for a fix already merged, revert only its source lines (`git apply -R` of its diff with `--exclude='**/__tests__/**'`, or by hand once the code has moved), run the test, then restore only those files. Never `git checkout` a folder to restore: `packages/<name>/src` holds `__tests__` too, and the new test is silently undone, so a later "passes with the fix reverted" proves nothing. Revert each fix of a pull request on its own: one assertion failing hides whether the next one would.
+6. **Say when a test cannot catch the fix:** when a test still passes with the fix reverted, look for why before keeping it. Another guard may already hold the behavior: `pixelsOf` refused a size of zero before the zoom's own check did. A path may make the fixed line redundant: a pagination mounting again resets its page anyway. Or the behavior may not be observable from the API at all: a cache bound. Keep the test only if it locks a behavior worth keeping, and write in the pull request which fix it does not prove.
+7. **A race that only one platform ends the expected way:** a test of concurrent file operations can fail on Windows with an error the fix does not cover (`EPERM` where POSIX gives `ENOENT`). Read the Windows job's log before calling it flaky, then restrict the test to the platforms where the fixed error occurs, with the reason in a comment.
+8. **Document unverifiable cases honestly:** if a bug depends on physical hardware or an external system, record exact reproduction steps and manual verification status instead of claiming automation covers it.
 
 ## Related skills
 

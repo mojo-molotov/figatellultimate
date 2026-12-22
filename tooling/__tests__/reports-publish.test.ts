@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { DASHBOARD_FAMILIES } from '../dashboards/index.ts';
+
 const ROOT = join(import.meta.dirname, '..', '..');
 const ASSEMBLE = join(ROOT, '.github', 'actions', 'reports-publish', 'assemble.sh');
 const PUBLISH = join(ROOT, '.github', 'actions', 'reports-publish', 'publish.sh');
@@ -270,6 +272,7 @@ describe('reports publication', () => {
     cpSync(join(ROOT, 'tooling', 'report-theme.ts'), join(site, 'tooling', 'report-theme.ts'));
     cpSync(join(ROOT, 'tooling', 'roadmap.ts'), join(site, 'tooling', 'roadmap.ts'));
     cpSync(join(ROOT, 'tooling', 'dashboards'), join(site, 'tooling', 'dashboards'), { recursive: true });
+    cpSync(join(ROOT, 'tooling', 'assets'), join(site, 'tooling', 'assets'), { recursive: true });
 
     const assembled = execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load', 'example'], {
       cwd: site,
@@ -285,6 +288,27 @@ describe('reports publication', () => {
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="ci/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="load/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).not.toContain('href="example/"');
+
+    // Every dashboard of the menu answers: those never published say so, and those published keep their report.
+    for (const family of DASHBOARD_FAMILIES) {
+      const page = readFileSync(join(site, '.site', family, 'index.html'), 'utf8');
+
+      expect(page.includes('Nothing has been generated yet')).toBe(family !== 'load');
+    }
+
+    // One list for a program: each report's page, and its data for a dashboard (an Allure report has its own format).
+    const list: unknown = JSON.parse(readFileSync(join(site, '.site', 'reports.json'), 'utf8'));
+
+    expect(list).toHaveProperty(
+      'reports',
+      expect.arrayContaining([{ family: 'graphs', page: 'graphs/', data: 'graphs/data.json' }]),
+    );
+    expect(readFileSync(join(site, '.site', 'graphs', 'data.json'), 'utf8')).toContain('gh workflow run graphs.yml');
+
+    // The index's tile is published beside it, byte for byte.
+    expect(readFileSync(join(site, '.site', 'reports-tile.avif'))).toEqual(
+      readFileSync(join(ROOT, 'tooling', 'assets', 'reports-tile.avif')),
+    );
 
     expect(() =>
       execFileSync('bash', [ASSEMBLE, `file://${remote}`, 'browsers', 'ci', 'load'], {
@@ -476,6 +500,13 @@ describe('reports publication', () => {
     expect(() => readFileSync(join(previous, 'markdown.html'))).toThrow();
     expect(indexHtml).toContain('Ship core');
     expect(indexHtml).toContain('Roadmap Portfolio');
+    // Each run's data beside its page, the newest's leading to the previous one's.
+    expect(readFileSync(join(previous, 'data.json'), 'utf8')).toContain('Earlier goal');
+    expect(JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8'))).toMatchObject({
+      family: 'roadmap',
+      run: '2',
+      previousRuns: [{ name: '1', data: 'runs/1/data.json' }],
+    });
     expect(indexHtml).not.toContain('markdown.html');
     expect(() => readFileSync(join(dir, 'markdown.html'))).toThrow();
   });

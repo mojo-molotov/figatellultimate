@@ -19,8 +19,10 @@ They cannot push to the repository, dispatch a workflow or run a scheduled one. 
 | --- | --- | --- |
 | Publishing to npm (`id-token: write`) | one job of `release.yml` | started by hand, from `main`, on tarballs another job verified; no npm token is stored |
 | Writing to the repository (`contents: write`) | the job of each workflow that publishes its report | runs on `dev` only, never for a pull request |
+| Comments and statuses (`pull-requests: write`, `statuses: write`) | `train-notice.yml` | runs `dev`'s script after CI, on a commit's SHA alone; a fork's branch gets the comment, never the status, whatever its name |
 | The reports' site (`pages: write`, `id-token: write`) | `reports-site.yml` | its `if` refuses a run a pull request started; the `github-pages` environment lists the branches allowed to deploy |
 | Turborepo's remote cache (`id-token: write`) | two jobs of `ci.yml` | a Vercel policy that gives this repository's runs a short token, for the cache alone; `main` and `dev` write it and never read it, pull requests read it, a release never touches it |
+| Posting in Discussions as the repository (`discussions: write`) | the `announce` job of `release.yml` | started by hand, from `main`, once npm serves the release; its dependencies are installed without their scripts |
 | Code scanning alerts (`security-events`) | `security.yml` | weekly or by hand |
 | Docker Hub's read-only token | the `scan` job of `ci.yml` and `conformance.yml` | public pulls only, a pinned login action; skipped where GitHub provides no secret |
 
@@ -28,14 +30,14 @@ Update this table in the same change as the workflow: a new line in it deserves 
 
 ## Method
 
-1. **List the doors**: the triggers of each workflow changed. Here, only `pull_request` (`ci.yml`, `example-pr.yml`) runs an outsider's code, with a read-only token and no secret. `workflow_run` (`reports-site.yml`) is the door to watch: it runs with the repository's rights after a run an outsider may have started.
+1. **List the doors**: the triggers of each workflow changed. Here, only `pull_request` (`ci.yml`, `example-pr.yml`) runs an outsider's code, with a read-only token and no secret. `workflow_run` (`reports-site.yml`, `train-notice.yml`) is the door to watch: it runs with the repository's rights after a run an outsider may have started.
 2. **Follow what comes in**, from the door to where it is used:
    - an expression in a `run:`: a title, a branch's name or a comment becomes shell code. It goes through `env`, then is quoted (`"$HEAD_REF"`);
    - code checked out from a pull request: its `package.json` scripts, its local actions (`./.github/actions/…`), its configuration files all run. Nothing that holds a right may run after such a checkout;
    - a cache: a pull request reads `dev`'s, and must never write one that `dev` restores. The jobs that publish to npm restore none;
    - an artifact: whoever made the run chose its content. Download it from the same run, and never execute one that comes from another;
    - lines written to `$GITHUB_ENV`, `$GITHUB_PATH` or `$GITHUB_OUTPUT`: a value with a line break in it adds a variable of its own.
-3. **Weigh the rights**: `permissions` at the top of the file is read-only or empty, and the one job that writes asks for what it needs. `persist-credentials: false` on every checkout.
+3. **Weigh the rights** (a workflow the documentation gives readers to copy included): `permissions` at the top of the file is read-only or empty, and the one job that writes asks for what it needs. `persist-credentials: false` on every checkout.
 4. **Weigh the supply**: actions pinned by commit and images by digest (checked), dependency scripts refused unless listed in `allowBuilds`, and an install in a job with rights only when it cannot be avoided.
 5. **Write the attack**, or drop the finding. Five lines: the door, what the attacker sends, why it runs, what they gain, the steps. A missing line makes it a question to verify, and is said as such.
 
@@ -43,14 +45,21 @@ Update this table in the same change as the workflow: a new line in it deserves 
 
 - Socket's firewall came after a `pnpm <script>`, which had installed every package by itself: the step was green and had seen nothing. A check that can pass without checking has to prove that it had something to check.
 
+- What an agent obeys is a door too, though no workflow opens it: a fork's branch can carry a hook or a skill that runs on the machine of the maintainer who checks it out. The [agent-code-review](../agent-code-review/SKILL.md) skill covers it.
+
 ## Not findings
 
 - An expression in `if:`, `with:` or `env:`: the shell never reads it. A number, a commit's SHA or the repository's name cannot carry code.
 - `actions/checkout` of a fork under `pull_request`, with no right and no secret: the job is made for that.
 - A missing hardening with no path behind it. Propose it apart, as an improvement.
 
+## Pinning
+
+Any action not from GitHub's `actions/` is pinned to the full commit SHA of its latest stable release at the time it is written, its version in a comment (`uses: pnpm/action-setup@<40-hex sha> # v6.1.1`), never to a tag or a branch, which can be moved. Resolve the SHA of the release's commit: an annotated tag points to a tag object, not to the commit. A container image is pinned by its digest (`image:tag@sha256:…`); Playwright's, which runs the browser jobs, is the release of the repository's `playwright`, so that its browsers match.
+
 ## Never
 
+- An agent or a model in a workflow, to review, triage, label, fix or write anything: an outsider writes what it reads, and would steer it with the workflow's rights. No exception, not even read-only or on `dev` alone. A new action joins the list of `tooling/__tests__/github-actions.test.ts` only once it is known to call none.
 - `pull_request_target`, and a `workflow_run` that checks out or executes what the first run brought.
 - A self-hosted runner: the repository is public, and an outsider's code would stay on the machine.
 - A long-lived secret where a short-lived identity exists (npm's trusted publishing, GitHub's own token).

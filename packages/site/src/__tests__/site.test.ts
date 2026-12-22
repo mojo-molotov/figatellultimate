@@ -53,6 +53,15 @@ describe('metadataOf', () => {
     });
   });
 
+  it.each([
+    ['a date with its time', '2026-11-12T10:00:00+02:00', '2026-11-12T08:00:00.000Z'],
+    ['a date that is none', 'next tuesday', undefined],
+  ])('writes Open Graph’s publication date in W3C form, from %s @allure.label.tag:seo', (_, date, published) => {
+    const openGraph = metadataOf({ ...english, data: { ...english.data, date } }, fields, site).openGraph;
+
+    expect(openGraph.publishedTime).toBe(published);
+  });
+
   it('x-default is the default locale’s URL, and absent when that translation does not exist @allure.label.tag:seo', () => {
     const englishOnly: SiteEntryWithData = { ...english, alternates: { en: english.url } };
     const result = metadataOf(englishOnly, fields, site);
@@ -403,18 +412,24 @@ describe('sitemapOf', () => {
 });
 
 describe('sitemapOf: lastmod and noindex', () => {
-  it('leaves a noindex translation out of alternates and x-default @allure.label.severity:critical @allure.label.tag:seo', () => {
-    const alternates = { fr: '/guide', en: '/en/guide' };
+  it.each([
+    ['as its address', '/guide'],
+    ['with a trailing slash', '/guide/'],
+  ])(
+    'leaves a noindex translation out of alternates and x-default, its alternate written %s @allure.label.severity:critical @allure.label.tag:seo',
+    (_, written) => {
+      const alternates = { fr: written, en: '/en/guide' };
 
-    const urls = [
-      { url: '/guide', locale: 'fr', alternates, indexed: false },
-      { url: '/en/guide', locale: 'en', alternates, indexed: true },
-    ];
+      const urls = [
+        { url: '/guide', locale: 'fr', alternates, indexed: false },
+        { url: '/en/guide', locale: 'en', alternates, indexed: true },
+      ];
 
-    expect(sitemapOf(urls, site)).toEqual([
-      { url: 'https://example.com/en/guide', alternates: { en: 'https://example.com/en/guide' } },
-    ]);
-  });
+      expect(sitemapOf(urls, site)).toEqual([
+        { url: 'https://example.com/en/guide', alternates: { en: 'https://example.com/en/guide' } },
+      ]);
+    },
+  );
 
   it('lists canonical pages only, and no translation whose canonical is elsewhere @allure.label.severity:critical @allure.label.tag:seo', () => {
     const alternates = { fr: '/guide', en: '/en/guide' };

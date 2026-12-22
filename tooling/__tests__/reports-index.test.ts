@@ -1,4 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
+import { DASHBOARD_WORKFLOWS } from '../dashboards/index.ts';
+import { GAUGE_COLORS } from '../dashboards/kit.ts';
 
 import {
   allureMeta,
@@ -138,6 +144,7 @@ describe('metaOf', () => {
           frequency: 3,
           counts: { passed: 5, failed: 'x' },
           coverage: { lines: '90' },
+          completion: 162,
           commit: { sha: 'abc' },
         },
         'ci',
@@ -149,6 +156,7 @@ describe('metaOf', () => {
       published: undefined,
       counts: { passed: 5 },
       coverage: undefined,
+      completion: undefined,
       commit: undefined,
       run: undefined,
     });
@@ -179,6 +187,7 @@ describe('renderIndex', () => {
     // Published before metadata existed: its name alone.
     { family: 'browsers', title: 'Real browsers' },
     { family: 'macos', title: 'macOS', frequency: 'weekly' },
+    { family: 'roadmap', title: 'Roadmap', completion: 62 },
     {
       family: 'ci',
       title: 'CI',
@@ -189,20 +198,62 @@ describe('renderIndex', () => {
     },
   ];
 
-  it('lists every family by name: its date, a line per kind of result then its coverage, its commit, run and frequency', () => {
+  it('lists every family by name: its date, a line per kind of result then its coverage or completion, its commit, run and frequency', () => {
     const html = renderIndex(REPORTS);
 
     expect(html).toContain('<h1>Index of /figatellultimate/</h1>');
     expect(html).toContain(
       '<th>Name</th><th>Last modified</th><th>Results</th><th>Commit</th><th>Run</th><th>Frequency</th>',
     );
-    expect(html).toContain('<a href="macos/">macOS/</a>');
+    // Each name opens with what it opens, named for screen readers: an Allure report or one of our dashboards.
+    expect(html).toContain(
+      '<a href="macos/"><span class="kind kind-allure" role="img" aria-label="Allure report"></span>macOS/</a>',
+    );
+    expect(html).toContain(
+      '<a href="roadmap/"><span class="kind kind-dashboard" role="img" aria-label="Dashboard"></span>roadmap/</a>',
+    );
+
+    // Each kind draws its own picture: only the dashboard's gauge has a needle's hub, a circle.
+    for (const [kind, hub] of [
+      ['allure', false],
+      ['dashboard', true],
+    ] as const) {
+      const [, picture = ''] =
+        new RegExp(`\\.kind-${kind} \\{ background-image: url\\("data:image/svg\\+xml,(%3Csvg[^"]*)"\\)`).exec(html) ??
+        [];
+
+      expect(picture, kind).not.toBe('');
+      expect(decodeURIComponent(picture).includes('<circle'), kind).toBe(hub);
+    }
+
+    // The tile drifts by exactly its width each loop, and stands still for whoever asks for less motion.
+    expect(html).toContain('background: url(reports-tile.avif) 0 0 / 600px 600px repeat');
+    expect(html).toContain('@keyframes tile-drift { to { background-position: -600px 0; } }');
+    expect(html).toContain('@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }');
     expect(rowsOf(html)).toEqual([
       ['browsers/', '-', '-', '-', '-', '-'],
-      ['ci/', '2026-11-19 06:12 UTC', '7|2|1|coverage 98.8%', '-', '-', 'push'],
+      ['ci/', '2026-11-19 06:12 (UTC)', '7|2|1|coverage 98.8%', '-', '-', 'push'],
       ['macOS/', '-', '-', '-', '-', 'weekly'],
-      ['watch-lab/', '2026-11-19 06:35 UTC', '45', 'abc1234', '#3', 'weekly'],
+      ['roadmap/', '-', '62%', '-', '-', '-'],
+      ['watch-lab/', '2026-11-19 06:35 (UTC)', '45', 'abc1234', '#3', 'weekly'],
     ]);
+  });
+
+  it('knows as dashboards exactly the families whose workflow publishes Markdown, each with that workflow', () => {
+    const workflows = join(import.meta.dirname, '..', '..', '.github', 'workflows');
+
+    const publishers = readdirSync(workflows)
+      .map((file) => ({ file, text: readFileSync(join(workflows, file), 'utf8') }))
+      .filter(({ text }) => /^\s+markdown:/m.test(text) && /^\s+workflow_dispatch:/m.test(text))
+      .flatMap(({ file, text }) =>
+        [...text.matchAll(/^\s+family: ([a-z0-9-]+)\s*$/gm)].map(
+          (m) => [m[1] ?? '', { file, name: /^name: (.+)$/m.exec(text)?.[1] }] as const,
+        ),
+      );
+
+    // Precondition: the workflows were read.
+    expect(publishers.length).toBeGreaterThan(0);
+    expect(DASHBOARD_WORKFLOWS).toEqual(Object.fromEntries(publishers));
   });
 
   it('ends every report name with exactly one slash', () => {
@@ -231,6 +282,19 @@ describe('renderIndex', () => {
     expect(renderIndex(REPORTS)).toContain('<span class="coverage"><a href="ci/coverage/">coverage 98.8%</a></span>');
   });
 
+  it.each([
+    ['2 / 5 (40%)', '40%', 'bad'],
+    ['5 / 8 (63%)', '63%', 'warn'],
+    ['19 / 20 (95%)', '95%', 'ok'],
+  ] as const)("shows the roadmap's completion, %s, in the color its overview's gauge has", (progress, shown, tone) => {
+    const markdown = `| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| Core | Ship | ${progress} | 1 open |`;
+    const meta = markdownMeta({ family: 'roadmap', title: 'Roadmap', markdown, env: ENV, now: NOW });
+    const html = renderIndex([metaOf(JSON.parse(JSON.stringify(meta)), 'roadmap') ?? meta]);
+
+    expect(html).toContain(`<span class="count gauge-${tone}" title="${shown} of the issues closed">${shown}<`);
+    expect(html).toContain(`.count.gauge-${tone}::before { color: ${GAUGE_COLORS.light[tone]}; }`);
+  });
+
   it('links to GitHub from the inventory and Markdown report footers', () => {
     for (const html of [renderIndex(REPORTS), renderMarkdownPage('Report', '# Report', '../')]) {
       const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1];
@@ -241,18 +305,24 @@ describe('renderIndex', () => {
     }
   });
 
-  it("ends with the reports' name, and Bonaparte's approval, wrapping cleanly without a dot on narrow screens", () => {
+  it("ends with the reports' name, and Bonaparte's approval, wrapping cleanly without a separator on narrow screens", () => {
     const html = renderIndex(REPORTS);
 
     // A signature, not contact details: a footer's paragraph, never `<address>`.
     expect(html).toContain(
-      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span></p>',
+      '<footer><p><span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> | </span><span class="footer-sign">Bonaparte approves</span></p>',
     );
     expect(html).toContain('container-type: inline-size;');
     expect(html).toContain('@container (max-width: 51ch)');
     expect(html).toContain('.footer-sep { display: none; }');
     expect(html).toContain('.footer-sign { display: block; }');
     expect(html).not.toContain('<address');
+
+    // A phone shows no hover style: they all sit in the fine-pointer media query that closes the stylesheet.
+    const [beforeHover, hover = ''] = html.split('@media (hover:hover) and (pointer:fine){');
+
+    expect(beforeHover).not.toContain(':hover');
+    expect(hover).toContain(':hover');
   });
 
   it('escapes every text it writes @allure.label.tag:security', () => {
@@ -358,7 +428,7 @@ describe('renderMarkdownPage', () => {
     const html = renderMarkdownPage(
       'Scaffolding',
       [
-        '<details><summary>Console output — create</summary><pre>',
+        '<details><summary>Console output: create</summary><pre>',
         '',
         ' \t',
         '  > build',
@@ -372,7 +442,7 @@ describe('renderMarkdownPage', () => {
     );
 
     expect(html).toContain(
-      '<details><summary>Console output — create</summary><pre>  &gt; build\n\n    &gt; error &lt;fatal&gt; &amp; retry  </pre></details>',
+      '<details><summary>Console output: create</summary><pre>  &gt; build\n\n    &gt; error &lt;fatal&gt; &amp; retry  </pre></details>',
     );
   });
 
@@ -455,10 +525,10 @@ describe('renderMarkdownPage', () => {
     expect(html).toContain('One bar per page, grouped by run.');
     expect(html).not.toContain('<polyline');
     expect(html).not.toContain('<circle');
-    expect(html).toContain('#30 · /&lt;script&gt; · Perf: 98');
-    expect(html).toContain('data-tooltip="#31 · /docs · LCP: 0.5 s"');
+    expect(html).toContain('#30, /&lt;script&gt;, Perf: 98');
+    expect(html).toContain('data-tooltip="#31, /docs, LCP: 0.5 s"');
     expect(html).toContain('(function lighthouseHistoryTooltips(root)');
-    expect(html).not.toContain('#29 ·');
+    expect(html).not.toContain('#29,');
     expect(html).not.toContain('/<script>');
     expect(html).toContain('>#29</text>');
 
@@ -580,9 +650,9 @@ describe('renderMarkdownPage', () => {
 
   it('folds both Example app acceptance sections in disclosures that start open', () => {
     const html = renderMarkdownPage(
-      'Example app — Linux',
+      'Example app: Linux',
       [
-        '# Example app — Linux',
+        '# Example app: Linux',
         '## Static acceptance',
         '- 1 criterion, 2 assertions executed',
         '| Area | Criterion | Checks | Result |',
@@ -626,8 +696,8 @@ describe('renderMarkdownPage', () => {
 
     expect(previous).toContain('<a href="runs/17/">#17/</a>');
     expect(rowsOf(previous)).toEqual([
-      ['#17/', '2026-11-17 06:00 UTC', '4'],
-      ['#16/', '2026-11-10 06:00 UTC', '3|1'],
+      ['#17/', '2026-11-17 06:00 (UTC)', '4'],
+      ['#16/', '2026-11-10 06:00 (UTC)', '3|1'],
     ]);
   });
 
@@ -758,7 +828,8 @@ describe('safeHref', () => {
       { family: 'roadmap', run: '1' },
     );
 
-    expect(styleBytes(roadmapHtml)).toBeLessThanOrEqual(16 * 1024);
+    // 17 KiB: each rule shared by `:hover` and `:focus-visible` is written twice, its hover half under a fine pointer.
+    expect(styleBytes(roadmapHtml)).toBeLessThanOrEqual(17 * 1024);
     expect(scriptBytes(roadmapHtml)).toBeLessThanOrEqual(12 * 1024);
     expect(bytes(roadmapHtml)).toBeLessThanOrEqual(32 * 1024);
 
@@ -769,7 +840,7 @@ describe('safeHref', () => {
       history: [{ name: '1', markdown: lhMarkdown }],
     });
 
-    expect(styleBytes(lhHtml)).toBeLessThanOrEqual(16 * 1024);
+    expect(styleBytes(lhHtml)).toBeLessThanOrEqual(17 * 1024);
     expect(scriptBytes(lhHtml)).toBeLessThanOrEqual(12 * 1024);
     expect(bytes(lhHtml)).toBeLessThanOrEqual(32 * 1024);
   });

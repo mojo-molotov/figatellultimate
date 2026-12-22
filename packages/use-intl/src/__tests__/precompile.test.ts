@@ -70,6 +70,15 @@ describe('precompiled messages', () => {
     // @ts-expect-error a group, not a message
     expect(() => precompiled(tree, 'home')).toThrow('"home" is not a message.');
   });
+
+  it('never reads an argument missing from its values on the object prototype @allure.label.tag:security', () => {
+    const odd = precompileMessages({ home: { odd: 'Hi {constructor}!' } });
+
+    // @ts-expect-error -- a key the registered messages lack, built at runtime.
+    expect(() => formatPrecompiled(precompiled(odd, 'home.odd'), 'fr')).toThrow(
+      'Missing value for argument "constructor"',
+    );
+  });
 });
 
 describe('precompiledLoader', () => {

@@ -46,13 +46,32 @@ import {
   type PostItem,
   type SectionData,
 } from '@figatellultimate/site/blog';
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 
 import { loadFolderBatch, loadListingBatch, loadListingChunk, loadListingIndex } from './blog-loaders.js';
 
 const subscribeFilteredListing = (): (() => void) => () => {};
 const readFilteredListingLoading = (): boolean => document.documentElement.dataset['filteredListing'] === 'loading';
 const serverFilteredListingLoading = (): boolean => false;
+
+/** The parameters a listing of posts writes in its address, its page aside: its facets and its sort. */
+const SELECTION = ['tags', 'authors', 'sort'] as const;
+
+/**
+ * Whether an address filters or sorts posts: read by its own parameters, any other one (a campaign's) meaning nothing.
+ *
+ * @param search - The query string.
+ * @returns `true` when it holds a facet or a sort of the blog's listings.
+ *
+ * @example
+ * selectsPosts('?authors=ada'); // true
+ * selectsPosts('?utm_source=feed'); // false
+ */
+export function selectsPosts(search: string | URLSearchParams): boolean {
+  const params = new URLSearchParams(search);
+
+  return SELECTION.some((name) => params.has(name));
+}
 
 /** Translated labels for `BlogListingView`. */
 export interface BlogListingViewLabels {
@@ -87,6 +106,8 @@ export interface BlogListingViewProps {
   /** Optional previous/next arrow icons for `Pagination`. */
   readonly paginationIcons?: PaginationIcons | undefined;
   readonly labels: BlogListingViewLabels;
+  /** Shown instead once the index is known, when the address selects nothing: unknown terms only, or the default sort. */
+  readonly unselected?: ReactNode;
   /** Renders one card at `rank`; `data` is populated for dynamically fetched pages, filters and sorts. */
   readonly renderCard: (key: string, rank: number, data: CardData | undefined) => ReactNode;
 }
@@ -113,6 +134,7 @@ export function BlogListingView({
   optionsIcon,
   paginationIcons,
   labels,
+  unselected,
   renderCard,
 }: BlogListingViewProps): ReactNode {
   const engine = useCallback(
@@ -130,12 +152,28 @@ export function BlogListingView({
     [paged],
   );
 
+  // Replaced by something else without a selection, the posts leave no page behind: theirs would be read as its own.
+  const replaced = unselected !== undefined;
+
+  const address = useMemo(
+    (): UrlAdapter =>
+      replaced
+        ? {
+            ...url,
+            navigate: (search, options) => {
+              url.navigate(selectsPosts(search) ? search : '', options);
+            },
+          }
+        : url,
+    [replaced, url],
+  );
+
   const { binding, index, prefetch, batches, error } = usePagedCollection({
     engine,
     items,
     paged,
     load,
-    url,
+    url: address,
     batches: batchesOf,
   });
 
@@ -211,6 +249,9 @@ export function BlogListingView({
 
     return index?.cards[key] ?? fromChunk ?? batches.find((batch) => key in batch.cards)?.cards[key];
   };
+
+  if (unselected !== undefined && nextEngine?.write({ ...nextEngine.read(url.search), page: 1 }) === '')
+    return unselected;
 
   return (
     <section data-listing="interactive">
@@ -288,6 +329,8 @@ export interface BlogFolderSectionsViewProps {
   readonly renderPost: (card: CardData, rank: number) => ReactNode;
   /** Renders a section title link (`folder-title-link`) or "see more" link (`folder-more`). */
   readonly renderLink: (href: string, text: string, slot: 'folder-title-link' | 'folder-more') => ReactNode;
+  /** The `<h1>`, for a parent that moves the focus to it. */
+  readonly headingRef?: Ref<HTMLHeadingElement> | undefined;
 }
 
 const folderEngineOf =
@@ -319,7 +362,13 @@ export function BlogFolderSectionsView({
   renderCategory,
   renderPost,
   renderLink,
+  headingRef,
 }: BlogFolderSectionsViewProps): ReactNode {
+  // A query these folders do not filter on: what `filteredListingScript` hid for it shows again.
+  useEffect(() => {
+    delete document.documentElement.dataset['filteredListing'];
+  }, []);
+
   const engine = useMemo(() => folderEngineOf(paged.perPage), [paged.perPage]);
   const base = paged.batches;
 
@@ -450,7 +499,11 @@ export function BlogFolderSectionsView({
   if (level === null)
     return (
       <>
-        {withPageSelect(<h1>{title}</h1>)}
+        {withPageSelect(
+          <h1 ref={headingRef} tabIndex={-1}>
+            {title}
+          </h1>,
+        )}
         <ul data-slot="folder-list">
           {shown.map(({ key, section }, index) => (
             <li key={key} ref={bindItem(index)}>

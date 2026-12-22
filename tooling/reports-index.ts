@@ -7,6 +7,8 @@
  *     a Markdown report  ──> renderMarkdownPage(report.md) ──> <family>/runs/<run>/index.html, its own page
  *                            └─> the newest, with the previous runs listed ──> <family>/index.html
  *
+ *     every page's data  ──> <family>/data.json, <family>/runs/<run>/data.json, listed by reports.json at the root
+ *
  *     node tooling/reports-index.ts meta --family ci --title … --frequency push --site .allure-reports
  *                                        [--report <allure report> [--coverage <coverage-summary.json>]]
  *                                        [--markdown <report.md>]
@@ -23,9 +25,14 @@
  *     - Apache's listing, modernized and spare: its title, columns and rules, in a fixed-width font with a dark
  *       theme; Name, Last modified, Results, Commit, Run, Frequency. Results are counts by kind, one per line, each
  *       a colored dot and a number (the kind's word kept for screen readers and as a tooltip); the CI's coverage,
- *       its share of lines linked to its report, is the last line of its results (no column for one family); the
- *       run is its number;
+ *       its share of lines linked to its report, is the last line of its results (no column for one family), and
+ *       the roadmap's result is its completion, in the color its overview's gauge has; the run is its number;
  *       the frequency its shortest word (`push`, `weekly`). No size, no notes, no host: what the reader scans for.
+ *     - A row's name opens with an icon saying what it opens, named for screen readers: Allure's logo (from the
+ *       favicon of its reports, Apache-2.0, `assets/allure-logo.svg`) or a dashboard's, a gauge drawn with that
+ *       logo's stroke and colors (`assets/dashboard-gauge.svg`), so that the two read as one set.
+ *     - Over the page's color, a light tile (`assets/reports-tile.avif`, copied beside `index.html`) drifts left by
+ *       exactly its width each loop, so the loop has no seam; it stands still under `prefers-reduced-motion`.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
  *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole, several
  *       are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take precedence over
@@ -50,6 +57,7 @@
  *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures that start open.
  */
 import {
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -65,8 +73,16 @@ import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
-import { buildFamilyDashboard, nextBenchmarkHistory } from './dashboards/index.ts';
+import {
+  buildFamilyDashboard,
+  DASHBOARD_FAMILIES,
+  DASHBOARD_WORKFLOWS,
+  missingDashboard,
+  nextBenchmarkHistory,
+} from './dashboards/index.ts';
+import { DATA_FILE, dashboardData, GAUGE_COLORS, gaugeTone, hoverOnly, runDate } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
+import { roadmapCompletion } from './dashboards/roadmap.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
@@ -96,6 +112,8 @@ export interface ReportMeta {
   readonly counts?: Counts | undefined;
   /** The share of lines covered (the CI's), in percent, and where its report is. */
   readonly coverage?: { readonly lines: number; readonly href: string } | undefined;
+  /** The share of the roadmap's issues closed (the roadmap's), in percent. */
+  readonly completion?: number | undefined;
   readonly commit?: { readonly sha: string; readonly url: string } | undefined;
   readonly run?: { readonly number: string; readonly url: string } | undefined;
 }
@@ -232,15 +250,39 @@ export function markdownMeta(input: {
     frequency: input.frequency,
     published: input.now.toISOString(),
     counts: input.counts ?? nonEmpty({ passed: rows.length - over, failed: over }),
+    ...(input.family === 'roadmap' ? { completion: roadmapCompletion(input.markdown) } : {}),
     ...contextOf(input.env),
   };
 }
 
-/** The pages' signature, as a listing signs its server: splits onto two lines without `·` when narrow. */
+/** The list of the reports at the site's root, for a program. */
+const REPORTS_FILE = 'reports.json';
+
+/** The pages' signature, as a listing signs its server: splits onto two lines without its separator when narrow. */
 const FOOTER_HTML =
-  '<span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> · </span><span class="footer-sign">Bonaparte approves</span>';
+  '<span class="footer-brand">figatellultimate test reports</span><span class="footer-sep" aria-hidden="true"> | </span><span class="footer-sign">Bonaparte approves</span>';
 
 /** The index's look: Apache's listing, modernized, light and dark (kept intact for the site root). */
+/** The icon opening a row's name: what it opens, named for screen readers. */
+const KIND_ALLURE = '<span class="kind kind-allure" role="img" aria-label="Allure report"></span>';
+const KIND_DASHBOARD = '<span class="kind kind-dashboard" role="img" aria-label="Dashboard"></span>';
+
+/** The rows' icons and the page's drifting tile, its width the distance of one loop. */
+const INDEX_ICONS_STYLE = `
+.kind { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; background: center / contain no-repeat; }
+html { background: var(--paper); }
+body { background: transparent; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(reports-tile.avif) 0 0 / 600px 600px repeat; opacity: .07; animation: tile-drift 240s linear infinite; }
+@keyframes tile-drift { to { background-position: -600px 0; } }
+@media (prefers-color-scheme: dark) { body::before { opacity: .12; } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+`;
+
+const gaugeStyle = (theme: keyof typeof GAUGE_COLORS): string =>
+  Object.entries(GAUGE_COLORS[theme])
+    .map(([tone, color]) => `.count.gauge-${tone}::before { color: ${color}; }`)
+    .join(' ');
+
 const INDEX_STYLE = `
 :root { color-scheme: light dark; --ink: #1d1f21; --muted: #6a6f75; --rule: #c9ccd1; --link: #0b57d0; --passed: #1a7f37; --failed: #cf222e; --broken: #bc4c00; --skipped: #8c959f; --paper: #fbfbf8; }
 @media (prefers-color-scheme: dark) { :root { --ink: #d7dade; --muted: #8b9097; --rule: #3a3e44; --link: #7cacf8; --passed: #3fb950; --failed: #f85149; --broken: #db6d28; --skipped: #6e7681; --paper: #16181b; } }
@@ -254,7 +296,7 @@ h4 { font-size: 14px; margin: 20px 0 8px; }
 hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
 a { color: var(--link); text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }
-.scroll { max-width: 100%; overflow-x: auto; margin: 12px 0; }
+.scroll { position: relative; max-width: 100%; overflow-x: auto; margin: 12px 0; }
 table { border-collapse: collapse; width: max-content; min-width: 100%; }
 th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 24px 6px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
@@ -268,6 +310,8 @@ td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
 .count.failed::before { color: var(--failed); }
 .count.broken::before { color: var(--broken); }
 .count.skipped::before { color: var(--skipped); }
+${gaugeStyle('light')}
+@media (prefers-color-scheme: dark) { ${gaugeStyle('dark')} }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ul { margin: 0; padding-left: 20px; }
 code { font: inherit; }
@@ -583,14 +627,14 @@ footer p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 }
 `;
 
-const page = (title: string, body: string, footer: string, style: string): string =>
+const page = (title: string, body: string, footer: string, style: string, head = ''): string =>
   `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${style}${REPORT_FOOTER_STYLE}</style>
+<style>${hoverOnly(`${style}${REPORT_FOOTER_STYLE}`)}</style>${head}
 </head>
 <body>
 <main>
@@ -603,8 +647,6 @@ ${body}
 `;
 
 /** A date as a listing writes it: `2026-11-19 06:12 UTC`. */
-const dateOf = (iso: string | undefined): string =>
-  iso === undefined ? '-' : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
 /** Allows only `http(s)://` URLs or safe relative paths (rejecting protocol-relative `//`, `/\`, `\\`, and schemes like `javascript:`). */
 export function safeHref(href: string | undefined): string | undefined {
@@ -633,9 +675,13 @@ const DASH = '<span class="muted">-</span>';
 
 /**
  * A family's counts, one kind a line: a dot of its color and its number, the kind's word for screen readers; then,
- * for the CI alone, its coverage, linked to its report.
+ * for the CI alone, its coverage, linked to its report, and for the roadmap its completion, in its gauge's color.
  */
-function countsCell(counts: Counts | undefined, coverage: ReportMeta['coverage']): string {
+function countsCell(
+  counts: Counts | undefined,
+  coverage: ReportMeta['coverage'],
+  completion?: ReportMeta['completion'],
+): string {
   const lines = KINDS.flatMap((kind) => {
     const n = counts?.[kind] ?? 0;
 
@@ -649,7 +695,16 @@ function countsCell(counts: Counts | undefined, coverage: ReportMeta['coverage']
       ? []
       : [`<span class="coverage">${link(`coverage ${coverage.lines.toFixed(1)}%`, coverage.href)}</span>`];
 
-  return lines.length + covered.length === 0 ? DASH : [...lines, ...covered].join('');
+  const completed =
+    completion === undefined
+      ? []
+      : [
+          `<span class="count gauge-${gaugeTone(completion)}" title="${String(completion)}% of the issues closed">${String(completion)}%<span class="sr"> of the issues closed</span></span>`,
+        ];
+
+  const all = [...lines, ...covered, ...completed];
+
+  return all.length === 0 ? DASH : all.join('');
 }
 
 /**
@@ -663,13 +718,16 @@ function countsCell(counts: Counts | undefined, coverage: ReportMeta['coverage']
  * renderIndex([{ family: 'ci', title: 'CI', frequency: 'push', counts: { passed: 8512 } }]);
  */
 export function renderIndex(reports: readonly ReportMeta[]): string {
+  const icon = (file: string): string =>
+    `url("data:image/svg+xml,${encodeURIComponent(readFileSync(new URL(`assets/${file}`, import.meta.url), 'utf8'))}")`;
+
   const rows = [...reports]
     .sort((a, b) => (a.family < b.family ? -1 : a.family > b.family ? 1 : 0))
     .map(
       (report) => `<tr>
-<td><a href="${escape(report.family)}/">${escape(report.family === 'macos' ? `${report.title}/` : `${report.family}/`)}</a></td>
-<td>${escape(dateOf(report.published))}</td>
-<td>${countsCell(report.counts, report.coverage)}</td>
+<td><a href="${escape(report.family)}/">${DASHBOARD_FAMILIES.has(report.family) ? KIND_DASHBOARD : KIND_ALLURE}${escape(report.family === 'macos' ? `${report.title}/` : `${report.family}/`)}</a></td>
+<td>${escape(runDate(report.published))}</td>
+<td>${countsCell(report.counts, report.coverage, report.completion)}</td>
 <td>${report.commit === undefined ? DASH : link(report.commit.sha, report.commit.url)}</td>
 <td>${report.run === undefined ? DASH : link(`#${report.run.number}`, report.run.url)}</td>
 <td>${report.frequency === undefined ? DASH : escape(report.frequency)}</td>
@@ -679,6 +737,7 @@ export function renderIndex(reports: readonly ReportMeta[]): string {
   return page(
     'figatellultimate test reports',
     `<h1>Index of /figatellultimate/</h1>
+<p>For a program: <a href="${REPORTS_FILE}">${REPORTS_FILE}</a></p>
 <div class="scroll">
 <table>
 <thead><tr><th>Name</th><th>Last modified</th><th>Results</th><th>Commit</th><th>Run</th><th>Frequency</th></tr></thead>
@@ -688,7 +747,8 @@ ${rows.join('\n')}
 </table>
 </div>`,
     FOOTER_HTML,
-    INDEX_STYLE,
+    `${INDEX_STYLE}${INDEX_ICONS_STYLE}.kind-allure { background-image: ${icon('allure-logo.svg')}; }\n.kind-dashboard { background-image: ${icon('dashboard-gauge.svg')}; }`,
+    `\n<link rel="alternate" type="application/json" href="${REPORTS_FILE}">`,
   );
 }
 
@@ -788,6 +848,7 @@ function appendFollowingTable(html: string[], lines: readonly string[], index: n
 /** A previous run of the load test, listed below the newest: its folder's name (its run number), date and budgets. */
 export interface PreviousRun {
   readonly name: string;
+  readonly hasData?: boolean | undefined;
   readonly published?: string | undefined;
   readonly counts?: Counts | undefined;
 }
@@ -822,7 +883,7 @@ ${runs
   .map(
     (run) => `<tr>
 <td><a href="runs/${escape(run.name)}/">#${escape(run.name)}/</a></td>
-<td>${escape(dateOf(run.published))}</td>
+<td>${escape(runDate(run.published))}</td>
 <td>${countsCell(run.counts, undefined)}</td>
 </tr>`,
   )
@@ -1047,6 +1108,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   const number = text(field(field(recorded, 'run'), 'number'));
   const runUrl = safeHref(text(field(field(recorded, 'run'), 'url')));
   const lines = field(field(recorded, 'coverage'), 'lines');
+  const completion = field(recorded, 'completion');
   const coverageHref = safeHref(text(field(field(recorded, 'coverage'), 'href')));
 
   const counts =
@@ -1063,6 +1125,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
     published: text(field(recorded, 'published')),
     counts,
     coverage: typeof lines === 'number' && coverageHref !== undefined ? { lines, href: coverageHref } : undefined,
+    completion: typeof completion === 'number' && completion >= 0 && completion <= 100 ? completion : undefined,
     commit: sha === undefined || commitUrl === undefined ? undefined : { sha, url: commitUrl },
     run: number === undefined || runUrl === undefined ? undefined : { number, url: runUrl },
   };
@@ -1169,7 +1232,12 @@ function runContext(runs: string, family: string, kept: readonly string[]) {
   const previous = older.map((name): PreviousRun => {
     const meta = readRun(name);
 
-    return { name, published: meta?.published, counts: meta?.counts };
+    return {
+      name,
+      hasData: existsSync(join(runs, name, DATA_FILE)),
+      published: meta?.published,
+      counts: meta?.counts,
+    };
   });
 
   const history: readonly LighthouseHistoryReport[] =
@@ -1220,10 +1288,49 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   try {
     const page = join(staging, 'index.html');
 
+    const data = join(staging, DATA_FILE);
+
     writeFileSync(page, dashboard, { flag: 'wx' });
+    writeFileSync(data, dashboardData(dashboard), { flag: 'wx' });
+    renameSync(data, join(dir, DATA_FILE));
     renameSync(page, join(dir, 'index.html'));
   } finally {
     rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+/** A report's page: its dashboard with the data beside it, or its Markdown rendered when it has none. */
+function writePage(dir: string, dashboard: string | undefined, fallback: string): void {
+  const data = join(dir, DATA_FILE);
+
+  writeFileSync(join(dir, 'index.html'), dashboard ?? fallback);
+
+  if (dashboard === undefined) rmSync(data, { force: true });
+  else writeFileSync(data, dashboardData(dashboard));
+}
+
+/** What the site publishes, for a program: every report, its page, and its data when it has a `data.json`. */
+function reportsList(site: string, reports: readonly ReportMeta[]): string {
+  const known = new Map(reports.map((report) => [report.family, report]));
+
+  const list = [...new Set([...known.keys(), ...DASHBOARD_FAMILIES])].sort().map((family) => ({
+    ...(known.get(family) ?? { family }),
+    page: `${family}/`,
+    data: existsSync(join(site, family, DATA_FILE)) ? `${family}/${DATA_FILE}` : undefined,
+  }));
+
+  return `${JSON.stringify({ reports: list }, null, 2)}\n`;
+}
+
+/** A page for each dashboard the site has none of, never over a published one. */
+function fillMissingDashboards(site: string): void {
+  for (const [family, workflow] of Object.entries(DASHBOARD_WORKFLOWS)) {
+    const page = join(site, family, 'index.html');
+
+    if (existsSync(page)) continue;
+
+    mkdirSync(join(site, family), { recursive: true });
+    writePage(join(site, family), missingDashboard(family, workflow), '');
   }
 }
 
@@ -1311,7 +1418,10 @@ if (import.meta.main) {
         }
       }
 
+      fillMissingDashboards(site);
       writeFileSync(join(site, 'index.html'), renderIndex(reports));
+      writeFileSync(join(site, REPORTS_FILE), reportsList(site, reports));
+      copyFileSync(new URL('assets/reports-tile.avif', import.meta.url), join(site, 'reports-tile.avif'));
       break;
     }
 
@@ -1420,10 +1530,7 @@ if (import.meta.main) {
         });
 
         rmSync(join(dir, 'markdown.html'), { force: true });
-        writeFileSync(
-          join(dir, 'index.html'),
-          dashboardHtml ?? renderMarkdownPage(title, markdown, '../', { family, run }),
-        );
+        writePage(dir, dashboardHtml, renderMarkdownPage(title, markdown, '../', { family, run }));
 
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
@@ -1446,7 +1553,7 @@ if (import.meta.main) {
 
       for (const name of dropped) rmSync(join(runs, name), { recursive: true, force: true });
 
-      const { newest, previous, history, latest } = runContext(runs, family, kept);
+      const { newest, history, latest } = runContext(runs, family, kept);
 
       for (const name of kept) {
         const runDir = join(runs, name);
@@ -1466,12 +1573,11 @@ if (import.meta.main) {
         });
 
         rmSync(join(runDir, 'markdown.html'), { force: true });
-        writeFileSync(
-          join(runDir, 'index.html'),
-          runDash ?? renderMarkdownPage(title, runMd, '../../', { family, run: name }),
-        );
+        writePage(runDir, runDash, renderMarkdownPage(title, runMd, '../../', { family, run: name }));
       }
 
+      // Read once their pages are drawn: which of them have their data is only known then.
+      const { previous } = runContext(runs, family, kept);
       const latestAssets = join(runs, newest, assetsName);
 
       rmSync(rootAssets, { recursive: true, force: true });
@@ -1490,9 +1596,10 @@ if (import.meta.main) {
       });
 
       rmSync(join(dir, 'markdown.html'), { force: true });
-      writeFileSync(
-        join(dir, 'index.html'),
-        dashboardHtml ?? renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
+      writePage(
+        dir,
+        dashboardHtml,
+        renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
       );
 
       if (values.site !== undefined && latest !== undefined)

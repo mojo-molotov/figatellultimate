@@ -10,6 +10,7 @@ import type { Snapshot } from './benchmark-history.ts';
 import {
   arr,
   f,
+  fluid,
   num,
   renderDashboardPage,
   str,
@@ -17,13 +18,14 @@ import {
   type DashRuntime,
   type PreviousRunLink,
 } from './kit.ts';
+import { openZoomDialog } from './zoom-dialog.ts';
 
 const fmtSec = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
 const fmtMib = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
 const BENCH_STYLE = `
 .trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
-.trend-grid .card{padding:22px}
+.trend-grid .card{padding:${fluid(16, 22)}}
 .trend-stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
 .trend-stat strong{font-size:clamp(20px,2vw,26px);letter-spacing:-.04em}
 .trend-context{color:var(--fg-soft);font-size:14px}
@@ -36,7 +38,7 @@ const BENCH_STYLE = `
 .share-seg{height:100%;min-width:4px;cursor:default}
 .share-legend{display:flex;flex-wrap:wrap;gap:12px 20px;font:500 13.5px var(--mono);color:var(--fg-soft)}
 .share-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:middle}
-.whisker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:14px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
+.whisker-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 14px;padding:14px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
 .whisker-row:last-child{border-bottom:0}
 .whisker-track{grid-column:1/-1;order:3;position:relative;height:36px;background:var(--surface-alt);border-radius:var(--r-sm)}
 .whisker-line{position:absolute;top:50%;height:2px;background:var(--muted);transform:translateY(-50%)}
@@ -49,11 +51,29 @@ const BENCH_STYLE = `
 .insight-val{font:600 26px var(--mono);font-variant-numeric:tabular-nums}
 .cmp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
 .profile-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.profile-grid>*{min-width:0}
+.profile-card>*{max-width:100%;overflow-wrap:anywhere}
+.whisker-open{padding:4px 10px;line-height:1}
+.whisker-large{height:120px}
+.whisker-large .whisker-dot{width:14px;height:14px;padding:0}
+.whisker-large .whisker-dot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.whisker-scale{position:relative;height:40px;margin-top:8px;font-size:12px;color:var(--muted)}
+.whisker-scale>span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.whisker-scale>span:nth-child(2){top:18px}
+.zoom-dialog{width:min(1100px,calc(100vw - 24px));max-width:none;padding:0;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--fg)}
+.zoom-dialog::backdrop{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.zoom-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border-soft)}
+.zoom-head h2{flex:1 1 12em;min-width:0;margin:0;font-size:15px;overflow-wrap:break-word}
+.zoom-level{min-width:4ch;text-align:center;font-size:13px}
+.zoom-head [aria-disabled="true"]{opacity:.45;cursor:default}
+.zoom-stage{overflow-x:auto;overscroll-behavior:contain;padding:40px 56px 16px}
+.zoom-canvas{min-width:100%}
+.zoom-readout{margin:0;padding:10px 16px 16px;font:500 13px var(--mono)}
 .profile-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .profile-card:hover{border-color:var(--accent);text-decoration:none}
 .profile-title{font:600 14.5px var(--mono);color:var(--fg)}
 @media(min-width:640px){.insight-grid,.cmp-grid,.profile-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
-@media(min-width:760px){.whisker-row{grid-template-columns:minmax(220px,310px) minmax(0,1fr) 156px;gap:16px}.whisker-track{grid-column:auto;order:0}}
+@media(min-width:760px){.whisker-row{grid-template-columns:minmax(220px,310px) minmax(0,1fr) 156px auto;gap:16px}.whisker-track{grid-column:auto;order:0}}
 `;
 
 function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
@@ -240,7 +260,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
         if (ev instanceof MouseEvent)
           rt.tip(
             ev,
-            `${s.label}\nMedian: ${fmtS(s.medianMs)} · Mean: ${fmtS(s.meanMs)}\nPeak: ${fmtM(s.peakBytes)} (${s.memLabel}) · CV: ${s.cvPct.toFixed(1)}%`,
+            `${s.label}\nMedian: ${fmtS(s.medianMs)}, Mean: ${fmtS(s.meanMs)}\nPeak: ${fmtM(s.peakBytes)} (${s.memLabel}), CV: ${s.cvPct.toFixed(1)}%`,
           );
       });
       dot.addEventListener('mouseleave', rt.hideTip);
@@ -269,7 +289,11 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   sCard.append(
     sHead,
     svgWrap,
-    rt.el('p', 'card-note', 'Terracotta = figatellultimate/tools · Ink = next build · Amber = CV > 5%.'),
+    rt.legend([
+      { color: 'var(--accent)', label: 'figatellultimate and its tools', shape: 'dot' },
+      { color: 'var(--fg)', label: 'next build', shape: 'dot' },
+      { color: 'var(--warn)', label: 'Unsteady: runs vary by more than 5% (CV)', shape: 'dot' },
+    ]),
   );
 
   const cpuCard = rt.el('section', 'card');
@@ -297,7 +321,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${s.label}\nCPU: ${fmtS(s.cpuMs)} · Wall median: ${fmtS(s.medianMs)} · Parallelism: ${s.ratio.toFixed(2)}×`,
+          `${s.label}\nCPU: ${fmtS(s.cpuMs)}, Wall median: ${fmtS(s.medianMs)}, Parallelism: ${s.ratio.toFixed(2)}×`,
         );
     });
     row.addEventListener('mouseleave', rt.hideTip);
@@ -377,7 +401,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
       for (const [lbl, val, sub, tone] of [
         [
           'Median ratio (A ÷ B)',
-          ratio === undefined ? '—' : `${ratio.toFixed(2)}×`,
+          ratio === undefined ? 'n/a' : `${ratio.toFixed(2)}×`,
           ratio === undefined
             ? 'Timing unavailable'
             : overlapping
@@ -389,13 +413,13 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         ],
         [
           'Median delta (A − B)',
-          ratio === undefined ? '—' : `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
+          ratio === undefined ? 'n/a' : `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
           ratio === undefined ? 'Timing unavailable' : `${fmtS(a.medianMs)} vs ${fmtS(b.medianMs)}`,
           'neutral',
         ],
         [
           'Peak memory delta',
-          memoryAvailable ? `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}` : '—',
+          memoryAvailable ? `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}` : 'n/a',
           memoryAvailable ? `${fmtM(a.peakBytes)} vs ${fmtM(b.peakBytes)}` : 'Memory unavailable',
           'neutral',
         ],
@@ -475,29 +499,29 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
 
     whiskerBox.textContent = '';
 
-    for (const s of sorted) {
-      const row = rt.el('div', 'whisker-row');
-      const track = rt.el('div', 'whisker-track');
+    // One gauge: its whisker, its interquartile box, its median and a dot per run, placed by `at` (a time to a percent
+    // of the track). Enlarged in the zoom dialog, it spans the step's own range, and every dot is a button that says
+    // its run in the readout, as a tooltip would sit under the dialog.
+    const drawTrack = (s: (typeof steps)[number], at: (ms: number) => number, readout?: HTMLElement): HTMLElement => {
+      const track = rt.el('div', readout === undefined ? 'whisker-track' : 'whisker-track whisker-large');
       const line = rt.el('span', 'whisker-line');
       const box = rt.el('span', 'whisker-box');
       const med = rt.el('span', 'whisker-med');
-      const lp = (s.minMs / max) * 100;
-      const rp = (s.maxMs / max) * 100;
-      const bl = Math.max(lp, ((s.medianMs - s.iqrMs / 2) / max) * 100);
-      const br = Math.min(rp, ((s.medianMs + s.iqrMs / 2) / max) * 100);
+      const lp = at(s.minMs);
+      const rp = at(s.maxMs);
+      const bl = Math.max(lp, at(s.medianMs - s.iqrMs / 2));
+      const br = Math.min(rp, at(s.medianMs + s.iqrMs / 2));
 
       line.style.left = `${lp.toFixed(1)}%`;
       line.style.width = `${Math.max(1, rp - lp).toFixed(1)}%`;
       box.style.left = `${bl.toFixed(1)}%`;
       box.style.width = `${Math.max(1.4, br - bl).toFixed(1)}%`;
-      med.style.left = `${((s.medianMs / max) * 100).toFixed(1)}%`;
+      med.style.left = `${at(s.medianMs).toFixed(1)}%`;
       track.append(line, box, med);
 
-      const placedDots = s.timesMs
-        .map((runMs, idx) => ({ runMs, idx, pct: (runMs / max) * 100 }))
-        .sort((a, b) => a.pct - b.pct);
+      const placedDots = s.timesMs.map((runMs, idx) => ({ runMs, idx, pct: at(runMs) })).sort((a, b) => a.pct - b.pct);
 
-      const offsets = [0, -8, 8, -13, 13];
+      const offsets = readout === undefined ? [0, -8, 8, -13, 13] : [0, -18, 18, -32, 32];
       let clusterCount = 0;
       let lastPct = -Infinity;
 
@@ -507,28 +531,47 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
 
         lastPct = pct;
         const offsetY = offsets[clusterCount % offsets.length] ?? 0;
-        const dot = rt.el('span', 'whisker-dot');
+        const text = `Run #${String(idx + 1)}: ${fmtS(runMs)}`;
+        const dot = rt.el(readout === undefined ? 'span' : 'button', 'whisker-dot');
 
         dot.style.left = `${pct.toFixed(1)}%`;
 
         if (offsetY !== 0) dot.style.top = `calc(50% + ${String(offsetY)}px)`;
 
-        dot.addEventListener('mousemove', (ev) => {
-          ev.stopPropagation();
+        if (readout === undefined) {
+          dot.addEventListener('mousemove', (ev) => {
+            ev.stopPropagation();
 
-          if (ev instanceof MouseEvent) rt.tip(ev, `${s.label}\nRun #${String(idx + 1)}: ${fmtS(runMs)}`);
-        });
-        dot.addEventListener('mouseleave', rt.hideTip);
+            if (ev instanceof MouseEvent) rt.tip(ev, `${s.label}\n${text}`);
+          });
+          dot.addEventListener('mouseleave', rt.hideTip);
+        } else {
+          const say = (): void => {
+            readout.textContent = text;
+          };
+
+          dot.setAttribute('type', 'button');
+          dot.setAttribute('aria-label', text);
+          dot.addEventListener('pointerenter', say);
+          dot.addEventListener('focus', say);
+        }
+
         track.append(dot);
       }
 
+      return track;
+    };
+
+    for (const s of sorted) {
+      const row = rt.el('div', 'whisker-row');
+      const track = drawTrack(s, (ms) => (ms / max) * 100);
       const numbered = s.timesMs.map((v, i) => `#${String(i + 1)}: ${fmtS(v)}`).join(', ');
 
       track.addEventListener('mousemove', (ev) => {
         if (ev instanceof MouseEvent)
           rt.tip(
             ev,
-            `${s.label}\nMin: ${fmtS(s.minMs)} · Med: ${fmtS(s.medianMs)} · Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
+            `${s.label}\nMin: ${fmtS(s.minMs)}, Med: ${fmtS(s.medianMs)}, Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
           );
       });
       track.addEventListener('mouseleave', rt.hideTip);
@@ -536,7 +579,37 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
 
       if (!rt.mobile.matches) lbl.title = s.label;
 
-      row.append(lbl, track, rt.el('span', 'bar-val', `${fmtS(s.medianMs)} · ${s.cvPct.toFixed(1)}%`));
+      const enlarge = rt.el('button', 'ctl-btn whisker-open', '⤢');
+
+      enlarge.type = 'button';
+      enlarge.setAttribute('aria-label', `Enlarge the spread of ${s.label}`);
+      enlarge.addEventListener('click', () => {
+        openZoomDialog({
+          title: s.label,
+          opener: enlarge,
+          build: (canvas, readout) => {
+            const scale = rt.el('div', 'whisker-scale mono');
+            const pad = Math.max((s.maxMs - s.minMs) * 0.12, s.medianMs * 0.005, 1);
+            const lo = Math.max(0, s.minMs - pad);
+            const at = (ms: number): number => ((ms - lo) / (s.maxMs + pad - lo)) * 100;
+
+            for (const [label, ms] of [
+              ['Min', s.minMs],
+              ['Median', s.medianMs],
+              ['Max', s.maxMs],
+            ] as const) {
+              const mark = rt.el('span', undefined, `${label}: ${fmtS(ms)}`);
+
+              mark.style.left = `${at(ms).toFixed(1)}%`;
+              scale.append(mark);
+            }
+
+            canvas.append(drawTrack(s, at, readout), scale);
+            readout.textContent = `${String(s.runs)} runs: point at a dot, or Tab to it, to read its time.`;
+          },
+        });
+      });
+      row.append(lbl, track, rt.el('span', 'bar-val', `${fmtS(s.medianMs)}, ${s.cvPct.toFixed(1)}%`), enlarge);
       whiskerBox.append(row);
     }
 
@@ -687,7 +760,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
 
     for (const c of [...caches].sort((a, b) => b.bytes - a.bytes))
       bl.append(
-        rt.barRow(`${c.name} (${c.path})`, (c.bytes / maxB) * 100, `${fmtM(c.bytes)} · ${String(c.files)} files`, 'ok'),
+        rt.barRow(`${c.name} (${c.path})`, (c.bytes / maxB) * 100, `${fmtM(c.bytes)}, ${String(c.files)} files`, 'ok'),
       );
 
     cc.append(bl);
@@ -827,7 +900,7 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
       for (const p of visible) {
         const shortPath = p.path.replace(/^profiles\//, '');
         const isDup = (labelCounts.get(`${p.kind}:${p.label}`) ?? 0) > 1;
-        const speedscopeTitle = isDup ? `${p.label} — ${shortPath} (${p.kind})` : `${p.label} (${p.kind})`;
+        const speedscopeTitle = isDup ? `${p.label}: ${shortPath} (${p.kind})` : `${p.label} (${p.kind})`;
         const a = rt.el('a', 'profile-card');
 
         a.href = `files/speedscope/index.html#profileURL=${encodeURIComponent(`../${p.path}`)}&title=${encodeURIComponent(speedscopeTitle)}`;
@@ -875,7 +948,7 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
   ] as const;
 
   const format = (value: unknown, scale: number, unit: string): string =>
-    typeof value === 'number' ? `${(value / scale).toFixed(scale === 1000 ? 2 : 1)} ${unit}` : '—';
+    typeof value === 'number' ? `${(value / scale).toFixed(scale === 1000 ? 2 : 1)} ${unit}` : 'n/a';
 
   for (const [key, label, scale, unit] of metrics) {
     const values = matching.map((row) => rt.n(rt.f(row, key), -1));
@@ -916,17 +989,38 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
     const min = Math.min(...observed);
     const span = Math.max(max - min, max * 0.1, 1);
     const center = (max + min) / 2;
-    const svg = rt.svg('svg', { viewBox: '0 0 310 114', class: 'svg-chart', 'aria-hidden': 'true' });
+    // The y axis names its three lines' values, on a left margin the runs' axis below starts after.
+    const svg = rt.svg('svg', { viewBox: '0 0 370 114', class: 'svg-chart', 'aria-hidden': 'true' });
 
     const points = values.map(
       (value, i) =>
-        [10 + (290 * i) / (values.length - 1), value < 0 ? Number.NaN : 57 - (84 * (value - center)) / span] as const,
+        [70 + (290 * i) / (values.length - 1), value < 0 ? Number.NaN : 57 - (84 * (value - center)) / span] as const,
     );
 
-    for (const y of [15, 57, 99])
-      svg.append(rt.svg('line', { x1: '10', x2: '300', y1: String(y), y2: String(y), stroke: 'var(--border-soft)' }));
+    for (const [y, value] of [
+      [15, center + span / 2],
+      [57, center],
+      [99, center - span / 2],
+    ] as const) {
+      const tick = rt.svg('text', {
+        x: '62',
+        y: String(y + 4),
+        'text-anchor': 'end',
+        'font-size': '11',
+        fill: 'var(--muted)',
+        class: 'trend-tick',
+      });
+
+      tick.textContent = format(value, scale, unit);
+      svg.append(
+        rt.svg('line', { x1: '70', x2: '360', y1: String(y), y2: String(y), stroke: 'var(--border-soft)' }),
+        tick,
+      );
+    }
 
     const axis = rt.el('div', 'trend-axis');
+
+    axis.style.paddingLeft = `${((70 / 370) * 100).toFixed(1)}%`;
 
     for (const row of [matching[0], current]) axis.append(rt.el('span', undefined, `#${rt.s(rt.f(row, 'run'))}`));
 
@@ -934,7 +1028,7 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
       svg,
       points,
       'var(--accent)',
-      (i) => `#${rt.s(rt.f(matching[i], 'run'))} · ${format(values[i], scale, unit)}`,
+      (i) => `#${rt.s(rt.f(matching[i], 'run'))}, ${format(values[i], scale, unit)}`,
     );
     card.append(
       svg,
@@ -965,12 +1059,12 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
     tr.append(
       rt.el('td', 'mono', `#${rt.s(rt.f(row, 'run'))}`),
       rt.el('td', 'mono', rt.s(rt.f(row, 'published')).slice(0, 10)),
-      rt.el('td', 'num', String(rt.n(rt.f(row, 'posts')) || '—')),
+      rt.el('td', 'num', String(rt.n(rt.f(row, 'posts')) || 'n/a')),
     );
 
     for (const [key, , scale, unit] of metrics) tr.append(rt.el('td', 'num', format(rt.f(row, key), scale, unit)));
 
-    for (const shard of ['pipeline', 'next']) tr.append(rt.el('td', undefined, rt.s(rt.f(row, shard)) || '—'));
+    for (const shard of ['pipeline', 'next']) tr.append(rt.el('td', undefined, rt.s(rt.f(row, shard)) || 'n/a'));
 
     table.append(tr);
   }
@@ -1085,21 +1179,21 @@ export function renderBenchmarksDashboard(
     {
       label: 'Sequential mean',
       tab: 'duration',
-      value: totalMs > 0 ? fmtSec(totalMs) : '—',
+      value: totalMs > 0 ? fmtSec(totalMs) : 'n/a',
       sub: `${String(steps.length)} steps`,
     },
     {
       label: 'figatellultimate build',
       tab: history.length >= 2 ? 'trends' : 'duration',
-      value: figCold === undefined || figCold.medianMs <= 0 ? '—' : fmtSec(figCold.medianMs),
+      value: figCold === undefined || figCold.medianMs <= 0 ? 'n/a' : fmtSec(figCold.medianMs),
       sub: 'Cold median',
     },
-    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : '—', sub: 'Highest step peak' },
+    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : 'n/a', sub: 'Highest step peak' },
     {
       label: 'V8 profiles',
       tab: 'profiles',
       value: String(profiles.length),
-      sub: `${String(profiles.filter((p) => p.kind === 'cpu').length)} CPU · ${String(profiles.filter((p) => p.kind === 'heap').length)} heap`,
+      sub: `${String(profiles.filter((p) => p.kind === 'cpu').length)} CPU, ${String(profiles.filter((p) => p.kind === 'heap').length)} heap`,
     },
   ];
 
@@ -1123,11 +1217,9 @@ export function renderBenchmarksDashboard(
     kpis,
     data: { steps, baseline, caches, envs, profiles, history, mixedRunners, run: options.run },
     extraStyle: BENCH_STYLE,
-    links: [
-      { label: 'Raw JSON', href: 'files/benchmark.json' },
-      ...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : []),
-    ],
+    links: [...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : [])],
     previousRuns: options.previousRuns,
+    clientHelpers: [openZoomDialog],
     clientFns: [
       mountBenchOverview,
       mountBenchDuration,

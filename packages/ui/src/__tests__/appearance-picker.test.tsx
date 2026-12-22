@@ -70,6 +70,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   network.release();
+  root.style.removeProperty('direction');
   delete root.dataset['siteTheme'];
   delete root.dataset['sitePalette'];
   delete root.dataset['theme'];
@@ -314,10 +315,15 @@ describe('AppearancePicker', () => {
     ['ltr', '{End}', LABELS.dark],
     ['rtl', '{ArrowLeft}', LABELS.light],
     ['rtl', '{ArrowRight}', LABELS.dark],
+    ['page’s rtl', '{ArrowLeft}', LABELS.light],
+    ['page’s rtl', '{ArrowRight}', LABELS.dark],
   ] as const)(
     'in a %s dialog, %s moves the focus within a group, looping, and chooses nothing @allure.label.tag:accessibility',
     async (dir, key, focused) => {
-      const { user, trigger } = renderPicker({ dir });
+      // Without its own `dir`, the dialog follows the direction it inherits from the page.
+      if (dir === 'page’s rtl') root.style.direction = 'rtl';
+
+      const { user, trigger } = renderPicker(dir === 'page’s rtl' ? {} : { dir });
 
       await user.click(trigger);
       option(LABELS.brightness, LABELS.system).focus();

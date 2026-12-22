@@ -290,7 +290,7 @@ describe('benchmark reports', () => {
 
     const markdown = await project.contents('profiles-only/benchmark-report.md');
 
-    expect(markdown).toContain('**V8 profiles**: 1 CPU · 1 heap');
+    expect(markdown).toContain('**V8 profiles**: 1 CPU, 1 heap');
     expect(markdown).not.toContain('## Measurements');
     expect(markdown).not.toContain('| Step | Runs |');
     expect(markdown).not.toContain('Sequential mean duration');
@@ -441,9 +441,18 @@ describe('benchmark reports', () => {
       caches: CACHES.map(({ name, path }) => ({ name, path, bytes: 3 * 1024 * 1024, files: 2 })),
     };
 
-    const merged = mergeBenchmarkReports([pipeline, { title: 'Next', measurements: [step(STEPS.nextCold, 100_000)] }], {
-      title: 'Merged',
-    });
+    // Next's build, measured once: no spread to report.
+    const nextCold = step(STEPS.nextCold, 100_000);
+
+    const merged = mergeBenchmarkReports(
+      [
+        pipeline,
+        { title: 'Next', measurements: [{ ...nextCold, timing: { ...nextCold.timing, stddevMs: undefined } }] },
+      ],
+      {
+        title: 'Merged',
+      },
+    );
 
     const paths = writeBenchmarkArtifacts(join(project.basePath, 'caches'), merged);
     const markdown = await project.contents('caches/benchmark-report.md');
@@ -454,7 +463,9 @@ describe('benchmark reports', () => {
     expect(markdown).toContain('| Duration | 96.00 s | 48.00 s | −48.00 s (−50.0%) |');
     expect(markdown).toContain('| Speed | 1.0× | 2.0× | +100.0% |');
     expect(markdown).toContain('| CPU time | 100.00 s | 120.00 s | +20.00 s (+20.0%) |');
-    expect(markdown).toContain('| Cores busy on average | 1.0 | 2.5 | — |');
+    expect(markdown).toContain('| Cores busy on average | 1.0 | 2.5 | n/a |');
+    // A missing value reads n/a, on the summary as on the published page: never an em dash.
+    expect(markdown).not.toContain('\u2014');
     expect(markdown).toContain('| Peak memory | 75.0 MiB | 150.0 MiB | +75.0 MiB (+100.0%) |');
     // A step measured only cold has nothing to be compared with.
     expect(markdown).not.toContain('| Next build, nothing changed |');

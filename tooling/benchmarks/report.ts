@@ -146,7 +146,7 @@ function attributionNote(next: BenchmarkMeasurement, baseline: BenchmarkMeasurem
 const signedPercent = (ratio: number): string => `${ratio >= 0 ? '+' : '−'}${Math.abs(ratio).toFixed(1)}%`;
 
 function formatStddev(measurement: BenchmarkMeasurement): string {
-  if (measurement.timing.stddevMs === undefined) return '—';
+  if (measurement.timing.stddevMs === undefined) return 'n/a';
 
   const variation = measurement.timing.cvPct === undefined ? '' : ` (${measurement.timing.cvPct.toFixed(1)}%)`;
 
@@ -156,7 +156,7 @@ function formatStddev(measurement: BenchmarkMeasurement): string {
 function formatPerRunRss(measurement: BenchmarkMeasurement): string {
   const perRun = measurement.peakRssPerRun;
 
-  if (perRun === undefined) return '—';
+  if (perRun === undefined) return 'n/a';
 
   const spread = perRun.stddev === undefined ? '' : ` ± ${mib(perRun.stddev)}`;
 
@@ -642,7 +642,7 @@ function cacheTables(report: BenchmarkReport): {
         `\`${cache.path}\``,
         mib(cache.bytes),
         String(cache.files),
-        saved === undefined ? '—' : seconds(Math.max(0, saved)),
+        saved === undefined ? 'n/a' : seconds(Math.max(0, saved)),
       ];
     }),
   };
@@ -686,7 +686,7 @@ function workerRows(report: BenchmarkReport): readonly (readonly string[])[] {
       ? []
       : [
           row('CPU time', cpu[0], cpu[1], seconds, signedSeconds),
-          ['Cores busy on average', (cpu[0] / times[0]).toFixed(1), (cpu[1] / times[1]).toFixed(1), '—'],
+          ['Cores busy on average', (cpu[0] / times[0]).toFixed(1), (cpu[1] / times[1]).toFixed(1), 'n/a'],
         ]),
     row('Peak memory', preferredMemory(alone).bytes, preferredMemory(workers).bytes, mib, signedMib),
   ];
@@ -805,7 +805,7 @@ function renderBenchmarkMarkdown(
         ]
       : []),
     ...environmentMarkdownLines,
-    `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU · ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
+    `- **V8 profiles**: ${String(profiles.filter((profile) => profile.kind === 'cpu').length)} CPU, ${String(profiles.filter((profile) => profile.kind === 'heap').length)} heap`,
     ...(includeRelativeLinks
       ? [
           '',
@@ -1313,7 +1313,7 @@ if (raw && inspector && svgWrap && selectionCount) {
 
     const header = document.createElement('div');
     header.className = 'compare-summary';
-    header.textContent = summaryParts.join(' · ');
+    header.textContent = summaryParts.join(', ');
 
     const scroll = document.createElement('div');
     scroll.className = 'table-scroll';

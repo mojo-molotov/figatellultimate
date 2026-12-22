@@ -11,6 +11,7 @@ import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
 import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
 
 import { compareGraphs, mountComparison, revisionDiagram, revisionGraphs } from './graph-comparison.ts';
+import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
 
 interface WsNode {
   readonly id: string;
@@ -85,7 +86,7 @@ const GRAPHS_STYLE = `
 .doc-render p{margin:0;color:var(--fg-soft)}
 .pkg-split{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .pkg-mobile-sel{width:100%}
-.pkg-sidebar{display:none;gap:6px;max-height:680px;overflow-y:auto}
+.pkg-sidebar{display:none;gap:6px;max-height:clamp(240px,calc(100vh - 240px),680px);overflow-y:auto}
 .pkg-item{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 13.5px var(--mono);cursor:pointer;text-align:left}
 .pkg-item:hover{border-color:var(--border);background:var(--surface-alt)}
 .pkg-item[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
@@ -174,16 +175,25 @@ function groupEdgePorts(
 }
 
 /**
- * Computes evenly distributed departure/arrival ports along each node edge and tiered same-row arcs
- * so arrows never overlap or pile onto a single point.
+ * Routes top-to-bottom edges: ports spread along each box's side and tiered arcs between boxes of one row, so arrows
+ * never overlap or pile onto a single point; each ends in a straight run under its arrowhead.
+ *
+ * @param edges - The edges to draw.
+ * @param pos - Each box's top-left corner.
+ * @param nw - A box's width, in pixels.
+ * @param nh - A box's height, in pixels.
+ * @returns Each edge's SVG path, keyed `from→to`; an edge to itself or to a box without a position is left out.
  */
-function routeEdgePaths(
+export function routeEdgePaths(
   edges: readonly { readonly from: string; readonly to: string }[],
   pos: ReadonlyMap<string, GraphPos>,
   nw: number,
   nh: number,
 ): Map<string, string> {
   const { outBy, inBy } = groupEdgePorts(edges, pos, 'x');
+  // Every edge ends in a straight run longer than its arrowhead (6.5 marker units at a 2.2 stroke): the head sits on
+  // a straight line's axis, never on a curve still bending under it. Local, as this function is shipped as source.
+  const ARROW_RUN = 16;
 
   const portX = (nodeId: string, peerId: string, map: ReadonlyMap<string, readonly string[]>): number => {
     const p = pos.get(nodeId);
@@ -225,7 +235,7 @@ function routeEdgePaths(
 
       result.set(
         key,
-        `M${x1.toFixed(1)},${yTop.toFixed(1)} Q${((x1 + x2) / 2).toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - 3).toFixed(1)}`,
+        `M${x1.toFixed(1)},${yTop.toFixed(1)} C${((x1 + x2) / 2).toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - lift).toFixed(1)} ${x2.toFixed(1)},${(yTop - 3 - ARROW_RUN).toFixed(1)} L${x2.toFixed(1)},${(yTop - 3).toFixed(1)}`,
       );
     } else {
       const down = p1.y < p2.y;
@@ -233,9 +243,13 @@ function routeEdgePaths(
       const y2 = down ? p2.y - 7 : p2.y + nh + 7;
       const midY = (y1 + y2) / 2;
 
+      const yRun = down ? y2 - ARROW_RUN : y2 + ARROW_RUN;
+      // The curve's last control point stays behind the run, so the curve enters it along its axis, rows close or not.
+      const yPull = down ? Math.min(midY, yRun - ARROW_RUN) : Math.max(midY, yRun + ARROW_RUN);
+
       result.set(
         key,
-        `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+        `M${x1.toFixed(1)},${y1.toFixed(1)} C${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${yPull.toFixed(1)} ${x2.toFixed(1)},${yRun.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
       );
     }
   }
@@ -313,13 +327,25 @@ function parseMermaidFlowchart(code: string): MermaidParsed {
   };
 }
 
-function routeLrEdges(
+/**
+ * Routes left-to-right edges: ports spread along each box's side, each edge ending in a straight run under its
+ * arrowhead.
+ *
+ * @param edges - The edges to draw.
+ * @param pos - Each box's top-left corner.
+ * @param nw - A box's width, in pixels.
+ * @param nh - A box's height, in pixels.
+ * @returns Each edge's SVG path, keyed `from→to`; an edge to itself or to a box without a position is left out.
+ */
+export function routeLrEdges(
   edges: readonly { readonly from: string; readonly to: string }[],
   pos: ReadonlyMap<string, GraphPos>,
   nw: number,
   nh: number,
 ): Map<string, string> {
   const { outBy, inBy } = groupEdgePorts(edges, pos, 'y');
+  // A straight run under the arrowhead, as in `routeEdgePaths`.
+  const ARROW_RUN = 16;
 
   const portY = (id: string, peer: string, map: ReadonlyMap<string, readonly string[]>): number => {
     const p = pos.get(id);
@@ -348,7 +374,7 @@ function routeLrEdges(
 
     out.set(
       `${e.from}→${e.to}`,
-      `M${x1.toFixed(1)},${y1.toFixed(1)} C${midX.toFixed(1)},${y1.toFixed(1)} ${midX.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+      `M${x1.toFixed(1)},${y1.toFixed(1)} C${midX.toFixed(1)},${y1.toFixed(1)} ${Math.min(midX, x2 - 2 * ARROW_RUN).toFixed(1)},${y2.toFixed(1)} ${(x2 - ARROW_RUN).toFixed(1)},${y2.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
     );
   }
 
@@ -630,7 +656,7 @@ function drawMermaidFlowchartSvg(
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${node.label}\nOutgoing: ${String((outAdj.get(node.id) ?? []).length)} · Incoming: ${String((inAdj.get(node.id) ?? []).length)}`,
+          `${node.label}\nOutgoing: ${String((outAdj.get(node.id) ?? []).length)}, Incoming: ${String((inAdj.get(node.id) ?? []).length)}`,
         );
     });
     g.addEventListener('mouseleave', rt.hideTip);
@@ -643,9 +669,6 @@ function drawMermaidFlowchartSvg(
 
   return svg;
 }
-
-const MERMAID_CDN_URL = 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js';
-const MERMAID_CDN_SRI = 'sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F';
 
 /** Mermaid 13 annotates each edge with its source and target. Keep selection on the rendered layout. */
 function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) => void): void {
@@ -690,104 +713,6 @@ function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) 
     onSelect('');
   });
   highlight(selected);
-}
-
-function renderMermaidLib(
-  container: HTMLElement,
-  code: string,
-  opts: {
-    readonly dir?: 'LR' | 'TD' | undefined;
-    readonly onSvg?: ((node: SVGElement) => void) | undefined;
-  } = {},
-): void {
-  // A subsequent theme or orientation change supersedes any pending render.
-  const fallback = container.firstElementChild;
-
-  const apply = (): void => {
-    if (!container.isConnected || container.firstElementChild !== fallback) return;
-
-    const lib: unknown = Reflect.get(window, 'mermaid');
-
-    if (typeof lib !== 'object' || lib === null) return;
-
-    const init: unknown = Reflect.get(lib, 'initialize');
-    const render: unknown = Reflect.get(lib, 'render');
-
-    if (typeof init !== 'function' || typeof render !== 'function') return;
-
-    const cs = getComputedStyle(document.documentElement);
-    const css = (v: string, fb: string): string => cs.getPropertyValue(v).trim() || fb;
-
-    Reflect.apply(init, lib, [
-      {
-        startOnLoad: false,
-        securityLevel: 'strict',
-        theme: 'base',
-        themeVariables: {
-          fontFamily: css('--mono', 'ui-monospace, monospace'),
-          fontSize: '15px',
-          background: css('--bg', '#f7f7f6'),
-          primaryColor: css('--surface', '#ffffff'),
-          primaryTextColor: css('--fg', '#141312'),
-          primaryBorderColor: css('--border', '#d4d2ce'),
-          lineColor: css('--ink-bar', '#45423e'),
-          secondaryColor: css('--surface-alt', '#ececeb'),
-          tertiaryColor: css('--surface', '#ffffff'),
-          edgeLabelBackground: css('--bg', '#f7f7f6'),
-        },
-        flowchart: {
-          nodeSpacing: 52,
-          rankSpacing: 86,
-          padding: 18,
-          curve: 'basis',
-          useMaxWidth: false,
-          htmlLabels: false,
-        },
-      },
-    ]);
-
-    const directed =
-      opts.dir === undefined ? code : code.replace(/^(flowchart|graph)\s+(LR|RL|TD|TB)\b/im, `$1 ${opts.dir}`);
-
-    const uid = `mmd_${crypto.randomUUID().replaceAll('-', '')}`;
-
-    void Promise.resolve<unknown>(Reflect.apply(render, lib, [uid, directed]))
-      .then((res: unknown) => {
-        const rawSvg: unknown = typeof res === 'object' && res !== null ? Reflect.get(res, 'svg') : undefined;
-
-        if (typeof rawSvg !== 'string' || !container.isConnected || container.firstElementChild !== fallback) return;
-
-        const doc = new DOMParser().parseFromString(rawSvg, 'image/svg+xml');
-        const root = doc.documentElement;
-
-        if (root.tagName.toLowerCase() !== 'svg') return;
-
-        const imported = document.importNode(root, true);
-
-        if (!(imported instanceof SVGElement)) return;
-
-        const vb = imported.getAttribute('viewBox')?.split(/\s+/).map(Number) ?? [];
-        const baseW = Number.isFinite(vb[2]) && (vb[2] ?? 0) > 0 ? (vb[2] ?? 960) : 960;
-
-        imported.setAttribute('class', 'svg-chart');
-        imported.style.width = `${String(Math.round(baseW))}px`;
-        imported.style.minWidth = `${String(Math.round(baseW))}px`;
-        imported.style.maxWidth = 'none';
-        const active = document.activeElement;
-        const focusId = active instanceof SVGElement && container.contains(active) ? active.dataset['id'] : undefined;
-
-        container.replaceChildren(imported);
-        opts.onSvg?.(imported);
-
-        if (focusId !== undefined) imported.querySelector<SVGElement>(`[data-id="${CSS.escape(focusId)}"]`)?.focus();
-      })
-      .catch(() => {
-        // Keep the built-in zero-dependency SVG fallback if Mermaid fails.
-      });
-  };
-
-  if (typeof Reflect.get(window, 'mermaid') === 'object') queueMicrotask(apply);
-  else window.addEventListener('load', apply, { once: true });
 }
 
 function renderWorkspaceInspector(
@@ -1134,7 +1059,7 @@ function drawWorkspaceSvg(
 
     const maxChars = 24;
 
-    t.textContent = `${item.label.length > maxChars ? `${item.label.slice(0, maxChars - 1)}…` : item.label}${opts.transitive && hop !== undefined && hop > 1 ? ` ·${String(hop)}h` : ''}`;
+    t.textContent = `${item.label.length > maxChars ? `${item.label.slice(0, maxChars - 1)}…` : item.label}${opts.transitive && hop !== undefined && hop > 1 ? ` (${String(hop)}h)` : ''}`;
     g.append(t);
     g.setAttribute('data-id', item.id);
     g.setAttribute('aria-pressed', String(isSel));
@@ -1145,7 +1070,7 @@ function drawWorkspaceSvg(
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${item.label} (${item.group})\nOut: ${String((opts.outAdj.get(item.id) ?? []).length)} · In: ${String((opts.inAdj.get(item.id) ?? []).length)}`,
+          `${item.label} (${item.group})\nOut: ${String((opts.outAdj.get(item.id) ?? []).length)}, In: ${String((opts.inAdj.get(item.id) ?? []).length)}`,
         );
     });
     g.addEventListener('mouseleave', rt.hideTip);
@@ -1306,7 +1231,7 @@ function drawPackageFileSvg(
       if (ev instanceof MouseEvent)
         rt.tip(
           ev,
-          `${fn.id}\nImports: ${String((opts.fOut.get(fn.id) ?? []).length)} · Imported by: ${String((opts.fIn.get(fn.id) ?? []).length)}`,
+          `${fn.id}\nImports: ${String((opts.fOut.get(fn.id) ?? []).length)}, Imported by: ${String((opts.fIn.get(fn.id) ?? []).length)}`,
         );
     });
     g.addEventListener('mouseleave', rt.hideTip);
@@ -1435,6 +1360,28 @@ function buildAdjacencyDetails(
   details.append(wrap);
 
   return details;
+}
+
+/** A box's place on the vertical axis, in pixels. */
+interface VerticalBox {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * How far a list scrolls to show one of its rows: to the middle of the list when any of it is cut off, not at all
+ * when it is whole.
+ *
+ * @param list - The list's visible box.
+ * @param row - The row's box, on the same axis.
+ * @returns The distance to add to the list's scroll position, in pixels.
+ * @example
+ * listScrollBy({ top: 0, bottom: 400 }, { top: 600, bottom: 640 }); // 420: the row comes to the middle
+ */
+export function listScrollBy(list: VerticalBox, row: VerticalBox): number {
+  if (row.top >= list.top && row.bottom <= list.bottom) return 0;
+
+  return (row.top + row.bottom - list.top - list.bottom) / 2;
 }
 
 function bindSearchListKeys(input: HTMLInputElement, box: HTMLElement): void {
@@ -1613,7 +1560,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
       btn.type = 'button';
       btn.setAttribute('role', 'option');
-      btn.append(rt.el('span', undefined, pm.id), rt.el('span', 'pkg-tag', `package · ${pm.group}`));
+      btn.append(rt.el('span', undefined, pm.id), rt.el('span', 'pkg-tag', `package, ${pm.group}`));
       btn.addEventListener('click', () => {
         selectedId = pm.id;
         noticeMsg = '';
@@ -1629,7 +1576,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
 
       btn.type = 'button';
       btn.setAttribute('role', 'option');
-      btn.append(rt.el('span', undefined, fm.id), rt.el('span', 'pkg-tag', `file · ${fm.pkg}`));
+      btn.append(rt.el('span', undefined, fm.id), rt.el('span', 'pkg-tag', `file, ${fm.pkg}`));
       btn.addEventListener('click', () => {
         searchHitsBox.hidden = true;
         setGraphUrlParams('explorer', fm.pkg, fm.id, false);
@@ -1999,6 +1946,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       btn.append(rt.el('span', undefined, hit.fn.id), rt.el('span', 'pkg-tag', hit.pkg));
       btn.addEventListener('click', () => {
         activeName = hit.pkg;
+        toPlace = true;
         selectedFile = hit.fn.id;
         noticeMsg = '';
         searchHitsBox.hidden = true;
@@ -2007,6 +1955,21 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       });
       searchHitsBox.append(btn);
     }
+  };
+
+  // A package chosen elsewhere than in the list, still to be shown there. A click in the list or a redraw for another
+  // reason leaves the list where the reader put it.
+  let toPlace = true;
+
+  /** Scrolls the list, never the page, to the package: the reader sees what the control carried over. */
+  const placeSidebar = (): void => {
+    const row = sidebar.querySelector('.pkg-item[aria-pressed="true"]');
+
+    // No height while its tab is hidden or the screen too narrow for it: placed once it shows.
+    if (!toPlace || row === null || sidebar.clientHeight === 0) return;
+
+    toPlace = false;
+    sidebar.scrollTop += listScrollBy(sidebar.getBoundingClientRect(), row.getBoundingClientRect());
   };
 
   const draw = (): void => {
@@ -2030,6 +1993,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       });
       sidebar.append(b);
     }
+
+    placeSidebar();
 
     content.textContent = '';
     const pkg = pkgByName.get(activeName);
@@ -2094,7 +2059,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'div',
         'mono',
-        `${pkg.name} · ${String(pkg.nodes.length)} files · ${String(pkg.arrows.length)} imports${pkg.cycles.length > 0 ? ` · ${String(pkg.cycles.length)} cycles` : ''}`,
+        `${pkg.name}, ${String(pkg.nodes.length)} files, ${String(pkg.arrows.length)} imports${pkg.cycles.length > 0 ? `, ${String(pkg.cycles.length)} cycles` : ''}`,
       ),
       subCtls,
     );
@@ -2121,7 +2086,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
         rt.el(
           'span',
           'mono',
-          `${sel.id} · imports ${String((fOut.get(sel.id) ?? []).length)} · imported by ${String((fIn.get(sel.id) ?? []).length)}`,
+          `${sel.id}, imports ${String((fOut.get(sel.id) ?? []).length)}, imported by ${String((fIn.get(sel.id) ?? []).length)}`,
         ),
       );
 
@@ -2252,14 +2217,19 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
   mobileSel.addEventListener('change', () => {
     activeName = mobileSel.value;
+    toPlace = true;
     selectedFile = '';
     noticeMsg = '';
     setGraphUrlParams('explorer', activeName, '', false);
     draw();
   });
+  window.addEventListener('dash:tab', placeSidebar);
+  // The list replaces the select on a wider window, or a tablet turned.
+  window.addEventListener('resize', placeSidebar);
   window.addEventListener('graphs:pkg', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
       activeName = ev.detail;
+      toPlace = true;
       selectedFile = '';
       noticeMsg = '';
       setGraphUrlParams('explorer', activeName, '', false);
@@ -2274,6 +2244,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
       if (pkgByName.has(pkg)) {
         activeName = pkg;
+        toPlace = true;
         selectedFile = node;
         noticeMsg = '';
         draw();
@@ -2290,6 +2261,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
       if (matched !== undefined) {
         activeName = matched.name;
+        toPlace = true;
 
         if (p.node.length === 0 || matched.nodes.some((n) => n.id === p.node)) {
           selectedFile = p.node;
@@ -2314,6 +2286,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   split.append(mobileSel, sidebar, content);
   card.append(head, searchHitsBox, noticeBox, split);
   panel.append(card);
+  // A link straight to a package: its tab may already be shown.
+  placeSidebar();
 }
 
 function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
@@ -2404,7 +2378,11 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
 
     instCard.append(
       rt.el('h2', undefined, 'Instability Index (Ce / (Ca + Ce))'),
-      rt.el('p', 'card-note', '0.00 = maximally stable core · 1.00 = pure consumer leaf.'),
+      rt.el(
+        'p',
+        'card-note',
+        'Instability from 0.00, a stable core every other package depends on, to 1.00, a leaf that only consumes.',
+      ),
     );
     const barList = rt.el('div', 'bar-list');
 
@@ -2494,11 +2472,11 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
 
     left.append(
       rt.el('h2', undefined, blocks.length === 1 ? 'Mermaid Dependency Flow' : `Mermaid Diagram #${String(bIdx + 1)}`),
-      rt.el(
-        'p',
-        'card-note',
-        'Rendered live from architecture.md. Solid arrows = runtime imports · dashed = type-only. Tap any box to trace.',
-      ),
+      rt.el('p', 'card-note', 'Rendered live from architecture.md. Select a box to trace what it reaches.'),
+      rt.legend([
+        { color: 'var(--fg-soft)', label: 'Runtime import', shape: 'line' },
+        { color: 'var(--fg-soft)', label: 'Type-only import', shape: 'dash' },
+      ]),
     );
 
     const lrBtn = rt.el('button', 'ctl-btn', 'Left → Right');
@@ -2705,7 +2683,8 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
       else if (line.startsWith('## ')) view.append(rt.el('h2', undefined, line.slice(3)));
       else if (line.startsWith('### ')) view.append(rt.el('h3', undefined, line.slice(4)));
       else if (line.trim().length > 0) {
-        // Only the three relative links emitted by architectureMarkdown are navigable.
+        // Only the three relative links emitted by architectureMarkdown are navigable; the one back to the dashboard
+        // is left out here, where it would only switch tab.
         const match = /^- \[([^\]]+)\]\((\.\.\/|workspace\.svg|graphs\.json)\)$/.exec(line);
 
         if (match === null) {
@@ -2713,9 +2692,11 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
           continue;
         }
 
+        if (match[2] === '../') continue;
+
         const link = rt.el('a', 'pill-link', match[1]);
 
-        link.href = match[2] === '../' ? '#map' : `files/${match[2] ?? ''}`;
+        link.href = `files/${match[2] ?? ''}`;
         const prev = view.lastElementChild;
 
         const group =
@@ -2796,7 +2777,7 @@ export function renderGraphsDashboard(
       label: 'Architecture check',
       tab: 'health',
       value: hasProblems ? 'Failed' : complete ? 'Passed' : 'Unknown',
-      sub: complete ? `${String(violationsCount)} violations · ${String(cyclesCount)} cycles` : 'Incomplete check data',
+      sub: complete ? `${String(violationsCount)} violations, ${String(cyclesCount)} cycles` : 'Incomplete check data',
       tone: hasProblems ? 'bad' : complete ? 'ok' : 'warn',
     },
   ];
@@ -2825,9 +2806,8 @@ export function renderGraphsDashboard(
     kpis,
     data: { graph: rawJson, history: options.history, architectureMd: options.architectureMd ?? '' },
     extraStyle: GRAPHS_STYLE,
-    links: [{ label: 'Raw JSON', href: 'files/graphs.json' }],
     previousRuns: options.previousRuns,
-    externalScripts: [{ src: MERMAID_CDN_URL, integrity: MERMAID_CDN_SRI }],
+    externalScripts: [MERMAID_SCRIPT],
     clientHelpers: [
       bfsReach,
       isolateGraph,
@@ -2844,6 +2824,7 @@ export function renderGraphsDashboard(
       graphUrlParams,
       setGraphUrlParams,
       bindSearchListKeys,
+      listScrollBy,
       buildAdjacencyDetails,
       traceMermaid,
       drawMermaidFlowchartSvg,

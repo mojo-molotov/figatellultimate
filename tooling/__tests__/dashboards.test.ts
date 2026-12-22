@@ -2,11 +2,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
-import { buildFamilyDashboard } from '../dashboards/index.ts';
-import { safeJson } from '../dashboards/kit.ts';
+import { buildFamilyDashboard, DASHBOARD_WORKFLOWS, missingDashboard } from '../dashboards/index.ts';
+import { listScrollBy } from '../dashboards/graphs.ts';
+import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -26,7 +28,161 @@ afterEach(() => {
   }
 });
 
+/**
+ * The rules every dashboard follows, whatever its data: no em dash and no middle dot anywhere on the page, and no
+ * hover style outside the fine-pointer media query, so a phone never shows one; the page, its cards and its figures
+ * have a padding which grows with the screen, never a value per breakpoint (print aside, which has none); and its data
+ * linked as a file, which holds its headline figures as the page shows them.
+ */
+function expectDashboardRules(html: string | undefined): void {
+  expect(html).toBeDefined();
+  expect(html).not.toContain('\u2014');
+  expect(html).not.toContain('\u00b7');
+
+  const css = [...(html ?? '').matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('');
+  const opening = '@media (hover:hover) and (pointer:fine){';
+  let outside = '';
+  let at = 0;
+
+  for (let start = css.indexOf(opening); start !== -1; start = css.indexOf(opening, at)) {
+    outside += css.slice(at, start);
+    let depth = 1;
+    let end = start + opening.length;
+
+    for (; depth > 0 && end < css.length; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+
+    at = end;
+  }
+
+  const data: unknown = JSON.parse(dashboardData(html ?? ''));
+
+  expect(html).toContain('<link rel="alternate" type="application/json" href="data.json">');
+  expect(html).toContain('href="data.json">Raw JSON</a>');
+  expect(data).toMatchObject({
+    family: /<span>figatellultimate \/ ([a-z]+)<\/span>/.exec(html ?? '')?.[1],
+    figures: [...(html ?? '').matchAll(/<span class="kpi-value">([^<]*)</g)].map(([, value]) => ({ value })),
+  });
+  expect(data).toHaveProperty('data');
+
+  expect(css).toContain(':hover');
+  expect(`${outside}${css.slice(at)}`).not.toContain(':hover');
+
+  // The fit check compares scrollWidth with clientWidth. Tabs can enter inline padding before either changes.
+  for (const [, rules] of css.matchAll(/\.tabs\{([^}]+)\}/g)) {
+    const padding = rules?.match(/(?:^|;)padding:([^;]+)/)?.[1]?.split(' ');
+
+    if (padding) expect(padding[1] ?? padding[0]).toBe('0');
+
+    // Forced colors repaint a border drawn in the page's color, there only to keep a distance.
+    if (rules?.includes('solid var(--bg)') === true)
+      expect(css).toMatch(/@media\(forced-colors:active\)\{\.tabs\{border-inline-color:Canvas\}/);
+  }
+
+  for (const box of ['shell', 'card', 'kpi']) {
+    const paddings = [...css.matchAll(new RegExp(`(?<=[{}\\s])\\.${box}\\{[^}]*?padding[\\w-]*:([^;}]+)`, 'g'))]
+      .map((match) => match[1] ?? '')
+      .filter((padding) => padding !== '0');
+
+    // Precondition: the box's padding was found.
+    expect(paddings.length, box).toBeGreaterThan(0);
+    expect(paddings.filter((padding) => !padding.includes('clamp('))).toEqual([]);
+  }
+}
+
 describe('custom report dashboards', () => {
+  const pointer = '@media (hover:hover) and (pointer:fine)';
+
+  it.each([
+    [
+      'a selected state written after its hover keeps winning',
+      '.item:hover{background:gray}.item[aria-pressed=true]{background:black}',
+      `${pointer}{.item:hover{background:gray}}.item[aria-pressed=true]{background:black}`,
+    ],
+    [
+      'a shared rule keeps its focus half in place',
+      'a:hover, a:focus-visible{color:red}b{color:blue}',
+      `a:focus-visible{color:red}${pointer}{a:hover{color:red}}b{color:blue}`,
+    ],
+    [
+      'two hover rules ending alike are both kept, in one media query',
+      '.list tr:hover{color:red}tr:hover{color:red}',
+      `${pointer}{.list tr:hover{color:red}tr:hover{color:red}}`,
+    ],
+    [
+      'a hover rule inside a media query stays inside it',
+      '@media(max-width:600px){a:hover{color:red}}',
+      `@media(max-width:600px){${pointer}{a:hover{color:red}}}`,
+    ],
+  ])('moves hover styles under a fine pointer without reordering the cascade: %s', (_case, css, expected) => {
+    expect(hoverOnly(css)).toBe(expected);
+  });
+
+  it.each([
+    [320, 16],
+    [640, 16],
+    [960, 28],
+    [1280, 40],
+    [1920, 40],
+  ])('grows a fluid size in a straight line between a phone and a wide screen: at %ipx, %ipx', (width, expected) => {
+    const [, min, start, slope, max] =
+      /^clamp\((\d+)px, calc\((-?[\d.]+)px \+ ([\d.]+)vw\), (\d+)px\)$/.exec(fluid(16, 40))?.map(Number) ?? [];
+
+    // Precondition: the four numbers were read.
+    expect([min, start, slope, max]).not.toContain(undefined);
+    expect(Math.min(max ?? 0, Math.max(min ?? 0, (start ?? 0) + ((slope ?? 0) * width) / 100))).toBeCloseTo(expected);
+  });
+
+  it.each([
+    ['from the bar stuck at the top of a long page, back up to the bar’s place', 2400, 380, 380],
+    ['from the bar in its place, nowhere', 120, 380, undefined],
+    ['from exactly the bar’s place, nowhere', 380, 380, undefined],
+    ['from a page scrolled less than a pixel past it, nowhere', 380.4, 380, undefined],
+    ['from below a bar placed at the very top, to the top', 900, -3, 0],
+  ])('switches tab %s', (_case, scrollY, barTop, expected) => {
+    expect(tabScrollTarget(scrollY, barTop)).toBe(expected);
+  });
+
+  it('never scrolls the page down on a tab switch', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 1e6, noNaN: true }),
+        fc.double({ min: -1e3, max: 1e6, noNaN: true }),
+        (y, top) => {
+          const target = tabScrollTarget(y, top);
+
+          return target === undefined || (target >= 0 && target < Math.round(y));
+        },
+      ),
+    );
+  });
+
+  it.each([
+    ['whole at the top edge', { top: 100, bottom: 140 }, 0],
+    ['whole at the bottom edge', { top: 460, bottom: 500 }, 0],
+    ['below the list', { top: 800, bottom: 840 }, 520],
+    ['above the list', { top: -60, bottom: -20 }, -340],
+    ['cut off by a pixel', { top: 461, bottom: 501 }, 181],
+  ])('brings a row of a list to its middle, unless it shows: %s', (_, row, expected) => {
+    expect(listScrollBy({ top: 100, bottom: 500 }, row)).toBe(expected);
+  });
+
+  it('says of a dashboard without a report which workflow generates it, the menu to the others kept', () => {
+    const html = missingDashboard('load', DASHBOARD_WORKFLOWS.load);
+
+    expectDashboardRules(html);
+    expect(html).toContain('Nothing has been generated yet');
+    expect(html).toContain('href="https://github.com/mojo-molotov/figatellultimate/actions/workflows/load.yml"');
+    expect(html).toContain('gh workflow run load.yml --ref dev');
+    expect(html).toContain('<option value="../load/" selected>load</option>');
+    expect(html).toContain('<option value="../graphs/">graphs</option>');
+    expect(JSON.parse(dashboardData(html))).toMatchObject({
+      notice: { command: 'gh workflow run load.yml --ref dev' },
+    });
+    // No view to choose from, so no tab strip nor empty figures.
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('class="kpis"');
+  });
+
   it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
     const encoded = safeJson({ msg: '</script><img src=x onerror=1>&test' });
 
@@ -58,6 +214,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
 
+    expectDashboardRules(html);
     expect(html).toContain('Pipeline Time Share');
     expect(html).toContain('Duration &amp; Spread');
     expect(html).toContain('Flame Graphs');
@@ -74,6 +231,13 @@ describe('custom report dashboards', () => {
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
     expect(html).not.toContain('Legacy overview');
+    // Each spread gauge opens enlarged in the zoom dialog, shipped with the page; a profile's long path breaks inside
+    // its card; the trends' y axis names its lines.
+    expect(html).toContain('function openZoomDialog(');
+    expect(html).toContain('Enlarge the spread of ');
+    expect(html).toContain('.profile-grid>*{min-width:0}');
+    expect(html).toContain('.profile-card>*{max-width:100%;overflow-wrap:anywhere}');
+    expect(html).toMatch(/class: ['"]trend-tick['"]/);
   });
 
   it('builds a dedicated load dashboard from load-test.json', () => {
@@ -96,6 +260,8 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'load', markdown: '', assetsDir: dir });
 
+    expectDashboardRules(html);
+    expect(html).not.toContain('Review \u2265 95%');
     expect(html).toContain('Load test (2500 posts)');
     expect(html).toContain('Wire Navigation');
     expect(html).toContain('1 / 1');
@@ -105,7 +271,7 @@ describe('custom report dashboards', () => {
     const markdown = ['Linux', 'Windows']
       .map((os, i) =>
         [
-          `# Example app — ${os}`,
+          `# Example app: ${os}`,
           '## Static acceptance',
           '| Area | Criterion | Checks | Result |',
           '| --- | --- | ---: | --- |',
@@ -148,6 +314,7 @@ describe('custom report dashboards', () => {
       assetsDir: dir,
     });
 
+    expectDashboardRules(html);
     expect(html).toContain('Architecture &amp; Dependency Explorer');
     expect(html).toContain('Workspace Map');
     expect(html).toContain('>Passed<');
@@ -157,6 +324,7 @@ describe('custom report dashboards', () => {
     expect(html).not.toContain('Open in Mermaid Flow');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
+    expect(html).toContain('function renderMermaidLib(');
     expect(html).toContain('Package Explorer');
     expect(html).toContain('Coupling Matrix');
     expect(html).not.toContain('Violations &amp; Cycles');
@@ -276,14 +444,17 @@ describe('custom report dashboards', () => {
     expect(html).toContain('packages/codegen/src/routes.ts');
     expect(html).toContain('packages/next16/src/kit/routes.ts');
     expect(html).toContain('type-only');
+    // "Explore files" opens a tab hidden until then: the package list is placed on the package once it is shown.
+    expect(html).toMatch(/addEventListener\(["']dash:tab["'], placeSidebar\)/);
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
     const scores =
-      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html) · [JSON](files/docs.json) |\n';
+      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | [HTML](files/docs.html), [JSON](files/docs.json) |\n';
 
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
+      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z', hasData: true }, { name: '40' }],
       markdown: [
         scores,
         '### Optimized `/_next/image` files',
@@ -301,6 +472,9 @@ describe('custom report dashboards', () => {
       ].join('\n'),
     });
 
+    // Only a run whose page has its data is given an address for it.
+    expect(lhHtml).toContain('"data":"runs/41/data.json"');
+    expect(lhHtml).not.toContain('runs/40/data.json');
     expect(lhHtml).toContain('id="tab-images"');
     expect(lhHtml).toContain('2 images');
     expect(lhHtml).toContain(safeJson('https://example.org/_next/image?url=%2Flogo.png&w=640'));
@@ -309,7 +483,7 @@ describe('custom report dashboards', () => {
     const exHtml = buildFamilyDashboard({
       family: 'example',
       markdown:
-        '# Example app — Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+        '# Example app: Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
     });
 
     const rmHtml = buildFamilyDashboard({
@@ -319,6 +493,20 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    // A tab switch reads the scroll before the panels change, then goes up to the never-sticking mark before the bar.
+    expect(lhHtml).toContain('<span class="tabs-place" aria-hidden="true"></span>\n  <nav class="tabs"');
+    expect(lhHtml).toContain('<script data-dash-shell>function tabScrollTarget(');
+    expect(lhHtml).toMatch(/scroll === ['"]up['"] \? tabScrollTarget\(fromY, top\)/);
+    // A tab goes up only; a KPI, above the bar, still brings the view it opens to the screen.
+    expect(lhHtml).toMatch(/activate\(id, false, ['"]up['"]\)/);
+    expect(lhHtml).toMatch(/activate\(id, true, ['"]reveal['"]\)/);
+    expect(lhHtml).not.toMatch(/\.tabs['"]\)\?\.scrollIntoView/);
+    // A run dated with its zone, one without a date marked so; on a phone, each run a centered card.
+    expect(lhHtml).toContain('<span>#41</span><span class="muted">2026-12-21 02:48 (UTC)</span>');
+    expect(lhHtml).toContain('<span>#40</span><span class="muted">-</span>');
+    expect(lhHtml).toContain('.run-row{flex-direction:column;justify-content:center');
+    // The title and its sentence stay one block, on a desktop as on a phone: the hero is never split in columns.
+    expect(lhHtml).not.toMatch(/\.hero\{[^}]*grid-template-columns/);
     expect(lhHtml).toContain('Best Practices');
     expect(lhHtml).toContain('.dumb-dot.equal::after');
     expect(lhHtml).toContain('--separation');
@@ -327,13 +515,19 @@ describe('custom report dashboards', () => {
     expect(exHtml).not.toContain('id="tab-diff"');
     expect(exHtml).not.toContain('markdown.html');
     expect(rmHtml).toContain('Roadmap Portfolio');
+    // One gutter between the board's cards, its head and its controls; each card's bar pushed to its bottom.
+    expect(rmHtml).toContain('gap:var(--gutter)}');
+    expect(rmHtml).toContain(
+      '.card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--gutter);margin-bottom:var(--gutter)}',
+    );
+    expect(rmHtml).toContain('.m-summary{margin:0 0 auto;');
     expect(rmHtml).not.toMatch(/view more/i);
     expect(rmHtml).not.toContain('markdown.html');
 
     const scHtml = buildFamilyDashboard({
       family: 'scaffolding',
       markdown: [
-        '# Scaffolding: pnpm — blog',
+        '# Scaffolding: pnpm, blog',
         '',
         '- package manager: pnpm 10.0.0',
         '- results: 4 passed, 1 failed',
@@ -343,10 +537,21 @@ describe('custom report dashboards', () => {
         '| Create the site | `pnpm create figatellultimate site` | ✓ |',
         '| Build and typecheck | `pnpm run build` | ✖ |',
         '',
-        '<details><summary>Console output — build and typecheck</summary>',
+        '<details><summary>Console output: build and typecheck</summary>',
         '',
         '```',
         'Build failed',
+        '```',
+        '',
+        '</details>',
+        '',
+        '<details><summary>Generated project tree</summary>',
+        '',
+        '```',
+        'site/',
+        '├── app/',
+        '│   └── page.tsx',
+        '└── package.json',
         '```',
         '',
         '</details>',
@@ -354,8 +559,33 @@ describe('custom report dashboards', () => {
     });
 
     expect(scHtml).toContain('Scaffolding Matrix');
-    expect(scHtml).toContain('pnpm — blog');
+    expect(scHtml).toContain('pnpm, blog');
+
+    for (const page of [lhHtml, exHtml, rmHtml, scHtml]) expectDashboardRules(page);
+
     expect(scHtml).toContain('Build failed');
+    // The tree's views follow its ASCII log: Mermaid from the pinned build, its source, the SVG, four downloads.
+    expect(scHtml).toContain('mermaid@13.0.0/dist/mermaid.min.js');
+    expect(scHtml).toContain('integrity="sha384-');
+    expect(scHtml).toContain('n0[\\"site/\\"]');
+    expect(scHtml).toContain('data-depth=\\"2\\"\\u003epage.tsx\\u003c/text\\u003e');
+    expect(scHtml).toContain('\\"name\\": \\"page.tsx\\"');
+    expect(scHtml).toMatch(
+      /\[\s*['"]SVG['"],\s*tree\.svg[\s\S]*\[\s*['"]ASCII['"],\s*tree\.ascii[\s\S]*\[\s*['"]Mermaid['"],\s*tree\.mermaid[\s\S]*\[\s*['"]JSON['"],\s*tree\.json/,
+    );
+    expect(scHtml).toContain('function renderMermaidLib(');
+    // Each rendering of the list releases the previous cards' theme listeners; a download's blob outlives its click.
+    expect(scHtml).toMatch(/cards\.abort\(\);\s*cards = new AbortController\(\);/);
+    expect(scHtml).toMatch(/projectTreeItems\)?\(\s*item\.name,\s*item\.tree,\s*cards\.signal\s*\)/);
+    expect(scHtml).toMatch(/\{\s*signal\s*\}/);
+    expect(scHtml).toMatch(/setTimeout\(\(\) => \{\s*URL\.revokeObjectURL\(url\);\s*\}, (?:1e3|1000)\)/);
+    // An open console output scrolls inside its card, never the page; every state label is capitalized, as wide as
+    // the others and at the same inset, the scenario's own included.
+    expect(scHtml).toContain('.sc-grid>*,.sc-steps>*,.sc-logs>*,.sc-step>*{min-width:0}');
+    expect(scHtml).toContain('margin:0;overflow-wrap:anywhere}\n.sc-step>span:first-child{overflow-wrap:anywhere}');
+    expect(scHtml).toContain('justify-content:center;min-width:64px');
+    expect(scHtml).toContain('margin-bottom:12px;padding-inline:10px}');
+    expect(scHtml).not.toContain('badge(step.status,');
     expect(scHtml).toContain('Step Matrix');
     expect(scHtml).toContain('All managers');
     expect(scHtml).toContain('Failed only');
