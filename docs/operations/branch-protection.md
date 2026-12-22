@@ -21,6 +21,11 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 | `Test (windows-latest, Node 26)`                | Verifies cross-platform behavior on Windows with Node 26.                                                                                         |
 | `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*` / `wagon/*`) and target branch rules (`dev` / `train/*` / `main`) on pull requests (skipped on direct post-merge pushes).   |
 
+`dev` requires two statuses more. They are given only to what may join it, so that GitHub holds any other merge there, in yellow:
+
+- `Joins dev on a train`, by `tooling/train-notice.ts` once CI is green, to trains and to the back-merge of `main`.
+- `Review answered`, by `tooling/train-merge.ts` just before it merges.
+
 ## Snapshots
 
 - [`.github/branch-protection/dev.json`](../../.github/branch-protection/dev.json)

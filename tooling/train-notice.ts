@@ -22,7 +22,8 @@
  *     - A pull request has one comment at most, and one written by a person is never edited.
  *
  * Limitations:
- *     - Until `ARRIVAL` is a required check of `dev`, a setting of GitHub, the comment explains and nothing prevents.
+ *     - The merge is held only because `dev` requires `ARRIVAL`, a setting of the repository: without it the comment
+ *       explains, and nothing prevents.
  */
 import { execFileSync } from 'node:child_process';
 
