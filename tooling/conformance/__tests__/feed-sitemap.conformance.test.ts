@@ -65,6 +65,9 @@ afterAll(async () => {
   await Promise.all([reader?.dispose(), site.dispose()]);
 });
 
+/** Drops the content of every article as the feed is parsed. */
+const withoutContent = (key: string, value: unknown): unknown => (key === 'content_text' ? undefined : value);
+
 describe('conformance: the standards', () => {
   it.each(['/feed.xml', '/en/feed.xml'])(
     "the feed %s passes the W3C's validator without a warning @allure.label.tag:content",
@@ -80,7 +83,7 @@ describe('conformance: the standards', () => {
 
       // Precondition: there are articles, and the schema refuses one without content.
       expect(json).toContain('"content_text"');
-      expect(await validateJsonFeed(json.replaceAll('"content_text"', '"_text"'))).toContain('items/0');
+      expect(await validateJsonFeed(JSON.stringify(JSON.parse(json, withoutContent)))).toContain('items/0: anyOf');
       expect(await validateJsonFeed(json)).toBe('');
     },
   );

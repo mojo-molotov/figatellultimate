@@ -61,6 +61,10 @@ function expectDashboardRules(html: string | undefined): void {
     const padding = rules?.match(/(?:^|;)padding:([^;]+)/)?.[1]?.split(' ');
 
     if (padding) expect(padding[1] ?? padding[0]).toBe('0');
+
+    // Forced colors repaint a border drawn in the page's color, there only to keep a distance.
+    if (rules?.includes('solid var(--bg)') === true)
+      expect(css).toMatch(/@media\(forced-colors:active\)\{\.tabs\{border-inline-color:Canvas\}/);
   }
 
   for (const box of ['shell', 'card', 'kpi']) {
