@@ -59,7 +59,7 @@ export function explain(diagnostic: Diagnostic): Explanation {
   switch (d.code) {
     case 'invalid-name':
       return {
-        message: `${d.data.part === 'slug' ? 'file name' : `${d.data.part} folder`} ${quote(d.data.name)} breaks the naming rule (lowercase letters, digits and dashes)`,
+        message: `${d.data.part === 'slug' ? 'file name' : `${d.data.part} folder`} ${quote(d.data.name)} ${/^-[-a-z0-9]*$/.test(d.data.name) ? 'starts with a dash: a letter or a digit comes first' : 'breaks the naming rule (lowercase letters, digits and dashes)'}`,
         hint: d.suggestions[0] === undefined ? undefined : `rename it to ${quote(d.suggestions[0])}`,
       };
     case 'name-too-long':
@@ -141,10 +141,26 @@ export function explain(diagnostic: Diagnostic): Explanation {
         hint: `move ${d.sourcePath === null ? 'the folder' : 'this file'}, or change \`pages.base\` of the ${d.data.taxonomy} taxonomy`,
       };
     case 'route-shadowed':
+      if (d.data.folder !== undefined)
+        return {
+          message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, which the app's \`${d.data.folder}\` answers first, and does not know (a 404)`,
+          hint: `rename that folder's \`${d.data.folder.split('/').at(-1) ?? ''}\` to \`${(d.data.folder.split('/').at(-1) ?? '').slice(1, -1)}\`: it then answers what is under ${quote(`/${d.data.shadowedBy}`)}, and leaves that address to your page`,
+        };
+
       return {
         message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, under the prefix of the ${quote(d.data.shadowedBy)} route: that route answers it, and does not know it (a 404)`,
-        hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\``,
+        hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\`${d.data.shadowedBy === 'tags' ? "; for the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false` serves none" : ''}`,
       };
+    case 'own-root':
+      return d.data.declared
+        ? {
+            message: `\`ownRoot\` announces a page of yours at ${d.data.url}, and nothing serves one`,
+            hint: `write it, in the content or in \`app/\`, or remove \`ownRoot\` from the pages of the ${d.data.taxonomy} taxonomy`,
+          }
+        : {
+            message: `${d.sourcePath === null ? 'the site has' : 'this file is'} a page at ${d.data.url}, the root of the ${d.data.taxonomy} pages`,
+            hint: `if you want both, set \`ownRoot: true\` in the pages of the ${d.data.taxonomy} taxonomy; otherwise, give those pages another \`base\`, or turn them off with \`pages: false\``,
+          };
     case 'migration-identity':
       return {
         message: `the migrated file reparses as ${quote(`${d.data.found.locale}/${d.data.found.key}`)} instead of ${quote(`${d.data.expected.locale}/${d.data.expected.key}`)}`,
@@ -159,6 +175,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
       return {
         message: `a ${quote(d.data.folder)} folder sits next to this file`,
         hint: d.suggestions[0] === undefined ? undefined : `move the file to ${quote(d.suggestions[0])}`,
+      };
+    case 'untidy-name':
+      return {
+        message: `${d.data.part === 'slug' ? 'file name' : 'folder'} ${quote(d.data.name)} has a dash too many: two in a row, or one at its end`,
+        hint: `rename it to ${quote(d.suggestions[0] ?? '')}, and redirect the old address if it was published`,
       };
     case 'unused-folder-image':
       return {
@@ -397,6 +418,65 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `the link to ${quote(d.data.link)} leads to no page of this site`,
         hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
       };
+    case 'invalid-redirects-file':
+      return {
+        message: `the redirect table is not a list of ${d.data.expected}`,
+        hint: 'fix the file, or remove it',
+      };
+    case 'invalid-redirect': {
+      const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
+
+      return {
+        invalid: /^\/.*[?#]/.test(d.data.from)
+          ? {
+              message: `${redirect} never applies: an old address is matched without what follows "?" or "#"`,
+              hint: 'write the path alone; to redirect by query, use `has` in the redirects of next.config',
+            }
+          : {
+              message: `${redirect} is not one of an address of this site`,
+              hint: 'start both with "/"; only the target may be a full address, https:// included',
+            },
+        duplicate: {
+          message: `${quote(d.data.from)} is redirected twice: only the first redirect counts`,
+          hint: 'keep one of them',
+        },
+        loop: {
+          message: `${redirect} comes back to where it started: the page never opens`,
+          hint: 'remove it, or point it at the page that exists',
+        },
+        chain: {
+          message: `${redirect} leads to another redirect`,
+          hint: `point it at the last address: ${quote(d.data.end ?? d.data.to)}`,
+        },
+        'missing-target': {
+          message: `${redirect} leads to no page of this site`,
+          hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
+        },
+      }[d.data.problem];
+    }
+    case 'doubtful-redirect': {
+      const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
+
+      return {
+        chain: {
+          message: `${redirect} leads to another writing of the page's address, redirected once more`,
+          hint: `point it at the page's own address: ${quote(d.data.end ?? d.data.to)}`,
+        },
+        'hidden-page': {
+          message: `${redirect} hides a page: ${quote(d.data.from)} is the address of one, which nobody can open`,
+          hint: 'remove the redirect, or the page',
+        },
+        'missing-target': {
+          message: `${redirect} leads to no page of the content: only the app can tell whether it answers`,
+          hint: didYouMean(d.suggestions) ?? 'open the address; if it is right, write it in full, https:// included',
+        },
+      }[d.data.problem];
+    }
+    case 'missing-redirect':
+      return {
+        message: `a page moved from ${quote(d.data.from)} to ${quote(d.data.to)}, and its old address is not redirected`,
+        hint: `if it was published, add { "from": "${d.data.from}", "to": "${d.data.to}" }`,
+      };
     case 'unknown-canonical':
       return {
         message: `field ${quote(d.data.field)} names ${quote(d.data.url)} as the original, but no page of this site has this address`,
@@ -520,6 +600,15 @@ const METADATA_EXPECTATIONS = {
 
 /** The file a content diagnostic is about, from the project's root; `null` when it is about the declaration itself. */
 function fileOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string | null {
+  // The redirect table belongs to no collection: at the project's root.
+  if (
+    d.code === 'invalid-redirects-file' ||
+    d.code === 'invalid-redirect' ||
+    d.code === 'doubtful-redirect' ||
+    d.code === 'missing-redirect'
+  )
+    return d.sourcePath;
+
   return d.sourcePath === null ? null : `${directories[d.collection] ?? d.collection}/${d.sourcePath}`;
 }
 

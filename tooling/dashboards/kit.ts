@@ -10,8 +10,9 @@
  *       comfortable 42–46px touch targets, generous breathing room, and readable 15–16px body / 13.5–14px data
  *       typography on phone and desktop.
  *     - Sizes are fluid: a margin or a padding is a `fluid(min, max)`, one `clamp()` between a phone and a wide screen,
- *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its controls
- *       their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind plugin.
+ *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its
+ *       controls their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind
+ *       plugin.
  *     - Shared DOM, SVG, tooltip, sortable-header, ring, stacked bar, polyline, and clipboard helpers live once in
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
  *
@@ -25,6 +26,7 @@
  *
  * Invariants, checked by `tooling/__tests__/dashboards.test.ts`:
  *     - Every dashboard links its `data.json`, which holds what the page draws.
+ *     - The page of an older run leads to the latest one; the latest run's own page, whatever its address, does not.
  *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
  *     - The page's, the cards' and the figures' paddings are fluid: no breakpoint gives them a fixed one.
  *     - `hoverOnly` keeps every rule, in its order: a hover rule never moves past a state rule it used to precede.
@@ -46,7 +48,7 @@ export interface DashboardKpi {
   readonly tone?: 'neutral' | 'ok' | 'warn' | 'bad' | 'accent' | undefined;
 }
 
-export interface PreviousRunLink {
+interface PreviousRunLink {
   readonly name: string;
   /** Whether its page has its data beside it: a run drawn from its Markdown has none. */
   readonly hasData?: boolean | undefined;
@@ -104,12 +106,19 @@ export interface DashRuntime {
 
 type ClientMountFn = (rt: DashRuntime, data: unknown) => void;
 
-export interface DashboardPageOptions {
+/** The run a dashboard shows, and its place among the published ones. */
+export interface DashboardRun {
+  readonly run?: string | undefined;
+  readonly backRoot?: string | undefined;
+  readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  /** The newest run's number, given to the page of an older one only: it then says so, and leads there. */
+  readonly latestRun?: string | undefined;
+}
+
+export interface DashboardPageOptions extends DashboardRun {
   readonly family: string;
   readonly title: string;
   readonly subtitle: string;
-  readonly run?: string | undefined;
-  readonly backRoot?: string | undefined;
   readonly tabs: readonly DashboardTab[];
   readonly kpis: readonly DashboardKpi[];
   readonly data: unknown;
@@ -117,7 +126,6 @@ export interface DashboardPageOptions {
   readonly clientFns: readonly ClientMountFn[];
   readonly extraStyle?: string | undefined;
   readonly links?: readonly { readonly label: string; readonly href: string }[] | undefined;
-  readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly externalScripts?: readonly { readonly src: string; readonly integrity: string }[] | undefined;
   /** What the page says instead of its figures and tabs when it has no report: plain text, then where to go. */
   readonly notice?:
@@ -318,6 +326,9 @@ button,input,select{font-family:inherit}
 .pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--border);background:var(--surface-alt);text-decoration:none}
 .ctl-btn:disabled{opacity:.55;cursor:default}
 .ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.older-run{color:var(--warn);background:var(--warn-soft);font-size:14px;line-height:1.4}.older-run strong{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.older-bar{display:none;padding:11px 16px;border-bottom:1px solid var(--warn);text-align:center}.older-bar:focus-visible{outline-offset:-4px}
+.older-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:44px;margin-bottom:14px;padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-md)}
 .hero{margin-bottom:20px}
 .hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
 .hero-sub{margin:8px 0 0;color:var(--fg-soft);font-size:15px;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
@@ -438,7 +449,7 @@ tbody tr:hover{background:var(--surface-alt)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
 @media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
+@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
 @media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>.select-input{flex:1 1 auto;field-sizing:content}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
@@ -1238,6 +1249,16 @@ function initDashboardShell(mobile: MediaQueryList): void {
 const noticeHtml = ({ heading, text, action, command }: NonNullable<DashboardPageOptions['notice']>): string =>
   `<section class="card notice"><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p><p><a class="pill-link" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p><p>Or from a terminal:</p><pre tabindex="0">${escapeHtml(command)}</pre></section>`;
 
+/**
+ * The way back to the latest run, on the page of an older one: a bar across the top of a wide screen, a line under the
+ * breadcrumb on a phone, where a bar would push the report's name down. Only one of the two is displayed, so a screen
+ * reader meets it once.
+ */
+const olderRunHtml = (place: 'bar' | 'line', { run, latestRun }: DashboardRun): string =>
+  run === undefined || latestRun === undefined
+    ? ''
+    : `<a class="older-run older-${place}" href="../../"><span>Run #${escapeHtml(run)} is not the latest.</span> <strong>See run #${escapeHtml(latestRun)}<span aria-hidden="true"> →</span></strong></a>`;
+
 /** The file beside each dashboard's page, holding what the page embeds. */
 export const DATA_FILE = 'data.json';
 
@@ -1277,7 +1298,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
       : [...options.tabs, { id: 'runs', label: 'Runs', badge: String(prevRuns.length) }];
 
   const familyChoices = [
-    ['graphs', 'graphs'],
+    ['arch-graphs', 'arch-graphs'],
     ['benchmarks', 'benchmarks'],
     ['load', 'load'],
     ['lighthouse', 'lighthouse'],
@@ -1297,6 +1318,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     family: options.family,
     title: options.title,
     run: options.run,
+    latestRun: options.latestRun,
     summary: options.subtitle,
     figures: options.kpis.map(({ label, value, sub }) => ({ label, value, detail: sub })),
     notice: options.notice,
@@ -1369,6 +1391,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 ${externalScriptTags}
 </head>
 <body>
+${olderRunHtml('bar', options)}
 <div class="shell">
   <header class="topbar">
     <nav class="crumbs" aria-label="Breadcrumb">
@@ -1382,6 +1405,7 @@ ${externalScriptTags}
     </div>
     <button type="button" class="theme-btn" data-dash-theme>Dark</button>
   </header>
+  ${olderRunHtml('line', options)}
   <section class="hero">
     <h1>${escapeHtml(options.title)}</h1>
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>

@@ -1,5 +1,5 @@
 /**
- * Dedicated mobile-first Architecture & Dependency Explorer (`graphs/index.html`).
+ * Dedicated mobile-first Architecture & Dependency Explorer (`arch-graphs/index.html`).
  *
  * Modular tabs: Workspace Map (full-width spacious layered SVG with port-distributed arrows & tiered arcs + Direct /
  * Transitive blast radius + Shortest Path A -> B tracer + zoom + SVG export + multi-column inspector), Package
@@ -8,7 +8,7 @@
  * `architecture.md`.
  */
 import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
-import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
 
 import { compareGraphs, mountComparison, revisionDiagram, revisionGraphs } from './graph-comparison.ts';
 import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
@@ -2377,11 +2377,16 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     const instCard = rt.el('section', 'card');
 
     instCard.append(
-      rt.el('h2', undefined, 'Instability Index (Ce / (Ca + Ce))'),
+      rt.el('h2', undefined, 'Instability Index'),
       rt.el(
         'p',
         'card-note',
-        'Instability from 0.00, a stable core every other package depends on, to 1.00, a leaf that only consumes.',
+        'How freely a package can change: Ce / (Ca + Ce), where Ce counts the packages it depends on and Ca those that depend on it.',
+      ),
+      rt.el(
+        'p',
+        'card-note',
+        'At 0.00 it depends on none and others rely on it: a change there reaches them. At 1.00 nothing relies on it: it changes freely. Each row ends with its index, then (Ce/Ca).',
       ),
     );
     const barList = rt.el('div', 'bar-list');
@@ -2729,12 +2734,9 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
 /** Renders the interactive Architecture & Dependency Explorer HTML from `files/graphs.json`. */
 export function renderGraphsDashboard(
   rawJson: unknown,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
+  options: DashboardRun & {
     readonly history?: unknown;
     readonly architectureMd?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   } = {},
 ): string | undefined {
   const workspace = f(rawJson, 'workspace');
@@ -2783,7 +2785,7 @@ export function renderGraphsDashboard(
   ];
 
   return renderDashboardPage({
-    family: 'graphs',
+    family: 'arch-graphs',
     title: 'Architecture & Dependency Explorer',
     subtitle: hasProblems
       ? 'Open the failed check to locate the packages and files involved.'
@@ -2807,6 +2809,7 @@ export function renderGraphsDashboard(
     data: { graph: rawJson, history: options.history, architectureMd: options.architectureMd ?? '' },
     extraStyle: GRAPHS_STYLE,
     previousRuns: options.previousRuns,
+    latestRun: options.latestRun,
     externalScripts: [MERMAID_SCRIPT],
     clientHelpers: [
       bfsReach,

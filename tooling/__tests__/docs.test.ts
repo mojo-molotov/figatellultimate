@@ -9,6 +9,7 @@
  *         ├──> every export: a JSDoc
  *         ├──> every exported function: one `@param` per parameter, `@returns` unless it returns nothing
  *         └──> every public function (reachable from a package entry): shown in an `@example` of its module
+ *     docs/ ──> its folders, each file linked from its README, each relative link leading to a file
  *     every script, tests and the example included ──> no comment cites an issue or pull request number
  *
  * Key design decisions:
@@ -24,8 +25,8 @@
  * Limitations: the content of a comment is not judged, only its presence and the absence of process traces and issue
  * numbers; the example app's exports are not checked.
  */
-import { globSync, readdirSync, readFileSync } from 'node:fs';
-import { join, matchesGlob } from 'node:path';
+import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, matchesGlob, relative, resolve } from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -172,8 +173,8 @@ const returnsNothing = (signature: ts.SignatureDeclaration): boolean =>
   signature.type !== undefined && /^(void|never|Promise<void>)$/.test(signature.type.getText());
 
 function headerOf(file: string): string | undefined {
-  const afterDirectives = sourceOf(file)
-    .text.replace(/^#!.*\n/, '')
+  const afterDirectives = readFileSync(join(ROOT, file), 'utf8')
+    .replace(/^#!.*\n/, '')
     .replace(/^\s*['"]use client['"];?\s*/, '')
     .trimStart();
 
@@ -221,6 +222,26 @@ function commentOf(line: string): string | undefined {
 const HEADER_MAX_COLUMNS = 120;
 
 describe('documentation', () => {
+  it('docs/ keeps to its folders, its README links every file, and no relative link is broken @allure.label.tag:docs', () => {
+    const pages = globSync('docs/**/*', { cwd: ROOT, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+
+    const linksOf = (page: string): string[] =>
+      [...readFileSync(join(ROOT, page), 'utf8').matchAll(/\]\(([^)#\s:]+)(?:#[^)]*)?\)/g)].map(([, link = '']) =>
+        relative(ROOT, resolve(ROOT, dirname(page), link)).replaceAll('\\', '/'),
+      );
+
+    const index = new Set(linksOf('docs/README.md'));
+
+    expect(pages.length).toBeGreaterThan(1);
+    expect(
+      pages.filter((page) => !/^docs\/(?:README|(?:contributing|operations|guides)\/[\w-]+)\.md$/.test(page)),
+    ).toEqual([]);
+    expect(pages.filter((page) => page !== 'docs/README.md' && !index.has(page))).toEqual([]);
+    expect(pages.flatMap((page) => linksOf(page).filter((link) => !existsSync(join(ROOT, link))))).toEqual([]);
+  });
+
   it('every module opens with a header comment @allure.label.tag:docs', () => {
     const missing = files.filter((file) => headerOf(file) === undefined);
 
@@ -228,7 +249,7 @@ describe('documentation', () => {
   });
 
   it('every module header fits within 120 columns @allure.label.tag:docs', () => {
-    const overflow = files.flatMap((file) => {
+    const overflow = commentedFiles.flatMap((file) => {
       const header = headerOf(file);
 
       if (header === undefined) return [];

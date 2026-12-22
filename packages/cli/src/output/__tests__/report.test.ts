@@ -35,6 +35,19 @@ describe('report', () => {
         suggestions: ['cello'],
       }).hint,
     ).toBe('did you mean "cello"?');
+    // It holds only letters and dashes: reciting the rule would not say what is wrong.
+    expect(
+      explain({
+        ...base,
+        code: 'invalid-name',
+        sourcePath: '-start.mdx',
+        data: { name: '-start', part: 'slug' },
+        suggestions: ['start'],
+      }),
+    ).toEqual({
+      message: 'file name "-start" starts with a dash: a letter or a digit comes first',
+      hint: 'rename it to "start"',
+    });
   });
 
   it.each([
@@ -65,6 +78,17 @@ describe('report', () => {
     expect(shadowed.hint).toBe(
       'move this file out of "/blog", or give its collection another base; with one route serving every page, set `splitRoutes: false`',
     );
+
+    // The tags' pages come with `blogPreset`, asked for by nobody: how to have none, or move them.
+    expect(
+      explain({
+        ...base,
+        collection: 'pages',
+        code: 'route-shadowed',
+        sourcePath: 'tags.mdx',
+        data: { url: '/tags', route: '', shadowedBy: 'tags' },
+      }).hint,
+    ).toContain("the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false`");
   });
 
   it.each([

@@ -4,7 +4,8 @@
  *     examples/next ──copy──> .tmp/conformance-site ──write, remove──> build ──> serve ──> http://<address>:<port>
  *
  * Key design decisions:
- *     - The example itself rather than a small site: its content, its two languages and its routes are what readers get.
+ *     - The example itself rather than a small site: its content, its two languages and its routes are what readers
+ *       get.
  *     - Its origin is the address the containers reach it at: a feed and a sitemap hold absolute addresses, and the
  *       published one would send the readers to the deployed site.
  *     - One level below the repository's `.tmp`: the example imports a file of `tooling/` by a relative path.

@@ -31,7 +31,9 @@ const measurements = {
     clientScripts: { files: 3, bytes: 4096 },
     searchIndexBytes: 1024,
   },
-  pages: [{ url: '/', htmlBytes: 9000, htmlGzipBytes: 3000, scriptsBytes: 8000, scriptsGzipBytes: 2000 }],
+  pages: [
+    { url: '/', html: { raw: 9000, gzip: 3000, brotli: 2500 }, scripts: { raw: 8000, gzip: 2000, brotli: 1500 } },
+  ],
   navigation: [{ step: 'open a post', rscRequests: 2, bytes: { HTML: 0, RSC: 1024, JS: 2048, image: 3072, other: 0 } }],
   pagination: {
     serverDelayMs: 300,

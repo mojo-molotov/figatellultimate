@@ -3166,6 +3166,50 @@ scenario('Navigation', 'Table-of-contents transitions', async (browser) => {
       );
       await sliding.close();
     }
+
+  // Closed on a phone, it waits off one edge in a layout and off the other in the next: never seen going across.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  await phone.goto(`${base}/blog/academy/linting/workshop-on-airy-lines`, { waitUntil: 'networkidle' });
+  await phone.locator('header [data-slot="appearance-trigger"]').click();
+  const sides: number[] = [];
+
+  for (const option of ['Plein', 'Centré', 'Plein']) {
+    const button = phone.getByRole('dialog').getByRole('button', { name: option, exact: true });
+
+    // Its stylesheet loaded and the choice shown, the positions are read at each frame from the click on.
+    const reading = phone.evaluate(async () => {
+      const toc = document.querySelector('[data-layout="article"] > [data-slot="toc"]');
+      const before = document.documentElement.dataset['siteTheme'];
+      const seen: number[] = [];
+      const start = performance.now();
+      let changedAt = Infinity;
+
+      // A layout that never changes ends the reading too, and fails the check of both sides.
+      while (performance.now() - changedAt < 400 && performance.now() - start < 15_000) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+
+        if (changedAt === Infinity && document.documentElement.dataset['siteTheme'] !== before)
+          changedAt = performance.now();
+
+        if (toc !== null) seen.push(Math.round(toc.getBoundingClientRect().left));
+      }
+
+      return [...new Set(seen)];
+    });
+
+    await button.click();
+    const seen = await reading;
+
+    check(
+      seen.length <= 2 && seen.every((left) => left <= -200 || left >= 390),
+      `390px, to ${option}: the closed table of contents crosses the page (${seen.join(', ')})`,
+    );
+    sides.push(seen.at(-1) ?? Number.NaN);
+  }
+
+  check(new Set(sides).size === 2, `390px: both layouts close the table of contents at one side (${sides.join(', ')})`);
+  await phone.close();
 });
 
 // Scandola's docked table of contents on a wide desktop: under the attached bar at the page's top, then flush with

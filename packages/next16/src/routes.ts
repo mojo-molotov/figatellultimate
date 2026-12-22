@@ -792,7 +792,8 @@ export function sitemapRoute(options: SitemapRouteOptions): StaticGetRoute {
  * Static Agentic Resource Discovery (ARD) JSON route (`app/.well-known/ard.json/route.ts`).
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
- * @returns `generateStaticParams`, and a static `GET` handler returning `application/json`.
+ * @returns `generateStaticParams`, and a static `GET` handler returning `application/ai-catalog+json; charset=utf-8`,
+ *   the media type ARD asks for.
  *
  * @example
  * export const { GET, generateStaticParams } = ardRoute(agentCatalog);
@@ -800,13 +801,16 @@ export function sitemapRoute(options: SitemapRouteOptions): StaticGetRoute {
 export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
   return {
     generateStaticParams: withoutParams,
-    GET: () => Response.json(catalog()),
+    GET: () =>
+      new Response(JSON.stringify(catalog()), {
+        headers: { 'content-type': CONTENT_TYPES.aiCatalog },
+      }),
   };
 }
 
 /**
  * Static AI Catalog JSON route (`app/.well-known/ai-catalog.json/route.ts`), serving the same manifest as `ardRoute`
- * under `CONTENT_TYPES.aiCatalog` (`application/ai-catalog+json`).
+ * at the path AI Catalog registers.
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
  * @returns `generateStaticParams`, and a static `GET` handler returning `application/ai-catalog+json; charset=utf-8`.
@@ -815,11 +819,5 @@ export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
  * export const { GET, generateStaticParams } = aiCatalogRoute(agentCatalog);
  */
 export function aiCatalogRoute(catalog: () => AgentCatalog): StaticGetRoute {
-  return {
-    generateStaticParams: withoutParams,
-    GET: () =>
-      new Response(JSON.stringify(catalog()), {
-        headers: { 'content-type': CONTENT_TYPES.aiCatalog },
-      }),
-  };
+  return ardRoute(catalog);
 }

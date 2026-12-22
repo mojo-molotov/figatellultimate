@@ -27,7 +27,6 @@ import {
   planMigration,
   type FigatellultimateConfig,
   type MigrationDiagnostic,
-  type MigrationRedirect,
   type MigrationPlan,
   type MigrationTarget,
   type MigrationWarning,
@@ -36,6 +35,7 @@ import { createNodePathLister } from '@figatellultimate/fs-node';
 import { Node, Project, SyntaxKind } from 'ts-morph';
 
 import type { LoadedConfig } from '../input/load-config.js';
+import { readRedirects, REDIRECTS_FILE } from './redirects.js';
 import { runOnce, type RunResult } from './run.js';
 
 /** The file system operations a migration needs: injectable, so that an all-or-nothing failure can be tested. */
@@ -301,8 +301,6 @@ export interface MigrateResult {
     | undefined;
 }
 
-const REDIRECTS_FILE = 'redirects.json';
-
 /**
  * `figatellultimate migrate`: the content analyzed in development (drafts and test content move too), the plan,
  * and with `write`, the moves, the config edit and `redirects.json`. Never writes on content errors or a failed plan.
@@ -314,11 +312,11 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
   const { loaded, target, write } = input;
   const fs = input.fs ?? NODE_MIGRATION_FS;
   const { config, directory } = loaded;
-  const run = await runOnce({ config, directory, mode: 'development', write: false });
+  const run = await runOnce({ config, directory, mode: 'development', write: false, redirects: false });
 
   if (run.hasErrors) return { run, moves: [], appRoutes: [] };
 
-  const previous = await readRedirects(join(directory, REDIRECTS_FILE), fs);
+  const previous = await readRedirects(directory, (path) => fs.readFile(path));
 
   const plan = planMigration({
     locales: config.locales,
@@ -434,40 +432,6 @@ async function leftOutFiles(
   );
 
   return found.flat().sort();
-}
-
-/** The existing redirect table: `undefined` without a file, `'invalid'` when it is not a list of `{ from, to }`. */
-async function readRedirects(
-  path: string,
-  fs: MigrationFs,
-): Promise<readonly MigrationRedirect[] | 'invalid' | undefined> {
-  if (!(await fs.exists(path))) return undefined;
-
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(await fs.readFile(path));
-  } catch {
-    return 'invalid';
-  }
-
-  if (!Array.isArray(parsed)) return 'invalid';
-
-  // Widened from JSON's `any[]`: each item is checked below.
-  const items: readonly unknown[] = parsed;
-  const table: MigrationRedirect[] = [];
-
-  for (const item of items) {
-    if (typeof item !== 'object' || item === null || !('from' in item) || !('to' in item)) return 'invalid';
-
-    const { from, to } = item;
-
-    if (typeof from !== 'string' || typeof to !== 'string') return 'invalid';
-
-    table.push({ from, to });
-  }
-
-  return table;
 }
 
 /** Route folders of a Next app named after a declared locale, relative to the project root. */

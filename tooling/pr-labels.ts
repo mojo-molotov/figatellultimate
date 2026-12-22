@@ -11,8 +11,8 @@
  *       not a change of the agents' workflow. The largest area is always given.
  *     - A size says what there is to read: the lockfile, the changesets and generated files are not counted. `size:XL`
  *       starts at a thousand lines, where the gitflow skill finds a cloud review worth its cost.
- *     - A label put by hand wins: a type or an area is only added to a pull request where nobody chose one. Those CI put
- *       itself are drawn again at each push, as the size and `breaking` are: a branch changes subject as it grows.
+ *     - A label put by hand wins: a type or an area is only added to a pull request where nobody chose one. Those CI
+ *       put itself are drawn again at each push, as the size and `breaking` are: a branch changes subject as it grows.
  *     - It runs in CI's gitflow job, which every pull request starts anyway. Rejected: `pull_request_target`, which
  *       would label a fork's pull request too, but gives an outsider's run the right to write. Those, and Dependabot's,
  *       are labeled from the maintainer's machine, with the same command.

@@ -14,7 +14,7 @@ The CLI and scaffolder collect no usage telemetry. See [what runs locally and wh
 
 ## Architecture
 
-For the project architecture, visit the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/) page.
+For the project architecture, visit the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/arch-graphs/) page.
 
 ## Quality reports
 

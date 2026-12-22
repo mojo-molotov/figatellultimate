@@ -283,7 +283,10 @@ describe('@figatellultimate/next16/kit: site', () => {
       {
         locales: { list: localesList, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
         urls: {
-          mounted: [{ url: '/docs', locale: 'en', collection: 'pages', key: 'docs', alternates: {} }],
+          mounted: [
+            { url: '/docs', locale: 'en', collection: 'pages', key: 'docs', alternates: {} },
+            { url: '/tags/a', locale: 'en', collection: 'tags', key: 'a', alternates: {}, llms: true },
+          ],
           findByUrl: (url): Promise<Found | undefined> => Promise.resolve(url === '/docs' ? entry : undefined),
           pageAt: (): Promise<Found | undefined> => Promise.resolve(entry),
           routeParamsOf: (base) => (base === 'lp' ? [{ locale: 'en', url: ['launch'] }] : [{ locale: 'en', url: [] }]),
@@ -292,6 +295,8 @@ describe('@figatellultimate/next16/kit: site', () => {
           metadataFields: { pages: { title: 'title' } },
           pageSegment: 'page',
         },
+        exposedTermOf: (url) =>
+          url === '/tags/a' ? { locale: 'en', title: 'taxonomies.tags.a.label', entries: ['/docs'] } : undefined,
         navigationOf: () => [
           {
             kind: 'section',
@@ -314,6 +319,9 @@ describe('@figatellultimate/next16/kit: site', () => {
         toMarkdown: (body) => body,
       },
     );
+
+    // A tag exposed to LLMs is written in its locale's messages, with the title of each of its entries.
+    expect(await siteCore.llms.exposedMarkdownOf('/tags/a')).toBe('# taxonomies.tags.a.label\n\n- [Docs](/docs)\n');
 
     const sectionBatches = createNextSectionBatches(
       siteCore,

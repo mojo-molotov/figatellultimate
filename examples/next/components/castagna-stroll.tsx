@@ -7,7 +7,8 @@
  *     arrival ──2 to 4 s──> a crossing (6 s) ──4 to 8 s──> back the other way ──4 to 8 s──> …
  *
  * Key design decisions:
- *     - The same motion preference as the home page's parade. A reduced-motion request unmounts the crossing and timers.
+ *     - The same motion preference as the home page's parade. A reduced-motion request unmounts the crossing and
+ *       timers.
  *     - Back and forth: the first crossing's way is drawn, then each one goes back the way the previous one came, so
  *       that a reader who saw Castagna leave by an edge sees it come back from it.
  *     - Anywhere in the screen's height when it appears, its whole body and its hops inside it.

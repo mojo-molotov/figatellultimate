@@ -34,9 +34,9 @@
  *     - Over the page's color, a light tile (`assets/reports-tile.avif`, copied beside `index.html`) drifts left by
  *       exactly its width each loop, so the loop has no seam; it stands still under `prefers-reduced-motion`.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
- *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole, several
- *       are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take precedence over
- *       the legacy status rows.
+ *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
+ *       several are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take
+ *       precedence over the legacy status rows.
  *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
@@ -269,6 +269,8 @@ const KIND_DASHBOARD = '<span class="kind kind-dashboard" role="img" aria-label=
 
 /** The rows' icons and the page's drifting tile, its width the distance of one loop. */
 const INDEX_ICONS_STYLE = `
+/* Room for a focused link's outline, which the scrolling box cuts at its edges, the table staying where it was. */
+.scroll { max-width: none; margin: 8px -4px; padding: 4px; }
 .kind { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; background: center / contain no-repeat; }
 html { background: var(--paper); }
 body { background: transparent; }
@@ -789,7 +791,7 @@ const figure = (line: string, family: string | undefined): string => {
 
   const [name = '', detail] = label.split(/: (.*)/s);
   const caption = `<strong>${escape(name)}</strong>${detail === undefined ? '' : ` <span>${escape(detail)}</span>`}`;
-  const interactive = family === 'graphs' && /^files\/[a-z\d-]+\.svg$/.test(safe) ? ' data-interactive-graph' : '';
+  const interactive = family === 'arch-graphs' && /^files\/[a-z\d-]+\.svg$/.test(safe) ? ' data-interactive-graph' : '';
 
   return `<figure><a href="${escape(safe)}"${interactive}><img src="${escape(safe)}" alt="${escape(label)}" loading="lazy"></a><figcaption>${caption}</figcaption></figure>`;
 };
@@ -1252,12 +1254,12 @@ function runContext(runs: string, family: string, kept: readonly string[]) {
 function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   if (!run || !SAFE_RUN.test(run.number)) return;
 
-  if (!['benchmarks', 'graphs', 'scaffolding', 'example', 'load', 'lighthouse'].includes(family)) return;
+  if (!['benchmarks', 'arch-graphs', 'scaffolding', 'example', 'load', 'lighthouse'].includes(family)) return;
 
   const dir = join(site, family);
   const runs = join(dir, 'runs');
 
-  const assetsOnly = family === 'benchmarks' || family === 'graphs';
+  const assetsOnly = family === 'benchmarks' || family === 'arch-graphs';
 
   const names =
     !assetsOnly && existsSync(runs)
@@ -1497,7 +1499,7 @@ if (import.meta.main) {
         });
 
         const saveGraphs =
-          family === 'graphs' && assets !== undefined
+          family === 'arch-graphs' && assets !== undefined
             ? graphArchive(
                 rootAssets,
                 assets,
@@ -1569,6 +1571,7 @@ if (import.meta.main) {
           markdown: runMd,
           run: name,
           backRoot: '../../../',
+          latestRun: name === newest ? undefined : newest,
           assetsDir: existsSync(runAssets) ? runAssets : undefined,
         });
 

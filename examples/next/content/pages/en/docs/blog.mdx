@@ -97,6 +97,49 @@ export const { GET, generateStaticParams } = blogRoutes.blogListingRoute;
 
 The author pages follow the same model, with `blog.authorsRoute` in `app/[locale]/authors/[...url]/page.tsx` and `blogRoutes.authorListingRoute` in `app/[locale]/author-listing/[...term]/route.ts`.
 
+### Tag pages
+
+Each tag has its page, with its posts, filters and pagination. Set its options in `pages`:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  tags: {
+    terms: ['announcement', 'guide'],
+    messages: ['label', 'description'], // the description search engines show
+    pages: {
+      perPage: 10, // posts per page, 12 by default
+      indexed: false, // `true`: in the sitemap and search engines
+      llms: false, // `true`: in `llms.txt` and `llms-full.txt`
+    },
+  },
+});
+```
+
+Write `pages: false` to have no tag pages. Otherwise, add their two routes:
+
+```tsx
+// app/[locale]/tags/[...url]/page.tsx
+import { blog } from '@/lib/blog';
+
+export const { generateStaticParams, generateMetadata } = blog.tagsRoute;
+export default blog.tagsRoute.Page;
+```
+
+```ts
+// app/[locale]/tag-listing/[...term]/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const { GET, generateStaticParams } = blogRoutes.tagListingRoute;
+```
+
+The `guide` tag is then served at `/tags/guide` as soon as one published post carries it.
+
+You can also write a `/tags` page of your own, for example a list of all your tags. Then add `ownRoot: true` to `pages`: without it, `figatellultimate build` warns you that this page sits beside those of the tags.
+
+By default, these pages stay out of search engines, the sitemap and `llms.txt`: they repeat your blog’s listings and would dilute what crawlers read. Turn on `indexed` and `llms` separately if you need them.
+
 ## Categories
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">

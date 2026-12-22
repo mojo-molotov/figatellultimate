@@ -1,7 +1,7 @@
 /**
  * One run: the content (paths listed, structure analyzed, documents joined, local images found on disk, links to the
- * site's pages followed), the messages, then the code generation and the atomic writes when everything is valid; with
- * `unused`, the app's messages no code uses, as warnings.
+ * site's pages followed, its redirects), the messages, then the code generation and the atomic writes when everything
+ * is valid; with `unused`, the app's messages no code uses, as warnings.
  *
  * Key design decision: the unused messages are read from the app's types, which import `.figatellultimate/`. `build`
  * reads them after writing. `check` writes nothing, so it reads them only when the output on disk is what this run
@@ -47,6 +47,8 @@ import { loadMessageModules } from '../input/load-messages.js';
 import { missingImages } from './images.js';
 import { deadLinksOf } from './links.js';
 import { missingMdxComponents } from './mdx.js';
+import { ownRootsOf } from './own-roots.js';
+import { redirectProblems } from './redirects.js';
 import { loadReadings, saveReadings } from './build-cache.js';
 import { startScanAhead, type ScanAhead } from './usage-ahead.js';
 import { cachedKeyUsage } from './usage-cache.js';
@@ -66,6 +68,8 @@ export interface RunInput {
   readonly signal?: AbortSignal | undefined;
   /** Whether to warn the app's messages no code uses (`build` and `check`; never `watch`: it compiles the app). */
   readonly unused?: boolean | undefined;
+  /** `false` for `migrate`, which rewrites the redirect table: its problems do not stop it. */
+  readonly redirects?: boolean | undefined;
   /** Worker threads compiling the pages: a number, 0 for none; chosen by the content source when left out. */
   readonly workers?: number | undefined;
   /**
@@ -320,8 +324,22 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   // A page left out by its own error would make every link to it look dead: the errors come first.
   const readable = !loaded.diagnostics.some(({ severity }) => severity === 'error');
   const links = readable ? await deadLinksOf(config, directory, loaded.entries) : [];
+  const ownRoots = readable ? await ownRootsOf(config, directory, loaded) : [];
+
+  const redirects =
+    input.redirects === false
+      ? []
+      : await redirectProblems({
+          config,
+          directory,
+          directories,
+          entries: loaded.entries,
+          structure: loaded.structure,
+          readable,
+        });
+
   const git = gitDatesOf(config, directory, directories, loaded.entries);
-  const found = [...missing, ...links, ...git.diagnostics];
+  const found = [...missing, ...links, ...ownRoots, ...redirects, ...git.diagnostics];
 
   const assembly: Assembly =
     found.length === 0

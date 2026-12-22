@@ -5,7 +5,7 @@
  * scatter, closest milestones to ship), Board (filterable/searchable/sortable cards with expandable summaries),
  * Comparison Chart, and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
 
 interface RoadmapMilestone {
   readonly title: string;
@@ -554,14 +554,7 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
 }
 
 /** Renders the interactive Milestone Portfolio Dashboard HTML from roadmap Markdown. */
-export function renderRoadmapDashboard(
-  markdown: string,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
-  } = {},
-): string | undefined {
+export function renderRoadmapDashboard(markdown: string, options: DashboardRun = {}): string | undefined {
   const milestones = parseRoadmapMilestones(markdown);
 
   if (milestones.length === 0) return undefined;
@@ -621,6 +614,7 @@ export function renderRoadmapDashboard(
     data: { milestones },
     extraStyle: ROADMAP_STYLE,
     previousRuns: options.previousRuns,
+    latestRun: options.latestRun,
     clientFns: [mountRoadmapOverview, mountRoadmapBoard, mountRoadmapCompare, mountRoadmapTable],
   });
 }

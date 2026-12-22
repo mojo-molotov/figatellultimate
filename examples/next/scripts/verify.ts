@@ -15,12 +15,13 @@ import { navigationOf } from '#figatellultimate/navigation';
 
 import { blogIndex } from '#figatellultimate/blog';
 import { taxonomies } from '#figatellultimate/taxonomies';
-import { findAuthorsTermByUrl } from '#figatellultimate/terms';
+import { findAuthorsTermByUrl, findTagsTermByUrl } from '#figatellultimate/terms';
 import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
 import en from '../messages/en.ts';
 import fr from '../messages/fr.ts';
 import { THEME_SWATCHES as SWATCHES } from '@figatellultimate/themes';
+import redirects from '../redirects.json' with { type: 'json' };
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 import { listingFacets } from '@figatellultimate/site/blog';
@@ -789,7 +790,7 @@ for (const item of mountedUrls) {
 // Authors' pages: one per author in every locale where they wrote a post, and nowhere else, a page per slice of
 // their posts (`perPage`), each prerendered with its slice only (an author's page once held every post, megabytes);
 // every card's author links their page in the card's locale.
-suite.group('Content', 'Author pages and pagination');
+suite.group('Content', 'Author and tag pages, and pagination');
 const authorPages = mountedUrls.filter((item) => item.kind === 'term' && item.collection === 'authors');
 
 for (const author of taxonomies.authors.terms) {
@@ -841,6 +842,29 @@ for (const author of taxonomies.authors.terms) {
         `${page.url}: lists [${listed.join()}], not its slice of the author's posts`,
       );
     }
+  }
+}
+
+// A page per tag a post carries, in its locale, its posts shared out between its pages.
+for (const tag of taxonomies.tags.terms) {
+  for (const locale of locales) {
+    const posts = blogIndex.filter((item) => item.locale === locale && !item.reserved && item.terms.tags.includes(tag));
+
+    const pages = mountedUrls.filter(
+      (item) => item.collection === 'tags' && item.key === tag && item.locale === locale,
+    );
+
+    const listed = pages.flatMap((item) => hrefsOf(htmlOf(item.url) ?? '', 'entry-card-link'));
+    const perPage = findTagsTermByUrl(pages[0]?.url ?? '')?.perPage ?? posts.length;
+
+    check(
+      pages.length === (posts.length === 0 ? 0 : Math.ceil(posts.length / perPage)),
+      `${locale} ${tag}: ${String(pages.length)} pages for ${String(posts.length)} posts`,
+    );
+    check(
+      listed.length === posts.length && posts.every((post) => listed.includes(post.url)),
+      `${locale} ${tag}: its pages do not list each of its posts once`,
+    );
   }
 }
 
@@ -1208,8 +1232,8 @@ for (const item of mountedUrls) {
 
   const expected =
     item.kind === 'term'
-      ? // An author described as a person, a series as a series of works.
-        [item.collection === 'series' ? 'CreativeWorkSeries' : 'Person']
+      ? // An author described as a person, a series as a series of works, a tag as a collection.
+        [item.collection === 'series' ? 'CreativeWorkSeries' : item.collection === 'tags' ? 'CollectionPage' : 'Person']
       : item.kind === 'folder'
         ? ['BreadcrumbList']
         : item.collection === 'blog'
@@ -1318,12 +1342,14 @@ for (const url of ['/', '/en/docs/cli']) {
 const noindex = mountedUrls.filter((item) => !item.indexed);
 const noindexUrls = noindex.map((item) => item.url);
 
-// Demo blog (posts, folders, authors, series), archive and launch-v1 are noindex; documentation and home stay indexed.
+// Demo blog (posts, folders, authors, tags, series), archive and launch-v1 are noindex; documentation and home stay indexed.
 check(noindexUrls.includes('/lp/launch-v1') && noindexUrls.includes('/en/lp/launch-v1'), 'noindex: missing launch-v1');
 check(noindexUrls.includes('/archive') && noindexUrls.includes('/en/archive'), 'noindex: missing archive');
 check(
-  mountedUrls.filter((item) => ['blog', 'authors', 'series'].includes(item.collection)).every((item) => !item.indexed),
-  'noindex: every blog, author and series URL must be noindex',
+  mountedUrls
+    .filter((item) => ['blog', 'authors', 'tags', 'series'].includes(item.collection))
+    .every((item) => !item.indexed),
+  'noindex: every blog, author, tag and series URL must be noindex',
 );
 
 const docsAndHome = mountedUrls.filter((item) => item.collection === 'pages' && item.key !== 'archive');
@@ -1362,12 +1388,27 @@ const OF_SERIES = '?series=type-discipline';
 const GONE = '?authors=nobody';
 
 const served = await serve(
-  locales.flatMap((locale) => [
-    ...['', BY_AUTHOR, OF_SERIES, GONE].map((query) => feedPath(locale, query)),
-    feedPath(locale, '', 'json'),
-  ]),
+  [
+    ...locales.flatMap((locale) => [
+      ...['', BY_AUTHOR, OF_SERIES, GONE].map((query) => feedPath(locale, query)),
+      feedPath(locale, '', 'json'),
+    ]),
+    ...redirects.map(({ from }) => from),
+  ],
   3197,
 );
+
+// The old address of a renamed article leads to the page it has today, in one hop.
+check(redirects.length > 0, 'redirects: none to check');
+
+for (const { from, to } of redirects) {
+  const answer = served.get(from);
+
+  check(
+    answer?.status === 308 && answer.location === to && mountedUrls.some(({ url }) => url === to),
+    `redirect ${from}: answers ${String(answer?.status)} to ${String(answer?.location)}, not ${to}`,
+  );
+}
 
 for (const locale of locales) {
   const own = blogIndex.filter(
@@ -1546,8 +1587,8 @@ for (const [locale, after] of [
   );
 }
 
-// What the site offers AI agents (ARD): one manifest at ARD's well-known path and its predecessor's, the same
-// document, listing the agent skill with an identifier ARD's pattern accepts and a URL the site serves; the skill
+// What the site offers AI agents (ARD): one manifest at ARD's well-known path and AI Catalog's, the same document
+// and media type, listing the agent skill with an identifier ARD's pattern accepts and a URL the site serves; the skill
 // served as the repository holds it; every page pointing agents to the manifest (`rel="ard"`).
 suite.group('Discovery', 'Agent manifest and skill');
 const ard = readBody(join(app, '.well-known', 'ard.json.body'));
@@ -1572,6 +1613,13 @@ check(
   readBody(join(app, '.well-known', 'ai-catalog.json.body')) === ard,
   '/.well-known/ai-catalog.json: not the same manifest as ard.json',
 );
+
+for (const name of ['ard.json', 'ai-catalog.json'])
+  check(
+    readBody(join(app, '.well-known', `${name}.meta`)).includes('"content-type":"application/ai-catalog+json'),
+    `/.well-known/${name}: not served as application/ai-catalog+json`,
+  );
+
 check(
   skillFile.startsWith('---\nname: use-figatellultimate\n'),
   '/skills/use-figatellultimate/SKILL.md: missing or invalid skill in public/',

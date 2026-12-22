@@ -14,6 +14,7 @@ Make every interactive experience operable by keyboard, touch, and assistive tec
    - **A button that disables itself drops the focus.** At the last zoom level, `disabled` sent the focus to `<body>`, out of the dialog and its Tab trap. Mark the bound with `aria-disabled`, dim it, and let the click do nothing.
 3. **Never rely on color, hover, or geometry alone:** pair status colors and chart series with text labels, patterns, or accessible tables.
 4. **Verify light and dark themes plus responsive layouts:** check contrast and readability in both themes and narrow mobile viewports.
+   - **With hard content, not only the example's:** a title of 120 characters, a long address or word with no space, French text a third longer than English, a list with 0, 1 and 100 items, a wide table, a very wide and a very tall image, an entry without image, tags nor description.
 5. **Pair automation with manual checks:** run `axe-core` and keyboard assertions where applicable, and note what still requires real assistive-technology verification.
 
 ## Related skills
