@@ -14,6 +14,7 @@
  *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - Nothing the user had in the file is lost, and running it twice adds nothing twice.
+ *     - A tool whose folder was moved by its own variable (`CODEX_HOME`…) gets the hook where it reads it.
  *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,22 +32,36 @@ const COPY = 'agent-guard.mjs';
 const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Where each tool reads the hooks of its user, the event, and the hook to add. */
+/** The folder where each tool reads the hooks of its user, the variable that moves it, the file, and the hook to add. */
 const HOOKS: Readonly<
-  Record<Tool, { readonly file: string; readonly event: string; readonly hook: (command: string) => Json }>
+  Record<
+    Tool,
+    {
+      readonly folder: string;
+      readonly moved?: string;
+      readonly file: string;
+      readonly event: string;
+      readonly hook: (command: string) => Json;
+    }
+  >
 > = {
   claude: {
-    file: '.claude/settings.json',
+    folder: '.claude',
+    moved: 'CLAUDE_CONFIG_DIR',
+    file: 'settings.json',
     event: 'PreToolUse',
     hook: (command) => ({ matcher: 'Bash', hooks: [{ type: 'command', command, timeout: 10 }] }),
   },
   codex: {
-    file: '.codex/hooks.json',
+    folder: '.codex',
+    moved: 'CODEX_HOME',
+    file: 'hooks.json',
     event: 'PreToolUse',
     hook: (command) => ({ matcher: '^Bash$', hooks: [{ type: 'command', command, timeout: 10 }] }),
   },
   gemini: {
-    file: '.gemini/settings.json',
+    folder: '.gemini',
+    file: 'settings.json',
     event: 'BeforeTool',
     // Milliseconds here, seconds elsewhere.
     hook: (command) => ({
@@ -55,11 +70,16 @@ const HOOKS: Readonly<
     }),
   },
   copilot: {
-    file: '.copilot/hooks/agent-guard.json',
+    folder: '.copilot',
+    moved: 'COPILOT_HOME',
+    file: 'hooks/agent-guard.json',
     event: 'PreToolUse',
     hook: (command) => ({ matcher: 'Bash', hooks: [{ type: 'command', command, timeout: 10 }] }),
   },
 };
+
+/** The environment's variables. */
+type Variables = Readonly<Record<string, string | undefined>>;
 
 /** What installing the guard for a tool comes to. */
 export interface Step {
@@ -76,14 +96,16 @@ export interface Step {
  *
  * @param tool - The tool.
  * @param home - The user's home folder.
+ * @param variables - The environment, where a tool may say that its folder is elsewhere.
  * @returns The file, its new text and what to say; nothing is written.
  *
  * @example
  * stepFor('codex', homedir()).text;
  */
-export function stepFor(tool: Tool, home: string): Step {
-  const { file: relative, event, hook } = HOOKS[tool];
-  const file = join(home, relative);
+export function stepFor(tool: Tool, home: string, variables: Variables = {}): Step {
+  const { folder, moved, file: name, event, hook } = HOOKS[tool];
+  const elsewhere = moved === undefined ? undefined : variables[moved];
+  const file = join(elsewhere === undefined || elsewhere === '' ? join(home, folder) : elsewhere, name);
   const added = hook(`node "${join(home, '.agent-guard', COPY)}" ${tool}`);
   const byHand = `add this to "hooks", "${event}" yourself: ${JSON.stringify(added)}`;
   let current: unknown = tool === 'copilot' ? { version: 1 } : {};
@@ -116,12 +138,13 @@ export function stepFor(tool: Tool, home: string): Step {
  *
  * @param tools - The tools.
  * @param home - The user's home folder: a seam for the tests.
+ * @param variables - The environment, as `stepFor` reads it.
  * @returns A line per file, for the user.
  *
  * @example
  * install(['claude'], homedir());
  */
-export function install(tools: readonly Tool[], home: string): readonly string[] {
+export function install(tools: readonly Tool[], home: string, variables: Variables = {}): readonly string[] {
   const guard = join(home, '.agent-guard', COPY);
 
   mkdirSync(dirname(guard), { recursive: true });
@@ -135,7 +158,7 @@ export function install(tools: readonly Tool[], home: string): readonly string[]
   return [
     `${guard} written`,
     ...tools.map((tool) => {
-      const { file, text, message } = stepFor(tool, home);
+      const { file, text, message } = stepFor(tool, home, variables);
 
       if (text !== undefined) {
         mkdirSync(dirname(file), { recursive: true });
@@ -186,12 +209,12 @@ if (import.meta.main) {
     );
     process.exitCode = 2;
   } else if (args.includes('--write')) {
-    process.stdout.write(`${install(tools, homedir()).join('\n')}\n`);
+    process.stdout.write(`${install(tools, homedir(), process.env).join('\n')}\n`);
 
     if (tools.includes('codex')) process.stdout.write('Codex runs it once you have approved it: type /hooks there.\n');
   } else {
     for (const tool of tools) {
-      const { file, message } = stepFor(tool, homedir());
+      const { file, message } = stepFor(tool, homedir(), process.env);
 
       process.stdout.write(`${file} ${message}\n`);
     }
