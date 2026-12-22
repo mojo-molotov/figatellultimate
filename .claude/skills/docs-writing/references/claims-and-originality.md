@@ -4,7 +4,7 @@ Use this review when planning an article, before publishing it and when translat
 
 ## Build a record of the evidence
 
-1. Start with the reader’s question. Apply the [source selection rubric](../../../../docs/guides/editorial-sources.md) before choosing evidence. Read the underlying source. A search snippet, generated summary or citation in a different article is a lead.
+1. Start with the reader’s question. Apply the [source selection rubric](editorial-sources.md) before choosing evidence. Read the underlying source. A search snippet, generated summary or citation in a different article is a lead.
 2. Split a sentence into separately checkable claims. For each, record the draft location, exact claim, author or organization, URL or repository path, date or revision, and the supporting section, table, test or passage. Include the population, units and conditions for figures. Record the calculation for derived numbers.
 3. Choose a disposition for each claim. **Supported** means the cited material establishes the wording. **Qualify** means the evidence supports a narrower claim. Write that version and check it again. **Evidence needed** means the claim stays out of publishable copy. Record what would resolve it for the reviewer. Describe an inference as an inference and explain the reasoning.
 4. Open each final citation and check that it supports the adjacent sentence. Attribute an idea even after paraphrasing it. Mark direct quotations, preserve their context and identify translated quotes. Never invent or complete missing titles, authors, URLs, dates, quotations or page numbers. Remove unsupported claims and their orphaned citations.
@@ -23,7 +23,7 @@ Record the affected draft passage and source section. Rebuild the passage from t
 
 | Draft or observation | Review decision |
 | --- | --- |
-| “Adding context improves every search.” The [local experiment](../../../../docs/guides/local-search-context.md#results) found one change from third to second place. | **Qualify.** “For the French query ‘Options du blog’, the blog guide moved from third to second. The first result stayed the same.” Keep the link by the claim. |
+| “Adding context improves every search.” The [local experiment](local-search-context.md#results) found one change from third to second place. | **Qualify.** “For the French query ‘Options du blog’, the blog guide moved from third to second. The first result stayed the same.” Keep the link by the claim. |
 | A draft credits a customer with a quote and links to a product overview that contains no interview. | **Evidence needed.** Remove the quote. Request the interview record and permission to publish the attributed wording. |
 | A tutorial repeats another author’s opening anecdote, unusual analogy and three headings in translation. | **Rewrite.** Identify the shared passages in review notes. Start with the reader’s failing example, explain the fix and show how to verify it. Credit the source for any borrowed insight. |
 | Two migration guides use the same required command sequence. | **Keep the sequence** after testing it against the applicable version. Write the explanation and recovery example independently. |

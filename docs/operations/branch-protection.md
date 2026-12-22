@@ -1,11 +1,11 @@
 # Branch protection and required checks
 
-Both `dev` (integration branch) and `main` (released branch) share the same GitHub branch protection rules, versioned as JSON snapshots under [`.github/branch-protection/`](../../.github/branch-protection/).
+Both `dev` (what comes next) and `main` (what is stable, published or not) share the same GitHub branch protection rules, versioned as JSON snapshots under [`.github/branch-protection/`](../../.github/branch-protection/).
 
 ## Protected branches
 
 - **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens) once a `train/<date>` carries them (a fix made on the train itself is a `wagon/<name>`, which joins that train alone), from Dependabot on a `train/dependabot-<date>` of its own, or back-merges from `main`.
-- **`main`**: accepts promotion pull requests from `dev` only.
+- **`main`**: accepts `batch/<date>`, `release/<version>`, `changeset-release/*` and `hotfix/<name>`, never `dev` itself.
 
 Direct pushes, force pushes, and branch deletions are disabled on both branches, including for administrators (`enforce_admins: true`).
 
@@ -31,7 +31,7 @@ Note: `required_status_checks.strict` is `false` so independent pull requests ca
 ## Changing or restoring rules
 
 1. Update the relevant workflow job name in `.github/workflows/ci.yml` if a check is added, renamed, or removed.
-2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request (record structural policy changes with an ADR under [`docs/adr/`](../adr/README.md)).
+2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request.
 3. Apply or restore a snapshot using the GitHub API:
 
 ```sh

@@ -22,4 +22,4 @@ Start with a question a reader needs to answer. Record what you want to learn fr
 
 ## Worked example
 
-A writer wants to promise that publishing Markdown will earn citations. A [guide to exposing Markdown](../../examples/next/content/pages/en/docs/llms.mdx) establishes which files the site serves. It provides no observations of external answers. Keep the claim about available files, drop the promise and link the [verification procedure](search-guidance.md). A future citation claim would need dated observations tied to specific queries and sources.
+A writer wants to promise that publishing Markdown will earn citations. A [guide to exposing Markdown](../../../../examples/next/content/pages/en/docs/llms.mdx) establishes which files the site serves. It provides no observations of external answers. Keep the claim about available files, drop the promise and link the [verification procedure](search-guidance.md). A future citation claim would need dated observations tied to specific queries and sources.

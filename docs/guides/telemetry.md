@@ -6,7 +6,7 @@ The figatellultimate CLI and project generator collect no usage telemetry. They 
 
 - **CLI.** With dependencies installed and a local content source, `figatellultimate check` reads the project and reports diagnostics in the terminal. `build` also writes generated files and can cache work on disk. A CI runner can retain terminal output in its logs.
 - **Scaffolder.** The installed `create-figatellultimate` binary generates files locally. Pass `--no-install` to skip the dependency installation. Running `npm create figatellultimate` can still download the generator itself. For an offline session, make the binary available beforehand.
-- **Studio.** The [Studio proposal](../adr/0003-studio-architecture.md) describes a future interface. The same no-telemetry policy applies to its design. There is no shipped Studio application to test yet.
+- **Studio.** [Studio](https://github.com/mojo-molotov/figatellultimate/issues/388) is a future interface. The same no-telemetry policy applies to its design. There is no shipped Studio application to test yet.
 
 Package managers may contact registries. A project’s configuration, content source, plugins and commands launched through `figatellultimate dev` can also use the network. Check those tools separately when working offline.
 
