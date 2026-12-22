@@ -1,0 +1,139 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { rename } from 'node:fs/promises';
+import { join } from 'node:path';
+import { Writable } from 'node:stream';
+
+import { FileSystem } from '@japa/file-system';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { EXIT, main } from '../main.js';
+
+const project = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+
+/** Checks the project with this redirect table: the exit code, and the problems of the redirects. */
+async function check(table: string) {
+  let output = '';
+
+  const stdout = new Writable({
+    write(chunk: Buffer, _encoding, done) {
+      output += chunk.toString();
+      done();
+    },
+  });
+
+  await project.create('redirects.json', table);
+
+  const config = ['--config', join(project.basePath, 'figatellultimate.config.ts')];
+  const code = await main(['check', ...config], { stdout, fancy: false, cwd: project.basePath });
+
+  return { code, output };
+}
+
+const tableOf = (...redirects: readonly (readonly [string, string])[]): string =>
+  JSON.stringify(redirects.map(([from, to]) => ({ from, to })));
+
+const git = (...args: string[]): void => {
+  const identity = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false'];
+
+  execFileSync('git', [...identity, ...args], { cwd: project.basePath, stdio: 'ignore' });
+};
+
+beforeAll(async () => {
+  await project.create('package.json', JSON.stringify({ type: 'module' }));
+  await project.create('.gitignore', 'node_modules/\n.figatellultimate/\n');
+  await project.create('app/[locale]/contact/page.tsx', 'export default () => null;\n');
+
+  for (const page of ['index', 'about', 'en/about', 'guide'])
+    await project.create(`content/pages/${page}.mdx`, `---\ntitle: ${page}\n---\n${`The page ${page}. `.repeat(20)}\n`);
+
+  await project.create(
+    'content-collections.ts',
+    `import { defineCollection, defineConfig } from '@content-collections/core';
+import * as v from 'valibot';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+
+const pages = withFigatellultimate(
+  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string() }) }),
+);
+export default defineConfig({ content: [pages] });
+`,
+  );
+
+  await project.create(
+    'figatellultimate.config.ts',
+    `import { join } from 'node:path';
+import { defineCollection, defineConfig, defineLocales, locale, rest, slug } from '@figatellultimate/core';
+import { createContentCollectionsSource } from '@figatellultimate/content-collections';
+
+export default defineConfig({
+  locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
+  splitRoutes: false,
+  collections: {
+    pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()], strict: false }),
+  },
+  source: createContentCollectionsSource({
+    configPath: join(import.meta.dirname, 'content-collections.ts'),
+    projectRoot: import.meta.dirname,
+  }),
+});
+`,
+  );
+});
+afterAll(() => project.cleanup());
+
+describe('the redirect table, checked by the build', () => {
+  it('accepts a redirect to a page of the content, of the app or of another site', async () => {
+    const { code, output } = await check(
+      tableOf(
+        ['/old', '/about'],
+        ['/en/old', '/en/about'],
+        ['/write', '/contact'],
+        ['/code', 'https://example.com/code'],
+      ),
+    );
+
+    expect(output).not.toContain('redirect');
+    expect(code).toBe(EXIT.ok);
+  });
+
+  it.each([
+    ['a loop', tableOf(['/a', '/b'], ['/b', '/a']), 'comes back to where it started'],
+    ['a chain', tableOf(['/older', '/old'], ['/old', '/about']), 'point it at the last address: "/about"'],
+    ['a missing page', tableOf(['/old', '/abuot']), 'did you mean "/about"'],
+    ['a source written twice', tableOf(['/old', '/about'], ['/old', '/guide']), 'is redirected twice'],
+    ['a malformed address', tableOf(['old', '/about']), 'start both with "/"'],
+    ['a table that is not a list', '{ "/old": "/about" }', 'is not a list of'],
+  ])('fails on %s, naming the file and the fix', async (_fault, table, said) => {
+    const { code, output } = await check(table);
+
+    expect(code).toBe(EXIT.content);
+    expect(output).toContain('redirects.json');
+    expect(output.toLowerCase()).toContain(said.toLowerCase());
+  });
+
+  it('warns about a renamed page until its old address is redirected', async () => {
+    await project.create('redirects.json', '[]');
+    git('init', '-q');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'content');
+
+    expect((await check('[]')).output).not.toContain('missing-redirect');
+
+    const pages = join(project.basePath, 'content', 'pages');
+
+    await rename(join(pages, 'guide.mdx'), join(pages, 'handbook.mdx'));
+    git('add', '-A');
+    git('commit', '-q', '-m', 'rename');
+
+    const forgotten = await check('[]');
+
+    expect(forgotten.code).toBe(EXIT.ok);
+    expect(forgotten.output).toContain('add { "from": "/guide", "to": "/handbook" }');
+    expect(forgotten.output).toContain('[missing-redirect]');
+
+    const redirected = await check(tableOf(['/guide', '/handbook']));
+
+    expect(redirected.output).not.toContain('redirect');
+  });
+});

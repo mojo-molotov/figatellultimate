@@ -22,6 +22,8 @@ export interface RedirectIssue {
   readonly from: string;
   readonly to: string;
   readonly message: string;
+  /** Where a `chain` ends: the address to redirect to directly. */
+  readonly end?: string | undefined;
 }
 
 /** One entry for a `vercel.json` `redirects` array. */
@@ -137,6 +139,7 @@ export function validateRedirects(
           from,
           to,
           message: `Redirect chain: "${from}" -> "${to}" -> "${cursor}". Point "${from}" directly to "${cursor}".`,
+          end: cursor,
         }),
       );
     }

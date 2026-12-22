@@ -54,6 +54,7 @@ const UNCITED = {
     '@figatellultimate/core hasErrors',
     '@figatellultimate/core assemble',
     '@figatellultimate/core deadLinks',
+    '@figatellultimate/core siteAddressesOf',
     '@figatellultimate/core localImageReferences',
     '@figatellultimate/core readingOf',
     '@figatellultimate/core publishedTimeOf',

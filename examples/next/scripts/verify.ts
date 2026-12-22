@@ -21,6 +21,7 @@ import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 import en from '../messages/en.ts';
 import fr from '../messages/fr.ts';
 import { THEME_SWATCHES as SWATCHES } from '@figatellultimate/themes';
+import redirects from '../redirects.json' with { type: 'json' };
 import { site } from '../site.ts';
 import { findBlogFolderByUrl } from '#figatellultimate/blog';
 import { listingFacets } from '@figatellultimate/site/blog';
@@ -1362,12 +1363,27 @@ const OF_SERIES = '?series=type-discipline';
 const GONE = '?authors=nobody';
 
 const served = await serve(
-  locales.flatMap((locale) => [
-    ...['', BY_AUTHOR, OF_SERIES, GONE].map((query) => feedPath(locale, query)),
-    feedPath(locale, '', 'json'),
-  ]),
+  [
+    ...locales.flatMap((locale) => [
+      ...['', BY_AUTHOR, OF_SERIES, GONE].map((query) => feedPath(locale, query)),
+      feedPath(locale, '', 'json'),
+    ]),
+    ...redirects.map(({ from }) => from),
+  ],
   3197,
 );
+
+// The old address of a renamed article leads to the page it has today, in one hop.
+check(redirects.length > 0, 'redirects: none to check');
+
+for (const { from, to } of redirects) {
+  const answer = served.get(from);
+
+  check(
+    answer?.status === 308 && answer.location === to && mountedUrls.some(({ url }) => url === to),
+    `redirect ${from}: answers ${String(answer?.status)} to ${String(answer?.location)}, not ${to}`,
+  );
+}
 
 for (const locale of locales) {
   const own = blogIndex.filter(
