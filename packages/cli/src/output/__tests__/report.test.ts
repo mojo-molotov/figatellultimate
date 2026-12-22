@@ -135,6 +135,7 @@ describe('report', () => {
 
   it.each([
     ['content/pages/blog', 'content/pages', 'is inside the one of "pages"', '"content/blog" next to "content/pages"'],
+    ['content/pages/pages', 'content/pages', 'is inside the one of "pages"', 'its own folder, side by side'],
     ['content/pages', 'content/pages', 'read the same folder, "content/pages"', 'its own folder, side by side'],
   ])('explains two collections whose folders hold one another: %s in %s', (directory, otherDirectory, why, fix) => {
     const { message, hint } = explain({

@@ -451,6 +451,8 @@ describe('createContentCollectionsSource: exclude', () => {
   it.each([
     ['a pattern', "'drafts/**'"],
     ['several', "['drafts/**', '**/*.old.mdx']"],
+    ['a folder', "'drafts'"],
+    ['a folder and its slash', "['drafts/']"],
   ])(
     'forgets the files left out on purpose by %s, in a build and a watch, and still reports one that no pattern takes',
     async (_, exclude) => {

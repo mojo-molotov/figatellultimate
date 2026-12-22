@@ -95,9 +95,10 @@ describe('notify', () => {
     expect(workflow.match(/^ +ref: .+$/gm)).toEqual(['          ref: dev']);
     expect(workflow.match(/uses: actions\/checkout@/g)).toHaveLength(1);
     expect(workflow).toContain("github.event.workflow_run.conclusion == 'success'");
-    expect([...workflow.matchAll(/\$\{\{ ([^}]+) \}\}/g)].map(([, value]) => value)).toEqual([
-      'github.token',
+    expect([...workflow.matchAll(/\$\{\{ ([^}]+) \}\}/g)].map(([, value]) => value).sort()).toEqual([
       'github.event.workflow_run.head_sha',
+      'github.event.workflow_run.head_sha',
+      'github.token',
     ]);
   });
 });

@@ -202,6 +202,25 @@ describe('figatellultimate migrate, end to end', () => {
     await project.remove('redirects.json');
   });
 
+  it('names the files that `exclude` leaves out, which it does not move', async () => {
+    await project.create('content/blog/drafts/idea.mdx', '---\ntitle: Idée\n---\nUne idée.\n');
+    await project.create(
+      'content-collections.ts',
+      CONTENT_COLLECTIONS_CONFIG.replace("'content/blog', include: '**/*.mdx'", "$&, exclude: 'drafts/**'"),
+    );
+
+    try {
+      const { code, output } = await run('migrate', 'default-locale', 'en');
+
+      expect(code).toBe(EXIT.ok);
+      expect(output).toContain('content/blog/drafts/idea.mdx');
+      expect(output).not.toContain('content/blog/drafts/idea.mdx →');
+    } finally {
+      await project.remove('content/blog/drafts');
+      await project.create('content-collections.ts', CONTENT_COLLECTIONS_CONFIG);
+    }
+  });
+
   it('refuses content with errors, and an undeclared locale, without touching anything @allure.label.severity:critical', async () => {
     const before = await tree();
     const unknown = await run('migrate', 'default-locale', 'em', '--write');
