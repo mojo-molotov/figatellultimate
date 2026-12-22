@@ -39,7 +39,13 @@ git log --since=<date of the last review> --stat --format='%h %s' -- .claude/ski
 
 1. Is it a decision of the user? Then it stays, unless a later one contradicts it.
 2. Does it say something the model cannot guess: a command, a path, a threshold, a convention of this repository? Then it stays.
-3. Neither? A rule born of a fault seen here is tested too: the current model may no longer make it. Give the same small task to two fresh subagents of that model, one in a worktree as it is, the other in a worktree where the rule is deleted (the skill's folder and its row in `CLAUDE.md`, for a whole skill): told only to ignore it, a subagent would still read it. When the results are as good, the rule goes. This skill asks for those subagents; keep them to the few rules where the doubt matters.
+3. Neither? A rule born of a fault seen here is tested too: the current model may no longer make it. Give the same small task to two fresh subagents of that model, one in a worktree as it is, the other in a worktree where the rule is deleted (the skill's folder and its row in `CLAUDE.md`, for a whole skill): told only to ignore it, a subagent would still read it. This skill asks for those subagents; keep them to the few rules where the doubt matters, and read the comparison for what it is:
+
+   - Both start from the same commit, with the same prompt, which does not say what is being compared. Take one rule or one skill away at a time: with several gone at once, a worse result does not say which was missed.
+   - Judge the result (the file, the behavior, what a command prints), never the way there, against points written down before reading it, and once both have given their final report: a draft read too early made two different answers look the same.
+   - One pair shows that Claude *can* do without the rule, not that it always does: the same prompt gives different results from one run to the next. It is enough to cut general advice, which the next fault would bring back. To cut a rule born of a fault seen here, run three pairs, on the case that caused it.
+
+   When the results are as good, the rule goes.
 
 A long skill that is read rarely and changes the result is fine: length alone is no fault.
 

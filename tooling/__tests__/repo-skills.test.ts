@@ -85,6 +85,18 @@ describe('the repository’s skills', () => {
     expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });
   });
 
+  it('dates every skill review, the newest first, with its model and figures @allure.label.tag:docs', () => {
+    const changelog = readFileSync(join(SKILLS, 'skill-review', 'references', 'changelog.md'), 'utf8');
+    const headings = [...(changelog.split('\n## Reviews\n')[1] ?? '').matchAll(/^### (.+)$/gm)].map(([, text]) => text);
+    const dates = headings.map((heading) => heading?.slice(0, 10));
+
+    expect(headings.length).toBeGreaterThan(0);
+    expect(dates).toEqual([...dates].sort().reverse());
+
+    for (const heading of headings)
+      expect(heading).toMatch(/^\d{4}-\d{2}-\d{2}, Claude [\w .]+, \d+ → \d+, \d+ → \d+, \d+ → \d+$/);
+  });
+
   it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone @allure.label.tag:docs', () => {
     const rowsOf = (text: string, pattern: RegExp): (string | undefined)[] =>
       [...text.matchAll(pattern)].map(([, name]) => name).sort();

@@ -1,19 +1,12 @@
 ---
 name: honest-errors
-description: Use this skill whenever designing error handling, CLI exit codes, UI error/empty states, fallbacks, or diagnostic messages in packages, tooling, or reports.
+description: How figatellultimate says that something failed, is missing or was not checked - errors as values, diagnostics, exit codes, empty states - and the faults met here. Use this skill whenever designing error handling, CLI exit codes, fallbacks, UI error or empty states, or diagnostic messages in packages, tooling or reports.
 ---
 
-# Honest Errors
+# Honest errors
 
-Never swallow failures or present partial success as complete.
+`CLAUDE.md` ("Errors") has the rules: expected failures are `Result` values with a discriminated `code`, and a diagnostic says where, why and how to fix. What they do not say, learned here:
 
-## Rules
-
-1. **Return expected failures as values:** in packages, flow expected errors through `@figatellultimate/core`'s `Result` helpers with a discriminated `code`. Throw only for programming errors or invalid configuration, documented with `@throws`.
-2. **Preserve the cause and say how to fix:** every user-facing diagnostic states where it failed, why, and the next concrete action — in English.
-3. **Make fallbacks explicit and observable:** never silently substitute stale data, empty lists, or default values when a required step fails. Set a non-zero exit code for CLI failures.
-   - **An input that names something gone answers "not found", never everything.** The blog's filtered feed built its filters from the terms the posts still carried: once the last post of a series was gone, `?series=tour` was an unknown parameter, ignored, and subscribers would have received the whole blog. Declare what can be asked for, then check it against what exists.
-   - **An address the site announces answers.** An author only documentation pages mention had a page announcing a feed that answered 404: announce a link under the same condition that serves it, and test the two together.
-4. **Design empty, incomplete, and unavailable states deliberately:** distinguish "nothing found" from "check skipped" or "data unavailable" in UI views and generated reports.
-5. **Protect sensitive values:** never interpolate tokens, credentials, environment dumps, or private local paths into error messages or logs.
-6. **Test both sides:** cover the failing condition and the user-visible explanation or exit code.
+- **An input that names something gone answers "not found", never everything.** The blog's filtered feed built its filters from the terms the posts still carried: once the last post of a series was gone, `?series=tour` was an unknown parameter, ignored, and subscribers would have received the whole blog. Declare what can be asked for, then check it against what exists.
+- **An address the site announces answers.** An author only documentation pages mention had a page announcing a feed that answered 404: announce a link under the same condition that serves it, and test the two together.
+- **A report tells "nothing found" from "not checked" and "no data yet"**: the three look alike once drawn, and only the first is good news.

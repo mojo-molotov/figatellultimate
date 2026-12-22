@@ -63,7 +63,6 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
-| `backlog-brainstorming` | whether new backlog candidates cover fixed angles without duplicates |
 | `backlog-consolidation` | whether tracking issues, waves, and duplicate closures keep the backlog coherent |
 | `benchmark-analysis` | what costs time or memory |
 | `change-sync` | whether behavior changes stay synchronized across code, tests, docs, and skills |

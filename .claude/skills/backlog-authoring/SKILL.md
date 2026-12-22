@@ -15,3 +15,4 @@ Write clear, English-only issues that both humans and agents can execute without
 4. **Write testable `Done when` items:** describe observable outcomes a reviewer can verify, never internal process steps.
 5. **Estimate effort** with existing `effort:*` labels (`effort:XS`, `effort:S`, `effort:M`, `effort:L`, `effort:XL`).
 6. **Verify readiness:** review drafts against the [pickup criteria](../../../docs/contributing/jit-refinement.md#check-an-issue-before-pickup). Run the check on the filed issue before handoff.
+7. **Several at once:** search closed issues and the limitations written in module headers for what is already known, show the user the short list, then check the drafts with `tooling/bulk-issues-cli.ts` before creating any.

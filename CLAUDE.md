@@ -23,17 +23,16 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | Skill | Read it to |
 | --- | --- |
 | `abstraction-placement` | detect and move misplaced shared abstractions to the right layer without premature hoisting |
-| `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
+| `accessible-interaction` | build or change a component or an interactive report |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
-| `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
 | `backlog-consolidation` | organize tracking epics, waves, cross-references, and duplicate closures |
 | `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
 | `change-sync` | keep code, tests, docs, READMEs, and skills aligned after a behavior change |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
 | `commits` | write a commit message, split work into commits |
-| `cross-platform` | keep scripts, paths, processes, and tests portable across Windows, macOS, and Linux |
+| `cross-platform` | write a script, a process or a test that runs on every system |
 | `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
 | `dependabot` | merge Dependabot's pull requests, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |

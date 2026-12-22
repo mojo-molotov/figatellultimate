@@ -1,20 +1,12 @@
 ---
 name: dependency-gate
-description: Use this skill whenever adding, upgrading, replacing, or removing a dependency in the workspace, packages, tooling, or generated userland projects.
+description: What a dependency of figatellultimate must pass before it is added, replaced or removed, and the commands that check it. Use this skill whenever adding, upgrading, replacing or removing a dependency in the workspace, a package, the tooling or the projects the scaffolder generates.
 ---
 
-# Dependency Gate
+# Dependency gate
 
-Add a dependency only after checking what the platform and repository already provide.
+A published package's dependency reaches every user of the library, and `@figatellultimate/core` has none: adding one there needs a measured reason. Beyond `CLAUDE.md` ("Typing and tooling": no overrides, build scripts reviewed one by one):
 
-## Rules
-
-1. **Reuse existing capabilities first:** prefer Node built-ins, existing workspace packages, or already-installed tools before introducing a new package.
-2. **Classify the dependency type accurately:** distinguish `dependencies`, `devDependencies`, `peerDependencies`, and optional peers; never ship dev-only tools to consumers.
-3. **Check supply chain and licenses:** keep `pnpm.overrides` unused, review build scripts one by one in `pnpm-workspace.yaml`, and verify SPDX compatibility with `tooling/licenses.ts`.
-4. **Keep changes inspectable:** verify affected manifests, `pnpm-lock.yaml`, built exports, and packed tarballs (`tooling/release/check-tarballs.mts`, `tooling/release/smoke-consumer.mts`) when packages or generated projects change.
-
-## Related skills
-
-- Read `secrets-hygiene` (`.claude/skills/secrets-hygiene/SKILL.md`) for artifact and package inspection checks.
-- Read `npm-release` (`.claude/skills/npm-release/SKILL.md`) when publishing changes to npm.
+- **License:** `tooling/licenses.ts`.
+- **What ships:** `tooling/release/check-tarballs.mts` and `tooling/release/smoke-consumer.mts`, when a package's or a generated project's dependencies change.
+- **Versions** are Dependabot's to raise (the dependabot skill).
