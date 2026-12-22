@@ -427,6 +427,46 @@ export type MissingImageDiagnostic = DiagnosticOf<
   },
   string | null
 >;
+/** The redirect table (`redirects.json`) is not a list of `{ from, to }`; `expected` is the shape of an item. */
+export type InvalidRedirectsFileDiagnostic = DiagnosticOf<
+  'invalid-redirects-file',
+  'error',
+  { readonly expected: string }
+>;
+/** A redirect that leads a reader nowhere, or through several hops; the closest pages suggested for its target. */
+export type InvalidRedirectDiagnostic = DiagnosticOf<
+  'invalid-redirect',
+  'error',
+  {
+    readonly problem: 'invalid' | 'duplicate' | 'loop' | 'chain' | 'missing-target';
+    readonly from: string;
+    readonly to: string;
+    /** Where a `chain` ends; `null` for the other problems. */
+    readonly end: string | null;
+  }
+>;
+/**
+ * A redirect that may work and deserves a look: its target is no page of the content but the app may answer it, or it
+ * is another writing of a page's address (`/fr/about` for `/about`), which the site redirects once more to `end`, or
+ * its source is the address of a page, which it hides.
+ */
+export type DoubtfulRedirectDiagnostic = DiagnosticOf<
+  'doubtful-redirect',
+  'warning',
+  {
+    readonly problem: 'missing-target' | 'chain' | 'hidden-page';
+    readonly from: string;
+    readonly to: string;
+    /** The page's own address for a `chain`; `null` otherwise. */
+    readonly end: string | null;
+  }
+>;
+/** A page's file renamed since the site keeps a redirect table, which does not redirect its old address. */
+export type MissingRedirectDiagnostic = DiagnosticOf<
+  'missing-redirect',
+  'warning',
+  { readonly from: string; readonly to: string }
+>;
 /** A `testOnly` pattern matching no entry. */
 export type UnusedTestOnlyDiagnostic = DiagnosticOf<'unused-test-only', 'warning', { readonly pattern: string }, null>;
 
@@ -488,7 +528,9 @@ export type ErrorDiagnostic =
   | UnsupportedMdxPropDiagnostic
   | CannotListDirectoryDiagnostic
   | NestedDirectoriesDiagnostic
-  | MissingImageDiagnostic;
+  | MissingImageDiagnostic
+  | InvalidRedirectsFileDiagnostic
+  | InvalidRedirectDiagnostic;
 
 /** Every diagnostic reported without failing a build. */
 export type WarningDiagnostic =
@@ -502,7 +544,9 @@ export type WarningDiagnostic =
   | IndexingMismatchDiagnostic
   | DeadLinkDiagnostic
   | LongArticleDiagnostic
-  | ShallowGitHistoryDiagnostic;
+  | ShallowGitHistoryDiagnostic
+  | DoubtfulRedirectDiagnostic
+  | MissingRedirectDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
 export type InfoDiagnostic =

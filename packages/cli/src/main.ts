@@ -59,6 +59,7 @@ import { generateCompletions } from './input/completions.js';
 import { loadConfig, type LoadedConfig } from './input/load-config.js';
 import type { NextSettings } from './input/next-app.js';
 import { countDiagnostics, fresh, problemsOf, reported, reportLines } from './output/report.js';
+import { REDIRECTS_FILE } from './pipeline/redirects.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
 import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';
 import { mapBlocks, projectMap } from './pipeline/inspect.js';
@@ -680,9 +681,11 @@ function runWatch(
       const configName = basename(loaded.path);
 
       const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
-        if (isStopped() || (filename !== null && filename !== configName)) return;
+        if (isStopped() || (filename !== null && filename !== configName && filename !== REDIRECTS_FILE)) return;
 
-        reload = true;
+        // The redirect table is read by each run: a change of it alone reloads nothing.
+        if (filename !== REDIRECTS_FILE) reload = true;
+
         runner.trigger();
       });
 
