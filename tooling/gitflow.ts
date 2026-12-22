@@ -41,6 +41,8 @@
  * Limitations:
  *     - A feature's pull request targets `dev` until it boards, so that its CI runs: this check lets it join `dev`,
  *       and the gitflow skill alone says that it takes a train.
+ *     - A wagon is known by its name, not by the train it started from: opened against the other kind of train, it
+ *       would bring its passengers there. The review of that train sees them.
  *     - GitHub runs no check when a pull request changes target: `tooling/train.ts`, which boards, runs this one.
  *     - Nothing checks that a release or hotfix on `main` was merged back into `dev` before the next batch, nor which
  *       merge method (squash vs merge commit) was selected on GitHub.
