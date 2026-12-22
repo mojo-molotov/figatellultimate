@@ -215,6 +215,11 @@ describe('GitHub Actions', () => {
 
     expect(onPullRequests.length).toBeGreaterThan(1);
 
+    // Two runs of the notice for one commit would each find no comment, and each write one.
+    expect(readFileSync(join(ROOT, '.github', 'workflows', 'train-notice.yml'), 'utf8')).toMatch(
+      /^concurrency:\n {2}group: train-notice-\$\{\{ github\.event\.workflow_run\.head_sha \}\}\n {2}cancel-in-progress: false$/m,
+    );
+
     for (const file of onPullRequests) {
       expect(readFileSync(file, 'utf8'), relative(ROOT, file)).toMatch(
         /^concurrency:\n {2}group: .*github\.ref.*\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m,
