@@ -453,6 +453,7 @@ export function createNextBlog<
 
         const subfolders = pageItems(folder.subfolders, folder.page, folder.perPage);
         const sections = await sectionDataOf(subfolders, locale, folder.level === null);
+        const rootListing = blogRoutes.rootListingOf(folder);
 
         return (
           <NextBlogFolderPage
@@ -475,6 +476,14 @@ export function createNextBlog<
               paginationLabels: labels.pagination,
               failureLabels: labels.failure,
               cardLabels: entryCardLabelsFrom(t),
+              filtered:
+                rootListing === undefined
+                  ? undefined
+                  : {
+                      paged: pagedListingOf(rootListing, urls.pageSegment),
+                      facets: listingFacets(rootListing.facets, termFields),
+                      labels,
+                    },
             }}
           />
         );

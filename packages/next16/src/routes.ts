@@ -303,6 +303,8 @@ export interface OEmbedRouteOptions<L extends string, E> {
   ) =>
     | Promise<readonly { readonly name: string; readonly url?: string | undefined }[]>
     | readonly { readonly name: string; readonly url?: string | undefined }[];
+  /** The page of all the entry's authors together, linked when it has several; the first one's page without it. */
+  readonly authorsUrlOf?: ((entry: E) => string | undefined) | undefined;
   readonly site: Site;
 }
 
@@ -327,7 +329,7 @@ export interface OEmbedRoute<L extends string> {
 export function oembedRoute<L extends string, E extends { readonly locale: L }>(
   options: OEmbedRouteOptions<L, E>,
 ): OEmbedRoute<L> {
-  const { locales, urls, collection, segmentsOf, urlOf, find, titleOf, authorsOf, site } = options;
+  const { locales, urls, collection, segmentsOf, urlOf, find, titleOf, authorsOf, authorsUrlOf, site } = options;
   const knownLocale = (value: string): L | undefined => locales.find((candidate) => candidate === value);
 
   return {
@@ -351,7 +353,9 @@ export function oembedRoute<L extends string, E extends { readonly locale: L }>(
 
       const authors = await authorsOf(entry);
 
-      return Response.json(oEmbedOf({ title: titleOf(entry), locale: entry.locale, authors }, site));
+      return Response.json(
+        oEmbedOf({ title: titleOf(entry), locale: entry.locale, authors, authorsUrl: authorsUrlOf?.(entry) }, site),
+      );
     },
   };
 }

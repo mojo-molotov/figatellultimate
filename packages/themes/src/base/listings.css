@@ -13,8 +13,14 @@ main:has([data-slot='section-list']) {
     [data-slot='page-select-trigger'],
     [data-slot='page-select-fallback'],
     [data-slot='pagination']
-  ) {
+  ),
+[data-filtered-listing='loading'] main[data-folder='root'] [data-slot='folder-list'] {
   visibility: hidden;
+}
+
+/* The blog root's posts replace its folders: until they arrive, their list keeps the footer out of sight. */
+[data-filtered-listing='loading'] main[data-folder='root'] [data-slot='listing-cards'] {
+  min-height: 100svh;
 }
 
 /* When the heading and the pagination do not fit on one line, the pagination wraps below. */
@@ -309,7 +315,7 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
       [data-slot='archive-controls'],
       [data-slot='pagination']
     ),
-  main[data-scroll-batches]:not([data-batch-mode='paged'])
+  main[data-scroll-batches]:not([data-batch-mode='paged'], :has([data-listing='interactive']))
     :is(
       [data-slot='page-select-trigger'],
       [data-slot='page-select-fallback'],
