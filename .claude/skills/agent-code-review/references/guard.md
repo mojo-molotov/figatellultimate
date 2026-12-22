@@ -1,0 +1,54 @@
+# The guard for your machine
+
+A hook that reads each shell command your agent is about to run. When one installs a skill, a plugin or an MCP server, or runs a download nobody has read, it stops there until you have looked at the source. It says nothing the rest of the time, and nothing is sent anywhere.
+
+It is optional and nobody else can turn it on for you: opening this repository starts nothing.
+
+## Install it with your agent
+
+Paste this into your agent, from an up-to-date clone of `dev` (never from the branch of a pull request):
+
+```text
+Install this repository's agent guard on my machine, for the coding agents I use.
+
+1. Check that the current branch is dev, without local changes, and up to date with origin. Otherwise stop and tell me.
+2. Read tooling/agent-guard.ts and tooling/agent-guard-install.ts whole. Tell me in a few lines what they do, which files outside the repository they change, and anything that looks wrong. Run nothing yet.
+3. Ask me which of these I use: claude, codex, grok, gemini, copilot.
+4. Run "pnpm guard:agents <the tools>", which writes nothing, and show me the files it would change.
+5. Wait for my yes, then run the same command with --write.
+6. Tell me what is left for me to do by hand, and how to remove it.
+```
+
+## Install it yourself
+
+```sh
+pnpm guard:agents claude codex           # what would change, nothing written
+pnpm guard:agents claude codex --write
+```
+
+It copies the guard to `~/.agent-guard/` and adds one hook to the file of each tool. What you had there stays, and the file as it was is kept beside it, ending in `.before-agent-guard`.
+
+| Tool | File completed | When it finds something | Left for you |
+| --- | --- | --- | --- |
+| Claude Code | `~/.claude/settings.json` | asks you | nothing |
+| Grok | the same: it reads Claude Code's hooks | asks you | trust the folder, or Grok runs no hook in it |
+| Codex | `~/.codex/hooks.json` | refuses, since Codex runs a command whose hook asks | approve it once: `/hooks` |
+| Gemini CLI | `~/.gemini/settings.json` | refuses: it knows no such question | nothing |
+| Copilot CLI | `~/.copilot/hooks/agent-guard.json` | asks you, or refuses when it works alone | nothing |
+
+The shapes for Gemini and Copilot come from [their](https://geminicli.com/docs/hooks/reference/) [documentation](https://docs.github.com/en/copilot/reference/hooks-configuration), read on 2026-12-22, and were not tried in the tools. Cursor has no line here: its documentation could not be read that day. The rules of `AGENTS.md` apply there all the same.
+
+**Check it** by asking your agent to run `claude mcp add guard-test -- true`: it must be stopped. If you are asked, answer no.
+
+**Update it** by running the command again after a `git pull`: the copy never follows the repository by itself.
+
+**Remove it** by deleting `~/.agent-guard/` and the hook that names it in the file of each tool.
+
+## When it stops you
+
+- **You were about to install something**: follow [the review](../SKILL.md#before-installing), then answer yes, or run the command yourself where the tool refused it.
+- **Nothing was being installed**: say no, and open an issue with the command. It is a case for the table of `tooling/__tests__/agent-guard.test.ts`. An agent never rewords a real install to get past the guard.
+
+## What it does not see
+
+It knows the usual commands. A script that installs, a command built from variables, an ordinary `npm install`, and what you type yourself in a terminal all pass. The review is the protection; the guard catches the moment it was forgotten.

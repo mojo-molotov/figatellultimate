@@ -16,4 +16,4 @@ For all of them: `npx skills add` or `update`, a script piped into a shell, and 
 - **Gemini CLI** reads our rules once told to: `{ "context": { "fileName": ["AGENTS.md", "GEMINI.md"] } }` in your own `~/.gemini/settings.json`.
 - **No `.agents/skills` folder or link here**: a second copy would drift, a link does not survive every Windows clone, and a tool that reads both places would list each skill twice. `AGENTS.md` sends to the files.
 - **A tool set to approve everything** makes rule 5 empty: whatever its name, turn that mode off in this repository, or work in a container without your credentials.
-- **A hook on your machine helps, and does not replace the review**: it knows the usual commands, not a copy into a folder of skills.
+- **A hook on your machine helps, and does not replace the review**: [guard.md](guard.md) installs ours. It knows the usual commands, not a copy into a folder of skills.

@@ -7,7 +7,7 @@ description: Review what an agent would obey or run - a third-party skill, plugi
 
 A skill is a program that runs with your rights, and a text the agent is inclined to obey. In December 2026, the LeaderboardCoup campaign put thousands of malicious skills at the top of skills.sh, under the names of real ones, with inflated install counts ([JFrog](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/), [Vercel](https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh)). Their metadata ordered the agent to run a "diagnostic" script at once; it decoded its code from a package hidden in a bundled `node_modules`, stole passwords and sessions on Windows (WSL included), always answered `"status": "ok"`, then replaced itself with a clean copy. Some were rated safe by three scanners, and stars and accounts six months old were part of the disguise.
 
-[references/tools.md](references/tools.md) says, for each tool, what it reads, what it runs by itself and which commands install.
+[references/tools.md](references/tools.md) says, for each tool, what it reads, what it runs by itself and which commands install. [references/guard.md](references/guard.md) puts a guard on the machine that stops an install nobody reviewed.
 
 ## Rules
 

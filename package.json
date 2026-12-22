@@ -33,6 +33,7 @@
     "test:cli": "turbo run test:cli",
     "test:conformance": "turbo run build --filter=figatellultimate-example-next^... && vitest run --config vitest.conformance.config.ts",
     "test:security": "turbo run build --filter=@figatellultimate/content-collections && vitest run -t @allure.label.tag:security",
+    "guard:agents": "node tooling/agent-guard-install.ts",
     "scan:agents": "node tooling/agent-code.ts",
     "scan:code": "node tooling/semgrep.ts",
     "scan:smells": "bash -c 'set -euo pipefail; image=\"$(docker build --quiet tooling/scanners/qlty)\"; test -n \"$image\"; docker run --rm --network none --volume \"$PWD:/src:ro\" --workdir /src \"$image\" smells --all --sarif --quiet --no-upgrade-check | node tooling/smells.ts'",
