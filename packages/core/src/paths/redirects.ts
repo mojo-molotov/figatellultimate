@@ -173,7 +173,7 @@ export function findUnredirectedRenames(
   renames: readonly MigrationRedirect[],
   table: readonly MigrationRedirect[],
 ): readonly MigrationRedirect[] {
-  // A host answers an address with and without its trailing slash alike.
+  // One source for both writings: hosts match them alike, and `toNextRedirects` leaves the slash out.
   const pathOf = (address: string): string => address.replace(/(?<=.)\/$/, '');
   const covered = new Set(table.map((entry) => pathOf(entry.from)));
 

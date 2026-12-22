@@ -2,8 +2,8 @@
  * The site's redirect table (`redirects.json`, written by `migrate` or by hand), checked by `build`, `check` and
  * `watch` when the site keeps one: an old address must lead its reader to a page, in one hop.
  *
- *     redirects.json ──> loop, chain, duplicate, missing target    ──> `invalid-redirect`, an error
- *                    ──> target only the app knows, second hop     ──> `doubtful-redirect`, a warning
+ *     redirects.json ──> loop, chain, duplicate, no such content   ──> `invalid-redirect`, an error
+ *                    ──> unknown target, second hop, hidden page   ──> `doubtful-redirect`, a warning
  *     git            ──> renamed files, old address not redirected ──> `missing-redirect`, a warning
  *
  * Key design decisions:
@@ -11,8 +11,10 @@
  *       config), and is told nothing.
  *     - Renames come from git, not from the previous build: the warning lasts until the redirect is written, and a CI
  *       that never built the site gives it too.
- *     - An error only for what is a fault for certain: it stops the build. A target a route of the app may answer is a
- *       warning, and so is a missing redirect: the page may never have been published. Rejected: the addresses the site
+ *     - An error only for what is a fault for certain: it stops the build. A missing target is one under a
+ *       collection's base alone, where pages come from the content. Elsewhere the app may answer in ways no file tells
+ *       (a parameter, a rewrite, a file of `public/`), and under a taxonomy's the term of an article to come has its
+ *       page then: a warning. So is a missing redirect: the page may never have been published. Rejected: the addresses the site
  *       answers declared in the config, when a full address (`https://…`) already says that the target is elsewhere.
  *     - A target this build leaves out (a draft, a scheduled article) is accepted: `migrate` writes such redirects, and
  *       the page is to come.
@@ -20,6 +22,7 @@
  *
  * Invariants, checked by `redirects-e2e.test.ts`:
  *     - A target the content, the app or another site answers is accepted.
+ *     - A target outside the content's own addresses never stops the build.
  *     - A renamed page is reported until its old address is redirected or used again.
  *
  * Limitations: a renamed folder is reported by its entries, not by its own page. An old address is the one today's
@@ -36,6 +39,7 @@ import {
   siteAddressesOf,
   validateRedirects,
   type Diagnostic,
+  type DoubtfulRedirectDiagnostic,
   type Entry,
   type EntryDescriptor,
   type FigatellultimateConfig,
@@ -214,16 +218,41 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
   const live = (link: string): boolean => site.answers(link) || app.answers(link);
   const accepted = (link: string): boolean => live(link) || planned.answers(link);
 
+  const urlOf = (base: string): string => `/${base}`;
+  const within = (path: string, base: string): boolean => path === base || path.startsWith(`${base}/`);
+  const terms = Object.values(taxonomies).flatMap(({ pages }) => (pages === null ? [] : [urlOf(pages.base)]));
+
+  const bases = Object.values(collections)
+    .filter(({ base, mounted }) => mounted && base !== '')
+    .map(({ base }) => urlOf(base));
+
+  /** Whether only the content could answer an address: nothing else is known to, and nothing else may. */
+  const isContent = (link: string): boolean => {
+    const [, first = '', ...others] = (link.split(/[?#]/)[0] ?? '').split('/');
+    const path = Object.hasOwn(locales.info, first) ? `/${others.join('/')}` : `/${[first, ...others].join('/')}`;
+
+    return (
+      !app.mayAnswer(link) && !terms.some((base) => within(path, base)) && bases.some((base) => within(path, base))
+    );
+  };
+
+  const doubtful = (
+    problem: DoubtfulRedirectDiagnostic['data']['problem'],
+    { from, to }: MigrationRedirect,
+    end: string | null,
+    suggestions: readonly string[] = [],
+  ): Diagnostic => ({
+    code: 'doubtful-redirect',
+    severity: 'warning',
+    ...LOCATED,
+    data: { problem, from, to, end },
+    suggestions,
+  });
+
   const broken = validateRedirects(table, readable ? table.map(({ to }) => to).filter(accepted) : undefined).map(
     ({ kind, from, to, end = null }): Diagnostic =>
-      kind === 'missing-target' && app.mayAnswer(to)
-        ? {
-            code: 'doubtful-redirect',
-            severity: 'warning',
-            ...LOCATED,
-            data: { problem: kind, from, to, end },
-            suggestions: site.closest(to),
-          }
+      kind === 'missing-target' && !isContent(to)
+        ? doubtful(kind, { from, to }, end, site.closest(to))
         : {
             code: 'invalid-redirect',
             severity: 'error',
@@ -245,21 +274,18 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
       suggestions: [],
     }));
 
-  const hops = table.flatMap(({ from, to }): Diagnostic[] => {
+  const others = table.flatMap((redirect): Diagnostic[] => {
+    const { from, to } = redirect;
+    const own = site.addressOf(from);
+
+    // A redirect is read before the pages: this one keeps its readers from the page that has its address.
+    if ((own !== undefined && samePath(own, from)) || (from !== '/' && app.hasPage(from)))
+      return [doubtful('hidden-page', redirect, null)];
+
     const end = app.answers(to) ? undefined : site.addressOf(to);
 
-    return end === undefined || samePath(end, to)
-      ? []
-      : [
-          {
-            code: 'doubtful-redirect',
-            severity: 'warning',
-            ...LOCATED,
-            data: { problem: 'chain', from, to, end },
-            suggestions: [],
-          },
-        ];
+    return end === undefined || samePath(end, to) ? [] : [doubtful('chain', redirect, end)];
   });
 
-  return [...broken, ...hops, ...forgotten];
+  return [...broken, ...others, ...forgotten];
 }

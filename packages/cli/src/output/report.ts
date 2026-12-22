@@ -413,15 +413,20 @@ export function explain(diagnostic: Diagnostic): Explanation {
     case 'doubtful-redirect': {
       const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
 
-      return d.data.problem === 'chain'
-        ? {
-            message: `${redirect} leads to another writing of the page's address, redirected once more`,
-            hint: `point it at the page's own address: ${quote(d.data.end ?? d.data.to)}`,
-          }
-        : {
-            message: `${redirect} leads to no page of the content: only the app can tell whether it answers`,
-            hint: didYouMean(d.suggestions) ?? 'open the address; if it is right, write it in full, https:// included',
-          };
+      return {
+        chain: {
+          message: `${redirect} leads to another writing of the page's address, redirected once more`,
+          hint: `point it at the page's own address: ${quote(d.data.end ?? d.data.to)}`,
+        },
+        'hidden-page': {
+          message: `${redirect} hides a page: ${quote(d.data.from)} is the address of one, which nobody can open`,
+          hint: 'remove the redirect, or the page',
+        },
+        'missing-target': {
+          message: `${redirect} leads to no page of the content: only the app can tell whether it answers`,
+          hint: didYouMean(d.suggestions) ?? 'open the address; if it is right, write it in full, https:// included',
+        },
+      }[d.data.problem];
     }
     case 'missing-redirect':
       return {

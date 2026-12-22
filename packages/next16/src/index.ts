@@ -12,7 +12,7 @@
  *
  * Invariants, checked by `next.test.ts` and the example's real build:
  *     - Next's own types are returned, `x-default` included in the languages.
- *     - A redirect matches its own URL only.
+ *     - A redirect matches its own URL only, with or without its trailing slash.
  */
 import { absoluteUrl, pageMetadataOf, type EntryMetadata, type Site } from '@figatellultimate/site';
 import type { Metadata, MetadataRoute, NextConfig } from 'next';
@@ -201,7 +201,8 @@ function escapeDestination(url: string): string {
  */
 export function toNextRedirects(table: readonly Redirect[]): NextRedirect[] {
   return table.map((redirect) => ({
-    source: escapePattern(redirect.from),
+    // With its trailing slash, Next would only match it when `trailingSlash` is on; without it, always.
+    source: escapePattern(redirect.from.replace(/(?<=.)\/$/, '')),
     destination: escapeDestination(redirect.to),
     permanent: true,
   }));
