@@ -67,7 +67,7 @@
     "@viz-js/viz": "3.32.0",
     "allure": "3.34.1",
     "allure-vitest": "3.16.0",
-    "dependency-cruiser": "18.7.2",
+    "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
     "eslint-import-resolver-typescript": "4.4.6",
     "eslint-plugin-import-x": "4.19.1",
