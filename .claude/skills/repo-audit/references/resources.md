@@ -61,6 +61,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | --- | --- |
 | `abstraction-placement` | whether shared abstractions sit at the right architectural layer |
 | `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
+| `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
 | `backlog-brainstorming` | whether new backlog candidates cover fixed angles without duplicates |
@@ -84,7 +85,6 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
 | `issue-delivery` | whether PRs carry verified evidence, changesets, lessons, and post-merge cleanup |
 | `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
-| `issue-template-review` | whether issue form proposals cite recurring patterns and preserve distinctive details |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
@@ -102,6 +102,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
 | `single-source` | what is written twice, what disagrees |
 | `skill-review` | whether the skills still help, its changelog what past reviews changed |
+| `template-review` | whether the issue forms and the pull request template match what people really write |
 | `test-families` | whether each test is where it catches the most |
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |

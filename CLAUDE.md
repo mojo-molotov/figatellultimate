@@ -24,6 +24,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | --- | --- |
 | `abstraction-placement` | detect and move misplaced shared abstractions to the right layer without premature hoisting |
 | `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
+| `agent-loops` | choose a loop, its proof, its stop and its cap before repeating work |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
 | `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
@@ -36,7 +37,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `commits` | write a commit message, split work into commits |
 | `cross-platform` | keep scripts, paths, processes, and tests portable across Windows, macOS, and Linux |
 | `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
-| `dependabot` | merge Dependabot's pull requests, remove their branches |
+| `dependabot` | merge Dependabot's pull requests on trains of their own, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
 | `developer-onboarding` | guide a new developer through setup, branches, docs, issues, checks, and skills |
 | `docs-writing` | write the documentation and any prose of the example site |
@@ -47,7 +48,6 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `internal-docs` | organize or update internal docs under `docs/` |
 | `issue-delivery` | verify Done when evidence, finalize PRs, capture lessons, and clean up after merge |
 | `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
-| `issue-template-review` | match issue drafts to forms and propose refinements from recurring evidence |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
 | `measure-before-optimizing` | propose or implement a performance optimization |
@@ -66,6 +66,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `session-handoff` | stop a work session or resume one without losing or repeating work |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back |
+| `template-review` | match drafts to the issue forms, refine the forms and the pull request template from real ones |
 | `test-families` | choose where a test goes, and write it |
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
@@ -144,8 +145,8 @@ Each finding of a review, automated or human, is sorted as one-off (a slip in th
 
 The repository follows **gitflow**; the gitflow skill has the commands.
 
-- `main` holds what is stable and tested, published or not; `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green. `feature/<name>`, `fix/<name>` and `dependabot/…` join a `train/<date>` by **squash**, alone or several together, which takes them to `dev`; `train/<date>`, `batch/<date>`, `release/<version>`, `changeset-release/*`, `hotfix/<name>`, and back-merges from `main` to `dev` join by **merge commit** so `main` and `dev` share a history.
-- Work starts from `dev` on a `feature/<name>` or `fix/<name>` branch, one subject per branch, and joins `dev` on a train. A `batch/<date>` branch starts from `dev` once it is all green, weekly workflows included, and its tests have been reviewed (below); it joins `main` by merge commit, which puts the site in production and publishes nothing. When the user decides to publish, `release.yml` opens a `changeset-release/*` version pull request, or a manual `release/<version>` branch starts from `main`; either joins `main` by merge commit, and `main` is merged back into `dev` by merge commit; a `hotfix/<name>` branch starts from `main`, joins it by merge commit, and `main` is merged back into `dev` by merge commit.
+- `main` holds what is stable and tested, published or not; `dev`, the default branch, what comes next: the weekly workflows run on it and the reports describe it. **Nothing is pushed to either directly**: each change arrives by pull request, its checks green. `feature/<name>` and `fix/<name>` join a `train/<date>` by **squash**, alone or several together (five pull requests or 40 files at most, checked by `tooling/train.ts`, which boards them), which takes them to `dev`; `dependabot/…` does the same on trains of its own, `train/dependabot-<date>`, never with our work; `train/<date>`, `batch/<date>`, `release/<version>`, `changeset-release/*`, `hotfix/<name>`, and back-merges from `main` to `dev` join by **merge commit** so `main` and `dev` share a history.
+- Work starts from `dev` on a `feature/<name>` or `fix/<name>` branch, one subject per branch, and joins `dev` on a train. Work on a train already open (its review's findings, a failure of its CI) starts from that train on a `wagon/<name>` branch and joins it alone, by squash: it holds the other passengers' commits. A `batch/<date>` branch starts from `dev` once it is all green, weekly workflows included, and its tests have been reviewed (below); it joins `main` by merge commit, which puts the site in production and publishes nothing. When the user decides to publish, `release.yml` opens a `changeset-release/*` version pull request, or a manual `release/<version>` branch starts from `main`; either joins `main` by merge commit, and `main` is merged back into `dev` by merge commit; a `hotfix/<name>` branch starts from `main`, joins it by merge commit, and `main` is merged back into `dev` by merge commit.
 - **The tests are reviewed before anything new reaches `main`**: before each batch, the suite is gone through with the test-upkeep and test-integrity skills, and what that teaches goes into them. A release carries only what batches already brought; a hotfix does not wait, its own tests are reviewed with it. The gitflow skill has the steps.
 - A merged branch is deleted at once, on GitHub and on the machine, its worktree with it: only `main`, `dev`, the branches of open work and the reports' (`reports/*`) stay.
 - "Commit and push" means: on the branch of that work, with its pull request to `dev`.
