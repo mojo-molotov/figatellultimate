@@ -64,6 +64,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `single-source` | find what is written twice, choose the one that holds the truth |
+| `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back |
 | `test-families` | choose where a test goes, and write it |
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
@@ -80,6 +81,10 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 - It is adapted to this repository, never copied as is. It goes into the skill that already covers the subject whenever there is one; a new skill is for a subject none covers.
 - Only the skills that maintain the repository are concerned for now. Once work starts on those written for the library's users, the review covers them too.
 - The user is told what was added and why, or that nothing was worth it.
+
+### The monthly review of the skills
+
+Once a month, the skills themselves are reviewed with the `skill-review` skill: those that became counterproductive, too long, repeated, or that hold back what the latest Claude models do by themselves. The first entry of its changelog (`.claude/skills/skill-review/references/changelog.md`) holds the date of the last review: the first session that finds none, or one more than a month old, does it. Only a Claude model does; any other skips it and leaves the date as it is.
 
 ## Workflow
 
