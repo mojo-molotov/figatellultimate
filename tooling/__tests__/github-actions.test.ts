@@ -256,12 +256,18 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it('does not request another changeset from a version pull request or the back-merge of main into dev', () => {
+  it('does not request another changeset from a version pull request, a train or the back-merge of main into dev', () => {
     const ci = read('.github/workflows/ci.yml');
     const changesets = /\n {6}- name: Changesets\n([\s\S]*?)\n {6}- name:/.exec(ci)?.[1] ?? '';
 
     expect(changesets).toContain("!startsWith(github.event.pull_request.head.ref, 'changeset-release/')");
     expect(changesets).toContain("!(github.head_ref == 'main' && github.base_ref == 'dev')");
+
+    // A train's pull requests had both checks one by one, on commits GitHub has squashed since.
+    const messages = /\n {6}- name: Conventional commits\n([\s\S]*?)\n\n/.exec(ci)?.[1] ?? '';
+
+    for (const step of [changesets, messages])
+      expect(step).toContain("!(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')");
   });
 
   it('keeps the dependencies and the pinned actions up to date with Dependabot, its pull requests let through', () => {

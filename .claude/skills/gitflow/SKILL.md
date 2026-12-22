@@ -1,6 +1,6 @@
 ---
 name: gitflow
-description: Work on figatellultimate's branches the gitflow way - start a feature or fix from dev, open its pull request, merge it by squash, feed main with a batch of stable work by merge commit, prepare a release, fix main with a hotfix, and merge main back into dev - with the exact commands, and how to recover from a commit made on the wrong branch. Use this skill whenever you are about to create a branch, push, open or merge a pull request, or start a batch, a release, a fix or a hotfix, or the user mentions gitflow, dev, a feature branch, a batch, a release branch or a hotfix, or asks whether dev can go to main, even if they only say "push it", "open a PR" or "put it on main".
+description: Work on figatellultimate's branches the gitflow way - start a feature or fix from dev, open its pull request, merge it by squash or, several at once, on a train, feed main with a batch of stable work by merge commit, prepare a release, fix main with a hotfix, and merge main back into dev - with the exact commands, and how to recover from a commit made on the wrong branch. Use this skill whenever you are about to create a branch, push, open or merge a pull request, or start a train, a batch, a release, a fix or a hotfix, or the user mentions gitflow, dev, a feature branch, a train, a batch, a release branch or a hotfix, or asks whether dev can go to main, even if they only say "push it", "open a PR" or "put it on main".
 ---
 
 # Gitflow
@@ -12,12 +12,13 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 | `feature/<name>` | `dev` | `dev` | squash |
 | `fix/<name>` | `dev` | `dev` | squash |
 | `dependabot/…` | `dev` | `dev` (the dependabot skill) | squash |
+| `train/<date>` | `dev` | `dev`, carrying several reviewed pull requests | merge commit |
 | `batch/<date>` | `dev` | `main` | merge commit |
 | `release/<version>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `hotfix/<name>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `main` (back-merge) | `main` | `dev` | merge commit |
 
-Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged into `dev` by **squash**: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts.
+Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged into `dev` by **squash**: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts; a `train/<date>` does too, to keep one commit per pull request it carries.
 
 `<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. Use `fix/<name>` for a correction that can join `dev`; reserve `hotfix/<name>` for a fault of `main` that cannot wait for the next batch.
 
@@ -41,21 +42,67 @@ Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged
    The title becomes the commit on `dev`: a Conventional Commits header.
 
 3. Wait for CI (the ci-triage skill).
-4. Before merging, get an independent review of the diff. Note the head it reads, the full 40-character SHA of `gh pr view <n> --json headRefOid --jq .headRefOid`, then run the review its diff calls for (below). Fix or answer each finding in a comment on the pull request that names that SHA: a shell variable does not survive from one command to the next, the comment does. The author's own reading, a green CI or a passing local check do not replace the review. A fix pushed after the review is a head nobody read: note the new SHA and review again, a fix of prose proved by a command excepted (below).
-
-   How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
-   - **Code, a test, a script, a workflow or the published skill**: `/code-review medium --max-findings all --include-nits <n>`, then a confirming pass on the fixed head, without the nits. A broken rule of CLAUDE.md is ranked as a nit, which the review leaves out unless asked.
-   - **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass: that SHA is the one to pin; a fix no command can prove is reviewed again. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
-
-   For code, aim for two passes: one that finds, one that confirms. A run of passes that each found something new on the published skill's pull request had three causes, each with its remedy:
-   - **The diff never met the skills before the review.** Before the first pass, reread it against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the review's to find.
-   - **The review reports only its top findings.** Run the first pass with `--max-findings all`, so that every finding comes at once instead of one batch per pass.
-   - **A fix mended the instance, not its kind.** Before pushing a fix, look for the same fault in the rest of the diff: after the way exports were read was fixed, the way names were matched in the text, the same question of how precise a match is, was the next pass's finding.
-
-   Now and then, about one pull request in five, whatever its size, add a third pass at the `high` level once the second has confirmed: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and its pull request's review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
-5. Merge once the review of the noted head (or the proof of its prose fix) is answered and every check is green, one pull request at a time, pinned to that SHA written out in full: `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`. An empty or short value is no pin (`gh` ignores the first, refuses the second), and the head read again at merge time matches whatever was pushed since. Then `git switch dev && git pull`, and check that no dead branch is left (below). Merging several pull requests in the same minute is a batch nobody read.
+4. Reread the diff against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the train's review's to find.
+5. Once every check is green, it boards a train (below), the only way into `dev` for a feature or a fix, alone or with others. A pull request gets no `/code-review` of its own: its CI is enough to board, and the train is reviewed whole before it reaches `dev`.
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
+
+## A train
+
+Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' site: twenty merges in two days started some 180 runs. Pull requests ready together join `dev` as one, reviewed as one: a review of each cost as many passes as there were pull requests, and none saw them together. One that is ready alone takes a train of its own, since merged directly it would reach `dev` unread; a train never waits for a pull request that is not ready. Vercel deploys nothing for it (`examples/next/vercel.json`): only a batch has a preview.
+
+While a train is open, nothing else merges into `dev`: a pull request boards or waits, and a back-merge of `main` goes in before the train starts.
+
+1. Start it from `dev` (`-2` for a second one that day):
+
+   ```sh
+   git fetch origin && git push origin origin/dev:refs/heads/train/<YYYY-MM-DD>
+   ```
+
+2. Board each pull request once its checks are green, pinned to the head they ran on, its full 40-character SHA (`gh pr view <n> --json headRefOid --jq .headRefOid`): an empty or short value is no pin (`gh` ignores the first, refuses the second). GitHub requires no check to join a train, and runs none when a pull request changes target, so the commands below stop at the first thing amiss: a branch that may not board, a check red or still running, a head that moved.
+
+   ```sh
+   node tooling/gitflow.ts "$(gh pr view <n> --json headRefName --jq .headRefName)" train/<date> &&
+     gh pr checks <n> &&
+     gh pr edit <n> --base train/<date> &&
+     gh pr merge <n> --squash --delete-branch --match-head-commit <sha> ||
+     { gh pr edit <n> --base dev; false; }
+   ```
+
+   The last line puts a refused pull request back on `dev`: left on the train, it would lose its base when the train's branch is deleted.
+
+   A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
+3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
+   When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
+4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `fix/<name>` pull request that boards like the others. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
+5. Check that the train holds only its passengers, on the head to merge:
+
+   ```sh
+   git fetch origin && git rev-parse origin/train/<date> && git log --oneline origin/dev..origin/train/<date>
+   ```
+
+   One commit per pull request boarded, and the merge of `dev` when there was one.
+6. Review it, once nothing more boards (below).
+7. Merge once the review of that head (or the proof of its prose fix) is answered and every check is green: `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`. Then `git switch dev && git pull`, and check that no dead branch is left (below).
+8. Dispatch once the report workflows its passengers need.
+
+### The train's review
+
+Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `fix/<name>` pull request that boards like the others, and makes a head nobody read: review again, a fix of prose proved by a command excepted. A passenger whose findings take long is reverted, and boards a later train.
+
+How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
+
+- **Code, a test, a script, a workflow or the published skill** in any passenger: `/code-review medium --max-findings all --include-nits <n>`, then a confirming pass on the fixed head, without the nits. A broken rule of CLAUDE.md is ranked as a nit, which the review leaves out unless asked.
+- **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass; a fix no command can prove is reviewed again. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
+
+**A large train can have the cloud review instead**, `/code-review ultra <n>` (formerly `/ultrareview`), as its first pass, while the user has free ones left. Only the user can start it and see how many remain: when the train is worth it, give them the command in one line of an answer, as information, never as a question (`AskUserQuestion` stops the work until it is answered). It is worth it with code in several packages, or more than about a thousand changed lines without counting the lockfile and generated files. On a small train it is wasted: do not suggest it. When none is free, or the user has not started it by the time the train's checks are green, run the review above without waiting.
+
+Aim for two passes: one that finds, one that confirms. What made reviews run longer, with its remedy:
+
+- **The review reports only its top findings.** Run the first pass with `--max-findings all`, so that every finding comes at once instead of one batch per pass.
+- **A fix mended the instance, not its kind.** Before pushing a fix, look for the same fault in the rest of the diff: after the way exports were read was fixed, the way names were matched in the text, the same question of how precise a match is, was the next pass's finding.
+
+About one train in five, add a third pass at the `high` level once the second has confirmed: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and the review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
 
 ## A batch
 
@@ -80,7 +127,7 @@ Meanwhile, merge nothing into `dev`: the content tested would no longer be the c
 
    If `origin/main` is not yet an ancestor of `origin/dev` because a release or hotfix landed on `main`, merge `main` back into `dev` first (below) before cutting the batch.
 
-3. Open the pull request to `main`, listing what the batch brings by subject (`gh pr list --base dev --state merged`):
+3. Open the pull request to `main`, listing what the batch brings by subject (`git log --no-merges --oneline origin/main..origin/dev`, which shows the passengers of a train too):
 
    ```sh
    gh pr create --base main --title "chore: batch <YYYY-MM-DD>"
@@ -161,9 +208,10 @@ git branch --force dev origin/dev
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
 - Never merge with a failing or pending check, never with `--admin`.
-- Never merge without an answered review of the diff at the head being merged (or, for prose, at the head before a fix proved by a command: step 4). Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a feature.
+- Never merge a train into `dev` without an answered review of its diff at the head being merged (or, for prose, at the head before a fix proved by a command). A pull request boards on green checks alone, and never joins `dev` without a train. Dependabot's are read one by one, by the dependabot skill, before they board. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a train.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
-- Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.
+- Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked. Nor `train/*`: its passengers would become one commit, their messages lost and none of them revertible alone.
+- Never push to a train once it exists: what it carries was tested because it boarded by pull request (the `pre-push` hook refuses it).
 - Push and merge when the user asks for it, or has said once and for all that finished work goes out.
 - GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.
