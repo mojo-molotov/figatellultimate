@@ -450,7 +450,7 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
 describe('createContentCollectionsSource: exclude', () => {
   it.each([
     ['a pattern', "'drafts/**'"],
-    ['several', "['drafts/**', '**/*.old.mdx']"],
+    ['several, each needed', "['drafts/*.mdx', 'drafts/x/**']"],
     ['a folder', "'drafts'"],
     ['a folder and its slash', "['drafts/']"],
     ['a pattern of folder names', "'**/draf*'"],
