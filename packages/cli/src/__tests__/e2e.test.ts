@@ -291,6 +291,48 @@ export async function rejected(): Promise<void> {
     }
   });
 
+  it.each([
+    [
+      'one of the content, not confirmed',
+      'content',
+      '{ base: "tags", ownRoot: false }',
+      'this file is a page at /tags',
+    ],
+    ['one of the app, not confirmed', 'app', '{ base: "tags", ownRoot: false }', 'the app has a page at /tags'],
+    ['one of the content, confirmed', 'content', '{ base: "tags", ownRoot: true }', null],
+    ['one of the app, confirmed', 'app', '{ base: "tags", ownRoot: true }', null],
+    ['none, though the config announces one', null, '{ base: "tags", ownRoot: true }', 'nothing serves one'],
+    ['none, and none announced', null, '{ base: "tags", ownRoot: false }', null],
+    ['one of the content, the tags having no pages', 'content', 'undefined', null],
+    ['one of the content, the option left out', 'content', '{ base: "tags" }', null],
+  ])("says what the config leaves unsaid of a page at the tags' root: %s", async (_case, where, pages, expected) => {
+    await project.create(
+      'figatellultimate.config.ts',
+      FIGATELLULTIMATE_CONFIG.replace('defineLocales,', 'defineLocales, defineTaxonomy,')
+        .replace('splitRoutes: false', 'splitRoutes: true')
+        .replace('  source:', `  taxonomies: { tags: defineTaxonomy(['bot'], { pages: ${pages} }) },\n  source:`),
+    );
+
+    await project.create('app/[locale]/tags/[...url]/page.tsx', 'export default () => null;\n');
+
+    if (where === 'content') await project.create('content/pages/tags.mdx', '---\ntitle: Tags\n---\nEvery tag.\n');
+
+    if (where === 'app') await project.create('app/[locale]/tags/page.tsx', 'export default () => null;\n');
+
+    try {
+      const { code, output } = await run('build');
+
+      expect(code, output).toBe(EXIT.ok);
+
+      if (expected === null) expect(output).not.toMatch(/ownRoot|own-root/);
+      else expect(output).toContain(expected);
+    } finally {
+      await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
+      await project.remove('content/pages/tags.mdx');
+      await project.remove('app');
+    }
+  });
+
   it('never writes an absolute path into the generated modules @allure.label.severity:critical', async () => {
     const generated = await project.readDir('.figatellultimate');
 

@@ -103,6 +103,16 @@ export type RouteShadowedDiagnostic = DiagnosticOf<
   { readonly url: string; readonly route: string; readonly shadowedBy: string },
   string | null
 >;
+/**
+ * A page of the site's own at the root of a taxonomy's pages (`/tags`) that the config does not confirm, or one the
+ * config announces (`declared`) that nothing serves; `sourcePath` is `null` unless it is a content file.
+ */
+export type OwnRootDiagnostic = DiagnosticOf<
+  'own-root',
+  'warning',
+  { readonly url: string; readonly taxonomy: string; readonly declared: boolean },
+  string | null
+>;
 /** A migration target whose reparsed identity differs from the entry it came from. */
 export type MigrationIdentityDiagnostic = DiagnosticOf<
   'migration-identity',
@@ -536,6 +546,7 @@ export type ErrorDiagnostic =
 export type WarningDiagnostic =
   | UglyIndexDiagnostic
   | UntidyNameDiagnostic
+  | OwnRootDiagnostic
   | UnusedReservationDiagnostic
   | UnusedTestOnlyDiagnostic
   | UnusedFolderImageDiagnostic

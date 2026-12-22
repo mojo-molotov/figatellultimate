@@ -138,7 +138,7 @@ describe('presets', () => {
       'tags have pages by default, out of the search engines, the sitemap and the LLM artifacts',
       { tags: ['nextjs'] },
       (blog) => blog.taxonomies['tags']?.pages,
-      { base: 'tags', perPage: 12, index: 'tag-listing', collections: ['blog'], indexed: false },
+      { base: 'tags', perPage: 12, index: 'tag-listing', collections: ['blog'], indexed: false, ownRoot: false },
     ],
     [
       'tag pages take their own options, and their description from the messages that hold one',
@@ -147,7 +147,7 @@ describe('presets', () => {
         tags: {
           terms: ['nextjs'],
           messages: ['label', 'description'],
-          pages: { base: 'topics', perPage: 3, index: 'topic-listing', indexed: true, llms: true },
+          pages: { base: 'topics', perPage: 3, index: 'topic-listing', indexed: true, llms: true, ownRoot: true },
         },
       },
       (blog) => blog.taxonomies['tags']?.pages,
@@ -158,6 +158,7 @@ describe('presets', () => {
         collections: ['news'],
         metadata: { title: 'label', description: 'description' },
         llms: true,
+        ownRoot: true,
       },
     ],
     [
