@@ -24,17 +24,6 @@ async function assertFree(port: number): Promise<void> {
   await once(probe, 'close');
 }
 
-/** Fails when something already listens on the port: its answers would pass for the built site's. */
-async function assertFree(port: number): Promise<void> {
-  const probe = createServer().listen(port);
-
-  await once(probe, 'listening').catch((cause: unknown) => {
-    throw new Error(`port ${String(port)} is already in use`, { cause });
-  });
-  probe.close();
-  await once(probe, 'close');
-}
-
 /**
  * Starts the built site, asks it for each path, and stops it.
  *
