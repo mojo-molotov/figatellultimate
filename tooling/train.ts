@@ -236,21 +236,22 @@ export function board(number: string, train: string, sha: string | undefined, gh
   const target = (base: string): Answer => gh(['pr', 'edit', number, '--base', base]);
   const targeted = baseRefName === train ? undefined : target(train);
 
-  let refused: string;
+  const merged =
+    targeted === undefined || targeted.status === 0
+      ? gh(['pr', 'merge', number, '--squash', '--match-head-commit', headRefOid])
+      : undefined;
 
-  if (targeted !== undefined && targeted.status !== 0) {
-    refused = `GitHub refused to change its target: ${targeted.stderr.trim()}`;
-  } else {
-    const merged = gh(['pr', 'merge', number, '--squash', '--match-head-commit', headRefOid]);
-
-    if (merged.status === 0) return [];
-
-    refused = `GitHub refused the merge: ${merged.stderr.trim()}`;
-  }
+  const refused =
+    merged === undefined
+      ? `GitHub refused to change its target: ${targeted?.stderr.trim() ?? ''}`
+      : merged.status === 0
+        ? 'GitHub accepted the merge.'
+        : `GitHub refused the merge: ${merged.stderr.trim()}`;
 
   let now: ReturnType<typeof viewOf>;
 
-  // An answer lost on the way is not a refusal: only the pull request says whether it merged, and what it targets.
+  // Neither a refusal nor a success is taken at its word: an answer gets lost, and others change the target meanwhile.
+  // Only the pull request says whether it merged, and where.
   try {
     now = viewOf(gh, number);
   } catch {
