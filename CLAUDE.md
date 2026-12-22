@@ -183,7 +183,7 @@ The repository follows **gitflow**; the gitflow skill has the commands.
 
 Test what matters, from the outside, the way a user meets it: the public contract, never private state, and no mock of figatellultimate's own code (only at the edges: a framework's router, a browser API). The test-families skill says which family a test goes to, how each runs, and the tags and severities of its title.
 
-- **Families**: scenarios, type tests and properties (`pnpm test`), the command line's surface against the built binary (`pnpm test:cli`) and the security scans at every push; real browsers, the watch lab, conformance, macOS, the example's full build and navigation, CodeQL, hostile input and the load test weekly and on demand.
+- **Families**: scenarios, type tests and properties (`pnpm test`), the command line's surface against the built binary (`pnpm test:cli`) and the security scans at every push; real browsers, the watch lab, conformance, macOS, the example's full build and navigation, CodeQL and the load test weekly and on demand. The tests of hostile input run at every push, and weekly again for their report.
 - **Lean**: one test per behavior; a table (`it.each`) or a property rather than near-identical tests; a test that another family covers better is removed.
 - **Tests live in a sibling `__tests__` folder**; disposable file trees are generated at test time (`@japa/file-system`), never committed fixtures (the boundaries lint fixtures excepted).
 - **Scenarios are written once** and replayed on every implementation through a small adapter interface.

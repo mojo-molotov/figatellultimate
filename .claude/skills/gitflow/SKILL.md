@@ -41,11 +41,11 @@ Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged
    The title becomes the commit on `dev`: a Conventional Commits header.
 
 3. Wait for CI (the ci-triage skill). CodeRabbit reviews only when a comment asks it to (`@coderabbitai review`), and each review costs money: never write that comment unless the user asks for it. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
-4. Before merging, get an independent review of the diff. Note the head it reads, the full 40-character SHA of `gh pr view <n> --json headRefOid --jq .headRefOid`, then run the review its diff calls for (below). Fix or answer each finding in a comment on the pull request that names that SHA: a shell variable does not survive from one command to the next, the comment does. The author's own reading, a green CI or a passing local check do not replace the review. A fix pushed after the review is a head nobody read: note the new SHA and review again.
+4. Before merging, get an independent review of the diff. Note the head it reads, the full 40-character SHA of `gh pr view <n> --json headRefOid --jq .headRefOid`, then run the review its diff calls for (below). Fix or answer each finding in a comment on the pull request that names that SHA: a shell variable does not survive from one command to the next, the comment does. The author's own reading, a green CI or a passing local check do not replace the review. A fix pushed after the review is a head nobody read: note the new SHA and review again, a fix of prose proved by a command excepted (below).
 
-   How deep depends on what the diff touches:
+   How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
    - **Code, a test, a script, a workflow or the published skill**: `/code-review medium --max-findings all <n>`, then a confirming pass on the fixed head.
-   - **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, `/code-review low --max-findings all <n>`. A fix is then proved by a command that would show the fault anywhere in the repository, its output noted in the review section, in place of a confirming pass; a fix no command can prove is reviewed again. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
+   - **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output noted in the review section, in place of a confirming pass; a fix no command can prove is reviewed again. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
 
    For code, aim for two passes: one that finds, one that confirms. A run of passes that each found something new on the published skill's pull request had three causes, each with its remedy:
    - **The diff never met the skills before the review.** Before the first pass, reread it against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the review's to find.
@@ -109,7 +109,7 @@ Publishing is the user's decision, never the consequence of a merge: `release.ym
 
 ## A hotfix
 
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, run `/code-review <n>` and answer it, merge it with `gh pr merge <n> --merge --delete-branch --match-head-commit <sha>`, then merge `main` back into `dev` (below).
+Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, run `/code-review medium --max-findings all <n>` and answer it, merge it with `gh pr merge <n> --merge --delete-branch --match-head-commit <sha>`, then merge `main` back into `dev` (below).
 
 ## Bringing main back into dev
 
@@ -161,7 +161,7 @@ git branch --force dev origin/dev
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
 - Never merge with a failing or pending check, never with `--admin`. CodeRabbit's, when the user asked for a review, is the exception: it is not required.
-- Never merge without an answered review of the diff at the head being merged. Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a feature.
+- Never merge without an answered review of the diff at the head being merged (or, for prose, at the head before a fix proved by a command: step 4). Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a feature.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.
