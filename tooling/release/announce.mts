@@ -98,9 +98,10 @@ export function announcementOf(
       : `New version${named.length === 1 ? '' : 's'}: ${named.slice(0, 3).join(', ')}${others > 0 ? ` and ${String(others)} more` : ''}`;
 
   const told = packages.flatMap(changesOf);
-  const changes = LEVELS.flatMap((level) => told.filter((change) => change.level === level)).filter(
-    ({ text }, index, sorted) => sorted.findIndex((change) => change.text === text) === index,
-  );
+  // Told once, and as one that may break as soon as it may for one of its packages.
+  const changes = LEVELS.flatMap((level) => told.filter((change) => change.level === level))
+    .filter(({ text }, index, sorted) => sorted.findIndex((change) => change.text === text) === index)
+    .map((change) => ({ ...change, mayBreak: told.some(({ text, mayBreak }) => mayBreak && text === change.text) }));
 
   const listed = [
     ...changes.filter(({ mayBreak }) => mayBreak),

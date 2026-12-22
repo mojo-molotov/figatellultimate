@@ -2,8 +2,8 @@
  * The guard a contributor puts on their own machine: it stops a coding agent about to install someone's skill, plugin
  * or MCP server, or to run a script nobody read, until a person has looked at the source.
  *
- *     agent ──> shell command ──> the tool's hook (JSON on stdin) ──> withoutText ──> RULES ─┬─ none ──> silence, it runs
- *                                                                                           └─ one ───> ask, or refuse
+ *     agent ──> shell command ──> the tool's hook (JSON on stdin) ──> textOf ──> RULES ─┬─ none ──> silence, it runs
+ *                                                                                      └─ one ───> ask, or refuse
  *
  * Key design decisions:
  *     - Installed by `agent-guard-install.ts` as a copy in the home folder, never run from the repository: a branch
@@ -16,6 +16,8 @@
  *     - A quoted heredoc written to a file or a message is text: documentation that quotes an install command must not
  *       stop the work, and nor does the message of a `git` or `gh` command. One that a shell or a program runs is read
  *       as what it runs.
+ *     - Quotes, comments and continued lines are read before the rules, which are patterns and know none of them: a `|`
+ *       in what `grep` looks for starts no command, one given to `sh -c` does.
  *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`): the guard
  *       then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands through
  *       meanwhile, when nobody would see what was installed.
@@ -52,7 +54,8 @@ const WRAPPER =
 
 const WRAP = String.raw`(?:${WRAPPER}\s+${FLAGS}|g?timeout\s+${FLAGS}[\d.]+[smhd]?\s+|${ASSIGN})*`;
 // Where a command can start: a line, a separator, a substitution, or the text given to `sh -c` or `eval`.
-const START = String.raw`(?:^|[;&|(\x60{]|(?:-\w*c|\beval)\s+['"])\s*${WRAP}(?:[^\s;&|]*/)?`;
+// The path before a program's name is bounded, or a run of `(` would be read again from each of them.
+const START = String.raw`(?:^|[;&|(\x60{]|(?:-\w*c|\beval)\s+['"])\s*${WRAP}(?:[^\s;&|]{0,300}/)?`;
 const RUNNER = String.raw`(?:(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+${FLAGS}dlx|(?:npm|pnpm)\s+${FLAGS}exec|(?:npm|bun)\s+${FLAGS}x)\s+${FLAGS})`;
 const AGENT = '(?:claude|codex|grok|gemini|agy|kimi|copilot|cursor-agent|opencode)';
 const SH = '(?:ba|z|da|k|fi)?sh';
@@ -71,7 +74,8 @@ const AGENT_FOLDER = String.raw`\.(?:claude|codex|agents|grok|cursor|gemini|copi
 const RUNS = String.raw`${WRAP}(?:(?:\S*/)?(?:${SH}|${LANG})\s+${FLAGS}|source\s+|\.\s+)?(?:\./)?`;
 const CLONE = String.raw`${START}(?:git\s+${FLAGS}clone|gh\s+repo\s+clone)\s+${FLAGS}`;
 const LATER = String.raw`[\s\S]*?[;&|\n]\s*${RUNS}`;
-const END = String.raw`\s*(?=[;&|\n])`;
+/** The end of a clone: the options and the redirections that follow the address, then a separator. */
+const END = String.raw`(?:\s+(?:-[^\s;&|>]*(?:\s+[^-\s;&|>][^\s;&|>]*)?|\d?>&\d|\d*>{1,2}\s*[^\s;&|>]+))*\s*(?=[;&|\n])`;
 /** What starts a file of the current folder, once the command has entered a clone. */
 const RUNS_INSIDE = String.raw`${WRAP}(?:(?:(?:\S*/)?(?:${SH}|${LANG})\s+${FLAGS}|source\s+|\.\s+)[^-\s;&|]|\./\S)`;
 
@@ -80,6 +84,8 @@ const entered = (folder: string): string =>
 
 /** A download kept under the name its address ends with, then run from anywhere. */
 const REMOTE_NAME = String.raw`[^\n;&|]*?/(?<file>[\w.+-]*\w)(?:[?#][^\s'"]*)?['"]?(?=[\s;&|])${LATER}(?:[^\s;&|'"]*/)?\k<file>(?=$|[\s;&|)'"])`;
+/** Below the home folder alone: a project's own skills are updated with the project. */
+const HOME_FOLDER = String.raw`(?:~|\$HOME|\$\{HOME\}|/(?:Users|home)/[^\s;&|/]+|/root)/${AGENT_FOLDER}`;
 const GUARD = String.raw`\.agent-guard\b`;
 const CHANGES = String.raw`(?:rm|rmdir|unlink|touch|mv|cp|ln|tee|dd|chmod|truncate|shred|trash|rsync|sed\s+-\S*i)\b`;
 
@@ -119,28 +125,29 @@ const RULES = [
     String.raw`${START}git\s+${FLAGS}submodule\s+${FLAGS}add\b[^\n;&|]*${AGENT_FOLDER}`,
     String.raw`${START}gh\s+repo\s+clone\b[^\n;&|]*${AGENT_FOLDER}`,
     // An update is a new install.
-    String.raw`${START}git\s+${FLAGS}-C\s+['"]?[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s+${FLAGS}(?:pull|merge|rebase|reset)\b`,
+    String.raw`${START}git\s+${FLAGS}-C\s+['"]?${HOME_FOLDER}[^\s;&|]*\s+${FLAGS}(?:pull|merge|rebase|reset)\b`,
+    String.raw`${START}(?:cd|pushd)\s+['"]?${HOME_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\bgit\s[^\n;&|]*\b(?:pull|merge|rebase|reset)\b`,
     // Copied there from a clone or a download made by the same command.
     String.raw`(?:${CLONE}|${DOWNLOAD})[\s\S]*?[;&|\n]\s*${WRAP}(?:cp|mv|ln|rsync|unzip|tar)\b[^\n;&|]*${AGENT_FOLDER}`,
     String.raw`${DOWNLOAD}[^\n;&|]*${AGENT_FOLDER}`,
-    String.raw`${START}(?:cd|pushd)\s+[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\b(?:git\s[^\n;&|]*\b(?:clone|pull|merge|rebase|reset)|gh\s+repo\s+clone|curl|wget)\b`,
+    String.raw`${START}(?:cd|pushd)\s+[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\b(?:(?:git\s[^\n;&|]*\bclone|gh\s+repo\s+clone|wget)\b|curl\b[^\n;&|]*(?:\s-\w*[oO]|\s--(?:output|remote-name)|>))`,
   ),
   rule(
     'runs a download nobody has read',
     String.raw`${START}${RUNNER}(?:https?|git\+\w+|git)://`,
     String.raw`${START}${FETCH}[^\n;]*\|\s*${SHELL}`,
-    String.raw`${START}${FETCH}[^\n;&|]*\|\s*tee\s+(?:-a\s+)?(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
+    String.raw`${START}${FETCH}[^\n;&|]*\|\s*tee\s+(?:-a\s+)?(?:\./)?(?<file>(?!\./)[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
     String.raw`${POWERSHELL}${IRM}\b[^\n;|]*\|\s*${IEX}\b`,
     String.raw`${POWERSHELL}${IEX}\b[^\n;|]*\b(?:${IRM}|DownloadString)\b`,
-    String.raw`${START}${FETCH}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
+    String.raw`${START}${FETCH}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?:\./)?(?<file>(?!\./)[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
     String.raw`(?:\b${SH}|\b${LANG}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*${FETCH}`,
     String.raw`${START}curl\b(?=[^\n;&|]*\s(?:-\w*O|--remote-name))${REMOTE_NAME}`,
     String.raw`${START}wget\b${REMOTE_NAME}`,
     // Each in two patterns: in JavaScript, a reference to a folder that was not given would match nothing at all.
     String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w.-]+?)(?:\.git)?/?${END}${LATER}\k<repo>/`,
-    String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${LATER}\k<folder>/`,
+    String.raw`${CLONE}[^\s;&|]+\s+${FLAGS}(?:\./)?(?<folder>(?!\./)[\w@~./+-]*\w)/?${END}${LATER}\k<folder>/`,
     String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w.-]+?)(?:\.git)?/?${END}${entered(String.raw`(?:\./)?\k<repo>`)}`,
-    String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${entered(String.raw`\k<folder>`)}`,
+    String.raw`${CLONE}[^\s;&|]+\s+${FLAGS}(?:\./)?(?<folder>(?!\./)[\w@~./+-]*\w)/?${END}${entered(String.raw`(?:\./)?\k<folder>`)}`,
   ),
   rule(
     'changes the guard or its AFK mode, which only the user does',
@@ -183,6 +190,30 @@ function runLater(path: string, rest: string): 'shell' | 'program' | undefined {
   return how.groups?.['program'] === undefined ? 'shell' : 'program';
 }
 
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
+const TOLD_OR_KEPT = /^\s*(?:(?:export|local|readonly|declare)\s+)?\w+=["']?$/;
+
+/** The program a heredoc is given to; none when what `$(…)` prints of it may be run. */
+function readerOf(start: string): string {
+  const last =
+    start
+      .replaceAll(QUOTED, "''")
+      .split(/[;&|]+/)
+      .at(-1) ?? '';
+
+  const opened = last.lastIndexOf('$(');
+
+  if (opened === -1) return FIRST_WORD.exec(last)?.[1] ?? '';
+
+  // The message of a `git` or `gh` command, or a variable: what is written there is text.
+  const outer = last.slice(0, opened);
+  const inner = FIRST_WORD.exec(last.slice(opened + 2))?.[1];
+
+  return inner === 'cat' && (TOLD_OR_KEPT.test(outer) || /^g(?:it|h)$/.test(FIRST_WORD.exec(outer)?.[1] ?? ''))
+    ? inner
+    : '';
+}
+
 /** The command without the heredocs that nothing runs: a page or a message may quote an install command. */
 const withoutText = (command: string): string =>
   command.replaceAll(HEREDOC, (...match: readonly unknown[]) => {
@@ -192,7 +223,7 @@ const withoutText = (command: string): string =>
 
     const [start, end] = [before.replaceAll('>|', '>'), after.replaceAll('>|', '>')];
     const head = `${before}${after}\n`;
-    const word = FIRST_WORD.exec(start.split(/[;&|]+/).at(-1) ?? '')?.[1] ?? '';
+    const word = readerOf(start);
 
     if (/(?<!\|)\|(?!\|)/.test(end)) return whole;
 
@@ -230,6 +261,46 @@ const withoutMessages = (command: string): string =>
     return `${start}${kept}`;
   });
 
+/** What runs the text it is given in quotes. */
+const RUNS_TEXT = new RegExp(
+  String.raw`(?:^|[\s/])(?:${SH}|${LANG}|eval|pwsh|powershell|cmd|su|ssh|script|flock|watch|parallel|npx|npm)(?![\w-])`,
+  'i',
+);
+
+// A comment, an escaped character, a quoted text, a separator: whichever comes first.
+const TOKENS = /(?<![^\s])#[^\n]*|\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*"|[;&|\n]/g;
+
+/** The command, where a quoted text that no shell runs holds nothing that looks like the start of a command. */
+function withoutQuotedStarts(command: string): string {
+  let since = 0;
+
+  return command.replaceAll(TOKENS, (token, at: number) => {
+    if (/^[;&|\n]$/.test(token)) since = at + 1;
+
+    // A quote that opens follows no word (`don't`), and one over several lines may be an apostrophe's.
+    if (!/^['"]/.test(token) || token.includes('\n') || /[\w.]/.test(command.charAt(at - 1))) return token;
+
+    if (token.startsWith('"') && /\$\(|\x60/.test(token)) return token;
+
+    if (!/[\s;&|(){}\x60]/.test(token) || RUNS_TEXT.test(command.slice(since, at))) return token;
+
+    const text = token.slice(1, -1).replaceAll(/[;&|(){}\x60]/g, '_');
+
+    return `${token.charAt(0)}${/\s/.test(text) ? '_' : ''}${text}${token.charAt(0)}`;
+  });
+}
+
+/** What the rules read of a command: what it runs, and no text it only carries. */
+function textOf(command: string): string {
+  const lines = command.replaceAll(/\\\r?\n/g, ' ').replaceAll(/\n\s*\n/g, '\n');
+
+  return (
+    withoutQuotedStarts(withoutMessages(withoutText(lines)))
+      // The shell drops the quotes around a single word.
+      .replaceAll(/(?<=\s)(['"])([\w@/.:+-]+)\1(?=\s|$)/g, '$2')
+  );
+}
+
 /**
  * Why a person must look before a command runs.
  *
@@ -240,10 +311,7 @@ const withoutMessages = (command: string): string =>
  * reasonFor('claude mcp add x -- y'); // 'adds an MCP server'
  */
 export function reasonFor(command: string): string | undefined {
-  const read = withoutMessages(withoutText(command))
-    .replaceAll(/\\\r?\n/g, ' ')
-    // The shell drops the quotes around a single word.
-    .replaceAll(/(?<=\s)(['"])([\w@/.:+-]+)\1(?=\s|$)/g, '$2');
+  const read = textOf(command);
 
   return RULES.find(([, patterns]) => patterns.some((pattern) => pattern.test(read)))?.[0];
 }
@@ -251,7 +319,7 @@ export function reasonFor(command: string): string | undefined {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
-/** The command in what a hook receives; Copilot may give the tool's arguments as text. */
+/** The command in what a hook receives, empty for a Monitor that only listens to an address; Copilot may give the tool's arguments as text. */
 function commandOf(input: string): string | undefined {
   const event: unknown = JSON.parse(input);
 
@@ -260,7 +328,11 @@ function commandOf(input: string): string | undefined {
   const given = event['tool_input'] ?? event['toolArgs'];
   const args: unknown = typeof given === 'string' ? JSON.parse(given) : given;
 
-  return isRecord(args) && typeof args['command'] === 'string' ? args['command'] : undefined;
+  if (!isRecord(args)) return undefined;
+
+  if (event['tool_name'] === 'Monitor' && args['command'] === undefined && isRecord(args['ws'])) return '';
+
+  return typeof args['command'] === 'string' ? args['command'] : undefined;
 }
 
 /**
