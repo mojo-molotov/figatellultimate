@@ -348,6 +348,21 @@ suite.group('Listings', 'Batches of listing cards');
   );
 }
 
+// The blog root's own index: every post of the locale, for an address that filters it (`/blog?authors=…`).
+suite.group('Listings', 'Index of the blog root');
+
+for (const locale of ['fr', 'en']) {
+  const served = join(app, locale, 'listing.body');
+  const index: unknown = existsSync(served) ? JSON.parse(readFileSync(served, 'utf8')) : undefined;
+  const items = isRecord(index) && Array.isArray(index['items']) ? index['items'].length : 0;
+  const expected = blogIndex.filter((item) => item.locale === locale && !item.reserved).length;
+
+  check(
+    expected > 0 && items === expected,
+    `${locale}: the blog root's index holds ${String(items)} posts of ${String(expected)}`,
+  );
+}
+
 // The folder pages' batches: the blog's and a category's runs of sections, each section's link on its prerendered page.
 suite.group('Listings', 'Batches of folder sections');
 
@@ -2106,8 +2121,8 @@ for (const [series, unordered] of seriesParts) {
 }
 
 // Each post's oEmbed response, what Discord shows its authors from: announced in its head by an absolute URL, served
-// for it in its locale, naming every author its page names (`article:author`), linked to the first one's page (its
-// `rel="author"`), in its own language. Precondition: some posts have several authors.
+// for it in its locale, naming every author its page names (`article:author`), linked to their page (its `rel="author"`)
+// or, for several, to the blog filtered on them all, in its own language. Precondition: some posts have several authors.
 suite.group('Metadata', 'Localized oEmbed and authors');
 let coWritten = 0;
 
@@ -2134,14 +2149,24 @@ for (const item of mountedUrls.filter((page) => page.kind === 'entry' && page.co
     field('type') === 'link' && field('version') === '1.0',
     `${item.url}: its oEmbed response missing or not a link (${served})`,
   );
-  // Its authors named, the first one's page linked; a post without an author, neither.
+  // Its authors named; a post without an author, none.
   check(
     names.length === 0
       ? authorName === undefined
       : typeof authorName === 'string' && names.every((name) => authorName.includes(name)),
     `${item.url}: its oEmbed author "${String(authorName)}" does not name ${names.join(', ') || 'nobody'}`,
   );
-  check(field('author_url') === firstAuthor, `${item.url}: its oEmbed author link is not its first author's page`);
+
+  const keys = blogIndex.find((post) => post.url === item.url)?.terms.authors ?? [];
+  const query = [...keys].sort().map((key) => `authors=${key}`);
+
+  const authorLink =
+    keys.length > 1 ? `${ORIGIN}${item.locale === 'fr' ? '' : `/${item.locale}`}/blog?${query.join('&')}` : firstAuthor;
+
+  check(
+    field('author_url') === authorLink,
+    `${item.url}: its oEmbed author link is ${String(field('author_url'))}, not ${String(authorLink)}`,
+  );
 }
 
 check(coWritten > 0, 'oEmbed: no post with several authors to check');

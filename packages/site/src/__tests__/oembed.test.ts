@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { oEmbedOf, type Site } from '../index.js';
+import { oEmbedOf, type OEmbed, type Site } from '../index.js';
 
 const site: Site = { origin: 'https://example.com', name: 'Figatellultimate', defaultLocale: 'fr' };
 
@@ -26,24 +26,28 @@ describe('oEmbedOf', () => {
     ['fr', 'Igor et Napoléon'],
     ['en', 'Igor and Napoléon'],
   ])(
-    'names every author in the entry’s language (%s), linked to the first one’s page: one link only',
+    'names every author in the entry’s language (%s), linked to their common page, else to the first one’s',
     (locale, names) => {
-      const embed = oEmbedOf(
-        {
-          title: 'Two hands',
-          locale,
-          authors: [
-            { name: 'Igor', url: `${locale === 'fr' ? '' : '/en'}/authors/igor` },
-            { name: 'Napoléon', url: `${locale === 'fr' ? '' : '/en'}/authors/napoleon` },
-          ],
-        },
-        site,
-      );
+      const prefix = locale === 'fr' ? '' : '/en';
 
-      expect([embed.author_name, embed.author_url]).toEqual([
-        names,
-        `https://example.com${locale === 'fr' ? '' : '/en'}/authors/igor`,
-      ]);
+      const entry = {
+        title: 'Two hands',
+        locale,
+        authors: [
+          { name: 'Igor', url: `${prefix}/authors/igor` },
+          { name: 'Napoléon', url: `${prefix}/authors/napoleon` },
+        ],
+      };
+
+      const authorsUrl = `${prefix}/blog?authors=igor&authors=napoleon`;
+      const linksOf = (embed: OEmbed) => [embed.author_name, embed.author_url];
+
+      expect(linksOf(oEmbedOf({ ...entry, authorsUrl }, site))).toEqual([names, `https://example.com${authorsUrl}`]);
+      expect(linksOf(oEmbedOf(entry, site))).toEqual([names, `https://example.com${prefix}/authors/igor`]);
+      // One author alone keeps their own page.
+      expect(oEmbedOf({ ...entry, authors: entry.authors.slice(1), authorsUrl }, site).author_url).toBe(
+        `https://example.com${prefix}/authors/napoleon`,
+      );
     },
   );
 
