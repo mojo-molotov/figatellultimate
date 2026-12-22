@@ -210,6 +210,7 @@ describe('renderIndex', () => {
       '<a href="roadmap/"><span class="kind kind-dashboard" role="img" aria-label="Dashboard"></span>roadmap/</a>',
     );
     expect(html).toMatch(/\.kind-allure \{ background-image: url\("data:image\/svg\+xml,%3Csvg/);
+    expect(html).toMatch(/\.kind-dashboard \{ background-image: url\("data:image\/svg\+xml,%3Csvg/);
     // The tile drifts by exactly its width each loop, and stands still for whoever asks for less motion.
     expect(html).toContain('background: url(reports-tile.avif) 0 0 / 600px 600px repeat');
     expect(html).toContain('@keyframes tile-drift { to { background-position: -600px 0; } }');
