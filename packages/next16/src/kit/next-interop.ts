@@ -81,7 +81,7 @@ const normalizePathname = (pathname: string): string =>
 const normalizedSearch = (params: URLSearchParams): string => (params.size === 0 ? '' : `?${params.toString()}`);
 
 let pendingScroll: PendingScroll | undefined;
-/** The address Back or Forward leads to, until it commits. */
+/** The browser's address after Back or Forward, until the page commits. */
 let traversedTo: string | undefined;
 let held: AbortController | undefined;
 const batchEntries = new Map<string, BatchHistoryEntry>();
@@ -130,12 +130,36 @@ function applyScroll(pending: PendingScroll): void {
   if (pending.hadWaiting || pending.entry === undefined) pendingScroll = undefined;
 }
 
-/** Keeps the page where it is while the browser's toolbar returns, until the reader moves it. */
+/** The address the browser shows, base path included, which Next's own leaves out. */
+const browserAddress = (): string =>
+  normalizePathname(window.location.pathname) + normalizedSearch(new URLSearchParams(window.location.search));
+
+/** Puts the page back where a link opened it: at the anchor of its address once it is there, else at its top. */
+function placeAgain(): void {
+  const { hash } = window.location;
+
+  if (hash === '') {
+    if (window.scrollY !== 0) window.scrollTo({ top: 0, behavior: 'instant' });
+
+    return;
+  }
+
+  let id = hash.slice(1);
+
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Malformed (`#%E0`): read as it is written.
+  }
+
+  document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+}
+
+/** Keeps the page where a link opened it while the browser's toolbar returns, until the reader moves it. */
 function holdScroll(): void {
   held?.abort();
 
   const hold = new AbortController();
-  const top = window.scrollY;
   const end = performance.now() + HOLD_MS;
   const { signal } = hold;
 
@@ -145,7 +169,7 @@ function holdScroll(): void {
     'resize',
     () => {
       if (performance.now() > end) hold.abort();
-      else if (window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' });
+      else placeAgain();
     },
     { signal },
   );
@@ -171,7 +195,7 @@ function traversed(event: PopStateEvent): void {
   const search = normalizedSearch(new URLSearchParams(window.location.search));
 
   held?.abort();
-  traversedTo = pathname + search;
+  traversedTo = browserAddress();
 
   pendingScroll =
     top !== undefined
@@ -278,16 +302,18 @@ export function NextNavigationScroll(): ReactNode {
     const pending = pendingScroll;
     const address = pathname + search;
     const left = shown.current;
-    const forward = left !== undefined && left.address !== address && traversedTo !== address;
+    const forward = left !== undefined && left.address !== address && traversedTo !== browserAddress();
     let placed = false;
 
     shown.current = { pathname, address };
     traversedTo = undefined;
 
     if (pending !== undefined && pending.pathname === pathname && pending.search === search) {
+      const before = pending.applied;
+
       pending.committed = true;
       applyScroll(pending);
-      placed = pending.applied;
+      placed = pending.applied && !before;
     }
 
     // Next placed a page that another link opened: at its top, or at the anchor of its address.
