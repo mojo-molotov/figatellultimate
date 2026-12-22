@@ -86,7 +86,7 @@ const GRAPHS_STYLE = `
 .doc-render p{margin:0;color:var(--fg-soft)}
 .pkg-split{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .pkg-mobile-sel{width:100%}
-.pkg-sidebar{display:none;gap:6px;max-height:680px;overflow-y:auto}
+.pkg-sidebar{display:none;gap:6px;max-height:clamp(240px,calc(100vh - 240px),680px);overflow-y:auto}
 .pkg-item{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:500 13.5px var(--mono);cursor:pointer;text-align:left}
 .pkg-item:hover{border-color:var(--border);background:var(--surface-alt)}
 .pkg-item[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
@@ -1362,6 +1362,28 @@ function buildAdjacencyDetails(
   return details;
 }
 
+/** A box's place on the vertical axis, in pixels. */
+interface VerticalBox {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * How far a list scrolls to show one of its rows: to the middle of the list when any of it is cut off, not at all
+ * when it is whole.
+ *
+ * @param list - The list's visible box.
+ * @param row - The row's box, on the same axis.
+ * @returns The distance to add to the list's scroll position, in pixels.
+ * @example
+ * listScrollBy({ top: 0, bottom: 400 }, { top: 600, bottom: 640 }); // 420: the row comes to the middle
+ */
+export function listScrollBy(list: VerticalBox, row: VerticalBox): number {
+  if (row.top >= list.top && row.bottom <= list.bottom) return 0;
+
+  return (row.top + row.bottom - list.top - list.bottom) / 2;
+}
+
 function bindSearchListKeys(input: HTMLInputElement, box: HTMLElement): void {
   input.dataset['help'] = 'Use ↑ and ↓ to browse results, Enter to select and Escape to dismiss.';
   input.addEventListener('keydown', (ev) => {
@@ -1924,6 +1946,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       btn.append(rt.el('span', undefined, hit.fn.id), rt.el('span', 'pkg-tag', hit.pkg));
       btn.addEventListener('click', () => {
         activeName = hit.pkg;
+        toPlace = true;
         selectedFile = hit.fn.id;
         noticeMsg = '';
         searchHitsBox.hidden = true;
@@ -1932,6 +1955,21 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       });
       searchHitsBox.append(btn);
     }
+  };
+
+  // A package chosen elsewhere than in the list, still to be shown there. A click in the list or a redraw for another
+  // reason leaves the list where the reader put it.
+  let toPlace = true;
+
+  /** Scrolls the list, never the page, to the package: the reader sees what the control carried over. */
+  const placeSidebar = (): void => {
+    const row = sidebar.querySelector('.pkg-item[aria-pressed="true"]');
+
+    // No height while its tab is hidden or the screen too narrow for it: placed once it shows.
+    if (!toPlace || row === null || sidebar.clientHeight === 0) return;
+
+    toPlace = false;
+    sidebar.scrollTop += listScrollBy(sidebar.getBoundingClientRect(), row.getBoundingClientRect());
   };
 
   const draw = (): void => {
@@ -1955,6 +1993,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       });
       sidebar.append(b);
     }
+
+    placeSidebar();
 
     content.textContent = '';
     const pkg = pkgByName.get(activeName);
@@ -2177,14 +2217,19 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
   mobileSel.addEventListener('change', () => {
     activeName = mobileSel.value;
+    toPlace = true;
     selectedFile = '';
     noticeMsg = '';
     setGraphUrlParams('explorer', activeName, '', false);
     draw();
   });
+  window.addEventListener('dash:tab', placeSidebar);
+  // The list replaces the select on a wider window, or a tablet turned.
+  window.addEventListener('resize', placeSidebar);
   window.addEventListener('graphs:pkg', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
       activeName = ev.detail;
+      toPlace = true;
       selectedFile = '';
       noticeMsg = '';
       setGraphUrlParams('explorer', activeName, '', false);
@@ -2199,6 +2244,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
       if (pkgByName.has(pkg)) {
         activeName = pkg;
+        toPlace = true;
         selectedFile = node;
         noticeMsg = '';
         draw();
@@ -2215,6 +2261,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
       if (matched !== undefined) {
         activeName = matched.name;
+        toPlace = true;
 
         if (p.node.length === 0 || matched.nodes.some((n) => n.id === p.node)) {
           selectedFile = p.node;
@@ -2239,6 +2286,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   split.append(mobileSel, sidebar, content);
   card.append(head, searchHitsBox, noticeBox, split);
   panel.append(card);
+  // A link straight to a package: its tab may already be shown.
+  placeSidebar();
 }
 
 function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
@@ -2776,6 +2825,7 @@ export function renderGraphsDashboard(
       graphUrlParams,
       setGraphUrlParams,
       bindSearchListKeys,
+      listScrollBy,
       buildAdjacencyDetails,
       traceMermaid,
       drawMermaidFlowchartSvg,
