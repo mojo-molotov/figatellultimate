@@ -20,6 +20,10 @@
  *       then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands through
  *       meanwhile, when nobody would see what was installed.
  *
+ *     - What it promises is bounded, for a list of forbidden commands never ends: the install commands of the tools it
+ *       knows, and a script fetched and run by the same command, as a page tells one to paste them. A disguise, or a
+ *       program it does not know, is out of its reach: such a gap is a limitation, not a fault to chase.
+ *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - What the hook cannot read is asked about, never let through in silence.
  *     - A long command is judged without a search that never ends: a hook that times out lets the command run.
@@ -55,6 +59,12 @@ const SH = '(?:ba|z|da|k|fi)?sh';
 const LANG = String.raw`(?:python[\d.]*|node|bun|deno|perl|ruby|php)`;
 const SHELL = String.raw`&?\s*(?:[^\s;&|]*/(?=env\s))?${WRAP}(?:[^\s;&|]*/)?(?:${SH}\b|${LANG}\s*(?:-\s*)?(?:$|[;&|)'"]))`;
 const DOWNLOAD = String.raw`${START}(?:curl|wget)\b`;
+/** What prints a file from elsewhere. */
+const FETCH = String.raw`(?:curl|wget|gh\s+(?:api|gist\s+view|release\s+download))\b`;
+/** Where a command starts in PowerShell too, whose names have no case. */
+const POWERSHELL = String.raw`(?:^|[;&|({]|\s-[Cc](?:ommand)?\s+['"])\s*`;
+const IRM = '[Ii](?:[Rr][Mm]|[Ww][Rr]|nvoke-(?:WebRequest|RestMethod))';
+const IEX = '(?:[Ii][Ee][Xx]|[Ii]nvoke-[Ee]xpression)';
 const INSTALL = '(?:add|a|install|i|update|upgrade)';
 const AGENT_FOLDER = String.raw`\.(?:claude|codex|agents|grok|cursor|gemini|copilot)/(?:skills|plugins|extensions)\b`;
 /** What runs a file: a shell, a language, `source`, or the file itself. */
@@ -108,17 +118,22 @@ const RULES = [
     String.raw`${START}git\s[^\n;&|]*${AGENT_FOLDER}[^\n;&|]*\sclone\b`,
     String.raw`${START}git\s+${FLAGS}submodule\s+${FLAGS}add\b[^\n;&|]*${AGENT_FOLDER}`,
     String.raw`${START}gh\s+repo\s+clone\b[^\n;&|]*${AGENT_FOLDER}`,
+    // An update is a new install.
+    String.raw`${START}git\s+${FLAGS}-C\s+['"]?[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s+${FLAGS}(?:pull|merge|rebase|reset)\b`,
     // Copied there from a clone or a download made by the same command.
     String.raw`(?:${CLONE}|${DOWNLOAD})[\s\S]*?[;&|\n]\s*${WRAP}(?:cp|mv|ln|rsync|unzip|tar)\b[^\n;&|]*${AGENT_FOLDER}`,
     String.raw`${DOWNLOAD}[^\n;&|]*${AGENT_FOLDER}`,
-    String.raw`${START}(?:cd|pushd)\s+[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\b(?:git\s[^\n;&|]*\bclone|gh\s+repo\s+clone|curl|wget)\b`,
+    String.raw`${START}(?:cd|pushd)\s+[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\b(?:git\s[^\n;&|]*\b(?:clone|pull|merge|rebase|reset)|gh\s+repo\s+clone|curl|wget)\b`,
   ),
   rule(
     'runs a download nobody has read',
     String.raw`${START}${RUNNER}(?:https?|git\+\w+|git)://`,
-    String.raw`${DOWNLOAD}[^\n;]*\|\s*${SHELL}`,
-    String.raw`${DOWNLOAD}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
-    String.raw`(?:\b${SH}|\b${LANG}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*(?:curl|wget)\b`,
+    String.raw`${START}${FETCH}[^\n;]*\|\s*${SHELL}`,
+    String.raw`${START}${FETCH}[^\n;&|]*\|\s*tee\s+(?:-a\s+)?(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
+    String.raw`${POWERSHELL}${IRM}\b[^\n;|]*\|\s*${IEX}\b`,
+    String.raw`${POWERSHELL}${IEX}\b[^\n;|]*\b(?:${IRM}|DownloadString)\b`,
+    String.raw`${START}${FETCH}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
+    String.raw`(?:\b${SH}|\b${LANG}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*${FETCH}`,
     String.raw`${START}curl\b(?=[^\n;&|]*\s(?:-\w*O|--remote-name))${REMOTE_NAME}`,
     String.raw`${START}wget\b${REMOTE_NAME}`,
     // Each in two patterns: in JavaScript, a reference to a folder that was not given would match nothing at all.
@@ -129,8 +144,8 @@ const RULES = [
   ),
   rule(
     'changes the guard or its AFK mode, which only the user does',
-    String.raw`\bguard:agents\s+afk\s+(?:on|off)\b`,
-    String.raw`\bagent-guard-install\.ts\s+afk\s+(?:on|off)\b`,
+    String.raw`\bguard:agents\s+${FLAGS}afk\s+(?:on|off)\b`,
+    String.raw`\bagent-guard-install\.ts\s+${FLAGS}afk\s+(?:on|off)\b`,
     // The branch's version would replace the copy that judges it.
     String.raw`\b(?:guard:agents|agent-guard-install\.ts)\b[^\n;&|]*\s--write\b`,
     String.raw`${START}${CHANGES}[^\n;&|]*${GUARD}`,
@@ -187,7 +202,8 @@ const withoutText = (command: string): string =>
 
     if (word !== 'cat' && word !== 'tee') return whole;
 
-    const rest = command.slice(command.indexOf(whole) + whole.length);
+    // Run on the line that opens the heredoc, or after it.
+    const rest = `${end}\n${command.slice(command.indexOf(whole) + whole.length)}`;
 
     for (const [, , path = ''] of `${start}${end}`.matchAll(WRITTEN_TO)) {
       const how = runLater(path, rest);

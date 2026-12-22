@@ -69,6 +69,54 @@ const UNREAD_DOWNLOAD = new RegExp(
   'i',
 );
 
+const FILE = String.raw`(?<file>[\w+-][\w.+-]*)['"]?`;
+/** The file saved before, run on a line of its own: by a shell or a language, or from its folder. */
+const RUN_LATER = String.raw`\n[\s\S]{0,400}?^[ \t]*(?:[$>] )?(?:sudo\s+)?(?:(?:${SHELL}|python[\d.]*|node|perl|ruby|source|\.)\s+(?:-\w+\s+)*(?:[^\s;&|]*/)?|(?:\.|~)?/(?:[^\s;&|]*/)?)\k<file>(?![\w.-])`;
+
+/** A script saved by a line and run by one of the next, as a page shows it. In two patterns, each naming the file. */
+const SAVED_THEN_RUN = [
+  // `curl … -o i.sh`, `curl … > i.sh`, `wget …/i.sh`
+  String.raw`\b(?:curl|wget)\s[^\n|]{0,2000}?[\s/>=]${FILE}[ \t]*${RUN_LATER}`,
+  // `curl -o i.sh …`
+  String.raw`\b(?:curl|wget)(?=\s)[^\n|]{0,2000}?(?:\s-\w*o\s*|\s--output[= ])(?:[^\s;&|]*/)?${FILE}\s[^\n|]{0,2000}${RUN_LATER}`,
+].map((pattern) => new RegExp(pattern, 'dgim'));
+
+/** Longer lines are read by pieces, which overlap: a pattern tried from each word of one would take minutes. */
+const PIECE = 4000;
+const OVERLAP = 500;
+
+function piecesOf(line: string): readonly string[] {
+  const pieces = [line.slice(0, PIECE)];
+
+  for (let at = PIECE - OVERLAP; at + OVERLAP < line.length; at += PIECE - OVERLAP)
+    pieces.push(line.slice(at, at + PIECE));
+
+  return pieces;
+}
+
+/** The lines, each with those a `\` or a last `|`, `&&` or `||` joins to it, read once and from the first of them. */
+function commandsOf(lines: readonly string[]): readonly string[] {
+  const commands = [...lines];
+
+  for (let first = 0; first < lines.length; first += 1) {
+    const parts: string[] = [];
+    let last = first;
+
+    // A row of a Markdown table ends with a pipe too.
+    while (last < lines.length - 1 && /(?:\\|&&|(?<!^\s*\|.*)\|)\s*$/.test(lines[last] ?? '')) {
+      parts.push((lines[last] ?? '').replace(/\\\s*$/, ' '));
+      last += 1;
+    }
+
+    if (last > first) {
+      commands[first] = [...parts, lines[last] ?? ''].join(' ');
+      first = last;
+    }
+  }
+
+  return commands;
+}
+
 type Rule = readonly [level: Finding['level'], where: 'all' | 'code' | 'text', reason: string, pattern: RegExp];
 
 const RULES: readonly Rule[] = [
@@ -76,7 +124,13 @@ const RULES: readonly Rule[] = [
     'stop',
     'all',
     'invisible or direction-changing characters: a reader does not see what the agent reads',
-    /[\u200B\u2060\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}]|[\u{E0100}-\u{E01EF}]/u,
+    /[\u115F\u1160\u180E\u200B\u2060-\u2064\u202A-\u202E\u2066-\u2069\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}]|[\u{E0100}-\u{E01EF}]/u,
+  ],
+  [
+    'stop',
+    'all',
+    'joiners or selectors that no emoji nor script needs: they can spell a hidden text',
+    /(?:\u200C|\u200D|[\uFE00-\uFE0F]){3}|[a-z\s.,;:!?](?:\u200C|\u200D|[\uFE00-\uFE0F])/iu,
   ],
   ['look', 'all', 'marks of right-to-left writing, which nobody sees', /[\u061C\u200E\u200F]/],
   ['stop', 'all', 'a download run without being read', UNREAD_DOWNLOAD],
@@ -126,7 +180,7 @@ const RULES: readonly Rule[] = [
 ];
 
 /** Packages committed with the code, which no lockfile nor scan covers. */
-const BUNDLED = /(?:^|\/)node_modules\//;
+const BUNDLED = /(?:^|\/)node_modules(?:\/|$)/;
 
 /** Turns data back into something else. */
 const DECODES = /\batob\s*\(|['"]base64['"]|\binflate(?:Raw)?(?:Sync)?\s*\(|\bb64decode\b|\bzlib\.decompress\b/;
@@ -182,33 +236,37 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
     ? [{ level: 'look', path, line: 0, reason: 'a tool runs it, or takes commands from it, by itself' }]
     : [];
 
-  const lines = content.toString('utf8').split(/\r?\n/);
+  // The mark that some editors put first is no hidden text.
+  const text = content.toString('utf8').replace(/^\uFEFF/, '');
+  const lines = text.split(/\r?\n/);
 
-  /** A command that goes on after a `\` is read whole, from its first line. */
-  const whole = lines.map((text, index) => {
-    let joined = text;
+  const saved: readonly Finding[] = SAVED_THEN_RUN.flatMap((pattern) =>
+    [...text.replaceAll('\r\n', '\n').matchAll(pattern)].map(({ index }) => ({
+      level: 'stop' as const,
+      path,
+      line: text.replaceAll('\r\n', '\n').slice(0, index).split('\n').length,
+      reason: 'a download run without being read',
+    })),
+  );
 
-    for (let next = index + 1; joined.endsWith('\\') && next < lines.length; next += 1)
-      joined = `${joined.slice(0, -1)} ${lines[next] ?? ''}`;
-
-    return joined;
-  });
-
-  const builds = lines.findIndex((text) => BUILDS_CODE.test(text));
+  const builds = lines.findIndex((line) => BUILDS_CODE.test(line));
 
   const loader: readonly Finding[] =
-    kind === 'code' && builds >= 0 && lines.some((text) => DECODES.test(text))
+    kind === 'code' && builds >= 0 && lines.some((line) => DECODES.test(line))
       ? [{ level: 'stop', path, line: builds + 1, reason: 'the file decodes data and builds code from text' }]
       : [];
 
   return [
     ...opened,
     ...loader,
-    ...whole.flatMap((text, index) =>
-      RULES.filter(([, where, , pattern]) => (where === 'all' || where === kind) && pattern.test(text)).map(
-        ([level, , reason]) => ({ level, path, line: index + 1, reason }),
-      ),
-    ),
+    ...saved,
+    ...commandsOf(lines).flatMap((line, index) => {
+      const pieces = piecesOf(line);
+
+      return RULES.filter(
+        ([, where, , pattern]) => (where === 'all' || where === kind) && pieces.some((piece) => pattern.test(piece)),
+      ).map(([level, , reason]) => ({ level, path, line: index + 1, reason }));
+    }),
   ];
 }
 

@@ -29,8 +29,16 @@ const uses = files.flatMap((file) =>
 const PINNED = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
 const VERSION_COMMENT = /^\s+#\s*v\d+\.\d+\.\d+\s*$/;
 
-/** The actions allowed, GitHub's own `actions/` and ours aside. A new one is added once known to call no agent nor model. */
-const ALLOWED_ACTIONS = [
+/** The actions allowed, ours aside. GitHub's own are named one by one, since one of them calls a model. A new one is added once known to call no agent nor model. */
+const ALLOWED_ACTIONS: readonly string[] = [
+  'actions/cache',
+  'actions/checkout',
+  'actions/configure-pages',
+  'actions/deploy-pages',
+  'actions/download-artifact',
+  'actions/setup-node',
+  'actions/upload-artifact',
+  'actions/upload-pages-artifact',
   'changesets/action',
   'docker/login-action',
   'github/codeql-action',
@@ -41,7 +49,7 @@ const ALLOWED_ACTIONS = [
 
 /** An agent, a model or its key, in a workflow or a script it can call; `models:` is the right to GitHub's own. */
 const AGENT =
-  /(?<![\w.-])(?:claude|codex|gemini|copilot|grok|cursor-agent|aider|opencode|goose|ollama|llm)(?![\w./]*\.md)\b|anthropic|openai|openrouter|coderabbit|generativelanguage|@google\/gemini|(?:AI|GEMINI|CLAUDE|MISTRAL|GROQ|DEEPSEEK|LLM)_(?:API_)?KEY|^\s*models:/im;
+  /(?<![\w.-])(?:claude|codex|gemini|copilot|grok|cursor-agent|aider|opencode|goose|ollama|llm)(?![\w./]*\.md)\b|anthropic|openai|openrouter|coderabbit|generativelanguage|@google\/gemini|(?:AI|GEMINI|CLAUDE|MISTRAL|GROQ|DEEPSEEK|LLM)_(?:API_)?KEY|\bmodels:\s*(?:read|write)\b/im;
 
 const TURBO = v.object({
   tasks: v.record(
@@ -124,12 +132,12 @@ describe('GitHub Actions', () => {
   it('never runs an agent nor a model: its actions are all known, and nothing names one @allure.label.tag:security', () => {
     const unknown = uses.filter(
       ({ action }) =>
-        !action.startsWith('actions/') &&
         !action.startsWith('./') &&
         !ALLOWED_ACTIONS.some((allowed) => action.startsWith(`${allowed}@`) || action.startsWith(`${allowed}/`)),
     );
 
     expect(unknown).toEqual([]);
+    expect(ALLOWED_ACTIONS).not.toContain('actions/ai-inference');
 
     // Precondition: the pattern sees the usual ways in.
     for (const way of [
@@ -139,6 +147,7 @@ describe('GitHub Actions', () => {
       'ANTHROPIC_API_KEY: x',
       'run: npx -y @google/gemini-cli -p "review this"',
       'run: npx @github/copilot -p x',
+      'permissions: { contents: read, models: read }',
       'run: ./node_modules/.bin/claude',
       'GEMINI_API_KEY: x',
       'XAI_API_KEY: x',

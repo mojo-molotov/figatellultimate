@@ -60,4 +60,6 @@ While it is on, the guard refuses where it would have asked, in every tool: no q
 
 ## What it does not see
 
-It knows the usual commands. A script that installs, a command built from variables, an ordinary `npm install`, a settings file edited without the shell, and what you type yourself in a terminal all pass. The review is the protection; the guard catches the moment it was forgotten.
+It promises two things: to stop the install commands of the tools it knows, and a script fetched and run by the same command, as a page tells you to paste them. A list of forbidden commands never ends, so a disguise or a program it does not know is out of its reach, and such a gap is not a bug.
+
+A script that installs, a command built from variables, an ordinary `npm install`, a settings file edited without the shell, and what you type yourself in a terminal all pass. The review is the protection; the guard catches the moment it was forgotten.
