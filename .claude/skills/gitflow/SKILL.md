@@ -112,7 +112,7 @@ The command reads this table under "## Review" in the train's description, a lin
 - **Fixed by**: the wagon, or `answered: <why it stays>`.
 - **Lesson**: the skill changed, or `none: <why it cannot come back>`. A lesson that did not prevent a repeat is rewritten, not added to.
 - **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
-- **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, and the command under Concerns.
+- **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, the command under Concerns, and under "Fixed by" the fix it proves. It stands for that fix and the merge of `dev` alone: anything else that boarded still has to be read.
 
 Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
 

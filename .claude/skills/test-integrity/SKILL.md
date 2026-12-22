@@ -33,6 +33,7 @@ A test must be trustworthy, deterministic, independent, and able to fail for the
   - a byte or a character that makes the reader give up, and what the rule then says;
   - the configuration somewhere else (`CODEX_HOME`), another version of the program that runs the rule;
   - the rule itself removed, replaced or switched off;
+  - in a list of entries, a harmless one after the bad one: our merge command read the last line of the review's table, and a `proof` written after a merge of `dev` hid a feature nobody had read;
   - then what it must let through, as close as possible to what it refuses.
 
   - an input made to hold it up: 20,000 lines, one line of 100 KB, each line joined to the next.

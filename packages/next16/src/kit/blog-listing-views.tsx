@@ -12,13 +12,14 @@
  *
  * Key design decisions:
  *     - A listing loads on scroll on a phone, filtered or not, as folders do. An address that holds a page keeps the
- *       pagination there: it was shared or kept for that page, which a list starting over would lose.
+ *       pagination there: it was shared or kept for that page, which a list starting over would lose. Its links back to
+ *       the first page keep it too: a control that leaves as it is used takes the keyboard focus with it.
  *     - What scrolling adds comes from the files the pages already use, by the same loaders and their cache: nothing is
  *       built nor fetched twice.
  *
  * Invariants, checked by `kit-blog.test.tsx`:
  *     - On a phone, a filter keeps to its posts as they load on scroll, and another one starts the list over.
- *     - An address with a page in it is paginated on a phone too.
+ *     - An address with a page in it is paginated on a phone too, and stays so until another selection is made.
  */
 import {
   batchPath,
@@ -63,13 +64,31 @@ import {
   type PostItem,
   type SectionData,
 } from '@figatellultimate/site/blog';
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type Ref,
+} from 'react';
 
 import { loadFolderBatch, loadListingBatch, loadListingChunk, loadListingIndex } from './blog-loaders.js';
 
 const subscribeFilteredListing = (): (() => void) => () => {};
 const readFilteredListingLoading = (): boolean => document.documentElement.dataset['filteredListing'] === 'loading';
 const serverFilteredListingLoading = (): boolean => false;
+
+/** A listing's search without its page: what it selects, whichever page shows. */
+function withoutPage(search: string): string {
+  const params = new URLSearchParams(search);
+
+  params.delete('page');
+
+  return params.toString();
+}
 
 /**
  * Whether an address filters or sorts posts: read by its own parameters, any other one (a campaign's) meaning nothing.
@@ -276,7 +295,14 @@ export function BlogListingView({
   const selection = whole?.write({ ...whole.read(url.search), page: 1 }) ?? '';
   const { pages } = binding.view;
   // The address alone, `/page/2` read as `?page=2`: a filter chosen on that page moves it away, `paged` staying.
-  const paginated = readPage(url.search) > 1;
+  const unpaged = withoutPage(url.search);
+  const [turned, setTurned] = useState<string>();
+  // The selection whose pages the reader turns: back on its first one, the pagination they are using stays.
+  const turning = readPage(url.search) > 1 || turned === unpaged ? unpaged : undefined;
+
+  if (turning !== turned) setTurned(turning);
+
+  const paginated = turning !== undefined;
   const listed = paged?.index ?? '';
 
   const scrollPages = useMemo(

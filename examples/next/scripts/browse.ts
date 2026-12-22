@@ -638,6 +638,12 @@ scenario('Listings', 'Posts loaded on scroll on a phone', async (browser) => {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
       check((await shown(page)).join() === landed.join(), `${address} on a phone: posts added to a page`);
+
+      // Its link back to the first page, by the keyboard: the pagination stays, and the focus on it.
+      await page.locator('[data-slot="pagination"]').getByRole('link', { name: /\b1$/ }).first().press('Enter');
+      await page.waitForURL((reached) => !reached.href.endsWith(address));
+      await page.locator('[data-slot="pagination"] [aria-current="page"]:focus').waitFor();
+      check((await shown(page)).join() !== landed.join(), `${address} on a phone: page 1 shows the same posts`);
     }
 
     await page.close();
