@@ -61,6 +61,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | --- | --- |
 | `abstraction-placement` | whether shared abstractions sit at the right architectural layer |
 | `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
+| `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
 | `backlog-brainstorming` | whether new backlog candidates cover fixed angles without duplicates |

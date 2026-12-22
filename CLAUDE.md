@@ -24,6 +24,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | --- | --- |
 | `abstraction-placement` | detect and move misplaced shared abstractions to the right layer without premature hoisting |
 | `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
+| `agent-loops` | choose a loop, its proof, its stop and its cap before repeating work |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
 | `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
