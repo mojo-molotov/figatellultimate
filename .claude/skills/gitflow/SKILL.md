@@ -62,7 +62,7 @@ A batch is ready when, on the very commit of `dev` it takes:
 - CI is green;
 - the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
 - no subject is half merged, its other half waiting in an open pull request;
-- the test suite has been reviewed with the test-upkeep and test-integrity skills since the last batch: tests that run the same behavior merged or removed, flaky waits and mocks of our own code fixed, each in its pull request to `dev` before the batch. What the review found that could come back goes into those skills (CLAUDE.md, "After a review"), so that each batch's review starts from the last one's lessons.
+- the tests have been reviewed since the last batch, starting with those it adds or changes (`git diff --stat origin/main...origin/dev -- '*__tests__*'`), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). The fixes reach `dev` by pull request before the commit is chosen, and what could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. A hotfix does not wait for this: only the tests it touches are reviewed.
 
 Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
 
