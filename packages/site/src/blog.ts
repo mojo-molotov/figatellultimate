@@ -21,7 +21,15 @@ import { parseDate, text } from './shared.js';
 import type { MetadataFields, Site } from './types.js';
 
 export type { CardData, PagedFolder, PagedListing, SectionData } from './blog-card.js';
-export { SORTS, listingFacets, postsEngine, type BlogTermFields, type Facet, type PostItem } from './blog-facets.js';
+export {
+  POSTS_SELECTION,
+  SORTS,
+  listingFacets,
+  postsEngine,
+  type BlogTermFields,
+  type Facet,
+  type PostItem,
+} from './blog-facets.js';
 
 /** Minimal post shape accepted by blog listing projections, driven by configured `MetadataFields`. */
 export interface BlogListingPost {

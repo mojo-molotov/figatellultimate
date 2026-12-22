@@ -869,9 +869,14 @@ describe('@figatellultimate/next16/kit: blog', () => {
       expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
     }
 
+    // Focused where the page is: Back and Forward come here too, the place they restore kept.
+    const focused = vi.spyOn(HTMLElement.prototype, 'focus');
+
     address.search = '';
     rerender(root());
     expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+    expect(focused.mock.calls).toEqual([[{ preventScroll: true }]]);
+    focused.mockRestore();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Blog' }));
   });
 });

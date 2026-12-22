@@ -17,7 +17,8 @@
  *       so a typo fixed months later never moves an old article up, and a rename (a modification too) needs no
  *       `--follow`.
  *     - `readGitLastModifiedMap` reads commit dates in a single `git log` invocation so large sites avoid spawning
- *       one subprocess per content file.
+ *       one subprocess per content file. The log names every file of every commit: it passes the 1 MiB Node keeps by
+ *       default after some months of work, and every date would then be lost without a word, hence `MAX_OUTPUT`.
  *     - Errors are contained cleanly and return `undefined` or an empty map rather than failing builds.
  *     - The CLI's build calls them, once per build: a site sets dates through its frontmatter and its clone's depth,
  *       never by calling them, so the skill published for users describes the dates and leaves these functions out.
@@ -47,8 +48,16 @@ export interface GitLastModifiedBatch {
   readonly truncated: ReadonlySet<string>;
 }
 
+/** The most git may print, in bytes: a ceiling, only what is printed takes memory. */
+const MAX_OUTPUT = 256 * 1024 * 1024;
+
 const defaultGitRun = (args: readonly string[], cwd: string): string =>
-  execFileSync('git', [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  execFileSync('git', [...args], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: MAX_OUTPUT,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
 
 function validDateString(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;

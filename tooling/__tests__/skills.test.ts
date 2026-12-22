@@ -245,6 +245,7 @@ const UNCITED = {
     '@figatellultimate/search SEARCH_SORTS',
     '@figatellultimate/search/scripts APPLE_PLATFORM',
     '@figatellultimate/site SITEMAP_MAX_URLS',
+    '@figatellultimate/site/blog POSTS_SELECTION',
     '@figatellultimate/site/blog SORTS',
     '@figatellultimate/themes SITE_THEMES',
     '@figatellultimate/themes SITE_PALETTES',
