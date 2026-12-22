@@ -46,7 +46,9 @@ beforeAll(async () => {
   for (const route of ['contact/page.tsx', 'terms/page.mdx', 'cities/[city]/map/page.tsx', '[[...url]]/page.tsx'])
     await project.create(`app/[locale]/${route}`, 'export default () => null;\n');
 
-  await project.create('app/[country]/[city]/page.tsx', 'export default () => null;\n');
+  for (const route of ['[country]/[city]', '[country]/settings', 'legal'])
+    await project.create(`app/${route}/page.tsx`, 'export default () => null;\n');
+
   await project.create('content/notes/2026/first.mdx', `---\ntitle: First\n---\n${'A first note. '.repeat(20)}\n`);
 
   await project.create('content/pages/plan.mdx', '---\ntitle: Plan\ndraft: true\n---\nNot published yet.\n');
@@ -105,6 +107,10 @@ describe('the redirect table, checked by the build', () => {
         ['/conditions', '/terms'],
         ['/code', 'https://example.com/code'],
         ['/project', '/plan'],
+        // None of these is a page's own address, though a page has nearly the same.
+        ['/en/legal', '/legal'],
+        ['/fr/contact', '/contact'],
+        ['/settings', '/about'],
       ),
     );
 
@@ -117,6 +123,8 @@ describe('the redirect table, checked by the build', () => {
     ['a chain', tableOf(['/older', '/old'], ['/old', '/about']), 'point it at the last address: "/about"'],
     ['a missing page', tableOf(['/old', '/notes/2026/frist']), 'did you mean "/notes/2026/first"'],
     ['a source written twice', tableOf(['/old', '/about'], ['/old', '/guide']), 'is redirected twice'],
+    ['a page sent back to itself by a slash', tableOf(['/about/', '/about']), 'comes back to where it started'],
+    ['an old address with a query', tableOf(['/?p=123', '/about']), 'never applies'],
     ['a malformed address', tableOf(['old', '/about']), 'start both with "/"'],
     ['a table that is not a list', '{ "/old": "/about" }', 'is not a list of'],
   ])('fails on %s, naming the file and the fix', async (_fault, table, said) => {
@@ -133,7 +141,11 @@ describe('the redirect table, checked by the build', () => {
     ['the page of a term no article has yet', ['/old', '/authors/ada'], 'only the app can tell'],
     ["another writing of a page's address", ['/old', '/fr/about'], 'point it at the page\'s own address: "/about"'],
     ['a page of the content it hides', ['/about', '/guide'], '"/about" is the address of one'],
+    ['a page it hides, written with a slash', ['/about/', '/guide'], '"/about/" is the address of one'],
     ['a page of the app it hides', ['/contact', '/about'], '"/contact" is the address of one'],
+    ['a translated page of the app it hides', ['/en/contact', '/about'], '"/en/contact" is the address of one'],
+    ['a page of the app without a language', ['/legal', '/about'], '"/legal" is the address of one'],
+    ['a target with a slash the site leaves out', ['/old', '/about/'], 'point it at the page\'s own address: "/about"'],
     ['a page it sends back to itself', ['/about', '/fr/about'], '"/about" is the address of one'],
   ] as const)('warns about %s, and does not stop the build', async (_doubt, redirect, said) => {
     const { code, output } = await check(tableOf(redirect));

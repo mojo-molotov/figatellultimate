@@ -20,6 +20,46 @@ describe('validateRedirects', () => {
     ).toEqual([]);
   });
 
+  it.each([
+    ['a page sent to itself without its slash', [['/about/', '/about']], ['loop']],
+    ['a page sent to itself with a slash', [['/about', '/about/']], ['loop']],
+    ['a page sent to itself with a query', [['/about', '/about?from=old']], ['loop']],
+    [
+      'a loop through a slash',
+      [
+        ['/a', '/b/'],
+        ['/b', '/a/'],
+      ],
+      ['loop', 'loop'],
+    ],
+    [
+      'a chain through a slash',
+      [
+        ['/a', '/b/'],
+        ['/b', '/ok'],
+      ],
+      ['chain'],
+    ],
+    [
+      'a source written with and without its slash',
+      [
+        ['/old', '/ok'],
+        ['/old/', '/ok/'],
+      ],
+      ['duplicate'],
+    ],
+    ['a source with a query', [['/?p=123', '/ok']], ['invalid']],
+    ['a source with a fragment', [['/old#part', '/ok']], ['invalid']],
+    ['a target with a query', [['/old', '/ok?from=old']], []],
+  ] as const)('compares addresses as a host matches them: %s', (_case, table, kinds) => {
+    const issues = validateRedirects(
+      table.map(([from, to]) => ({ from, to })),
+      ['/ok', '/about'],
+    );
+
+    expect(issues.map(({ kind }) => kind)).toEqual(kinds);
+  });
+
   it('detects invalid paths, duplicate sources, self-loops, multi-hop cycles, chains, and missing targets', () => {
     const issues = validateRedirects(
       [
