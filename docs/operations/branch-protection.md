@@ -4,7 +4,7 @@ Both `dev` (integration branch) and `main` (released branch) share the same GitH
 
 ## Protected branches
 
-- **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens), several at once from a `train/<date>`, or back-merges from `main`.
+- **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens) once a `train/<date>` carries them, or back-merges from `main`.
 - **`main`**: accepts promotion pull requests from `dev` only.
 
 Direct pushes, force pushes, and branch deletions are disabled on both branches, including for administrators (`enforce_admins: true`).

@@ -1,6 +1,6 @@
 ---
 name: dependabot
-description: Merge figatellultimate's Dependabot pull requests cleanly and leave nothing behind - list them, read each update against the repository's rules (the lowest supported Node, versions already ignored for a bug, sibling packages that move together, pnpm's supply-chain policy), merge them by squash with their branch deleted, several on a train, rebase the ones a previous merge made conflict, then check main and remove every leftover dependabot branch on GitHub. Use this skill whenever the user mentions Dependabot, dependency bumps, "merge the PRs", "update the deps", security alerts on the default branch, stale or leftover branches on GitHub, or prepares a release (the npm-release skill calls it), even if they only say "clean up the PRs" or "what's waiting on GitHub".
+description: Merge figatellultimate's Dependabot pull requests cleanly and leave nothing behind - list them, read each update against the repository's rules (the lowest supported Node, versions already ignored for a bug, sibling packages that move together, pnpm's supply-chain policy), merge them by squash with their branch deleted, on a train, rebase the ones a previous merge made conflict, then check main and remove every leftover dependabot branch on GitHub. Use this skill whenever the user mentions Dependabot, dependency bumps, "merge the PRs", "update the deps", security alerts on the default branch, stale or leftover branches on GitHub, or prepares a release (the npm-release skill calls it), even if they only say "clean up the PRs" or "what's waiting on GitHub".
 ---
 
 # Merging Dependabot pull requests
@@ -30,7 +30,7 @@ Updates join `dev`, security updates included: it is the repository's default br
 
 3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones; no other review reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
 
-4. **Merge each by squash, deleting the branch**; several ready together board a train instead of joining `dev` one by one (the gitflow skill, "A train"):
+4. **Merge each by squash, deleting the branch**; they board a train, alone or several together, and never join `dev` directly (the gitflow skill, "A train"):
 
    ```sh
    gh pr merge <n> --squash --delete-branch --match-head-commit <the sha noted in step 2>

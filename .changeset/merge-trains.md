@@ -2,4 +2,4 @@
 {}
 ---
 
-Several reviewed pull requests can join `dev` as one, on a `train/<date>` branch, so that a merge's workflows run once.
+Pull requests join `dev` on a `train/<date>` branch, alone or several together: their CI is enough to board, the train is reviewed whole, and a merge's workflows run once.

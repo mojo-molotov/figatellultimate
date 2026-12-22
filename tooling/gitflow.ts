@@ -1,15 +1,12 @@
 /**
  * Gitflow, checked: the branches a pull request may join, by their names.
  *
- *     feature/<name> ───┐
- *     fix/<name> ───────┤
- *     dependabot/… ─────┼──> dev ──> batch/<date> ───────┐ (merge commit)
- *     train/<date> ─────┤    ^       release/<version> ──┼──> main
- *     main (back-merge) ┘    │       changeset-release/* ┤      │
- *                            │       hotfix/<name> ──────┘      │
- *                            └────────── merge commit <─────────┘
- *
- *     feature/<name>, fix/<name>, dependabot/… ──> train/<date> (squash), when several are ready together
+ *     feature/<name> ─┐ (squash)
+ *     fix/<name> ─────┼──> train/<date> ──> dev ──> batch/<date> ───────┐ (merge commit)
+ *     dependabot/… ───┘                      ^      release/<version> ──┼──> main
+ *                                            │      changeset-release/* ┤      │
+ *                                            │      hotfix/<name> ──────┘      │
+ *                                            └───────── merge commit <─────────┘
  *
  * Key design decisions:
  *     - Squash merges for `feature/<name>`, `fix/<name>` and `dependabot/…` keep `dev` at one commit per pull request,
@@ -20,8 +17,8 @@
  *       Vercel previews), and publishing is a decision of its own, on a release branch. Rejected: feeding `main` by
  *       releases alone, which asks for a version number each time `dev` is ready, or pushing `dev` straight to `main`,
  *       which would skip the batch preview.
- *     - Several reviewed pull requests join `dev` as one, a `train/<date>`: each merge into `dev` starts its CI and
- *       every report it touches, and a train starts them once, after testing the pull requests together. Rejected:
+ *     - Pull requests join `dev` on a `train/<date>`, which is tested and reviewed whole: each merge into `dev` starts
+ *       its CI and every report it touches, and each review costs its passes; a train has them once. Rejected:
  *       GitHub's merge queue, which a repository owned by a person cannot have.
  *     - The check reads names only, in CI, where nobody can skip it. The `pre-push` hook (`.husky/pre-push`) refuses a
  *       direct push to `main`, `dev` or a train sooner, on the machine.
@@ -34,6 +31,8 @@
  *     - A train takes `feature/*`, `fix/*` and `dependabot/*` alone, and never reaches `main`.
  *
  * Limitations:
+ *     - A feature's pull request targets `dev` until it boards, so that its CI runs: this check lets it join `dev`,
+ *       and the gitflow skill alone says that it takes a train.
  *     - GitHub runs no check when a pull request changes target: the gitflow skill has this one run before boarding.
  *     - Nothing checks that a release or hotfix on `main` was merged back into `dev` before the next batch, nor which
  *       merge method (squash vs merge commit) was selected on GitHub.

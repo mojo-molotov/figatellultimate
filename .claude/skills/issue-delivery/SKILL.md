@@ -39,7 +39,7 @@ gh pr comment "$pr" --body-file "$review/report.md"
 gh issue comment "$issue" --body-file "$review/report.md"
 ```
 
-Check both returned links and the current head. After a push or an issue edit, regenerate and verify again. Use a closing keyword only once every criterion has verified evidence on both threads and CI is green. Respect review holds and merge permissions independently. A pull request GitHub shows as merged into a `train/<date>` is not on `dev` yet: its issue stays open until the train arrives, whose pull request closes it. After an authorized merge confirm the change on `dev`, verify any required deployment, then check the issue and project status. Follow **gitflow** for cleanup. Each review finding that could come back goes into a skill in the same pull request or the next (CLAUDE.md, "After a review"): its rule, the case that showed it, and the skill named in the pull request's review section.
+Check both returned links and the current head. After a push or an issue edit, regenerate and verify again. Use a closing keyword only once every criterion has verified evidence on both threads and CI is green. Respect review holds and merge permissions independently. A pull request GitHub shows as merged into a `train/<date>` is not on `dev` yet: its issue stays open until the train arrives, whose pull request closes it. After an authorized merge confirm the change on `dev`, verify any required deployment, then check the issue and project status. Follow **gitflow** for cleanup. Each review finding that could come back goes into a skill in the same pull request or the next (CLAUDE.md, "After a review"): its rule, the case that showed it, and the skill named in the review section of the train's pull request.
 
 ## What counts as evidence
 
