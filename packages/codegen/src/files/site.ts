@@ -6,6 +6,9 @@
  * Placed at the top of the generated module DAG (`site` → `locales`, `urls`, `navigation`, `taxonomies`, `terms`,
  * `<collection>`): zero circular imports, zero duplicated data, and explicit `typeof` declarations compatible with
  * `--isolatedDeclarations`.
+ *
+ * Key design decision: `exposedTermOf`, what the LLM artifacts say of a term, is written only when a taxonomy exposes
+ * its pages (`pages.llms`): a site that exposes none carries nothing for it.
  */
 import { DEFAULT_MDX_EVALUATION, type FigatellultimateConfig } from '@figatellultimate/core';
 import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
@@ -21,12 +24,14 @@ import { property } from './type-builders.js';
  * @param project - The in-memory ts-morph project.
  * @param config - The validated figatellultimate config.
  * @param models - The collections' models.
+ * @param messageKeys - Whether the messages are generated, their keys typed.
  * @returns The generated file(s), built in memory; nothing is written.
  */
 export function siteFile(
   project: Project,
   config: FigatellultimateConfig,
   models: readonly CollectionModel[],
+  messageKeys = false,
 ): GeneratedFile[] {
   const mounted = models.filter(({ name }) => config.collections[name]?.mounted !== false);
 
@@ -43,7 +48,26 @@ export function siteFile(
 
   const usedPagedTaxonomies = [...referencedTaxonomies].filter((name) => pagedTaxonomies.has(name)).sort(compareText);
 
+  const exposedTaxonomies = usedPagedTaxonomies.flatMap((name) => {
+    const pages = config.taxonomies?.[name]?.pages;
+
+    return pages?.llms === true && pages.metadata?.title !== undefined
+      ? [{ name, title: pages.metadata.title, description: pages.metadata.description }]
+      : [];
+  });
+
+  const key = messageKeys ? 'MessageKey' : 'string';
+
+  const exposedTermType = `(url: string) => { readonly locale: (typeof locales)[number]; readonly title: ${key}; readonly description?: ${key}; readonly entries: readonly string[] } | undefined`;
+
   return render(project, 'site/index.ts', 'module', (file) => {
+    if (exposedTaxonomies.length > 0 && messageKeys)
+      file.addImportDeclaration({
+        isTypeOnly: true,
+        moduleSpecifier: '../messages/index.js',
+        namedImports: ['MessageKey'],
+      });
+
     file.addImportDeclaration({
       moduleSpecifier: '../locales/index.js',
       namedImports: ['defaultLocale', 'localeInfo', 'locales'],
@@ -227,6 +251,31 @@ export function siteFile(
       });
     };
 
+    if (exposedTaxonomies.length > 0)
+      file.addVariableStatement({
+        declarationKind: VariableDeclarationKind.Const,
+        declarations: [
+          {
+            name: 'exposedTermOf',
+            type: exposedTermType,
+            initializer: (writer) => {
+              writer.write('(url) => ').block(() => {
+                for (const { name, title, description } of exposedTaxonomies) {
+                  const keyOf = (field: string) => `\`taxonomies.${name}.\${${name}.term}.${field}\``;
+
+                  writer.writeLine(`const ${name} = find${pascal(name)}TermByUrl(url);`);
+                  writer.writeLine(
+                    `if (${name} !== undefined) return { locale: ${name}.locale, title: ${keyOf(title)}, ${description === undefined ? '' : `description: ${keyOf(description)}, `}entries: ${name}.entries.map(({ item }) => item.url) };`,
+                  );
+                }
+
+                writer.writeLine('return undefined;');
+              });
+            },
+          },
+        ],
+      });
+
     file.addVariableStatement({
       declarationKind: VariableDeclarationKind.Const,
       isExported: true,
@@ -264,6 +313,7 @@ export function siteFile(
                 }),
               ),
               ...(config.navigation === undefined ? [] : [property('navigationOf', 'typeof navigationOf')]),
+              ...(exposedTaxonomies.length === 0 ? [] : [property('exposedTermOf', exposedTermType)]),
               ...(config.mdx?.evaluation === undefined
                 ? []
                 : [
@@ -299,6 +349,7 @@ export function siteFile(
               pageSegment: 'pageSegment',
             }),
             ...(config.navigation === undefined ? {} : { navigationOf: 'navigationOf' }),
+            ...(exposedTaxonomies.length === 0 ? {} : { exposedTermOf: 'exposedTermOf' }),
             ...(config.mdx?.evaluation === undefined
               ? {}
               : {

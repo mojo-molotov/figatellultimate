@@ -44,7 +44,7 @@ import {
   splitArchiveBatches,
   type AgentCatalog,
   type ArchiveBatchItem,
-  type ExposedEntryLookup,
+  type ExposedLookup,
   type ListingLocales,
   type LlmsHelpers,
   type MetadataFields,
@@ -144,6 +144,14 @@ export interface NextMdxEvaluation {
   readonly memoryLimitMb?: number | undefined;
 }
 
+/** A term whose page is exposed to LLMs, as `#figatellultimate/site` gives it. */
+export interface ExposedTerm<L extends string, K extends string> {
+  readonly locale: L;
+  readonly title: K;
+  readonly description?: K;
+  readonly entries: readonly string[];
+}
+
 /** Generated `#figatellultimate/site` manifest shape consumed directly by `createNextSiteCore`. */
 export interface NextSiteManifest<
   L extends string,
@@ -162,6 +170,11 @@ export interface NextSiteManifest<
   readonly urls: NextSiteUrls<L, Base, C, Found>;
   /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`, omitted when the site has no navigation. */
   readonly navigationOf?: ((locale: L) => readonly NavigationNode<K>[]) | undefined;
+  /**
+   * Generated when a taxonomy exposes its term pages to LLMs (`pages.llms`): the message keys of a term's texts and
+   * the URLs of its entries, by its page's URL.
+   */
+  readonly exposedTermOf?: ((url: string) => ExposedTerm<L, K> | undefined) | undefined;
   /** Limits of isolated MDX evaluation, declared in `figatellultimate.config.ts`. */
   readonly evaluation?: NextMdxEvaluation | undefined;
 }
@@ -298,7 +311,16 @@ export function createNextSiteCore<
 
   const llms = createLlms({
     urls: urls.mounted,
-    find: async (url): Promise<ExposedEntryLookup | undefined> => {
+    find: async (url): Promise<ExposedLookup | undefined> => {
+      const term = manifest.exposedTermOf?.(url);
+
+      if (term !== undefined) {
+        const t = await i18n.getTranslations(term.locale);
+        const description = term.description === undefined ? {} : { description: t(term.description) };
+
+        return { kind: 'term', term: { title: t(term.title), ...description, entries: term.entries } };
+      }
+
       const found = await urls.findByUrl(url);
 
       if (found === undefined || !isEntry(found)) return undefined;

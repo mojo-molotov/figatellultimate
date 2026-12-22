@@ -48,10 +48,11 @@ export interface TermPages {
    */
   readonly perPage?: number;
   /**
-   * The term pages' SEO, as an entry's `metadata` but naming a field of each term's messages: `description`, its
-   * meta description (e.g. an author's `'bio'`), one of the taxonomy's `messages`.
+   * The term pages' texts for machines, as an entry's `metadata` but naming fields of each term's messages, among the
+   * taxonomy's `messages`: `description`, its meta description (e.g. an author's `'bio'`); `title`, its name in the
+   * LLM artifacts (e.g. a tag's `'label'`), which `llms` needs.
    */
-  readonly metadata?: { readonly description?: string };
+  readonly metadata?: { readonly title?: string; readonly description?: string };
   /**
    * The URL segment of the term pages' indexes, e.g. `'author-listing'`: each paginated term gets one, at
    * `/<index>/<term>` in each locale, every entry a filter or a sort needs. Its route is the app's. Needs `perPage`.
@@ -62,6 +63,11 @@ export interface TermPages {
    * omits them from the sitemap. Default: `true`.
    */
   readonly indexed?: boolean;
+  /**
+   * `true` exposes each term's first page to LLMs (`llms.txt`, `llms-full.txt`, its Markdown) as the list of its
+   * entries, whatever `indexed` says. Needs `metadata.title`. Default: `false`.
+   */
+  readonly llms?: boolean;
   /**
    * Optional list of collection names whose entries are included on this taxonomy's term pages (and counted toward
    * pagination). Omit to include every referencing collection.
@@ -131,7 +137,9 @@ function validatePages(pages: unknown, terms: readonly string[], messages: reado
   if (invalid.length > 0) {
     const fixes = invalid.map((term) => `${term} → ${sanitizeName(term) || '?'}`).join(', ');
 
-    throw new InvalidTaxonomyError(`Taxonomy pages: every term must be a lowercase URL segment (${fixes}).`);
+    throw new InvalidTaxonomyError(
+      `Taxonomy pages: every term must be a lowercase URL segment (${fixes}). Rename them, or declare no pages (\`tags.pages: false\` in \`blogPreset\`).`,
+    );
   }
 
   const perPage: unknown = typeof pages === 'object' && pages !== null ? Reflect.get(pages, 'perPage') : undefined;
@@ -159,6 +167,18 @@ function validatePages(pages: unknown, terms: readonly string[], messages: reado
     throw new InvalidTaxonomyError('Taxonomy pages: `indexed` must be a boolean.');
   }
 
+  const llms: unknown = Reflect.get(pages ?? {}, 'llms');
+
+  if (llms !== undefined && typeof llms !== 'boolean') {
+    throw new InvalidTaxonomyError('Taxonomy pages: `llms` must be a boolean.');
+  }
+
+  if (llms === true && metadata?.title === undefined) {
+    throw new InvalidTaxonomyError(
+      'Taxonomy pages: `llms` needs `metadata.title`, the messages field naming a term, e.g. { title: "label" }.',
+    );
+  }
+
   const rawCollections: unknown =
     typeof pages === 'object' && pages !== null ? Reflect.get(pages, 'collections') : undefined;
 
@@ -182,15 +202,13 @@ function validatePages(pages: unknown, terms: readonly string[], messages: reado
     ...(typeof index === 'string' ? { index } : {}),
     ...(metadata === undefined ? {} : { metadata }),
     ...(indexed === false ? { indexed: false } : {}),
+    ...(llms === true ? { llms: true } : {}),
     ...(collections === undefined ? {} : { collections }),
   });
 }
 
-/** `pages.metadata`: one of the taxonomy's messages fields, for its term pages' SEO. */
-function validateTermMetadata(
-  metadata: unknown,
-  messages: readonly string[],
-): { readonly description?: string } | undefined {
+/** `pages.metadata`: some of the taxonomy's messages fields, for what machines read of its term pages. */
+function validateTermMetadata(metadata: unknown, messages: readonly string[]): TermPages['metadata'] {
   if (metadata === undefined) return undefined;
 
   if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata))
@@ -198,16 +216,23 @@ function validateTermMetadata(
       'Taxonomy pages: `metadata` must name messages fields, e.g. { description: "bio" }.',
     );
 
-  const description: unknown = Reflect.get(metadata, 'description');
+  const fieldOf = (name: 'title' | 'description'): string | undefined => {
+    const field: unknown = Reflect.get(metadata, name);
 
-  if (description === undefined) return Object.freeze({});
+    if (field === undefined || (typeof field === 'string' && messages.includes(field))) return field;
 
-  if (typeof description !== 'string' || !messages.includes(description))
     throw new InvalidTaxonomyError(
-      `Taxonomy pages: \`metadata.description\` must be one of its messages fields (${messages.join(', ') || 'none declared'}): declare it in \`messages\`.`,
+      `Taxonomy pages: \`metadata.${name}\` must be one of its messages fields (${messages.join(', ') || 'none declared'}): declare it in \`messages\`.`,
     );
+  };
 
-  return Object.freeze({ description });
+  const title = fieldOf('title');
+  const description = fieldOf('description');
+
+  return Object.freeze({
+    ...(title === undefined ? {} : { title }),
+    ...(description === undefined ? {} : { description }),
+  });
 }
 
 /** The list form of a taxonomy: `Array.isArray` does not narrow a readonly array out of the union, a guard does. */

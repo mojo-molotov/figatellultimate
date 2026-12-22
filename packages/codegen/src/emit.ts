@@ -133,7 +133,7 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
   );
   files.push(...navigationFile(project, config, assembly.entries, folders, messageKeys));
   files.push(...taxonomiesFile(project, config));
-  files.push(...siteFile(project, config, models));
+  files.push(...siteFile(project, config, models, messageKeys));
 
   if (config.mdx !== undefined) files.push(...mdxFiles(project, config.mdx, config.output ?? '.figatellultimate'));
 

@@ -99,7 +99,7 @@ The author pages follow the same model, with `blog.authorsRoute` in `app/[locale
 
 ### Tag pages
 
-To give each tag a page with its posts, turn on `pages`:
+Each tag has its page, with its posts, filters and pagination. Set its options in `pages`:
 
 ```ts
 // figatellultimate.config.ts
@@ -108,10 +108,16 @@ const blog = blogPreset({
   tags: {
     terms: ['announcement', 'guide'],
     messages: ['label', 'description'], // the description search engines show
-    pages: { perPage: 10 }, // or `true`, for 12 posts per page
+    pages: {
+      perPage: 10, // posts per page, 12 by default
+      indexed: false, // `true`: in the sitemap and search engines
+      llms: false, // `true`: in `llms.txt` and `llms-full.txt`
+    },
   },
 });
 ```
+
+Write `pages: false` to have no tag pages. Otherwise, add their two routes:
 
 ```tsx
 // app/[locale]/tags/[...url]/page.tsx
@@ -129,6 +135,8 @@ export const { GET, generateStaticParams } = blogRoutes.tagListingRoute;
 ```
 
 The `guide` tag is then served at `/tags/guide` as soon as one published post carries it.
+
+By default, these pages stay out of search engines, the sitemap and `llms.txt`: they repeat your blog’s listings and would dilute what crawlers read. Turn on `indexed` and `llms` separately if you need them.
 
 ## Categories
 
