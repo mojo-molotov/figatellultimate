@@ -152,12 +152,28 @@ export function BlogListingView({
     [paged],
   );
 
+  // Replaced by something else without a selection, the posts leave no page behind: theirs would be read as its own.
+  const replaced = unselected !== undefined;
+
+  const address = useMemo(
+    (): UrlAdapter =>
+      replaced
+        ? {
+            ...url,
+            navigate: (search, options) => {
+              url.navigate(selectsPosts(search) ? search : '', options);
+            },
+          }
+        : url,
+    [replaced, url],
+  );
+
   const { binding, index, prefetch, batches, error } = usePagedCollection({
     engine,
     items,
     paged,
     load,
-    url,
+    url: address,
     batches: batchesOf,
   });
 
