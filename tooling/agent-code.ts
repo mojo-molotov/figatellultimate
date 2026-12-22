@@ -298,12 +298,12 @@ export function scanFolder(
   let files = 0;
 
   const visit = (directory: string): void => {
-    for (const name of readdirSync(directory)) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const { name } = entry;
       const file = join(directory, name);
       const path = relative(folder, file).replaceAll('\\', '/');
-      const stats = lstatSync(file);
 
-      if (stats.isDirectory()) {
+      if (entry.isDirectory()) {
         if (name === 'node_modules')
           findings.push({ level: 'stop', path, line: 0, reason: 'packages bundled, not reviewed by anyone' });
         else if (name.toLowerCase() !== '.git') visit(file);
@@ -321,7 +321,7 @@ export function scanFolder(
             line: 0,
             reason: 'git’s own folder, not read: its hooks and settings can run',
           });
-      } else if (stats.isFile()) {
+      } else if (entry.isFile()) {
         files += 1;
         findings.push(...findingsIn(path, readFileSync(file)));
       } else findings.push({ level: 'stop', path, line: 0, reason: 'a link or a special file, not followed' });

@@ -130,6 +130,8 @@ A batch is ready when, on the very commit of `dev` it takes:
 
 Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
 
+When the user asks to merge before all this is done, name each workflow that is not green (red, running or queued) and what it checks, and merge once they agree knowing it. Then follow those runs to their end, and fix what they find first. Batch #886 was merged with Security red, Example app running and macOS queued, and only the first was said.
+
 1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has been merged back into `dev` (`gh pr list --base main --state merged`).
 2. Start from `dev` on a `batch/<YYYY-MM-DD>` branch (a second batch of the same day ends in `-2`):
 

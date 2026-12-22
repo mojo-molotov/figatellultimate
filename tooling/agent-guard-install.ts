@@ -17,7 +17,7 @@
  *     - A tool whose folder was moved by its own variable (`CODEX_HOME`…) gets the hook where it reads it.
  *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -88,8 +88,21 @@ export interface Step {
   readonly file: string;
   /** Its new text; `undefined` when it has the guard already, or cannot be changed safely. */
   readonly text: string | undefined;
+  /** What the file holds today; `undefined` without a file. */
+  readonly before: string | undefined;
   /** What to tell the user. */
   readonly message: string;
+}
+
+/** What a file holds, `undefined` without one: read at once, never looked for first. */
+function contentsOf(file: string): string | undefined {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch (error) {
+    if (isRecord(error) && error['code'] === 'ENOENT') return undefined;
+
+    throw error;
+  }
 }
 
 /**
@@ -109,13 +122,14 @@ export function stepFor(tool: Tool, home: string, variables: Variables = {}): St
   const file = join(elsewhere === undefined || elsewhere === '' ? join(home, folder) : elsewhere, name);
   const added = hook(`node "${join(home, '.agent-guard', COPY)}" ${tool}`);
   const byHand = `add this to "hooks", "${event}" yourself: ${JSON.stringify(added)}`;
+  const before = contentsOf(file);
   let current: unknown = tool === 'copilot' ? { version: 1 } : {};
 
-  if (existsSync(file)) {
+  if (before !== undefined) {
     try {
-      current = JSON.parse(readFileSync(file, 'utf8'));
+      current = JSON.parse(before);
     } catch {
-      return { file, text: undefined, message: `is not plain JSON, left alone: ${byHand}` };
+      return { file, before, text: undefined, message: `is not plain JSON, left alone: ${byHand}` };
     }
   }
 
@@ -123,15 +137,15 @@ export function stepFor(tool: Tool, home: string, variables: Variables = {}): St
   const entries = isRecord(hooks) ? (hooks[event] ?? []) : undefined;
 
   if (!isRecord(current) || !isRecord(hooks) || !Array.isArray(entries))
-    return { file, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
+    return { file, before, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
 
   const others: readonly unknown[] = entries;
 
-  if (JSON.stringify(others).includes(COPY)) return { file, text: undefined, message: 'has the guard already' };
+  if (JSON.stringify(others).includes(COPY)) return { file, before, text: undefined, message: 'has the guard already' };
 
   const next = { ...current, hooks: { ...hooks, [event]: [...others, added] } };
 
-  return { file, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets one more "${event}" hook` };
+  return { file, before, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets one more "${event}" hook` };
 }
 
 /**
@@ -159,12 +173,13 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
   return [
     `${guard} written`,
     ...tools.map((tool) => {
-      const { file, text, message } = stepFor(tool, home, variables);
+      const { file, text, before, message } = stepFor(tool, home, variables);
 
       if (text !== undefined) {
         mkdirSync(dirname(file), { recursive: true });
 
-        if (existsSync(file)) copyFileSync(file, `${file}.before-agent-guard`);
+        // The user's alone to read: some of these files hold keys.
+        if (before !== undefined) writeFileSync(`${file}.before-agent-guard`, before, { mode: 0o600 });
 
         writeFileSync(file, text);
       }
