@@ -21,6 +21,7 @@ They cannot push to the repository, dispatch a workflow or run a scheduled one. 
 | Writing to the repository (`contents: write`) | the job of each workflow that publishes its report | runs on `dev` only, never for a pull request |
 | The reports' site (`pages: write`, `id-token: write`) | `reports-site.yml` | its `if` refuses a run a pull request started; the `github-pages` environment lists the branches allowed to deploy |
 | Turborepo's remote cache (`id-token: write`) | two jobs of `ci.yml` | a Vercel policy that gives this repository's runs a short token, for the cache alone; `main` and `dev` write it and never read it, pull requests read it, a release never touches it |
+| Posting in Discussions as the repository (`discussions: write`) | the `announce` job of `release.yml` | started by hand, from `main`, once npm serves the release; its dependencies are installed without their scripts |
 | Code scanning alerts (`security-events`) | `security.yml` | weekly or by hand |
 | Docker Hub's read-only token | the `scan` job of `ci.yml` and `conformance.yml` | public pulls only, a pinned login action; skipped where GitHub provides no secret |
 

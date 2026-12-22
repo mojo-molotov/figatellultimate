@@ -15,6 +15,7 @@
  * Invariants, checked by `tooling/release/__tests__/announce.test.ts`:
  *     - A breaking change is always listed, whatever the number of changes.
  *     - A change shared by several packages is told once.
+ *     - Two releases never share a title, by which a post already made is known.
  *
  * Limitations:
  *     - The same announcement is looked for among the last fifty of the category.
@@ -57,10 +58,12 @@ function changesOf({ version, changelog }: ReleasedPackage): readonly Change[] {
       .filter((entry) => !entry.startsWith('Updated dependencies'))
       .map((entry) => ({
         level,
-        text: (entry.split(/\r?\n\s*\r?\n/)[0] ?? '')
+        // Up to a blank line, a list or a block of code, which one line cannot hold.
+        text: (entry.split(/\r?\n(?=\s*(?:\r?\n|[-*+]\s|\d+\.\s|```))/)[0] ?? '')
           .replace(/^[\da-f]{7,40}: /, '')
           .replace(/\s+/g, ' ')
-          .trim(),
+          .trim()
+          .replace(/:$/, '.'),
       }));
   });
 }
@@ -69,12 +72,16 @@ function changesOf({ version, changelog }: ReleasedPackage): readonly Change[] {
  * The announcement of a release.
  *
  * @param packages - The packages released together, at least one.
+ * @param all - Whether they are all the public packages: the version alone then names the release.
  * @returns Its title and its body, in Markdown.
  *
  * @example
- * announcementOf([{ name: '@figatellultimate/cli', version: '0.2.0', changelog }]).title; // 'figatellultimate 0.2.0'
+ * announcementOf([{ name: '@figatellultimate/cli', version: '0.2.0', changelog }], false).title; // 'New version: cli 0.2.0'
  */
-export function announcementOf(packages: readonly ReleasedPackage[]): {
+export function announcementOf(
+  packages: readonly ReleasedPackage[],
+  all: boolean,
+): {
   readonly title: string;
   readonly body: string;
 } {
@@ -83,12 +90,12 @@ export function announcementOf(packages: readonly ReleasedPackage[]): {
   const others = named.length - 3;
 
   const title =
-    versions.length === 1
+    all && versions.length === 1
       ? `figatellultimate ${versions[0] ?? ''}`
-      : `New versions: ${named.slice(0, 3).join(', ')}${others > 0 ? ` and ${String(others)} more` : ''}`;
+      : `New version${named.length === 1 ? '' : 's'}: ${named.slice(0, 3).join(', ')}${others > 0 ? ` and ${String(others)} more` : ''}`;
 
-  const all = packages.flatMap(changesOf);
-  const changes = LEVELS.flatMap((level) => all.filter((change) => change.level === level)).filter(
+  const told = packages.flatMap(changesOf);
+  const changes = LEVELS.flatMap((level) => told.filter((change) => change.level === level)).filter(
     ({ text }, index, sorted) => sorted.findIndex((change) => change.text === text) === index,
   );
 
@@ -111,13 +118,13 @@ export function announcementOf(packages: readonly ReleasedPackage[]): {
 
 const manifest = v.object({ name: v.string(), version: v.string(), private: v.optional(v.boolean()) });
 
-/** The public packages whose tag is on the current commit, `core` and the command line first. */
-function releasedHere(): readonly ReleasedPackage[] {
+/** The public packages whose tag is on the current commit, `core` and the command line first, and whether all are. */
+function releasedHere(): { readonly packages: readonly ReleasedPackage[]; readonly all: boolean } {
   const tags = new Set(execFileSync('git', ['tag', '--points-at', 'HEAD'], { encoding: 'utf8' }).split(/\r?\n/));
   const first = ['@figatellultimate/core', '@figatellultimate/cli', 'create-figatellultimate'];
   const rank = (name: string): number => (first.includes(name) ? first.indexOf(name) : first.length);
 
-  return readdirSync('packages')
+  const known = readdirSync('packages')
     .filter((folder) => existsSync(join('packages', folder, 'package.json')))
     .map((folder) => {
       const {
@@ -129,8 +136,13 @@ function releasedHere(): readonly ReleasedPackage[] {
 
       return { name, version, hidden, changelog: existsSync(path) ? readFileSync(path, 'utf8') : '' };
     })
-    .filter(({ name, version, hidden }) => hidden !== true && tags.has(`${name}@${version}`))
+    .filter(({ hidden }) => hidden !== true);
+
+  const packages = known
+    .filter(({ name, version }) => tags.has(`${name}@${version}`))
     .sort((a, b) => rank(a.name) - rank(b.name));
+
+  return { packages, all: packages.length === known.length };
 }
 
 function graphql(query: string, variables: Readonly<Record<string, string>>): unknown {
@@ -193,13 +205,13 @@ function post(title: string, body: string): string {
 }
 
 if (import.meta.main) {
-  const packages = releasedHere();
+  const { packages, all } = releasedHere();
 
   if (packages.length === 0) {
     process.stderr.write('No package was released from this commit: none of its tags names one.\n');
     process.exitCode = 1;
   } else {
-    const { title, body } = announcementOf(packages);
+    const { title, body } = announcementOf(packages, all);
 
     process.stdout.write(`${title}\n\n${body}\n`);
 

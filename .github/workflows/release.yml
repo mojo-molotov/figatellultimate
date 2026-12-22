@@ -273,7 +273,9 @@ jobs:
       - name: Post the announcement
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node tooling/release/announce.mts --post | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          node tooling/release/announce.mts --post | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Runs separately from `publish` so attaching SBOMs never shares a job with trusted publishing.
   attach-sbom:

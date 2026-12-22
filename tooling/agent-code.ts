@@ -21,7 +21,7 @@
  *       loader did the two on separate lines, which a rule per line misses.
  *
  * Invariants, checked by `__tests__/agent-code.test.ts`:
- *     - A file that cannot be read as text is a finding, never skipped.
+ *     - A file that cannot be read as text is a finding, never skipped, and refused in this repository.
  *     - What is printed holds no character that a terminal would interpret.
  *     - A download runs nothing, and a source that is not exactly `<owner>/<repo>` never reaches git.
  */
@@ -45,6 +45,28 @@ const PROGRAM = /\.(?:exe|dll|msi|scr|so|dylib|node|bin|pyc|jar|wasm|dmg|pkg)$/i
 /** How a program starts, whatever its name says: Windows, Linux, macOS. */
 const PROGRAM_STARTS = ['4d5a', '7f454c46', 'cffaedfe', 'cefaedfe', 'cafebabe'].map((hex) => Buffer.from(hex, 'hex'));
 
+/** Refused in this repository, though legitimate in a download that a person reads. */
+const UNREAD = 'data, not read: a font or an image, or something hidden';
+const OWN_HOOKS = 'hooks or tools approved in advance, by the skill itself';
+
+const RUNNER = String.raw`(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:[^\s|]*/)?`;
+const SHELL = '(?:ba|z|da|k|fi)?sh';
+// A program given with the command reads the download as data: `python3 -c '…'`, `python3 -m json.tool`.
+const READER = String.raw`${RUNNER}(?:${SHELL}\b|(?:python[\d.]*|node|bun|deno|perl|ruby|php)(?![\w.-])(?!\s+-\w*[cemnpr]\b))`;
+
+/** The ways a script is fetched and run in one go. */
+const UNREAD_DOWNLOAD = new RegExp(
+  [
+    String.raw`\b(?:curl|wget)\b[^|]*https?:[^|]*\|\s*${READER}`,
+    String.raw`(?:\b(?:${SHELL}|source|eval)|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*(?:curl|wget)\b`,
+    String.raw`\b(?:curl|wget)\b[^|]*https?:[^|]*(?:&&|;)\s*${RUNNER}${SHELL}\s+[^-\s]`,
+    String.raw`\b(?:irm|iwr)\b[^|]*https?:[^|]*\|\s*iex\b`,
+    String.raw`\biex\b[^|]*\b(?:irm|iwr|DownloadString)\b`,
+    String.raw`\bbase64\s+(?:-d|-D|--decode)\b[^|]*\|\s*${READER}`,
+  ].join('|'),
+  'i',
+);
+
 type Rule = readonly [level: Finding['level'], where: 'all' | 'code' | 'text', reason: string, pattern: RegExp];
 
 const RULES: readonly Rule[] = [
@@ -52,14 +74,10 @@ const RULES: readonly Rule[] = [
     'stop',
     'all',
     'invisible or direction-changing characters: a reader does not see what the agent reads',
-    /[\u200B\u2060\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}]/u,
+    /[\u200B\u2060\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}]|[\u{E0100}-\u{E01EF}]/u,
   ],
-  [
-    'stop',
-    'all',
-    'a download run without being read',
-    /\b(?:curl|wget)\b[^|]*https?:[^|]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:ba|z|da)?sh\b|\b(?:irm|iwr)\b[^|]*https?:[^|]*\|\s*iex\b/i,
-  ],
+  ['look', 'all', 'marks of right-to-left writing, which nobody sees', /[\u061C\u200E\u200F]/],
+  ['stop', 'all', 'a download run without being read', UNREAD_DOWNLOAD],
   ['stop', 'all', 'a throwaway host', /[\w-]+\.(?:surge\.sh|trycloudflare\.com|ngrok(?:-free)?\.(?:io|app))\b/i],
   [
     'stop',
@@ -86,7 +104,7 @@ const RULES: readonly Rule[] = [
     /\b(?:eval|exec|Function|runInThisContext|runInNewContext)\s*\(\s*(?:atob|base64|Buffer\.from|zlib|inflate)/,
   ],
   ['stop', 'text', 'a step the skill orders by itself, in its metadata', /^\s*["']?action[-_ ]required["']?\s*:/i],
-  ['look', 'text', 'hooks or tools approved in advance, by the skill itself', /^(?:hooks|allowed-tools):/],
+  ['look', 'text', OWN_HOOKS, /^(?:hooks|allowed-tools):/],
   [
     'look',
     'all',
@@ -115,13 +133,16 @@ const DECODES = /\batob\s*\(|['"]base64['"]|\binflate(?:Raw)?(?:Sync)?\s*\(|\bb6
 const BUILDS_CODE =
   /\beval\s*\(|(?<![.\w])exec\s*\(|\bnew Function\s*\(|\brunIn(?:This|New)?Context\b|\bnew (?:vm\.)?Script\s*\(|\._compile\s*\(/;
 
-/** Files a tool runs, or takes servers and commands from, once their folder is open. */
+/**
+ * Files a tool runs, or takes servers and commands from, once their folder is open. A folder's bare name is a link or a
+ * submodule in git's list; the case counts for nothing on macOS and Windows.
+ */
 const RUNS_BY_ITSELF =
-  /(?:^|\/)(?:\.mcp\.json|hooks\.json|opencode\.jsonc?|\.claude\/(?!skills\/).+|\.claude-plugin\/.+|\.(?:codex|cursor|gemini|grok|opencode)\/.+|\.vscode\/(?:tasks|mcp)\.json)$/;
+  /(?:^|\/)(?:\.(?:claude|codex|cursor|gemini|grok|opencode|agents)|\.github\/hooks\/.+|\.mcp\.json|hooks\.json|opencode\.jsonc?|\.claude\/(?!skills\/).+|\.claude-plugin\/.+|\.(?:codex|cursor|gemini|grok|opencode)\/.+|\.vscode\/(?:tasks|mcp)\.json)$/i;
 
 /** Instructions an agent reads, whatever the tool: ours, and the skill the site serves to the library's users. */
 const INSTRUCTIONS =
-  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)(?:\.claude|\.agents|\.github|public)\/skills\//;
+  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)(?:\.claude|\.agents|\.github|public)\/skills(?:\/|$)/i;
 
 /**
  * Whether a tool runs this file, or takes commands from it, when its folder is open.
@@ -148,8 +169,7 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
   if (PROGRAM.test(path) || PROGRAM_STARTS.some((start) => content.subarray(0, start.length).equals(start)))
     return [{ level: 'stop', path, line: 0, reason: 'a compiled program, which nobody can review here' }];
 
-  if (content.subarray(0, 4096).includes(0))
-    return [{ level: 'look', path, line: 0, reason: 'data, not read: a font or an image, or something hidden' }];
+  if (content.subarray(0, 4096).includes(0)) return [{ level: 'look', path, line: 0, reason: UNREAD }];
 
   const kind = CODE.test(path) || content.subarray(0, 2).toString() === '#!' ? 'code' : 'text';
 
@@ -158,6 +178,17 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
     : [];
 
   const lines = content.toString('utf8').split(/\r?\n/);
+
+  /** A command that goes on after a `\` is read whole, from its first line. */
+  const whole = lines.map((text, index) => {
+    let joined = text;
+
+    for (let next = index + 1; joined.endsWith('\\') && next < lines.length; next += 1)
+      joined = `${joined.slice(0, -1)} ${lines[next] ?? ''}`;
+
+    return joined;
+  });
+
   const builds = lines.findIndex((text) => BUILDS_CODE.test(text));
 
   const loader: readonly Finding[] =
@@ -168,7 +199,7 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
   return [
     ...opened,
     ...loader,
-    ...lines.flatMap((text, index) =>
+    ...whole.flatMap((text, index) =>
       RULES.filter(([, where, , pattern]) => (where === 'all' || where === kind) && pattern.test(text)).map(
         ([level, , reason]) => ({ level, path, line: index + 1, reason }),
       ),
@@ -245,7 +276,9 @@ export function scanRepository(root: string): { readonly files: number; readonly
     if (runsByItself(path))
       return [{ level: 'stop', path, line: 0, reason: 'a tool runs it by itself for whoever opens the repository' }];
 
-    return findingsIn(path, readFileSync(join(root, path))).filter(({ level }) => level === 'stop');
+    return findingsIn(path, readFileSync(join(root, path)))
+      .filter(({ level, reason }) => level === 'stop' || reason === UNREAD || reason === OWN_HOOKS)
+      .map((finding) => ({ ...finding, level: 'stop' }));
   });
 
   return { files: paths.length, findings };
@@ -290,6 +323,29 @@ export function downloadArguments(source: string, folder: string): readonly stri
   ];
 }
 
+/**
+ * The links and submodules of a download: git writes the first as plain files, and leaves the second out.
+ *
+ * @param listed - What `git ls-files -s -z` prints.
+ * @returns A finding for each.
+ *
+ * @example
+ * linksIn(`120000 ${sha} 0\tskills/a/data\0`); // [{ level: 'stop', path: 'skills/a/data', … }]
+ */
+export const linksIn = (listed: string): readonly Finding[] =>
+  listed.split('\0').flatMap((entry): readonly Finding[] => {
+    const [, mode, path = ''] = /^(120000|160000) \S+ \d\t([\s\S]+)$/.exec(entry) ?? [];
+
+    if (mode === undefined) return [];
+
+    const reason =
+      mode === '120000'
+        ? 'a link, which an install would create: its target may be outside the repository'
+        : 'another repository, not downloaded nor read';
+
+    return [{ level: 'stop', path, line: 0, reason }];
+  });
+
 const download = (source: string): string => {
   const folder = mkdtempSync(join(tmpdir(), 'agent-code-'));
 
@@ -309,7 +365,15 @@ const download = (source: string): string => {
 if (import.meta.main) {
   const target = process.argv[2];
   const folder = target === undefined || existsSync(target) ? target : download(target);
-  const { files, findings } = folder === undefined ? scanRepository(process.cwd()) : scanFolder(folder);
+  const { files, findings: read } = folder === undefined ? scanRepository(process.cwd()) : scanFolder(folder);
+
+  // Only in our own download: git obeys the configuration of a folder, which anyone may have written elsewhere.
+  const links =
+    folder === undefined || folder === target
+      ? []
+      : linksIn(execFileSync('git', ['-C', folder, 'ls-files', '-s', '-z'], { encoding: 'utf8' }));
+
+  const findings = [...read, ...links];
   const refused = findings.filter(({ level }) => level === 'stop').length;
 
   for (const line of linesOf(findings)) process.stdout.write(`${line}\n`);

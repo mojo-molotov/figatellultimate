@@ -18,6 +18,7 @@ A test must be trustworthy, deterministic, independent, and able to fail for the
    - **A match on the source's text is not a test of what it does.** A dashboard's test looked for `addEventListener('dash:tab', placeSidebar)` in the page: renaming the function failed it, and inverting its condition did not. Take the calculation out as a pure function (`listScrollBy`, `tabScrollTarget` in `tooling/dashboards/`), test it on its cases, and keep the match for the wiring alone.
    - **A precondition fails for the reason it names.** To prove that a schema refuses an article without content, a test renamed the field to `_text`; the schema refused that name's type, so the check passed whether or not content was required. Remove the thing itself, and expect the exact error.
 5. **Use the right layer:** promote browser, watch-mode, and integration scenarios to dedicated suites rather than forcing fragile unit mocks.
+- **A filter is tested by the ways around it.** For a rule that refuses (a command, a file, a character), write first what someone who wants to pass would type: another name for the same thing, a word in front, a path, another order, two lines, the folder entered first. In December 2026, the review of train #874 walked past our own guard with `timeout 60`, `cd tool && ./install.sh` and a file kept under its remote name: its table held the examples its author had in mind. Test what it must let through too, and try it as it is installed, not only as a function.
 
 ## Related skills
 
