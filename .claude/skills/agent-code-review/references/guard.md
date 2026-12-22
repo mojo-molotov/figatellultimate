@@ -40,7 +40,7 @@ The shapes for Gemini and Copilot come from [their](https://geminicli.com/docs/h
 
 **Check it** by asking your agent to run `claude mcp add guard-test -- true`: it must be stopped. If you are asked, answer no.
 
-**Update it** by running the command again after a `git pull`: the copy never follows the repository by itself.
+**Update it** by running the command again after a `git pull`: the copy never follows the repository by itself. It is plain JavaScript, run by the Node of the folder you are in, 20 or later.
 
 **Remove it** by deleting `~/.agent-guard/` and the hook that names it in the file of each tool.
 
@@ -60,4 +60,4 @@ While it is on, the guard refuses where it would have asked, in every tool: no q
 
 ## What it does not see
 
-It knows the usual commands. A script that installs, a command built from variables, an ordinary `npm install`, and what you type yourself in a terminal all pass. The review is the protection; the guard catches the moment it was forgotten.
+It knows the usual commands. A script that installs, a command built from variables, an ordinary `npm install`, a settings file edited without the shell, and what you type yourself in a terminal all pass. The review is the protection; the guard catches the moment it was forgotten.

@@ -8,27 +8,30 @@
  * Key design decisions:
  *     - Installed by `agent-guard-install.ts` as a copy in the home folder, never run from the repository: a branch
  *       could otherwise rewrite the guard that judges it.
- *     - One file that imports nothing but Node, so that the copy is whole.
+ *     - One file that imports nothing but Node, so that the copy is whole. The copy is JavaScript: the Node of whatever
+ *       project the agent works in runs it, which may know neither types nor `import.meta.main`, and would then do
+ *       nothing without a word.
  *     - Asks where the tool can ask (Claude Code, Grok through its file, Copilot), refuses where it cannot (Codex runs a
  *       command whose hook asks; Gemini knows no such answer).
  *     - A quoted heredoc written to a file or a message is text: documentation that quotes an install command must not
- *       stop the work. One that a shell or a program runs is read as what it runs.
- *
+ *       stop the work, and nor does the message of a `git` or `gh` command. One that a shell or a program runs is read
+ *       as what it runs.
  *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`): the guard
  *       then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands through
  *       meanwhile, when nobody would see what was installed.
  *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - What the hook cannot read is asked about, never let through in silence.
- *     - A command of any length is judged in time: a hook that times out lets the command run.
+ *     - A long command is judged without a search that never ends: a hook that times out lets the command run.
  *
  * Limitations:
  *     - A safety net, not a sandbox: a script, a variable or an encoding can hide an install. The agent-code-review
  *       skill is what protects; this catches the moment it was forgotten.
- *     - An ordinary `npm install` is not judged: the dependency-gate skill covers packages.
+ *     - An ordinary `npm install` is not judged, in a clone neither: the dependency-gate skill covers packages.
+ *     - A tool that edits files without the shell can take the hook out of a settings file.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 /** The tools whose hook can call the guard. Grok reads Claude Code's. */
 export const TOOLS = ['claude', 'codex', 'gemini', 'copilot'] as const;
@@ -39,9 +42,13 @@ export type Tool = (typeof TOOLS)[number];
 // An option and its value, which never starts with "-": this is what keeps the search fast.
 const FLAGS = String.raw`(?:-\S+\s+(?:[^-\s]\S*\s+)?)*`;
 const ASSIGN = String.raw`\w+=(?:"[^"]*"|'[^']*'|[^\s"']*)\s+`;
-const WRAP = String.raw`(?:(?:sudo|doas|env|command|exec|time|nohup|xargs|rtk|proxy|then|do)\s+${FLAGS}|${ASSIGN})*`;
-// Where a command can start: a line, a separator, a substitution, or the text given to `sh -c`.
-const START = String.raw`(?:^|[;&|(\x60{]|-l?c\s+['"])\s*${WRAP}(?:[^\s;&|]*/)?`;
+
+const WRAPPER =
+  '(?:sudo|doas|env|command|exec|time|nohup|nice|ionice|setsid|stdbuf|unbuffer|caffeinate|xargs|rtk|proxy|if|elif|else|then|while|until|do|!)';
+
+const WRAP = String.raw`(?:${WRAPPER}\s+${FLAGS}|g?timeout\s+${FLAGS}[\d.]+[smhd]?\s+|${ASSIGN})*`;
+// Where a command can start: a line, a separator, a substitution, or the text given to `sh -c` or `eval`.
+const START = String.raw`(?:^|[;&|(\x60{]|(?:-\w*c|\beval)\s+['"])\s*${WRAP}(?:[^\s;&|]*/)?`;
 const RUNNER = String.raw`(?:(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|(?:npm|pnpm)\s+exec|npm\s+x|bun\s+x)\s+${FLAGS})`;
 const AGENT = '(?:claude|codex|grok|gemini|agy|kimi|copilot|cursor-agent|opencode)';
 const SH = '(?:ba|z|da|k|fi)?sh';
@@ -55,6 +62,16 @@ const RUNS = String.raw`${WRAP}(?:(?:\S*/)?(?:${SH}|${LANG})\s+${FLAGS}|source\s
 const CLONE = String.raw`${START}git\s+${FLAGS}clone\s+${FLAGS}`;
 const LATER = String.raw`[\s\S]*?[;&|\n]\s*${RUNS}`;
 const END = String.raw`\s*(?=[;&|\n])`;
+/** What starts a file of the current folder, once the command has entered a clone. */
+const RUNS_INSIDE = String.raw`${WRAP}(?:(?:(?:\S*/)?(?:${SH}|${LANG})\s+${FLAGS}|source\s+|\.\s+)[^-\s;&|]|\./\S)`;
+
+const entered = (folder: string): string =>
+  String.raw`[\s\S]*?[;&|\n]\s*(?:cd|pushd)\s+['"]?${folder}/?['"]?${END}[\s\S]*?[;&|\n]\s*${RUNS_INSIDE}`;
+
+/** A download kept under the name its address ends with, then run from anywhere. */
+const REMOTE_NAME = String.raw`[^\n;&|]*?/(?<file>[\w.+-]*\w)(?:[?#][^\s'"]*)?['"]?(?=[\s;&|])${LATER}(?:[^\s;&|'"]*/)?\k<file>(?=$|[\s;&|)'"])`;
+const GUARD = String.raw`\.agent-guard\b`;
+const CHANGES = String.raw`(?:rm|rmdir|unlink|touch|mv|cp|ln|tee|dd|chmod|truncate|shred|trash|rsync|sed\s+-\S*i)\b`;
 
 const rule = (
   reason: string,
@@ -70,13 +87,19 @@ const RULES = [
     String.raw`${START}${RUNNER}?(?:skills|add-skill)(?:@\S+)?\s+${FLAGS}${INSTALL}\b`,
     String.raw`${START}${RUNNER}add-skill(?:@\S+)?\s`,
     String.raw`${START}gh\s+skills?\s+${FLAGS}(?:add|install|update|upgrade)\b`,
+    String.raw`${START}${AGENT}\s+${FLAGS}skills?\s+(?:add|install|i|link|update)\b`,
   ),
   rule(
     'installs or updates a plugin',
     String.raw`${START}${RUNNER}plugins(?:@\S+)?\s+${FLAGS}${INSTALL}\b`,
     String.raw`${START}${AGENT}\s+${FLAGS}(?:plugins?|extensions?)\s+(?:add|install|i|update|marketplace\s+(?:add|update|upgrade))\b`,
   ),
-  rule('adds an MCP server', String.raw`${START}${AGENT}\s+${FLAGS}mcp\s+add(?:-json|-from-claude-desktop)?\b`),
+  rule(
+    'adds an MCP server',
+    String.raw`${START}${AGENT}\s+${FLAGS}mcp\s+add(?:-json|-from-claude-desktop)?\b`,
+    String.raw`${START}${RUNNER}?(?:@smithery/cli|smithery|mcp-get)(?:@\S+)?\s+${FLAGS}(?:mcp\s+)?${INSTALL}\b`,
+    String.raw`${START}${RUNNER}(?:add-mcp|install-mcp)(?:@\S+)?\s`,
+  ),
   rule(
     'downloads into a folder that agents load',
     String.raw`${START}git\s+${FLAGS}clone\b[^\n;&|]*${AGENT_FOLDER}`,
@@ -89,15 +112,22 @@ const RULES = [
     String.raw`${DOWNLOAD}[^\n;]*\|\s*${SHELL}`,
     String.raw`${DOWNLOAD}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
     String.raw`(?:\b${SH}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*(?:curl|wget)\b`,
-    // Two patterns: in JavaScript, a reference to a folder that was not given would match nothing at all.
+    String.raw`${START}curl\b(?=[^\n;&|]*\s(?:-\w*O|--remote-name))${REMOTE_NAME}`,
+    String.raw`${START}wget\b${REMOTE_NAME}`,
+    // Each in two patterns: in JavaScript, a reference to a folder that was not given would match nothing at all.
     String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w-]+)(?:\.git)?${END}${LATER}\k<repo>/`,
     String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${LATER}\k<folder>/`,
+    String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w-]+)(?:\.git)?${END}${entered(String.raw`(?:\./)?\k<repo>`)}`,
+    String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${entered(String.raw`\k<folder>`)}`,
   ),
   rule(
-    'switches the AFK mode, which only the user does',
+    'changes the guard or its AFK mode, which only the user does',
     String.raw`\bguard:agents\s+afk\s+(?:on|off)\b`,
     String.raw`\bagent-guard-install\.ts\s+afk\s+(?:on|off)\b`,
-    String.raw`(?:\b(?:rm|touch|unlink|mv|cp|tee)\b[^\n;&|]*|>\s*\S*)\.agent-guard/afk\b`,
+    String.raw`${START}${CHANGES}[^\n;&|]*${GUARD}`,
+    String.raw`>\s*['"]?[^\s;&|]*${GUARD}`,
+    String.raw`${START}find\b[^\n;&|]*${GUARD}[^\n;&|]*\s-(?:delete|exec)`,
+    String.raw`${START}(?:cd|pushd)\s+[^\s;&|]*${GUARD}[\s\S]*?[;&|\n]\s*${WRAP}(?:${CHANGES}|[^\n;&|]*>\s*[^\s&/])`,
   ),
   rule('runs an encoded script', String.raw`\bbase64\s+(?:-d|-D|--decode)\b[^\n;]*\|\s*${SHELL}`),
 ];
@@ -156,6 +186,22 @@ const withoutText = (command: string): string =>
     return head;
   });
 
+/** The arguments of a `git` or `gh` command, `clone` aside, whose folder may hold a space. */
+const TOLD = new RegExp(
+  String.raw`(${START}(?:git|gh)\s)(?![^\n]*\bclone\b)((?:[^\n;&|'"\\]|\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*")*)`,
+  'gm',
+);
+
+/** The command without the messages given to `git` and `gh`, unless the shell runs something in them. */
+const withoutMessages = (command: string): string =>
+  command.replaceAll(TOLD, (_, start: string, args: string) => {
+    const kept = args.replaceAll(/'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g, (text) =>
+      /\s/.test(text) && (text.startsWith("'") || !/\$\(|\x60/.test(text)) ? "''" : text,
+    );
+
+    return `${start}${kept}`;
+  });
+
 /**
  * Why a person must look before a command runs.
  *
@@ -166,7 +212,7 @@ const withoutText = (command: string): string =>
  * reasonFor('claude mcp add x -- y'); // 'adds an MCP server'
  */
 export function reasonFor(command: string): string | undefined {
-  const read = withoutText(command)
+  const read = withoutMessages(withoutText(command))
     .replaceAll(/\\\r?\n/g, ' ')
     // The shell drops the quotes around a single word.
     .replaceAll(/(?<=\s)(['"])([\w@/.:+-]+)\1(?=\s|$)/g, '$2');
@@ -231,9 +277,12 @@ export function answerTo(tool: Tool, input: string, afk = false): string | undef
   );
 }
 
-if (import.meta.main) {
+const [, script = ''] = process.argv;
+
+// Only the copy runs, known by its name: `import.meta.main` is missing from the Node of many projects.
+if (/[\\/]agent-guard\.mjs$/.test(script)) {
   const tool = TOOLS.find((name) => name === process.argv[2]) ?? 'claude';
-  const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(join(import.meta.dirname, 'afk')));
+  const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(join(dirname(script), 'afk')));
 
   if (answer !== undefined) process.stdout.write(answer);
 }

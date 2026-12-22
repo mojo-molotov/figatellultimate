@@ -7,20 +7,26 @@
  *
  * Key design decisions:
  *     - Nothing by default: it changes files outside the repository, which a person decides after reading what.
- *     - A copy in `~/.agent-guard/`, so that switching branch never changes the guard. Run it again to update it.
+ *     - A copy in `~/.agent-guard/`, so that switching branch never changes the guard. Run it again to update it. Its
+ *       types are removed on the way, its comments kept: any Node of the machine runs it, and a person can read it.
  *     - The tool's file is completed, never replaced: its other hooks and settings stay, a copy of it is kept beside, and
  *       one that is not plain JSON is left alone, with the lines to add by hand.
  *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - Nothing the user had in the file is lost, and running it twice adds nothing twice.
+ *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import ts from 'typescript';
+
 import { TOOLS, type Tool } from './agent-guard.ts';
 
 type Json = Readonly<Record<string, unknown>>;
+
+const COPY = 'agent-guard.mjs';
 
 const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -78,17 +84,13 @@ export interface Step {
 export function stepFor(tool: Tool, home: string): Step {
   const { file: relative, event, hook } = HOOKS[tool];
   const file = join(home, relative);
-  const added = hook(`node "${join(home, '.agent-guard', 'agent-guard.mts')}" ${tool}`);
+  const added = hook(`node "${join(home, '.agent-guard', COPY)}" ${tool}`);
   const byHand = `add this to "hooks", "${event}" yourself: ${JSON.stringify(added)}`;
   let current: unknown = tool === 'copilot' ? { version: 1 } : {};
 
   if (existsSync(file)) {
-    const text = readFileSync(file, 'utf8');
-
-    if (text.includes('agent-guard.mts')) return { file, text: undefined, message: 'has the guard already' };
-
     try {
-      current = JSON.parse(text);
+      current = JSON.parse(readFileSync(file, 'utf8'));
     } catch {
       return { file, text: undefined, message: `is not plain JSON, left alone: ${byHand}` };
     }
@@ -101,6 +103,9 @@ export function stepFor(tool: Tool, home: string): Step {
     return { file, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
 
   const others: readonly unknown[] = entries;
+
+  if (JSON.stringify(others).includes(COPY)) return { file, text: undefined, message: 'has the guard already' };
+
   const next = { ...current, hooks: { ...hooks, [event]: [...others, added] } };
 
   return { file, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets one more "${event}" hook` };
@@ -117,10 +122,15 @@ export function stepFor(tool: Tool, home: string): Step {
  * install(['claude'], homedir());
  */
 export function install(tools: readonly Tool[], home: string): readonly string[] {
-  const guard = join(home, '.agent-guard', 'agent-guard.mts');
+  const guard = join(home, '.agent-guard', COPY);
 
   mkdirSync(dirname(guard), { recursive: true });
-  copyFileSync(join(import.meta.dirname, 'agent-guard.ts'), guard);
+  writeFileSync(
+    guard,
+    ts.transpileModule(readFileSync(join(import.meta.dirname, 'agent-guard.ts'), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+  );
 
   return [
     `${guard} written`,
