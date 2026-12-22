@@ -57,6 +57,14 @@ describe('the repository’s skills', () => {
     expect(listed).toEqual(skills.map(({ name }) => name).sort());
   });
 
+  it('are reached from AGENTS.md, for the tools that do not read CLAUDE.md @allure.label.tag:docs', () => {
+    const guide = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8');
+    const links = [...guide.matchAll(/\]\(([^)]+)\)/g)].map(([, path]) => path ?? '');
+
+    expect(links).toContain('CLAUDE.md');
+    expect(links.filter((path) => !files.has(path))).toEqual([]);
+  });
+
   it.each(skills)(
     '$name: a frontmatter named after its folder, its description saying when to use it @allure.label.tag:docs',
     (skill) => {

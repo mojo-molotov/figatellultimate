@@ -73,6 +73,7 @@ it.each([
   ['tooling/__tests__/dashboards.test.ts', 'area:reports'],
   ['.claude/skills/report-dashboards/SKILL.md', 'area:reports'],
   ['.claude/skills/commits/SKILL.md', 'area:agents'],
+  ['AGENTS.md', 'area:agents'],
   ['packages/create-figatellultimate/src/bin.ts', 'area:scaffolding'],
   ['.github/workflows/release.yml', 'area:release'],
   ['.github/workflows/ci.yml', 'area:contributors'],

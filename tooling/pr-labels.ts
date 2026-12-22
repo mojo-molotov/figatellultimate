@@ -72,7 +72,10 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
     'area:reports',
     /^(?:tooling\/(?:__tests__\/)?(?:dashboards|assets|benchmarks?|reports?-|roadmap|lighthouse|load-report|dependency-graphs|graph-|image-viewer|example-report)|\.github\/(?:actions\/reports|workflows\/(?:reports|graphs|roadmap|lighthouse|benchmarks|load))|\.claude\/skills\/report-|docs\/operations\/reports)/,
   ],
-  ['area:agents', /^(?:\.claude\/|CLAUDE\.md$|docs\/contributing\/agent-|examples\/next\/public\/skills\/)/],
+  [
+    'area:agents',
+    /^(?:\.claude\/|(?:AGENTS|CLAUDE)\.md$|tooling\/(?:__tests__\/)?agent-|docs\/contributing\/agent-|examples\/next\/public\/skills\/)/,
+  ],
   [
     'area:contributors',
     /^(?:docs\/(?:contributing|operations|adr)\/|\.github\/|\.husky\/|[A-Z_]+\.md$|tooling\/(?:__tests__\/)?(?:gitflow|issue-|bulk-issues|pr-|project-))/,
