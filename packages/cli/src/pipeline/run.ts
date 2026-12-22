@@ -324,7 +324,7 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   // A page left out by its own error would make every link to it look dead: the errors come first.
   const readable = !loaded.diagnostics.some(({ severity }) => severity === 'error');
   const links = readable ? await deadLinksOf(config, directory, loaded.entries) : [];
-  const ownRoots = readable ? await ownRootsOf(config, directory, loaded.entries) : [];
+  const ownRoots = readable ? await ownRootsOf(config, directory, loaded) : [];
 
   const redirects =
     input.redirects === false

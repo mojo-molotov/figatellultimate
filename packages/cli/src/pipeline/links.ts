@@ -46,6 +46,8 @@ export interface AppRoutes {
    * routes cannot be read (Next's `pages/`, another framework).
    */
   readonly mayAnswer: (link: string) => boolean;
+  /** The folder of an optional catch-all under this route (`/tags`), which answers the route itself: `[[...url]]`. */
+  readonly optionalAt: (route: string) => string | undefined;
 }
 
 /**
@@ -83,6 +85,7 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
   const fixed = new Set<string>();
   const open = new Set<string>();
   const shapes: string[][] = [];
+  const optional = new Map<string, string>();
 
   for (const file of files.map((path) => path.replaceAll('\\', '/')).filter((path) => ROUTE.test(path))) {
     const segments = file
@@ -94,6 +97,12 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
     else if (LANGUAGE.test(segments[0] ?? '') && !segments.slice(1).some((segment) => segment.startsWith('[')))
       for (const locale of config.locales.list)
         pages.add(sourceOf(urls.url({ locale, route: `/${segments.slice(1).join('/')}` })));
+
+    const localized = LANGUAGE.test(segments[0] ?? '') ? segments.slice(1) : segments;
+    const last = localized.at(-1) ?? '';
+
+    if (last.startsWith('[[...') && !localized.slice(0, -1).some((segment) => segment.startsWith('[')))
+      optional.set(`/${localized.slice(0, -1).join('/')}`, file.split('/').slice(0, -1).join('/'));
 
     // The language, the first parameter: an address is compared without its own.
     // A name that is not a language's may be a page's (`app/[city]`): its shape is then kept whole too.
@@ -128,6 +137,7 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
       return fixed.has(path) || [...open].some((base) => within(path, base));
     },
     hasPage: (link) => pages.has(sourceOf(link)),
+    optionalAt: (route) => optional.get(route),
     mayAnswer: (link) => {
       const segments = segmentsOf(link);
 

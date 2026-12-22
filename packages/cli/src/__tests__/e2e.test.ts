@@ -30,7 +30,7 @@ import * as v from 'valibot';
 import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const pages = withFigatellultimate(
-  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string() }) }),
+  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), draft: v.optional(v.boolean()), content: v.string() }) }),
 );
 export default defineConfig({ content: [pages] });
 `;
@@ -78,6 +78,35 @@ async function runIn(root: string, io: Partial<MainIo>, ...argv: string[]): Prom
   const code = await main([...argv, ...config], { ...io, stdout, fancy: false, cwd: root });
 
   return { code, output };
+}
+
+/**
+ * Builds the project with tags whose `pages` are given as written, its app holding these routes under its language, and
+ * a content page at `/tags` when `content` gives the end of its frontmatter; then puts everything back.
+ */
+async function buildWithTags(
+  pages: string,
+  { content, app, language = '[locale]' }: { content?: string; app: readonly string[]; language?: string },
+): Promise<{ code: number; output: string }> {
+  await project.create(
+    'figatellultimate.config.ts',
+    FIGATELLULTIMATE_CONFIG.replace('defineLocales,', 'defineLocales, defineTaxonomy,')
+      .replace('splitRoutes: false', 'splitRoutes: true')
+      .replace("rest('path'), slug()]", "rest('path'), slug()], draft: 'draft'")
+      .replace('  source:', `  taxonomies: { tags: defineTaxonomy(['bot'], { pages: ${pages} }) },\n  source:`),
+  );
+
+  for (const route of app) await project.create(`app/${language}/${route}/page.tsx`, 'export default () => null;\n');
+
+  if (content !== undefined) await project.create('content/pages/tags.mdx', `---\ntitle: Tags\n${content}---\nTags.\n`);
+
+  try {
+    return await run('build');
+  } finally {
+    await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
+    await project.remove('content/pages/tags.mdx');
+    await project.remove('app');
+  }
 }
 
 /** Typechecks an app file against the generated modules, on disk (the data type comes from the user's schema). */
@@ -291,47 +320,58 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it.each([
+  it.each<[string, { content?: string; app?: string[]; pages: string }, RegExp | null]>([
+    ['one of the content, not confirmed', { content: '', pages: '{ base: "tags", ownRoot: false }' }, /this file is a/],
     [
-      'one of the content, not confirmed',
-      'content',
-      '{ base: "tags", ownRoot: false }',
-      'this file is a page at /tags',
+      'one of the app, not confirmed',
+      { app: ['tags'], pages: '{ base: "tags", ownRoot: false }' },
+      /the site has a page/,
     ],
-    ['one of the app, not confirmed', 'app', '{ base: "tags", ownRoot: false }', 'the app has a page at /tags'],
-    ['one of the content, confirmed', 'content', '{ base: "tags", ownRoot: true }', null],
-    ['one of the app, confirmed', 'app', '{ base: "tags", ownRoot: true }', null],
-    ['none, though the config announces one', null, '{ base: "tags", ownRoot: true }', 'nothing serves one'],
-    ['none, and none announced', null, '{ base: "tags", ownRoot: false }', null],
-    ['one of the content, the tags having no pages', 'content', 'undefined', null],
-    ['one of the content, the option left out', 'content', '{ base: "tags" }', null],
-  ])("says what the config leaves unsaid of a page at the tags' root: %s", async (_case, where, pages, expected) => {
-    await project.create(
-      'figatellultimate.config.ts',
-      FIGATELLULTIMATE_CONFIG.replace('defineLocales,', 'defineLocales, defineTaxonomy,')
-        .replace('splitRoutes: false', 'splitRoutes: true')
-        .replace('  source:', `  taxonomies: { tags: defineTaxonomy(['bot'], { pages: ${pages} }) },\n  source:`),
-    );
-
-    await project.create('app/[locale]/tags/[...url]/page.tsx', 'export default () => null;\n');
-
-    if (where === 'content') await project.create('content/pages/tags.mdx', '---\ntitle: Tags\n---\nEvery tag.\n');
-
-    if (where === 'app') await project.create('app/[locale]/tags/page.tsx', 'export default () => null;\n');
-
-    try {
-      const { code, output } = await run('build');
+    ['one of the content, confirmed', { content: '', pages: '{ base: "tags", ownRoot: true }' }, null],
+    ['one of the app, confirmed', { app: ['tags'], pages: '{ base: "tags", ownRoot: true }' }, null],
+    ['a draft, confirmed', { content: 'draft: true\n', pages: '{ base: "tags", ownRoot: true }' }, null],
+    ['none, though announced', { pages: '{ base: "tags", ownRoot: true }' }, /nothing serves one/],
+    ['none, and none announced', { pages: '{ base: "tags", ownRoot: false }' }, null],
+    ['one of the content, the tags having no pages', { content: '', pages: 'undefined' }, null],
+    ['one of the content, the option left out', { content: '', pages: '{ base: "tags" }' }, null],
+  ])(
+    "says what the config leaves unsaid of a page at the tags' root: %s",
+    async (_case, { pages, ...site }, expected) => {
+      const { code, output } = await buildWithTags(pages, { ...site, app: ['tags/[...url]', ...(site.app ?? [])] });
 
       expect(code, output).toBe(EXIT.ok);
 
       if (expected === null) expect(output).not.toMatch(/ownRoot|own-root/);
-      else expect(output).toContain(expected);
-    } finally {
-      await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
-      await project.remove('content/pages/tags.mdx');
-      await project.remove('app');
-    }
-  });
+      else expect(output).toMatch(expected);
+    },
+  );
+
+  // `app/[city]/tags`: the tags in the language `[city]`, or those of a city. Nobody but the app knows.
+  it.each(['true', 'false'])(
+    'says nothing of a page that may be at the root of the tags, ownRoot: %s',
+    async (ownRoot) => {
+      const app = ['tags', 'tags/[...url]'];
+      const { output } = await buildWithTags(`{ base: "tags", ownRoot: ${ownRoot} }`, { app, language: '[city]' });
+
+      expect(output).not.toMatch(/ownRoot|own-root/);
+    },
+  );
+
+  it.each([
+    ['published', '', EXIT.content],
+    ['a draft', 'draft: true\n', EXIT.ok],
+  ])(
+    "refuses a page at the tags' root that the app's optional route hides, once published: %s",
+    async (_case, content, expected) => {
+      const { code, output } = await buildWithTags('{ base: "tags", ownRoot: true }', {
+        app: ['tags/[[...url]]'],
+        content,
+      });
+
+      expect(code, output).toBe(expected);
+      expect(output.includes("rename that folder's `[[...url]]` to `[...url]`")).toBe(expected !== EXIT.ok);
+    },
+  );
 
   it('never writes an absolute path into the generated modules @allure.label.severity:critical', async () => {
     const generated = await project.readDir('.figatellultimate');

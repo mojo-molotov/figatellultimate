@@ -141,6 +141,12 @@ export function explain(diagnostic: Diagnostic): Explanation {
         hint: `move ${d.sourcePath === null ? 'the folder' : 'this file'}, or change \`pages.base\` of the ${d.data.taxonomy} taxonomy`,
       };
     case 'route-shadowed':
+      if (d.data.folder !== undefined)
+        return {
+          message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, which the app's \`${d.data.folder}\` answers first, and does not know (a 404)`,
+          hint: `rename that folder's \`${d.data.folder.split('/').at(-1) ?? ''}\` to \`${(d.data.folder.split('/').at(-1) ?? '').slice(1, -1)}\`: it then answers what is under ${quote(`/${d.data.shadowedBy}`)}, and leaves that address to your page`,
+        };
+
       return {
         message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, under the prefix of the ${quote(d.data.shadowedBy)} route: that route answers it, and does not know it (a 404)`,
         hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\`${d.data.shadowedBy === 'tags' ? "; for the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false` serves none" : ''}`,
@@ -152,7 +158,7 @@ export function explain(diagnostic: Diagnostic): Explanation {
             hint: `write it, in the content or in \`app/\`, or remove \`ownRoot\` from the pages of the ${d.data.taxonomy} taxonomy`,
           }
         : {
-            message: `${d.sourcePath === null ? 'the app has' : 'this file is'} a page at ${d.data.url}, the root of the ${d.data.taxonomy} pages`,
+            message: `${d.sourcePath === null ? 'the site has' : 'this file is'} a page at ${d.data.url}, the root of the ${d.data.taxonomy} pages`,
             hint: `if you want both, set \`ownRoot: true\` in the pages of the ${d.data.taxonomy} taxonomy; otherwise, give those pages another \`base\`, or turn them off with \`pages: false\``,
           };
     case 'migration-identity':
