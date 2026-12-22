@@ -14,8 +14,9 @@
  *     - An error only for what is a fault for certain: it stops the build. A missing target is one under a
  *       collection's base alone, where pages come from the content. Elsewhere the app may answer in ways no file tells
  *       (a parameter, a rewrite, a file of `public/`), and under a taxonomy's the term of an article to come has its
- *       page then: a warning. So is a missing redirect: the page may never have been published. Rejected: the addresses the site
- *       answers declared in the config, when a full address (`https://…`) already says that the target is elsewhere.
+ *       page then: a warning. So is a missing redirect: the page may never have been published. Rejected: the addresses
+ *       the site answers declared in the config, when a full address (`https://…`) already says that the target is
+ *       elsewhere.
  *     - A target this build leaves out (a draft, a scheduled article) is accepted: `migrate` writes such redirects, and
  *       the page is to come.
  *     - Targets are not checked while the content has errors: a page left out by its own would look missing.

@@ -432,8 +432,8 @@ export type InvalidRedirectDiagnostic = DiagnosticOf<
 >;
 /**
  * A redirect that may work and deserves a look: its target is no page of the content but the app may answer it, or it
- * is another writing of a page's address (`/fr/about` for `/about`), which the site redirects once more to `end`, or its
- * source is the address of a page, which it hides.
+ * is another writing of a page's address (`/fr/about` for `/about`), which the site redirects once more to `end`, or
+ * its source is the address of a page, which it hides.
  */
 export type DoubtfulRedirectDiagnostic = DiagnosticOf<
   'doubtful-redirect',
