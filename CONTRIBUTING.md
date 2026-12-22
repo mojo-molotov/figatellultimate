@@ -32,6 +32,15 @@ pnpm install
 
 For deeper guidance on repository conventions, see the skills in `.claude/skills/` and the contract documents in the repository.
 
+## Working with an AI agent
+
+Any tool is welcome, and none is required. The same rules apply to all: [AGENTS.md](AGENTS.md) leads there, and [a table](.claude/skills/agent-code-review/references/tools.md) says what each tool reads by itself.
+
+- You answer for what your agent writes: read it before opening the pull request.
+- Keep your hooks, MCP servers and agent settings on your machine. A pull request that adds some is refused.
+- Put [the guard](.claude/skills/agent-code-review/references/guard.md) on your machine: it stops your agent before it installs code nobody has read. The page has a prompt that does it, for Claude Code, Codex, Grok, Gemini and Copilot.
+- Before installing a skill, a plugin or an MCP server, review its exact source: `pnpm scan:agents <owner>/<repo>` downloads it apart and reads it without running it.
+
 ## Choosing, claiming, and finishing an issue
 
 Write issues, pull requests, and **all comments** on them in **English** (even if you discuss the task with a collaborator in another language).

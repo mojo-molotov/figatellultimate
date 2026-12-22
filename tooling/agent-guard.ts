@@ -1,0 +1,239 @@
+/**
+ * The guard a contributor puts on their own machine: it stops a coding agent about to install someone's skill, plugin
+ * or MCP server, or to run a script nobody read, until a person has looked at the source.
+ *
+ *     agent ──> shell command ──> the tool's hook (JSON on stdin) ──> withoutText ──> RULES ─┬─ none ──> silence, it runs
+ *                                                                                           └─ one ───> ask, or refuse
+ *
+ * Key design decisions:
+ *     - Installed by `agent-guard-install.ts` as a copy in the home folder, never run from the repository: a branch
+ *       could otherwise rewrite the guard that judges it.
+ *     - One file that imports nothing but Node, so that the copy is whole.
+ *     - Asks where the tool can ask (Claude Code, Grok through its file, Copilot), refuses where it cannot (Codex runs a
+ *       command whose hook asks; Gemini knows no such answer).
+ *     - A quoted heredoc written to a file or a message is text: documentation that quotes an install command must not
+ *       stop the work. One that a shell or a program runs is read as what it runs.
+ *
+ *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`): the guard
+ *       then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands through
+ *       meanwhile, when nobody would see what was installed.
+ *
+ * Invariants, checked by `__tests__/agent-guard.test.ts`:
+ *     - What the hook cannot read is asked about, never let through in silence.
+ *     - A command of any length is judged in time: a hook that times out lets the command run.
+ *
+ * Limitations:
+ *     - A safety net, not a sandbox: a script, a variable or an encoding can hide an install. The agent-code-review
+ *       skill is what protects; this catches the moment it was forgotten.
+ *     - An ordinary `npm install` is not judged: the dependency-gate skill covers packages.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** The tools whose hook can call the guard. Grok reads Claude Code's. */
+export const TOOLS = ['claude', 'codex', 'gemini', 'copilot'] as const;
+
+/** A tool the guard answers. */
+export type Tool = (typeof TOOLS)[number];
+
+// An option and its value, which never starts with "-": this is what keeps the search fast.
+const FLAGS = String.raw`(?:-\S+\s+(?:[^-\s]\S*\s+)?)*`;
+const ASSIGN = String.raw`\w+=(?:"[^"]*"|'[^']*'|[^\s"']*)\s+`;
+const WRAP = String.raw`(?:(?:sudo|doas|env|command|exec|time|nohup|xargs|rtk|proxy|then|do)\s+${FLAGS}|${ASSIGN})*`;
+// Where a command can start: a line, a separator, a substitution, or the text given to `sh -c`.
+const START = String.raw`(?:^|[;&|(\x60{]|-l?c\s+['"])\s*${WRAP}(?:[^\s;&|]*/)?`;
+const RUNNER = String.raw`(?:(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|(?:npm|pnpm)\s+exec|npm\s+x|bun\s+x)\s+${FLAGS})`;
+const AGENT = '(?:claude|codex|grok|gemini|agy|kimi|copilot|cursor-agent|opencode)';
+const SH = '(?:ba|z|da|k|fi)?sh';
+const LANG = String.raw`(?:python[\d.]*|node|bun|deno|perl|ruby|php)`;
+const SHELL = String.raw`${WRAP}(?:[^\s;&|]*/)?(?:${SH}\b|${LANG}\s*(?:-\s*)?(?:$|[;&|)'"]))`;
+const DOWNLOAD = String.raw`${START}(?:curl|wget)\b`;
+const INSTALL = '(?:add|a|install|i|update|upgrade)';
+const AGENT_FOLDER = String.raw`\.(?:claude|codex|agents|grok|cursor|gemini|copilot)/(?:skills|plugins|extensions)\b`;
+/** What runs a file: a shell, a language, `source`, or the file itself. */
+const RUNS = String.raw`${WRAP}(?:(?:\S*/)?(?:${SH}|${LANG})\s+${FLAGS}|source\s+|\.\s+)?(?:\./)?`;
+const CLONE = String.raw`${START}git\s+${FLAGS}clone\s+${FLAGS}`;
+const LATER = String.raw`[\s\S]*?[;&|\n]\s*${RUNS}`;
+const END = String.raw`\s*(?=[;&|\n])`;
+
+const rule = (
+  reason: string,
+  ...patterns: readonly string[]
+): readonly [reason: string, patterns: readonly RegExp[]] => [
+  reason,
+  patterns.map((pattern) => new RegExp(pattern, 'm')),
+];
+
+const RULES = [
+  rule(
+    'installs or updates a skill',
+    String.raw`${START}${RUNNER}?(?:skills|add-skill)(?:@\S+)?\s+${FLAGS}${INSTALL}\b`,
+    String.raw`${START}${RUNNER}add-skill(?:@\S+)?\s`,
+    String.raw`${START}gh\s+skills?\s+${FLAGS}(?:add|install|update|upgrade)\b`,
+  ),
+  rule(
+    'installs or updates a plugin',
+    String.raw`${START}${RUNNER}plugins(?:@\S+)?\s+${FLAGS}${INSTALL}\b`,
+    String.raw`${START}${AGENT}\s+${FLAGS}(?:plugins?|extensions?)\s+(?:add|install|i|update|marketplace\s+(?:add|update|upgrade))\b`,
+  ),
+  rule('adds an MCP server', String.raw`${START}${AGENT}\s+${FLAGS}mcp\s+add(?:-json|-from-claude-desktop)?\b`),
+  rule(
+    'downloads into a folder that agents load',
+    String.raw`${START}git\s+${FLAGS}clone\b[^\n;&|]*${AGENT_FOLDER}`,
+    String.raw`${START}gh\s+repo\s+clone\b[^\n;&|]*${AGENT_FOLDER}`,
+    String.raw`${DOWNLOAD}[^\n;&|]*${AGENT_FOLDER}`,
+    String.raw`${START}cd\s+[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\bgit\s[^\n;&|]*\bclone\b`,
+  ),
+  rule(
+    'runs a download nobody has read',
+    String.raw`${DOWNLOAD}[^\n;]*\|\s*${SHELL}`,
+    String.raw`${DOWNLOAD}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
+    String.raw`(?:\b${SH}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*(?:curl|wget)\b`,
+    // Two patterns: in JavaScript, a reference to a folder that was not given would match nothing at all.
+    String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w-]+)(?:\.git)?${END}${LATER}\k<repo>/`,
+    String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${LATER}\k<folder>/`,
+  ),
+  rule(
+    'switches the AFK mode, which only the user does',
+    String.raw`\bguard:agents\s+afk\s+(?:on|off)\b`,
+    String.raw`\bagent-guard-install\.ts\s+afk\s+(?:on|off)\b`,
+    String.raw`(?:\b(?:rm|touch|unlink|mv|cp|tee)\b[^\n;&|]*|>\s*\S*)\.agent-guard/afk\b`,
+  ),
+  rule('runs an encoded script', String.raw`\bbase64\s+(?:-d|-D|--decode)\b[^\n;]*\|\s*${SHELL}`),
+];
+
+/** A heredoc whose tag is quoted: the shell runs nothing inside it, not even a `$(…)`. */
+const HEREDOC = /^([^\n]*?)<<-?[ \t]*(['"])(\w+)\2([^\n]*)\n([\s\S]*?)^[ \t]*\3[ \t]*$/gm;
+const FIRST_WORD = new RegExp(String.raw`^\s*${WRAP}(?:[^\s;&|]*/)?([\w.+-]+)`);
+const PROGRAM = new RegExp(`^${LANG}$`);
+const WRITTEN_TO = /(?:>>?|\btee\s+(?:-a\s+)?)\s*(['"]?)([^\s;&|'"]+)\1/g;
+const CALLS = /\b(?:system|popen|run|call|check_call|check_output|getoutput|exec\w*|spawn\w*)\s*\(([^\n]{0,400})/gi;
+
+/** What a Python or JavaScript program starts, each call as a command line: its other text is only text. */
+const callsIn = (program: string): string =>
+  [...program.matchAll(CALLS)].map(([, call = '']) => call.replaceAll(/[[\](){}'"`,]+/g, ' ')).join('\n');
+
+/** How the end of a command runs a file it has just written, if it does. */
+function runLater(path: string, rest: string): 'shell' | 'program' | undefined {
+  const name = path.slice(path.lastIndexOf('/') + 1).replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+
+  const how = new RegExp(
+    String.raw`(?:^|[;&|\n])\s*${WRAP}(?:(?:\S*/)?(?:${SH}|(?<program>${LANG}))\s+${FLAGS}|source\s+|\.\s+)?(?:[^\s;&|]*/)?${name}(?=$|[\s;&|)'"])`,
+  ).exec(rest);
+
+  if (how === null) return undefined;
+
+  return how.groups?.['program'] === undefined ? 'shell' : 'program';
+}
+
+/** The command without the heredocs that nothing runs: a page or a message may quote an install command. */
+const withoutText = (command: string): string =>
+  command.replaceAll(HEREDOC, (...match: readonly unknown[]) => {
+    const [whole = '', before = '', , , after = '', body = ''] = match.map((part) =>
+      typeof part === 'string' ? part : '',
+    );
+
+    const [start, end] = [before.replaceAll('>|', '>'), after.replaceAll('>|', '>')];
+    const head = `${before}${after}\n`;
+    const word = FIRST_WORD.exec(start.split(/[;&|]+/).at(-1) ?? '')?.[1] ?? '';
+
+    if (/(?<!\|)\|(?!\|)/.test(end)) return whole;
+
+    if (PROGRAM.test(word)) return head + callsIn(body);
+
+    if (word === 'git' || word === 'gh') return head;
+
+    if (word !== 'cat' && word !== 'tee') return whole;
+
+    const rest = command.slice(command.indexOf(whole) + whole.length);
+
+    for (const [, , path = ''] of `${start}${end}`.matchAll(WRITTEN_TO)) {
+      const how = runLater(path, rest);
+
+      if (how !== undefined) return how === 'shell' ? whole : head + callsIn(body);
+    }
+
+    return head;
+  });
+
+/**
+ * Why a person must look before a command runs.
+ *
+ * @param command - The shell command an agent is about to run.
+ * @returns What it does that nobody has reviewed, or `undefined`.
+ *
+ * @example
+ * reasonFor('claude mcp add x -- y'); // 'adds an MCP server'
+ */
+export function reasonFor(command: string): string | undefined {
+  const read = withoutText(command)
+    .replaceAll(/\\\r?\n/g, ' ')
+    // The shell drops the quotes around a single word.
+    .replaceAll(/(?<=\s)(['"])([\w@/.:+-]+)\1(?=\s|$)/g, '$2');
+
+  return RULES.find(([, patterns]) => patterns.some((pattern) => pattern.test(read)))?.[0];
+}
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
+
+/** The command in what a hook receives; Copilot may give the tool's arguments as text. */
+function commandOf(input: string): string | undefined {
+  const event: unknown = JSON.parse(input);
+
+  if (!isRecord(event)) return undefined;
+
+  const given = event['tool_input'] ?? event['toolArgs'];
+  const args: unknown = typeof given === 'string' ? JSON.parse(given) : given;
+
+  return isRecord(args) && typeof args['command'] === 'string' ? args['command'] : undefined;
+}
+
+/**
+ * What the guard answers a tool's hook.
+ *
+ * @param tool - The tool that asks.
+ * @param input - What its hook receives, a JSON text.
+ * @param afk - Whether the user is away: it then refuses instead of asking.
+ * @returns The JSON to print, or `undefined` to let the command run.
+ *
+ * @example
+ * answerTo('codex', JSON.stringify({ tool_input: { command: 'ls' } })); // undefined
+ */
+export function answerTo(tool: Tool, input: string, afk = false): string | undefined {
+  let found: string | undefined;
+
+  try {
+    const command = commandOf(input);
+
+    found = command === undefined ? 'cannot be read by the guard' : reasonFor(command);
+  } catch {
+    found = 'cannot be read by the guard';
+  }
+
+  if (found === undefined) return undefined;
+
+  const refuses = afk || tool === 'codex' || tool === 'gemini';
+  const review = `This command ${found}. Has the exact source been read?`;
+
+  const reason = afk
+    ? `${review} Refused without a question: the user is away. Do not reword it. Write it down with its exact source among what waits for them, and go on with something else.`
+    : refuses
+      ? `${review} Refused: download it apart, read it, give your verdict, then let the user run the command themselves.`
+      : review;
+
+  if (tool === 'gemini') return JSON.stringify({ decision: 'deny', reason });
+
+  const decision = { permissionDecision: refuses ? 'deny' : 'ask', permissionDecisionReason: `agent-guard: ${reason}` };
+
+  return JSON.stringify(
+    tool === 'copilot' ? decision : { hookSpecificOutput: { hookEventName: 'PreToolUse', ...decision } },
+  );
+}
+
+if (import.meta.main) {
+  const tool = TOOLS.find((name) => name === process.argv[2]) ?? 'claude';
+  const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(join(import.meta.dirname, 'afk')));
+
+  if (answer !== undefined) process.stdout.write(answer);
+}

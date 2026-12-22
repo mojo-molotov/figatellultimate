@@ -43,6 +43,8 @@ Update this table in the same change as the workflow: a new line in it deserves 
 
 - Socket's firewall came after a `pnpm <script>`, which had installed every package by itself: the step was green and had seen nothing. A check that can pass without checking has to prove that it had something to check.
 
+- What an agent obeys is a door too, though no workflow opens it: a fork's branch can carry a hook or a skill that runs on the machine of the maintainer who checks it out. The [agent-code-review](../agent-code-review/SKILL.md) skill covers it.
+
 ## Not findings
 
 - An expression in `if:`, `with:` or `env:`: the shell never reads it. A number, a commit's SHA or the repository's name cannot carry code.
