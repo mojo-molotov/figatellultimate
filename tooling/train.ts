@@ -25,7 +25,7 @@
  *     - Every job of `REQUIRED_CHECKS` has passed: another check that is green does not stand for one that never ran.
  *     - Success means merged in that train: a pull request merged elsewhere, or that GitHub refuses, says so.
  *     - A wagon boards the train it was opened against, and no other.
- *     - A refused pull request targets again the branch it targeted before.
+ *     - A refused pull request targets again the branch it targeted before, unless someone else moved it meanwhile.
  *     - An update of Dependabot boards only at the head that was read.
  *
  * Limitations:
@@ -266,9 +266,15 @@ export function board(number: string, train: string, sha: string | undefined, gh
       ? []
       : [refused, `It was merged into ${now.baseRefName} meanwhile, without this train.`];
 
+  if (now.state !== 'OPEN') return [refused, `It was ${now.state.toLowerCase()} meanwhile.`];
+
+  // Someone else's choice of target is theirs: only the one set above is undone.
+  if (now.baseRefName !== train)
+    return now.baseRefName === baseRefName ? [refused] : [refused, `It targets ${now.baseRefName} now.`];
+
   // Left on the train, it would lose its target when the train's branch is deleted.
-  if (now.baseRefName !== baseRefName && target(baseRefName).status !== 0)
-    return [refused, `It still targets ${train}: gh pr edit ${number} --base ${baseRefName}`];
+  if (baseRefName !== train && target(baseRefName).status !== 0)
+    return [refused, `It may still target ${train}: gh pr edit ${number} --base ${baseRefName}`];
 
   return [refused];
 }
