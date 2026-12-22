@@ -108,6 +108,15 @@ export interface DashboardPageOptions {
   readonly links?: readonly { readonly label: string; readonly href: string }[] | undefined;
   readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly externalScripts?: readonly { readonly src: string; readonly integrity: string }[] | undefined;
+  /** What the page says instead of its figures and tabs when it has no report: plain text, then where to go. */
+  readonly notice?:
+    | {
+        readonly heading: string;
+        readonly text: string;
+        readonly action: { readonly label: string; readonly href: string };
+        readonly command: string;
+      }
+    | undefined;
 }
 
 /** Server-side safe JSON property helpers shared across all dashboard modules. */
@@ -305,6 +314,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .panel{scroll-margin-top:60px}.panel[hidden]{display:none}
 .grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:24px}
 .card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:20px;margin-bottom:24px;min-width:0}
+.notice>*{margin:0 0 16px}.notice>pre{margin:0;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface-alt);font:13.5px var(--mono);overflow-x:auto}
 .card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--gutter);margin-bottom:var(--gutter)}
 .card h2{margin:0;font:600 18px/1.3 var(--sans);color:var(--fg)}
 .card-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
@@ -1179,6 +1189,9 @@ function initDashboardShell(mobile: MediaQueryList): void {
   });
 }
 
+const noticeHtml = ({ heading, text, action, command }: NonNullable<DashboardPageOptions['notice']>): string =>
+  `<section class="card notice"><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p><p><a class="pill-link" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p><p>Or from a terminal:</p><pre tabindex="0">${escapeHtml(command)}</pre></section>`;
+
 /**
  * Renders a complete self-contained mobile-first interactive dashboard HTML document.
  *
@@ -1289,10 +1302,14 @@ ${externalScriptTags}
     <h1>${escapeHtml(options.title)}</h1>
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
   </section>
-  <section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
+  ${
+    options.notice === undefined
+      ? `<section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
   <span class="tabs-place" aria-hidden="true"></span>
   <nav class="tabs" role="tablist" aria-label="Views">${tabButtons}</nav>
-  <main id="dash-main">${tabPanels}</main>
+  <main id="dash-main">${tabPanels}</main>`
+      : `<main id="dash-main">${noticeHtml(options.notice)}</main>`
+  }
   <div class="tip" id="dash-tip" hidden></div>
   <footer class="foot">
     <span>figatellultimate / ${escapeHtml(options.family)}</span>

@@ -29,6 +29,12 @@ Give each view a question a maintainer can answer from the first screen. Write d
 - [Datawrapper’s small multiples](https://www.datawrapper.de/blog/small-multiple-line-charts) give overlapping trends separate space. Keep the same run order, name the metric and unit directly, label the endpoints and expose exact values in a table. Mark independent scales. Avoid comparing slopes across different units.
 - Use the Scandola tokens in `tooling/dashboards/kit.ts`. Reserve red for failure, amber for risk and green for verified success. Show the state in text too. A large number alone says nothing about severity.
 
+## No backward compatibility
+
+A change to the reports is written for the new format alone: no reader of the old one, no migration, no fallback for a field that older runs lack. Retention replaces the old runs with time, and a view that is incomplete until then is accepted. When the change cannot work beside what is published, reset the reports it concerns and run their workflows again (the report-reset skill): the user has agreed to it once for all.
+
+A dashboard without a report, never published or reset, has a page that names the workflow to run (`missingDashboard` in `tooling/dashboards/index.ts`), so a reset leaves no dead link in the menu. A new dashboard is added to `DASHBOARD_WORKFLOWS` there, and to the menu in the kit.
+
 ## Avoid duplicate navigation
 
 Across all seven dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Matrix Diff and Mermaid Flow tabs replaced `Compare differences →` and `Open in Mermaid Flow →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.

@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { DASHBOARD_FAMILIES } from '../dashboards/index.ts';
+
 const ROOT = join(import.meta.dirname, '..', '..');
 const ASSEMBLE = join(ROOT, '.github', 'actions', 'reports-publish', 'assemble.sh');
 const PUBLISH = join(ROOT, '.github', 'actions', 'reports-publish', 'publish.sh');
@@ -286,6 +288,14 @@ describe('reports publication', () => {
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="ci/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).toContain('href="load/"');
     expect(readFileSync(join(site, '.site', 'index.html'), 'utf8')).not.toContain('href="example/"');
+
+    // Every dashboard of the menu answers: those never published say so, and those published keep their report.
+    for (const family of DASHBOARD_FAMILIES) {
+      const page = readFileSync(join(site, '.site', family, 'index.html'), 'utf8');
+
+      expect(page.includes('Nothing has been generated yet')).toBe(family !== 'load');
+    }
+
     // The index's tile is published beside it, byte for byte.
     expect(readFileSync(join(site, '.site', 'reports-tile.avif'))).toEqual(
       readFileSync(join(ROOT, 'tooling', 'assets', 'reports-tile.avif')),
