@@ -35,7 +35,7 @@ Update this table in the same change as the workflow: a new line in it deserves 
    - a cache: a pull request reads `dev`'s, and must never write one that `dev` restores. The jobs that publish to npm restore none;
    - an artifact: whoever made the run chose its content. Download it from the same run, and never execute one that comes from another;
    - lines written to `$GITHUB_ENV`, `$GITHUB_PATH` or `$GITHUB_OUTPUT`: a value with a line break in it adds a variable of its own.
-3. **Weigh the rights**: `permissions` at the top of the file is read-only or empty, and the one job that writes asks for what it needs. `persist-credentials: false` on every checkout.
+3. **Weigh the rights** (a workflow the documentation gives readers to copy included): `permissions` at the top of the file is read-only or empty, and the one job that writes asks for what it needs. `persist-credentials: false` on every checkout.
 4. **Weigh the supply**: actions pinned by commit and images by digest (checked), dependency scripts refused unless listed in `allowBuilds`, and an install in a job with rights only when it cannot be avoided.
 5. **Write the attack**, or drop the finding. Five lines: the door, what the attacker sends, why it runs, what they gain, the steps. A missing line makes it a question to verify, and is said as such.
 

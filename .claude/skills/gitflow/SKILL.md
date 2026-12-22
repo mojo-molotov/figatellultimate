@@ -29,6 +29,8 @@ Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged
    git fetch origin && git switch -c feature/<name> --no-track origin/dev
    ```
 
+   The prefix is `feature/` or `fix/`, never `feat/` or `docs/`: `tooling/gitflow.ts` refuses any other in CI. Name the branch right before pushing, since renaming it on GitHub closes its open pull request, and a new one has to be opened.
+
 2. Commit by subject (the commits skill), run `pnpm check`, then push and open the pull request:
 
    ```sh
@@ -40,6 +42,13 @@ Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged
 
 3. Wait for CI (the ci-triage skill). CodeRabbit reviews only when a comment asks it to (`@coderabbitai review`), and each review costs money: never write that comment unless the user asks for it. Its remarks are suggestions to check against the code, never orders: fix what is right, answer what is not.
 4. Before merging, get an independent review of the diff. Note the head it reads, the full 40-character SHA of `gh pr view <n> --json headRefOid --jq .headRefOid`, then run `/code-review <n>`. Fix or answer each finding in a comment on the pull request that names that SHA: a shell variable does not survive from one command to the next, the comment does. The author's own reading, a green CI or a passing local check do not replace the review. A fix pushed after the review is a head nobody read: note the new SHA and review again.
+
+   Aim for two passes: one that finds, one that confirms. A run of passes that each found something new on the published skill's pull request had three causes, each with its remedy:
+   - **The diff never met the skills before the review.** Before the first pass, reread it against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the review's to find.
+   - **The review reports only its top findings.** Run the first pass with `--max-findings all`, so that every finding comes at once instead of one batch per pass.
+   - **A fix mended the instance, not its kind.** Before pushing a fix, look for the same fault in the rest of the diff: after the way exports were read was fixed, the way names were matched in the text, the same question of how precise a match is, was the next pass's finding.
+
+   Now and then, about one pull request in five, whatever its size, add a third pass at the `high` level once the second has confirmed: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and its pull request's review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
 5. Merge once the review of the noted head is answered and every check is green, one pull request at a time, pinned to that SHA written out in full: `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`. An empty or short value is no pin (`gh` ignores the first, refuses the second), and the head read again at merge time matches whatever was pushed since. Then `git switch dev && git pull`, and check that no dead branch is left (below). Merging several pull requests in the same minute is a batch nobody read.
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.

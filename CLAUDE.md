@@ -127,6 +127,10 @@ It lives in `TODO.md`, at the root, in the same layout and in English, as everyt
 
 An audit ends with the repository's skills (`.claude/skills/`) updated with what it taught: each finding that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script, and a wrong or outdated instruction is corrected. Where a test or a lint rule can catch the fault, it is written too. The audit's report lists the skills changed, or says why none was.
 
+### After a review
+
+Each finding of a review, automated or human, is sorted as one-off (a slip in this diff) or one that could come back (a kind of fault the next change could make again). One that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script, and into a test or a lint rule where one can catch it, in the same pull request or the next. The pull request's review section names the skill changed for each, or says why the finding was one-off: a review that only fixes its findings teaches nothing, and the same fault returns in the next diff. A rule enters a skill once a finding has shown it here, written with the case of this repository that showed it, never as generic advice ahead of a fault; and a rule a later finding contradicts is corrected, not stacked with another. The gitflow skill says how a pull request gets to two passes.
+
 ## Branches
 
 The repository follows **gitflow**; the gitflow skill has the commands.
