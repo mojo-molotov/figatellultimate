@@ -351,7 +351,11 @@ export function sectionPage<
 
       return {
         ...baseMeta,
-        alternates: pagedMeta.alternates,
+        // The feeds announced are the section's, whatever its page.
+        alternates: {
+          ...pagedMeta.alternates,
+          ...(baseMeta.alternates?.types === undefined ? {} : { types: baseMeta.alternates.types }),
+        },
         ...(pagedOg === undefined || pagedOg === null
           ? {}
           : {

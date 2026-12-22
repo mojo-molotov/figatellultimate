@@ -184,6 +184,17 @@ export type LongArticleDiagnostic = DiagnosticOf<
   'warning',
   { readonly length: number; readonly threshold: number; readonly inSeries: boolean }
 >;
+/**
+ * Entries of a collection whose modification date comes from git, built from a shallow clone that cuts their history
+ * off: git does not know when they last changed, so they have none. `entries` counts them; `field` is the
+ * collection's `modifiedTime` metadata field, `null` when it declares none.
+ */
+export type ShallowGitHistoryDiagnostic = DiagnosticOf<
+  'shallow-git-history',
+  'warning',
+  { readonly entries: number; readonly field: string | null },
+  null
+>;
 /** A `reserved` pattern matching no entry: a typo, or a route that no longer needs it. */
 export type UnusedReservationDiagnostic = DiagnosticOf<
   'unused-reservation',
@@ -386,6 +397,15 @@ export type CannotListDirectoryDiagnostic = DiagnosticOf<
   { readonly directory: string; readonly reason: string },
   null
 >;
+
+/** Two collections whose folders are the same, or one inside the other (`directory` inside `otherDirectory`). */
+export type NestedDirectoriesDiagnostic = DiagnosticOf<
+  'nested-directories',
+  'error',
+  { readonly directory: string; readonly other: string; readonly otherDirectory: string },
+  null
+>;
+
 /**
  * A local image the content references that is not in the app's public folder: in an entry's frontmatter field or
  * body (its `sourcePath`), or in a collection's folder images (`sourcePath` `null`); the closest files suggested.
@@ -461,6 +481,7 @@ export type ErrorDiagnostic =
   | UnsupportedMdxExpressionDiagnostic
   | UnsupportedMdxPropDiagnostic
   | CannotListDirectoryDiagnostic
+  | NestedDirectoriesDiagnostic
   | MissingImageDiagnostic;
 
 /** Every diagnostic reported without failing a build. */
@@ -473,7 +494,8 @@ export type WarningDiagnostic =
   | StrippedFieldDiagnostic
   | IndexingMismatchDiagnostic
   | DeadLinkDiagnostic
-  | LongArticleDiagnostic;
+  | LongArticleDiagnostic
+  | ShallowGitHistoryDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
 export type InfoDiagnostic =

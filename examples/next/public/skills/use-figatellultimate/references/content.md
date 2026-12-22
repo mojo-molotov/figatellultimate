@@ -84,6 +84,7 @@ Key patterns (`reserved`, `testOnly`, `llms.include`, a navigation item's `exclu
 - Images: every local image the content uses must exist in `publicDirectory` (`public`), or the build fails with `missing-image`, naming the file and suggesting the closest one.
 - Links: a link of the text to an address no page of the site has is a `dead-link` warning, the closest page suggested; the app's own routes (`app/`) are recognized, a link's `#fragment` is not checked.
 - `long-article` warns when a mounted page or post exceeds 35,000 Unicode code points in its body, including code and markup. Every locale uses the same threshold. Suggest shorter articles and an optional series. For an existing series, split the article into parts within that series. The warning allows the build to finish.
+- `shallow-git-history` warns once per collection when entries without a frontmatter modification date are built from a shallow clone that cuts their history off: git does not know when they last changed, so their publication date (`publishedTime`) stands in, if any. Files changed after the cut keep theirs. Recommend fetching the whole history (`fetch-depth: 0` in `actions/checkout`, `GIT_DEPTH: 0` on GitLab, `git fetch --unshallow || true` before the build elsewhere, since it fails on a complete repository) or writing the `modifiedTime` field in the frontmatter. The publication date, which orders listings, always comes from the frontmatter.
 
 ## Writing content
 
@@ -95,6 +96,7 @@ The path of a file is its structure: no frontmatter field says which category or
 | `content/blog/news/en/launch.mdx` | `en`     | `/en/blog/news/launch` |
 
 - File and folder names are unaccented lowercase letters, digits and dashes, the extension in lowercase too: anything else fails the build (`invalid-name`); two names differing only by case are an error.
+- Each collection reads its own folder, side by side: the same folder twice, or one inside another's, fails the build (`nested-directories`). `base` sets the address, whatever the folder. Files matched by a collection's `exclude` in `content-collections.ts` are left out silently; a file that `include` does not take is an error (`missing-document`).
 - `index.mdx` is its folder's page (`content/pages/docs/index.mdx` is `/docs`).
 - Unless translations are strict, a missing translation is not an error: the page exists in the languages it was written in.
 - A translation writes only what differs: fields listed in `shared` come from the default language's version, and `inherit: <locale>` takes every field it leaves out from another language.
@@ -102,6 +104,8 @@ The path of a file is its structure: no frontmatter field says which category or
 - Callouts are GitHub's (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`, folded with `-` or `+`) through `rehypeCallouts`, shown by `Callout`; an image alone in its paragraph with a title becomes a figure, its title the caption (`rehypeFigures`). Prefer `createMdxTransform` of `@figatellultimate/content-collections/config` to wire all built-in plugins (`rehypeCodeGroups`, `rehypeCallouts`, `rehypeFigures`, `rehypeLlmExclude`, `rehypeExternalLinks`, headings, extra rehype plugins and component collection) in the right order.
 - MDX is static data: no `import`, no `export`, no JSX spread (`{...props}`). An expression (`{1 + 2}`, `<Chart data={[1, 2]} />`) is evaluated once at build in an isolated V8 context, without `process`, the file system or the network, and must give text, a finite number or JSON data. The build refuses the rest (`unsupported-mdx-esm`, `unsupported-mdx-expression`, `unsupported-mdx-prop`). Make a component available to the content through the MDX components or `mdx.clientComponents`, never by importing it in the file. `mdx.evaluation` (`{ timeoutMs, memoryLimitMb }`, 100 ms and 32 MiB by default) raises the limits of one expression.
 - `draft: true` (with the collection's `draft` option) keeps a file out of production builds; `figatellultimate watch` runs in development mode and keeps drafts.
+- A publication date in the future schedules an entry: `figatellultimate build` and `check` leave it out of the modules, listings, feeds, sitemap and search until a build runs after that date, while `watch` and `dev` keep it. Nothing rebuilds the site by itself when the date passes: schedule a rebuild (a daily CI job calling the host's deploy hook).
+- An entry's modification date, in its metadata and the sitemap, is the frontmatter field its collection's `metadata.modifiedTime` names, when given, else the last commit of its file, else its publication date. A shallow clone has no commit date for files older than its history, and warns `shallow-git-history`: fetch the whole history in CI (`fetch-depth: 0`).
 - A file leaves itself out of llms.txt with its collection's exclusion field (`llmExclude: true`); a passage with `<llm-exclude>`, blank lines around its content:
 
 ```mdx
@@ -112,6 +116,8 @@ Shown on the page, left out of its Markdown for LLMs.
 </llm-exclude>
 ```
 
+
+For editors and validators, `collectionFrontmatterJsonSchema(name, collection, taxonomies)` of `@figatellultimate/core` derives a JSON Schema (draft 2020-12) of a collection's frontmatter from its configuration: the metadata fields, the draft and llms flags, related entries and taxonomy fields, each term an `enum`. It knows only those fields, so pass `{ strict: false }` when the collection's schema declares others; `taxonomyJsonSchema(name, taxonomy)` gives one taxonomy's terms.
 
 To change the default language or the notation (implicit or explicit language folders), use `figatellultimate migrate default-locale <locale>` or `figatellultimate migrate notation explicit`: it prints its plan, and with `--write` moves every file, edits the config and writes `redirects.json`, all or nothing. Do not move many files by hand for that.
 

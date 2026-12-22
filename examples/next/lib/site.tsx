@@ -42,7 +42,7 @@ export const siteKit = createNextSite(siteCore, {
       ],
     },
   },
-  head: { feedSegment: 'feed.xml' },
+  head: { feedSegment: 'feed.xml', feedCollection: 'blog' },
   header: {
     end: (
       <a data-slot="navbar-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
