@@ -181,7 +181,10 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly ardUrl?: string | undefined;
     /** Segment of the RSS feed announced in `<head>`, e.g. `'feed.xml'`; no feed is announced when left out. */
     readonly feedSegment?: string | undefined;
-    /** The collection that feed serves, on a site with several blogs; left out, the site's only one. */
+    /**
+     * The collection that feed serves, e.g. `'blog'`: its author and series pages then announce their own feed, the
+     * site's narrowed to them. Left out, they announce the site's alone, whose posts the kit cannot tell.
+     */
     readonly feedCollection?: string | undefined;
   };
   /**
@@ -485,14 +488,23 @@ export function createNextSite<
 
     if (url === undefined) return metadata;
 
-    const served = own !== undefined && (head?.feedCollection ?? own.collection) === own.collection;
-    const ownUrl = served ? feedUrlOf(locale, own.terms) : undefined;
     const types = metadata.alternates?.types;
+    const announced = types?.['application/rss+xml'] ?? [];
 
-    const feeds = [
+    const ownUrl =
+      own !== undefined && own.collection === head?.feedCollection ? feedUrlOf(locale, own.terms) : undefined;
+
+    const added = [
       ...(own === undefined || ownUrl === undefined ? [] : [{ url: absoluteUrl(site, ownUrl), title: own.title }]),
       { url: absoluteUrl(site, url), title: site.name },
     ];
+
+    // The page's feeds stay, before the site's, one announced twice kept once.
+    const kept = (Array.isArray(announced) ? announced : [{ url: announced }]).filter(
+      (feed) => !added.some(({ url: known }) => known === String(feed.url)),
+    );
+
+    const feeds = [...added.slice(0, -1), ...kept, ...added.slice(-1)];
 
     return { ...metadata, alternates: { ...metadata.alternates, types: { ...types, 'application/rss+xml': feeds } } };
   }

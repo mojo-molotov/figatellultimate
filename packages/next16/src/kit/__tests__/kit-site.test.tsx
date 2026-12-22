@@ -3,6 +3,7 @@ import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import type { CodeGroupProps } from '@figatellultimate/ui';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@wrksz/themes';
+import type { Metadata } from 'next';
 import { isValidElement, Suspense, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -592,14 +593,35 @@ describe('@figatellultimate/next16/kit: site', () => {
 
     // Of two blogs, only the one the feed serves has pages with a feed of their own.
     it.each([
-      [undefined, 2],
-      ['blog', 2],
-      ['journal', 1],
-    ])("announces a blog page's own feed when the site's serves %s: %i", (feedCollection, expected) => {
+      [undefined, ['/feed.xml']],
+      ['blog', ['/feed.xml?authors=ada', '/feed.xml']],
+      ['journal', ['/feed.xml']],
+    ])("announces a blog page's own feed when the site's serves %s: %j", (feedCollection, expected) => {
       const kit = kitWith({ head: { feedSegment: 'feed.xml', feedCollection } });
       const own = { collection: 'blog', terms: { authors: ['ada'] }, title: 'Ada' };
 
-      expect(kit.announceFeeds({}, 'en', own).alternates?.types?.['application/rss+xml']).toHaveLength(expected);
+      const site = 'https://example.com';
+      const absolute = expected.map((path) => `${site}${path}`);
+
+      const urlsOf = ({ alternates }: Metadata): unknown => {
+        const feeds = alternates?.types?.['application/rss+xml'];
+
+        return Array.isArray(feeds) ? feeds.map(({ url }) => url) : feeds;
+      };
+
+      const announced = kit.announceFeeds({}, 'en', own);
+
+      expect(urlsOf(announced)).toEqual(absolute);
+      // Announcing twice adds nothing, and a feed the page announces by itself stays, before the site's.
+      expect(urlsOf(kit.announceFeeds(announced, 'en', own))).toEqual(absolute);
+
+      const page = { alternates: { types: { 'application/rss+xml': '/podcast.xml' } } };
+
+      expect(urlsOf(kit.announceFeeds(page, 'en', own))).toEqual([
+        ...absolute.slice(0, -1),
+        '/podcast.xml',
+        ...absolute.slice(-1),
+      ]);
     });
   });
 

@@ -183,7 +183,7 @@ describe('Next16 kit & codegen contracts', () => {
       appearance: { ...THEME_APPEARANCE, stylesheetBase: '/themes/' },
       mdx: { render: () => <p>Rendered</p> },
       search: { collections: () => ({ pages: 'Pages', blog: 'Blog' }) },
-      head: { feedSegment: 'feed.xml' },
+      head: { feedSegment: 'feed.xml', feedCollection: 'blog' },
     });
 
     const blogRoutes = createNextBlogRoutes(core, {

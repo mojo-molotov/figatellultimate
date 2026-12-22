@@ -413,7 +413,7 @@ export const { generateStaticParams, GET } = blogRoutes.feedRoute;
 // lib/site.tsx
 export const siteKit = createNextSite(siteCore, {
   /* … */
-  head: { feedSegment: 'feed.xml' }, // <link rel="alternate" type="application/rss+xml">
+  head: { feedSegment: 'feed.xml', feedCollection: 'blog' }, // <link rel="alternate" type="application/rss+xml">
 });
 ```
 
@@ -438,7 +438,7 @@ To follow a tag, an author or a series, add it to the feed’s address:
 | `/feed.xml?tags=harp&tags=flute`  | Those with either tag        |
 | `/feed.xml?tags=harp&authors=ada` | Ada’s that are tagged `harp` |
 
-Author and series pages already announce their feed: paste their address into a feed reader, and it finds it.  
+With `feedCollection`, author and series pages announce their feed: paste their address into a feed reader, and it finds it.  
 A tag no post carries answers 404, so that a subscriber does not suddenly receive the whole blog.
 
 ## Blog address
