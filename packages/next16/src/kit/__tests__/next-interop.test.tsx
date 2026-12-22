@@ -402,6 +402,82 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
+  describe('when the browser puts the old position back as its toolbar returns', () => {
+    /** A page at `position`, and the browser that moves it by itself, then says that the view changed size. */
+    function browser(position: number) {
+      const page = { position };
+
+      vi.spyOn(window, 'scrollTo').mockImplementation((options: number | ScrollToOptions) => {
+        if (typeof options === 'object' && typeof options.top === 'number') page.position = options.top;
+      });
+      Object.defineProperty(window, 'scrollY', { configurable: true, get: () => page.position });
+
+      return {
+        page,
+        toolbarReturns: () => {
+          page.position = 6860;
+          window.dispatchEvent(new Event('resize'));
+        },
+      };
+    }
+
+    it.each([
+      ['this kit’s link', true],
+      ['a plain link, placed by Next', false],
+    ])('keeps a page opened by %s where it was placed', (_, ours) => {
+      const { page, toolbarReturns } = browser(6860);
+      const manager = renderScroll();
+
+      if (ours) navigate({ href: '/next', children: 'Next' });
+      else page.position = 0;
+
+      manager.commit('/next');
+
+      // The toolbar slides in over several frames, each moving the page again.
+      for (let frame = 0; frame < 3; frame++) {
+        toolbarReturns();
+        expect(page.position).toBe(0);
+      }
+    });
+
+    it.each(['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'])('lets go at the reader’s %s', (gesture) => {
+      const { page, toolbarReturns } = browser(0);
+
+      renderScroll().commit('/next');
+      window.dispatchEvent(new Event(gesture));
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
+    it('lets go once the toolbar has had the time to return', () => {
+      const { page, toolbarReturns } = browser(0);
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+
+      renderScroll().commit('/next');
+      clock.mockReturnValue(5000);
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
+    it('leaves the first page and Back to the browser, which restores them itself', () => {
+      const { page, toolbarReturns } = browser(0);
+      const manager = renderScroll();
+
+      toolbarReturns();
+      expect(page.position).toBe(6860);
+
+      page.position = 0;
+      manager.commit('/next');
+      window.history.replaceState(null, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+      manager.commit('/');
+      toolbarReturns();
+      expect(page.position).toBe(6860);
+    });
+  });
+
   it('keeps the scroll when the app cancels the navigation', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();
