@@ -1,10 +1,14 @@
 /**
  * Term pages: a taxonomy's terms mounted like entries (an author's page), each in the locales where it is used.
  *
- * Key design decision: a term referenced by more entries than its taxonomy's page size (`pages.perPage`) is mounted
- * once per slice, as a folder is: its first page at its own URL, the next ones at `…/page/2`, `…/page/3`. Each page is
- * prerendered with its slice only; an author of thousands of posts once weighed megabytes of HTML in a single page.
- * Each page is one more term page: mounted, in the sitemap, translated and checked for collisions.
+ * Key design decisions:
+ *     - A term no published entry uses has no page, so a listing is never empty. One used by a single entry has its
+ *       page, indexed like the others: its address must not appear and vanish as entries come and go. Rejected: a
+ *       threshold, which would break the links to a term whose entries fall below it.
+ *     - A term referenced by more entries than its taxonomy's page size (`pages.perPage`) is mounted once per slice, as
+ *       a folder is: its first page at its own URL, the next ones at `…/page/2`, `…/page/3`. Each page is prerendered
+ *       with its slice only; an author of thousands of posts once weighed megabytes of HTML in a single page. Each page
+ *       is one more term page: mounted, in the sitemap, translated and checked for collisions.
  *
  * Invariants, checked by `term-pages.test.ts`:
  *     - A term page exists only where a kept entry references the term, and each URL once.

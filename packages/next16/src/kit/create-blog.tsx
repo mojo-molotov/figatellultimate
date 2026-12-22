@@ -1,10 +1,10 @@
 /**
- * High-level blog page composition factory (`createNextBlog`) for Next.js 16: binds `blogRoute`, `authorsRoute` and
- * `seriesRoute` to a `NextSiteKit` and pure `NextBlogRoutesKit` in `@figatellultimate/next16/kit/blog` so non-blog
- * routes stay strictly isolated.
+ * High-level blog page composition factory (`createNextBlog`) for Next.js 16: binds `blogRoute`, `authorsRoute`,
+ * `tagsRoute` and `seriesRoute` to a `NextSiteKit` and pure `NextBlogRoutesKit` in `@figatellultimate/next16/kit/blog`
+ * so non-blog routes stay strictly isolated.
  *
  * Key design decisions:
- *     - Every paginated listing of the blog (a folder's, an author's) needs its listing index, which its filters and
+ *     - Every paginated listing of the blog (a folder's, an author's, a tag's) needs its index, which its filters and
  *       sorts read across its pages. This is checked once, when the kit is made (`next build` loading the route), for
  *       every listing at once, and the message names each one. Rejected: letting each listing page fail as it
  *       renders, which stops the build at the first one it happens to prerender. A listing that is not paginated holds
@@ -16,6 +16,7 @@
  *       post out of every listing of the site.
  *
  * Invariants, checked by `kit-blog.test.tsx`:
+ *     - Without tag pages or series, their routes answer 404.
  *     - `own` renders a post as the blog's route does, its children added.
  */
 import { pageItems } from '@figatellultimate/facets';
@@ -46,7 +47,7 @@ import {
   type BlogListingStaticLabelKey,
 } from './blog-labels.js';
 
-import { NextAuthorPage, NextBlogFolderPage, NextSeriesPage } from './blog-pages.js';
+import { NextAuthorPage, NextBlogFolderPage, NextSeriesPage, NextTagPage } from './blog-pages.js';
 import {
   NextPostFooter,
   NextPostMeta,
@@ -64,9 +65,10 @@ import type {
   NextBlogPost,
   NextBlogRoutesKit,
   NextSeriesTermPage,
+  NextTagTermPage,
 } from './routes.js';
 
-export type { NextAuthorTermPage, NextBlogFolder, NextBlogPost, NextSeriesTermPage };
+export type { NextAuthorTermPage, NextBlogFolder, NextBlogPost, NextSeriesTermPage, NextTagTermPage };
 
 /** Static message keys consumed by `createNextBlog`. */
 export type BlogStaticLabelKey =
@@ -103,6 +105,8 @@ export interface NextBlogKit<L extends string = string, P = NextBlogPost> {
   readonly blogRoute: AppPageRoute;
   /** Ready-to-export `app/[locale]/authors/[...url]/page.tsx` handlers. */
   readonly authorsRoute: AppPageRoute;
+  /** Ready-to-export `app/[locale]/tags/[...url]/page.tsx` handlers; a 404 without tag pages. */
+  readonly tagsRoute: AppPageRoute;
   /** Ready-to-export `app/[locale]/series/[...url]/page.tsx` handlers. */
   readonly seriesRoute: AppPageRoute;
   /**
@@ -113,14 +117,14 @@ export interface NextBlogKit<L extends string = string, P = NextBlogPost> {
 }
 
 /**
- * Creates all bound Next.js 16 React blog page routes (`blogRoute`, `authorsRoute`, `seriesRoute`) over an existing
- * `NextSiteKit` and pure `NextBlogRoutesKit` (from `@figatellultimate/next16/kit/routes`).
+ * Creates all bound Next.js 16 React blog page routes (`blogRoute`, `authorsRoute`, `tagsRoute`, `seriesRoute`) over an
+ * existing `NextSiteKit` and pure `NextBlogRoutesKit` (from `@figatellultimate/next16/kit/routes`).
  *
  * @param siteKit - Bound React site kit returned by `createNextSite`.
  * @param blogRoutes - Pure server blog routes and data helpers returned by `createNextBlogRoutes`.
- * @returns Ready-to-export App Router page handlers for posts, folders, authors and series.
+ * @returns Ready-to-export App Router page handlers for posts, folders, authors, tags and series.
  * @throws {Error} When a paginated listing of the blog has no listing index (`folderPages.index`, or its authors'
- *   `pages.index`): an invalid configuration, raised as the kit is made, at build.
+ *   or tags' `pages.index`): an invalid configuration, raised as the kit is made, at build.
  *
  * @example
  * const blog = createNextBlog(siteKit, blogRoutes);
@@ -155,7 +159,7 @@ export function createNextBlog<
   blogRoutes: NextBlogRoutesKit<L, Base, C, K, Tag, Author, Series, Post, Folder, AuthorPage, SeriesPage>,
 ): NextBlogKit<L, Post> {
   const { collection, base, findByUrl: findPostByUrl, findFolderByUrl, taxonomies } = blogRoutes.source;
-  const { authors, series } = taxonomies;
+  const { authors, series, tags } = taxonomies;
   const { base: authorsBase } = authors;
   const { fields: blogFields, postsOf, authorsOf, cardDataOf, sectionDataOf, seriesOfPost } = blogRoutes;
 
@@ -194,8 +198,8 @@ export function createNextBlog<
    * A term page's own feed; none when it would answer 404. The page's entries do not tell: they may carry the term in
    * another collection or another field, so the feed's own index is read, by the field the feed filters on.
    */
-  const ownFeedOf = (facet: 'authors' | 'series', term: string, locale: L, title: string) => {
-    const field = facet === 'authors' ? authorsField : seriesField;
+  const ownFeedOf = (facet: 'authors' | 'series' | 'tags', term: string, locale: L, title: string) => {
+    const field = { authors: authorsField, series: seriesField, tags: tagsField }[facet];
 
     const served = blogRoutes.source.index.some(
       (item) => item.locale === locale && item.reserved !== true && (item.terms[field] ?? []).includes(term),
@@ -210,7 +214,7 @@ export function createNextBlog<
         item.kind === 'folder' && item.collection === collection
           ? findFolderByUrl(item.url)
           : item.kind === 'term'
-            ? authors.findByUrl(item.url)
+            ? (authors.findByUrl(item.url) ?? tags.findByUrl?.(item.url))
             : undefined;
 
       return listing === undefined ? [] : [listing];
@@ -220,7 +224,7 @@ export function createNextBlog<
   if (unindexed.length > 0)
     throw new Error(
       `createNextBlog: ${unindexed.join(', ')} paginate${unindexed.length === 1 ? 's' : ''} posts with no listing ` +
-        `index: declare \`index\` in the \`${collection}\` collection's folderPages, or in its authors' pages.`,
+        `index: declare \`index\` in the \`${collection}\` collection's folderPages, or in its authors' or tags' pages.`,
     );
 
   async function listingLabels(locale: L) {
@@ -565,17 +569,87 @@ export function createNextBlog<
     },
   });
 
-  // A blog configured without series has no series page: the route answers 404.
+  /** The route of a kind of page the blog is configured without: a 404 everywhere. */
+  const absent = (absentBase: string): AppPageRoute =>
+    contentPage({
+      base: absentBase,
+      routeParamsOf: () => [],
+      pageAt: () => Promise.resolve(undefined),
+      match: () => undefined,
+      metadata: () => ({}),
+      render: () => null,
+    });
+
+  const { base: tagsBase, findByUrl: findTagByUrl } = tags;
+
+  const tagsRoute: AppPageRoute =
+    tagsBase === undefined || findTagByUrl === undefined
+      ? absent('tags')
+      : contentPage<Base, NextTagTermPage<L, Tag, K>>({
+          base: tagsBase,
+          routeParamsOf: urls.routeParamsOf,
+          pageAt: async (params, routeBase) => {
+            const { locale, url = [] } = await params;
+            const valid = locales.resolve(locale);
+            const baseParts = routeBase.split('/').filter((part) => part !== '');
+
+            return valid === undefined ? undefined : findTagByUrl(urls.urlOf(valid, [...baseParts, ...url]));
+          },
+          match: (page) => page,
+          metadata: async (page) => {
+            const t = await i18n.getTranslations(page.locale);
+            const title = t(`taxonomies.tags.${page.term}.label`);
+
+            const metadata = toNextPageMetadata(
+              page,
+              { title, translate: (key) => t(key), robots: robotsOf(page.url) },
+              site,
+            );
+
+            return announceFeeds(metadata, page.locale, ownFeedOf('tags', page.term, page.locale, title));
+          },
+          render: async (page) => {
+            const { locale } = page;
+            const entries = blogEntriesOf(page.entries);
+            const pages = page.perPage === undefined ? 1 : Math.max(1, Math.ceil(entries.length / page.perPage));
+
+            if (page.page > pages) notFound();
+
+            const [t, posts, labels] = await Promise.all([
+              i18n.getTranslations(locale),
+              postsOf(pageItems(entries, page.page, page.perPage)),
+              listingLabels(locale),
+            ]);
+
+            const title = t(`taxonomies.tags.${page.term}.label`);
+            const { description } = page.metadata;
+            const tagListing = listingLocalesOf(findTagByUrl(page.first) ?? page, findTagByUrl);
+
+            return (
+              <NextTagPage
+                site={site}
+                locale={locale}
+                dir={locales.info[locale].dir}
+                url={page.url}
+                title={title}
+                description={description === undefined ? undefined : t(description)}
+                parts={posts.map((post) => ({ name: blogEditorialOf(post, blogFields).title, url: post.url }))}
+                header={<SiteHeader locale={locale} url={page.url} title={title} listing={tagListing} />}
+                items={itemsOf(posts, locale, blogFields, termFields)}
+                cards={await cardDataOf(posts, locale)}
+                labels={labels}
+                facets={listingFacets(page.facets, termFields)}
+                paged={
+                  page.index === undefined ? undefined : pagedListingOf({ ...page, entries, pages }, urls.pageSegment)
+                }
+              />
+            );
+          },
+        });
+
   const seriesRoute: AppPageRoute =
     series === undefined
-      ? contentPage({
-          base: 'series',
-          routeParamsOf: () => [],
-          pageAt: () => Promise.resolve(undefined),
-          match: () => undefined,
-          metadata: () => ({}),
-          render: () => null,
-        })
+      ? absent('series')
       : contentPage<Base, SeriesPage>({
           base: series.base,
           routeParamsOf: urls.routeParamsOf,
@@ -631,6 +705,7 @@ export function createNextBlog<
   return {
     blogRoute,
     authorsRoute,
+    tagsRoute,
     seriesRoute,
     own: (get, children) =>
       ownPage({

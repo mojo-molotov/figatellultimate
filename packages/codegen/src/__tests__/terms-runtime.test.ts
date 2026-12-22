@@ -339,7 +339,11 @@ describe('generated term pages, run', () => {
       },
       taxonomies: {
         authors: defineTaxonomy(['gustave'], { pages: { base: 'authors' }, content: 'profiles' }),
-        topics: defineTaxonomy(['gustave'], { pages: { base: 'topics' }, content: 'profiles' }),
+        topics: defineTaxonomy(['gustave'], {
+          messages: ['label', 'about'],
+          pages: { base: 'topics', perPage: 1, metadata: { title: 'label', description: 'about' }, llms: true },
+          content: 'profiles',
+        }),
       },
       source: {
         directories: () => Promise.resolve({ blog: 'content/blog', profiles: 'content/profiles' }),
@@ -358,6 +362,7 @@ describe('generated term pages, run', () => {
         data: { title: 'Post', authors: ['gustave'], topics: ['gustave'] },
         body: '',
       },
+      { collection: 'blog', sourcePath: 'second.mdx', data: { title: 'Second', topics: ['gustave'] }, body: '' },
       { collection: 'profiles', sourcePath: 'gustave.mdx', data: { title: 'Gustave', topics: ['gustave'] }, body: '' },
     ];
 
@@ -388,6 +393,28 @@ describe('generated term pages, run', () => {
 
       expect(author?.term?.content?.key).toBe('gustave');
       expect(topic?.term?.content?.key).toBe('gustave');
+
+      // Of the two taxonomies, one exposes its terms to LLMs: their first page, by their message keys and entries.
+      const terms = loaded.mountedUrls.filter((item) => item.kind === 'term');
+
+      expect(Object.fromEntries(terms.map((item) => [item.url, item['llms']]))).toEqual({
+        '/authors/gustave': false,
+        '/topics/gustave': true,
+        '/topics/gustave/page/2': false,
+      });
+
+      const { siteManifest } = v.parse(
+        v.looseObject({ siteManifest: v.looseObject({ exposedTermOf: v.function() }) }),
+        await import(pathToFileURL(join(temp.basePath, 'site', 'index.js')).href),
+      );
+
+      expect(siteManifest.exposedTermOf('/topics/gustave')).toEqual({
+        locale: 'fr',
+        title: 'taxonomies.topics.gustave.label',
+        description: 'taxonomies.topics.gustave.about',
+        entries: ['/blog/post', '/blog/second'],
+      });
+      expect(siteManifest.exposedTermOf('/authors/gustave')).toBeUndefined();
     } finally {
       await temp.cleanup();
     }

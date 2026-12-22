@@ -69,6 +69,12 @@ describe("defineTaxonomy: the term pages' SEO", () => {
     });
 
     expect(authors.pages?.metadata).toEqual({ description: 'bio' });
+    expect(
+      defineTaxonomy(['bot'], {
+        messages: ['label'],
+        pages: { base: 'tags', metadata: { title: 'label' }, llms: true },
+      }).pages,
+    ).toEqual({ base: 'tags', metadata: { title: 'label' }, llms: true });
     expect(defineTaxonomy(['gustave'], { pages: { base: 'authors' } }).pages?.metadata).toBeUndefined();
   });
 
@@ -77,6 +83,8 @@ describe("defineTaxonomy: the term pages' SEO", () => {
       'a field its messages do not declare',
       { messages: ['name'], pages: { base: 'authors', metadata: { description: 'bio' } } },
     ],
+    ['LLM exposure without the field naming a term', { messages: ['name'], pages: { base: 'authors', llms: true } }],
+    ['LLM exposure that is not a boolean', { pages: { base: 'authors', llms: 'yes' } }],
     ['metadata that is not an object', { messages: ['bio'], pages: { base: 'authors', metadata: 'bio' } }],
   ])('throws InvalidTaxonomyError on %s', (_, options) => {
     // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
