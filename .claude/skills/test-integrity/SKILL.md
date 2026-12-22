@@ -30,7 +30,7 @@ A test must be trustworthy, deterministic, independent, and able to fail for the
 
   - an input made to hold it up: 20,000 lines, one line of 100 KB, each line joined to the next.
 
-  **Then write what the filter promises, and stop there.** Three reviews of train #874 (December 2026) found 46 faults in our guard and its scanner, a dozen each time: a list of forbidden commands never ends, and each fix invited the next spelling. Its header now bounds it. A finding within the promise is fixed for its whole kind; one outside is answered with that sentence, not fixed. What must never pass needs a list of what is allowed, as the actions of our workflows have, not a list of what is refused.
+  **Then write what the filter promises, and stop there.** Three reviews of train #874 (December 2026) found 46 faults in our guard and its scanner, a dozen each time: a list of forbidden commands never ends, and each fix invited the next spelling. Its header now bounds it. A finding within the promise is fixed for its whole kind; one outside is answered with that sentence, not fixed. **Text with a grammar is read before it is matched**: a fourth review found ten more, nearly all because patterns know nothing of quotes, continued lines or options, so that `grep 'a|npx skills add'` was refused and `--depth 1` after an address let a script through. Reading those first (`textOf`) settled the kind. What must never pass needs a list of what is allowed, as the actions of our workflows have, not a list of what is refused.
 
 ## Related skills
 

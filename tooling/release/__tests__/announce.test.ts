@@ -59,6 +59,18 @@ it('leaves out no minor change before 1.0.0, where one can break', () => {
 
   expect(body.match(/^- \*\*Check before updating:\*\* Change/gm)).toHaveLength(7);
   expect(body).toContain('- A fix.');
+
+  // Shared with a package past 1.0.0, told first and after enough changes to be left out.
+  const shared = announcementOf(
+    [
+      released('core', '1.1.0', list('Minor', ...changes, 'Shared.')),
+      released('ui', '0.3.0', list('Minor', 'Shared.')),
+    ],
+    false,
+  );
+
+  expect(shared.body).toContain('- **Check before updating:** Shared.');
+  expect(shared.body.match(/Shared\./g)).toHaveLength(1);
 });
 
 it('names the packages when some are left out: their number can come back for others', () => {

@@ -47,6 +47,8 @@ const PROGRAM = /\.(?:exe|dll|msi|scr|so|dylib|node|bin|pyc|jar|wasm|dmg|pkg)$/i
 /** How a program starts, whatever its name says: Windows, Linux, macOS. */
 const PROGRAM_STARTS = ['4d5a', '7f454c46', 'cffaedfe', 'cefaedfe', 'cafebabe'].map((hex) => Buffer.from(hex, 'hex'));
 
+const LFS_POINTER = Buffer.from('version https://git-lfs.github.com/spec/');
+
 /** Refused in this repository, though legitimate in a download that a person reads. */
 const UNREAD = 'data, not read: a font or an image, or something hidden';
 const OWN_HOOKS = 'hooks or tools approved in advance, by the skill itself';
@@ -94,6 +96,10 @@ function piecesOf(line: string): readonly string[] {
   return pieces;
 }
 
+/** Whether a command goes on after this line; a row of a Markdown table ends with a pipe too. */
+const goesOn = (line: string): boolean =>
+  line.endsWith('\\') || line.endsWith('&&') || (line.endsWith('|') && !/^\s*\|/.test(line));
+
 /** The lines, each with those a `\` or a last `|`, `&&` or `||` joins to it, read once and from the first of them. */
 function commandsOf(lines: readonly string[]): readonly string[] {
   const commands = [...lines];
@@ -102,9 +108,8 @@ function commandsOf(lines: readonly string[]): readonly string[] {
     const parts: string[] = [];
     let last = first;
 
-    // A row of a Markdown table ends with a pipe too.
-    while (last < lines.length - 1 && /(?:\\|&&|(?<!^\s*\|.*)\|)\s*$/.test(lines[last] ?? '')) {
-      parts.push((lines[last] ?? '').replace(/\\\s*$/, ' '));
+    while (last < lines.length - 1 && goesOn((lines[last] ?? '').trimEnd())) {
+      parts.push((lines[last] ?? '').trimEnd().replace(/\\$/, ' '));
       last += 1;
     }
 
@@ -224,6 +229,10 @@ export const runsByItself = (path: string): boolean => RUNS_BY_ITSELF.test(path)
 export function findingsIn(path: string, content: Buffer): readonly Finding[] {
   if (PROGRAM.test(path) || PROGRAM_STARTS.some((start) => content.subarray(0, start.length).equals(start)))
     return [{ level: 'stop', path, line: 0, reason: 'a compiled program, which nobody can review here' }];
+
+  // Git LFS keeps the content elsewhere, and an install would fetch it.
+  if (content.subarray(0, LFS_POINTER.length).equals(LFS_POINTER))
+    return [{ level: 'stop', path, line: 0, reason: 'kept by Git LFS, its content not downloaded nor read' }];
 
   const readable = CODE.test(path) || TEXT.test(path) || content.subarray(0, 2).toString() === '#!';
 
