@@ -36,7 +36,7 @@ Return one row per recommendation with both issue URLs (or the draft's source), 
 
 ## Close as not planned
 
-Follow [Say no](../../../docs/contributing/triage.md#say-no) in the triage guide: it goes through the need, the objection and its proof, and the answers to try before a refusal (smaller, in parts, elsewhere, not yet).
+Follow [Say no](../../../docs/contributing/triage.md#say-no) in the triage guide: it goes through the need, the objection and its proof, and the answers to try before a refusal (smaller, in parts, elsewhere, as a discussion, not yet).
 
 ## Apply confirmed decisions
 
