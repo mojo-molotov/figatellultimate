@@ -6,9 +6,9 @@
  *     redirects               ──> formatRedirectsFile     ──> Netlify / Cloudflare `_redirects` text
  *                             └─> formatVercelRedirects   ──> `vercel.json` redirects array
  *
- * Key design decision: every check compares addresses as Next matches a redirect (`sourceOf`), which was read from its
- * server and not guessed: the path a browser sends, percent-encoded, without query nor final slash, in any letter case.
- * Compared as written, `/About` or `/about/` to `/about` passed, and the page never opened.
+ * Key design decision: every check of a source compares addresses as Next matches a redirect (`sourceOf`), which was
+ * read from its server and not guessed: the path a browser sends, percent-encoded, without query nor final slash, in
+ * any letter case. Compared as written, `/About` or `/about/` to `/about` passed, and the page never opened.
  *
  * Invariants, checked by `redirects.test.ts`:
  *     - Duplicate sources, invalid paths, self-loops, multi-hop cycles, chains and missing internal targets are all
@@ -93,7 +93,7 @@ export function validateRedirects(
 ): readonly RedirectIssue[] {
   const issues: RedirectIssue[] = [];
   const bySource = new Map<string, MigrationRedirect>();
-  const live = mountedUrls === undefined ? undefined : new Set(Array.from(mountedUrls, sourceOf));
+  const live = mountedUrls === undefined ? undefined : new Set(Array.from(mountedUrls, requestPath));
 
   for (const entry of table) {
     const { from, to } = entry;
@@ -190,7 +190,7 @@ export function validateRedirects(
       );
     }
 
-    if (live !== undefined && !isExternalUrl(to) && !bySource.has(target) && !live.has(target)) {
+    if (live !== undefined && !isExternalUrl(to) && !bySource.has(target) && !live.has(requestPath(to))) {
       issues.push(
         Object.freeze({
           kind: 'missing-target',

@@ -16,8 +16,8 @@
  *       week of them is a line or two each.
  *     - The lockfile and the changesets are not counted, nobody reviews them line by line. Nor is a `wagon/<name>`: it
  *       answers the train's own review, which could otherwise never end.
- *     - The local branch is left alone: `gh --delete-branch` deletes it without looking at commits nobody pushed. GitHub
- *       deletes its own copy, and the gitflow skill says what to compare before deleting the machine's.
+ *     - The local branch is left alone: `gh --delete-branch` deletes it without looking at commits nobody pushed.
+ *       GitHub deletes its own copy, and the gitflow skill says what to compare before deleting the machine's.
  *     - The merge is pinned to the head the checks ran on: a commit pushed meanwhile makes GitHub refuse it.
  *
  * Invariants, checked by `__tests__/train.test.ts`:

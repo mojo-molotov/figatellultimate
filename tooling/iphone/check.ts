@@ -12,8 +12,9 @@
  *     - No Xcode project: the test is one Swift file, compiled and put in a copy of Apple's runner. A project would be
  *       generated files to keep in step with each version of Xcode.
  *     - The walk is drawn at random from a seed, printed with the result: `--seed` plays the same one again.
- *     - A step the simulated finger missed (a link that never showed) is told apart from a page that opened at the wrong
- *       place: only the second is a fault of the site. A walk that opened too few pages proves nothing, and fails.
+ *     - A step the simulated finger missed (a link that never showed) is told apart from a page that opened at the
+ *       wrong place: only the second is a fault of the site. A walk that opened too few pages proves nothing, and
+ *       fails.
  *
  * Invariants, checked by `../__tests__/iphone.test.ts`:
  *     - What is missing on the machine is said all at once, each with its command.

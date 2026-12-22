@@ -143,7 +143,7 @@ export function explain(diagnostic: Diagnostic): Explanation {
     case 'route-shadowed':
       return {
         message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, under the prefix of the ${quote(d.data.shadowedBy)} route: that route answers it, and does not know it (a 404)`,
-        hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\``,
+        hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\`${d.data.shadowedBy === 'tags' ? "; for the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false` serves none" : ''}`,
       };
     case 'migration-identity':
       return {

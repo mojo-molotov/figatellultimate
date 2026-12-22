@@ -3,8 +3,8 @@
  *
  * Modular tabs: Overview (tightest budgets, build times, generated sizes & runner telemetry), Budgets (clickable risk
  * summary strip, category buttons, 100% ceiling marker, sort & search), Wire Navigation (interactive stacked series
- * chart), Pages & Assets (stacked HTML + JS chart, Raw, Gzip or Brotli, + table), and Pagination (Scandola two-series paired
- * latency bars + spacious labeled click-burst sparklines).
+ * chart), Pages & Assets (stacked HTML + JS chart, Raw, Gzip or Brotli, + table), and Pagination (Scandola two-series
+ * paired latency bars + spacious labeled click-burst sparklines).
  */
 import {
   arr,

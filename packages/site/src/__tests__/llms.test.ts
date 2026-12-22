@@ -326,6 +326,18 @@ describe('isLlmsExposed and exposedPagesOf', () => {
 
     expect(await bound.exposedMarkdownOf(tag.url)).toBe(markdown);
 
+    // A description left empty is no paragraph.
+    const undescribed = { title: 'A tag', description: ' ', entries: [] };
+
+    expect(
+      await exposedMarkdownOf({
+        urls: [tag],
+        url: tag.url,
+        find: () => Promise.resolve({ kind: 'term', term: undescribed }),
+        toMarkdown: (body) => body,
+      }),
+    ).toBe('# A tag\n\n\n');
+
     const pages = await bound.exposedPagesOf('fr');
 
     expect(pages.map((page) => page.url)).toEqual(['/docs/intro', '/docs/cli', '/docs/beta', '/tags/a']);

@@ -9,8 +9,8 @@
  * Key design decisions:
  *     - On a site `npm create figatellultimate` made, never on the example: the page edited is a disposable one.
  *     - Read over HTTP, without a browser: what is checked is the way from the file to the page, not React's refresh.
- *     - The page edited is the one served at `/`: the default language's, read from the site's config, since the explicit
- *       notation puts it in a folder.
+ *     - The page edited is the one served at `/`: the default language's, read from the site's config, since the
+ *       explicit notation puts it in a folder.
  *     - An edit is written again until it is seen, as a writer saves again: a watch that has just started can miss the
  *       first change.
  */

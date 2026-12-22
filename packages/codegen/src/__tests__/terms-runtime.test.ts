@@ -327,7 +327,7 @@ describe('generated term pages, run', () => {
           base: 'blog',
           grammar: [slug()],
           metadata: { title: 'title' },
-          references: { authors: 'authors', topics: 'topics' },
+          references: { authors: 'authors', topics: 'topics', kinds: 'class', links: 'url' },
         }),
         profiles: defineCollection({
           entry: 'profile',
@@ -344,6 +344,15 @@ describe('generated term pages, run', () => {
           pages: { base: 'topics', perPage: 1, metadata: { title: 'label', description: 'about' }, llms: true },
           content: 'profiles',
         }),
+        // Names JavaScript keeps for itself, or that the generated function already uses.
+        class: defineTaxonomy(['a'], {
+          messages: ['label'],
+          pages: { base: 'c', metadata: { title: 'label' }, llms: true },
+        }),
+        url: defineTaxonomy(['a'], {
+          messages: ['label'],
+          pages: { base: 'u', metadata: { title: 'label' }, llms: true },
+        }),
       },
       source: {
         directories: () => Promise.resolve({ blog: 'content/blog', profiles: 'content/profiles' }),
@@ -359,7 +368,7 @@ describe('generated term pages, run', () => {
       {
         collection: 'blog',
         sourcePath: 'post.mdx',
-        data: { title: 'Post', authors: ['gustave'], topics: ['gustave'] },
+        data: { title: 'Post', authors: ['gustave'], topics: ['gustave'], kinds: ['a'], links: ['a'] },
         body: '',
       },
       { collection: 'blog', sourcePath: 'second.mdx', data: { title: 'Second', topics: ['gustave'] }, body: '' },
@@ -399,8 +408,10 @@ describe('generated term pages, run', () => {
 
       expect(Object.fromEntries(terms.map((item) => [item.url, item['llms']]))).toEqual({
         '/authors/gustave': false,
+        '/c/a': true,
         '/topics/gustave': true,
         '/topics/gustave/page/2': false,
+        '/u/a': true,
       });
 
       const { siteManifest } = v.parse(
@@ -415,6 +426,8 @@ describe('generated term pages, run', () => {
         entries: ['/blog/post', '/blog/second'],
       });
       expect(siteManifest.exposedTermOf('/authors/gustave')).toBeUndefined();
+      expect(siteManifest.exposedTermOf('/c/a')).toMatchObject({ title: 'taxonomies.class.a.label' });
+      expect(siteManifest.exposedTermOf('/u/a')).toMatchObject({ title: 'taxonomies.url.a.label' });
     } finally {
       await temp.cleanup();
     }

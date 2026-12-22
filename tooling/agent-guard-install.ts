@@ -9,15 +9,15 @@
  *     - Nothing by default: it changes files outside the repository, which a person decides after reading what.
  *     - A copy in `~/.agent-guard/`, so that switching branch never changes the guard. Run it again to update it. Its
  *       types are removed on the way, its comments kept: any Node of the machine runs it, and a person can read it.
- *     - The tool's file is completed, never replaced: its other hooks and settings stay, a copy of it is kept beside, and
- *       one that is not plain JSON is left alone, with the lines to add by hand.
+ *     - The tool's file is completed, never replaced: its other hooks and settings stay, a copy of it is kept beside,
+ *       and one that is not plain JSON is left alone, with the lines to add by hand.
  *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - Nothing the user had in the file is lost, and running it twice adds nothing twice.
  *     - A tool whose folder was moved by its own variable (`CODEX_HOME`…) gets the hook where it reads it.
  *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -179,7 +179,13 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
         mkdirSync(dirname(file), { recursive: true });
 
         // The user's alone to read: some of these files hold keys.
-        if (before !== undefined) writeFileSync(`${file}.before-agent-guard`, before, { mode: 0o600 });
+        if (before !== undefined) {
+          const backup = `${file}.before-agent-guard`;
+
+          writeFileSync(backup, before, { mode: 0o600 });
+          // `mode` is for a file it creates: one left by an earlier install keeps its own.
+          chmodSync(backup, 0o600);
+        }
 
         writeFileSync(file, text);
       }
