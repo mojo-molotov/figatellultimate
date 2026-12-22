@@ -1,0 +1,213 @@
+/**
+ * The site's redirect table (`redirects.json`, written by `migrate` or by hand), checked by `build`, `check` and
+ * `watch` when the site keeps one: an old address must lead its reader to a page, in one hop.
+ *
+ *     redirects.json ──> validateRedirects ──> loop, chain, duplicate, missing target ──> `invalid-redirect`, an error
+ *     git ──> renamed files ──> their old addresses, not redirected                   ──> `missing-redirect`, a warning
+ *
+ * Key design decisions:
+ *     - Opted in by the file: a site without a table redirects its old addresses elsewhere (its host, its Next
+ *       config), and is told nothing.
+ *     - Renames come from git, not from the previous build: the warning lasts until the redirect is written, and a CI
+ *       that never built the site gives it too.
+ *     - An error for a broken redirect, which is always a fault; a warning for a missing one: the page may never have
+ *       been published.
+ *     - Targets are not checked while the content has errors: a page left out by its own would look missing.
+ *
+ * Invariants, checked by `redirects-e2e.test.ts`:
+ *     - A target the content, the app or another site answers is accepted.
+ *     - A renamed page is reported until its old address is redirected or used again.
+ *
+ * Limitation: a renamed folder is reported by its entries, not by its own page.
+ */
+import { readFile } from 'node:fs/promises';
+import { join, posix } from 'node:path';
+
+import {
+  analyze,
+  createUrlBuilder,
+  findUnredirectedRenames,
+  siteAddressesOf,
+  validateRedirects,
+  type Diagnostic,
+  type Entry,
+  type EntryDescriptor,
+  type FigatellultimateConfig,
+  type MigrationRedirect,
+} from '@figatellultimate/core';
+import { readGitRenames } from '@figatellultimate/fs-node';
+
+import { answeredByApp } from './links.js';
+
+/** The redirect table's file, at the project's root. */
+export const REDIRECTS_FILE = 'redirects.json';
+
+const LOCATED = { collection: 'redirects', sourcePath: REDIRECTS_FILE } as const;
+
+/**
+ * Reads the project's redirect table.
+ *
+ * @param directory - The project's root.
+ * @param read - Reads a file as text; the disk by default.
+ * @returns The table; `undefined` without a file, `'invalid'` when it is not a list of `{ from, to }`.
+ *
+ * @example
+ * await readRedirects('/site'); // [{ from: '/blog/news/launch', to: '/blog/news/first-version' }]
+ */
+export async function readRedirects(
+  directory: string,
+  read: (path: string) => Promise<string> = (path) => readFile(path, 'utf8'),
+): Promise<readonly MigrationRedirect[] | 'invalid' | undefined> {
+  let text: string;
+
+  try {
+    text = await read(join(directory, REDIRECTS_FILE));
+  } catch (error) {
+    return error instanceof Error && 'code' in error && error.code === 'ENOENT' ? undefined : 'invalid';
+  }
+
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return 'invalid';
+  }
+
+  if (!Array.isArray(parsed)) return 'invalid';
+
+  // Widened from JSON's `any[]`: each item is checked below.
+  const items: readonly unknown[] = parsed;
+  const table: MigrationRedirect[] = [];
+
+  for (const item of items) {
+    if (typeof item !== 'object' || item === null || !('from' in item) || !('to' in item)) return 'invalid';
+
+    const { from, to } = item;
+
+    if (typeof from !== 'string' || typeof to !== 'string') return 'invalid';
+
+    table.push({ from, to });
+  }
+
+  return table;
+}
+
+/** What `redirectProblems` reads of a run. */
+export interface RedirectsInput {
+  readonly config: FigatellultimateConfig;
+  readonly directory: string;
+  /** Each collection's folder, from the project's root. */
+  readonly directories: Readonly<Record<string, string>>;
+  readonly entries: readonly Entry[];
+  /** Whether the content has no error: only then are the pages all known. */
+  readonly readable: boolean;
+}
+
+/** The pages renamed since the table joined the repository: their old address, and today's. */
+function renamedPages({ config, directory, directories, entries }: RedirectsInput): MigrationRedirect[] {
+  const { locales, collections, extensions } = config;
+  const urls = createUrlBuilder(locales, config.urls);
+
+  const folders = Object.entries(directories)
+    .filter(([name]) => collections[name]?.mounted === true)
+    .map(([name, folder]) => [name, posix.normalize(folder.replaceAll('\\', '/'))] as const);
+
+  const placeOf = (path: string): { collection: string; sourcePath: string } | undefined => {
+    const place = folders.find(([, folder]) => path.startsWith(`${folder}/`));
+
+    return place === undefined ? undefined : { collection: place[0], sourcePath: path.slice(place[1].length + 1) };
+  };
+
+  const today = new Map<string, EntryDescriptor>(
+    entries.map(({ descriptor }) => [`${descriptor.collection}\0${descriptor.sourcePath}`, descriptor]),
+  );
+
+  return readGitRenames(
+    directory,
+    REDIRECTS_FILE,
+    folders.map(([, folder]) => folder),
+  ).flatMap((rename) => {
+    const [old, current] = [placeOf(rename.from), placeOf(rename.to)];
+    const page = current && today.get(`${current.collection}\0${current.sourcePath}`);
+
+    if (old === undefined || page === undefined || page.reserved) return [];
+
+    // Read alone, as it was: a path the collection refuses never had a page.
+    const [was] = analyze({
+      locales,
+      collections,
+      sources: [old],
+      urls,
+      ...(extensions === undefined ? {} : { extensions }),
+    }).entries;
+
+    return was === undefined || was.reserved ? [] : [{ from: urls.url(was), to: urls.url(page) }];
+  });
+}
+
+/**
+ * The problems of the site's redirects: a table that cannot be read, a redirect that leads nowhere, a renamed page
+ * whose old address is not redirected.
+ *
+ * @param input - The config, the project's folders and the run's entries.
+ * @returns The diagnostics; none when the site keeps no `redirects.json`.
+ *
+ * @example
+ * await redirectProblems({ config, directory, directories, entries, readable: true });
+ * // [{ code: 'invalid-redirect', data: { problem: 'loop', from: '/a', to: '/a', end: null }, … }]
+ */
+export async function redirectProblems(input: RedirectsInput): Promise<Diagnostic[]> {
+  const { config, directory, entries, readable } = input;
+  const table = await readRedirects(directory);
+
+  if (table === undefined) return [];
+
+  if (table === 'invalid')
+    return [
+      {
+        code: 'invalid-redirects-file',
+        severity: 'error',
+        ...LOCATED,
+        data: { expected: '{ "from": "/old", "to": "/new" }' },
+        suggestions: [],
+      },
+    ];
+
+  const { locales, collections, taxonomies = {} } = config;
+
+  const site = siteAddressesOf({
+    locales,
+    collections,
+    taxonomies,
+    entries,
+    urls: createUrlBuilder(locales, config.urls),
+  });
+
+  const answered = await answeredByApp(config, directory);
+  const live = (link: string): boolean => site.answers(link) || answered(link);
+
+  const broken = validateRedirects(table, readable ? table.map(({ to }) => to).filter(live) : undefined).map(
+    ({ kind, from, to, end = null }): Diagnostic => ({
+      code: 'invalid-redirect',
+      severity: 'error',
+      ...LOCATED,
+      data: { problem: kind, from, to, end },
+      suggestions: kind === 'missing-target' ? site.closest(to) : [],
+    }),
+  );
+
+  if (!readable) return broken;
+
+  const forgotten = findUnredirectedRenames(renamedPages(input), table)
+    .filter(({ from }) => !live(from))
+    .map(({ from, to }): Diagnostic => ({
+      code: 'missing-redirect',
+      severity: 'warning',
+      ...LOCATED,
+      data: { from, to },
+      suggestions: [],
+    }));
+
+  return [...broken, ...forgotten];
+}

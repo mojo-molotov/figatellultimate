@@ -1,0 +1,75 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { readGitRenames } from '../renames.js';
+
+let root: string;
+let site: string;
+
+// Settings of its own, whatever the machine's: no signing, no global identity needed.
+const git = (...args: string[]): void => {
+  const identity = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false'];
+
+  execFileSync('git', [...identity, ...args], { cwd: root, stdio: 'ignore' });
+};
+
+const commit = (): void => {
+  git('add', '-A');
+  git('commit', '-q', '-m', 'change');
+};
+
+const rename = (from: string, to: string): void => {
+  renameSync(join(site, 'content', from), join(site, 'content', to));
+};
+
+const read = () => readGitRenames(site, 'redirects.json', ['content']);
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'fig-renames-'));
+  // The site is a folder of the repository, as in a monorepo.
+  site = join(root, 'apps', 'site');
+  mkdirSync(join(site, 'content'), { recursive: true });
+
+  for (const name of ['past', 'twice', 'été à Bastia', 'staged'])
+    writeFileSync(join(site, 'content', `${name}.mdx`), `The article "${name}", told at length.\n`.repeat(5));
+
+  git('init', '-q');
+  commit();
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('readGitRenames', () => {
+  it("gives the renames made since the file joined the repository, each with today's path", () => {
+    rename('past.mdx', 'before.mdx');
+    commit();
+    writeFileSync(join(site, 'redirects.json'), '[]\n');
+    commit();
+    rename('twice.mdx', 'second.mdx');
+    commit();
+    rename('second.mdx', 'third.mdx');
+    rename('été à Bastia.mdx', 'août à Corte.mdx');
+    commit();
+    rename('staged.mdx', 'not-committed.mdx');
+    git('add', '-A');
+
+    expect([...read()].sort((a, b) => (a.from < b.from ? -1 : 1))).toEqual([
+      { from: 'content/second.mdx', to: 'content/third.mdx' },
+      { from: 'content/staged.mdx', to: 'content/not-committed.mdx' },
+      { from: 'content/twice.mdx', to: 'content/third.mdx' },
+      { from: 'content/été à Bastia.mdx', to: 'content/août à Corte.mdx' },
+    ]);
+  });
+
+  it('gives nothing without git', () => {
+    rmSync(join(root, '.git'), { recursive: true, force: true });
+
+    expect(read()).toEqual([]);
+  });
+});

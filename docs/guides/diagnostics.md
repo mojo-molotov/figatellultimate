@@ -91,6 +91,9 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `taxonomy-noindex` | Taxonomy pages have `indexed: false` and are omitted from the sitemap. | Expected for unindexed taxonomies; change `indexed` if they should be crawled. |
 | `indexing-mismatch` | One locale of a page is indexable while another locale is `noindex`. | Give every locale consistent `noindex`/`robots` directives. |
 | `dead-link` | An internal link points to no page of the site. | Update the link to an existing page URL (including its locale prefix when needed). |
+| `invalid-redirects-file` | `redirects.json` is not a list of `{ "from", "to" }`. | Fix the file, or remove it. |
+| `invalid-redirect` | A redirect of `redirects.json` is malformed, written twice, loops, goes through another redirect, or leads to no page. | Point it directly at an existing page, or remove it. |
+| `missing-redirect` | A page's file was renamed since `redirects.json` joined the repository, and its old address is not redirected. | Add the redirect the message gives, unless the page was never published. |
 | `unknown-canonical` | A canonical override points to a site path that does not exist. | Use a valid page path as readers see it, or remove the override. |
 | `canonical-elsewhere` | A page points its canonical URL elsewhere (or suppresses it via `noindex`). | Review whether you want search engines sent to the original (`canonical`) or kept out (`noindex`). |
 | `entry-noindex` | An entry carries `noindex` robots directives and is omitted from sitemap, `llms.txt`, feeds, and local search. | Keep `noindex` for hidden pages, or remove it to publish in discovery surfaces. |

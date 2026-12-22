@@ -13,3 +13,4 @@ export {
   type GitLastModifiedBatch,
   type GitLastModifiedOptions,
 } from './last-modified.js';
+export { readGitRenames, type GitRename } from './renames.js';

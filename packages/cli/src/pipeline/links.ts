@@ -28,8 +28,20 @@ const ROUTE = /(?:^|\/)(?:page|route)\.[cm]?[jt]sx?$/;
 
 const within = (path: string, base: string): boolean => path === base || path.startsWith(`${base}/`);
 
-/** Whether the app answers an address by itself, read from the files of its routes. */
-async function answeredByApp(config: FigatellultimateConfig, directory: string): Promise<(path: string) => boolean> {
+/**
+ * The addresses the app's own routes answer, read from their files.
+ *
+ * @param config - The config: its locales, its collections and its taxonomies.
+ * @param directory - The project's root, where `app/` or `src/app/` is.
+ * @returns Whether the app answers a link, its language included or not.
+ *
+ * @example
+ * (await answeredByApp(config, directory))('/en/contact'); // true, with app/[locale]/contact/page.tsx
+ */
+export async function answeredByApp(
+  config: FigatellultimateConfig,
+  directory: string,
+): Promise<(link: string) => boolean> {
   let files: string[] = [];
 
   for (const app of APP_FOLDERS) {
@@ -62,7 +74,15 @@ async function answeredByApp(config: FigatellultimateConfig, directory: string):
     else if (path !== '/' && !bases.some((base) => within(path, `/${base}`))) open.add(path);
   }
 
-  return (path) => fixed.has(path) || [...open].some((base) => within(path, base));
+  return (link) => {
+    const segments = (link.split(/[?#]/)[0] ?? '').split('/').filter((segment) => segment !== '');
+
+    if (Object.hasOwn(config.locales.info, segments[0] ?? '')) segments.shift();
+
+    const path = `/${segments.join('/')}`;
+
+    return fixed.has(path) || [...open].some((base) => within(path, base));
+  };
 }
 
 /**
@@ -85,11 +105,5 @@ export async function deadLinksOf(
 
   const answered = await answeredByApp(config, directory);
 
-  return dead.filter(({ data }) => {
-    const segments = (data.link.split(/[?#]/)[0] ?? '').split('/').filter((segment) => segment !== '');
-
-    if (Object.hasOwn(locales.info, segments[0] ?? '')) segments.shift();
-
-    return !answered(`/${segments.join('/')}`);
-  });
+  return dead.filter(({ data }) => !answered(data.link));
 }

@@ -61,17 +61,24 @@ function pageOf(link: string): string | undefined {
   return path.length > 1 ? path.replace(/\/+$/, '') : '/';
 }
 
+/** The addresses of the site's content pages, to compare a link with. */
+export interface SiteAddresses {
+  /** Whether a link leads to one of the pages, or to a file, which is none of the content's. */
+  readonly answers: (link: string) => boolean;
+  /** The closest pages of a link that leads nowhere, three at most. */
+  readonly closest: (link: string) => readonly string[];
+}
+
 /**
- * The links of the content that lead to no page of the site.
+ * The addresses the content answers: its entries, its folder pages and its term pages.
  *
  * @param input - The locales, the collections, the taxonomies, the URL strategy and the kept entries.
- * @returns One warning per entry and address, as the author wrote it, the closest pages suggested.
+ * @returns What tells whether a link leads to one of them.
  *
  * @example
- * deadLinks({ locales, collections, taxonomies, urls, entries });
- * // [{ code: 'dead-link', sourcePath: 'news/launch.mdx', data: { link: '/blog/news/bta' }, … }]
+ * siteAddressesOf({ locales, collections, taxonomies, urls, entries }).answers('/blog/news/launch'); // true
  */
-export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
+export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
   const { locales, collections, taxonomies, entries } = input;
   const urls = input.urls ?? createUrlBuilder(locales);
 
@@ -95,7 +102,30 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
     known.add(route === '/' ? `/${locale}` : `/${locale}${route}`);
   }
 
-  return entries.flatMap(({ descriptor, body }) => {
+  return {
+    answers: (link) => {
+      const page = pageOf(link);
+
+      return page === undefined || known.has(page);
+    },
+    closest: (link) => suggest(pageOf(link) ?? link, [...addresses]).slice(0, 3),
+  };
+}
+
+/**
+ * The links of the content that lead to no page of the site.
+ *
+ * @param input - The locales, the collections, the taxonomies, the URL strategy and the kept entries.
+ * @returns One warning per entry and address, as the author wrote it, the closest pages suggested.
+ *
+ * @example
+ * deadLinks({ locales, collections, taxonomies, urls, entries });
+ * // [{ code: 'dead-link', sourcePath: 'news/launch.mdx', data: { link: '/blog/news/bta' }, … }]
+ */
+export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
+  const site = siteAddressesOf(input);
+
+  return input.entries.flatMap(({ descriptor, body }) => {
     const prose = withoutCode(body);
     const dead = new Map<string, string>();
 
@@ -103,18 +133,18 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
       for (const [, link = ''] of prose.matchAll(pattern)) {
         const page = pageOf(link);
 
-        if (page !== undefined && !known.has(page) && !dead.has(page)) dead.set(page, link);
+        if (page !== undefined && !site.answers(link) && !dead.has(page)) dead.set(page, link);
       }
     }
 
-    return [...dead].map(([page, link]) =>
+    return [...dead.values()].map((link) =>
       diagnostic({
         code: 'dead-link',
         severity: 'warning',
         collection: descriptor.collection,
         sourcePath: descriptor.sourcePath,
         data: { link },
-        suggestions: suggest(page, [...addresses]).slice(0, 3),
+        suggestions: site.closest(link),
       }),
     );
   });
