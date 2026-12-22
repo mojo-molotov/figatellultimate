@@ -173,9 +173,11 @@ export function findUnredirectedRenames(
   renames: readonly MigrationRedirect[],
   table: readonly MigrationRedirect[],
 ): readonly MigrationRedirect[] {
-  const covered = new Set(table.map((entry) => entry.from));
+  // A host answers an address with and without its trailing slash alike.
+  const pathOf = (address: string): string => address.replace(/(?<=.)\/$/, '');
+  const covered = new Set(table.map((entry) => pathOf(entry.from)));
 
-  return Object.freeze(renames.filter((rename) => rename.from !== rename.to && !covered.has(rename.from)));
+  return Object.freeze(renames.filter((rename) => rename.from !== rename.to && !covered.has(pathOf(rename.from))));
 }
 
 /**

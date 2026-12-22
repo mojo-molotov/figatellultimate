@@ -55,9 +55,13 @@ describe('findUnredirectedRenames', () => {
       [
         { from: '/same', to: '/same' },
         { from: '/covered', to: '/new-covered' },
+        { from: '/slashed/', to: '/new-slashed/' },
         { from: '/old-post', to: '/new-post' },
       ],
-      [{ from: '/covered', to: '/new-covered' }],
+      [
+        { from: '/covered', to: '/new-covered' },
+        { from: '/slashed', to: '/new-slashed/' },
+      ],
     );
 
     expect(missing).toEqual([{ from: '/old-post', to: '/new-post' }]);

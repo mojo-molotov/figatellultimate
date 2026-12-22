@@ -97,7 +97,7 @@ const isFile = (path: string): Promise<boolean> =>
  */
 export async function runSearch(input: SearchInput): Promise<SearchResult> {
   const { config, directory, cwd } = input;
-  const run = await runOnce({ config, directory, mode: 'production', write: false });
+  const run = await runOnce({ config, directory, mode: 'production', write: false, redirects: false });
 
   if (run.hasErrors) return { run, diagnostics: [], skipped: 0 };
 

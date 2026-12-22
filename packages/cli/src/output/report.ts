@@ -410,6 +410,19 @@ export function explain(diagnostic: Diagnostic): Explanation {
         },
       }[d.data.problem];
     }
+    case 'doubtful-redirect': {
+      const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
+
+      return d.data.problem === 'chain'
+        ? {
+            message: `${redirect} leads to another writing of the page's address, redirected once more`,
+            hint: `point it at the page's own address: ${quote(d.data.end ?? d.data.to)}`,
+          }
+        : {
+            message: `${redirect} leads to no page of the content: only the app can tell whether it answers`,
+            hint: didYouMean(d.suggestions) ?? 'open the address; if it is right, write it in full, https:// included',
+          };
+    }
     case 'missing-redirect':
       return {
         message: `a page moved from ${quote(d.data.from)} to ${quote(d.data.to)}, and its old address is not redirected`,
@@ -539,7 +552,12 @@ const METADATA_EXPECTATIONS = {
 /** The file a content diagnostic is about, from the project's root; `null` when it is about the declaration itself. */
 function fileOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string | null {
   // The redirect table belongs to no collection: at the project's root.
-  if (d.code === 'invalid-redirects-file' || d.code === 'invalid-redirect' || d.code === 'missing-redirect')
+  if (
+    d.code === 'invalid-redirects-file' ||
+    d.code === 'invalid-redirect' ||
+    d.code === 'doubtful-redirect' ||
+    d.code === 'missing-redirect'
+  )
     return d.sourcePath;
 
   return d.sourcePath === null ? null : `${directories[d.collection] ?? d.collection}/${d.sourcePath}`;

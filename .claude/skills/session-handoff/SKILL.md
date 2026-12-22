@@ -11,7 +11,7 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 
 | What | Where |
 | --- | --- |
-| Code | a pushed branch, even unfinished: a worktree of a temporary folder does not survive a cleanup |
+| Code | a branch, pushed when the user authorized it, even unfinished: a worktree of a temporary folder does not survive a cleanup |
 | What an issue has and lacks | a comment on it |
 | Order of the work, next step, what waits for the user | `TODO.md`, its "Resume from" line first |
 | A lesson | the skill it concerns, never the handoff |
@@ -26,7 +26,7 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 ## Handing over
 
 1. Stop starting things. Finish or park the current step; an issue barely begun is released (**issue-pickup**), not left half built.
-2. Push every branch that holds work, and list those without a pull request.
+2. Push the branches of the work the user asked to deliver, and list those without a pull request. One they never asked to push stays local: name it, with its worktree, under "Waiting for the user".
 3. Stop your own background tasks, or say which one still runs and what it will do: a script waiting for green checks merges after you left.
 4. For each branch, write its issue, its head's SHA, the last check **run on that SHA** and its result, then the exact next command. "Checked before the rebase" is not "checked".
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.

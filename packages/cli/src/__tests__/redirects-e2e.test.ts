@@ -42,7 +42,11 @@ const git = (...args: string[]): void => {
 beforeAll(async () => {
   await project.create('package.json', JSON.stringify({ type: 'module' }));
   await project.create('.gitignore', 'node_modules/\n.figatellultimate/\n');
-  await project.create('app/[locale]/contact/page.tsx', 'export default () => null;\n');
+
+  for (const route of ['contact', 'cities/[city]/map', '[section]/print', '[[...url]]'])
+    await project.create(`app/[locale]/${route}/page.tsx`, 'export default () => null;\n');
+
+  await project.create('content/pages/plan.mdx', '---\ntitle: Plan\ndraft: true\n---\nNot published yet.\n');
 
   for (const page of ['index', 'about', 'en/about', 'guide'])
     await project.create(`content/pages/${page}.mdx`, `---\ntitle: ${page}\n---\n${`The page ${page}. `.repeat(20)}\n`);
@@ -53,8 +57,9 @@ beforeAll(async () => {
 import * as v from 'valibot';
 import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
+const schema = v.object({ title: v.string(), draft: v.optional(v.boolean()), content: v.string() });
 const pages = withFigatellultimate(
-  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), content: v.string() }) }),
+  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema }),
 );
 export default defineConfig({ content: [pages] });
 `,
@@ -83,13 +88,14 @@ export default defineConfig({
 afterAll(() => project.cleanup());
 
 describe('the redirect table, checked by the build', () => {
-  it('accepts a redirect to a page of the content, of the app or of another site', async () => {
+  it('accepts a redirect to a page of the content, of the app or of another site, and to a draft', async () => {
     const { code, output } = await check(
       tableOf(
         ['/old', '/about'],
         ['/en/old', '/en/about'],
         ['/write', '/contact'],
         ['/code', 'https://example.com/code'],
+        ['/project', '/plan'],
       ),
     );
 
@@ -110,6 +116,17 @@ describe('the redirect table, checked by the build', () => {
     expect(code).toBe(EXIT.content);
     expect(output).toContain('redirects.json');
     expect(output.toLowerCase()).toContain(said.toLowerCase());
+  });
+
+  it.each([
+    ['a page only the app may know', '/about/print', 'only the app can tell'],
+    ["another writing of a page's address", '/fr/about', 'point it at the page\'s own address: "/about"'],
+  ])('warns about %s, and does not stop the build', async (_doubt, target, said) => {
+    const { code, output } = await check(tableOf(['/old', target]));
+
+    expect(code).toBe(EXIT.ok);
+    expect(output).toContain('[doubtful-redirect]');
+    expect(output).toContain(said);
   });
 
   it('warns about a renamed page until its old address is redirected', async () => {

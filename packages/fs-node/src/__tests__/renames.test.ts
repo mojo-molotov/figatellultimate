@@ -67,6 +67,18 @@ describe('readGitRenames', () => {
     ]);
   });
 
+  it("counts from the repository's first commit when it adds the file, whatever the machine's `log.showRoot`", () => {
+    rmSync(join(root, '.git'), { recursive: true, force: true });
+    writeFileSync(join(site, 'redirects.json'), '[]\n');
+    git('init', '-q');
+    git('config', 'log.showRoot', 'false');
+    commit();
+    rename('twice.mdx', 'second.mdx');
+    commit();
+
+    expect(read()).toEqual([{ from: 'content/twice.mdx', to: 'content/second.mdx' }]);
+  });
+
   it('gives nothing without git', () => {
     rmSync(join(root, '.git'), { recursive: true, force: true });
 

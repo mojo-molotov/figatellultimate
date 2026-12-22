@@ -90,6 +90,7 @@ export type {
   InvalidRedirectDiagnostic,
   InvalidRedirectsFileDiagnostic,
   MissingImageDiagnostic,
+  DoubtfulRedirectDiagnostic,
   MissingRedirectDiagnostic,
   CaseCollisionDiagnostic,
   Diagnostic,

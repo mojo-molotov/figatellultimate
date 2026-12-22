@@ -24,7 +24,7 @@ gh pr list --label size:XS --json number,title,labels
 gh pr list --search 'label:area:reports -label:breaking'
 ```
 
-A fork's pull request and Dependabot's have none, their token cannot write: run `node tooling/pr-labels.ts <number>…`. Correct a wrong type or area by hand: the script never replaces one. A label sorts, it proves nothing: read the diff before merging.
+A fork's pull request and Dependabot's have none, their token cannot write: run `node tooling/pr-labels.ts <number>…`. Correct a wrong type or area by hand: the script only replaces those CI put. A label sorts, it proves nothing: read the diff before merging.
 
 ## Review evidence and repair failures
 

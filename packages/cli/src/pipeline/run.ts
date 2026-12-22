@@ -327,7 +327,14 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   const redirects =
     input.redirects === false
       ? []
-      : await redirectProblems({ config, directory, directories, entries: loaded.entries, readable });
+      : await redirectProblems({
+          config,
+          directory,
+          directories,
+          entries: loaded.entries,
+          structure: loaded.structure,
+          readable,
+        });
 
   const git = gitDatesOf(config, directory, directories, loaded.entries);
   const found = [...missing, ...links, ...redirects, ...git.diagnostics];

@@ -338,17 +338,19 @@ You can also edit `redirects.json` by hand, to redirect a page you renamed.
 
 ```text
 ✖ the redirect from "/blog/news/launch" to "/blog/news/first-versoin" leads to no page of this site  [invalid-redirect]
-  did you mean "/blog/news/first-version"?
+  → did you mean "/blog/news/first-version"?
 ```
+
+A draft or a scheduled post is accepted. If only your app can tell whether an address answers, you get a warning, and nothing stops.
 
 They also warn you when you rename a page without redirecting its old address:
 
 ```text
-⚠ a page moved from "/blog/news/launch" to "/blog/news/first-version", and its old address is not redirected  [missing-redirect]
-  if it was published, add { "from": "/blog/news/launch", "to": "/blog/news/first-version" }
+▲ a page moved from "/blog/news/launch" to "/blog/news/first-version", and its old address is not redirected  [missing-redirect]
+  → if it was published, add { "from": "/blog/news/launch", "to": "/blog/news/first-version" }
 ```
 
-Renames are read from Git, from the commit that adds `redirects.json`.  
+Renames are read from Git, from the commit that adds `redirects.json`: on a CI, fetch the whole history (`fetch-depth: 0` on GitHub Actions).  
 To be warned from the start, create the file with an empty list, `[]`.
 
 ### Folder of the default language

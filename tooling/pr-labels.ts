@@ -11,8 +11,8 @@
  *       not a change of the agents' workflow. The largest area is always given.
  *     - A size says what there is to read: the lockfile, the changesets and generated files are not counted. `size:XL`
  *       starts at a thousand lines, where the gitflow skill finds a cloud review worth its cost.
- *     - A label put by hand wins: a type or an area is only added to a pull request that has none. The size and
- *       `breaking` are facts, computed again each time.
+ *     - A label put by hand wins: a type or an area is only added to a pull request where nobody chose one. Those CI put
+ *       itself are drawn again at each push, as the size and `breaking` are: a branch changes subject as it grows.
  *     - It runs in CI's gitflow job, which every pull request starts anyway. Rejected: `pull_request_target`, which
  *       would label a fork's pull request too, but gives an outsider's run the right to write. Those, and Dependabot's,
  *       are labeled from the maintainer's machine, with the same command.
@@ -37,6 +37,8 @@ export interface ChangedFile {
 export interface LabeledPullRequest {
   readonly title: string;
   readonly labels: readonly string[];
+  /** Those of its labels that CI put, not a person. */
+  readonly automatic?: readonly string[] | undefined;
   readonly files: readonly ChangedFile[];
 }
 
@@ -135,7 +137,7 @@ function areasOf(files: readonly ChangedFile[]): string[] {
  * labelChangeOf({ title: 'fix(ui): …', labels: [], files: [{ path: 'packages/ui/src/tabs.tsx', lines: 12 }] });
  * // { add: ['bug', 'area:core', 'size:XS'], remove: [] }
  */
-export function labelChangeOf({ title, labels, files }: LabeledPullRequest): LabelChange {
+export function labelChangeOf({ title, labels, automatic = [], files }: LabeledPullRequest): LabelChange {
   const [, type = '', scope = '', bang] = /^(\w+)(?:\(([^)]*)\))?(!)?:/.exec(title) ?? [];
   const counted = files.filter(({ path }) => !UNCOUNTED.test(path)).reduce((sum, { lines }) => sum + lines, 0);
   const size = SIZES.find(([, below]) => counted < below)?.[0] ?? 'size:XL';
@@ -145,19 +147,26 @@ export function labelChangeOf({ title, labels, files }: LabeledPullRequest): Lab
   );
 
   const facts = [size, ...(bang !== undefined || major ? ['breaking'] : [])];
-  const typed = labels.some((label) => [...Object.values(TYPES), 'dependencies'].includes(label));
-  const placed = labels.some((label) => label.startsWith('area:'));
+  const chosen = labels.filter((label) => !automatic.includes(label));
+  const isType = (label: string): boolean => [...Object.values(TYPES), 'dependencies'].includes(label);
+  const isArea = (label: string): boolean => label.startsWith('area:');
 
   const wanted = [
-    ...(typed ? [] : [TYPES[type]]),
+    ...(chosen.some(isType) ? [] : [TYPES[type]]),
     ...(scope === 'security' ? ['security'] : []),
-    ...(placed ? [] : [...areasOf(files), ...(type === 'test' ? ['area:testing'] : [])]),
+    ...(chosen.some(isArea) ? [] : [...areasOf(files), ...(type === 'test' ? ['area:testing'] : [])]),
     ...facts,
   ].filter((label) => label !== undefined);
 
   return {
     add: [...new Set(wanted)].filter((label) => !labels.includes(label)),
-    remove: labels.filter((label) => (label.startsWith('size:') || label === 'breaking') && !facts.includes(label)),
+    remove: labels.filter(
+      (label) =>
+        !wanted.includes(label) &&
+        (label.startsWith('size:') ||
+          label === 'breaking' ||
+          (automatic.includes(label) && (isType(label) || isArea(label)))),
+    ),
   };
 }
 
@@ -198,7 +207,21 @@ if (import.meta.main) {
         ),
       ).map(([path = '', lines = '0', patch = '']) => ({ path, lines: Number(lines), patch }));
 
-      const { add, remove } = labelChangeOf({ title, labels, files });
+      // Who put each label last: the events come oldest first.
+      const authors = new Map(
+        rowsOf(
+          gh(
+            'api',
+            '--paginate',
+            `repos/{owner}/{repo}/issues/${number}/events?per_page=100`,
+            '--jq',
+            '.[] | select(.event == "labeled") | [.label.name, .actor.login] | tojson',
+          ),
+        ).map(([label = '', author = '']) => [label, author]),
+      );
+
+      const automatic = labels.filter((label) => authors.get(label) === 'github-actions[bot]');
+      const { add, remove } = labelChangeOf({ title, labels, automatic, files });
       const issue = `repos/{owner}/{repo}/issues/${number}/labels`;
 
       if (add.length > 0) gh('api', issue, ...add.flatMap((label) => ['-f', `labels[]=${label}`]), '--silent');
