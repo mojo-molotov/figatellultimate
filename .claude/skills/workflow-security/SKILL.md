@@ -49,6 +49,10 @@ Update this table in the same change as the workflow: a new line in it deserves 
 - `actions/checkout` of a fork under `pull_request`, with no right and no secret: the job is made for that.
 - A missing hardening with no path behind it. Propose it apart, as an improvement.
 
+## Pinning
+
+Any action not from GitHub's `actions/` is pinned to the full commit SHA of its latest stable release at the time it is written, its version in a comment (`uses: pnpm/action-setup@<40-hex sha> # v6.1.1`), never to a tag or a branch, which can be moved. Resolve the SHA of the release's commit: an annotated tag points to a tag object, not to the commit. A container image is pinned by its digest (`image:tag@sha256:…`); Playwright's, which runs the browser jobs, is the release of the repository's `playwright`, so that its browsers match.
+
 ## Never
 
 - `pull_request_target`, and a `workflow_run` that checks out or executes what the first run brought.
