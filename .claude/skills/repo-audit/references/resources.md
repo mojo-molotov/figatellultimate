@@ -99,6 +99,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
+| `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
 | `single-source` | what is written twice, what disagrees |
 | `skill-review` | whether the skills still help, its changelog what past reviews changed |
 | `test-families` | whether each test is where it catches the most |
