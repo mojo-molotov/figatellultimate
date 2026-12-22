@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { DASHBOARD_WORKFLOWS } from '../dashboards/index.ts';
+import { GAUGE_COLORS } from '../dashboards/kit.ts';
 
 import {
   allureMeta,
@@ -143,6 +144,7 @@ describe('metaOf', () => {
           frequency: 3,
           counts: { passed: 5, failed: 'x' },
           coverage: { lines: '90' },
+          completion: 162,
           commit: { sha: 'abc' },
         },
         'ci',
@@ -154,6 +156,7 @@ describe('metaOf', () => {
       published: undefined,
       counts: { passed: 5 },
       coverage: undefined,
+      completion: undefined,
       commit: undefined,
       run: undefined,
     });
@@ -184,7 +187,7 @@ describe('renderIndex', () => {
     // Published before metadata existed: its name alone.
     { family: 'browsers', title: 'Real browsers' },
     { family: 'macos', title: 'macOS', frequency: 'weekly' },
-    { family: 'roadmap', title: 'Roadmap' },
+    { family: 'roadmap', title: 'Roadmap', completion: 62 },
     {
       family: 'ci',
       title: 'CI',
@@ -195,7 +198,7 @@ describe('renderIndex', () => {
     },
   ];
 
-  it('lists every family by name: its date, a line per kind of result then its coverage, its commit, run and frequency', () => {
+  it('lists every family by name: its date, a line per kind of result then its coverage or completion, its commit, run and frequency', () => {
     const html = renderIndex(REPORTS);
 
     expect(html).toContain('<h1>Index of /figatellultimate/</h1>');
@@ -231,7 +234,7 @@ describe('renderIndex', () => {
       ['browsers/', '-', '-', '-', '-', '-'],
       ['ci/', '2026-11-19 06:12 (UTC)', '7|2|1|coverage 98.8%', '-', '-', 'push'],
       ['macOS/', '-', '-', '-', '-', 'weekly'],
-      ['roadmap/', '-', '-', '-', '-', '-'],
+      ['roadmap/', '-', '62%', '-', '-', '-'],
       ['watch-lab/', '2026-11-19 06:35 (UTC)', '45', 'abc1234', '#3', 'weekly'],
     ]);
   });
@@ -277,6 +280,19 @@ describe('renderIndex', () => {
 
   it('ends the results with the coverage, linked to its report, for the family that has one', () => {
     expect(renderIndex(REPORTS)).toContain('<span class="coverage"><a href="ci/coverage/">coverage 98.8%</a></span>');
+  });
+
+  it.each([
+    ['2 / 5 (40%)', '40%', 'bad'],
+    ['5 / 8 (63%)', '63%', 'warn'],
+    ['19 / 20 (95%)', '95%', 'ok'],
+  ] as const)("shows the roadmap's completion, %s, in the color its overview's gauge has", (progress, shown, tone) => {
+    const markdown = `| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| Core | Ship | ${progress} | 1 open |`;
+    const meta = markdownMeta({ family: 'roadmap', title: 'Roadmap', markdown, env: ENV, now: NOW });
+    const html = renderIndex([metaOf(JSON.parse(JSON.stringify(meta)), 'roadmap') ?? meta]);
+
+    expect(html).toContain(`<span class="count gauge-${tone}" title="${shown} of the issues closed">${shown}<`);
+    expect(html).toContain(`.count.gauge-${tone}::before { color: ${GAUGE_COLORS.light[tone]}; }`);
   });
 
   it('links to GitHub from the inventory and Markdown report footers', () => {

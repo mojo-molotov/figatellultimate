@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import { buildFamilyDashboard, DASHBOARD_WORKFLOWS, missingDashboard } from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
-import { hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
+import { fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -30,7 +30,8 @@ afterEach(() => {
 
 /**
  * The rules every dashboard follows, whatever its data: no em dash and no middle dot anywhere on the page, and no
- * hover style outside the fine-pointer media query, so a phone never shows one.
+ * hover style outside the fine-pointer media query, so a phone never shows one; the page, its cards and its figures
+ * have a padding which grows with the screen, never a value per breakpoint (print aside, which has none).
  */
 function expectDashboardRules(html: string | undefined): void {
   expect(html).toBeDefined();
@@ -54,6 +55,23 @@ function expectDashboardRules(html: string | undefined): void {
 
   expect(css).toContain(':hover');
   expect(`${outside}${css.slice(at)}`).not.toContain(':hover');
+
+  // The fit check compares scrollWidth with clientWidth. Tabs can enter inline padding before either changes.
+  for (const [, rules] of css.matchAll(/\.tabs\{([^}]+)\}/g)) {
+    const padding = rules?.match(/(?:^|;)padding:([^;]+)/)?.[1]?.split(' ');
+
+    if (padding) expect(padding[1] ?? padding[0]).toBe('0');
+  }
+
+  for (const box of ['shell', 'card', 'kpi']) {
+    const paddings = [...css.matchAll(new RegExp(`(?<=[{}\\s])\\.${box}\\{[^}]*?padding[\\w-]*:([^;}]+)`, 'g'))]
+      .map((match) => match[1] ?? '')
+      .filter((padding) => padding !== '0');
+
+    // Precondition: the box's padding was found.
+    expect(paddings.length, box).toBeGreaterThan(0);
+    expect(paddings.filter((padding) => !padding.includes('clamp('))).toEqual([]);
+  }
 }
 
 describe('custom report dashboards', () => {
@@ -82,6 +100,21 @@ describe('custom report dashboards', () => {
     ],
   ])('moves hover styles under a fine pointer without reordering the cascade: %s', (_case, css, expected) => {
     expect(hoverOnly(css)).toBe(expected);
+  });
+
+  it.each([
+    [320, 16],
+    [640, 16],
+    [960, 28],
+    [1280, 40],
+    [1920, 40],
+  ])('grows a fluid size in a straight line between a phone and a wide screen: at %ipx, %ipx', (width, expected) => {
+    const [, min, start, slope, max] =
+      /^clamp\((\d+)px, calc\((-?[\d.]+)px \+ ([\d.]+)vw\), (\d+)px\)$/.exec(fluid(16, 40))?.map(Number) ?? [];
+
+    // Precondition: the four numbers were read.
+    expect([min, start, slope, max]).not.toContain(undefined);
+    expect(Math.min(max ?? 0, Math.max(min ?? 0, (start ?? 0) + ((slope ?? 0) * width) / 100))).toBeCloseTo(expected);
   });
 
   it.each([
