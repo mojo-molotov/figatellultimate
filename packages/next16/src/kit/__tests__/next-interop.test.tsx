@@ -462,6 +462,49 @@ describe('NextLink navigation scroll', () => {
       expect(page.position).toBe(6860);
     });
 
+    it('brings an anchor back into view once it is there, never the scroll of the page left behind', () => {
+      const { page, toolbarReturns } = browser(6000);
+      const manager = renderScroll();
+
+      window.history.replaceState(null, '', '/next#caf%C3%A9');
+      manager.commit('/next');
+      toolbarReturns();
+      expect(page.position).toBe(6860);
+
+      const heading = document.body.appendChild(document.createElement('h2'));
+
+      heading.id = 'café';
+      heading.scrollIntoView = () => {
+        page.position = 1200;
+      };
+      toolbarReturns();
+      heading.remove();
+
+      expect(page.position).toBe(1200);
+    });
+
+    it('holds nothing for a filter whose address is the one Back led to before', () => {
+      const { page, toolbarReturns } = browser(300);
+      const manager = renderScroll();
+
+      manager.commit('/article');
+      window.history.replaceState({ __figScroll: 300 }, '', '/archive?tag=a');
+      coordinateBatchScroll('archive batches', true);
+      const state: unknown = window.history.state;
+
+      window.dispatchEvent(new PopStateEvent('popstate', { state }));
+      manager.commit('/archive', 'tag=a');
+      expect(page.position).toBe(300);
+
+      window.history.replaceState(null, '', '/archive?tag=b');
+      manager.commit('/archive', 'tag=b');
+      window.history.replaceState(null, '', '/archive?tag=a');
+      manager.commit('/archive', 'tag=a');
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
     it('lets go once the toolbar has had the time to return', () => {
       const { page, toolbarReturns } = browser(0);
       const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
@@ -473,7 +516,10 @@ describe('NextLink navigation scroll', () => {
       expect(page.position).toBe(6860);
     });
 
-    it('leaves the first page and Back to the browser, which restores them itself', () => {
+    it.each([
+      ['', ''],
+      [' under a base path', '/site'],
+    ])('leaves the first page and Back%s to the browser, which restores them itself', (_, base) => {
       const { page, toolbarReturns } = browser(0);
       const manager = renderScroll();
 
@@ -482,7 +528,7 @@ describe('NextLink navigation scroll', () => {
 
       page.position = 0;
       manager.commit('/next');
-      window.history.replaceState(null, '', '/');
+      window.history.replaceState(null, '', `${base}/`);
       window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
       manager.commit('/');
       toolbarReturns();

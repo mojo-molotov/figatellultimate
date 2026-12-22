@@ -453,13 +453,21 @@ describe('createContentCollectionsSource: exclude', () => {
     ['several', "['drafts/**', '**/*.old.mdx']"],
     ['a folder', "'drafts'"],
     ['a folder and its slash', "['drafts/']"],
+    ['a pattern of folder names', "'**/draf*'"],
   ])(
     'forgets the files left out on purpose by %s, in a build and a watch, and still reports one that no pattern takes',
     async (_, exclude) => {
       const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
       const page = '---\ntitle: A\n---\nA.\n';
 
-      for (const path of ['a.mdx', 'drafts/b.mdx', 'drafts/Not a name.mdx', 'other/c.mdx'])
+      for (const path of [
+        'a.mdx',
+        'drafts/b.mdx',
+        'drafts/Not a name.mdx',
+        'drafts/.wip.mdx',
+        'drafts/x/d.mdx',
+        'other/c.mdx',
+      ])
         await site.create(`content/blog/${path}`, page);
 
       await site.create(

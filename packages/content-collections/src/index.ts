@@ -85,11 +85,33 @@ const CONFIG_MODULE = 'content-collection-config.mjs';
 
 const toPosix = (path: string): string => path.split(sep).join('/');
 
-/** What `exclude` leaves out, read as Content Collections reads it: a folder's name stands for all it holds. */
-const excludedBy = (exclude: string | readonly string[]): string[] =>
-  [exclude]
-    .flat()
-    .flatMap((pattern) => (pattern.endsWith('*') ? [pattern] : [pattern, `${pattern.replace(/\/$/, '')}/**`]));
+/**
+ * What `exclude` leaves out, read as Content Collections reads it: a file goes with any of its folders that a pattern
+ * names, and a name that starts with a dot is one like the others.
+ */
+function excludedBy(exclude: string | readonly string[]): (sourcePath: string) => boolean {
+  const matches = picomatch(
+    [exclude].flat().map((pattern) => pattern.replace(/\/$/, '')),
+    { dot: true },
+  );
+
+  return (sourcePath) => {
+    const parts = sourcePath.split('/');
+
+    return parts.some((_, depth) => matches(parts.slice(0, depth + 1).join('/')));
+  };
+}
+
+/** What Content Collections reads: `include`, less what `exclude` leaves out. */
+function readBy(
+  include: string | readonly string[],
+  exclude: string | readonly string[] | undefined,
+): (sourcePath: string) => boolean {
+  const included = picomatch([include].flat());
+  const excluded = exclude === undefined ? () => false : excludedBy(exclude);
+
+  return (sourcePath) => included(sourcePath) && !excluded(sourcePath);
+}
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
@@ -361,14 +383,11 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     directories = declaredIn(session);
     schemas = new Map(session.schemas);
     selections = new Map(
-      [...session.selections].map(([name, { include, exclude }]) => [
-        name,
-        picomatch([include].flat(), exclude === undefined ? {} : { ignore: excludedBy(exclude) }),
-      ]),
+      [...session.selections].map(([name, { include, exclude }]) => [name, readBy(include, exclude)]),
     );
     exclusions = new Map(
       [...session.selections].flatMap(([name, { exclude }]) =>
-        exclude === undefined ? [] : [[name, picomatch(excludedBy(exclude))]],
+        exclude === undefined ? [] : [[name, excludedBy(exclude)]],
       ),
     );
     // No `transformer:validation-error`: the schemas defer their verdict (`withFigatellultimate`), every file is

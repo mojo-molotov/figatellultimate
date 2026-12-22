@@ -99,6 +99,9 @@ async function tree(): Promise<Record<string, string>> {
 const withoutConfig = (files: Readonly<Record<string, string>>): Record<string, string> =>
   Object.fromEntries(Object.entries(files).filter(([path]) => path !== 'figatellultimate.config.ts'));
 
+const withoutRedirects = (files: Readonly<Record<string, string>>): Record<string, string> =>
+  Object.fromEntries(Object.entries(files).filter(([path]) => path !== 'redirects.json'));
+
 beforeAll(async () => {
   await project.create('package.json', JSON.stringify({ type: 'module' }));
 
@@ -202,23 +205,32 @@ describe('figatellultimate migrate, end to end', () => {
     await project.remove('redirects.json');
   });
 
-  it('names the files that `exclude` leaves out, which it does not move', async () => {
-    await project.create('content/blog/drafts/idea.mdx', '---\ntitle: Idée\n---\nUne idée.\n');
+  it('names the files that `exclude` leaves out, which it does not move, and the image beside one', async () => {
+    const original = await tree();
+
+    await project.create('content/pages/en/legal/idea.old.mdx', '---\ntitle: Idea\n---\nAn idea.\n');
     await project.create(
       'content-collections.ts',
-      CONTENT_COLLECTIONS_CONFIG.replace("'content/blog', include: '**/*.mdx'", "$&, exclude: 'drafts/**'"),
+      CONTENT_COLLECTIONS_CONFIG.replace("'content/pages', include: '**/*.mdx'", "$&, exclude: '**/*.old.mdx'"),
     );
 
     try {
       const { code, output } = await run('migrate', 'default-locale', 'en');
 
       expect(code).toBe(EXIT.ok);
-      expect(output).toContain('content/blog/drafts/idea.mdx');
-      expect(output).not.toContain('content/blog/drafts/idea.mdx →');
+      expect(output).toContain('content/pages/en/legal/idea.old.mdx');
+      expect(output).not.toContain('idea.old.mdx →');
+
+      const there = await run('migrate', 'default-locale', 'en', '--write');
+
+      expect(there.output).toContain('content/pages/en/legal/diagram.png');
+      expect((await run('migrate', 'default-locale', 'fr', '--write')).code).toBe(EXIT.ok);
     } finally {
-      await project.remove('content/blog/drafts');
+      await project.remove('content/pages/en/legal/idea.old.mdx');
       await project.create('content-collections.ts', CONTENT_COLLECTIONS_CONFIG);
     }
+
+    expect(withoutRedirects(await tree())).toEqual(withoutRedirects(original));
   });
 
   it('refuses content with errors, and an undeclared locale, without touching anything @allure.label.severity:critical', async () => {

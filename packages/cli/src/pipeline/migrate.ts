@@ -402,12 +402,11 @@ export async function runMigrate(input: MigrateInput): Promise<MigrateResult> {
 
     const files = (await fs.readdir(join(directory, ...folder.split('/')))).filter((entry) => entry.file);
 
-    if (
-      !files.some((entry) =>
-        (config.extensions ?? DEFAULT_EXTENSIONS).some((extension) => entry.name.endsWith(extension)),
-      )
-    )
-      leftovers.push(...files.map((entry) => `${folder}/${entry.name}`));
+    // The files `exclude` leaves out are named apart: they are no entry that keeps the folder in use.
+    const others = files.map((entry) => `${folder}/${entry.name}`).filter((path) => !leftOut.includes(path));
+
+    if (!others.some((path) => (config.extensions ?? DEFAULT_EXTENSIONS).some((extension) => path.endsWith(extension))))
+      leftovers.push(...others);
   }
 
   return { ...planned, applied: { ok: true, removed: applied.removed, leftovers: leftovers.sort(), redirectsFile } };
