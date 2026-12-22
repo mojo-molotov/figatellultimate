@@ -164,7 +164,7 @@ describe('NextLink navigation scroll', () => {
       if (typeof options === 'object' && typeof options.top === 'number') position = options.top;
     });
 
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => position });
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => position);
     const manager = renderScroll();
 
     navigate({ href: '/next', children: 'Next' });
@@ -339,7 +339,7 @@ describe('NextLink navigation scroll', () => {
       if (typeof options === 'object' && typeof options.top === 'number') position = options.top;
     });
 
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => position });
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => position);
 
     const { useResponsiveBatches } = await import('@figatellultimate/facets/react');
     const { NextUiProvider } = await import('../ui-provider.js');
@@ -410,7 +410,7 @@ describe('NextLink navigation scroll', () => {
       vi.spyOn(window, 'scrollTo').mockImplementation((options: number | ScrollToOptions) => {
         if (typeof options === 'object' && typeof options.top === 'number') page.position = options.top;
       });
-      Object.defineProperty(window, 'scrollY', { configurable: true, get: () => page.position });
+      vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => page.position);
 
       return {
         page,
