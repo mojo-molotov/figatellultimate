@@ -344,7 +344,9 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
       ? loaded
       : { ...loaded, diagnostics: [...loaded.diagnostics, ...found].sort(compareDiagnostics) };
 
-  const messages = await analyzeMessagesOf(config, directory, assembly);
+  // Folders inside one another: no entry was read, and every label of the content would look unknown.
+  const unread = loaded.diagnostics.some(({ code }) => code === 'nested-directories');
+  const messages = unread ? undefined : await analyzeMessagesOf(config, directory, assembly);
   const contentDone = performance.now();
   const messageDiagnostics = messages?.diagnostics ?? [];
   const hasErrors = [...assembly.diagnostics, ...messageDiagnostics].some((d) => d.severity === 'error');

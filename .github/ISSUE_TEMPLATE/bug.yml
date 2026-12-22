@@ -8,8 +8,11 @@ body:
     id: scope
     attributes:
       label: Scope
-      description: What is broken? Describe expected versus actual behavior.
-      placeholder: Expected..., actual...
+      description: What did you do, what did you expect, and what happened instead? One bug per issue.
+      placeholder: |
+        I ran / opened ...
+        I expected ...
+        Instead, ...
     validations:
       required: true
 
@@ -18,16 +21,14 @@ body:
     attributes:
       label: Evidence
       description: >-
-        Steps to reproduce, affected page/URL, package/version or commit, logs or screenshots, and how often it
-        happens. What counts as evidence: a reproduction, measurement, log, screenshot or exact source lines. If you
-        do not have evidence yet, state explicitly that this is an assumption.
+        The shortest way to see it happen, with the exact message or a screenshot. A command and its output is best. If
+        you cannot reproduce it, say so and tell what you saw.
       placeholder: |
-        - Page / route / command:
-        - Steps to reproduce:
-          1. ...
-        - Frequency: always / intermittent / once
-        - Package version or commit:
-        - Logs / screenshots / source lines:
+        1. ...
+        2. ...
+
+        Message or screenshot:
+        How often: always / sometimes / once
     validations:
       required: true
 
@@ -35,23 +36,11 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Device, operating system and version, browser and version (or Node.js version for CLI/build bugs).
+      description: Versions, as far as you know them. For a phone, add what the screen looked like.
       placeholder: |
-        - Device: (e.g. MacBook Pro, iPhone 15, Linux CI)
-        - OS & version: (e.g. iOS 18.2, macOS 15.2, Windows 11, Ubuntu 24.04)
-        - Browser / runtime & version: (e.g. Safari 18.2, Chrome 132, Node 24.19.5)
-    validations:
-      required: false
-
-  - type: textarea
-    id: mobile
-    attributes:
-      label: Mobile details
-      description: Fill in when the bug happens on a phone or tablet.
-      placeholder: |
-        - Browser bars: retracted / visible / changing during scroll
-        - Orientation: portrait / landscape
-        - Text size / zoom: default / increased / specific percentage
+        - Package and version:
+        - System, and Node.js or browser:
+        - On a phone: orientation, zoom, browser bars shown or hidden
     validations:
       required: false
 
@@ -76,26 +65,11 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: effort
-    attributes:
-      label: Suggested effort
-      description: Optional relative estimate (maintainers confirm during triage).
-      options:
-        - unsure
-        - effort:XS (1 point)
-        - effort:S (2 points)
-        - effort:M (3 points)
-        - effort:L (5 points)
-        - effort:XL (8 points — consider splitting)
-    validations:
-      required: false
-
   - type: textarea
     id: done-when
     attributes:
       label: Done when
-      description: Optional acceptance criteria and verification check that should catch regressions.
+      description: Optional. How will we know that it is fixed?
       placeholder: |
         - ...
     validations:

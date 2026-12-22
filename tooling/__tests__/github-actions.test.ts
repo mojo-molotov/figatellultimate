@@ -29,6 +29,28 @@ const uses = files.flatMap((file) =>
 const PINNED = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
 const VERSION_COMMENT = /^\s+#\s*v\d+\.\d+\.\d+\s*$/;
 
+/** The actions allowed, ours aside. GitHub's own are named one by one, since one of them calls a model. A new one is added once known to call no agent nor model. */
+const ALLOWED_ACTIONS: readonly string[] = [
+  'actions/cache',
+  'actions/checkout',
+  'actions/configure-pages',
+  'actions/deploy-pages',
+  'actions/download-artifact',
+  'actions/setup-node',
+  'actions/upload-artifact',
+  'actions/upload-pages-artifact',
+  'changesets/action',
+  'docker/login-action',
+  'github/codeql-action',
+  'pnpm/action-setup',
+  'SocketDev/action',
+  'vercel/setup-turborepo-remote-cache-action',
+];
+
+/** An agent, a model or its key, in a workflow or a script it can call; `models:` is the right to GitHub's own. */
+const AGENT =
+  /(?<![\w.-])(?:claude|codex|gemini|copilot|grok|cursor-agent|aider|opencode|goose|ollama|llm)(?![\w./]*\.md)\b|anthropic|openai|openrouter|coderabbit|generativelanguage|@google\/gemini|(?:AI|GEMINI|CLAUDE|MISTRAL|GROQ|DEEPSEEK|LLM)_(?:API_)?KEY|\bmodels:\s*(?:read|write)\b/im;
+
 const TURBO = v.object({
   tasks: v.record(
     v.string(),
@@ -107,6 +129,54 @@ describe('GitHub Actions', () => {
     expect(loose).toEqual([]);
   });
 
+  it('never runs an agent nor a model: its actions are all known, and nothing names one @allure.label.tag:security', () => {
+    const unknown = uses.filter(
+      ({ action }) =>
+        !action.startsWith('./') &&
+        !ALLOWED_ACTIONS.some((allowed) => action.startsWith(`${allowed}@`) || action.startsWith(`${allowed}/`)),
+    );
+
+    expect(unknown).toEqual([]);
+    expect(ALLOWED_ACTIONS).not.toContain('actions/ai-inference');
+
+    // Precondition: the pattern sees the usual ways in.
+    for (const way of [
+      'run: claude -p "review this"',
+      'run: npx @openai/codex exec',
+      'run: gh copilot suggest',
+      'ANTHROPIC_API_KEY: x',
+      'run: npx -y @google/gemini-cli -p "review this"',
+      'run: npx @github/copilot -p x',
+      'permissions: { contents: read, models: read }',
+      'run: ./node_modules/.bin/claude',
+      'GEMINI_API_KEY: x',
+      'XAI_API_KEY: x',
+      '      models: read',
+    ])
+      expect(way).toMatch(AGENT);
+
+    const manifests = ['package.json', 'examples/next/package.json'].concat(
+      readdirSync(join(ROOT, 'packages')).map((folder) => `packages/${folder}/package.json`),
+    );
+
+    const scripts = manifests.flatMap((path) =>
+      Object.entries(v.parse(MANIFEST, JSON.parse(read(path))).scripts).map(([name, run]) => ({
+        at: `${path} ${name}`,
+        text: run,
+      })),
+    );
+
+    const lines = files
+      .filter((file) => !file.includes('ISSUE_TEMPLATE'))
+      .flatMap((file) =>
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .map((text, index) => ({ at: `${relative(ROOT, file)}:${String(index + 1)}`, text })),
+      );
+
+    expect([...lines, ...scripts].filter(({ text }) => AGENT.test(text)).map(({ at }) => at)).toEqual([]);
+  });
+
   it('keeps the full example matrix out of pull requests, so its name can read the matrix', () => {
     const weekly = read('.github/workflows/example.yml');
     const pullRequest = read('.github/workflows/example-pr.yml');
@@ -139,6 +209,22 @@ describe('GitHub Actions', () => {
     expect(readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')).toMatch(
       /^concurrency:\n {2}group: ci-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| github\.sha \}\}$/m,
     );
+
+    // Each pull request that boards a train pushes to it: without this, every older run goes on to its end.
+    const onPullRequests = files.filter((file) => /^ {2}pull_request:/m.test(readFileSync(file, 'utf8')));
+
+    expect(onPullRequests.length).toBeGreaterThan(1);
+
+    // Two runs of the notice for one commit would each find no comment, and each write one.
+    expect(readFileSync(join(ROOT, '.github', 'workflows', 'train-notice.yml'), 'utf8')).toMatch(
+      /^concurrency:\n {2}group: train-notice-\$\{\{ github\.event\.workflow_run\.head_sha \}\}\n {2}cancel-in-progress: false$/m,
+    );
+
+    for (const file of onPullRequests) {
+      expect(readFileSync(file, 'utf8'), relative(ROOT, file)).toMatch(
+        /^concurrency:\n {2}group: .*github\.ref.*\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m,
+      );
+    }
   });
 
   it("keeps every reports branch under GitHub's file limit, and from growing: compressed histories, a size guard, one commit", () => {
@@ -500,6 +586,7 @@ describe('GitHub Actions', () => {
     const [head = '', ...jobs] = release.split(/^(?= {2}\w+:\n {4}name: )/m);
     const publish = jobs.find((job) => job.startsWith('  publish:')) ?? '';
     const published = jobs.find((job) => job.startsWith('  published:')) ?? '';
+    const announce = jobs.find((job) => job.startsWith('  announce:')) ?? '';
 
     // Precondition: the jobs were read.
     expect(jobs.map((job) => job.trim().split(':')[0])).toEqual([
@@ -509,6 +596,7 @@ describe('GitHub Actions', () => {
       'verify',
       'publish',
       'published',
+      'announce',
     ]);
 
     // A push would publish every package at 0.0.0: without a changeset, what npm does not have is to be published.
@@ -543,6 +631,10 @@ describe('GitHub Actions', () => {
     // What npm serves is read back after the publish, by a job that holds no right to publish.
     expect(published).toContain('needs: [publish]');
     expect(published).toContain('node tooling/release/verify-published.mts');
+    // Nothing is announced before npm serves it.
+    expect(announce).toContain('needs: [published]');
+    expect(announce).toContain('node tooling/release/announce.mts --post');
+    expect(release.match(/discussions: write/g)).toHaveLength(1);
     expect(published).not.toContain('id-token');
 
     // Windows must run npm/npx through their Node entry points: a shell would emit DEP0190 and concatenate arguments.

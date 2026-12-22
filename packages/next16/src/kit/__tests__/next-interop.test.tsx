@@ -402,6 +402,140 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
+  describe('when the browser puts the old position back as its toolbar returns', () => {
+    /** A page at `position`, and the browser that moves it by itself, then says that the view changed size. */
+    function browser(position: number) {
+      const page = { position };
+
+      vi.spyOn(window, 'scrollTo').mockImplementation((options: number | ScrollToOptions) => {
+        if (typeof options === 'object' && typeof options.top === 'number') page.position = options.top;
+      });
+      Object.defineProperty(window, 'scrollY', { configurable: true, get: () => page.position });
+
+      return {
+        page,
+        toolbarReturns: () => {
+          page.position = 6860;
+          window.dispatchEvent(new Event('resize'));
+        },
+      };
+    }
+
+    it.each([
+      ['this kit’s link', true],
+      ['a plain link, placed by Next', false],
+    ])('keeps a page opened by %s where it was placed', (_, ours) => {
+      const { page, toolbarReturns } = browser(6860);
+      const manager = renderScroll();
+
+      if (ours) navigate({ href: '/next', children: 'Next' });
+      else page.position = 0;
+
+      manager.commit('/next');
+
+      // The toolbar slides in over several frames, each moving the page again.
+      for (let frame = 0; frame < 3; frame++) {
+        toolbarReturns();
+        expect(page.position).toBe(0);
+      }
+    });
+
+    it.each([
+      ['its filter', '/', 'tag=a'],
+      ['a filter whose address is another page’s', '/blog', 'tag=a'],
+    ])('leaves the scroll of a list to the reader when %s changes the address', (_, pathname, search) => {
+      const { page, toolbarReturns } = browser(800);
+
+      renderScroll().commit(pathname, search);
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
+    it.each(['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'])('lets go at the reader’s %s', (gesture) => {
+      const { page, toolbarReturns } = browser(0);
+
+      renderScroll().commit('/next');
+      window.dispatchEvent(new Event(gesture));
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
+    it('brings an anchor back into view once it is there, never the scroll of the page left behind', () => {
+      const { page, toolbarReturns } = browser(6000);
+      const manager = renderScroll();
+
+      window.history.replaceState(null, '', '/next#caf%C3%A9');
+      manager.commit('/next');
+      toolbarReturns();
+      expect(page.position).toBe(6860);
+
+      const heading = document.body.appendChild(document.createElement('h2'));
+
+      heading.id = 'café';
+      heading.scrollIntoView = () => {
+        page.position = 1200;
+      };
+      toolbarReturns();
+      heading.remove();
+
+      expect(page.position).toBe(1200);
+    });
+
+    it('holds nothing for a filter whose address is the one Back led to before', () => {
+      const { page, toolbarReturns } = browser(300);
+      const manager = renderScroll();
+
+      manager.commit('/article');
+      window.history.replaceState({ __figScroll: 300 }, '', '/archive?tag=a');
+      coordinateBatchScroll('archive batches', true);
+      const state: unknown = window.history.state;
+
+      window.dispatchEvent(new PopStateEvent('popstate', { state }));
+      manager.commit('/archive', 'tag=a');
+      expect(page.position).toBe(300);
+
+      window.history.replaceState(null, '', '/archive?tag=b');
+      manager.commit('/archive', 'tag=b');
+      window.history.replaceState(null, '', '/archive?tag=a');
+      manager.commit('/archive', 'tag=a');
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
+    it('lets go once the toolbar has had the time to return', () => {
+      const { page, toolbarReturns } = browser(0);
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+
+      renderScroll().commit('/next');
+      clock.mockReturnValue(5000);
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
+    it.each([
+      ['', ''],
+      [' under a base path', '/site'],
+    ])('leaves the first page and Back%s to the browser, which restores them itself', (_, base) => {
+      const { page, toolbarReturns } = browser(0);
+      const manager = renderScroll();
+
+      toolbarReturns();
+      expect(page.position).toBe(6860);
+
+      page.position = 0;
+      manager.commit('/next');
+      window.history.replaceState(null, '', `${base}/`);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+      manager.commit('/');
+      toolbarReturns();
+      expect(page.position).toBe(6860);
+    });
+  });
+
   it('keeps the scroll when the app cancels the navigation', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();

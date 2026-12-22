@@ -452,6 +452,11 @@ function runMigrateCommand(ui: Ui, command: Command, cwd: string): Promise<numbe
       ui.block('Locale route folders', [...result.appRoutes]);
     }
 
+    if (result.leftOut !== undefined && result.leftOut.length > 0) {
+      ui.warn('`exclude` leaves these files out, so they are not moved. Move them by hand before you lift it:');
+      ui.block('Files left out', [...result.leftOut]);
+    }
+
     if (result.invalidRedirects === true) {
       ui.error('redirects.json is not a list of { from, to }: fix or remove it, nothing is moved.');
       ui.outro(ui.style.red('Nothing migrated'));

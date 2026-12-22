@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { scanSemgrep, type CommandResult, type CommandRunner } from '../semgrep.ts';
+
+const recipe = readFileSync(join(import.meta.dirname, '..', 'scanners', 'semgrep', 'Dockerfile'), 'utf8');
 
 const result = (code: number, stdout = '', stderr = ''): CommandResult => ({ code, stdout, stderr });
 
@@ -49,7 +54,7 @@ describe('scanSemgrep', () => {
     expect(calls[1]?.args).toEqual([
       'run',
       '--spec',
-      'semgrep==1.188.0',
+      `semgrep==${recipe.split('semgrep/semgrep:')[1]?.split('@')[0] ?? 'no release'}`,
       'semgrep',
       'scan',
       '--error',

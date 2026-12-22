@@ -89,6 +89,7 @@ export type {
   CannotListDirectoryDiagnostic,
   InvalidRedirectDiagnostic,
   InvalidRedirectsFileDiagnostic,
+  NestedDirectoriesDiagnostic,
   MissingImageDiagnostic,
   DoubtfulRedirectDiagnostic,
   MissingRedirectDiagnostic,

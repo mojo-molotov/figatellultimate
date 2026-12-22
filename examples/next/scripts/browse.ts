@@ -221,12 +221,37 @@ scenario('Navigation', 'Pagination keeps the controls in place', async (_browser
 
 // Forward links start at the top on the next frame, including the article pager and the footer's Documentation link
 // on a phone. Back restores the previous page's scroll instead of the top forced by the forward navigation.
+// The page is moved as Brave on iPhone does, which no browser here can show: its toolbar returns once the new page is
+// placed, and each step of it gives the page the scroll of the one left behind, then resizes the view.
 scenario('Navigation', 'Forward navigation and Back restore scroll', async (browser) => {
   for (const [start, selector] of [
     ['/blog/academy/typescript/first-lesson-on-strict-types', '[data-slot="pager-link"][data-direction="next"]'],
     ['/', 'footer a[href="/docs"]'],
+    ['/', '[data-slot="call-to-action-button"] >> nth=-1'],
   ] as const) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    await page.addInitScript(() => {
+      const push = window.history.pushState.bind(window.history);
+
+      window.history.pushState = (...given) => {
+        const left = window.scrollY;
+        let steps = 0;
+
+        const slide = (): void => {
+          if (steps > 0 || window.scrollY === 0) {
+            steps += 1;
+            window.scrollTo({ top: left, behavior: 'instant' });
+            window.dispatchEvent(new Event('resize'));
+          }
+
+          if (steps < 5) requestAnimationFrame(slide);
+        };
+
+        push(...given);
+        requestAnimationFrame(slide);
+      };
+    });
 
     await page.goto(`${base}${start}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
