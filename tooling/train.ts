@@ -260,7 +260,10 @@ export function board(number: string, train: string, sha: string | undefined, gh
     ];
   }
 
-  if (now.state === 'MERGED') return [];
+  if (now.state === 'MERGED')
+    return now.baseRefName === train
+      ? []
+      : [refused, `It was merged into ${now.baseRefName} meanwhile, without this train.`];
 
   // Left on the train, it would lose its target when the train's branch is deleted.
   if (now.baseRefName !== baseRefName && target(baseRefName).status !== 0)
