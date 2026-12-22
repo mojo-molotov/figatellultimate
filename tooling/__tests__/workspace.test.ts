@@ -274,11 +274,18 @@ describe('workspace invariants', () => {
     expect(tests.length).toBeGreaterThan(0);
     expect(tests.filter((path) => !path.includes('/__tests__/'))).toEqual([]);
 
-    const temporary = tests.flatMap((path) =>
-      [...readFileSync(join(ROOT, path), 'utf8').matchAll(/import\.meta\.dirname,((?: '\.\.',)+) '\.tmp'/g)].map(
-        ([, up = '']) => ({ path, folder: posix.join(posix.dirname(path), '../'.repeat(up.split(',').length - 1)) }),
-      ),
-    );
+    const temporaryIn = (path: string, source: string) =>
+      [...source.matchAll(/import\.meta\.dirname,((?: '\.\.',)*) '\.tmp'/g)].map(([, up = '']) => ({
+        path,
+        folder: posix.join(posix.dirname(path), '../'.repeat(up.split(',').length - 1)),
+      }));
+
+    const temporary = tests.flatMap((path) => temporaryIn(path, readFileSync(join(ROOT, path), 'utf8')));
+
+    // Precondition: a folder beside the test itself is seen too.
+    expect(temporaryIn('packages/a/src/__tests__/a.test.ts', "join(import.meta.dirname, '.tmp')")).toEqual([
+      { path: 'packages/a/src/__tests__/a.test.ts', folder: 'packages/a/src/__tests__' },
+    ]);
 
     // The tests that read every source would meet these files, and fail when one is removed under them.
     expect(temporary.length).toBeGreaterThan(10);

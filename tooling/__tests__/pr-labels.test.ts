@@ -76,6 +76,7 @@ it.each([
   ['packages/create-figatellultimate/src/bin.ts', 'area:scaffolding'],
   ['.github/workflows/release.yml', 'area:release'],
   ['.github/workflows/ci.yml', 'area:contributors'],
+  ['tooling/train.ts', 'area:contributors'],
   ['tooling/conformance/site.ts', 'area:testing'],
   ['examples/next/content/pages/docs/index.mdx', 'area:editorial'],
   ['examples/next/vercel.json', 'area:deployment'],
