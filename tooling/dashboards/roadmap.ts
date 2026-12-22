@@ -69,6 +69,27 @@ function parseRoadmapMilestones(markdown: string): readonly RoadmapMilestone[] {
   return milestones;
 }
 
+const completionOf = (milestones: readonly RoadmapMilestone[]): number => {
+  const closed = milestones.reduce((sum, m) => sum + m.closed, 0);
+  const total = milestones.reduce((sum, m) => sum + m.total, 0);
+
+  return total > 0 ? Math.round((closed / total) * 100) : 0;
+};
+
+/**
+ * The share of the roadmap's issues that are closed, as its overview's gauge shows it.
+ *
+ * @param markdown - The roadmap's Markdown, a row per milestone.
+ * @returns The percentage, rounded; `undefined` when the roadmap has no milestone.
+ * @example
+ * roadmapCompletion('| Core | Ship core | `████` 2 / 4 (50%) | 2 open |'); // 50
+ */
+export function roadmapCompletion(markdown: string): number | undefined {
+  const milestones = parseRoadmapMilestones(markdown);
+
+  return milestones.length === 0 ? undefined : completionOf(milestones);
+}
+
 function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   const panel = document.getElementById('panel-overview');
 
@@ -547,7 +568,7 @@ export function renderRoadmapDashboard(
 
   const totalClosed = milestones.reduce((sum, m) => sum + m.closed, 0);
   const totalIssues = milestones.reduce((sum, m) => sum + m.total, 0);
-  const overallPct = totalIssues > 0 ? Math.round((totalClosed / totalIssues) * 100) : 0;
+  const overallPct = completionOf(milestones);
   const completed = milestones.filter((m) => m.total > 0 && m.closed === m.total).length;
   const remaining = totalIssues - totalClosed;
 

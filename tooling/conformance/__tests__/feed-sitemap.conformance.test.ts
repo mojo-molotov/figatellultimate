@@ -6,6 +6,7 @@ import {
   crawlSitemap,
   startFeedReader,
   validateFeed,
+  validateJsonFeed,
   validateSitemap,
   type FeedReader,
 } from '../containers.ts';
@@ -64,11 +65,26 @@ afterAll(async () => {
   await Promise.all([reader?.dispose(), site.dispose()]);
 });
 
+/** Drops the content of every article as the feed is parsed. */
+const withoutContent = (key: string, value: unknown): unknown => (key === 'content_text' ? undefined : value);
+
 describe('conformance: the standards', () => {
   it.each(['/feed.xml', '/en/feed.xml'])(
     "the feed %s passes the W3C's validator without a warning @allure.label.tag:content",
     async (path) => {
       expect(await validateFeed(`${site.origin}${path}`)).toContain('No errors or warnings');
+    },
+  );
+
+  it.each(['/feed.json', '/en/feed.json', '/feed.json?authors=igor&tags=drums'])(
+    'the feed %s follows the JSON Feed schema @allure.label.tag:content',
+    async (path) => {
+      const json = await site.read(path);
+
+      // Precondition: there are articles, and the schema refuses one without content.
+      expect(json).toContain('"content_text"');
+      expect(await validateJsonFeed(JSON.stringify(JSON.parse(json, withoutContent)))).toContain('items/0: anyOf');
+      expect(await validateJsonFeed(json)).toBe('');
     },
   );
 

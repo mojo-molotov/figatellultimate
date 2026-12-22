@@ -199,6 +199,7 @@ describe('jsonFeedOf', () => {
           url: 'https://example.com/blog/news/new',
           title: 'new',
           summary: 'About new',
+          content_text: 'About new',
           date_published: '2026-03-01T00:00:00.000Z',
           authors: [{ name: 'Gustave' }],
           tags: ['release'],
@@ -209,6 +210,7 @@ describe('jsonFeedOf', () => {
           url: 'https://example.com/blog/news/middle',
           title: 'middle',
           summary: 'About middle',
+          content_text: 'About middle',
           date_published: '2026-02-01T00:00:00.000Z',
           authors: [{ name: 'Gustave' }],
           language: 'fr',
@@ -218,6 +220,7 @@ describe('jsonFeedOf', () => {
           url: 'https://example.com/blog/news/old',
           title: 'old',
           summary: 'About old',
+          content_text: 'About old',
           date_published: '2026-01-01T00:00:00.000Z',
           authors: [{ name: 'Gustave' }],
           language: 'fr',
@@ -242,6 +245,17 @@ describe('jsonFeedOf', () => {
       site,
     });
 
-    expect(feed.items[0]?.summary).toBe(typeset);
+    expect(feed.items[0]).toMatchObject({ summary: typeset, content_text: typeset });
+
+    // The format requires a content of every item, one without a description included.
+    const bare = jsonFeedOf({
+      channel: jsonChannel,
+      entries: [entry('bare', { description: undefined })],
+      fields,
+      site,
+    });
+
+    expect(bare.items[0]).not.toHaveProperty('summary');
+    expect(bare.items[0]?.content_text).toBe('bare');
   });
 });

@@ -6,8 +6,12 @@
  *     - Grounded in `@figatellultimate/themes/palette-scandola.css`: warm stone paper (`#f7f7f6`) and near-black ink
  *       (`#141312`) with Corsican terracotta (`#b33814`) in light mode; warm charcoal (`#131110`) and parchment
  *       (`#f3ede4`) with apricot (`#f08c54`) in dark mode — synced via `localStorage['fig-report-theme']`.
- *     - Mobile-first progressive layout (`375px` base -> `640px` -> `900px` -> `1120px`), comfortable 42–46px touch
- *       targets, generous breathing room, and readable 15–16px body / 13.5–14px data typography on phone and desktop.
+ *     - Mobile-first progressive layout (a phone's, then a layout change at `640px`, `760px` and `1024px`),
+ *       comfortable 42–46px touch targets, generous breathing room, and readable 15–16px body / 13.5–14px data
+ *       typography on phone and desktop.
+ *     - Sizes are fluid: a margin or a padding is a `fluid(min, max)`, one `clamp()` between a phone and a wide screen,
+ *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its controls
+ *       their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind plugin.
  *     - Shared DOM, SVG, tooltip, sortable-header, ring, stacked bar, polyline, and clipboard helpers live once in
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
  *
@@ -18,6 +22,7 @@
  *
  * Invariants, checked by `tooling/__tests__/dashboards.test.ts`:
  *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
+ *     - The page's, the cards' and the figures' paddings are fluid: no breakpoint gives them a fixed one.
  *     - `hoverOnly` keeps every rule, in its order: a hover rule never moves past a state rule it used to precede.
  */
 
@@ -108,6 +113,15 @@ export interface DashboardPageOptions {
   readonly links?: readonly { readonly label: string; readonly href: string }[] | undefined;
   readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly externalScripts?: readonly { readonly src: string; readonly integrity: string }[] | undefined;
+  /** What the page says instead of its figures and tabs when it has no report: plain text, then where to go. */
+  readonly notice?:
+    | {
+        readonly heading: string;
+        readonly text: string;
+        readonly action: { readonly label: string; readonly href: string };
+        readonly command: string;
+      }
+    | undefined;
 }
 
 /** Server-side safe JSON property helpers shared across all dashboard modules. */
@@ -252,18 +266,40 @@ export function hoverOnly(stylesheet: string): string {
   return out;
 }
 
+/** The gauges' colors by tone, in each theme: the reports' index shows a gauge's value in the same ones. */
+export const GAUGE_COLORS = {
+  light: { ok: '#1b6b45', warn: '#864b0f', bad: '#b42318' },
+  dark: { ok: '#5bb98b', warn: '#e5a94c', bad: '#f07167' },
+} as const;
+
+/**
+ * A size that grows with the screen: `min` up to 640px wide, `max` from 1280px, and a straight line between the two.
+ *
+ * @param min - The size on a phone, in pixels.
+ * @param max - The size on a wide screen, in pixels.
+ * @returns The CSS `clamp()`.
+ * @example
+ * fluid(16, 40); // 'clamp(16px, calc(-8px + 3.75vw), 40px)'
+ */
+export function fluid(min: number, max: number): string {
+  const slope = (max - min) / (1280 - 640);
+  const start = Number((min - slope * 640).toFixed(3));
+
+  return `clamp(${String(min)}px, calc(${String(start)}px + ${String(Number((slope * 100).toFixed(4)))}vw), ${String(max)}px)`;
+}
+
 /** Shared mobile-first CSS design system: Scandola warm stone/terracotta, generous scale, readable type. */
 const DASHBOARD_STYLE = `
-:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#864b0f;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px;--gutter:16px}
-@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
-:root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
+:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:${GAUGE_COLORS.light.ok};--ok-soft:rgba(27,107,69,.11);--warn:${GAUGE_COLORS.light.warn};--warn-soft:rgba(154,91,19,.12);--bad:${GAUGE_COLORS.light.bad};--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px;--gutter:16px}
+@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:${GAUGE_COLORS.dark.ok};--ok-soft:rgba(91,185,139,.13);--warn:${GAUGE_COLORS.dark.warn};--warn-soft:rgba(229,169,76,.14);--bad:${GAUGE_COLORS.dark.bad};--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
+:root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:${GAUGE_COLORS.dark.ok};--ok-soft:rgba(91,185,139,.13);--warn:${GAUGE_COLORS.dark.warn};--warn-soft:rgba(229,169,76,.14);--bad:${GAUGE_COLORS.dark.bad};--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
 *{box-sizing:border-box}
 body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 button,input,select{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.shell{max-width:1440px;margin:0 auto;padding:16px 16px 64px}
+.shell{max-width:1440px;margin:0 auto;padding:${fluid(16, 32)} ${fluid(16, 40)} ${fluid(64, 88)}}
 .topbar{display:flex;flex-direction:column;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border-soft);margin-bottom:20px}
 .crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 14px var(--mono);color:var(--muted)}
 .crumbs a{font:inherit;white-space:nowrap;color:var(--fg-soft)}
@@ -288,14 +324,14 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .kpi-value,.kpi-sub{display:block;overflow-wrap:anywhere}
 .sortable button{padding:0;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border-soft);border:1px solid var(--border-soft);border-radius:var(--r-lg);margin-bottom:24px;overflow:hidden}
-.kpi{padding:16px 18px;background:var(--surface);display:flex;flex-direction:column;align-items:stretch}
+.kpi{padding:${fluid(14, 20)} ${fluid(14, 22)};background:var(--surface);display:flex;flex-direction:column;align-items:stretch}
 .kpi:last-child:nth-child(odd){grid-column:1/-1}
 .kpi-label{display:block;font:500 13px/1.35 var(--sans);color:var(--muted)}
 .kpi-value{margin-top:6px;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
 .kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
 .kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
 .tabs-place{display:block;height:0}
-.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 16px 0}
+.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 0 0;border-inline:16px solid var(--bg)}
 .tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
 .tab:focus-visible{outline-offset:-3px}
 .tab:hover{color:var(--fg)}
@@ -304,7 +340,8 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .tab[aria-selected='true'] .tab-badge{color:var(--accent)}
 .panel{scroll-margin-top:60px}.panel[hidden]{display:none}
 .grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:24px}
-.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:20px;margin-bottom:24px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:${fluid(16, 28)} ${fluid(16, 32)};margin-bottom:24px;min-width:0}
+.notice>*,.card.notice>h2{margin:0 0 16px}.notice>pre{margin:0;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface-alt);font:13.5px var(--mono);overflow-x:auto}
 .card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--gutter);margin-bottom:var(--gutter)}
 .card h2{margin:0;font:600 18px/1.3 var(--sans);color:var(--fg)}
 .card-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
@@ -364,7 +401,7 @@ tbody tr:hover{background:var(--surface-alt)}
 .run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}
 .foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;flex-wrap:wrap}
 .foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
-@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.card{padding:16px}.kpi{padding:14px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
+@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
 .topbar{position:relative;padding-right:82px;align-items:flex-start}
 .topbar .theme-btn{position:absolute;right:0;top:0}
 .crumbs{min-height:40px}
@@ -380,7 +417,7 @@ tbody tr:hover{background:var(--surface-alt)}
 .controls:has(.more-toggle:not([hidden])){width:100%}
 .button-row{display:flex;flex:1 1 auto;align-items:center;gap:inherit;min-width:0;max-width:100%}
 .button-row>button,.more-list button{white-space:nowrap;flex:none}
-.more-toggle{flex:none;width:40px;min-width:40px;padding:0;font-size:21px;align-self:center}
+.more-toggle{flex:none;width:40px;min-width:40px;margin-left:auto;padding:0;font-size:21px;align-self:center}
 .more-toggle[hidden]{display:none}
 .more-list{position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 24px);max-height:50dvh;overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 6px 24px #0002}
 .more-list:popover-open{display:grid;gap:6px}
@@ -394,15 +431,16 @@ tbody tr:hover{background:var(--surface-alt)}
 .theme-btn::before{content:'☾';font:22px/1 var(--sans)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
-@media(forced-colors:active){.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.shell{padding:24px 28px 72px}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;padding:4px 0 0}.card{padding:24px 28px}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.kpi{padding:20px 22px}}
+@media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
+@media(min-width:640px){.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
+@media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>.select-input{flex:1 1 auto;field-sizing:content}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
   .bar-list>*{grid-column:1/-1}
   .bar-row{display:grid;grid-template-columns:subgrid;gap:16px}
   .bar-row .bar-val{white-space:normal;overflow-wrap:anywhere}
   .bar-label{white-space:normal}.bar-track{order:0}}
-@media(min-width:1024px){body{font-size:16px}.shell{padding:32px 40px 88px}.card{padding:28px 32px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){body{font-size:16px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:639px),(hover:none),(pointer:coarse){.search-field>.search-input{padding-right:12px}}
 @media print{
   :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
@@ -595,7 +633,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     const wrap = el('div', 'ring-card');
     const r = 38;
     const circ = 2 * Math.PI * r;
-    const color = pct >= 90 ? 'var(--ok)' : pct >= 50 ? 'var(--warn)' : 'var(--bad)';
+    const color = `var(--${gaugeTone(pct)})`;
     const sNode = svg('svg', { viewBox: '0 0 96 96', width: String(size), height: String(size) });
 
     sNode.append(
@@ -883,6 +921,18 @@ function initDashboardRows(): void {
       requestAnimationFrame(fit);
     }).observe(row);
   }
+}
+
+/**
+ * The tone of a percentage, shared by the gauges and the reports' index, so that both show one color for one value.
+ *
+ * @param pct - The percentage, from 0 to 100.
+ * @returns The token's name: `ok` from 90, `warn` from 50, `bad` below.
+ * @example
+ * gaugeTone(72); // 'warn'
+ */
+export function gaugeTone(pct: number): 'ok' | 'warn' | 'bad' {
+  return pct >= 90 ? 'ok' : pct >= 50 ? 'warn' : 'bad';
 }
 
 /**
@@ -1179,6 +1229,9 @@ function initDashboardShell(mobile: MediaQueryList): void {
   });
 }
 
+const noticeHtml = ({ heading, text, action, command }: NonNullable<DashboardPageOptions['notice']>): string =>
+  `<section class="card notice"><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p><p><a class="pill-link" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p><p>Or from a terminal:</p><pre tabindex="0">${escapeHtml(command)}</pre></section>`;
+
 /**
  * Renders a complete self-contained mobile-first interactive dashboard HTML document.
  *
@@ -1260,7 +1313,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     .join('\n');
 
   const helpersCode = (options.clientHelpers ?? []).map((fn) => fn.toString()).join('\n');
-  const appBoot = `(()=>{const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}');${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
+  const appBoot = `(()=>{${gaugeTone.toString()}const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}');${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
 
   return `<!doctype html>
 <html lang="en">
@@ -1289,10 +1342,14 @@ ${externalScriptTags}
     <h1>${escapeHtml(options.title)}</h1>
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
   </section>
-  <section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
+  ${
+    options.notice === undefined
+      ? `<section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
   <span class="tabs-place" aria-hidden="true"></span>
   <nav class="tabs" role="tablist" aria-label="Views">${tabButtons}</nav>
-  <main id="dash-main">${tabPanels}</main>
+  <main id="dash-main">${tabPanels}</main>`
+      : `<main id="dash-main">${noticeHtml(options.notice)}</main>`
+  }
   <div class="tip" id="dash-tip" hidden></div>
   <footer class="foot">
     <span>figatellultimate / ${escapeHtml(options.family)}</span>

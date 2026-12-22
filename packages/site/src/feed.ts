@@ -124,6 +124,8 @@ export interface JsonFeedItem {
   readonly url: string;
   readonly title?: string | undefined;
   readonly summary?: string | undefined;
+  /** The entry's description, else its title or its address: the format requires a content of every item. */
+  readonly content_text: string;
   readonly date_published?: string | undefined;
   readonly authors?: readonly JsonFeedAuthor[] | undefined;
   readonly tags?: readonly string[] | undefined;
@@ -170,6 +172,7 @@ export function jsonFeedOfSelection(input: FeedInput, dated: readonly FeedSelect
       url: link,
       ...(title === undefined ? {} : { title }),
       ...(summary === undefined ? {} : { summary }),
+      content_text: summary ?? title ?? link,
       ...(date === undefined ? {} : { date_published: date.toISOString() }),
       ...(authors.length === 0 ? {} : { authors: Object.freeze(authors) }),
       ...(tags.length === 0 ? {} : { tags: Object.freeze([...tags]) }),
