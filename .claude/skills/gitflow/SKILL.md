@@ -12,6 +12,7 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 | `feature/<name>` | `dev` | `dev` | squash |
 | `fix/<name>` | `dev` | `dev` | squash |
 | `dependabot/…` | `dev` | `dev` (the dependabot skill) | squash |
+| `train/<date>` | `dev` | `dev`, carrying several reviewed pull requests | merge commit |
 | `batch/<date>` | `dev` | `main` | merge commit |
 | `release/<version>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `hotfix/<name>` | `main` | `main`, then `main` back into `dev` | merge commit |
@@ -53,9 +54,27 @@ Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is merged
    - **A fix mended the instance, not its kind.** Before pushing a fix, look for the same fault in the rest of the diff: after the way exports were read was fixed, the way names were matched in the text, the same question of how precise a match is, was the next pass's finding.
 
    Now and then, about one pull request in five, whatever its size, add a third pass at the `high` level once the second has confirmed: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and its pull request's review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
-5. Merge once the review of the noted head (or the proof of its prose fix) is answered and every check is green, one pull request at a time, pinned to that SHA written out in full: `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`. An empty or short value is no pin (`gh` ignores the first, refuses the second), and the head read again at merge time matches whatever was pushed since. Then `git switch dev && git pull`, and check that no dead branch is left (below). Merging several pull requests in the same minute is a batch nobody read.
+5. Merge once the review of the noted head (or the proof of its prose fix) is answered and every check is green, pinned to that SHA written out in full: `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`. An empty or short value is no pin (`gh` ignores the first, refuses the second), and the head read again at merge time matches whatever was pushed since. Then `git switch dev && git pull`, and check that no dead branch is left (below). Another reviewed pull request is ready, or will be shortly: they take a train (below) instead of merging one after the other.
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
+
+## A train
+
+Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' site: twenty merges in two days started some 180 runs. Pull requests ready together join `dev` as one. A lone one merges directly; a train never waits for a pull request that is not ready. Vercel deploys nothing for it (`examples/next/vercel.json`): only a batch has a preview.
+
+1. Start it from `dev`, and push it: `git push origin origin/dev:refs/heads/train/<YYYY-MM-DD>` (`-2` for a second one that day).
+2. Board each pull request once it is ready as if it joined `dev`: reviewed, answered, its checks green on the noted head. Boarding skips none of it, only the runs after the merge.
+
+   ```sh
+   gh pr edit <n> --base train/<date>
+   gh pr merge <n> --squash --delete-branch --match-head-commit <sha>
+   ```
+
+   A conflict is fixed on the pull request's own branch, whose new head is reviewed and checked again.
+3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub closes an issue only from what joins `dev`, so the passengers' own keywords do nothing.
+4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it by a pull request to the train, or `git revert` the passenger at fault there and reopen its work.
+5. Check that the train holds only its passengers: `git log --oneline origin/dev..origin/train/<date>` lists one commit per pull request carried. Each was reviewed, so that reading is the train's review. Then `gh pr merge <n> --merge --delete-branch --match-head-commit <sha>`.
+6. Dispatch once the report workflows its passengers need.
 
 ## A batch
 
@@ -161,7 +180,7 @@ git branch --force dev origin/dev
 
 - Never push to `main` or `dev`, never with `--no-verify`, never force either.
 - Never merge with a failing or pending check, never with `--admin`.
-- Never merge without an answered review of the diff at the head being merged (or, for prose, at the head before a fix proved by a command: step 4). Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a feature.
+- Never merge without an answered review of the diff at the head being merged (or, for prose, at the head before a fix proved by a command: step 4). Dependabot's pull requests are reviewed by the dependabot skill's reading of each update instead. A train is reviewed by checking that it carries reviewed pull requests alone (above). A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a feature.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked.

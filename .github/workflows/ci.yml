@@ -115,8 +115,9 @@ jobs:
       # change packages without a changeset (none before the first release). Nor for a version pull request, which has
       # consumed its changesets, or the back-merge of main into dev, which brings released versions without adding a
       # release. Dependabot's commit bodies also quote release notes over commitlint's line length.
+      # A train's pull requests had theirs checked one by one, Dependabot's excepted, which need none.
       - name: Changesets
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/') && !(github.head_ref == 'main' && github.base_ref == 'dev')
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'changeset-release/') && !(github.head_ref == 'main' && github.base_ref == 'dev') && !(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -132,10 +133,10 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm styling:breaks "origin/$BASE_REF"
-      # Batch pull requests promote commits already checked on dev (where GitHub's squash merge can push a
-      # 94-100 character PR title past 100 chars by appending " (#NNN)"), and cannot rewrite dev's history.
+      # Batches and trains carry commits already checked, squashed since by GitHub, which can push a 94-100 character PR
+      # title past 100 chars by appending " (#NNN)", and cannot rewrite their history.
       - name: Conventional commits
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !(startsWith(github.head_ref, 'batch/') && github.base_ref == 'main')
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && !(startsWith(github.head_ref, 'batch/') && github.base_ref == 'main') && !(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}

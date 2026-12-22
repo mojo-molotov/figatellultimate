@@ -16,6 +16,10 @@ describe('gitflowProblem', () => {
     ['fix/lighthouse-history-colors', 'dev'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'dev'],
     ['main', 'dev'],
+    ['train/2026-12-22', 'dev'],
+    ['feature/series-panel', 'train/2026-12-22'],
+    ['fix/lighthouse-history-colors', 'train/2026-12-22-2'],
+    ['dependabot/npm_and_yarn/next-16.5.0', 'train/2026-12-22'],
     ['batch/2026-12-16', 'main'],
     ['batch/2026-12-16-2', 'main'],
     ['release/0.2.0', 'main'],
@@ -39,6 +43,11 @@ describe('gitflowProblem', () => {
     ['release/0.2.0', 'dev', 'feature/<name>'],
     ['changeset-release/main', 'dev', 'feature/<name>'],
     ['feature/panel', 'feature/series', 'takes no pull request'],
+    ['train/2026-12-22', 'main', 'only batch/<date>'],
+    ['train/next', 'dev', 'feature/<name>'],
+    ['feature/panel', 'train/next', 'takes no pull request'],
+    ['main', 'train/2026-12-22', 'cannot join "train/2026-12-22"'],
+    ['train/2026-12-21', 'train/2026-12-22', 'cannot join "train/2026-12-22"'],
   ])('refuses %s into %s, saying what to do', (head, base, advice) => {
     expect(gitflowProblem(head, base)).toContain(advice);
   });
@@ -52,13 +61,24 @@ describe('gitflow in the repository', () => {
     expect(ci).toContain('run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"');
   });
 
-  it('has Vercel deploy main and the batches that feed it alone: the site, and a preview before it changes', () => {
-    // A branch is deployed as soon as one rule it matches is true, and by default when it matches none.
+  it('has Vercel deploy main and the batches that feed it alone, never a train: the site, and a preview before it changes', () => {
+    // A branch is deployed as soon as one rule it matches is true, and by default when it matches none: a
+    // `train/<date>` matches `**` alone.
     expect(JSON.parse(read('examples/next/vercel.json'))).toHaveProperty('git.deploymentEnabled', {
       '**': false,
       main: true,
       'batch/**': true,
     });
+  });
+
+  it('spares a train the checks its pull requests passed one by one, on commits GitHub has squashed since', () => {
+    const steps = read('.github/workflows/ci.yml').split(/\n {6}- /);
+
+    const spared = steps.filter((step) =>
+      step.includes("!(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')"),
+    );
+
+    expect(spared.map((step) => /^name: (.*)$/m.exec(step)?.[1])).toEqual(['Changesets', 'Conventional commits']);
   });
 
   it('sends Dependabot’s updates to dev', () => {

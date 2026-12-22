@@ -19,7 +19,7 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 | `Test (ubuntu-latest, Node 26)`                 | Verifies unit, integration, and tooling suites on Linux with Node 26.                                                                             |
 | `Test (windows-latest, Node 24)`                | Verifies cross-platform behavior on Windows with Node 24.                                                                                         |
 | `Test (windows-latest, Node 26)`                | Verifies cross-platform behavior on Windows with Node 26.                                                                                         |
-| `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*`) and target branch rules (`dev` / `main`) on pull requests (skipped on direct post-merge pushes).   |
+| `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*`) and target branch rules (`dev` / `train/*` / `main`) on pull requests (skipped on direct post-merge pushes).   |
 
 ## Snapshots
 

@@ -46,7 +46,7 @@ Write issues, pull requests, and **all comments** on them in **English** (even i
 - `dev` is the integration branch. Branch off `dev` and open pull requests against `dev`.
 - `main` holds released versions only. Do not push directly to `dev` or `main`.
 - Name topic branches `feature/<name>` or `fix/<name>` in lowercase letters, digits, and hyphens.
-- Pull requests are squash-merged into `dev`.
+- Pull requests are squash-merged into `dev`. A maintainer may retarget a reviewed one to a `train/<date>` branch, which takes several to `dev` at once: nothing changes for its author.
 
 ## Commit messages
 

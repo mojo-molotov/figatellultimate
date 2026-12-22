@@ -4,19 +4,25 @@
  *     feature/<name> ───┐
  *     fix/<name> ───────┤
  *     dependabot/… ─────┼──> dev ──> batch/<date> ───────┐ (merge commit)
- *     main (back-merge) ┘    ^       release/<version> ──┼──> main
- *                            │       changeset-release/* ┤      │
+ *     train/<date> ─────┤    ^       release/<version> ──┼──> main
+ *     main (back-merge) ┘    │       changeset-release/* ┤      │
  *                            │       hotfix/<name> ──────┘      │
  *                            └────────── merge commit <─────────┘
  *
+ *     feature/<name>, fix/<name>, dependabot/… ──> train/<date> (squash), when several are ready together
+ *
  * Key design decisions:
  *     - Squash merges for `feature/<name>`, `fix/<name>` and `dependabot/…` keep `dev` at one commit per pull request.
- *       Merge commits for `batch/<date>`, `release/<version>`, `changeset-release/*`, `hotfix/<name>` and `main` back-merges
- *       keep a shared history between `main` and `dev`, avoiding false conflicts on subsequent batches and releases.
+ *       A merge commit for `train/<date>` keeps those commits apart. Merge commits for `batch/<date>`,
+ *       `release/<version>`, `changeset-release/*`, `hotfix/<name>` and `main` back-merges keep a shared history
+ *       between `main` and `dev`, avoiding false conflicts on subsequent batches and releases.
  *     - `main` holds what is stable, published or not: it is fed by batches named by their date (which also trigger
  *       Vercel previews), and publishing is a decision of its own, on a release branch. Rejected: feeding `main` by
  *       releases alone, which asks for a version number each time `dev` is ready, or pushing `dev` straight to `main`,
  *       which would skip the batch preview.
+ *     - Several reviewed pull requests join `dev` as one, a `train/<date>`: each merge into `dev` starts its CI and every
+ *       report it touches, and a train starts them once, after testing the pull requests together. Rejected: GitHub's
+ *       merge queue, which a repository owned by a person cannot have.
  *     - The check reads names only, in CI, where nobody can skip it. The `pre-push` hook (`.husky/pre-push`) refuses a
  *       direct push to `main` or `dev` sooner, on the machine.
  *     - `dev` is the repository's default branch: GitHub takes Dependabot's configuration and the weekly workflows
@@ -24,7 +30,8 @@
  *
  * Invariants, checked by `__tests__/gitflow.test.ts`:
  *     - Only `batch/*`, `release/*`, `changeset-release/*` and `hotfix/*` reach `main`; `dev` never joins directly.
- *     - Only `feature/*`, `fix/*`, `dependabot/*` and `main` reach `dev`; any other branch is refused, whatever it targets.
+ *     - Only `feature/*`, `fix/*`, `dependabot/*`, `train/*` and `main` reach `dev`; any other branch is refused.
+ *     - A train takes `feature/*`, `fix/*` and `dependabot/*` alone, and never reaches `main`.
  *
  * Limitations:
  *     - Nothing checks that a release or hotfix on `main` was merged back into `dev` before the next batch, nor which
@@ -35,6 +42,7 @@ const NAME = '[a-z0-9]+(?:[.-][a-z0-9]+)*';
 const FEATURE = new RegExp(`^feature/${NAME}$`);
 const FIX = new RegExp(`^fix/${NAME}$`);
 const BATCH = /^batch\/\d{4}-\d{2}-\d{2}(?:-\d+)?$/;
+const TRAIN = /^train\/\d{4}-\d{2}-\d{2}(?:-\d+)?$/;
 const RELEASE = /^release\/\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/;
 const HOTFIX = new RegExp(`^hotfix/${NAME}$`);
 const CHANGESET_RELEASE = new RegExp(`^changeset-release/${NAME}$`);
@@ -42,9 +50,12 @@ const DEPENDABOT = /^dependabot\//;
 const MAIN = /^main$/;
 
 const JOINS: Readonly<Record<string, readonly RegExp[]>> = {
-  dev: [FEATURE, FIX, DEPENDABOT, MAIN],
+  dev: [FEATURE, FIX, DEPENDABOT, TRAIN, MAIN],
   main: [BATCH, RELEASE, CHANGESET_RELEASE, HOTFIX],
 };
+
+/** What a train carries to `dev`. */
+const PASSENGERS: readonly RegExp[] = [FEATURE, FIX, DEPENDABOT];
 
 /**
  * Why a pull request does not follow gitflow.
@@ -58,7 +69,7 @@ const JOINS: Readonly<Record<string, readonly RegExp[]>> = {
  * gitflowProblem('feature/series', 'main'); // '"feature/series" cannot join "main": …'
  */
 export function gitflowProblem(head: string, base: string): string | undefined {
-  const joining = JOINS[base];
+  const joining = TRAIN.test(base) ? PASSENGERS : JOINS[base];
 
   if (joining === undefined) return `"${base}" takes no pull request: target "dev", or "main" for a batch.`;
 
@@ -69,7 +80,7 @@ export function gitflowProblem(head: string, base: string): string | undefined {
 
   return base === 'main'
     ? `"${head}" cannot join "main": only batch/<date>, release/<version>, changeset-release/* and hotfix/<name> do.`
-    : `"${head}" cannot join "dev": name the branch feature/<name> or fix/<name>, in lowercase letters, digits and hyphens, or back-merge from "main".`;
+    : `"${head}" cannot join "${base}": name the branch feature/<name> or fix/<name>, in lowercase letters, digits and hyphens, or back-merge from "main".`;
 }
 
 if (import.meta.main) {

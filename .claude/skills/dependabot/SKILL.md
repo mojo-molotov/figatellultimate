@@ -30,7 +30,7 @@ Updates join `dev`, security updates included: it is the repository's default br
 
 3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones; no other review reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
 
-4. **Merge one at a time, by squash, deleting the branch**:
+4. **Merge each by squash, deleting the branch**; several ready together board a train instead of joining `dev` one by one (the gitflow skill, "A train"):
 
    ```sh
    gh pr merge <n> --squash --delete-branch --match-head-commit <the sha noted in step 2>

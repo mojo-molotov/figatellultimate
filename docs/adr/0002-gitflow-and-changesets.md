@@ -9,7 +9,7 @@ The repository publishes multiple npm packages from a monorepo while continuousl
 
 ## Decision
 
-- Use `dev` as the integration branch and `main` as the released branch. Contributors open pull requests from topic branches (`feature/*` or `fix/*`, in lowercase letters, digits, and hyphens) targeting `dev`, merged via squash merge.
+- Use `dev` as the integration branch and `main` as the released branch. Contributors open pull requests from topic branches (`feature/*` or `fix/*`, in lowercase letters, digits, and hyphens) targeting `dev`, merged via squash merge, several at once on a `train/<date>` branch.
 - Require Conventional Commits so history stays readable and release automation can classify changes.
 - Require a Changeset (`.changeset/<slug>.md`) whenever a pull request modifies a published package under `packages/*`, enforced by CI.
 - Guard released styling APIs (`data-slot` attributes and CSS tokens) with `tooling/styling-breaks.ts` so removals require a breaking changeset.
