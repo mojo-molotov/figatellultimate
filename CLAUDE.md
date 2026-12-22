@@ -64,7 +64,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `single-source` | find what is written twice, choose the one that holds the truth |
-| `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back |
+| `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back; and whether the AI conventions the library follows have changed |
 | `test-families` | choose where a test goes, and write it |
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
@@ -84,7 +84,7 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 ### The monthly review of the skills
 
-Once a month, the skills themselves are reviewed with the `skill-review` skill: those that became counterproductive, too long, repeated, or that hold back what the latest Claude models do by themselves. The first entry of its changelog (`.claude/skills/skill-review/references/changelog.md`) holds the date of the last review: the first session that finds none, or one more than a month old, does it. Only a Claude model does; any other skips it and leaves the date as it is.
+Once a month, the skills themselves are reviewed with the `skill-review` skill: those that became counterproductive, too long, repeated, or that hold back what the latest Claude models do by themselves; and the AI conventions the library follows (llms.txt, Agent Skills, ARD, AI Catalog), which keep changing. Nothing starts it by itself: it is checked while the user is prompting, against the next date in `TODO.md` ("Monthly review of the skills"), a line that also keeps the dates of the past ones. With a Claude model only: any other skips it. Its changelog (`.claude/skills/skill-review/references/changelog.md`) says what each review changed.
 
 ## Workflow
 

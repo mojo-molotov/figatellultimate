@@ -1,6 +1,6 @@
 ---
 name: skill-review
-description: Review figatellultimate's own skills once a month, with a Claude model only - which ones became counterproductive, too long, repeated from one to the next, or hold back what the latest Claude models do well by themselves - then propose what to remove, merge, shorten or correct, and write a report as short as a changelog entry, whose date says when the next review is due. Use this skill whenever a session starts and the last entry of its changelog is more than a month old, or the user asks whether the skills are too long, redundant, outdated, contradictory or in the way, even if they only say "review the skills" or "are the skills still worth it?".
+description: Review figatellultimate's own skills once a month, with a Claude model only - which ones became counterproductive, too long, repeated from one to the next, or hold back what the latest Claude models do well by themselves - and whether the AI conventions the library follows (llms.txt, Agent Skills, ARD, AI Catalog) have changed, then propose what to remove, merge, shorten, correct or bring up to date, and write a report as short as a changelog entry. Use this skill whenever the user is prompting and the next date written in `TODO.md` has passed, or the user asks whether the skills are too long, redundant, outdated, contradictory or in the way, or whether llms.txt and the other AI standards moved, even if they only say "review the skills" or "are the skills still worth it?".
 ---
 
 # Skill review
@@ -9,7 +9,7 @@ A skill costs its description at every session and its text each time it is read
 
 ## When
 
-- **Once a month.** The last review is the first entry of [references/changelog.md](references/changelog.md), its date is the only record: no entry, or one more than a month old, means that a review is due. The user can ask for one sooner.
+- **Once a month, during a conversation.** Nothing starts it by itself, no cron nor scheduled agent: it is checked while the user is prompting. `TODO.md` holds a line, "Monthly review of the skills", with the date of each review and the next one's, a month later: that date passed, or no such line, means that a review is due. The user can ask for one sooner. When it ends, add its date to that line and set the next one. `TODO.md` is local: on another machine, the first entry of [references/changelog.md](references/changelog.md) gives the last date.
 - **With a Claude model only.** The review judges what Claude does without a rule, which another model cannot tell. Run by any other model, skip it: say so in a line, and leave the changelog untouched, so that the review stays due.
 
 - **Once at a time.** The date changes only when the review's pull request is merged: before starting, look for a line of `TODO.md` or an open pull request that already holds a review, and resume that one. Add the line when starting.
@@ -42,6 +42,19 @@ git log --since=<date of the last review> --stat --format='%h %s' -- .claude/ski
 3. Neither? A rule born of a fault seen here is tested too: the current model may no longer make it. Give the same small task to two fresh subagents of that model, one in a worktree as it is, the other in a worktree where the rule is deleted (the skill's folder and its row in `CLAUDE.md`, for a whole skill): told only to ignore it, a subagent would still read it. When the results are as good, the rule goes. This skill asks for those subagents; keep them to the few rules where the doubt matters.
 
 A long skill that is read rarely and changes the result is fine: length alone is no fault.
+
+## The AI conventions
+
+The library writes files for AI tools after conventions that keep changing. At each review, read their current text (the page itself, never from memory) and compare it with the version the module's header names:
+
+| Convention | Its text | What follows it |
+| --- | --- | --- |
+| llms.txt | https://llmstxt.org and its `changes.html` | `packages/site/src/llms.ts` |
+| Agent Skills | https://agentskills.io/specification | `examples/next/public/skills/`, `.claude/skills/` |
+| Agentic Resource Discovery (ARD) | https://agenticresourcediscovery.org/spec/ | `packages/site/src/agents.ts`, `packages/next16/src/routes.ts` |
+| AI Catalog | https://github.com/Agent-Card/ai-catalog | the same two |
+
+Look for a new convention that tools actually read, too. A difference becomes an issue that quotes the rule and links it, handled as any other: the code does not change in the review's pull request. A header names the version it follows, so that the next review has something to compare.
 
 ## Then
 

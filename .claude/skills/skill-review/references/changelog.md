@@ -1,6 +1,6 @@
 # Changelog of the skill reviews
 
-Entries go under "Reviews", the newest first. The first one's date is that of the last review: the next one is due a month later. An entry is written like this, without the lines that have nothing to say, and names no file in inline code, since `repo-skills.test.ts` would ask for it once it is gone:
+Entries go under "Reviews", the newest first. The next review's date is in `TODO.md`. An entry is written like this, without the lines that have nothing to say, and names no file in inline code, since `repo-skills.test.ts` would ask for it once it is gone:
 
 ```md
 ### <YYYY-MM-DD>, <Claude model>, <skills before> → <after>, <words of the `SKILL.md` files before> → <after>, <words of the references before> → <after>
@@ -9,6 +9,7 @@ Entries go under "Reviews", the newest first. The first one's date is that of th
 - Merged: `<skill>` into `<skill>`
 - Shortened: `<skill>`, <words before> → <after>
 - Corrected: `<skill>`, what was wrong
+- Conventions: `<convention>` <version followed> → <current version>, the issue opened; or all up to date
 - Declined: what the user chose to keep, so that the next review does not propose it again
 ```
 
