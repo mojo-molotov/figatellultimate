@@ -1,9 +1,17 @@
-# Gitflow: main and dev only move by pull request (see the gitflow skill).
-while read -r _ _ remote _; do
+# Gitflow: main and dev only move by pull request, and so does a train once it exists (see the gitflow skill).
+while read -r _ _ remote known; do
   case "$remote" in
-    refs/heads/main | refs/heads/dev)
-      echo "No direct push to ${remote#refs/heads/}: push a branch and open a pull request (gitflow)." >&2
-      exit 1
+    refs/heads/train/*)
+      # All zeros: the train is new, and this push starts it.
+      case "$known" in
+        *[!0]*) ;;
+        *) continue ;;
+      esac
       ;;
+    refs/heads/main | refs/heads/dev) ;;
+    *) continue ;;
   esac
+
+  echo "No direct push to ${remote#refs/heads/}: push a branch and open a pull request (gitflow)." >&2
+  exit 1
 done

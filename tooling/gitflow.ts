@@ -12,19 +12,19 @@
  *     feature/<name>, fix/<name>, dependabot/… ──> train/<date> (squash), when several are ready together
  *
  * Key design decisions:
- *     - Squash merges for `feature/<name>`, `fix/<name>` and `dependabot/…` keep `dev` at one commit per pull request.
- *       A merge commit for `train/<date>` keeps those commits apart. Merge commits for `batch/<date>`,
+ *     - Squash merges for `feature/<name>`, `fix/<name>` and `dependabot/…` keep `dev` at one commit per pull request,
+ *       and a merge commit for `train/<date>` keeps those it carries apart. Merge commits for `batch/<date>`,
  *       `release/<version>`, `changeset-release/*`, `hotfix/<name>` and `main` back-merges keep a shared history
  *       between `main` and `dev`, avoiding false conflicts on subsequent batches and releases.
  *     - `main` holds what is stable, published or not: it is fed by batches named by their date (which also trigger
  *       Vercel previews), and publishing is a decision of its own, on a release branch. Rejected: feeding `main` by
  *       releases alone, which asks for a version number each time `dev` is ready, or pushing `dev` straight to `main`,
  *       which would skip the batch preview.
- *     - Several reviewed pull requests join `dev` as one, a `train/<date>`: each merge into `dev` starts its CI and every
- *       report it touches, and a train starts them once, after testing the pull requests together. Rejected: GitHub's
- *       merge queue, which a repository owned by a person cannot have.
+ *     - Several reviewed pull requests join `dev` as one, a `train/<date>`: each merge into `dev` starts its CI and
+ *       every report it touches, and a train starts them once, after testing the pull requests together. Rejected:
+ *       GitHub's merge queue, which a repository owned by a person cannot have.
  *     - The check reads names only, in CI, where nobody can skip it. The `pre-push` hook (`.husky/pre-push`) refuses a
- *       direct push to `main` or `dev` sooner, on the machine.
+ *       direct push to `main`, `dev` or a train sooner, on the machine.
  *     - `dev` is the repository's default branch: GitHub takes Dependabot's configuration and the weekly workflows
  *       from that branch, and would read them in the last batch's state on `main`.
  *
@@ -34,6 +34,7 @@
  *     - A train takes `feature/*`, `fix/*` and `dependabot/*` alone, and never reaches `main`.
  *
  * Limitations:
+ *     - GitHub runs no check when a pull request changes target: the gitflow skill has this one run before boarding.
  *     - Nothing checks that a release or hotfix on `main` was merged back into `dev` before the next batch, nor which
  *       merge method (squash vs merge commit) was selected on GitHub.
  */
@@ -75,12 +76,15 @@ export function gitflowProblem(head: string, base: string): string | undefined {
 
   if (joining.some((pattern) => pattern.test(head))) return undefined;
 
+  if (TRAIN.test(base))
+    return `"${head}" cannot join "${base}": a train takes feature/<name>, fix/<name> and dependabot/… alone; target "dev".`;
+
   if (base === 'main' && FEATURE.test(head))
     return `"${head}" cannot join "main": a feature joins "dev" (gh pr edit --base dev).`;
 
   return base === 'main'
     ? `"${head}" cannot join "main": only batch/<date>, release/<version>, changeset-release/* and hotfix/<name> do.`
-    : `"${head}" cannot join "${base}": name the branch feature/<name> or fix/<name>, in lowercase letters, digits and hyphens, or back-merge from "main".`;
+    : `"${head}" cannot join "dev": name the branch feature/<name> or fix/<name>, in lowercase letters, digits and hyphens, or back-merge from "main".`;
 }
 
 if (import.meta.main) {

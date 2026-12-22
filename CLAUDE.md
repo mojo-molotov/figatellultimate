@@ -95,7 +95,7 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 **Review the diff** and the checks on the latest commit. A pull request is merged only after an independent review of its diff (`/code-review` on it, never the author's own reading; the gitflow skill says how deep, by what the diff touches, and what stands for it on Dependabot, train, batch, version and back-merge pull requests) whose findings are each fixed or answered on the pull request, and each is reviewed on its own, even when several join `dev` together on a `train/<date>` (the gitflow skill), which saves the runs a merge starts and no review: a green CI says the change breaks nothing, not that it is right or needed. Use [ci-triage](.claude/skills/ci-triage/SKILL.md) to investigate a failed job. Reproduce the failure, fix it, rerun the affected checks and update the PR evidence. Address review feedback in the same loop. If blocked, leave the branch, verified results and next step on the issue.
 
-**Verify the result on `dev`** after an authorized squash merge with green checks. Check any affected report that publishes only there. For a completed issue, post `Resolved in #<PR number>` with the evidence and confirm the issue is closed and its project cards are **Done**.
+**Verify the result on `dev`** after an authorized merge with green checks, its own or its train's. Check any affected report that publishes only there. For a completed issue, post `Resolved in #<PR number>` with the evidence and confirm the issue is closed and its project cards are **Done**.
 
 ### Local work
 

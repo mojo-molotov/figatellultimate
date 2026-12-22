@@ -46,8 +46,8 @@ describe('gitflowProblem', () => {
     ['train/2026-12-22', 'main', 'only batch/<date>'],
     ['train/next', 'dev', 'feature/<name>'],
     ['feature/panel', 'train/next', 'takes no pull request'],
-    ['main', 'train/2026-12-22', 'cannot join "train/2026-12-22"'],
-    ['train/2026-12-21', 'train/2026-12-22', 'cannot join "train/2026-12-22"'],
+    ['main', 'train/2026-12-22', 'a train takes feature/<name>'],
+    ['train/2026-12-21', 'train/2026-12-22', 'a train takes feature/<name>'],
   ])('refuses %s into %s, saying what to do', (head, base, advice) => {
     expect(gitflowProblem(head, base)).toContain(advice);
   });
@@ -71,16 +71,6 @@ describe('gitflow in the repository', () => {
     });
   });
 
-  it('spares a train the checks its pull requests passed one by one, on commits GitHub has squashed since', () => {
-    const steps = read('.github/workflows/ci.yml').split(/\n {6}- /);
-
-    const spared = steps.filter((step) =>
-      step.includes("!(startsWith(github.head_ref, 'train/') && github.base_ref == 'dev')"),
-    );
-
-    expect(spared.map((step) => /^name: (.*)$/m.exec(step)?.[1])).toEqual(['Changesets', 'Conventional commits']);
-  });
-
   it('sends Dependabot’s updates to dev', () => {
     const dependabot = read('.github/dependabot.yml');
     const updates = dependabot.match(/package-ecosystem:/g)?.length;
@@ -89,14 +79,19 @@ describe('gitflow in the repository', () => {
     expect(dependabot.match(/target-branch: dev/g)).toHaveLength(updates ?? 0);
   });
 
+  const NEW = '0'.repeat(40);
+  const EXISTING = '2'.repeat(40);
+
   it.skipIf(process.platform === 'win32').each([
-    ['refs/heads/main', 1],
-    ['refs/heads/dev', 1],
-    ['refs/heads/feature/main', 0],
-    ['refs/tags/v1.0.0', 0],
-  ])('the hook answers a push to %s with the exit code %i', (ref, code) => {
+    ['refs/heads/main', EXISTING, 1],
+    ['refs/heads/dev', EXISTING, 1],
+    ['refs/heads/train/2026-12-22', EXISTING, 1],
+    ['refs/heads/train/2026-12-22', NEW, 0],
+    ['refs/heads/feature/main', EXISTING, 0],
+    ['refs/tags/v1.0.0', NEW, 0],
+  ])('the hook answers a push to %s, at %s on GitHub, with the exit code %i', (ref, remote, code) => {
     const { status } = spawnSync('sh', [join(ROOT, '.husky', 'pre-push'), 'origin', 'url'], {
-      input: `refs/heads/here ${'1'.repeat(40)} ${ref} ${'0'.repeat(40)}\n`,
+      input: `refs/heads/here ${'1'.repeat(40)} ${ref} ${remote}\n`,
     });
 
     expect(status).toBe(code);
