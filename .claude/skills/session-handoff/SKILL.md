@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user asking for a handoff document, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
+description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user asking for a handoff document, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
 ---
 
 # Session Handoff
@@ -16,7 +16,12 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 | Order of the work, next step, what waits for the user | `TODO.md`, its "Resume from" line first |
 | A lesson | the skill it concerns, never the handoff |
 
-**No handoff file by default**: `TODO.md` is what the work resumes from. When the user asks for one, write a single file outside the repository and name it in `TODO.md`. On 22 December 2026 two were left, one at the root and one beside the repository, six hours apart, and the older still asked for work already merged.
+## When a file is written
+
+`TODO.md` is what the work resumes from. A handoff file exists in two cases only:
+
+- **The user asks for one.** A single file outside the repository, named in `TODO.md`. On 22 December 2026 two were left, one at the root and one beside the repository, six hours apart, and the older still asked for work already merged.
+- **A subagent needs context** that a few lines of prompt cannot hold, or that several of them share. It is a temporary file in the session's scratchpad, never in the repository, holding the brief of [agent-delegation](../../../docs/contributing/agent-delegation.md) plus what the agent cannot find by itself: decisions already taken, dead ends, facts with the command that proved them. The prompt gives its absolute path. The need for an agent comes first: wanting to try a handoff is no reason to start one.
 
 ## Handing over
 
@@ -35,3 +40,12 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 3. Look for another session at work: a branch, a pull request or a comment newer than the handoff. Read its author before concluding: seven numbers that appeared at once were Dependabot's. When someone else holds a branch, leave it to them and ask the user who continues.
 4. Where the handoff and GitHub disagree, GitHub is right: correct `TODO.md`, and tell the user what differed.
 5. Delete the handoff file once each of its open points is in `TODO.md`, on an issue or in a skill. Compare them one by one first: git keeps no copy of it.
+
+## Reviewing a handoff
+
+Every handoff file is reviewed twice, since its writer already knows what it leaves out.
+
+1. **Before giving it**, reread it as someone who has only the file: is each SHA, number and path still true, does each command run as written, is anything named without being explained?
+2. **After it was used**, compare it with what happened: what the reader asked, searched for again, got wrong or redid (missing or unclear), what was false by then (it belonged on GitHub), and what served nothing (to cut). A subagent is asked for the first two in its report.
+
+What could come back becomes a rule here, with its case, or corrects one; a slip in one file does not. Then delete the file: the lesson stays, not the document.
