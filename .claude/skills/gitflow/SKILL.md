@@ -75,7 +75,7 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
    A full train closes: review it and merge it, and what is ready meanwhile takes the next one of its kind, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite.
-3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
+3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD> 🚂` (` (2) 🚂` for the second of a day), one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
 4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:
 
@@ -145,8 +145,10 @@ When the user asks to merge before all this is done, name each workflow that is 
 3. Open the pull request to `main`, listing what the batch brings by subject (`git log --no-merges --oneline origin/main..origin/dev`, which shows the passengers of a train too):
 
    ```sh
-   gh pr create --base main --title "chore: batch <YYYY-MM-DD>"
+   gh pr create --base main --title "chore: batch <YYYY-MM-DD> 📦"
    ```
+
+   The 🚂 of a train and the 📦 of a batch, at the end, tell them apart in a list of pull requests. They are the only two emojis in our titles, no other pull request nor commit has one.
 
    Vercel deploys a preview of the `batch/*` branch: check the pages the batch changes there.
 
