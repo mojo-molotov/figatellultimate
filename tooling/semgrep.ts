@@ -4,13 +4,14 @@
  *
  *     Dockerfile ──> docker build ──> image ──> semgrep scan
  *                     │
- *                     └─> Docker/registry unavailable ──> pipx run --spec semgrep==1.188.0 ──> semgrep scan
+ *                     └─> Docker/registry unavailable ──> pipx run --spec semgrep==<its version> ──> semgrep scan
  *
  * Key design decisions:
  *     - The image remains the default: its digest fixes the whole runtime, while pipx is only the documented fallback.
  *     - Only an infrastructure error reaches pipx. An invalid Dockerfile fails directly, and a scan that has started
  *       always returns its own exit code, so a finding cannot be hidden by a second engine.
- *     - Both paths run `semgrep scan` with the same rules and options. The fallback names the image's release.
+ *     - Both paths run `semgrep scan` with the same rules and options. The fallback reads its release in the
+ *       Dockerfile: written here too, it stayed behind when Dependabot moved the image.
  *
  * Invariants, checked by `__tests__/semgrep.test.ts`:
  *     - An image scan's exit code is propagated without a fallback.
@@ -21,9 +22,9 @@
  *     - The fallback needs Python and pipx available on the runner; its Python dependencies are not locked here.
  */
 import { spawn } from 'node:child_process';
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
-const VERSION = '1.188.0';
 const RECIPE = resolve(import.meta.dirname, 'scanners', 'semgrep');
 
 const SCAN = [
@@ -46,6 +47,15 @@ const SCAN = [
   'tooling',
   '.claude',
 ] as const;
+
+/** The release the image pins. */
+function pinnedVersion(): string {
+  const version = /^FROM semgrep\/semgrep:([\d.]+)@/m.exec(readFileSync(join(RECIPE, 'Dockerfile'), 'utf8'))?.[1];
+
+  if (version === undefined) throw new Error('tooling/scanners/semgrep/Dockerfile names no semgrep/semgrep release');
+
+  return version;
+}
 
 /** The result of one command, with its captured output when it was not inherited by this process. */
 export interface CommandResult {
@@ -123,7 +133,7 @@ export async function scanSemgrep(run: CommandRunner = execute): Promise<number>
 
   console.warn(`Docker could not provide Semgrep's image; pipx will run the pinned release instead.\n${failure}`);
 
-  return (await run('pipx', ['run', '--spec', `semgrep==${VERSION}`, 'semgrep', ...SCAN], 'inherit')).code;
+  return (await run('pipx', ['run', '--spec', `semgrep==${pinnedVersion()}`, 'semgrep', ...SCAN], 'inherit')).code;
 }
 
 if (import.meta.main) process.exitCode = await scanSemgrep();

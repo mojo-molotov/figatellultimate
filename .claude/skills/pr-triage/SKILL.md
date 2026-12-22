@@ -1,6 +1,6 @@
 ---
 name: pr-triage
-description: Use this skill whenever reviewing a queue of pull requests for overlap, CI failures, merge order, promotion readiness, or safe cleanup of merged branches.
+description: Use this skill whenever reviewing a queue of pull requests for overlap, CI failures, merge order, refusing a pull request, promotion readiness, or safe cleanup of merged branches.
 ---
 
 # Triage pull requests
@@ -14,6 +14,40 @@ Start with `gh pr list --state open --limit 100 --json number,title,baseRefName,
 - Trace the source of truth. If two PRs change generated output, compare the inputs and regeneration commands. If they add parallel implementations, identify which existing helper or contract can serve both.
 - Compare each acceptance criterion, including tests and migration work. Shared files alone do not prove duplication. Keep unique work visible, order prerequisites first, and narrow a partially superseded PR to its remaining change with the author's agreement.
 - For a fully superseded PR, cite the replacement URL and the evidence covering every criterion. With closure authorized, close it as superseded and link the replacement. Keep the issue open if any promised outcome remains.
+
+## Sort by label
+
+CI labels each pull request (`tooling/pr-labels.ts`): its type, the `area:*` of the issues, its `size:*` and `breaking`. Use them to fill a train, small ones and one area together, and to read `breaking` first:
+
+```sh
+gh pr list --label size:XS --json number,title,labels
+gh pr list --search 'label:area:reports -label:breaking'
+```
+
+A fork's pull request and Dependabot's have none, their token cannot write: run `node tooling/pr-labels.ts <number>…`. Correct a wrong type or area by hand: the script only replaces those CI put. A label sorts, it proves nothing: read the diff before merging.
+
+## Say no
+
+Read [Say no](../../../docs/contributing/triage.md#say-no) in the triage guide first: find the need, prove the objection, then take the first answer that fits. A pull request adds work already done, so look for what can be kept before refusing the rest:
+
+| What is wrong | Answer |
+| --- | --- |
+| A red check, a conflict, a missing test | Not a refusal: ask for the change, or make it when the author allows it |
+| Right need, heavier than needed | Show the smaller diff that gives the same result, and ask for it |
+| Several subjects | Name the part ready to board, and ask for the others in their own pull requests |
+| Right idea, wrong place | Name the file or the package that owns it, with the import rule |
+| Good part in a diff that cannot land | Take that part in a new pull request, its author credited (`Co-authored-by:`) |
+| A feature, a dependency or a public option nobody agreed on | Move the debate to an issue when the need is clear, to [Ideas](https://github.com/mojo-molotov/figatellultimate/discussions/categories/ideas) when it is not, the pull request a draft meanwhile |
+| Its issue was declined, or it does what `CLAUDE.md` or a module's header rejects | Refuse, the rule quoted |
+| It weakens a check to pass | Refuse that part, and offer to look for the cause together |
+
+Say all of it in one review: objections that come one by one cost the author a round each. The user decides on a refusal: propose it with the evidence, and close once they agree.
+
+```sh
+gh pr close <n> --comment "<the need, why not, what is kept, what would be accepted>"
+```
+
+The issue stays open while the need remains, and the contributor's branch is theirs to delete. Never run or discuss in public what looks malicious: follow [SECURITY.md](../../../SECURITY.md) and tell the user at once. For a Dependabot update, follow the dependabot skill.
 
 ## Review evidence and repair failures
 
@@ -29,7 +63,7 @@ For an authorized repair, reproduce the failure, fix its cause, run the focused 
 
 ## Merge and clean up
 
-Immediately before each authorized merge, refresh the head, base, reviews and checks. A pull request is ready to board a train once its checks are green (Dependabot's, once read by the dependabot skill). A train without an answered independent review (**gitflow**, "The train's review") is not ready for `dev`, however green its checks. Require the current head's applicable checks to pass and GitHub to allow the merge. Stop on changes, conflicts or blocked checks. Use the merge method in **gitflow** and pin the SHA it notes with `--match-head-commit`. Squash ordinary contributions into a train, never into `dev`. Reassess remaining PRs against the updated base after each merge.
+Immediately before each authorized merge, refresh the head, base, reviews and checks. A pull request is ready to board a train once its checks are green (Dependabot's, once read by the dependabot skill). A train without an answered independent review (**gitflow**, "The train's review") is not ready for `dev`, however green its checks. Require the current head's applicable checks to pass and GitHub to allow the merge. Stop on changes, conflicts or blocked checks. Board a pull request with `node tooling/train.ts <n> train/<date>`, which checks it and squashes it into the train, never by hand. Merge the train itself as **gitflow** says, pinned to the reviewed SHA with `--match-head-commit`. Reassess remaining PRs against the updated base after each merge.
 
 For a linked worktree, omit `--delete-branch` during merge. Verify GitHub reports MERGED and record the merge commit. Compare the local and remote branch tips against the reviewed SHA. Inspect `git worktree list` and the worktree status. Preserve any unexpected commits, edits or untracked work. From outside the clean temporary worktree remove it first, then follow **gitflow** to delete only verified merged branches that remain. Report what was removed or retained.
 

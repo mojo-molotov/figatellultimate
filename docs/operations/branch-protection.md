@@ -4,7 +4,7 @@ Both `dev` (what comes next) and `main` (what is stable, published or not) share
 
 ## Protected branches
 
-- **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens) once a `train/<date>` carries them, or back-merges from `main`.
+- **`dev`**: accepts pull requests from `feature/<name>` and `fix/<name>` branches (lowercase letters, digits, hyphens) once a `train/<date>` carries them (a fix made on the train itself is a `wagon/<name>`, which joins that train alone), from Dependabot on a `train/dependabot-<date>` of its own, or back-merges from `main`.
 - **`main`**: accepts `batch/<date>`, `release/<version>`, `changeset-release/*` and `hotfix/<name>`, never `dev` itself.
 
 Direct pushes, force pushes, and branch deletions are disabled on both branches, including for administrators (`enforce_admins: true`).
@@ -19,7 +19,7 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 | `Test (ubuntu-latest, Node 26)`                 | Verifies unit, integration, and tooling suites on Linux with Node 26.                                                                             |
 | `Test (windows-latest, Node 24)`                | Verifies cross-platform behavior on Windows with Node 24.                                                                                         |
 | `Test (windows-latest, Node 26)`                | Verifies cross-platform behavior on Windows with Node 26.                                                                                         |
-| `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*`) and target branch rules (`dev` / `train/*` / `main`) on pull requests (skipped on direct post-merge pushes).   |
+| `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*` / `wagon/*`) and target branch rules (`dev` / `train/*` / `main`) on pull requests (skipped on direct post-merge pushes).   |
 
 ## Snapshots
 

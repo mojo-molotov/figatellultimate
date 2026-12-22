@@ -13,5 +13,6 @@ Write clear, English-only issues that both humans and agents can execute without
 2. **Use English and standard sections:** include `## Scope`, `## Done when`, and `## Notes` (plus `## Rules to encode` for skills).
 3. **Reuse existing milestones and labels:** create a new milestone or label only when none fits.
 4. **Write testable `Done when` items:** describe observable outcomes a reviewer can verify, never internal process steps.
+   When a request is too large or its solution too heavy, shape it with [Say no](../../../docs/contributing/triage.md#say-no): keep the need, and cut the first part that is useful by itself.
 5. **Estimate effort** with existing `effort:*` labels (`effort:XS`, `effort:S`, `effort:M`, `effort:L`, `effort:XL`).
 6. **Verify readiness:** review drafts against the [pickup criteria](../../../docs/contributing/triage.md#check-an-issue-before-pickup). Run the check on the filed issue before handoff.

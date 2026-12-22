@@ -723,7 +723,6 @@ export function renderLoadDashboard(
     kpis,
     data: rawJson,
     extraStyle: LOAD_STYLE,
-    links: [{ label: 'Raw JSON', href: 'files/load-test.json' }],
     previousRuns: options.previousRuns,
     clientFns: [mountLoadOverview, mountLoadBudgets, mountLoadNav, mountLoadPages, mountLoadPagination],
   });

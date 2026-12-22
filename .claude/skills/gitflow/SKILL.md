@@ -11,16 +11,17 @@ description: Work on figatellultimate's branches the gitflow way - start a featu
 | --- | --- | --- | --- |
 | `feature/<name>` | `dev` | `dev`, on a train | squash |
 | `fix/<name>` | `dev` | `dev`, on a train | squash |
-| `dependabot/…` | `dev` | `dev`, on a train (the dependabot skill) | squash |
+| `dependabot/…` | `dev` | `dev`, on a train of its own kind, `train/dependabot-<date>` (the dependabot skill) | squash |
+| `wagon/<name>` | `train/<date>` | that train, and nothing else | squash |
 | `train/<date>` | `dev` | `dev`, carrying one or more pull requests, reviewed together | merge commit |
 | `batch/<date>` | `dev` | `main` | merge commit |
 | `release/<version>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `hotfix/<name>` | `main` | `main`, then `main` back into `dev` | merge commit |
 | `main` (back-merge) | `main` | `dev` | merge commit |
 
-Short-lived work (`feature/<name>`, `fix/<name>` and `dependabot/…`) is **squashed** into a train, which joins `dev`: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts; a `train/<date>` does too, to keep one commit per pull request it carries.
+Short-lived work (`feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot/…`) is **squashed** into a train, which joins `dev`: one clean commit per pull request. Promotion and synchronization (`batch/<date>`, `release/<version>`, `hotfix/<name>`, and `main` back into `dev`) use **merge commits** so `main` and `dev` share a real Git history without false conflicts; a `train/<date>` does too, to keep one commit per pull request it carries.
 
-`<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. Use `fix/<name>` for a correction that can join `dev`; reserve `hotfix/<name>` for a fault of `main` that cannot wait for the next batch.
+`<name>` is lowercase letters, digits and hyphens: `feature/series-panel`. Use `fix/<name>` for a correction that can join `dev`; reserve `hotfix/<name>` for a fault of `main` that cannot wait for the next batch, and `wagon/<name>` for work on a train already open (its review's findings, a failure of its CI): it starts from the train and holds its passengers' commits, so CI refuses it anywhere else. A batch has no branch of the kind: a fault found there is fixed in `dev`, and the batch starts again.
 
 ## A feature or a fix
 
@@ -51,7 +52,11 @@ One subject per branch. Two subjects in the working tree are two branches: stage
 
 Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' site: twenty merges in two days started some 180 runs. Pull requests ready together join `dev` as one, reviewed as one: a review of each cost as many passes as there were pull requests, and none saw them together. One that is ready alone takes a train of its own, since merged directly it would reach `dev` unread; a train never waits for a pull request that is not ready. Vercel deploys nothing for it (`examples/next/vercel.json`): only a batch has a preview.
 
-While a train is open, nothing else merges into `dev`: a pull request boards or waits, and a back-merge of `main` goes in before the train starts.
+Dependabot's updates never share a train with our work: they take `train/dependabot-<date>` (the dependabot skill), which follows the same steps. CI refuses the mix, both ways.
+
+One train of each kind may be open at once, never two of the same: updates change versions and the lockfile, which our work rarely touches, and neither has to wait for the other's review. Nothing else merges into `dev` meanwhile: a pull request boards or waits, and a back-merge of `main` goes in before the trains start.
+
+The train that arrives second was tested on a `dev` that no longer exists. Bring it up to date with `gh pr update-branch <n>`, which merges `dev` into it on GitHub, and wait for its checks again. Its review stands when that merge had no conflict; a conflict is resolved as step 3 says, and read.
 
 1. Start it from `dev` (`-2` for a second one that day):
 
@@ -59,22 +64,27 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
    git fetch origin && git push origin origin/dev:refs/heads/train/<YYYY-MM-DD>
    ```
 
-2. Board each pull request once its checks are green, pinned to the head they ran on, its full 40-character SHA (`gh pr view <n> --json headRefOid --jq .headRefOid`): an empty or short value is no pin (`gh` ignores the first, refuses the second). GitHub requires no check to join a train, and runs none when a pull request changes target, so the commands below stop at the first thing amiss: a branch that may not board, a check red or still running, a head that moved.
+2. Board each pull request once its checks are green:
 
    ```sh
-   node tooling/gitflow.ts "$(gh pr view <n> --json headRefName --jq .headRefName)" train/<date> &&
-     gh pr checks <n> &&
-     gh pr edit <n> --base train/<date> &&
-     gh pr merge <n> --squash --delete-branch --match-head-commit <sha> ||
-     { gh pr edit <n> --base dev; false; }
+   node tooling/train.ts <n> train/<date>
    ```
 
-   The last line puts a refused pull request back on `dev`: left on the train, it would lose its base when the train's branch is deleted.
+   It decides before it changes anything, so a refusal starts no workflow. It refuses a branch that may not board, a check that is red, running or missing, and a train that is full: five pull requests or 40 files, wagons aside. It pins the merge to the head it checked, and gives a refused pull request back the target it had. Never board by hand with `gh pr merge`: GitHub requires nothing of a train. A pull request read before it boards (Dependabot's) takes the full SHA that was read as a third argument.
 
-   A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
-3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
+   A full train closes: review it and merge it, and what is ready meanwhile takes the next one of its kind, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
+
+   A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite.
+3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
-4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `fix/<name>` pull request started from the train and opened against it (`--base train/<date>`), which boards like the others. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
+4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:
+
+   ```sh
+   git fetch origin && git switch -c wagon/<name> --no-track origin/train/<date>
+   git push -u origin wagon/<name> && gh pr create --base train/<date>
+   ```
+
+   It boards with the command of step 2, on a full train too. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
 5. Check that the train holds only its passengers, on the head to merge:
 
    ```sh
@@ -88,7 +98,7 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
 
 ### The train's review
 
-Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `fix/<name>` pull request opened against the train, which boards like the others, and makes a head nobody read: review again, a fix of prose proved by a command excepted. A passenger whose findings take long is reverted, and boards a later train.
+Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), and makes a head nobody read: review again, a fix of prose proved by a command excepted. A passenger whose findings take long is reverted, and boards a later train.
 
 How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
@@ -191,7 +201,7 @@ git ls-remote --heads origin             # what GitHub still holds
 git worktree list
 ```
 
-- A squashed branch (`feature/*`, `fix/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
+- A squashed branch (`feature/*`, `fix/*`, `wagon/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
 - A remote leftover: the same check, then `git push origin --delete <branch>`.
 - Stay: `main`, `dev`, the branches of open work, and `reports/*`, which hold the published reports.
 

@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# A newer push replaces the run of the older one, as in ci.yml: a train takes several pull requests in a row.
+concurrency:
+  group: example-pr-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   example-pr:
     name: Example app (PR)
