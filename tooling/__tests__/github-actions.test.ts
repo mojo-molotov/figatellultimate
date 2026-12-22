@@ -41,7 +41,7 @@ const ALLOWED_ACTIONS = [
 
 /** An agent, a model or its key, in a workflow or a script it can call; `models:` is the right to GitHub's own. */
 const AGENT =
-  /(?<![\w./-])(?:claude|codex|gemini|copilot|grok|cursor-agent|aider|opencode|goose|ollama|llm)(?![\w./]*\.md)\b|anthropic|openai|openrouter|coderabbit|generativelanguage|_AI_API_KEY|^\s*models:/im;
+  /(?<![\w.-])(?:claude|codex|gemini|copilot|grok|cursor-agent|aider|opencode|goose|ollama|llm)(?![\w./]*\.md)\b|anthropic|openai|openrouter|coderabbit|generativelanguage|@google\/gemini|(?:AI|GEMINI|CLAUDE|MISTRAL|GROQ|DEEPSEEK|LLM)_(?:API_)?KEY|^\s*models:/im;
 
 const TURBO = v.object({
   tasks: v.record(
@@ -137,6 +137,11 @@ describe('GitHub Actions', () => {
       'run: npx @openai/codex exec',
       'run: gh copilot suggest',
       'ANTHROPIC_API_KEY: x',
+      'run: npx -y @google/gemini-cli -p "review this"',
+      'run: npx @github/copilot -p x',
+      'run: ./node_modules/.bin/claude',
+      'GEMINI_API_KEY: x',
+      'XAI_API_KEY: x',
       '      models: read',
     ])
       expect(way).toMatch(AGENT);

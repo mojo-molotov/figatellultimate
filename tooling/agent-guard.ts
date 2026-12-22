@@ -49,17 +49,17 @@ const WRAPPER =
 const WRAP = String.raw`(?:${WRAPPER}\s+${FLAGS}|g?timeout\s+${FLAGS}[\d.]+[smhd]?\s+|${ASSIGN})*`;
 // Where a command can start: a line, a separator, a substitution, or the text given to `sh -c` or `eval`.
 const START = String.raw`(?:^|[;&|(\x60{]|(?:-\w*c|\beval)\s+['"])\s*${WRAP}(?:[^\s;&|]*/)?`;
-const RUNNER = String.raw`(?:(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|(?:npm|pnpm)\s+exec|npm\s+x|bun\s+x)\s+${FLAGS})`;
+const RUNNER = String.raw`(?:(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+${FLAGS}dlx|(?:npm|pnpm)\s+${FLAGS}exec|(?:npm|bun)\s+${FLAGS}x)\s+${FLAGS})`;
 const AGENT = '(?:claude|codex|grok|gemini|agy|kimi|copilot|cursor-agent|opencode)';
 const SH = '(?:ba|z|da|k|fi)?sh';
 const LANG = String.raw`(?:python[\d.]*|node|bun|deno|perl|ruby|php)`;
-const SHELL = String.raw`${WRAP}(?:[^\s;&|]*/)?(?:${SH}\b|${LANG}\s*(?:-\s*)?(?:$|[;&|)'"]))`;
+const SHELL = String.raw`&?\s*(?:[^\s;&|]*/(?=env\s))?${WRAP}(?:[^\s;&|]*/)?(?:${SH}\b|${LANG}\s*(?:-\s*)?(?:$|[;&|)'"]))`;
 const DOWNLOAD = String.raw`${START}(?:curl|wget)\b`;
 const INSTALL = '(?:add|a|install|i|update|upgrade)';
 const AGENT_FOLDER = String.raw`\.(?:claude|codex|agents|grok|cursor|gemini|copilot)/(?:skills|plugins|extensions)\b`;
 /** What runs a file: a shell, a language, `source`, or the file itself. */
 const RUNS = String.raw`${WRAP}(?:(?:\S*/)?(?:${SH}|${LANG})\s+${FLAGS}|source\s+|\.\s+)?(?:\./)?`;
-const CLONE = String.raw`${START}git\s+${FLAGS}clone\s+${FLAGS}`;
+const CLONE = String.raw`${START}(?:git\s+${FLAGS}clone|gh\s+repo\s+clone)\s+${FLAGS}`;
 const LATER = String.raw`[\s\S]*?[;&|\n]\s*${RUNS}`;
 const END = String.raw`\s*(?=[;&|\n])`;
 /** What starts a file of the current folder, once the command has entered a clone. */
@@ -84,52 +84,64 @@ const rule = (
 const RULES = [
   rule(
     'installs or updates a skill',
-    String.raw`${START}${RUNNER}?(?:skills|add-skill)(?:@\S+)?\s+${FLAGS}${INSTALL}\b`,
+    String.raw`${START}${RUNNER}?(?:[a-z+]+:(?://)?[^\s;&|]*/)?(?:[Ss]kills|add-skill)(?:[@#]\S+)?\s+${FLAGS}(?:${INSTALL}|experimental_\w+)\b`,
     String.raw`${START}${RUNNER}add-skill(?:@\S+)?\s`,
     String.raw`${START}gh\s+skills?\s+${FLAGS}(?:add|install|update|upgrade)\b`,
     String.raw`${START}${AGENT}\s+${FLAGS}skills?\s+(?:add|install|i|link|update)\b`,
   ),
   rule(
     'installs or updates a plugin',
+    String.raw`${START}gh\s+extensions?\s+(?:install|upgrade)\b`,
     String.raw`${START}${RUNNER}plugins(?:@\S+)?\s+${FLAGS}${INSTALL}\b`,
-    String.raw`${START}${AGENT}\s+${FLAGS}(?:plugins?|extensions?)\s+(?:add|install|i|update|marketplace\s+(?:add|update|upgrade))\b`,
+    String.raw`${START}${AGENT}\s+${FLAGS}(?:plugins?|extensions?)\s+(?:add|install|i|link|update|marketplace\s+(?:add|update|upgrade))\b`,
   ),
   rule(
     'adds an MCP server',
-    String.raw`${START}${AGENT}\s+${FLAGS}mcp\s+add(?:-json|-from-claude-desktop)?\b`,
+    String.raw`${START}${AGENT}\s+${FLAGS}mcp\s+${FLAGS}add(?:-json|-from-claude-desktop)?\b`,
+    String.raw`${START}(?:code|cursor|windsurf)(?:-insiders)?\s[^\n;&|]*--add-mcp\b`,
     String.raw`${START}${RUNNER}?(?:@smithery/cli|smithery|mcp-get)(?:@\S+)?\s+${FLAGS}(?:mcp\s+)?${INSTALL}\b`,
     String.raw`${START}${RUNNER}(?:add-mcp|install-mcp)(?:@\S+)?\s`,
   ),
   rule(
     'downloads into a folder that agents load',
     String.raw`${START}git\s+${FLAGS}clone\b[^\n;&|]*${AGENT_FOLDER}`,
+    String.raw`${START}git\s[^\n;&|]*${AGENT_FOLDER}[^\n;&|]*\sclone\b`,
+    String.raw`${START}git\s+${FLAGS}submodule\s+${FLAGS}add\b[^\n;&|]*${AGENT_FOLDER}`,
     String.raw`${START}gh\s+repo\s+clone\b[^\n;&|]*${AGENT_FOLDER}`,
+    // Copied there from a clone or a download made by the same command.
+    String.raw`(?:${CLONE}|${DOWNLOAD})[\s\S]*?[;&|\n]\s*${WRAP}(?:cp|mv|ln|rsync|unzip|tar)\b[^\n;&|]*${AGENT_FOLDER}`,
     String.raw`${DOWNLOAD}[^\n;&|]*${AGENT_FOLDER}`,
-    String.raw`${START}cd\s+[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\bgit\s[^\n;&|]*\bclone\b`,
+    String.raw`${START}(?:cd|pushd)\s+[^\s;&|]*${AGENT_FOLDER}[^\s;&|]*\s*(?:&&|[;\n])[\s\S]*?\b(?:git\s[^\n;&|]*\bclone|gh\s+repo\s+clone|curl|wget)\b`,
   ),
   rule(
     'runs a download nobody has read',
+    String.raw`${START}${RUNNER}(?:https?|git\+\w+|git)://`,
     String.raw`${DOWNLOAD}[^\n;]*\|\s*${SHELL}`,
     String.raw`${DOWNLOAD}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?<file>[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
-    String.raw`(?:\b${SH}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*(?:curl|wget)\b`,
+    String.raw`(?:\b${SH}|\b${LANG}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*(?:curl|wget)\b`,
     String.raw`${START}curl\b(?=[^\n;&|]*\s(?:-\w*O|--remote-name))${REMOTE_NAME}`,
     String.raw`${START}wget\b${REMOTE_NAME}`,
     // Each in two patterns: in JavaScript, a reference to a folder that was not given would match nothing at all.
-    String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w-]+)(?:\.git)?${END}${LATER}\k<repo>/`,
+    String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w.-]+?)(?:\.git)?/?${END}${LATER}\k<repo>/`,
     String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${LATER}\k<folder>/`,
-    String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w-]+)(?:\.git)?${END}${entered(String.raw`(?:\./)?\k<repo>`)}`,
+    String.raw`${CLONE}[^\s;&|]*/(?<repo>[\w.-]+?)(?:\.git)?/?${END}${entered(String.raw`(?:\./)?\k<repo>`)}`,
     String.raw`${CLONE}[^\s;&|]+\s+(?<folder>[\w@~./+-]*\w)/?${END}${entered(String.raw`\k<folder>`)}`,
   ),
   rule(
     'changes the guard or its AFK mode, which only the user does',
     String.raw`\bguard:agents\s+afk\s+(?:on|off)\b`,
     String.raw`\bagent-guard-install\.ts\s+afk\s+(?:on|off)\b`,
+    // The branch's version would replace the copy that judges it.
+    String.raw`\b(?:guard:agents|agent-guard-install\.ts)\b[^\n;&|]*\s--write\b`,
     String.raw`${START}${CHANGES}[^\n;&|]*${GUARD}`,
     String.raw`>\s*['"]?[^\s;&|]*${GUARD}`,
     String.raw`${START}find\b[^\n;&|]*${GUARD}[^\n;&|]*\s-(?:delete|exec)`,
     String.raw`${START}(?:cd|pushd)\s+[^\s;&|]*${GUARD}[\s\S]*?[;&|\n]\s*${WRAP}(?:${CHANGES}|[^\n;&|]*>\s*[^\s&/])`,
   ),
-  rule('runs an encoded script', String.raw`\bbase64\s+(?:-d|-D|--decode)\b[^\n;]*\|\s*${SHELL}`),
+  rule(
+    'runs an encoded script',
+    String.raw`\b(?:base64\s+(?:-\w*[dD]\w*|--decode)|xxd\s+(?:-\w+\s+)*-\w*r)\b[^\n;]*\|\s*${SHELL}`,
+  ),
 ];
 
 /** A heredoc whose tag is quoted: the shell runs nothing inside it, not even a `$(…)`. */
@@ -137,11 +149,11 @@ const HEREDOC = /^([^\n]*?)<<-?[ \t]*(['"])(\w+)\2([^\n]*)\n([\s\S]*?)^[ \t]*\3[
 const FIRST_WORD = new RegExp(String.raw`^\s*${WRAP}(?:[^\s;&|]*/)?([\w.+-]+)`);
 const PROGRAM = new RegExp(`^${LANG}$`);
 const WRITTEN_TO = /(?:>>?|\btee\s+(?:-a\s+)?)\s*(['"]?)([^\s;&|'"]+)\1/g;
-const CALLS = /\b(?:system|popen|run|call|check_call|check_output|getoutput|exec\w*|spawn\w*)\s*\(([^\n]{0,400})/gi;
+const CALLS = /\b(?:system|popen|run|call|check_call|check_output|getoutput|exec\w*|spawn\w*)\s*\(([^)]{0,400})/gi;
 
 /** What a Python or JavaScript program starts, each call as a command line: its other text is only text. */
 const callsIn = (program: string): string =>
-  [...program.matchAll(CALLS)].map(([, call = '']) => call.replaceAll(/[[\](){}'"`,]+/g, ' ')).join('\n');
+  [...program.matchAll(CALLS)].map(([, call = '']) => call.replaceAll(/[\s[\](){}'"`,]+/g, ' ')).join('\n');
 
 /** How the end of a command runs a file it has just written, if it does. */
 function runLater(path: string, rest: string): 'shell' | 'program' | undefined {
