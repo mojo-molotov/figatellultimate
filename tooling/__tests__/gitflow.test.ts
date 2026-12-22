@@ -20,6 +20,7 @@ describe('gitflowProblem', () => {
     ['feature/series-panel', 'train/2026-12-22'],
     ['fix/lighthouse-history-colors', 'train/2026-12-22-2'],
     ['dependabot/npm_and_yarn/next-16.5.0', 'train/2026-12-22'],
+    ['wagon/review-findings', 'train/2026-12-22'],
     ['batch/2026-12-16', 'main'],
     ['batch/2026-12-16-2', 'main'],
     ['release/0.2.0', 'main'],
@@ -46,6 +47,9 @@ describe('gitflowProblem', () => {
     ['train/2026-12-22', 'main', 'only batch/<date>'],
     ['train/next', 'dev', 'feature/<name>'],
     ['feature/panel', 'train/next', 'takes no pull request'],
+    ['wagon/review-findings', 'dev', 'joins that train alone'],
+    ['wagon/review-findings', 'main', 'joins that train alone'],
+    ['wagon/Review_Findings', 'train/2026-12-22', 'a train takes feature/<name>'],
     ['main', 'train/2026-12-22', 'a train takes feature/<name>'],
     ['train/2026-12-21', 'train/2026-12-22', 'a train takes feature/<name>'],
   ])('refuses %s into %s, saying what to do', (head, base, advice) => {

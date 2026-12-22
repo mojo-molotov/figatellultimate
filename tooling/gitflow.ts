@@ -3,16 +3,16 @@
  *
  *     feature/<name> ─┐ (squash)
  *     fix/<name> ─────┼──> train/<date> ──> dev ──> batch/<date> ───────┐ (merge commit)
- *     dependabot/… ───┘                      ^      release/<version> ──┼──> main
- *                                            │      changeset-release/* ┤      │
+ *     dependabot/… ───┤                      ^      release/<version> ──┼──> main
+ *     wagon/<name> ───┘ (from the train)     │      changeset-release/* ┤      │
  *                                            │      hotfix/<name> ──────┘      │
  *                                            └───────── merge commit <─────────┘
  *
  * Key design decisions:
- *     - Squash merges for `feature/<name>`, `fix/<name>` and `dependabot/…` keep `dev` at one commit per pull request,
- *       and a merge commit for `train/<date>` keeps those it carries apart. Merge commits for `batch/<date>`,
- *       `release/<version>`, `changeset-release/*`, `hotfix/<name>` and `main` back-merges keep a shared history
- *       between `main` and `dev`, avoiding false conflicts on subsequent batches and releases.
+ *     - Squash merges for `feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot/…` keep `dev` at one commit
+ *       per pull request, and a merge commit for `train/<date>` keeps those it carries apart. Merge commits for
+ *       `batch/<date>`, `release/<version>`, `changeset-release/*`, `hotfix/<name>` and `main` back-merges keep a
+ *       shared history between `main` and `dev`, avoiding false conflicts on subsequent batches and releases.
  *     - `main` holds what is stable, published or not: it is fed by batches named by their date (which also trigger
  *       Vercel previews), and publishing is a decision of its own, on a release branch. Rejected: feeding `main` by
  *       releases alone, which asks for a version number each time `dev` is ready, or pushing `dev` straight to `main`,
@@ -20,6 +20,10 @@
  *     - Pull requests join `dev` on a `train/<date>`, which is tested and reviewed whole: each merge into `dev` starts
  *       its CI and every report it touches, and each review costs its passes; a train has them once. Rejected:
  *       GitHub's merge queue, which a repository owned by a person cannot have.
+ *     - `wagon/<name>` is work done on a train already open, a finding of its review above all: it starts from the
+ *       train, so it holds the other passengers' commits, and must never reach `dev` by itself. A name of its own lets
+ *       this check refuse it there. Rejected: `fix/<name>` for both, which says neither where a branch starts nor
+ *       where it goes. A batch has no such branch: it carries no change of its own, and starts again from `dev`.
  *     - The check reads names only, in CI, where nobody can skip it. The `pre-push` hook (`.husky/pre-push`) refuses a
  *       direct push to `main`, `dev` or a train sooner, on the machine.
  *     - `dev` is the repository's default branch: GitHub takes Dependabot's configuration and the weekly workflows
@@ -28,7 +32,8 @@
  * Invariants, checked by `__tests__/gitflow.test.ts`:
  *     - Only `batch/*`, `release/*`, `changeset-release/*` and `hotfix/*` reach `main`; `dev` never joins directly.
  *     - Only `feature/*`, `fix/*`, `dependabot/*`, `train/*` and `main` reach `dev`; any other branch is refused.
- *     - A train takes `feature/*`, `fix/*` and `dependabot/*` alone, and never reaches `main`.
+ *     - A train takes `feature/*`, `fix/*`, `dependabot/*` and `wagon/*` alone, and never reaches `main`.
+ *     - A `wagon/*` joins a train, and nothing else.
  *
  * Limitations:
  *     - A feature's pull request targets `dev` until it boards, so that its CI runs: this check lets it join `dev`,
@@ -41,6 +46,7 @@ const NAME = '[a-z0-9]+(?:[.-][a-z0-9]+)*';
 
 const FEATURE = new RegExp(`^feature/${NAME}$`);
 const FIX = new RegExp(`^fix/${NAME}$`);
+const WAGON = new RegExp(`^wagon/${NAME}$`);
 const BATCH = /^batch\/\d{4}-\d{2}-\d{2}(?:-\d+)?$/;
 const TRAIN = /^train\/\d{4}-\d{2}-\d{2}(?:-\d+)?$/;
 const RELEASE = /^release\/\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/;
@@ -55,7 +61,7 @@ const JOINS: Readonly<Record<string, readonly RegExp[]>> = {
 };
 
 /** What a train carries to `dev`. */
-const PASSENGERS: readonly RegExp[] = [FEATURE, FIX, DEPENDABOT];
+const PASSENGERS: readonly RegExp[] = [FEATURE, FIX, DEPENDABOT, WAGON];
 
 /**
  * Why a pull request does not follow gitflow.
@@ -75,8 +81,11 @@ export function gitflowProblem(head: string, base: string): string | undefined {
 
   if (joining.some((pattern) => pattern.test(head))) return undefined;
 
+  if (WAGON.test(head))
+    return `"${head}" cannot join "${base}": it starts from a train and holds its passengers, so it joins that train alone (gh pr edit --base train/<date>).`;
+
   if (TRAIN.test(base))
-    return `"${head}" cannot join "${base}": a train takes feature/<name>, fix/<name> and dependabot/… alone; target "dev".`;
+    return `"${head}" cannot join "${base}": a train takes feature/<name>, fix/<name>, dependabot/… and wagon/<name> alone; target "dev".`;
 
   if (base === 'main' && FEATURE.test(head))
     return `"${head}" cannot join "main": a feature joins "dev" (gh pr edit --base dev).`;
