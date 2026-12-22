@@ -71,10 +71,10 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
 
    The last line puts a refused pull request back on `dev`: left on the train, it would lose its base when the train's branch is deleted.
 
-   A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
+   A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
 3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
-4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `fix/<name>` pull request that boards like the others. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
+4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `fix/<name>` pull request started from the train and opened against it (`--base train/<date>`), which boards like the others. After the train arrives, check the issue of a reverted passenger: a `Closes` in one of its commits closes it all the same.
 5. Check that the train holds only its passengers, on the head to merge:
 
    ```sh
@@ -88,7 +88,7 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
 
 ### The train's review
 
-Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `fix/<name>` pull request that boards like the others, and makes a head nobody read: review again, a fix of prose proved by a command excepted. A passenger whose findings take long is reverted, and boards a later train.
+Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `fix/<name>` pull request opened against the train, which boards like the others, and makes a head nobody read: review again, a fix of prose proved by a command excepted. A passenger whose findings take long is reverted, and boards a later train.
 
 How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
