@@ -5,7 +5,7 @@
  *
  *     GitHub (gh) ──> what is known of both ──> boardingProblems ──┬─ some ──> listed, nothing changed
  *                                                                  └─ none ──> target the train ──> squash, pinned
- *                                                                                    (back to `dev` when refused)
+ *                                                                                    (back to its base when refused)
  *
  * Key design decisions:
  *     - One command instead of steps copied from the gitflow skill: GitHub requires no check to join a train and runs
@@ -21,6 +21,8 @@
  * Invariants, checked by `__tests__/train.test.ts`:
  *     - A full train takes nothing but a wagon, and an empty one takes a pull request of any size.
  *     - Every job of `REQUIRED_CHECKS` has passed: another check that is green does not stand for one that never ran.
+ *     - Success means merged in that train: a pull request merged elsewhere, or that GitHub refuses, says so.
+ *     - A refused pull request targets again the branch it targeted before.
  *     - An update of Dependabot boards only at the head that was read.
  *
  * Limitations:
@@ -125,20 +127,36 @@ export function boardingProblems({
   return problems;
 }
 
-function gh(args: readonly string[]): string {
+/** What a command answered. */
+interface Answer {
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+/** Runs `gh` with these arguments. */
+export type Gh = (args: readonly string[]) => Answer;
+
+const runGh: Gh = (args) => {
   const { status, stdout, stderr, error } = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
   if (error !== undefined) throw new Error(`gh could not run: ${error.message}`);
 
-  // `gh api` prints GitHub's error on stdout too: only the status tells it from data.
+  return { status, stdout, stderr };
+};
+
+/** What `gh` answers. `gh api` prints GitHub's error on stdout too: only the status tells it from data. */
+function read(gh: Gh, args: readonly string[]): string {
+  const { status, stdout, stderr } = gh(args);
+
   if (status !== 0) throw new Error(`gh ${args.join(' ')}: ${stderr.trim()}`);
 
   return stdout;
 }
 
 /** The checks of a pull request: `gh` exits with 8 while one is pending and 1 when one failed, and still lists them. */
-function checksOf(number: string): readonly Check[] {
-  const { stdout, stderr } = spawnSync('gh', ['pr', 'checks', number, '--json', 'name,bucket'], { encoding: 'utf8' });
+function checksOf(gh: Gh, number: string): readonly Check[] {
+  const { stdout, stderr } = gh(['pr', 'checks', number, '--json', 'name,bucket']);
 
   if (stdout.trim() !== '')
     return v.parse(v.array(v.object({ name: v.string(), bucket: v.string() })), JSON.parse(stdout));
@@ -148,68 +166,108 @@ function checksOf(number: string): readonly Check[] {
   throw new Error(`gh pr checks ${number}: ${stderr.trim()}`);
 }
 
-const filesOf = (number: string): readonly string[] =>
-  gh(['api', '--paginate', `repos/{owner}/{repo}/pulls/${number}/files`, '--jq', '.[].filename'])
+const filesOf = (gh: Gh, number: string): readonly string[] =>
+  read(gh, ['api', '--paginate', `repos/{owner}/{repo}/pulls/${number}/files`, '--jq', '.[].filename'])
     .split(/\r?\n/)
     .filter((file) => file !== '');
 
-function board(number: string, train: string, read: string | undefined): readonly string[] {
-  const { headRefName, headRefOid } = v.parse(
-    v.object({ headRefName: v.string(), headRefOid: v.pipe(v.string(), v.length(40)) }),
-    JSON.parse(gh(['pr', 'view', number, '--json', 'headRefName,headRefOid'])),
+const pullRequest = v.object({
+  state: v.string(),
+  baseRefName: v.string(),
+  headRefName: v.string(),
+  headRefOid: v.pipe(v.string(), v.length(40)),
+});
+
+const viewOf = (gh: Gh, number: string): v.InferOutput<typeof pullRequest> =>
+  v.parse(
+    pullRequest,
+    JSON.parse(read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid'])),
   );
 
-  if (read !== undefined && read !== headRefOid) return [`Its head is ${headRefOid}, not ${read}: read it again.`];
+/**
+ * Boards a pull request on a train.
+ *
+ * @param number - The pull request's.
+ * @param train - The branch of the train.
+ * @param sha - The head that was read, when it was.
+ * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @returns Why it did not board; nothing once it is merged in the train.
+ * @throws When GitHub cannot be read before anything changed.
+ *
+ * @example
+ * board('842', 'train/2026-12-22', undefined); // []
+ */
+export function board(number: string, train: string, sha: string | undefined, gh: Gh = runGh): readonly string[] {
+  const { state, baseRefName, headRefName, headRefOid } = viewOf(gh, number);
+
+  if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already, its target being ${baseRefName}.`];
+
+  if (sha !== undefined && sha !== headRefOid) return [`Its head is ${headRefOid}, not ${sha}: read it again.`];
 
   const aboard = v.parse(
     v.array(v.object({ number: v.number(), headRefName: v.string() })),
     JSON.parse(
-      gh(['pr', 'list', '--base', train, '--state', 'merged', '--limit', '200', '--json', 'number,headRefName']),
+      read(gh, ['pr', 'list', '--base', train, '--state', 'merged', '--limit', '200', '--json', 'number,headRefName']),
     ),
   );
 
   const problems = boardingProblems({
     head: headRefName,
     train,
-    checks: checksOf(number),
-    read: read !== undefined,
-    files: filesOf(number),
+    checks: checksOf(gh, number),
+    read: sha !== undefined,
+    files: filesOf(gh, number),
     passengers: aboard.map((passenger) => passenger.headRefName),
     trainFiles: aboard
       .filter((passenger) => !isWagon(passenger.headRefName))
-      .flatMap((passenger) => filesOf(String(passenger.number))),
+      .flatMap((passenger) => filesOf(gh, String(passenger.number))),
   });
 
   if (problems.length > 0) return problems;
 
-  const run = (args: readonly string[]): boolean => spawnSync('gh', args, { stdio: 'inherit' }).status === 0;
+  const target = (base: string): Answer => gh(['pr', 'edit', number, '--base', base]);
+  const targeted = baseRefName === train ? undefined : target(train);
 
-  const boarded =
-    run(['pr', 'edit', number, '--base', train]) &&
-    run(['pr', 'merge', number, '--squash', '--delete-branch', '--match-head-commit', headRefOid]);
+  if (targeted !== undefined && targeted.status !== 0)
+    return [`GitHub refused to change its target: ${targeted.stderr.trim()}`];
+
+  const merged = gh(['pr', 'merge', number, '--squash', '--delete-branch', '--match-head-commit', headRefOid]);
+
+  if (merged.status === 0) return [];
+
+  const refused = `GitHub refused the merge: ${merged.stderr.trim()}`;
 
   // `gh` also fails when it merged and could not delete the local branch, which another worktree holds.
-  if (boarded || gh(['pr', 'view', number, '--json', 'state', '--jq', '.state']).trim() === 'MERGED') return [];
+  try {
+    if (viewOf(gh, number).state === 'MERGED') return [];
+  } catch {
+    return [
+      refused,
+      `GitHub did not say whether it merged: look at it, and target ${baseRefName} again if it is open.`,
+    ];
+  }
 
-  // Left on the train, it would lose its target when the train's branch is deleted. A wagon has no other.
-  if (!isWagon(headRefName)) run(['pr', 'edit', number, '--base', 'dev']);
+  // Left on the train, it would lose its target when the train's branch is deleted.
+  if (baseRefName !== train && target(baseRefName).status !== 0)
+    return [refused, `It still targets ${train}: gh pr edit ${number} --base ${baseRefName}`];
 
-  return ['GitHub refused the merge (its reason is above).'];
+  return [refused];
 }
 
 if (import.meta.main) {
-  const [number, train, read] = process.argv.slice(2);
+  const [number, train, sha] = process.argv.slice(2);
 
   if (number === undefined || !/^\d+$/.test(number) || train === undefined) {
     process.stderr.write('Usage: node tooling/train.ts <pull request> train/<date> [<sha that was read>]\n');
     process.exitCode = 2;
   } else {
     try {
-      const problems = board(number, train, read);
+      const problems = board(number, train, sha);
 
       for (const problem of problems) process.stderr.write(`#${number} does not board: ${problem}\n`);
 
       if (problems.length > 0) process.exitCode = 1;
+      else process.stdout.write(`#${number} is on ${train}.\n`);
     } catch (error) {
       process.stderr.write(`#${number} does not board: ${error instanceof Error ? error.message : String(error)}\n`);
       process.exitCode = 1;

@@ -10,6 +10,7 @@ A test must be trustworthy, deterministic, independent, and able to fail for the
 ## Rules
 
 1. **Keep unit tests offline and deterministic:** inject fakes for network, filesystem, clock, and subprocess boundaries rather than hitting live services.
+   Test the part that drives the boundary too, not only the pure rules beside it. The boarding command had every rule tested and none of its calls to GitHub: two reviews found seven faults there. A fake that keeps a state (open, merged, its target) and fails at each step shows what is left behind.
 2. **Control shared state and cleanup:** isolate temp directories, restore mocks/env vars, and avoid order-dependent tests.
    - **A temporary folder one level too high is shared state.** A test of the CLI wrote its site in `src/.tmp`, and `popups.test.ts`, which reads every source, failed on a file removed under it: once in a while, on whichever pull request ran then. `workspace.test.ts` refuses such a folder. When an unrelated update fails, look for the file it names before running the job again.
 3. **Avoid arbitrary sleeps and retries:** synchronize on observable conditions instead of fixed pauses, retries, or inflated timeouts.
