@@ -400,7 +400,7 @@ const ui = {
 };
 ```
 
-A site created with a blog already serves this feed. In another project, add its route, then give its name to the kit so that browsers find it from any page:
+A site created with a blog already serves this feed. In another project, add its route, then give its name to the kit, whose pages announce it to browsers and feed readers:
 
 ```ts
 // app/[locale]/feed.xml/route.ts
@@ -415,6 +415,22 @@ export const siteKit = createNextSite(siteCore, {
   /* … */
   head: { feedSegment: 'feed.xml', feedCollection: 'blog' }, // <link rel="alternate" type="application/rss+xml">
 });
+```
+
+A page written without the kit’s routes adds the feed to its own metadata:
+
+```tsx
+// app/[locale]/contact/page.tsx
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { siteKit } from '@/lib/site';
+
+export async function generateMetadata(props: PageProps<'/[locale]/contact'>): Promise<Metadata> {
+  const locale = siteKit.locales.resolve((await props.params).locale) ?? notFound();
+
+  return siteKit.announceFeeds({ title: 'Contact' }, locale);
+}
 ```
 
 The same feed exists as a JSON Feed, at `/feed.json` and `/en/feed.json`.  

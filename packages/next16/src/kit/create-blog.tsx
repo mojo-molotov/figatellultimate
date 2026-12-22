@@ -190,12 +190,19 @@ export function createNextBlog<
       (entry) => !('collection' in entry) || entry.collection === undefined || entry.collection === collection,
     );
 
-  /** A term page's own feed; none for a term only other collections carry, whose feed would answer 404. */
-  const ownFeedOf = (
-    entries: readonly BlogReference[],
-    terms: Readonly<Record<string, readonly string[]>>,
-    title: string,
-  ) => (blogEntriesOf(entries).length === 0 ? undefined : { collection, terms, title });
+  /**
+   * A term page's own feed; none when it would answer 404. The page's entries do not tell: they may carry the term in
+   * another collection or another field, so the feed's own index is read, by the field the feed filters on.
+   */
+  const ownFeedOf = (facet: 'authors' | 'series', term: string, locale: L, title: string) => {
+    const field = facet === 'authors' ? authorsField : seriesField;
+
+    const served = blogRoutes.source.index.some(
+      (item) => item.locale === locale && item.reserved !== true && (item.terms[field] ?? []).includes(term),
+    );
+
+    return served ? { collection, terms: { [facet]: [term] }, title } : undefined;
+  };
 
   const unindexed = paginatedListingsWithoutIndex(
     urls.mounted.flatMap((item) => {
@@ -504,7 +511,7 @@ export function createNextBlog<
         site,
       );
 
-      return announceFeeds(metadata, page.locale, ownFeedOf(page.entries, { authors: [page.term] }, title));
+      return announceFeeds(metadata, page.locale, ownFeedOf('authors', page.term, page.locale, title));
     },
     render: async (page) => {
       const { locale, term } = page;
@@ -586,7 +593,7 @@ export function createNextBlog<
               site,
             );
 
-            return announceFeeds(metadata, page.locale, ownFeedOf(page.entries, { series: [page.term] }, title));
+            return announceFeeds(metadata, page.locale, ownFeedOf('series', page.term, page.locale, title));
           },
           render: async (page) => {
             const { locale, term } = page;

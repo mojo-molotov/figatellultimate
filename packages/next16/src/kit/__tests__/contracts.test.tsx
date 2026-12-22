@@ -208,13 +208,13 @@ describe('Next16 kit & codegen contracts', () => {
         authors: {
           base: 'authors',
           field: 'writers',
-          terms: ['ada'] as const,
-          data: { ada: { avatar: '/ada.png' } },
+          terms: ['ada', 'editors'] as const,
+          data: { ada: { avatar: '/ada.png' }, editors: { avatar: '/editors.png' } },
           findByUrl: (url) =>
             url === authorUrl
               ? authorPage
               : url === '/authors/editors'
-                ? { ...authorPage, url, entries: authorPage.entries.filter((entry) => entry.collection === 'guides') }
+                ? { ...authorPage, url, term: 'editors' as const }
                 : undefined,
           termUrl: () => authorUrl,
           listingIndexes: () => [authorPage],
@@ -295,7 +295,14 @@ describe('Next16 kit & codegen contracts', () => {
       expect(await feed.text()).toContain('<title>Hello Root Blog</title>');
     }
 
-    // A term no post of the blog carries has a page, and no feed of its own: its address would answer 404.
+    // A page can list a post that carries its term in another field than the one the feed filters on (a reviewer of
+    // the same taxonomy, not in `writers`): it has no feed of its own, whose address would answer 404.
+    const unknown = await blogRoutes.feedRoute.GET(new Request('https://example.com/feed.xml?authors=editors'), {
+      params: Promise.resolve({ locale: 'en' }),
+    });
+
+    expect(unknown.status).toBe(404);
+
     const editors = await blog.authorsRoute.generateMetadata({
       params: Promise.resolve({ locale: 'en', url: ['editors'] }),
     });

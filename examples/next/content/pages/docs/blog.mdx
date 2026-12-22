@@ -402,7 +402,7 @@ const ui = {
 };
 ```
 
-Un site créé avec un blog sert déjà ce flux. Dans un autre projet, ajoutez sa route, puis donnez son nom au kit pour que les navigateurs le trouvent depuis n’importe quelle page&nbsp;:
+Un site créé avec un blog sert déjà ce flux. Dans un autre projet, ajoutez sa route, puis donnez son nom au kit, dont les pages l’annoncent aux navigateurs et aux lecteurs de flux&nbsp;:
 
 ```ts
 // app/[locale]/feed.xml/route.ts
@@ -417,6 +417,22 @@ export const siteKit = createNextSite(siteCore, {
   /* … */
   head: { feedSegment: 'feed.xml', feedCollection: 'blog' }, // <link rel="alternate" type="application/rss+xml">
 });
+```
+
+Une page écrite sans les routes du kit ajoute le flux à ses propres métadonnées&nbsp;:
+
+```tsx
+// app/[locale]/contact/page.tsx
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { siteKit } from '@/lib/site';
+
+export async function generateMetadata(props: PageProps<'/[locale]/contact'>): Promise<Metadata> {
+  const locale = siteKit.locales.resolve((await props.params).locale) ?? notFound();
+
+  return siteKit.announceFeeds({ title: 'Contact' }, locale);
+}
 ```
 
 Le même flux existe au format JSON Feed, à `/feed.json` et `/en/feed.json`.  
