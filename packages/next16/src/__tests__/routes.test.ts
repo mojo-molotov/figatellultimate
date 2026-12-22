@@ -235,7 +235,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(xml).not.toContain('/hidden');
   });
 
-  it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, with their respective content types @allure.label.tag:navigation', async () => {
+  it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, as the media type both conventions ask for @allure.label.tag:navigation', async () => {
     const catalog = () => ({
       specVersion: '0.9' as const,
       host: { displayName: 'Example' },
@@ -250,7 +250,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(aiCatalogRoute(catalog).generateStaticParams()).toEqual([{}]);
 
     expect(ard.status).toBe(200);
-    expect(ard.headers.get('content-type')).toContain('application/json');
+    expect(ard.headers.get('content-type')).toBe('application/ai-catalog+json; charset=utf-8');
     expect(await ard.json()).toEqual({ specVersion: '0.9', host: { displayName: 'Example' }, entries: [] });
 
     expect(ai.status).toBe(200);

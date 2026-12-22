@@ -1,4 +1,4 @@
-/** The site's Agentic Resource Discovery manifest (ARD v0.91), where agents look for it: its agent skill. */
+/** The site's Agentic Resource Discovery manifest (ARD v1.0), where agents look for it: its agent skill. */
 import { siteCore } from '../../../lib/routes';
 
 // There by type: the site core is given its `agents`, so this route needs no check.
