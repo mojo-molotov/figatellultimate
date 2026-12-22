@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DASHBOARD_FAMILIES } from '../dashboards/index.ts';
+import { DASHBOARD_WORKFLOWS } from '../dashboards/index.ts';
 
 import {
   allureMeta,
@@ -236,17 +236,21 @@ describe('renderIndex', () => {
     ]);
   });
 
-  it('marks as dashboards exactly the families whose workflow publishes Markdown, every other one as Allure', () => {
+  it('knows as dashboards exactly the families whose workflow publishes Markdown, each with that workflow', () => {
     const workflows = join(import.meta.dirname, '..', '..', '.github', 'workflows');
 
-    const markdownFamilies = readdirSync(workflows)
-      .map((name) => readFileSync(join(workflows, name), 'utf8'))
-      .filter((text) => /^\s+markdown:/m.test(text))
-      .flatMap((text) => [...text.matchAll(/^\s+family: ([a-z0-9-]+)\s*$/gm)].map((m) => m[1] ?? ''));
+    const publishers = readdirSync(workflows)
+      .map((file) => ({ file, text: readFileSync(join(workflows, file), 'utf8') }))
+      .filter(({ text }) => /^\s+markdown:/m.test(text) && /^\s+workflow_dispatch:/m.test(text))
+      .flatMap(({ file, text }) =>
+        [...text.matchAll(/^\s+family: ([a-z0-9-]+)\s*$/gm)].map(
+          (m) => [m[1] ?? '', { file, name: /^name: (.+)$/m.exec(text)?.[1] }] as const,
+        ),
+      );
 
     // Precondition: the workflows were read.
-    expect(markdownFamilies.length).toBeGreaterThan(0);
-    expect([...DASHBOARD_FAMILIES].sort()).toEqual([...new Set(markdownFamilies)].sort());
+    expect(publishers.length).toBeGreaterThan(0);
+    expect(DASHBOARD_WORKFLOWS).toEqual(Object.fromEntries(publishers));
   });
 
   it('ends every report name with exactly one slash', () => {

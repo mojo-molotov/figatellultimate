@@ -6,7 +6,7 @@ import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
-import { buildFamilyDashboard } from '../dashboards/index.ts';
+import { buildFamilyDashboard, DASHBOARD_WORKFLOWS, missingDashboard } from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
 import { hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
@@ -116,6 +116,20 @@ describe('custom report dashboards', () => {
     ['cut off by a pixel', { top: 461, bottom: 501 }, 181],
   ])('brings a row of a list to its middle, unless it shows: %s', (_, row, expected) => {
     expect(listScrollBy({ top: 100, bottom: 500 }, row)).toBe(expected);
+  });
+
+  it('says of a dashboard without a report which workflow generates it, the menu to the others kept', () => {
+    const html = missingDashboard('load', DASHBOARD_WORKFLOWS.load);
+
+    expectDashboardRules(html);
+    expect(html).toContain('Nothing has been generated yet');
+    expect(html).toContain('href="https://github.com/mojo-molotov/figatellultimate/actions/workflows/load.yml"');
+    expect(html).toContain('gh workflow run load.yml --ref dev');
+    expect(html).toContain('<option value="../load/" selected>load</option>');
+    expect(html).toContain('<option value="../graphs/">graphs</option>');
+    // No view to choose from, so no tab strip nor empty figures.
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('class="kpis"');
   });
 
   it('escapes HTML-breaking sequences in embedded JSON payloads', () => {

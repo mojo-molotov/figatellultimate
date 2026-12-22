@@ -71,7 +71,13 @@ import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { REPORT_FOOTER_STYLE, REPORT_GITHUB_LINK } from './dashboards/footer.ts';
-import { buildFamilyDashboard, DASHBOARD_FAMILIES, nextBenchmarkHistory } from './dashboards/index.ts';
+import {
+  buildFamilyDashboard,
+  DASHBOARD_FAMILIES,
+  DASHBOARD_WORKFLOWS,
+  missingDashboard,
+  nextBenchmarkHistory,
+} from './dashboards/index.ts';
 import { hoverOnly, runDate } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
@@ -1250,6 +1256,18 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   }
 }
 
+/** A page for each dashboard the site has none of, never over a published one. */
+function fillMissingDashboards(site: string): void {
+  for (const [family, workflow] of Object.entries(DASHBOARD_WORKFLOWS)) {
+    const page = join(site, family, 'index.html');
+
+    if (existsSync(page)) continue;
+
+    mkdirSync(join(site, family), { recursive: true });
+    writeFileSync(page, missingDashboard(family, workflow));
+  }
+}
+
 if (import.meta.main) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -1334,6 +1352,7 @@ if (import.meta.main) {
         }
       }
 
+      fillMissingDashboards(site);
       writeFileSync(join(site, 'index.html'), renderIndex(reports));
       copyFileSync(new URL('assets/reports-tile.avif', import.meta.url), join(site, 'reports-tile.avif'));
       break;
