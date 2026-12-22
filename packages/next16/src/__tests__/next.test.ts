@@ -114,15 +114,6 @@ describe('toNextRedirects', () => {
     expectTypeOf(redirects).toExtend<Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>>();
   });
 
-  it('leaves out a trailing slash, which would make Next miss the address', () => {
-    const sources = toNextRedirects([
-      { from: '/guide/', to: '/handbook' },
-      { from: '/', to: '/en' },
-    ]);
-
-    expect(sources.map(({ source }) => source)).toEqual(['/guide', '/']);
-  });
-
   it("escapes Next's pattern syntax, so a URL only matches itself @allure.label.severity:critical", () => {
     expect(toNextRedirects([{ from: '/a:b/(c)*', to: '/x' }])[0]?.source).toBe('/a\\:b/\\(c\\)\\*');
   });

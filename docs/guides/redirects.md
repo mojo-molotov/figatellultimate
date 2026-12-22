@@ -4,11 +4,11 @@ Use `redirects.json` (generated and composed by `figatellultimate migrate`, or m
 
 ## Validate redirects
 
-`validateRedirects(table, mountedUrls)` from `@figatellultimate/core` compares addresses as a host matches them, by their path, with or without its final slash. It checks:
+`validateRedirects(table, mountedUrls)` from `@figatellultimate/core` checks:
 
-- **Invalid paths** (`invalid`): `from` must start with `/` and hold no query nor fragment, which hosts leave out when they match it, and `to` must start with `/` or `http(s)://`.
+- **Invalid paths** (`invalid`): `from` must start with `/`, and `to` must start with `/` or `http(s)://`.
 - **Duplicate sources** (`duplicate`): each `from` path may appear once.
-- **Loops** (`loop`): self-redirects (`/a -> /a`, `/a/ -> /a`) and multi-hop cycles (`/a -> /b -> /a`).
+- **Loops** (`loop`): self-redirects (`/a -> /a`) and multi-hop cycles (`/a -> /b -> /a`).
 - **Chains** (`chain`): `/a -> /b -> /c`, reporting the final hop so `/a` can point directly to `/c`.
 - **Missing targets** (`missing-target`): internal destinations missing from `mountedUrls`.
 
