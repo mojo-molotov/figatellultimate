@@ -6,6 +6,7 @@ import {
   crawlSitemap,
   startFeedReader,
   validateFeed,
+  validateJsonFeed,
   validateSitemap,
   type FeedReader,
 } from '../containers.ts';
@@ -69,6 +70,18 @@ describe('conformance: the standards', () => {
     "the feed %s passes the W3C's validator without a warning @allure.label.tag:content",
     async (path) => {
       expect(await validateFeed(`${site.origin}${path}`)).toContain('No errors or warnings');
+    },
+  );
+
+  it.each(['/feed.json', '/en/feed.json', '/feed.json?authors=igor&tags=drums'])(
+    'the feed %s follows the JSON Feed schema @allure.label.tag:content',
+    async (path) => {
+      const json = await site.read(path);
+
+      // Precondition: there are articles, and the schema refuses one without content.
+      expect(json).toContain('"content_text"');
+      expect(await validateJsonFeed(json.replaceAll('"content_text"', '"_text"'))).toContain('items/0');
+      expect(await validateJsonFeed(json)).toBe('');
     },
   );
 

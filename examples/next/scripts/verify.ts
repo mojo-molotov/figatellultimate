@@ -1423,8 +1423,9 @@ for (const locale of locales) {
       jsonFeedParsed['version'] === 'https://jsonfeed.org/version/1.1' &&
       jsonFeedParsed['language'] === locale &&
       Array.isArray(jsonFeedParsed['items']) &&
-      jsonFeedParsed['items'].length === links.length,
-    `feed.json ${locale}: missing, invalid version/language, or item count mismatch`,
+      jsonFeedParsed['items'].length === links.length &&
+      jsonFeedParsed['items'].every((item: unknown) => isRecord(item) && typeof item['content_text'] === 'string'),
+    `feed.json ${locale}: missing, invalid version/language, item count mismatch, or an item without content`,
   );
 
   // Each item filed as the site files it: its tags, then its category and subcategory, then its series, every title

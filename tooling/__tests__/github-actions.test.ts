@@ -342,7 +342,7 @@ describe('GitHub Actions', () => {
     }
   });
 
-  it('pins the images of the conformance tests and the scanners by digest, and what they install by commit or version (supply chain) @allure.label.tag:security', () => {
+  it('pins the images of the conformance tests and the scanners by digest, and what they install by commit, digest or version (supply chain) @allure.label.tag:security', () => {
     const folder = join(ROOT, 'tooling');
 
     const recipes = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) =>
@@ -354,11 +354,14 @@ describe('GitHub Actions', () => {
 
     for (const recipe of recipes) {
       const source = readFileSync(join(folder, recipe), 'utf8');
-      const fetched = [...source.matchAll(/^ADD (\S+)/gm)].map(([, address]) => address);
+      const fetched = [...source.matchAll(/^ADD (.+)$/gm)].map(([, address]) => address ?? '');
       const installed = /^RUN pip install (.+)$/m.exec(source)?.[1]?.split(' ') ?? [];
 
       expect(source, recipe).toMatch(/^FROM [\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/m);
-      expect(fetched.filter((address) => !/#[0-9a-f]{40}$/.test(address ?? ''))).toEqual([]);
+      // A repository by its commit, a file by its digest.
+      expect(fetched.filter((one) => !/^\S+#[0-9a-f]{40} |^--checksum=sha256:[0-9a-f]{64} https:/.test(one))).toEqual(
+        [],
+      );
       expect(installed.filter((part) => !part.startsWith('--') && !/^[\w-]+==[\d.]+$/.test(part))).toEqual([]);
     }
 
