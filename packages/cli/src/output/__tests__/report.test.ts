@@ -35,6 +35,19 @@ describe('report', () => {
         suggestions: ['cello'],
       }).hint,
     ).toBe('did you mean "cello"?');
+    // It holds only letters and dashes: reciting the rule would not say what is wrong.
+    expect(
+      explain({
+        ...base,
+        code: 'invalid-name',
+        sourcePath: '-start.mdx',
+        data: { name: '-start', part: 'slug' },
+        suggestions: ['start'],
+      }),
+    ).toEqual({
+      message: 'file name "-start" starts with a dash: a letter or a digit comes first',
+      hint: 'rename it to "start"',
+    });
   });
 
   it.each([
@@ -65,6 +78,17 @@ describe('report', () => {
     expect(shadowed.hint).toBe(
       'move this file out of "/blog", or give its collection another base; with one route serving every page, set `splitRoutes: false`',
     );
+
+    // The tags' pages come with `blogPreset`, asked for by nobody: how to have none, or move them.
+    expect(
+      explain({
+        ...base,
+        collection: 'pages',
+        code: 'route-shadowed',
+        sourcePath: 'tags.mdx',
+        data: { url: '/tags', route: '', shadowedBy: 'tags' },
+      }).hint,
+    ).toContain("the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false`");
   });
 
   it.each([
@@ -131,6 +155,23 @@ describe('report', () => {
       message: 'related entry "cat/sub/b" has no "en" version in this build',
       hint: 'add its en version, or choose another key',
     });
+  });
+
+  it.each([
+    ['content/pages/blog', 'content/pages', 'is inside the one of "pages"', '"content/blog" next to "content/pages"'],
+    ['content/pages/pages', 'content/pages', 'is inside the one of "pages"', 'its own folder, side by side'],
+    ['content/pages', 'content/pages', 'read the same folder, "content/pages"', 'its own folder, side by side'],
+  ])('explains two collections whose folders hold one another: %s in %s', (directory, otherDirectory, why, fix) => {
+    const { message, hint } = explain({
+      ...base,
+      code: 'nested-directories',
+      collection: 'blog',
+      sourcePath: null,
+      data: { directory, other: 'pages', otherDirectory },
+    });
+
+    expect(message).toContain(why);
+    expect(hint).toContain(fix);
   });
 
   it('names the missing MDX component module and where to fix it', () => {

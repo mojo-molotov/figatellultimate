@@ -31,6 +31,9 @@ jobs:
     if: github.event_name == 'pull_request'
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # its labels
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +46,15 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
         run: node tooling/gitflow.ts "$HEAD_REF" "$BASE_REF"
+      # Here rather than in a workflow of its own: this job runs for every pull request already. A label that could not
+      # be given does not make the branch wrong.
+      - name: Label the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: node tooling/pr-labels.ts "$NUMBER"
 
   checks:
     name: Checks (lint, boundaries, dead code, packages)
@@ -180,6 +192,10 @@ jobs:
       - name: Read the workflows with zizmor
         if: always()
         run: pnpm scan:workflows
+      # A search for patterns in files: no agent and no model runs here, nor in any workflow.
+      - name: Scan the files coding agents read
+        if: always()
+        run: pnpm scan:agents
       # It reads the report with valibot: the packages are needed, installed after the firewall has let them through.
       - name: Look for duplicated code with Qlty
         if: always()

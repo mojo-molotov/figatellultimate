@@ -145,6 +145,8 @@ export {
   pageUrlOfMarkdown,
   type CreateLlmsOptions,
   type ExposedEntryLookup,
+  type ExposedLookup,
+  type ExposedTermLookup,
   type ExposedMarkdownOptions,
   type ExposedPage,
   type ExposedPagesOptions,

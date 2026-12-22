@@ -2,6 +2,28 @@
 
 Lightweight manual verification steps to run before major releases on real mobile browsers alongside automated Playwright checks.
 
+## On a simulated iPhone
+
+On a Mac with Xcode, one command reads the site in iOS Safari as a person does: one swipe to the end of a page, a tap on what comes next, in both layouts and the dark theme. It checks that each page opens at its top, and says what to install when something is missing.
+
+```sh
+pnpm --filter figatellultimate-example-next example:build
+(cd examples/next && pnpm exec next start)   # in another terminal
+pnpm iphone:check
+```
+
+`--site <url>` reads another site, `--look Plein+Clair` another look, `--steps 15` walks longer. The walk is drawn at random: `--seed <number>`, printed with each result, plays the same one again. Leave the simulator alone meanwhile, a click in it counts as a touch.
+
+## On a real phone
+
+Brave and Chrome have no version for the simulator. When a fault shows on a phone only, with the same site running:
+
+```sh
+pnpm iphone:record
+```
+
+Open the address it prints on the phone, on the same Wi-Fi, and reproduce the fault. Ctrl+C then says where each page opened, and which ones the browser moved afterwards. Nothing is installed on the phone, and no cable is needed. It records scrolling, touches and the pages' addresses, on this Mac only (`.tmp/iphone-recordings/`). Anyone on the same Wi-Fi can open the address while it runs: it closes by itself after 30 minutes (`--minutes`).
+
 ## Target viewports and browsers
 
 - **iOS Safari** (small and standard iPhone widths, including dynamic address bar retraction).

@@ -32,7 +32,7 @@ body:
       description: Acceptance criteria, including how triggering and outputs will be verified.
       placeholder: |
         - Skill instructions and references are added under .claude/skills/<name>/.
-        - Listed in .claude/skills/repo-audit/references/resources.md.
+        - Listed in the table of CLAUDE.md and in .claude/skills/repo-audit/references/resources.md.
         - `tooling/__tests__/repo-skills.test.ts` passes.
     validations:
       required: true
@@ -58,25 +58,10 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: effort
-    attributes:
-      label: Suggested effort
-      description: Optional relative estimate (maintainers confirm during triage).
-      options:
-        - unsure
-        - effort:XS (1 point)
-        - effort:S (2 points)
-        - effort:M (3 points)
-        - effort:L (5 points)
-        - effort:XL (8 points — consider splitting)
-    validations:
-      required: false
-
   - type: textarea
     id: notes
     attributes:
       label: Notes
-      description: Optional overlap check with existing skills, related issues, or constraints.
+      description: Which existing skill comes closest, and why it is not enough. Extending one is better than adding one.
     validations:
       required: false

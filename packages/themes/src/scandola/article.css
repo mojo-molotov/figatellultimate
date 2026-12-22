@@ -491,14 +491,18 @@
   backdrop-filter: blur(12px);
 }
 
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='series-header'] h1 {
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='series-header'], [data-slot='tag-header'])
+  h1 {
   font-size: clamp(1.9rem, 4vw, 3rem);
   padding-block-end: clamp(0.65rem, 1.4vw, 1.1rem);
   border-block-end: 2px solid var(--fig-accent);
 }
 
 /* The description on its own between the title's rule and the cards, as wide as reads well on a full-width page. */
-:root:where(:not([data-site-theme]), [data-site-theme='scandola']) [data-slot='series-header'] p {
+:root:where(:not([data-site-theme]), [data-site-theme='scandola'])
+  :is([data-slot='series-header'], [data-slot='tag-header'])
+  p {
   max-width: 60ch;
   margin-block: clamp(1.75rem, 3vw, 2.75rem);
   font-size: clamp(1.1rem, 1.5vw, 1.35rem);

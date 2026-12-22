@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Question
+    url: https://github.com/mojo-molotov/figatellultimate/discussions/categories/q-a
+    about: Ask how to do something with figatellultimate, in GitHub Discussions.
+  - name: Idea to talk over
+    url: https://github.com/mojo-molotov/figatellultimate/discussions/categories/ideas
+    about: Discuss an idea that is not a precise request yet.
   - name: Security vulnerability
     url: https://github.com/mojo-molotov/figatellultimate/security/advisories/new
     about: Report security vulnerabilities privately via GitHub Security Advisories (see SECURITY.md).

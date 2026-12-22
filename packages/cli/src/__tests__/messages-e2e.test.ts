@@ -207,6 +207,37 @@ describe('content-derived messages, end to end', () => {
     expect(checked.output).not.toContain('messages/fr.ts');
   });
 
+  it('says nothing of the messages when a collection inside another one keeps the content from being read @allure.label.tag:i18n', async () => {
+    await project.create(
+      'content-collections.ts',
+      CONTENT_COLLECTIONS_CONFIG.replace(
+        'content: [blog]',
+        `content: [blog, withFigatellultimate(defineCollection({
+  name: 'guides', directory: 'content/blog/guides', include: '**/*.mdx',
+  schema: v.object({ title: v.string(), content: v.string() }),
+}))]`,
+      ),
+    );
+    await project.create(
+      'figatellultimate.config.ts',
+      FIGATELLULTIMATE_CONFIG.replace(
+        '  collections: {',
+        "  collections: {\n    guides: defineCollection({ entry: 'guide', base: 'guides', grammar: [locale(), slug()] }),",
+      ),
+    );
+
+    try {
+      const { code, output } = await run('check');
+
+      expect(code).toBe(EXIT.content);
+      expect(output).toContain('content/blog/guides');
+      expect(output).not.toContain('messages/');
+    } finally {
+      await project.create('content-collections.ts', CONTENT_COLLECTIONS_CONFIG);
+      await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
+    }
+  });
+
   it('translates through the use-intl adapter at runtime, with the generated messages @allure.label.tag:i18n', async () => {
     const { createTranslator } = await import('@figatellultimate/use-intl');
     const module: unknown = await import(join(project.basePath, 'messages', 'fr.ts'));

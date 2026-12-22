@@ -1,0 +1,29 @@
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: The result you want, then what you tried and what happened instead.
+      placeholder: |
+        I would like ...
+        I tried ...
+        Instead, ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Code or message
+      description: The smallest part of your configuration, content or code that shows it, or the exact error message.
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of the @figatellultimate packages, and of Next.js if it matters.
+      placeholder: '@figatellultimate/core 0.1.0, Next.js 16.4'
+    validations:
+      required: false

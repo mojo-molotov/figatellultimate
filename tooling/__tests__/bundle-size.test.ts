@@ -28,16 +28,16 @@ describe('tooling/bundle-size', () => {
 
   it('flags entries exceeding the gzip budget and formats a Markdown table', () => {
     const entries: readonly EntrySize[] = [
-      { pkg: '@figatellultimate/a', entry: '.', file: './dist/index.js', rawBytes: 2048, gzipBytes: 1024 },
-      { pkg: '@figatellultimate/b', entry: '.', file: './dist/index.js', rawBytes: 20_480, gzipBytes: 10_240 },
+      { pkg: '@figatellultimate/a', entry: '.', file: './dist/index.js', raw: 2048, gzip: 1024, brotli: 512 },
+      { pkg: '@figatellultimate/b', entry: '.', file: './dist/index.js', raw: 20_480, gzip: 10_240, brotli: 8192 },
     ];
 
     expect(findBudgetExceeded(entries, 5 * 1024)).toEqual([entries[1]]);
 
     const report = formatBundleReport(entries);
 
-    expect(report).toContain('| Package | Entry | Raw | Gzip |');
-    expect(report).toContain('| @figatellultimate/a | . | 2.00 kB | 1.00 kB |');
+    expect(report).toContain('| Package | Entry | Raw | Gzip | Brotli (quality 3) |');
+    expect(report).toContain('| @figatellultimate/a | . | 2.00 kB | 1.00 kB | 0.50 kB |');
   });
 
   it('confirms every workspace package currently declares valid sideEffects', () => {

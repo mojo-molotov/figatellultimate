@@ -27,7 +27,7 @@ export { DEFAULT_EXTENSIONS } from './paths/parse/context.js';
 export { grammarShape } from './paths/parse/shape.js';
 export { analyze, hasErrors, type Analysis, type AnalyzeInput, type SourceInput } from './paths/analyze.js';
 export { assemble, type Assembly, type AssembleInput, type Entry } from './content/assemble.js';
-export { deadLinks, type DeadLinksInput } from './content/links.js';
+export { deadLinks, siteAddressesOf, type DeadLinksInput, type SiteAddresses } from './content/links.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
 export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';
 export { publishedTimeOf } from './content/published-time.js';
@@ -87,7 +87,12 @@ export {
 } from './messages/code-groups.js';
 export type {
   CannotListDirectoryDiagnostic,
+  InvalidRedirectDiagnostic,
+  InvalidRedirectsFileDiagnostic,
+  NestedDirectoriesDiagnostic,
   MissingImageDiagnostic,
+  DoubtfulRedirectDiagnostic,
+  MissingRedirectDiagnostic,
   CaseCollisionDiagnostic,
   Diagnostic,
   DiagnosticCode,
@@ -126,6 +131,8 @@ export type {
   UnexpectedDepthDiagnostic,
   UnknownLocaleDiagnostic,
   UnknownRelatedEntryDiagnostic,
+  UntidyNameDiagnostic,
+  OwnRootDiagnostic,
   UnknownTaxonomyTermDiagnostic,
   UnknownTermContentDiagnostic,
   UnreadableSourceDiagnostic,
@@ -255,6 +262,7 @@ export {
   type BlogPreset,
   type BlogPresetOptions,
   type BlogSeriesOptions,
+  type BlogTagPagesOptions,
   type BlogTagsOptions,
   type LandingPagesCollectionOptions,
   type PagesCollectionOptions,
@@ -263,6 +271,8 @@ export {
 export { createUrlBuilder, InvalidUrlOptionsError, type UrlBuilder, type UrlOptions } from './paths/url.js';
 export {
   findUnredirectedRenames,
+  requestPath,
+  sourceOf,
   formatRedirectsFile,
   formatVercelRedirects,
   validateRedirects,

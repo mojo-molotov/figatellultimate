@@ -24,7 +24,7 @@ describe('the Example app report', () => {
           { area: 'Metadata', criterion: 'Open Graph', checks: 0, problems: [], blocked: 'Page data unavailable' },
         ],
       },
-      artifacts: [{ name: 'Prerendered HTML', files: 240, bytes: 2_048_000, gzip: 512_000 }],
+      artifacts: [{ name: 'Prerendered HTML', files: 240, raw: 2_048_000, gzip: 512_000, brotli: 409_600 }],
     });
 
     expect(markdown).toContain('- results: 1 passed, 1 failed, 1 skipped');
@@ -35,7 +35,7 @@ describe('the Example app report', () => {
     expect(markdown).toContain('| Alternates | No localized test content |');
     expect(markdown).toContain('| Metadata | Open Graph | 0 | Blocked |');
     expect(markdown).toContain('| Open Graph | Page data unavailable |');
-    expect(markdown).toContain('| Prerendered HTML | 240 | 2000.0 KiB | 500.0 KiB |');
+    expect(markdown).toContain('| Prerendered HTML | 240 | 2000.0 KiB | 500.0 KiB | 400.0 KiB |');
     expect(markdown).toContain('| /drafts (PARTIAL) |');
     expect(markdown).toContain('| Canonical URLs | /docs: wrong ｜ canonical retry |');
     expect(markdown).toContain('## Browser acceptance\n\nThe step was skipped.');

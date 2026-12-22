@@ -6,9 +6,9 @@ import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
-import { buildFamilyDashboard } from '../dashboards/index.ts';
+import { buildFamilyDashboard, DASHBOARD_WORKFLOWS, missingDashboard } from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
-import { hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
+import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -30,7 +30,9 @@ afterEach(() => {
 
 /**
  * The rules every dashboard follows, whatever its data: no em dash and no middle dot anywhere on the page, and no
- * hover style outside the fine-pointer media query, so a phone never shows one.
+ * hover style outside the fine-pointer media query, so a phone never shows one; the page, its cards and its figures
+ * have a padding which grows with the screen, never a value per breakpoint (print aside, which has none); and its data
+ * linked as a file, which holds its headline figures as the page shows them.
  */
 function expectDashboardRules(html: string | undefined): void {
   expect(html).toBeDefined();
@@ -52,8 +54,39 @@ function expectDashboardRules(html: string | undefined): void {
     at = end;
   }
 
+  const data: unknown = JSON.parse(dashboardData(html ?? ''));
+
+  expect(html).toContain('<link rel="alternate" type="application/json" href="data.json">');
+  expect(html).toContain('href="data.json">Raw JSON</a>');
+  expect(data).toMatchObject({
+    family: /<span>figatellultimate \/ ([a-z-]+)<\/span>/.exec(html ?? '')?.[1],
+    figures: [...(html ?? '').matchAll(/<span class="kpi-value">([^<]*)</g)].map(([, value]) => ({ value })),
+  });
+  expect(data).toHaveProperty('data');
+
   expect(css).toContain(':hover');
   expect(`${outside}${css.slice(at)}`).not.toContain(':hover');
+
+  // The fit check compares scrollWidth with clientWidth. Tabs can enter inline padding before either changes.
+  for (const [, rules] of css.matchAll(/\.tabs\{([^}]+)\}/g)) {
+    const padding = rules?.match(/(?:^|;)padding:([^;]+)/)?.[1]?.split(' ');
+
+    if (padding) expect(padding[1] ?? padding[0]).toBe('0');
+
+    // Forced colors repaint a border drawn in the page's color, there only to keep a distance.
+    if (rules?.includes('solid var(--bg)') === true)
+      expect(css).toMatch(/@media\(forced-colors:active\)\{\.tabs\{border-inline-color:Canvas\}/);
+  }
+
+  for (const box of ['shell', 'card', 'kpi']) {
+    const paddings = [...css.matchAll(new RegExp(`(?<=[{}\\s])\\.${box}\\{[^}]*?padding[\\w-]*:([^;}]+)`, 'g'))]
+      .map((match) => match[1] ?? '')
+      .filter((padding) => padding !== '0');
+
+    // Precondition: the box's padding was found.
+    expect(paddings.length, box).toBeGreaterThan(0);
+    expect(paddings.filter((padding) => !padding.includes('clamp('))).toEqual([]);
+  }
 }
 
 describe('custom report dashboards', () => {
@@ -82,6 +115,21 @@ describe('custom report dashboards', () => {
     ],
   ])('moves hover styles under a fine pointer without reordering the cascade: %s', (_case, css, expected) => {
     expect(hoverOnly(css)).toBe(expected);
+  });
+
+  it.each([
+    [320, 16],
+    [640, 16],
+    [960, 28],
+    [1280, 40],
+    [1920, 40],
+  ])('grows a fluid size in a straight line between a phone and a wide screen: at %ipx, %ipx', (width, expected) => {
+    const [, min, start, slope, max] =
+      /^clamp\((\d+)px, calc\((-?[\d.]+)px \+ ([\d.]+)vw\), (\d+)px\)$/.exec(fluid(16, 40))?.map(Number) ?? [];
+
+    // Precondition: the four numbers were read.
+    expect([min, start, slope, max]).not.toContain(undefined);
+    expect(Math.min(max ?? 0, Math.max(min ?? 0, (start ?? 0) + ((slope ?? 0) * width) / 100))).toBeCloseTo(expected);
   });
 
   it.each([
@@ -116,6 +164,23 @@ describe('custom report dashboards', () => {
     ['cut off by a pixel', { top: 461, bottom: 501 }, 181],
   ])('brings a row of a list to its middle, unless it shows: %s', (_, row, expected) => {
     expect(listScrollBy({ top: 100, bottom: 500 }, row)).toBe(expected);
+  });
+
+  it('says of a dashboard without a report which workflow generates it, the menu to the others kept', () => {
+    const html = missingDashboard('load', DASHBOARD_WORKFLOWS.load);
+
+    expectDashboardRules(html);
+    expect(html).toContain('Nothing has been generated yet');
+    expect(html).toContain('href="https://github.com/mojo-molotov/figatellultimate/actions/workflows/load.yml"');
+    expect(html).toContain('gh workflow run load.yml --ref dev');
+    expect(html).toContain('<option value="../load/" selected>load</option>');
+    expect(html).toContain('<option value="../arch-graphs/">arch-graphs</option>');
+    expect(JSON.parse(dashboardData(html))).toMatchObject({
+      notice: { command: 'gh workflow run load.yml --ref dev' },
+    });
+    // No view to choose from, so no tab strip nor empty figures.
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('class="kpis"');
   });
 
   it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
@@ -185,7 +250,13 @@ describe('custom report dashboards', () => {
         posts: 2500,
         times: [{ step: 'build', seconds: 32.1 }],
         sizes: { searchIndexBytes: 51200 },
-        pages: [{ url: '/', htmlBytes: 20000, htmlGzipBytes: 5000, scriptsBytes: 100000, scriptsGzipBytes: 30000 }],
+        pages: [
+          {
+            url: '/',
+            html: { raw: 20000, gzip: 5000, brotli: 4000 },
+            scripts: { raw: 100000, gzip: 30000, brotli: 25000 },
+          },
+        ],
         navigation: [
           { step: 'open /', rscRequests: 2, bytes: { HTML: 5000, RSC: 4000, JS: 20000, image: 1000, other: 0 } },
         ],
@@ -244,7 +315,7 @@ describe('custom report dashboards', () => {
     writeFileSync(join(dir, 'architecture.md'), '# Architecture\n');
 
     const html = buildFamilyDashboard({
-      family: 'graphs',
+      family: 'arch-graphs',
       markdown: '',
       assetsDir: dir,
     });
@@ -276,7 +347,7 @@ describe('custom report dashboards', () => {
       JSON.stringify({ workspace: { nodes: [{ id: 'a' }] }, packages: [], violations: [] }),
     );
 
-    expect(buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
+    expect(buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
   });
 
   it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
@@ -298,7 +369,7 @@ describe('custom report dashboards', () => {
       }),
     );
 
-    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+    const html = buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir });
 
     expect(html).toContain('Violations &amp; Cycles');
     expect(html).toContain('>Failed<');
@@ -366,7 +437,7 @@ describe('custom report dashboards', () => {
       }),
     );
 
-    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir }) ?? '';
+    const html = buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir }) ?? '';
 
     expect(html).toContain('Find package or file path');
     expect(html).toContain('Filter files by full path');
@@ -389,7 +460,7 @@ describe('custom report dashboards', () => {
 
     const lhHtml = buildFamilyDashboard({
       family: 'lighthouse',
-      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z' }, { name: '40' }],
+      previousRuns: [{ name: '41', published: '2026-12-21T02:48:31.000Z', hasData: true }, { name: '40' }],
       markdown: [
         scores,
         '### Optimized `/_next/image` files',
@@ -407,6 +478,9 @@ describe('custom report dashboards', () => {
       ].join('\n'),
     });
 
+    // Only a run whose page has its data is given an address for it.
+    expect(lhHtml).toContain('"data":"runs/41/data.json"');
+    expect(lhHtml).not.toContain('runs/40/data.json');
     expect(lhHtml).toContain('id="tab-images"');
     expect(lhHtml).toContain('2 images');
     expect(lhHtml).toContain(safeJson('https://example.org/_next/image?url=%2Flogo.png&w=640'));
@@ -415,7 +489,7 @@ describe('custom report dashboards', () => {
     const exHtml = buildFamilyDashboard({
       family: 'example',
       markdown:
-        '# Example app: Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+        '# Example app: Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip | Brotli |\n| --- | ---: | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB | 25 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
     });
 
     const rmHtml = buildFamilyDashboard({
@@ -425,6 +499,10 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    // The three sizes read from the report's table, the compressed ones shown together.
+    expect(exHtml).toContain('30.0 KiB');
+    expect(exHtml).toContain('25.0 KiB in Brotli (quality 3), 4 chunks');
+    expect(exHtml).toContain('"brotliLabel":"Brotli (quality 3)"');
     // A tab switch reads the scroll before the panels change, then goes up to the never-sticking mark before the bar.
     expect(lhHtml).toContain('<span class="tabs-place" aria-hidden="true"></span>\n  <nav class="tabs"');
     expect(lhHtml).toContain('<script data-dash-shell>function tabScrollTarget(');

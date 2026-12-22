@@ -5,6 +5,7 @@
  */
 import type { PaginationLabelsInput } from '@figatellultimate/facets/react';
 import {
+  collectionPageOf,
   creativeWorkSeriesOf,
   personOf,
   translatedBreadcrumbListOf,
@@ -305,6 +306,83 @@ export function NextAuthorPage<
         </div>
       </header>
       {bioContent === undefined || bioContent === null ? null : <section data-slot="author-bio">{bioContent}</section>}
+      <NextBlogPosts
+        labels={labels}
+        items={items}
+        locale={locale}
+        dir={dir}
+        cards={renderBlogCards(cards)}
+        eagerCards={BLOG_CARD_PRIORITY.listing.mobile}
+        facets={facets}
+        paged={paged}
+      />
+    </NextSiteShell>
+  );
+}
+
+/** Props of `NextTagPage`. */
+export interface NextTagPageProps<
+  KCount extends keyof RegisteredTable = keyof RegisteredTable,
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+> extends Pick<
+  NextAuthorPageProps<KCount, KPage, KPageOf, KRange>,
+  'site' | 'locale' | 'dir' | 'url' | 'header' | 'items' | 'cards' | 'labels' | 'facets' | 'paged'
+> {
+  /** Tag's localized label. */
+  readonly title: string;
+  /** Tag's localized description, for a site whose tags have one. */
+  readonly description?: string | undefined;
+  /** The posts of this page, for its schema.org `CollectionPage`. */
+  readonly parts: readonly { readonly name: string; readonly url: string }[];
+}
+
+/**
+ * Renders a tag's page inside `<NextSiteShell>`: its title, its description when it has one, schema.org
+ * `CollectionPage`, and `<NextBlogPosts>` with its posts.
+ *
+ * @param props - Site, tag label, header and listing props.
+ * @returns The full SSG tag page.
+ *
+ * @example
+ * <NextTagPage site={site} locale={locale} url={page.url} title={label} parts={parts} header={header} items={items} cards={cards} labels={labels} />
+ */
+export function NextTagPage<
+  KCount extends keyof RegisteredTable = keyof RegisteredTable,
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+>({
+  site,
+  locale,
+  dir = 'ltr',
+  url,
+  title,
+  description,
+  parts,
+  header,
+  items,
+  cards,
+  labels,
+  facets,
+  paged,
+}: NextTagPageProps<KCount, KPage, KPageOf, KRange>): ReactNode {
+  const collection = collectionPageOf({ name: title, url, description, locale, items: parts }, site);
+
+  return (
+    <NextSiteShell
+      site={site}
+      url={url}
+      title={title}
+      header={header}
+      structuredData={[collection]}
+      main={{ 'data-listing': 'tag' }}
+    >
+      <header data-slot="tag-header">
+        <h1>{title}</h1>
+        {description === undefined ? null : <p>{description}</p>}
+      </header>
       <NextBlogPosts
         labels={labels}
         items={items}

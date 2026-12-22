@@ -96,6 +96,15 @@ describe('routeShadowings', () => {
     ]);
   });
 
+  it("leaves the root of the term pages to a page of the site's own, and nothing under it", () => {
+    const found = shadowings({ pages, blog: posts }, [
+      ...src('pages', 'authors.mdx', 'authors/about.mdx'),
+      ...src('blog', 'news/bot/post.mdx'),
+    ]);
+
+    expect(found.map((d) => d.data)).toEqual([{ url: '/authors/about', route: '', shadowedBy: 'authors' }]);
+  });
+
   it("reports a term page under a collection's prefix", () => {
     const people = defineCollection({ ...landingPages, entry: 'person', base: 'authors/gustave' });
 

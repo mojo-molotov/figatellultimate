@@ -7,8 +7,8 @@
  *                                         └──> load-summary.md        the job's summary: the tables alone
  *
  * Key design decisions:
- *     - the JSON is the source, the tables and the charts are drawn from it, so that they cannot disagree; its sizes are
- *       in bytes and its times in milliseconds or seconds, as each name says, never rounded;
+ *     - the JSON is the source, the tables and the charts are drawn from it, so that they cannot disagree; its sizes
+ *       are in bytes and its times in milliseconds or seconds, as each name says, never rounded;
  *     - the charts are SVG files rather than a script: the reports' page renders Markdown and runs no script. Each one
  *       follows the reader's light or dark theme by itself, and the table under it gives its values as text.
  *
@@ -19,6 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { BenchmarkEnvironment } from './benchmarks/report.ts';
+import { BROTLI_LABEL, type Sizes } from './sizes.ts';
 
 /** The time from a click on next to the new page of the list, over a burst of clicks. */
 interface ClickTimes {
@@ -44,10 +45,8 @@ export interface LoadMeasurements {
   };
   readonly pages: readonly {
     readonly url: string;
-    readonly htmlBytes: number;
-    readonly htmlGzipBytes: number;
-    readonly scriptsBytes: number;
-    readonly scriptsGzipBytes: number;
+    readonly html: Sizes;
+    readonly scripts: Sizes;
   }[];
   /** The bytes on the wire of each step, empty when the navigation was skipped. */
   readonly navigation: readonly {
@@ -335,11 +334,11 @@ function renderMarkdown(measurements: LoadMeasurements, charts: ReadonlyMap<stri
     `- All client JavaScript (\`.next/static\`): ${String(sizes.clientScripts.files)} files, ${kb(sizes.clientScripts.bytes)}`,
     `- Search index (\`public/pagefind\`): ${kb(sizes.searchIndexBytes)}`,
     '',
-    '| Page | HTML | HTML gzip | JS loaded by the page | JS gzip |',
-    '|---|---|---|---|---|',
+    `| Page | HTML | HTML gzip | HTML ${BROTLI_LABEL} | JS loaded by the page | JS gzip | JS ${BROTLI_LABEL} |`,
+    '|---|---|---|---|---|---|---|',
     ...pages.map(
-      (page) =>
-        `| \`${page.url}\` | ${kb(page.htmlBytes)} | ${kb(page.htmlGzipBytes)} | ${kb(page.scriptsBytes)} | ${kb(page.scriptsGzipBytes)} |`,
+      ({ url, html, scripts }) =>
+        `| \`${url}\` | ${[html.raw, html.gzip, html.brotli, scripts.raw, scripts.gzip, scripts.brotli].map(kb).join(' | ')} |`,
     ),
     ...(navigation.length === 0
       ? []

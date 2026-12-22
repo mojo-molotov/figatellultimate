@@ -22,7 +22,7 @@ In this repository, this path comes first, and the steps below say how to do eac
 3. Run `release.yml` in mode `release`: while changesets wait, it opens the version pull request and nothing else. The user reviews and merges it.
 4. Run it in mode `rehearse`: it packs the packages and installs each one alone, on Linux and Windows, Node 24 and 26. It publishes nothing.
 5. For a package npm does not know yet, the user makes the first publish themselves, then attaches its trusted publisher: workflow `release.yml`, environment `npm`, direct publish allowed (Step 8).
-6. Run it in mode `release` again: it publishes to npm, once the user has approved the `npm` environment on GitHub.
+6. Run it in mode `release` again: it publishes to npm, once the user has approved the `npm` environment on GitHub. It reads the packages back from npm, then posts a short announcement in [Discussions](https://github.com/mojo-molotov/figatellultimate/discussions/categories/announcements), written from the changesets by `tooling/release/announce.mts`.
 
 Steps 3 and 6 are the user's to start, or to ask for by name. Asked only to "publish" or to "ship it", report where the repository stands on this path, what blocks the next step and who can do it, and propose the rehearsal.
 
@@ -69,7 +69,7 @@ Run the static checkers on each package: `publint`, `attw --pack .` (or `--profi
 
 Merging into `main` never publishes: figatellultimate's `main` is fed by batches of stable work, and a release is a separate decision of the user (the gitflow skill). Steps 3 and 4 change content, so they are done in `dev`; a batch then takes `dev` to `main`, and the `release/<version>` branch, which holds the versions and changelogs alone, starts from that `main`.
 
-This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <the head that was read>`, on a train (the gitflow skill), rebase the ones that conflict once what they conflict with is on `dev`, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `dev`, since the tarballs of Step 5 must be built with the merged dependencies.
+This step and the next are figatellultimate's own: skip them in another repository. Every release of figatellultimate ships with the dependencies Dependabot has proposed since the last one: merging them is part of the release, and asked for once and for all, so it needs no separate confirmation. Follow the dependabot skill (`.claude/skills/dependabot/SKILL.md`): read each update against the repository's rules, board each on a Dependabot train with `node tooling/train.ts <n> train/dependabot-<date> <the head that was read>` (never a bare `gh pr merge`, which would join `dev`), rebase the ones that conflict once what they conflict with is on `dev`, remove every leftover `dependabot/*` branch, then `pnpm install` and `pnpm check` on `dev`, since the tarballs of Step 5 must be built with the merged dependencies.
 
 If a pull request cannot be merged, stop the release there and hand back to the user as that skill says; resume once they have decided.
 
@@ -145,6 +145,7 @@ After the publish job:
 
 - `npm view <pkg>@<version> dist.attestations --json` (or the npmjs.com page) shows provenance for each package; `npm audit signatures` in a fresh consumer passes.
 - Install from the real registry into a clean directory and run the same smoke import as Step 5.
+- The announcement is posted, and reads well: on the release commit, `node tooling/release/announce.mts` prints it again without posting. A dull one means dull changesets: edit the post, and write the next ones for users. For a first publish made by hand (path, point 5), run it with `--post` once the user agrees.
 - Git tags and GitHub releases exist for each package; dormant checks that depended on "first release" (e.g. breaking-change gates keyed on `0.0.0`) are now active — tell the user.
 
 ## When something goes wrong

@@ -44,7 +44,7 @@ import {
   splitArchiveBatches,
   type AgentCatalog,
   type ArchiveBatchItem,
-  type ExposedEntryLookup,
+  type ExposedLookup,
   type ListingLocales,
   type LlmsHelpers,
   type MetadataFields,
@@ -144,6 +144,14 @@ export interface NextMdxEvaluation {
   readonly memoryLimitMb?: number | undefined;
 }
 
+/** A term whose page is exposed to LLMs, as `#figatellultimate/site` gives it. */
+export interface ExposedTerm<L extends string, K extends string> {
+  readonly locale: L;
+  readonly title: K;
+  readonly description?: K;
+  readonly entries: readonly string[];
+}
+
 /** Generated `#figatellultimate/site` manifest shape consumed directly by `createNextSiteCore`. */
 export interface NextSiteManifest<
   L extends string,
@@ -162,6 +170,11 @@ export interface NextSiteManifest<
   readonly urls: NextSiteUrls<L, Base, C, Found>;
   /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`, omitted when the site has no navigation. */
   readonly navigationOf?: ((locale: L) => readonly NavigationNode<K>[]) | undefined;
+  /**
+   * Generated when a taxonomy exposes its term pages to LLMs (`pages.llms`): the message keys of a term's texts and
+   * the URLs of its entries, by its page's URL.
+   */
+  readonly exposedTermOf?: ((url: string) => ExposedTerm<L, K> | undefined) | undefined;
   /** Limits of isolated MDX evaluation, declared in `figatellultimate.config.ts`. */
   readonly evaluation?: NextMdxEvaluation | undefined;
 }
@@ -298,7 +311,16 @@ export function createNextSiteCore<
 
   const llms = createLlms({
     urls: urls.mounted,
-    find: async (url): Promise<ExposedEntryLookup | undefined> => {
+    find: async (url): Promise<ExposedLookup | undefined> => {
+      const term = manifest.exposedTermOf?.(url);
+
+      if (term !== undefined) {
+        const t = await i18n.getTranslations(term.locale);
+        const description = term.description === undefined ? {} : { description: t(term.description) };
+
+        return { kind: 'term', term: { title: t(term.title), ...description, entries: term.entries } };
+      }
+
       const found = await urls.findByUrl(url);
 
       if (found === undefined || !isEntry(found)) return undefined;
@@ -667,6 +689,12 @@ export interface NextAuthorTermPage<
     | undefined;
 }
 
+/** Generated tag term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
+export type NextTagTermPage<L extends string = string, Tag extends string = string, K extends string = string> = Omit<
+  NextAuthorTermPage<L, Tag, K>,
+  'content'
+>;
+
 /** Generated series term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
 export interface NextSeriesTermPage<L extends string = string, Series extends string = string> {
   readonly url: string;
@@ -712,7 +740,14 @@ export interface NextBlogSource<
   readonly folderBatches: () => readonly Folder[];
   /** Generated referenced taxonomies and their term-page helpers. */
   readonly taxonomies: {
-    readonly tags: { readonly terms: readonly Tag[]; readonly field?: string | undefined };
+    /** Its page helpers are there when the tags have pages (`blogPreset`'s `tags.pages`), all together. */
+    readonly tags: {
+      readonly terms: readonly Tag[];
+      readonly field?: string | undefined;
+      readonly base?: Base | undefined;
+      readonly findByUrl?: ((url: string) => NextTagTermPage<L, Tag, K> | undefined) | undefined;
+      readonly listingIndexes?: (() => readonly NextTagTermPage<L, Tag, K>[]) | undefined;
+    };
     readonly authors: {
       readonly base: Base;
       readonly field?: string | undefined;
@@ -733,6 +768,9 @@ export interface NextBlogSource<
     };
   };
 }
+
+/** Posts per page of the filtered root when no listing of its locale is paginated. */
+const DEFAULT_ROOT_POSTS = 12;
 
 /** The blog root as one listing: its locale's every post, whatever their folder. */
 export interface BlogRootListing<L extends string> {
@@ -802,13 +840,15 @@ export interface NextBlogRoutesKit<
   readonly blogListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
   /** Ready-to-export `app/[locale]/author-listing/[...term]/route.ts` handlers. */
   readonly authorListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
+  /** Ready-to-export `app/[locale]/tag-listing/[...term]/route.ts` handlers; no address without tag pages. */
+  readonly tagListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
 }
 
 /**
- * Creates pure server blog Route Handlers (`feedRoute`, `oembedRoute`, `blogListingRoute`, `authorListingRoute`) and
- * shared data loaders over a `NextSiteCore` and a generated blog collection source (`siteManifest.collections.blog`)
+ * Creates pure server blog Route Handlers (`feedRoute`, `oembedRoute`, `blogListingRoute`, `authorListingRoute`,
+ * `tagListingRoute`) and shared data loaders over a `NextSiteCore` and a generated blog collection source (`siteManifest.collections.blog`)
  * with zero React or client imports. Pass the returned kit to `createNextBlog(siteKit, blogRoutes)` for the React
- * blog/author/series page routes.
+ * blog/author/tag/series page routes.
  *
  * @param siteCore - Pure server core returned by `createNextSiteCore`.
  * @param source - Generated blog collection descriptor (e.g. `siteManifest.collections.blog`).
@@ -929,7 +969,7 @@ export function createNextBlogRoutes<
 
     const { locale } = folder;
     const entries = index.filter((item) => item.locale === locale && item.reserved !== true);
-    const perPage = listingIndexes().find((leaf) => leaf.locale === locale)?.perPage ?? folder.perPage ?? 1;
+    const perPage = listingIndexes().find((leaf) => leaf.locale === locale)?.perPage ?? DEFAULT_ROOT_POSTS;
 
     return {
       locale,
@@ -950,13 +990,26 @@ export function createNextBlogRoutes<
   const rootListings = (): readonly BlogRootListing<L>[] =>
     folderBatches().flatMap((folder) => rootListingOf(folder) ?? []);
 
-  /** The page listing the posts of these authors: the blog's root, filtered on them. */
+  // Each locale's root, found once: a build asks for it at every post.
+  const roots = new Map<L, { readonly first: string } | undefined>();
+
+  /** The page listing the posts of several authors: the blog's root, whether it lists folders or the posts themselves. */
   function authorsUrlOf(keys: readonly Author[], locale: L): string | undefined {
-    const root = rootListings().find((listed) => listed.locale === locale);
+    if (keys.length < 2) return undefined;
+
+    if (!roots.has(locale))
+      roots.set(
+        locale,
+        [...folderBatches().filter((folder) => rootListingOf(folder) !== undefined), ...listingIndexes()].find(
+          (listed) => listed.locale === locale && listed.level === null,
+        ),
+      );
+
+    const root = roots.get(locale);
 
     if (root === undefined) return undefined;
 
-    const engine = postsEngine([], root.perPage);
+    const engine = postsEngine([], 1);
 
     return `${root.first}${engine.write({ facets: { authors: keys }, sort: engine.sorts[0] ?? '', page: 1 })}`;
   }
@@ -1072,6 +1125,13 @@ export function createNextBlogRoutes<
     collection,
   });
 
+  const tagListingRoute = createBlogListingRoute({
+    listings: taxonomies.tags.listingIndexes ?? (() => []),
+    listing,
+    segment: 'term',
+    collection,
+  });
+
   return {
     source,
     fields: blogFields,
@@ -1086,5 +1146,6 @@ export function createNextBlogRoutes<
     oembedRoute,
     blogListingRoute,
     authorListingRoute,
+    tagListingRoute,
   };
 }

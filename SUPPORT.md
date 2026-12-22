@@ -2,10 +2,12 @@
 
 Use the right channel so your question or report reaches the right place quickly:
 
-## Usage questions and feedback
+## Questions and ideas
 
 - Check the [documentation](https://figatellultimate.vercel.app/) first.
-- For questions, ideas, or feature requests, open an issue using the [Feature request template](https://github.com/mojo-molotov/figatellultimate/issues/new/choose).
+- Ask for help in [Q&A](https://github.com/mojo-molotov/figatellultimate/discussions/categories/q-a): the answer stays there for the next person.
+- Talk over an idea in [Ideas](https://github.com/mojo-molotov/figatellultimate/discussions/categories/ideas), even a vague one.
+- Already know what you need, and why? Open a [feature request](https://github.com/mojo-molotov/figatellultimate/issues/new/choose).
 
 ## Bug reports
 

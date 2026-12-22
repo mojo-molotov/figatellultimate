@@ -37,7 +37,7 @@ const blog = blogPreset({
     islands: '/covers/placeholder-108.jpeg',
     maquis: '/covers/placeholder-194.jpeg',
   },
-  tags: DEMO_TAGS,
+  tags: { terms: DEMO_TAGS, messages: ['label', 'description'], pages: { perPage: AUTHOR_PER_PAGE } },
   authors: {
     terms: Object.fromEntries(DEMO_AUTHOR_KEYS.map((author) => [author, { avatar: `/authors/${author}.jpeg` }])),
     perPage: AUTHOR_PER_PAGE,

@@ -10,12 +10,13 @@ import type { Snapshot } from './benchmark-history.ts';
 import {
   arr,
   f,
+  fluid,
   num,
   renderDashboardPage,
   str,
   type DashboardKpi,
   type DashRuntime,
-  type PreviousRunLink,
+  type DashboardRun,
 } from './kit.ts';
 import { openZoomDialog } from './zoom-dialog.ts';
 
@@ -24,7 +25,7 @@ const fmtMib = (bytes: number): string => `${(bytes / (1024 * 1024)).toFixed(1)}
 
 const BENCH_STYLE = `
 .trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
-.trend-grid .card{padding:22px}
+.trend-grid .card{padding:${fluid(16, 22)}}
 .trend-stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
 .trend-stat strong{font-size:clamp(20px,2vw,26px);letter-spacing:-.04em}
 .trend-context{color:var(--fg-soft);font-size:14px}
@@ -1090,11 +1091,8 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
 /** Parses `files/benchmark.json` into the Performance & Profiling Studio HTML. */
 export function renderBenchmarksDashboard(
   rawJson: unknown,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
+  options: DashboardRun & {
     readonly history?: readonly Snapshot[];
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   } = {},
 ): string | undefined {
   const history = options.history ?? [];
@@ -1216,11 +1214,9 @@ export function renderBenchmarksDashboard(
     kpis,
     data: { steps, baseline, caches, envs, profiles, history, mixedRunners, run: options.run },
     extraStyle: BENCH_STYLE,
-    links: [
-      { label: 'Raw JSON', href: 'files/benchmark.json' },
-      ...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : []),
-    ],
+    links: [...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : [])],
     previousRuns: options.previousRuns,
+    latestRun: options.latestRun,
     clientHelpers: [openZoomDialog],
     clientFns: [
       mountBenchOverview,

@@ -6,9 +6,9 @@ Aim for a first response within seven days. Keep discussion on GitHub in English
 
 1. **Read the request in context.** Check the [issue forms](../../.github/ISSUE_TEMPLATE), edits, comments and linked PRs. Record who encounters the problem and the expected and observed behavior. Keep the reporter's original evidence when revising the scope.
 2. **Reproduce or identify the gap.** For a bug, record the smallest input, command or navigation sequence, environment, revision, expected result and actual result. For mobile failures include the device, browser version and viewport state. If reproduction fails, say which configurations you tried and ask for the smallest missing detail. For a proposal, check whether the current API or documentation already solves the use case.
-3. **Bound the work.** Keep one independently verifiable outcome per issue. Put exclusions in Notes. Split unrelated outcomes and link prerequisites. Give each Done when bullet a concrete check, including a manual procedure where automation cannot verify it. Use [just-in-time refinement](jit-refinement.md) for early ideas.
+3. **Bound the work.** Keep one independently verifiable outcome per issue. Put exclusions in Notes. Split unrelated outcomes and link prerequisites. Give each Done when bullet a concrete check, including a manual procedure where automation cannot verify it. An early idea needs only its intent and its evidence until someone wants to start it.
 4. **Compare existing work.** Search open and closed issues by symptom, component and alternate terminology. Check the linked fixes against current `dev`. A recurrence after a fix may deserve a regression issue. If two reports require different checks, keep both and describe the shared dependency. For duplicates, propose a canonical issue that preserves unique evidence and links. Confirm the decision before linking, merging scope or closing.
-5. **Classify and prioritize.** Choose the most specific existing type and area. Apply exactly one confirmed effort estimate. Record the [priority, evidence level and horizon](planning.md) with a reason, then select the milestone and project. A severe but unreproduced bug can have high priority while investigation is pending.
+5. **Classify and prioritize.** Choose the most specific existing type and area. Apply exactly one confirmed effort estimate. Record the [priority and the evidence level](#priority-and-evidence) with a reason, then select the milestone and project. A severe but unreproduced bug can have high priority while investigation is pending.
 6. **Check ownership.** Look for assignments, recent claims and open PRs. Confirm availability before assigning a contributor. If ownership is unclear, ask the current claimant for status and leave the work unclaimed by anyone else. Apply [good first issue](good-first-issues.md) only to eligible work.
 
 Use `gh label list --limit 100` to check names. Types include `bug`, `enhancement`, `documentation` and `research`. Areas include `area:core` and `area:testing`. The effort scale is XS (1), S (2), M (3), L (5) and XL (8), using labels such as `effort:XS`. Consider splitting XL. Re-estimate after a split, scope change or material new evidence and recalculate the milestone total from current labels.
@@ -26,9 +26,108 @@ Before pickup, check current code, tests, published reports and user feedback. C
 
 - **Confirm** the gap and how to verify the fix.
 - **Rewrite** the Scope and Done when list when the premise changed. Explain which checks remain.
-- **Close** after review. For completion, link the merged change and evidence for each criterion. For a duplicate, link the canonical issue and transfer unique details first. For a declined proposal, record why and what would justify reopening it.
+- **Close** after review. For completion, link the merged change and evidence for each criterion. For a duplicate, link the canonical issue and transfer unique details first. For a declined proposal, follow [Say no](#say-no).
 
 For example, a failed mobile Next link and a missing browser regression test can share a reproduction. Link them as related. Verify the fix on the affected device and the regression check in its browser job separately.
+
+## Priority and evidence
+
+Every priority states its reason.
+
+| Level | Definition |
+| --- | --- |
+| `P0` | Security vulnerability, data loss, or a broken `main` or `dev` that blocks all work. |
+| `P1` | Regression a user meets, release blocker, or a reliability fault that slows delivery. |
+| `P2` | Improvement with a clear value soon. |
+| `P3` | Idea, polish or research nothing waits for. |
+
+Say where the issue comes from, with a link: **observed** in use, a test or an audit, **requested** by someone, **measured** by a benchmark or a scanner, or **assumed**, to be verified before any large work.
+
+## Check an issue before pickup
+
+Run this read-only check from a checkout with its dependencies installed, with the issue's number.
+
+```sh
+gh api repos/{owner}/{repo}/issues/312 | node tooling/issue-readiness.ts
+```
+
+- **Exit 0, review.** Confirm the premise on the current `dev`. For each bullet name an observable result and a test or a manual check. Read the comments for blockers outside GitHub's dependency links.
+- **Exit 1, triage.** Correct each reason it returns, then run it again before claiming the issue.
+- **Exit 2, input unavailable.** Check access, the issue's state and the response. A missing dependency summary leaves the blockers unknown: do not start.
+
+An issue ready to start has a title, a concrete **Scope**, testable **Done when** bullets, a milestone, exactly one `effort:*` label, no open blocker, and neither `state:blocked` nor `needs-triage`. For a tracking issue, pick a child. The forms ask for no effort: a maintainer sets the label during triage.
+
+## Say no
+
+A request holds a need and a solution. Often only the solution is wrong, so look for the need first, and refuse only what is left. This applies to issues, to pull requests and to an agent's own ideas.
+
+### 1. Find the need
+
+Answer three questions from the text, the code and the linked work: who is stuck, doing what, and how do they manage today? If the text does not say, ask for one real case, in one question. Do not argue about a solution before knowing what it is for.
+
+### 2. Name the objection, and prove it
+
+"Over-engineered" alone is an opinion. Each objection needs its proof, and comes with something to offer:
+
+| Objection | Proof | Offer instead | Skill |
+| --- | --- | --- | --- |
+| **Already possible** | The option, page or test that does it | The example they needed, added where they looked for it | [docs-writing](../../.claude/skills/docs-writing/SKILL.md) |
+| **A question, not a task** | Nothing to change in the repository once it is answered | The answer, in a discussion where the next person finds it | [issue-pickup](../../.claude/skills/issue-pickup/SKILL.md) |
+| **No known need** | Nobody stuck, no case after asking | A discussion, with what would settle it | [issue-pickup](../../.claude/skills/issue-pickup/SKILL.md) |
+| **Over-engineered** | One caller today; options or layers nobody uses | The direct code now, the abstraction at the second or third real use | [abstraction-placement](../../.claude/skills/abstraction-placement/SKILL.md) |
+| **Premature optimization** | No measurement, or a gain nobody would notice | A benchmark first, and the figure from which it is worth doing | [measure-before-optimizing](../../.claude/skills/measure-before-optimizing/SKILL.md) |
+| **Breaks the core** | The rule or the import it breaks, quoted | A port and an adapter, a callback, or code in the app | [layer-boundaries](../../.claude/skills/layer-boundaries/SKILL.md) |
+| **Breaks users** | The use that stops working | An addition beside the old way, a deprecation, or the next breaking version | [public-contract-safety](../../.claude/skills/public-contract-safety/SKILL.md) |
+| **Too specific** | It serves one site or one taste | A recipe in the docs, or the smallest extension point that lets the app do it | [package-entry](../../.claude/skills/package-entry/SKILL.md) |
+| **Costs more than it brings** | What must follow it for ever: code, docs, tests, a dependency | The simpler way to the same result, or an existing tool | [dependency-gate](../../.claude/skills/dependency-gate/SKILL.md) |
+| **Too large** | Several results in one request | A first part useful by itself, the others in their own issues | [backlog-authoring](../../.claude/skills/backlog-authoring/SKILL.md) |
+| **Hides the cause** | The symptom goes, the fault stays | The fix of the cause, the workaround written on the issue meanwhile | [regression-first](../../.claude/skills/regression-first/SKILL.md) |
+| **Lowers a guard** | The test, threshold or permission it weakens | The same result with the guard kept | [test-integrity](../../.claude/skills/test-integrity/SKILL.md), [workflow-security](../../.claude/skills/workflow-security/SKILL.md) |
+
+Give the strongest objection, not the whole list. If the proof does not come, the objection falls.
+
+### 3. Choose the answer
+
+Take the first that fits:
+
+1. **Yes, smaller.** Rewrite the Scope and Done when around the need, and say what was left out.
+2. **Yes, in parts.** Keep the first useful part here, and link an issue for each other part worth doing. A part nobody would use alone is not a part: the audit of December 2026 found many "first slices" that no package could import (#758).
+3. **Yes, elsewhere.** In the app, a recipe, another package or an upstream project: say where, and help it start.
+4. **Yes, as a discussion.** There is something to talk about, but nothing to build yet: convert the issue (below).
+5. **Not yet.** Name the one thing awaited: a measurement, a second case, a blocker. Label it `state:blocked` or `needs-triage`, and keep it open.
+6. **No.** The need is gone, or no answer above serves it at a fair cost.
+
+**When to convert.** An issue is work someone can finish; a discussion is a conversation. Ask whether you could write one testable Done when:
+
+| The issue holds | Category |
+| --- | --- |
+| A question about using figatellultimate | [Q&A](https://github.com/mojo-molotov/figatellultimate/discussions/categories/q-a), its answer marked |
+| An idea without a case yet, or with several possible directions | [Ideas](https://github.com/mojo-molotov/figatellultimate/discussions/categories/ideas) |
+| Something made with figatellultimate, or an experience to share | [Show and tell](https://github.com/mojo-molotov/figatellultimate/discussions/categories/show-and-tell) |
+
+Keep the issue when it holds a bug, even badly described (ask for the steps), when a pull request or another issue depends on it, or when its need is clear and only its solution is debated. Never convert to avoid saying no: a request that will not be done deserves its reason. Tell the author why in a comment first, and what would make it an issue again: a real case, or an agreed direction. When the discussion gets there, open a new issue that links to it.
+
+Only GitHub's page converts, with "Convert to discussion" in the issue's right margin: neither `gh` nor the API does. An agent proposes the category and the comment, and the maintainer converts.
+
+A compromise must serve the need. An option added to please both sides, which nobody would turn on, is worse than a no. Do not say "not yet" for a no: it leaves someone waiting. Being hard or old is never the reason.
+
+Nested collections went this way (#843). The need was nested addresses, which folders side by side already give. The feature was declined, its confusing error became the issue, and a case that folders side by side cannot solve would reopen the question.
+
+### 4. Answer the person
+
+- Start with the need, in your words, so that they can correct it.
+- Give the reason and its proof, then what they can do today.
+- Say what would change the decision, and mean it.
+- After two rounds without a new fact, stop arguing: sum up both sides, and the maintainer decides.
+- Discuss the idea, never the person, and thank them for what the request brought.
+
+The maintainer decides on a refusal: an agent proposes it, and closes only once they agree, never to bring the number of open issues down. A security report or a tracking issue is never declined this way. What remains of a half-delivered issue moves to its own issue first.
+
+```sh
+gh issue close <n> --reason "not planned" --comment "<the need, why not, what to do today, what would reopen it>"
+```
+
+Use `completed` only when every criterion is proved, and `duplicate` when another issue covers every outcome. For a pull request, the [pr-triage skill](../../.claude/skills/pr-triage/SKILL.md#say-no) says what changes.
 
 ## Inactive issues and pull requests (reversible)
 

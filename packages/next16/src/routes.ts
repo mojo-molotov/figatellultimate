@@ -520,8 +520,22 @@ export interface BlogFeedRouteOptions<L extends string, FLabel extends string = 
   readonly forLocale: (locale: L) => BlogFeedLocaleTexts<FLabel> | Promise<BlogFeedLocaleTexts<FLabel>>;
 }
 
-/** An hour in a shared cache, then served stale while it is fetched again; a feed reader always revalidates. */
+/** An hour in a shared cache, then served stale while it is fetched again; a feed reader revalidates by its `ETag`. */
 const FEED_CACHE = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+
+/** Answers a feed, or 304 without its body to a reader that already holds it. */
+async function feedResponse(request: Request, body: string, contentType: string): Promise<Response> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)));
+  const etag = `"${Array.from(digest.subarray(0, 16), (byte) => byte.toString(16).padStart(2, '0')).join('')}"`;
+  const headers = { 'content-type': contentType, 'cache-control': FEED_CACHE, etag };
+
+  // A proxy that compresses the body weakens the validator (`W/`): it still names the same feed.
+  const held = (request.headers.get('if-none-match') ?? '').split(',').map((tag) => tag.trim().replace(/^W\//, ''));
+
+  return held.includes(etag) || held.includes('*')
+    ? new Response(null, { status: 304, headers })
+    : new Response(body, { headers });
+}
 
 /** What a feed filters on: the listing's facets, and a series, which has its own page. */
 const FEED_FACETS = ['authors', 'series', 'tags'] as const;
@@ -695,9 +709,9 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
         building.catch(() => whole.delete(locale));
       }
 
-      const body = await (selection.search === '' ? whole.get(locale) : build(locale, selection));
+      const body = await ((selection.search === '' ? whole.get(locale) : undefined) ?? build(locale, selection));
 
-      return new Response(body, { headers: { 'content-type': contentType, 'cache-control': FEED_CACHE } });
+      return feedResponse(request, body, contentType);
     },
   };
 }
@@ -778,7 +792,8 @@ export function sitemapRoute(options: SitemapRouteOptions): StaticGetRoute {
  * Static Agentic Resource Discovery (ARD) JSON route (`app/.well-known/ard.json/route.ts`).
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
- * @returns `generateStaticParams`, and a static `GET` handler returning `application/json`.
+ * @returns `generateStaticParams`, and a static `GET` handler returning `application/ai-catalog+json; charset=utf-8`,
+ *   the media type ARD asks for.
  *
  * @example
  * export const { GET, generateStaticParams } = ardRoute(agentCatalog);
@@ -786,13 +801,16 @@ export function sitemapRoute(options: SitemapRouteOptions): StaticGetRoute {
 export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
   return {
     generateStaticParams: withoutParams,
-    GET: () => Response.json(catalog()),
+    GET: () =>
+      new Response(JSON.stringify(catalog()), {
+        headers: { 'content-type': CONTENT_TYPES.aiCatalog },
+      }),
   };
 }
 
 /**
  * Static AI Catalog JSON route (`app/.well-known/ai-catalog.json/route.ts`), serving the same manifest as `ardRoute`
- * under `CONTENT_TYPES.aiCatalog` (`application/ai-catalog+json`).
+ * at the path AI Catalog registers.
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
  * @returns `generateStaticParams`, and a static `GET` handler returning `application/ai-catalog+json; charset=utf-8`.
@@ -801,11 +819,5 @@ export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
  * export const { GET, generateStaticParams } = aiCatalogRoute(agentCatalog);
  */
 export function aiCatalogRoute(catalog: () => AgentCatalog): StaticGetRoute {
-  return {
-    generateStaticParams: withoutParams,
-    GET: () =>
-      new Response(JSON.stringify(catalog()), {
-        headers: { 'content-type': CONTENT_TYPES.aiCatalog },
-      }),
-  };
+  return ardRoute(catalog);
 }

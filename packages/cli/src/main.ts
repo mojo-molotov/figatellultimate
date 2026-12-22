@@ -59,6 +59,7 @@ import { generateCompletions } from './input/completions.js';
 import { loadConfig, type LoadedConfig } from './input/load-config.js';
 import type { NextSettings } from './input/next-app.js';
 import { countDiagnostics, fresh, problemsOf, reported, reportLines } from './output/report.js';
+import { REDIRECTS_FILE } from './pipeline/redirects.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
 import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';
 import { mapBlocks, projectMap } from './pipeline/inspect.js';
@@ -451,6 +452,11 @@ function runMigrateCommand(ui: Ui, command: Command, cwd: string): Promise<numbe
       ui.block('Locale route folders', [...result.appRoutes]);
     }
 
+    if (result.leftOut !== undefined && result.leftOut.length > 0) {
+      ui.warn('`exclude` leaves these files out, so they are not moved. Move them by hand before you lift it:');
+      ui.block('Files left out', [...result.leftOut]);
+    }
+
     if (result.invalidRedirects === true) {
       ui.error('redirects.json is not a list of { from, to }: fix or remove it, nothing is moved.');
       ui.outro(ui.style.red('Nothing migrated'));
@@ -675,9 +681,11 @@ function runWatch(
       const configName = basename(loaded.path);
 
       const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
-        if (isStopped() || (filename !== null && filename !== configName)) return;
+        if (isStopped() || (filename !== null && filename !== configName && filename !== REDIRECTS_FILE)) return;
 
-        reload = true;
+        // The redirect table is read by each run: a change of it alone reloads nothing.
+        if (filename !== REDIRECTS_FILE) reload = true;
+
         runner.trigger();
       });
 

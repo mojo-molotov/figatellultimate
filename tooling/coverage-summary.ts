@@ -9,7 +9,8 @@
  * Key design decisions:
  *     - Per package, summed over its files: what a reader looks for; the HTML report has the files.
  *     - Counts beside the percentages, and no grade nor threshold: coverage is a report, never a target.
- *     - Written here rather than by a third-party action: vitest's own summary, read with Node alone, checked by a test.
+ *     - Written here rather than by a third-party action: vitest's own summary, read with Node alone, checked by a
+ *       test.
  *     - The summary is validated before it is read; a broken one is a returned error, printed by the entry point.
  *
  * Invariants, checked by `__tests__/coverage-summary.test.ts`:

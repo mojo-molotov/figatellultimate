@@ -8,7 +8,8 @@
  *     - The blog's root shows its folders, or its posts when its address filters or sorts them (`filtered`): what the
  *       address asks for wins, on a phone too, where the root otherwise loads its folders on scroll and the filtered
  *       posts keep their pages, as a `/page/2` address does. Any other parameter (a campaign's `utm_source`) means
- *       nothing here and leaves the folders.
+ *       nothing here and leaves the folders. So does an address that selects nothing once the posts are known (an
+ *       author who is gone, the default sort): the pages of a list of every post would be those of the folders.
  *     - The last filter cleared, the address is the root's again and so is the page: its heading takes the focus, the
  *       control that had it being gone.
  *
@@ -75,6 +76,8 @@ export interface NextBlogPostsProps<
   readonly paged?: PagedListing | undefined;
   /** Optional heading rendered above the controls. */
   readonly heading?: ReactNode;
+  /** Shown instead when the address turns out to select nothing. */
+  readonly unselected?: ReactNode;
   readonly optionsIcon?: ReactNode;
   readonly paginationIcons?: PaginationIcons | undefined;
 }
@@ -103,6 +106,7 @@ export function NextBlogPosts<
   labels,
   paged,
   heading,
+  unselected,
   optionsIcon = DEFAULT_OPTIONS_ICON,
   paginationIcons = DEFAULT_PAGINATION_ICONS,
 }: NextBlogPostsProps<KCount, KPage, KPageOf, KRange>): ReactNode {
@@ -122,6 +126,7 @@ export function NextBlogPosts<
           paged={paged}
           facets={facets}
           heading={heading}
+          unselected={unselected}
           optionsIcon={optionsIcon}
           paginationIcons={paginationIcons}
           labels={formattedLabels}
@@ -227,67 +232,72 @@ export function NextBlogFolderSections<
 
   return (
     <NextUrlBoundary first={paged.first} page={paged.page} segment={paged.segment}>
-      {(url) => (
-        <FoldersOrPosts
-          posts={
-            filtered !== undefined && selectsPosts(url.search) ? (
-              <NextBlogPosts
-                heading={<h1>{title}</h1>}
-                items={NO_ITEMS}
-                cards={NO_CARDS}
-                locale={locale}
-                dir={dir}
-                facets={filtered.facets}
-                labels={filtered.labels}
-                paged={filtered.paged}
-                paginationIcons={paginationIcons}
-              />
-            ) : undefined
-          }
-          headingRef={headingRef}
-          folders={
-            <BlogFolderSectionsView
-              headingRef={headingRef}
-              level={level}
-              title={title}
-              keys={keys}
-              sections={sections}
-              paged={paged}
-              url={url}
-              locale={locale}
-              dir={dir}
-              paginationIcons={paginationIcons}
-              labels={formattedLabels}
-              renderCategory={(section, index) => (
-                <Collector>
-                  <EntryCard
-                    priority={index < eagerCategories}
-                    href={section.href ?? paged.first}
-                    title={section.title}
-                    {...(section.description === undefined ? {} : { description: section.description })}
-                    {...(section.image === undefined ? {} : { image: section.image })}
-                    locale={locale}
-                    labels={cardLabels}
-                  />
-                </Collector>
-              )}
-              renderPost={(card, rank) => (
-                <NextPostCard
-                  card={card}
-                  headingLevel={3}
-                  priority={rank < eagerPosts}
-                  imageSizes={CATEGORY_CARD_IMAGE_SIZES}
+      {(url) => {
+        const folders = (
+          <BlogFolderSectionsView
+            headingRef={headingRef}
+            level={level}
+            title={title}
+            keys={keys}
+            sections={sections}
+            paged={paged}
+            url={url}
+            locale={locale}
+            dir={dir}
+            paginationIcons={paginationIcons}
+            labels={formattedLabels}
+            renderCategory={(section, index) => (
+              <Collector>
+                <EntryCard
+                  priority={index < eagerCategories}
+                  href={section.href ?? paged.first}
+                  title={section.title}
+                  {...(section.description === undefined ? {} : { description: section.description })}
+                  {...(section.image === undefined ? {} : { image: section.image })}
+                  locale={locale}
+                  labels={cardLabels}
                 />
-              )}
-              renderLink={(href, text, slot) => (
-                <NextLink href={href} data-slot={slot}>
-                  {text}
-                </NextLink>
-              )}
-            />
-          }
-        />
-      )}
+              </Collector>
+            )}
+            renderPost={(card, rank) => (
+              <NextPostCard
+                card={card}
+                headingLevel={3}
+                priority={rank < eagerPosts}
+                imageSizes={CATEGORY_CARD_IMAGE_SIZES}
+              />
+            )}
+            renderLink={(href, text, slot) => (
+              <NextLink href={href} data-slot={slot}>
+                {text}
+              </NextLink>
+            )}
+          />
+        );
+
+        return (
+          <FoldersOrPosts
+            posts={
+              filtered !== undefined && selectsPosts(url.search) ? (
+                <NextBlogPosts
+                  heading={<h1>{title}</h1>}
+                  unselected={folders}
+                  items={NO_ITEMS}
+                  cards={NO_CARDS}
+                  locale={locale}
+                  dir={dir}
+                  facets={filtered.facets}
+                  labels={filtered.labels}
+                  paged={filtered.paged}
+                  paginationIcons={paginationIcons}
+                />
+              ) : undefined
+            }
+            headingRef={headingRef}
+            folders={folders}
+          />
+        );
+      }}
     </NextUrlBoundary>
   );
 }

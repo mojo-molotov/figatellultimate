@@ -1,6 +1,6 @@
 # Configuration and content
 
-Everything is declared once in `figatellultimate.config.ts`, as data: each `define…` validates its part where it is written and throws, saying what to fix, on an invalid declaration. For standard sections, prefer the high-level business presets (`pagesCollection`, `blogPreset`, `landingPagesCollection` from `@figatellultimate/core`) over hand-assembling grammars, `folderPages` and taxonomies; they compile to the exact same validated collections and mix freely with `defineCollection` / `defineTaxonomy`.
+Everything is declared once in `figatellultimate.config.ts`, as data: each `define…` validates its part where it is written and throws, saying what to fix, on an invalid declaration. For standard sections, prefer the high-level business presets (`pagesCollection`, `blogPreset`, `landingPagesCollection` from `@figatellultimate/core`) over hand-assembling grammars, `folderPages` and taxonomies; they compile to the exact same validated collections and mix freely with `defineCollection` / `defineTaxonomy`. Each used tag has its page at `/tags/<tag>` by default; `tags: { terms, pages: false }` for none, or `pages: { base, perPage, index, indexed, llms, ownRoot }`. A page of the site's own at `/tags` (an index of the tags) can live beside them, in the content or as `app/[locale]/tags/page.tsx`: confirm it with `ownRoot: true`, or the build warns (`own-root`). A tag's page stays `noindex` and out of the sitemap unless `indexed: true`, and out of `llms.txt` and `llms-full.txt` unless `llms: true`; each is asked for on its own. It is served by the blog kit's `blog.tagsRoute` (`app/[locale]/tags/[...url]/page.tsx`) and `blogRoutes.tagListingRoute` (`app/[locale]/tag-listing/[...term]/route.ts`).
 
 ```ts
 import { join } from 'node:path';
@@ -65,7 +65,7 @@ A collection gathers documents sharing a path shape. `entry` names its generated
 | `references`                                  | Frontmatter fields referencing a taxonomy.                                                   |
 | `metadata`                                    | The fields holding title, description, image, dates, robots, boolean `noindex`, canonical URL and `order`. The presets read `title`, `description` and `image` by default (`pagesCollection` also `order`, `blogPreset` also `date`), what you write completing them; `defineCollection` reads only what you name. |
 | `indexed`                                     | `false` marks pages of the collection (or `blogPreset` / taxonomy `pages`) `noindex` and takes them out of `sitemap.xml` and `llms.txt`. Local search and feeds can still show them. An entry can opt back in with `noindex: false`, unless its own `robots` directive forbids indexing. A page indexed in one language and not in another is reported (`indexing-mismatch`, a warning). An entry’s own exclusion also keeps it out of search and feeds. |
-| `llms`                                        | What it exposes to LLMs: `{ include: ['docs', 'docs/*'], exclude: 'llmExclude' }`.           |
+| `llms`                                        | What it exposes to LLMs: `{ include: ['docs', 'docs/*'], exclude: 'llmExclude' }`. A taxonomy's `pages.llms: true` exposes its term pages, whatever their `indexed`, and needs `pages.metadata.title`. |
 | `searchable`                                  | Whether the local search indexes it (default `true`).                                        |
 | `folderPages`                                 | Folders with a page of their own (`root`, `levels`, `preview`, `perPage`, `index`, `images`). |
 | `mounted`                                     | `false`: no page at all, read through its getters only (a taxonomy's content).               |
@@ -95,7 +95,8 @@ The path of a file is its structure: no frontmatter field says which category or
 | `content/blog/news/launch.mdx`    | default  | `/blog/news/launch`    |
 | `content/blog/news/en/launch.mdx` | `en`     | `/en/blog/news/launch` |
 
-- File and folder names are unaccented lowercase letters, digits and dashes, the extension in lowercase too: anything else fails the build (`invalid-name`); two names differing only by case are an error.
+- File and folder names are unaccented lowercase letters, digits and dashes, the extension in lowercase too: anything else fails the build (`invalid-name`), a dash at the start included; two dashes in a row or one at the end only give a warning (`untidy-name`); two names differing only by case are an error.
+- Each collection reads its own folder, side by side: the same folder twice, or one inside another's, fails the build (`nested-directories`). `base` sets the address, whatever the folder. Files matched by a collection's `exclude` in `content-collections.ts` are left out silently; a file that `include` does not take is an error (`missing-document`).
 - `index.mdx` is its folder's page (`content/pages/docs/index.mdx` is `/docs`).
 - Unless translations are strict, a missing translation is not an error: the page exists in the languages it was written in.
 - A translation writes only what differs: fields listed in `shared` come from the default language's version, and `inherit: <locale>` takes every field it leaves out from another language.

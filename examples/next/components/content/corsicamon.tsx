@@ -24,8 +24,9 @@
  *     - A big sprite's hover box follows the image's width at its display height. The stroller's frame reserves
  *       space before the image loads; `corsicamons.test.ts` checks that each sprite a page names exists.
  *     - The sprite says nothing a reader needs (`alt=""`): the bubble carries the words, the face the tone.
- *     - In a list of questions (`questions.tsx`), every bubble fills the width on a phone (`stretch`), so that the bubbles of
- *       short and long questions line up instead of ending at ragged edges; on a wider screen, each fits its words.
+ *     - In a list of questions (`questions.tsx`), every bubble fills the width on a phone (`stretch`), so that the
+ *       bubbles of short and long questions line up instead of ending at ragged edges; on a wider screen, each fits its
+ *       words.
  *     - A bubble never outgrows the screen: a word too long for it breaks, as `figatellultimate` would on a phone whose
  *       reader enlarged the text.
  *     - The bubble is a block, not a paragraph: Prettier puts its words on their own line in the MDX, which MDX then

@@ -106,6 +106,8 @@ export interface BlogListingViewProps {
   /** Optional previous/next arrow icons for `Pagination`. */
   readonly paginationIcons?: PaginationIcons | undefined;
   readonly labels: BlogListingViewLabels;
+  /** Shown instead once the index is known, when the address selects nothing: unknown terms only, or the default sort. */
+  readonly unselected?: ReactNode;
   /** Renders one card at `rank`; `data` is populated for dynamically fetched pages, filters and sorts. */
   readonly renderCard: (key: string, rank: number, data: CardData | undefined) => ReactNode;
 }
@@ -132,6 +134,7 @@ export function BlogListingView({
   optionsIcon,
   paginationIcons,
   labels,
+  unselected,
   renderCard,
 }: BlogListingViewProps): ReactNode {
   const engine = useCallback(
@@ -149,12 +152,28 @@ export function BlogListingView({
     [paged],
   );
 
+  // Replaced by something else without a selection, the posts leave no page behind: theirs would be read as its own.
+  const replaced = unselected !== undefined;
+
+  const address = useMemo(
+    (): UrlAdapter =>
+      replaced
+        ? {
+            ...url,
+            navigate: (search, options) => {
+              url.navigate(selectsPosts(search) ? search : '', options);
+            },
+          }
+        : url,
+    [replaced, url],
+  );
+
   const { binding, index, prefetch, batches, error } = usePagedCollection({
     engine,
     items,
     paged,
     load,
-    url,
+    url: address,
     batches: batchesOf,
   });
 
@@ -230,6 +249,9 @@ export function BlogListingView({
 
     return index?.cards[key] ?? fromChunk ?? batches.find((batch) => key in batch.cards)?.cards[key];
   };
+
+  if (unselected !== undefined && nextEngine?.write({ ...nextEngine.read(url.search), page: 1 }) === '')
+    return unselected;
 
   return (
     <section data-listing="interactive">
