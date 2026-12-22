@@ -474,7 +474,7 @@ describe('@figatellultimate/next16/kit: site', () => {
     }: {
       readonly headingLinks?: readonly (2 | 3 | 4)[] | false;
       readonly search?: { readonly collections: () => { readonly pages: string } };
-      readonly head?: { readonly feedSegment: string };
+      readonly head?: { readonly feedSegment: string; readonly feedCollection?: string | undefined };
     } = {}) =>
       createNextSite(
         createNextSiteCore(
@@ -582,11 +582,24 @@ describe('@figatellultimate/next16/kit: site', () => {
       ],
       ['no feed when it names none', {}, undefined],
     ])('announces %s', (_, options, expected) => {
-      const page = { title: 'Mine', alternates: { canonical: '/mine' } };
+      const types = { 'text/markdown': '/mine.md' };
+      const page = { title: 'Mine', alternates: { canonical: '/mine', types } };
       const { alternates } = kitWith(options).announceFeeds(page, 'en');
-      const feeds = expected === undefined ? {} : { types: { 'application/rss+xml': [expected] } };
+      const feeds = expected === undefined ? {} : { 'application/rss+xml': [expected] };
 
-      expect(alternates).toEqual({ canonical: '/mine', ...feeds });
+      expect(alternates).toEqual({ canonical: '/mine', types: { ...types, ...feeds } });
+    });
+
+    // Of two blogs, only the one the feed serves has pages with a feed of their own.
+    it.each([
+      [undefined, 2],
+      ['blog', 2],
+      ['journal', 1],
+    ])("announces a blog page's own feed when the site's serves %s: %i", (feedCollection, expected) => {
+      const kit = kitWith({ head: { feedSegment: 'feed.xml', feedCollection } });
+      const own = { collection: 'blog', terms: { authors: ['ada'] }, title: 'Ada' };
+
+      expect(kit.announceFeeds({}, 'en', own).alternates?.types?.['application/rss+xml']).toHaveLength(expected);
     });
   });
 

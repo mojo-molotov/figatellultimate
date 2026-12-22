@@ -181,6 +181,8 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly ardUrl?: string | undefined;
     /** Segment of the RSS feed announced in `<head>`, e.g. `'feed.xml'`; no feed is announced when left out. */
     readonly feedSegment?: string | undefined;
+    /** The collection that feed serves, on a site with several blogs; left out, the site's only one. */
+    readonly feedCollection?: string | undefined;
   };
   /**
    * Optional back-to-top buttons: mounts the floating button coordinated with the revealed footer and the inline
@@ -234,6 +236,16 @@ export interface BoundLocaleLayoutProps {
   readonly children: ReactNode;
 }
 
+/** A page's own feed: the site's, narrowed to what the page lists. */
+export interface OwnFeed {
+  /** The collection the page lists: its feed is announced only when the site's feed serves it (`head.feedCollection`). */
+  readonly collection: string;
+  /** The terms, per filter of the feed: `{ authors: ['ada'] }`. */
+  readonly terms: Readonly<Record<string, readonly string[]>>;
+  /** The name a feed reader offers it under. */
+  readonly title: string;
+}
+
 /** Bound React site kit returned by `createNextSite`. */
 export interface NextSiteKit<
   L extends string,
@@ -264,11 +276,7 @@ export interface NextSiteKit<
    * address follows the first. The kit's routes do it; an app's hand-written page calls it. Unchanged when the site
    * announces no feed.
    */
-  readonly announceFeeds: (
-    metadata: Metadata,
-    locale: L,
-    own?: { readonly terms: Readonly<Record<string, readonly string[]>>; readonly title: string },
-  ) => Metadata;
+  readonly announceFeeds: (metadata: Metadata, locale: L, own?: OwnFeed) => Metadata;
   /** Static locale params for `app/[locale]/layout.tsx`. */
   readonly generateLocaleStaticParams: () => { locale: string }[];
   /** Root locale layout component (`app/[locale]/layout.tsx`). */
@@ -472,23 +480,21 @@ export function createNextSite<
     return `${urls.urlOf(locale, [head.feedSegment])}${query === '' ? '' : `?${query}`}`;
   }
 
-  function announceFeeds(
-    metadata: Metadata,
-    locale: L,
-    own?: { readonly terms: Readonly<Record<string, readonly string[]>>; readonly title: string },
-  ): Metadata {
+  function announceFeeds(metadata: Metadata, locale: L, own?: OwnFeed): Metadata {
     const url = feedUrlOf(locale);
 
     if (url === undefined) return metadata;
 
-    const ownUrl = own === undefined ? undefined : feedUrlOf(locale, own.terms);
+    const served = own !== undefined && (head?.feedCollection ?? own.collection) === own.collection;
+    const ownUrl = served ? feedUrlOf(locale, own.terms) : undefined;
+    const types = metadata.alternates?.types;
 
     const feeds = [
       ...(own === undefined || ownUrl === undefined ? [] : [{ url: absoluteUrl(site, ownUrl), title: own.title }]),
       { url: absoluteUrl(site, url), title: site.name },
     ];
 
-    return { ...metadata, alternates: { ...metadata.alternates, types: { 'application/rss+xml': feeds } } };
+    return { ...metadata, alternates: { ...metadata.alternates, types: { ...types, 'application/rss+xml': feeds } } };
   }
 
   async function LocaleLayout({

@@ -195,7 +195,7 @@ export function createNextBlog<
     entries: readonly BlogReference[],
     terms: Readonly<Record<string, readonly string[]>>,
     title: string,
-  ) => (blogEntriesOf(entries).length === 0 ? undefined : { terms, title });
+  ) => (blogEntriesOf(entries).length === 0 ? undefined : { collection, terms, title });
 
   const unindexed = paginatedListingsWithoutIndex(
     urls.mounted.flatMap((item) => {
