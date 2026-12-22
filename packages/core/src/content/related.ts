@@ -19,10 +19,10 @@
  *       build gives the same order.
  *     - Scored by groups: what an entry relates to depends on its language and its terms alone, so the entries that
  *       have the same ones are scored once, against the other groups. A blog with few tags has thousands of posts and
- *       few sets of them: entry by entry, its cost grew with the square of the posts (4 s for 10,000 a language). When
- *       no set comes back, each group holds one entry, and the cost is that of scoring entries. Rejected: a cache of
- *       the rankings, which kept that square for each set, and a choice of method by the collection's size, a
- *       threshold to tune for the same result.
+ *       few sets of them: entry by entry, its cost grew with the square of the posts (2.2 s for 10,000 a language).
+ *       When no set comes back, each group holds one entry, and the cost is that of scoring entries. Rejected: a
+ *       cache of the rankings, which kept that square for each set, and a choice of method by the collection's size,
+ *       a threshold to tune for the same result.
  *     - At build time, pure: the generated index carries each entry's related URLs; nothing is computed on a page.
  *
  * Invariants, checked by `related.test.ts`:

@@ -1,8 +1,8 @@
 /**
- * What the conformance tests check the site with, each in a container: FreshRSS, a feed reader people use; the W3C's feed validator; the official
- * sitemap schema and a sitemap crawler; the JSON Feed schema.
+ * What the conformance tests check the site with, each in a container: FreshRSS, a feed reader people use; the W3C's
+ * feed validator; the official sitemap schema and a sitemap crawler; the JSON Feed schema.
  *
- *     feed-reader.Dockerfile ──> FreshRSS ──> its Google Reader API ──> subscriptions, articles
+ *     feed-reader.Dockerfile ──> FreshRSS ──> its Google Reader API      ──> subscriptions, articles
  *     validators.Dockerfile  ──> feedvalidator, sitemap.py, json-feed.py ──> errors, pages
  *
  * Key design decisions:
