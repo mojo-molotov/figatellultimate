@@ -30,7 +30,7 @@ Updates join `dev`, security updates included: it is the repository's default br
 
 3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones; no other review reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
 
-4. **Give them a train of their own**, `train/dependabot-<YYYY-MM-DD>` (`-2` for a second one that day). It carries every update that is ready, and nothing of ours: an update that breaks something then holds up no feature, and a fault met on `dev` is known to come from an update or from our code. CI and the boarding command refuse the mix, both ways. No other train may be open: start it once the last one is on `dev`.
+4. **Give them a train of their own**, `train/dependabot-<YYYY-MM-DD>` (`-2` for a second one that day). It carries every update that is ready, and nothing of ours: an update that breaks something then holds up no feature, and a fault met on `dev` is known to come from an update or from our code. CI and the boarding command refuse the mix, both ways. It may be open beside a train of our work, never beside another of updates: whichever arrives second is brought up to date first (the gitflow skill, "A train").
 
    ```sh
    git fetch origin && git push origin origin/dev:refs/heads/train/dependabot-<date>

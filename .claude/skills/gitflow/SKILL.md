@@ -54,7 +54,9 @@ Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' s
 
 Dependabot's updates never share a train with our work: they take `train/dependabot-<date>` (the dependabot skill), which follows the same steps. CI refuses the mix, both ways.
 
-While a train is open, of either kind, nothing else merges into `dev`: a pull request boards or waits, and a back-merge of `main` goes in before the train starts.
+One train of each kind may be open at once, never two of the same: updates change versions and the lockfile, which our work rarely touches, and neither has to wait for the other's review. Nothing else merges into `dev` meanwhile: a pull request boards or waits, and a back-merge of `main` goes in before the trains start.
+
+The train that arrives second was tested on a `dev` that no longer exists. Bring it up to date with `gh pr update-branch <n>`, which merges `dev` into it on GitHub, and wait for its checks again. Its review stands when that merge had no conflict; a conflict is resolved as step 3 says, and read.
 
 1. Start it from `dev` (`-2` for a second one that day):
 
@@ -70,7 +72,7 @@ While a train is open, of either kind, nothing else merges into `dev`: a pull re
 
    It decides before it changes anything, so a refusal starts no workflow. It refuses a branch that may not board, a check that is red, running or missing, and a train that is full: five pull requests or 40 files, wagons aside. It pins the merge to the head it checked, and puts a refused pull request back on `dev`. Never board by hand with `gh pr merge`: GitHub requires nothing of a train. A pull request read before it boards (Dependabot's) takes the full SHA that was read as a third argument.
 
-   A full train closes: review it and merge it, and what is ready meanwhile takes the next one, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
+   A full train closes: review it and merge it, and what is ready meanwhile takes the next one of its kind, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite.
 3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
