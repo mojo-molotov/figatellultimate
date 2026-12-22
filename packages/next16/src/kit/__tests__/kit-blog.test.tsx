@@ -787,6 +787,14 @@ describe('@figatellultimate/next16/kit: blog', () => {
       </NextUiProvider>
     );
 
+    const slotOf = (slot: string): Element => {
+      const found = document.querySelector(`[data-slot="${slot}"]`);
+
+      if (found === null) throw new Error(`No ${slot} yet.`);
+
+      return found;
+    };
+
     // A parameter of someone else's: the folders, shown again after the script hid them, and nothing loaded.
     Object.assign(address, { pathname: '/blog', search: 'utm_source=feed' });
     document.documentElement.dataset['filteredListing'] = 'loading';
@@ -806,6 +814,15 @@ describe('@figatellultimate/next16/kit: blog', () => {
     // One post a page, the newest first, and its pages kept.
     expect(screen.queryByRole('heading', { name: 'One' })).toBeNull();
     expect(container.querySelector('[data-slot="pagination"]')).not.toBeNull();
+
+    // The last filter unticked on a post that is the second of all: the root, never the folders' second page.
+    const written = vi.spyOn(window.history, 'replaceState');
+
+    for (const slot of ['facet-options-trigger', 'facet-options-item'])
+      fireEvent.click(await waitFor(() => slotOf(slot)));
+
+    expect(written.mock.calls.map(([, , to]) => to)).toEqual(['/blog']);
+    written.mockRestore();
 
     // Terms no post has, or the default sort: nothing is selected, so the folders, never a list of every post.
     for (const search of ['authors=gone', 'sort=date-desc']) {
