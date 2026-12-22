@@ -8,7 +8,16 @@
  * `architecture.md`.
  */
 import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
-import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
+import {
+  arr,
+  counted,
+  f,
+  renderDashboardPage,
+  str,
+  type DashboardKpi,
+  type DashRuntime,
+  type DashboardRun,
+} from './kit.ts';
 
 import { compareGraphs, mountComparison, revisionDiagram, revisionGraphs } from './graph-comparison.ts';
 import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
@@ -1903,7 +1912,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   mobileSel.setAttribute('aria-label', 'Choose workspace package');
 
   for (const p of packages) {
-    const opt = rt.el('option', undefined, `${p.name} (${String(p.nodes.length)} files)`);
+    const opt = rt.el('option', undefined, `${p.name} (${counted(p.nodes.length, 'file')})`);
 
     opt.value = p.name;
     mobileSel.append(opt);
@@ -2059,7 +2068,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'div',
         'mono',
-        `${pkg.name}, ${String(pkg.nodes.length)} files, ${String(pkg.arrows.length)} imports${pkg.cycles.length > 0 ? `, ${String(pkg.cycles.length)} cycles` : ''}`,
+        `${pkg.name}, ${counted(pkg.nodes.length, 'file')}, ${counted(pkg.arrows.length, 'import')}${pkg.cycles.length > 0 ? `, ${counted(pkg.cycles.length, 'cycle')}` : ''}`,
       ),
       subCtls,
     );
@@ -2194,7 +2203,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     content.append(
       buildAdjacencyDetails(
         rt,
-        `Accessible textual adjacency view for ${pkg.name} (${String(pkg.nodes.length)} files, ${String(pkg.arrows.length)} imports)`,
+        `Accessible textual adjacency view for ${pkg.name} (${counted(pkg.nodes.length, 'file')}, ${counted(pkg.arrows.length, 'import')})`,
         adjEntries,
         (id) => {
           selectedFile = id;
@@ -2766,20 +2775,22 @@ export function renderGraphsDashboard(
       label: 'Workspace packages',
       tab: 'map',
       value: String(nodesCount),
-      sub: `${String(layersCount)} architecture layers`,
+      sub: counted(layersCount, 'architecture layer'),
     },
     { label: 'Direct dependencies', tab: 'matrix', value: String(edgesCount), sub: 'Across workspace packages' },
     {
       label: 'Internal modules',
       tab: 'explorer',
       value: String(totalFiles),
-      sub: `${String(pkgsCount)} package graphs`,
+      sub: counted(pkgsCount, 'package graph'),
     },
     {
       label: 'Architecture check',
       tab: 'health',
       value: hasProblems ? 'Failed' : complete ? 'Passed' : 'Unknown',
-      sub: complete ? `${String(violationsCount)} violations, ${String(cyclesCount)} cycles` : 'Incomplete check data',
+      sub: complete
+        ? `${counted(violationsCount, 'violation')}, ${counted(cyclesCount, 'cycle')}`
+        : 'Incomplete check data',
       tone: hasProblems ? 'bad' : complete ? 'ok' : 'warn',
     },
   ];
@@ -2812,6 +2823,7 @@ export function renderGraphsDashboard(
     latestRun: options.latestRun,
     externalScripts: [MERMAID_SCRIPT],
     clientHelpers: [
+      counted,
       bfsReach,
       isolateGraph,
       dependencyLists,

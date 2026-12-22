@@ -138,6 +138,20 @@ export interface DashboardPageOptions extends DashboardRun {
     | undefined;
 }
 
+/**
+ * A count and its noun, `1 cycle` or `3 cycles`. A dashboard whose page needs it too lists it in its `clientHelpers`.
+ *
+ * @param count - How many.
+ * @param noun - The noun of one; an `s` is added for any other count.
+ * @returns The text.
+ *
+ * @example
+ * counted(1, 'cycle'); // '1 cycle'
+ */
+export function counted(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
 /** Server-side safe JSON property helpers shared across all dashboard modules. */
 export const f = (obj: unknown, key: string): unknown =>
   typeof obj === 'object' && obj !== null ? Reflect.get(obj, key) : undefined;

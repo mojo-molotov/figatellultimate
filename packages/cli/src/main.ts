@@ -180,7 +180,7 @@ async function runAndReport(
 
   const { assembly } = result;
   const counts = countDiagnostics(assembly.diagnostics, result.messageDiagnostics);
-  const summary = `${String(assembly.entries.length)} entries · ${String(assembly.excluded.length)} excluded (${command.mode}) · ${ms(result.durations.content)}`;
+  const summary = `${plural(assembly.entries.length, 'entry', 'entries')} · ${String(assembly.excluded.length)} excluded (${command.mode}) · ${ms(result.durations.content)}`;
 
   if (result.hasErrors) phase.failed(summary);
   else phase.done(summary);
@@ -326,7 +326,7 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
     ui.result({ out: options.out, locales: result.indexed ?? {}, skipped: result.skipped }, []);
 
     const summary = [
-      ...locales.map(([locale, { pages, words }]) => `${locale}: ${String(pages)} pages, ${String(words)} words`),
+      ...locales.map(([locale, { pages, words }]) => `${locale}: ${plural(pages, 'page')}, ${plural(words, 'word')}`),
       ...(result.skipped > 0 ? [`${String(result.skipped)} not searchable`] : []),
     ].join(' · ');
 
