@@ -29,7 +29,8 @@
  *       renders.
  *     - History scroll waits for a returning list's batches, applies once, and never teleports later remounts.
  *     - A Back pressed while the router is pending still restores the reader's place.
- *     - The place of a page is held against the browser alone: any gesture of the reader lets go of it.
+ *     - The place of a page is held against the browser alone: any gesture of the reader lets go of it, and an address
+ *       that changes without placing the page, as a list's filter does, holds nothing.
  */
 import type { BatchScrollSnapshot, BatchScrollVisit } from '@figatellultimate/facets/react';
 import { usePathname, useSearchParams } from 'next/navigation.js';
@@ -271,22 +272,28 @@ export function NextNavigationScroll(): ReactNode {
   const pathname = normalizePathname(usePathname());
   const params = useSearchParams();
   const search = normalizedSearch(params);
-  const shown = useRef<string>(undefined);
+  const shown = useRef<{ readonly pathname: string; readonly address: string }>(undefined);
 
   useLayoutEffect(() => {
     const pending = pendingScroll;
     const address = pathname + search;
-    const opened = shown.current !== undefined && shown.current !== address && traversedTo !== address;
+    const left = shown.current;
+    const forward = left !== undefined && left.address !== address && traversedTo !== address;
+    let placed = false;
 
-    shown.current = address;
+    shown.current = { pathname, address };
     traversedTo = undefined;
 
     if (pending !== undefined && pending.pathname === pathname && pending.search === search) {
       pending.committed = true;
       applyScroll(pending);
+      placed = pending.applied;
     }
 
-    if (opened) holdScroll();
+    // Next placed a page that another link opened: at its top, or at the anchor of its address.
+    if (left?.pathname !== pathname && (window.scrollY === 0 || window.location.hash !== '')) placed = true;
+
+    if (forward && placed) holdScroll();
   }, [pathname, search]);
 
   return null;

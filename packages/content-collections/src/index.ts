@@ -85,6 +85,12 @@ const CONFIG_MODULE = 'content-collection-config.mjs';
 
 const toPosix = (path: string): string => path.split(sep).join('/');
 
+/** What `exclude` leaves out, read as Content Collections reads it: a folder's name stands for all it holds. */
+const excludedBy = (exclude: string | readonly string[]): string[] =>
+  [exclude]
+    .flat()
+    .flatMap((pattern) => (pattern.endsWith('*') ? [pattern] : [pattern, `${pattern.replace(/\/$/, '')}/**`]));
+
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
@@ -357,12 +363,12 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     selections = new Map(
       [...session.selections].map(([name, { include, exclude }]) => [
         name,
-        picomatch([include].flat(), exclude === undefined ? {} : { ignore: [exclude].flat() }),
+        picomatch([include].flat(), exclude === undefined ? {} : { ignore: excludedBy(exclude) }),
       ]),
     );
     exclusions = new Map(
       [...session.selections].flatMap(([name, { exclude }]) =>
-        exclude === undefined ? [] : [[name, picomatch([exclude].flat())]],
+        exclude === undefined ? [] : [[name, picomatch(excludedBy(exclude))]],
       ),
     );
     // No `transformer:validation-error`: the schemas defer their verdict (`withFigatellultimate`), every file is

@@ -440,6 +440,18 @@ describe('NextLink navigation scroll', () => {
       }
     });
 
+    it.each([
+      ['its filter', '/', 'tag=a'],
+      ['a filter whose address is another page’s', '/blog', 'tag=a'],
+    ])('leaves the scroll of a list to the reader when %s changes the address', (_, pathname, search) => {
+      const { page, toolbarReturns } = browser(800);
+
+      renderScroll().commit(pathname, search);
+      toolbarReturns();
+
+      expect(page.position).toBe(6860);
+    });
+
     it.each(['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'])('lets go at the reader’s %s', (gesture) => {
       const { page, toolbarReturns } = browser(0);
 

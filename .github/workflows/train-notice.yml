@@ -6,6 +6,11 @@ on:
     workflows: [CI]
     types: [completed]
 
+# Two runs for one commit would each find no comment, and each write one.
+concurrency:
+  group: train-notice-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
