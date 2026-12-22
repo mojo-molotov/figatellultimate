@@ -191,7 +191,7 @@ describe('the catalog', () => {
     const site = files.contents.get('lib/site.tsx') ?? '';
 
     expect(/^ {2}search: \{\s+collections: (.*),$/m.exec(site)?.[1]).toBe(search);
-    expect(site.includes("feedSegment: 'feed.xml'")).toBe(blog);
+    expect(/feedSegment: 'feed\.xml',\s+feedCollection: 'blog'/.test(site)).toBe(blog);
     expect(files.contents.has('app/[locale]/feed.xml/route.ts')).toBe(blog);
     expect(files.contents.has('app/[locale]/oembed/[...url]/route.ts')).toBe(blog);
   });
