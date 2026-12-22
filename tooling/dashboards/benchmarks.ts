@@ -16,7 +16,7 @@ import {
   str,
   type DashboardKpi,
   type DashRuntime,
-  type PreviousRunLink,
+  type DashboardRun,
 } from './kit.ts';
 import { openZoomDialog } from './zoom-dialog.ts';
 
@@ -1091,11 +1091,8 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
 /** Parses `files/benchmark.json` into the Performance & Profiling Studio HTML. */
 export function renderBenchmarksDashboard(
   rawJson: unknown,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
+  options: DashboardRun & {
     readonly history?: readonly Snapshot[];
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   } = {},
 ): string | undefined {
   const history = options.history ?? [];
@@ -1219,6 +1216,7 @@ export function renderBenchmarksDashboard(
     extraStyle: BENCH_STYLE,
     links: [...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : [])],
     previousRuns: options.previousRuns,
+    latestRun: options.latestRun,
     clientHelpers: [openZoomDialog],
     clientFns: [
       mountBenchOverview,

@@ -98,6 +98,47 @@ export const { GET, generateStaticParams } = blogRoutes.blogListingRoute;
 
 Les pages d’auteur suivent le même modèle, avec `blog.authorsRoute` dans `app/[locale]/authors/[...url]/page.tsx` et `blogRoutes.authorListingRoute` dans `app/[locale]/author-listing/[...term]/route.ts`.
 
+### Pages de tag
+
+Chaque tag a sa page, avec ses articles, ses filtres et sa pagination. Réglez-la dans `pages`&nbsp;:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  tags: {
+    terms: ['announcement', 'guide'],
+    messages: ['label', 'description'], // la description que montrent les moteurs de recherche
+    pages: {
+      perPage: 10, // articles par page, 12 par défaut
+      indexed: false, // `true` : dans le sitemap et les moteurs de recherche
+      llms: false, // `true` : dans `llms.txt` et `llms-full.txt`
+    },
+  },
+});
+```
+
+Écrivez `pages: false` pour n’avoir aucune page de tag. Sinon, ajoutez leurs deux routes&nbsp;:
+
+```tsx
+// app/[locale]/tags/[...url]/page.tsx
+import { blog } from '@/lib/blog';
+
+export const { generateStaticParams, generateMetadata } = blog.tagsRoute;
+export default blog.tagsRoute.Page;
+```
+
+```ts
+// app/[locale]/tag-listing/[...term]/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const { GET, generateStaticParams } = blogRoutes.tagListingRoute;
+```
+
+Le tag `guide` est alors servi sur `/tags/guide` dès qu’un article publié le porte.
+
+Par défaut, ces pages restent hors des moteurs de recherche, du sitemap et de `llms.txt`&nbsp;: elles répètent les listes de votre blog et dilueraient ce que lisent les robots. Activez `indexed` et `llms` séparément si vous en avez besoin.
+
 ## Catégories
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">

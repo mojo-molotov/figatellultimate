@@ -39,5 +39,5 @@ export const archiveBatches = createNextArchiveBatches(siteCore, siteManifest.co
   batchSize: 50,
 });
 
-/** Pure server blog routes (`feed.xml`, `oembed`, `listing`, `author-listing`) and reusable data loaders. */
+/** Pure server blog routes (`feed.xml`, `oembed`, `listing`, `author-listing`, `tag-listing`) and reusable data loaders. */
 export const blogRoutes = createNextBlogRoutes(siteCore, siteManifest.collections.blog);

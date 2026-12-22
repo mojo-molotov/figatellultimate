@@ -5,9 +5,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { gzipSync } from 'node:zlib';
 
 import { acceptanceStatus, type AcceptanceCriterion, type AcceptanceResults } from './acceptance.ts';
+
+import { BROTLI_LABEL, sizesOf, type Sizes } from '../../../tooling/sizes.ts';
 
 interface Step {
   readonly name: string;
@@ -29,11 +30,9 @@ interface RouteMetric {
   readonly other: readonly string[];
 }
 
-interface ArtifactMetric {
+interface ArtifactMetric extends Sizes {
   readonly name: string;
   readonly files: number;
-  readonly bytes: number;
-  readonly gzip: number;
 }
 
 /** The data rendered as one OS's report, separated from its collection for direct tests. */
@@ -139,10 +138,11 @@ export function renderExampleReport(input: ExampleReportInput): string {
     '',
     '## Generated artifacts',
     '',
-    '| Artifact | Files | Raw | Gzip |',
-    '| --- | ---: | ---: | ---: |',
+    `| Artifact | Files | Raw | Gzip | ${BROTLI_LABEL} |`,
+    '| --- | ---: | ---: | ---: | ---: |',
     ...input.artifacts.map(
-      (artifact) => `| ${artifact.name} | ${String(artifact.files)} | ${kib(artifact.bytes)} | ${kib(artifact.gzip)} |`,
+      ({ name, files, raw, gzip, brotli }) =>
+        `| ${name} | ${String(files)} | ${kib(raw)} | ${kib(gzip)} | ${kib(brotli)} |`,
     ),
   ];
 
@@ -193,12 +193,6 @@ function codeFenceFor(content: string): string {
   return '`'.repeat(Math.max(3, longest + 1));
 }
 
-interface FileMetric {
-  readonly files: number;
-  readonly bytes: number;
-  readonly gzip: number;
-}
-
 const filesUnder = (root: string, accept: (path: string) => boolean): string[] => {
   if (!existsSync(root)) return [];
 
@@ -211,22 +205,11 @@ const filesUnder = (root: string, accept: (path: string) => boolean): string[] =
   });
 };
 
-const measure = (name: string, files: readonly string[]): ArtifactMetric => {
-  const metric: FileMetric = files.reduce(
-    (total, file) => {
-      const content = readFileSync(file);
-
-      return {
-        files: total.files + 1,
-        bytes: total.bytes + content.length,
-        gzip: total.gzip + gzipSync(content).length,
-      };
-    },
-    { files: 0, bytes: 0, gzip: 0 },
-  );
-
-  return { name, ...metric };
-};
+const measure = (name: string, files: readonly string[]): ArtifactMetric => ({
+  name,
+  files: files.length,
+  ...sizesOf(files.map((file) => readFileSync(file))),
+});
 
 const read = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf8') : '');
 

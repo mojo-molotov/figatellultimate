@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: reports/graphs
+      group: reports/arch-graphs
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,8 +43,8 @@ jobs:
         run: pnpm graphs dependency-graphs
       - uses: ./.github/actions/reports-publish
         with:
-          family: graphs
-          title: Dependency graphs
+          family: arch-graphs
+          title: Architecture graphs
           frequency: push
           markdown: dependency-graphs/report.md
           counts: dependency-graphs/counts.json

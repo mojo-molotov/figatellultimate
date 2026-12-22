@@ -283,6 +283,55 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     expect(await exposedMarkdownOf({ urls, url: '/unknown', find, toMarkdown: (body) => `${body}\n` })).toBeUndefined();
   });
 
+  it('exposes nothing of a term found without its texts, as the generated lookup gives it', async () => {
+    const options = {
+      urls: [{ url: '/tags/a', locale: 'fr', collection: 'tags', key: 'a', alternates: {}, llms: true }],
+      find: () => Promise.resolve({ kind: 'term', term: { term: 'a', entries: [{ item: { url: '/docs/cli' } }] } }),
+      toMarkdown: (body: string) => body,
+    };
+
+    expect(await exposedMarkdownOf({ ...options, url: '/tags/a' })).toBeUndefined();
+    expect(await exposedPagesOf({ ...options, locale: 'fr', fields: {} })).toEqual([]);
+  });
+
+  it('writes an exposed term’s page as the list of its entries, after the entries themselves', async () => {
+    const tag = { url: '/tags/a', locale: 'fr', collection: 'tags', key: 'a', alternates: {}, llms: true };
+
+    const bound = createLlms({
+      urls: [tag, ...urls],
+      find: (url) => {
+        const entry = entries.get(url);
+
+        if (url === tag.url)
+          return Promise.resolve({
+            kind: 'term',
+            term: { title: 'A tag', description: '# About it', entries: ['/docs/cli', '/docs/hidden', '/docs/gone'] },
+          });
+
+        if (url === '/docs/hidden')
+          return Promise.resolve({
+            kind: 'entry',
+            collection: 'pages',
+            entry: { url, data: { title: 'Hidden [x]' }, body: '' },
+          });
+
+        return Promise.resolve(entry === undefined ? undefined : { kind: 'entry', collection: 'pages', entry });
+      },
+      fields: { pages: { title: 'title', description: 'desc', order: 'order' } },
+      toMarkdown: (body) => body,
+    });
+
+    // The entry exposed is linked by its Markdown, the other by its page; one not found is left out.
+    const markdown = '# A tag\n\n\\# About it\n\n- [CLI](/docs/cli.md): Commands\n- [Hidden \\[x\\]](/docs/hidden)\n';
+
+    expect(await bound.exposedMarkdownOf(tag.url)).toBe(markdown);
+
+    const pages = await bound.exposedPagesOf('fr');
+
+    expect(pages.map((page) => page.url)).toEqual(['/docs/intro', '/docs/cli', '/docs/beta', '/tags/a']);
+    expect(pages.at(-1)).toEqual({ url: '/tags/a', title: 'A tag', description: '# About it', markdown });
+  });
+
   it('maps a page URL to its internal locale-prefixed Markdown route', () => {
     const options = { locales: ['fr', 'en'], defaultLocale: 'fr' };
 

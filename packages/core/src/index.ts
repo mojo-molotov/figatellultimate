@@ -256,6 +256,7 @@ export {
   type BlogPreset,
   type BlogPresetOptions,
   type BlogSeriesOptions,
+  type BlogTagPagesOptions,
   type BlogTagsOptions,
   type LandingPagesCollectionOptions,
   type PagesCollectionOptions,
