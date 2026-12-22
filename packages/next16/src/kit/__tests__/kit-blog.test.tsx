@@ -807,6 +807,19 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(screen.queryByRole('heading', { name: 'One' })).toBeNull();
     expect(container.querySelector('[data-slot="pagination"]')).not.toBeNull();
 
+    // Terms no post has, or the default sort: nothing is selected, so the folders, never a list of every post.
+    for (const search of ['authors=gone', 'sort=date-desc']) {
+      address.search = search;
+      rerender(root());
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+      });
+      expect(screen.queryByRole('heading', { name: 'Three' })).toBeNull();
+      address.search = 'authors=ada';
+      rerender(root());
+      expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
+    }
+
     address.search = '';
     rerender(root());
     expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();

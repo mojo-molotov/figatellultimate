@@ -14,7 +14,7 @@ main:has([data-slot='section-list']) {
     [data-slot='page-select-fallback'],
     [data-slot='pagination']
   ),
-[data-filtered-listing='loading'] main[data-folder='root'] [data-slot='folder-list'] {
+[data-filtered-listing='loading'][data-selects-posts] main[data-folder='root'] [data-slot='folder-list'] {
   visibility: hidden;
 }
 

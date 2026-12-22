@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 
 import {
   entryIndexing,
+  publishedTimeOf,
   readingOf,
   relatedOf,
   type Entry,
@@ -79,6 +80,8 @@ function indexItem(
     model.collection.indexed ? undefined : 'noindex',
   );
 
+  const published = publishedTimeOf(entry, model.collection);
+
   const item = literal({
     collection: model.name,
     key: descriptor.key,
@@ -94,6 +97,7 @@ function indexItem(
     draft: entry.draft,
     reserved: descriptor.reserved,
     indexed: indexed,
+    published: Number.isFinite(published) ? published : null,
     query: parameterValues(model.collection, entry),
   });
 

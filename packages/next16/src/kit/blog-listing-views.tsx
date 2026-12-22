@@ -106,6 +106,8 @@ export interface BlogListingViewProps {
   /** Optional previous/next arrow icons for `Pagination`. */
   readonly paginationIcons?: PaginationIcons | undefined;
   readonly labels: BlogListingViewLabels;
+  /** Shown instead once the index is known, when the address selects nothing: unknown terms only, or the default sort. */
+  readonly unselected?: ReactNode;
   /** Renders one card at `rank`; `data` is populated for dynamically fetched pages, filters and sorts. */
   readonly renderCard: (key: string, rank: number, data: CardData | undefined) => ReactNode;
 }
@@ -132,6 +134,7 @@ export function BlogListingView({
   optionsIcon,
   paginationIcons,
   labels,
+  unselected,
   renderCard,
 }: BlogListingViewProps): ReactNode {
   const engine = useCallback(
@@ -230,6 +233,9 @@ export function BlogListingView({
 
     return index?.cards[key] ?? fromChunk ?? batches.find((batch) => key in batch.cards)?.cards[key];
   };
+
+  if (unselected !== undefined && nextEngine?.write({ ...nextEngine.read(url.search), page: 1 }) === '')
+    return unselected;
 
   return (
     <section data-listing="interactive">
