@@ -38,7 +38,7 @@ Any tool is welcome, and none is required. The same rules apply to all: [AGENTS.
 
 - You answer for what your agent writes: read it before opening the pull request.
 - Keep your hooks, MCP servers and agent settings on your machine. A pull request that adds some is refused.
-- Before installing a skill, a plugin or an MCP server, review its exact source: `pnpm scan:agents <folder>` reads a downloaded copy without running it.
+- Before installing a skill, a plugin or an MCP server, review its exact source: `pnpm scan:agents <owner>/<repo>` downloads it apart and reads it without running it.
 
 ## Choosing, claiming, and finishing an issue
 

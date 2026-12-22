@@ -32,6 +32,7 @@ For vulnerability reporting, see [SECURITY.md](../../SECURITY.md).
 | **Malicious transitive dependencies** | Socket firewall check in `.github/workflows/ci.yml` (`Security scan` job) and lockfile pinning | Mitigated |
 | **Static code & workflow vulnerabilities** | CodeQL (`.github/workflows/security.yml`), Semgrep, and zizmor in CI; all GitHub Actions pinned to commit SHAs | Mitigated |
 | **Malicious or hijacked agent instructions** | `agent-code-review` skill before installing or checking out; `tooling/__tests__/agent-code.test.ts` refuses hidden text and files a tool runs by itself. Patterns can be written around | Partly mitigated |
+| **A fake of our packages or of our skill** | Official sources in [SECURITY.md](../../SECURITY.md); the published skill holds Markdown only, checked by `tooling/__tests__/agent-code.test.ts`. Nothing stops a copy elsewhere | Partly mitigated |
 | **Missing HTTP security headers / CSP defaults** | Tracked in `#357` (*Generate security headers and a content security policy*) | Open |
 | **Missing SBOM and automated license verification** | Tracked in `#344` (*Publish a software bill of materials*) | Open |
 | **Studio local workspace isolation** | Design phase in [ADR 0003](../adr/0003-studio-architecture.md) (no shipped Studio binary yet) | Planned |

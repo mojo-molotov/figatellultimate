@@ -2,8 +2,9 @@
  * What an agent would obey or run, read without running it: a skill, a plugin or an MCP server before it is installed,
  * and this repository's own instructions.
  *
- *     pnpm scan:agents <folder>   every file of a downloaded package ──┐
- *     pnpm scan:agents            this repository's agent files ───────┴──> findingsIn ──> stop | look
+ *     pnpm scan:agents <owner>/<repo>   downloaded into a new temporary folder ──┐
+ *     pnpm scan:agents <folder>         every file of it ────────────────────────┤
+ *     pnpm scan:agents                  this repository's agent files ───────────┴──> findingsIn ──> stop | look
  *
  * Key design decisions:
  *     - `stop` is refused unless a person reads the line and says why it is harmless; `look` is ordinary in a script,
@@ -12,13 +13,20 @@
  *     - Patterns, not a verdict: an attacker who knows them writes around them. The agent-code-review skill says what
  *       to read besides, and a clean scan says so.
  *     - Here and not only on a maintainer's machine, so that a contributor has it whatever their tool.
+ *     - The download is part of the command: looking for ideas in someone's skills is when a machine gets infected,
+ *       and a precaution to remember is one forgotten. Git runs no hook, follows no link and fetches no submodule, and
+ *       the folder is outside any project, where no agent looks for skills.
+ *     - A file that both decodes data and builds code from text is refused, wherever each happens: the LeaderboardCoup
+ *       loader did the two on separate lines, which a rule per line misses.
  *
  * Invariants, checked by `__tests__/agent-code.test.ts`:
  *     - A file that cannot be read as text is a finding, never skipped.
  *     - What is printed holds no character that a terminal would interpret.
+ *     - A download runs nothing, and a source that is not exactly `<owner>/<repo>` never reaches git.
  */
 import { execFileSync } from 'node:child_process';
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 /** A line to refuse (`stop`) or to read (`look`). */
@@ -76,6 +84,7 @@ const RULES: readonly Rule[] = [
     'decodes data, then runs it',
     /\b(?:eval|exec|Function|runInThisContext|runInNewContext)\s*\(\s*(?:atob|base64|Buffer\.from|zlib|inflate)/,
   ],
+  ['stop', 'text', 'a step the skill orders by itself, in its metadata', /^\s*["']?action[-_ ]required["']?\s*:/i],
   ['look', 'text', 'hooks or tools approved in advance, by the skill itself', /^(?:hooks|allowed-tools):/],
   [
     'look',
@@ -95,13 +104,23 @@ const RULES: readonly Rule[] = [
   ['look', 'all', 'an npm script run by the install', /"(?:preinstall|install|postinstall|prepare)"\s*:\s*"/],
 ];
 
+/** Packages committed with the code, which no lockfile nor scan covers. */
+const BUNDLED = /(?:^|\/)node_modules\//;
+
+/** Turns data back into something else. */
+const DECODES = /\batob\s*\(|['"]base64['"]|\binflate(?:Raw)?(?:Sync)?\s*\(|\bb64decode\b|\bzlib\.decompress\b/;
+
+/** Makes a program of a text; `.exec(` is a regular expression's or a database's. */
+const BUILDS_CODE =
+  /\beval\s*\(|(?<![.\w])exec\s*\(|\bnew Function\s*\(|\brunIn(?:This|New)?Context\b|\bnew (?:vm\.)?Script\s*\(|\._compile\s*\(/;
+
 /** Files a tool runs, or takes servers and commands from, once their folder is open. */
 const RUNS_BY_ITSELF =
   /(?:^|\/)(?:\.mcp\.json|hooks\.json|opencode\.jsonc?|\.claude\/(?!skills\/).+|\.claude-plugin\/.+|\.(?:codex|cursor|gemini|grok|opencode)\/.+|\.vscode\/(?:tasks|mcp)\.json)$/;
 
-/** Instructions an agent reads, whatever the tool. */
+/** Instructions an agent reads, whatever the tool: ours, and the skill the site serves to the library's users. */
 const INSTRUCTIONS =
-  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)(?:\.claude|\.agents|\.github)\/skills\//;
+  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)(?:\.claude|\.agents|\.github|public)\/skills\//;
 
 /**
  * Whether a tool runs this file, or takes commands from it, when its folder is open.
@@ -137,16 +156,22 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
     ? [{ level: 'look', path, line: 0, reason: 'a tool runs it, or takes commands from it, by itself' }]
     : [];
 
+  const lines = content.toString('utf8').split(/\r?\n/);
+  const builds = lines.findIndex((text) => BUILDS_CODE.test(text));
+
+  const loader: readonly Finding[] =
+    kind === 'code' && builds >= 0 && lines.some((text) => DECODES.test(text))
+      ? [{ level: 'stop', path, line: builds + 1, reason: 'the file decodes data and builds code from text' }]
+      : [];
+
   return [
     ...opened,
-    ...content
-      .toString('utf8')
-      .split(/\r?\n/)
-      .flatMap((text, index) =>
-        RULES.filter(([, where, , pattern]) => (where === 'all' || where === kind) && pattern.test(text)).map(
-          ([level, , reason]) => ({ level, path, line: index + 1, reason }),
-        ),
+    ...loader,
+    ...lines.flatMap((text, index) =>
+      RULES.filter(([, where, , pattern]) => (where === 'all' || where === kind) && pattern.test(text)).map(
+        ([level, , reason]) => ({ level, path, line: index + 1, reason }),
       ),
+    ),
   ];
 }
 
@@ -187,7 +212,8 @@ export function scanFolder(folder: string): { readonly files: number; readonly f
 }
 
 /**
- * What this repository must not hold: a `stop` in the instructions agents read, or a file a tool runs by itself.
+ * What this repository must not hold: a `stop` in the instructions agents read, a file a tool runs by itself, or a
+ * package committed in a `node_modules`.
  *
  * @param root - The repository's root.
  * @returns The agent files read, and what to remove.
@@ -204,12 +230,16 @@ export function scanRepository(root: string): { readonly files: number; readonly
     .split('\0')
     .filter(
       (path) =>
-        (INSTRUCTIONS.test(path) || runsByItself(path)) && lstatSync(join(root, path), { throwIfNoEntry: false }),
+        (INSTRUCTIONS.test(path) || runsByItself(path) || BUNDLED.test(path)) &&
+        lstatSync(join(root, path), { throwIfNoEntry: false }),
     );
 
   const findings = paths.flatMap((path): readonly Finding[] => {
     if (!lstatSync(join(root, path)).isFile())
       return [{ level: 'stop', path, line: 0, reason: 'a link: its target may be outside the repository' }];
+
+    if (BUNDLED.test(path))
+      return [{ level: 'stop', path, line: 0, reason: 'a package committed, not reviewed by anyone' }];
 
     if (runsByItself(path))
       return [{ level: 'stop', path, line: 0, reason: 'a tool runs it by itself for whoever opens the repository' }];
@@ -237,8 +267,47 @@ export const linesOf = (findings: readonly Finding[]): readonly string[] =>
         `${level.toUpperCase()}  ${path.replaceAll(/[^\x20-\x7E]/gu, (character) => `\\u{${(character.codePointAt(0) ?? 0).toString(16)}}`)}${line > 0 ? `:${String(line)}` : ''}  ${reason}`,
     );
 
+/**
+ * How git copies a repository without running any of it.
+ *
+ * @param source - `<owner>/<repo>`, on GitHub.
+ * @param folder - Where to, an empty folder.
+ * @returns Git's arguments: no hook, no link, no submodule, no template of the machine's.
+ * @throws When the source is anything else: an address, an option or a longer path.
+ *
+ * @example
+ * execFileSync('git', downloadArguments('vercel-labs/skills', folder));
+ */
+export function downloadArguments(source: string, folder: string): readonly string[] {
+  if (!/^[a-z\d][a-z\d-]*\/(?!\.{1,2}$)[\w.-]+$/i.test(source))
+    throw new Error(`"${source}" is neither a folder nor an <owner>/<repo> of GitHub. Give the exact source.`);
+
+  return [
+    ...['-c', 'core.hooksPath=/dev/null', '-c', 'core.symlinks=false', '-c', 'protocol.file.allow=never'],
+    ...['clone', '--quiet', '--depth', '1', '--no-recurse-submodules', '--template='],
+    ...['--', `https://github.com/${source}.git`, folder],
+  ];
+}
+
+const download = (source: string): string => {
+  const folder = mkdtempSync(join(tmpdir(), 'agent-code-'));
+
+  // Large files stay pointers, and a private or missing repository fails instead of asking for a password.
+  execFileSync('git', downloadArguments(source, folder), {
+    env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '1', GIT_TERMINAL_PROMPT: '0' },
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+
+  const commit = execFileSync('git', ['-C', folder, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+
+  process.stdout.write(`${source} at ${commit}\nin ${folder}: read it there, never open an agent in it.\n`);
+
+  return folder;
+};
+
 if (import.meta.main) {
-  const folder = process.argv[2];
+  const target = process.argv[2];
+  const folder = target === undefined || existsSync(target) ? target : download(target);
   const { files, findings } = folder === undefined ? scanRepository(process.cwd()) : scanFolder(folder);
   const refused = findings.filter(({ level }) => level === 'stop').length;
 
