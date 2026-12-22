@@ -74,7 +74,7 @@ The scenarios check the XML figatellultimate writes against what we believe is r
 
 ## Tests that read the source
 
-A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
+A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A check that looks for an API name in a document reads only its code (fenced blocks, line by line as Markdown reads them, and code spans), and not the paths in it: a name found as a word of prose ("format", "ok") or as a segment of `@figatellultimate/use-intl/format` would pass for documented. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
 
 ## Severity
 
