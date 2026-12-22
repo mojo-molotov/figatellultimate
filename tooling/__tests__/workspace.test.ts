@@ -265,7 +265,7 @@ describe('workspace invariants', () => {
     expect(uncalled).toEqual([]);
   });
 
-  it('keeps every test file in a sibling `__tests__` folder', () => {
+  it('keeps every test file in a sibling `__tests__` folder, and its temporary files out of the sources', () => {
     const tests = [...filesUnder('packages'), ...filesUnder('tooling')].filter((path) =>
       /\.test(-d)?\.tsx?$/.test(path),
     );
@@ -273,6 +273,16 @@ describe('workspace invariants', () => {
     // Precondition: the scan finds test files at all, so an empty scan cannot pass.
     expect(tests.length).toBeGreaterThan(0);
     expect(tests.filter((path) => !path.includes('/__tests__/'))).toEqual([]);
+
+    const temporary = tests.flatMap((path) =>
+      [...readFileSync(join(ROOT, path), 'utf8').matchAll(/import\.meta\.dirname,((?: '\.\.',)+) '\.tmp'/g)].map(
+        ([, up = '']) => ({ path, folder: posix.join(posix.dirname(path), '../'.repeat(up.split(',').length - 1)) }),
+      ),
+    );
+
+    // The tests that read every source would meet these files, and fail when one is removed under them.
+    expect(temporary.length).toBeGreaterThan(10);
+    expect(temporary.filter(({ folder }) => /\/src\b/.test(folder))).toEqual([]);
   });
 
   it("keeps the shared tsconfig's strictness in the example app, but exact optional property types", () => {
