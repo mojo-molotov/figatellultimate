@@ -32,6 +32,9 @@
  *     - A layout goes through the app's `transition` (e.g. `siteThemeTransition` of `@figatellultimate/visual-effects`,
  *       a blur, the shapes moving), a palette alone through its `paletteTransition` (e.g. `sitePaletteTransition`, a
  *       soft fade, the shapes holding still): a look is decorative, out of the design system.
+ *     - What a layout places elsewhere goes there at once (`data-appearance-settling`, for the time of one layout): a
+ *       closed table of contents, off one edge of the screen in a layout and off the other in the next, would
+ *       otherwise play its slide across the page.
  *     - Lazy stylesheets (`stylesheetBase`, as `siteAppearanceScript`): loaded on hover or focus, awaited before the
  *       switch, the page's attributes pinned first (`stylesheets.ts`). A choice is applied and remembered only once
  *       its stylesheets have loaded: one that fails changes nothing and is not remembered, the page staying styled and
@@ -194,6 +197,21 @@ const transitionMarks = {
   palette: 'data-site-palette-switch',
 } as const;
 
+/**
+ * Shows an appearance, what the new layout places elsewhere put there at once: `data-appearance-settling` stops its
+ * transitions (`toc.css`) until the page is laid out.
+ */
+function showAppearance(layout: string, palette: string): void {
+  const root = document.documentElement;
+
+  root.dataset['appearanceSettling'] = '';
+  root.dataset['siteTheme'] = layout;
+  root.dataset['sitePalette'] = palette;
+  // Reading a size lays the page out now, before the mark goes.
+  root.getBoundingClientRect();
+  delete root.dataset['appearanceSettling'];
+}
+
 type AppearanceTransition = keyof typeof transitionMarks;
 const longTransitions: readonly AppearanceTransition[] = ['layout', 'brightness'];
 
@@ -343,8 +361,7 @@ export function AppearancePicker<L extends string, P extends string>({
 
       remember();
       play(() => {
-        document.documentElement.dataset['siteTheme'] = next.layout;
-        document.documentElement.dataset['sitePalette'] = next.palette;
+        showAppearance(next.layout, next.palette);
       });
     };
 
@@ -379,8 +396,7 @@ export function AppearancePicker<L extends string, P extends string>({
     void Promise.all(load(next)).then((loaded) => {
       if (cancelled || choice !== latestChoice || !loaded.every(Boolean)) return;
 
-      document.documentElement.dataset['siteTheme'] = next.layout;
-      document.documentElement.dataset['sitePalette'] = next.palette;
+      showAppearance(next.layout, next.palette);
     });
 
     return () => {
