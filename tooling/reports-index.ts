@@ -23,8 +23,8 @@
  *     - Apache's listing, modernized and spare: its title, columns and rules, in a fixed-width font with a dark
  *       theme; Name, Last modified, Results, Commit, Run, Frequency. Results are counts by kind, one per line, each
  *       a colored dot and a number (the kind's word kept for screen readers and as a tooltip); the CI's coverage,
- *       its share of lines linked to its report, is the last line of its results (no column for one family); the
- *       run is its number;
+ *       its share of lines linked to its report, is the last line of its results (no column for one family), and
+ *       the roadmap's result is its completion, in the color its overview's gauge has; the run is its number;
  *       the frequency its shortest word (`push`, `weekly`). No size, no notes, no host: what the reader scans for.
  *     - A row's name opens with an icon saying what it opens, named for screen readers: Allure's logo (from the
  *       favicon of its reports, Apache-2.0, `assets/allure-logo.svg`) or a dashboard's, a gauge drawn with that
@@ -78,8 +78,9 @@ import {
   missingDashboard,
   nextBenchmarkHistory,
 } from './dashboards/index.ts';
-import { hoverOnly, runDate } from './dashboards/kit.ts';
+import { GAUGE_COLORS, gaugeTone, hoverOnly, runDate } from './dashboards/kit.ts';
 import { graphArchive } from './dashboards/graph-snapshots.ts';
+import { roadmapCompletion } from './dashboards/roadmap.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
@@ -109,6 +110,8 @@ export interface ReportMeta {
   readonly counts?: Counts | undefined;
   /** The share of lines covered (the CI's), in percent, and where its report is. */
   readonly coverage?: { readonly lines: number; readonly href: string } | undefined;
+  /** The share of the roadmap's issues closed (the roadmap's), in percent. */
+  readonly completion?: number | undefined;
   readonly commit?: { readonly sha: string; readonly url: string } | undefined;
   readonly run?: { readonly number: string; readonly url: string } | undefined;
 }
@@ -245,6 +248,7 @@ export function markdownMeta(input: {
     frequency: input.frequency,
     published: input.now.toISOString(),
     counts: input.counts ?? nonEmpty({ passed: rows.length - over, failed: over }),
+    ...(input.family === 'roadmap' ? { completion: roadmapCompletion(input.markdown) } : {}),
     ...contextOf(input.env),
   };
 }
@@ -268,6 +272,11 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 @media (prefers-color-scheme: dark) { body::before { opacity: .12; } }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
 `;
+
+const gaugeStyle = (theme: keyof typeof GAUGE_COLORS): string =>
+  Object.entries(GAUGE_COLORS[theme])
+    .map(([tone, color]) => `.count.gauge-${tone}::before { color: ${color}; }`)
+    .join(' ');
 
 const INDEX_STYLE = `
 :root { color-scheme: light dark; --ink: #1d1f21; --muted: #6a6f75; --rule: #c9ccd1; --link: #0b57d0; --passed: #1a7f37; --failed: #cf222e; --broken: #bc4c00; --skipped: #8c959f; --paper: #fbfbf8; }
@@ -296,6 +305,8 @@ td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
 .count.failed::before { color: var(--failed); }
 .count.broken::before { color: var(--broken); }
 .count.skipped::before { color: var(--skipped); }
+${gaugeStyle('light')}
+@media (prefers-color-scheme: dark) { ${gaugeStyle('dark')} }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ul { margin: 0; padding-left: 20px; }
 code { font: inherit; }
@@ -659,9 +670,13 @@ const DASH = '<span class="muted">-</span>';
 
 /**
  * A family's counts, one kind a line: a dot of its color and its number, the kind's word for screen readers; then,
- * for the CI alone, its coverage, linked to its report.
+ * for the CI alone, its coverage, linked to its report, and for the roadmap its completion, in its gauge's color.
  */
-function countsCell(counts: Counts | undefined, coverage: ReportMeta['coverage']): string {
+function countsCell(
+  counts: Counts | undefined,
+  coverage: ReportMeta['coverage'],
+  completion?: ReportMeta['completion'],
+): string {
   const lines = KINDS.flatMap((kind) => {
     const n = counts?.[kind] ?? 0;
 
@@ -675,7 +690,16 @@ function countsCell(counts: Counts | undefined, coverage: ReportMeta['coverage']
       ? []
       : [`<span class="coverage">${link(`coverage ${coverage.lines.toFixed(1)}%`, coverage.href)}</span>`];
 
-  return lines.length + covered.length === 0 ? DASH : [...lines, ...covered].join('');
+  const completed =
+    completion === undefined
+      ? []
+      : [
+          `<span class="count gauge-${gaugeTone(completion)}" title="${String(completion)}% of the issues closed">${String(completion)}%<span class="sr"> of the issues closed</span></span>`,
+        ];
+
+  const all = [...lines, ...covered, ...completed];
+
+  return all.length === 0 ? DASH : all.join('');
 }
 
 /**
@@ -698,7 +722,7 @@ export function renderIndex(reports: readonly ReportMeta[]): string {
       (report) => `<tr>
 <td><a href="${escape(report.family)}/">${DASHBOARD_FAMILIES.has(report.family) ? KIND_DASHBOARD : KIND_ALLURE}${escape(report.family === 'macos' ? `${report.title}/` : `${report.family}/`)}</a></td>
 <td>${escape(runDate(report.published))}</td>
-<td>${countsCell(report.counts, report.coverage)}</td>
+<td>${countsCell(report.counts, report.coverage, report.completion)}</td>
 <td>${report.commit === undefined ? DASH : link(report.commit.sha, report.commit.url)}</td>
 <td>${report.run === undefined ? DASH : link(`#${report.run.number}`, report.run.url)}</td>
 <td>${report.frequency === undefined ? DASH : escape(report.frequency)}</td>
@@ -1076,6 +1100,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   const number = text(field(field(recorded, 'run'), 'number'));
   const runUrl = safeHref(text(field(field(recorded, 'run'), 'url')));
   const lines = field(field(recorded, 'coverage'), 'lines');
+  const completion = field(recorded, 'completion');
   const coverageHref = safeHref(text(field(field(recorded, 'coverage'), 'href')));
 
   const counts =
@@ -1092,6 +1117,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
     published: text(field(recorded, 'published')),
     counts,
     coverage: typeof lines === 'number' && coverageHref !== undefined ? { lines, href: coverageHref } : undefined,
+    completion: typeof completion === 'number' && completion >= 0 && completion <= 100 ? completion : undefined,
     commit: sha === undefined || commitUrl === undefined ? undefined : { sha, url: commitUrl },
     run: number === undefined || runUrl === undefined ? undefined : { number, url: runUrl },
   };
