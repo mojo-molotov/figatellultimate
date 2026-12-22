@@ -192,6 +192,38 @@ function urlCollisions(entries: readonly EntryDescriptor[], urls: UrlBuilder): F
   );
 }
 
+/** Names with a doubled or trailing dash, each file and folder once: a slip, which their address would keep. */
+function untidyNames(entries: readonly EntryDescriptor[], extensions: readonly string[]): Diagnostic[] {
+  const seen = new Set<string>();
+
+  return [...entries]
+    .sort((a, b) => compare(a.sourcePath, b.sourcePath))
+    .flatMap(({ collection, sourcePath }) => {
+      const parts = sourcePath.slice(0, -(extensionOf(sourcePath, extensions) ?? '').length).split('/');
+
+      return parts.flatMap((name, depth) => {
+        const isFolder = depth < parts.length - 1;
+        const id = `${collection}\0${isFolder ? parts.slice(0, depth + 1).join('/') : sourcePath}\0${String(isFolder)}`;
+        const tidy = sanitizeName(name);
+
+        if (tidy === name || seen.has(id)) return [];
+
+        seen.add(id);
+
+        return [
+          diagnostic({
+            code: 'untidy-name',
+            severity: 'warning',
+            collection,
+            sourcePath,
+            data: { name, part: isFolder ? 'folder' : 'slug' },
+            suggestions: [tidy],
+          }),
+        ];
+      });
+    });
+}
+
 /** `foo.mdx` next to a `foo/` folder without `foo/index.mdx` (the "ugly index" warning: renaming a section should mean renaming one folder). */
 function uglyIndexes(
   entries: readonly EntryDescriptor[],
@@ -407,7 +439,7 @@ function compareEntries(a: EntryDescriptor, b: EntryDescriptor): number {
  *   strategy (default: `createUrlBuilder(locales)`), and the extensions of a content file (default `.mdx`).
  * @returns Every valid entry descriptor and every diagnostic: each path's, then the global checks (URL and key
  *   collisions across collections, an implicit and explicit twin of a default-locale entry, case collisions, ugly
- *   index, unused reservations, missing translations of a strict collection). A failing source never removes another valid entry. Sorted and frozen, whatever
+ *   index, untidy names, unused reservations, missing translations of a strict collection). A failing source never removes another valid entry. Sorted and frozen, whatever
  *   the input's order.
  * @throws {TypeError} When a source names an undeclared collection: a broken caller contract.
  *
@@ -468,6 +500,7 @@ export function analyze(input: AnalyzeInput): Analysis {
     ...globalErrors,
     ...missingTranslations(parsed, collections, locales),
     ...uglyIndexes(entries, sources, extensions),
+    ...untidyNames(entries, extensions),
     ...unusedPatterns(collections, parsed, 'unused-reservation'),
     ...unusedFolderImages(collections, parsed),
     ...folderImageFallbacks(collections, parsed),

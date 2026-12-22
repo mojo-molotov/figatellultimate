@@ -4,7 +4,8 @@
  *
  * Key design decision: uppercase is rejected rather than lowercased, so that the URL always matches the path and two
  * names differing only by case, which collide on a case-insensitive file system such as Windows', cannot exist. A
- * leading `_` or `$` is impossible, which leaves `$` free for a node's own fields in the message keys.
+ * leading `_` or `$` is impossible, which leaves `$` free for a node's own fields in the message keys. A doubled or a
+ * trailing dash only gives a warning (`untidy-name`): it works, and an error would break addresses already published.
  */
 const NAME_PATTERN = /^[a-z0-9][-a-z0-9]*$/;
 

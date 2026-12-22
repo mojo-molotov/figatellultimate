@@ -143,6 +143,33 @@ describe('analyze', () => {
     expect(hasErrors(analysis)).toBe(false);
   });
 
+  it('warns about a doubled or trailing dash, a folder once, and keeps the entries at their addresses', () => {
+    const analysis = run(src('pages', 'my--page.mdx', 'guides-/a.mdx', 'guides-/b-.mdx', 'en/x---y/c-d.mdx'));
+
+    expect(analysis.diagnostics.map((d) => [d.sourcePath, d.code, d.severity, d.data, d.suggestions])).toEqual([
+      ['en/x---y/c-d.mdx', 'untidy-name', 'warning', { name: 'x---y', part: 'folder' }, ['x-y']],
+      ['guides-/a.mdx', 'untidy-name', 'warning', { name: 'guides-', part: 'folder' }, ['guides']],
+      ['guides-/b-.mdx', 'untidy-name', 'warning', { name: 'b-', part: 'slug' }, ['b']],
+      ['my--page.mdx', 'untidy-name', 'warning', { name: 'my--page', part: 'slug' }, ['my-page']],
+    ]);
+    expect(analysis.entries.map((entry) => entry.route)).toEqual([
+      '/guides-/a',
+      '/guides-/b-',
+      '/my--page',
+      '/x---y/c-d',
+    ]);
+    expect(hasErrors(analysis)).toBe(false);
+  });
+
+  it.each(['test---article', 'test-article---', 'test---article-', 'test---article---'])(
+    'warns once about %s, however many dashes it has, and suggests the tidy name',
+    (name) => {
+      expect(run(src('pages', `${name}.mdx`)).diagnostics).toEqual([
+        expect.objectContaining({ code: 'untidy-name', data: { name, part: 'slug' }, suggestions: ['test-article'] }),
+      ]);
+    },
+  );
+
   it('warns about a reservation that matches nothing, with suggestions', () => {
     const analysis = runReserving(src('pages', 'lp/sign-in.mdx'));
 
