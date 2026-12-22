@@ -12,6 +12,7 @@ Make every interactive experience operable by keyboard, touch, and assistive tec
 1. **Use semantic HTML and native controls first:** prefer `<button>`, `<a>`, `<details>`, `<label>`, and native inputs over custom ARIA widgets.
 2. **Cover every input and sensory mode:** verify keyboard navigation, visible focus, touch target sizing, screen-reader names/announcements, contrast, and `prefers-reduced-motion`.
    - **A button that disables itself drops the focus.** At the last zoom level, `disabled` sent the focus to `<body>`, out of the dialog and its Tab trap. Mark the bound with `aria-disabled`, dim it, and let the click do nothing.
+   - **A focus moved by code scrolls the page to it.** The blog's heading, focused when the folders replaced the filtered posts, undid the place Forward had just restored. Pass `{ preventScroll: true }`, unless going there is the point.
 3. **Never rely on color, hover, or geometry alone:** pair status colors and chart series with text labels, patterns, or accessible tables.
 4. **Verify light and dark themes plus responsive layouts:** check contrast and readability in both themes and narrow mobile viewports.
    - **With hard content, not only the example's:** a title of 120 characters, a long address or word with no space, French text a third longer than English, a list with 0, 1 and 100 items, a wide table, a very wide and a very tall image, an entry without image, tags nor description.

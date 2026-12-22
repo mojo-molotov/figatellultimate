@@ -5,6 +5,7 @@
  */
 import { Effects } from '@figatellultimate/visual-effects';
 import { BatchPaginationPreload } from '@figatellultimate/facets/react';
+import { POSTS_SELECTION } from '@figatellultimate/site/blog';
 import type { SitePalette, SiteTheme } from '@figatellultimate/themes';
 import { SkipLink } from '@figatellultimate/ui';
 import {
@@ -84,7 +85,7 @@ export function NextLocaleDocument({
       <head>
         <script dangerouslySetInnerHTML={{ __html: tocScript() }} />
         <script dangerouslySetInnerHTML={{ __html: archiveViewScript() }} />
-        <script dangerouslySetInnerHTML={{ __html: filteredListingScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: filteredListingScript(undefined, POSTS_SELECTION) }} />
         {/* nosemgrep: react-dangerouslysetinnerhtml -- the script escapes what it is given (`scripts.test.ts`) */}
         <script dangerouslySetInnerHTML={{ __html: siteAppearanceScript(appearance) }} />
         {feedUrl === undefined ? null : <link rel="alternate" type="application/rss+xml" href={feedUrl} />}

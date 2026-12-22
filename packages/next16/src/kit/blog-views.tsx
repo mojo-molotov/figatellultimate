@@ -317,7 +317,8 @@ function FoldersOrPosts({
   const filteredBefore = useRef(filtering);
 
   useEffect(() => {
-    if (filteredBefore.current && !filtering) headingRef.current?.focus();
+    // Never scrolled to: Back and Forward land here too, their place just restored.
+    if (filteredBefore.current && !filtering) headingRef.current?.focus({ preventScroll: true });
 
     filteredBefore.current = filtering;
   }, [filtering, headingRef]);

@@ -38,6 +38,7 @@ import {
   type SortSelectLabels,
 } from '@figatellultimate/facets/react';
 import {
+  POSTS_SELECTION,
   postsEngine,
   type CardData,
   type Facet,
@@ -54,9 +55,6 @@ const subscribeFilteredListing = (): (() => void) => () => {};
 const readFilteredListingLoading = (): boolean => document.documentElement.dataset['filteredListing'] === 'loading';
 const serverFilteredListingLoading = (): boolean => false;
 
-/** The parameters a listing of posts writes in its address, its page aside: its facets and its sort. */
-const SELECTION = ['tags', 'authors', 'sort'] as const;
-
 /**
  * Whether an address filters or sorts posts: read by its own parameters, any other one (a campaign's) meaning nothing.
  *
@@ -70,7 +68,7 @@ const SELECTION = ['tags', 'authors', 'sort'] as const;
 export function selectsPosts(search: string | URLSearchParams): boolean {
   const params = new URLSearchParams(search);
 
-  return SELECTION.some((name) => params.has(name));
+  return POSTS_SELECTION.some((name) => params.has(name));
 }
 
 /** Translated labels for `BlogListingView`. */
