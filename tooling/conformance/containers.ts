@@ -1,9 +1,9 @@
 /**
  * What the conformance tests check the site with, each in a container: FreshRSS, a feed reader people use; the W3C's feed validator; the official
- * sitemap schema and a sitemap crawler.
+ * sitemap schema and a sitemap crawler; the JSON Feed schema.
  *
  *     feed-reader.Dockerfile ──> FreshRSS ──> its Google Reader API ──> subscriptions, articles
- *     validators.Dockerfile  ──> feedvalidator, sitemap.py          ──> errors, pages
+ *     validators.Dockerfile  ──> feedvalidator, sitemap.py, json-feed.py ──> errors, pages
  *
  * Key design decisions:
  *     - Free and run here: no online validator, no account. Only building the images downloads something.
@@ -186,6 +186,26 @@ export async function startFeedReader(allowed: string): Promise<FeedReader> {
 export const validateFeed = (url: string): Promise<string> =>
   docker('run', '--rm', VALIDATORS, 'sh', '-c', 'python demo.py "$1" A || true', 'sh', url);
 
+/** Gives a document to a schema's script, without any network: its errors, empty when there are none. */
+async function validateBySchema(document: string, command: readonly string[]): Promise<string> {
+  const args = ['run', '--rm', '--interactive', '--network', 'none', VALIDATORS, 'python', ...command];
+  const child = spawn('docker', args, { stdio: ['pipe', 'pipe', 'pipe'] });
+
+  const closed = once(child, 'close');
+
+  child.stdin.end(document);
+
+  const [output, errors] = await Promise.all([text(child.stdout), text(child.stderr), closed]);
+  const { exitCode: code, signalCode: signal } = child;
+
+  // A schema's script prints the validation errors to stdout and exits with status 1.
+  if (code !== 0 && !(code === 1 && output.trim() !== '')) {
+    throw new Error(`${command.join(' ')} exited with ${String(code ?? signal)}: ${errors.trim() || output.trim()}`);
+  }
+
+  return `${output}${errors}`.trim();
+}
+
 /**
  * Validates a sitemap against the official schema, without any network.
  *
@@ -193,24 +213,16 @@ export const validateFeed = (url: string): Promise<string> =>
  * @returns The schema's errors, empty when there are none.
  * @throws If Docker or the validator fails without a schema verdict.
  */
-export async function validateSitemap(xml: string): Promise<string> {
-  const args = ['run', '--rm', '--interactive', '--network', 'none', VALIDATORS, 'python', '/sitemap.py', 'schema'];
-  const child = spawn('docker', args, { stdio: ['pipe', 'pipe', 'pipe'] });
+export const validateSitemap = (xml: string): Promise<string> => validateBySchema(xml, ['/sitemap.py', 'schema']);
 
-  const closed = once(child, 'close');
-
-  child.stdin.end(xml);
-
-  const [output, errors] = await Promise.all([text(child.stdout), text(child.stderr), closed]);
-  const { exitCode: code, signalCode: signal } = child;
-
-  // The schema validator prints validation errors to stdout and exits with status 1.
-  if (code !== 0 && !(code === 1 && output.trim() !== '')) {
-    throw new Error(`Sitemap validator exited with ${String(code ?? signal)}: ${errors.trim() || output.trim()}`);
-  }
-
-  return `${output}${errors}`.trim();
-}
+/**
+ * Validates a JSON Feed against SchemaStore's schema of its version 1.1, without any network.
+ *
+ * @param json - The feed.
+ * @returns The schema's errors, empty when there are none.
+ * @throws If Docker or the validator fails without a schema verdict.
+ */
+export const validateJsonFeed = (json: string): Promise<string> => validateBySchema(json, ['/json-feed.py']);
 
 /**
  * Has a crawler find the site's pages from its `robots.txt`.

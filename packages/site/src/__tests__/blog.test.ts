@@ -335,6 +335,7 @@ describe('@figatellultimate/site/blog', () => {
         url: 'https://example.com/en/blog/news/launch',
         title: 'Launch',
         summary: 'Hello\u00a0!',
+        content_text: 'Hello\u00a0!',
         date_published: '2026-02-01T00:00:00.000Z',
         authors: [{ name: 'author:ada' }],
         tags: ['tag:release', 'label:news.title', 'series:intro'],
