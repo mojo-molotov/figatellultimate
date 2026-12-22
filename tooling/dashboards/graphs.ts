@@ -1362,6 +1362,28 @@ function buildAdjacencyDetails(
   return details;
 }
 
+/** A box's place on the vertical axis, in pixels. */
+interface VerticalBox {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * How far a list scrolls to show one of its rows: to the middle of the list when any of it is cut off, not at all
+ * when it is whole.
+ *
+ * @param list - The list's visible box.
+ * @param row - The row's box, on the same axis.
+ * @returns The distance to add to the list's scroll position, in pixels.
+ * @example
+ * listScrollBy({ top: 0, bottom: 400 }, { top: 600, bottom: 640 }); // 420: the row comes to the middle
+ */
+export function listScrollBy(list: VerticalBox, row: VerticalBox): number {
+  if (row.top >= list.top && row.bottom <= list.bottom) return 0;
+
+  return (row.top + row.bottom - list.top - list.bottom) / 2;
+}
+
 function bindSearchListKeys(input: HTMLInputElement, box: HTMLElement): void {
   input.dataset['help'] = 'Use ↑ and ↓ to browse results, Enter to select and Escape to dismiss.';
   input.addEventListener('keydown', (ev) => {
@@ -1924,6 +1946,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       btn.append(rt.el('span', undefined, hit.fn.id), rt.el('span', 'pkg-tag', hit.pkg));
       btn.addEventListener('click', () => {
         activeName = hit.pkg;
+        toPlace = true;
         selectedFile = hit.fn.id;
         noticeMsg = '';
         searchHitsBox.hidden = true;
@@ -1934,23 +1957,19 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     }
   };
 
-  // The package the list was last placed on: a redraw for another reason leaves the list where the reader put it.
-  let placedOn = '';
+  // A package chosen elsewhere than in the list, still to be shown there. A click in the list or a redraw for another
+  // reason leaves the list where the reader put it.
+  let toPlace = true;
 
-  /** Scrolls the list, never the page, to a package chosen elsewhere: the reader sees what the control carried over. */
+  /** Scrolls the list, never the page, to the package: the reader sees what the control carried over. */
   const placeSidebar = (): void => {
     const row = sidebar.querySelector('.pkg-item[aria-pressed="true"]');
 
-    // No height while its tab is hidden: `dash:tab` places it then.
-    if (row === null || placedOn === activeName || sidebar.clientHeight === 0) return;
+    // No height while its tab is hidden or the screen too narrow for it: placed once it shows.
+    if (!toPlace || row === null || sidebar.clientHeight === 0) return;
 
-    placedOn = activeName;
-
-    const list = sidebar.getBoundingClientRect();
-    const item = row.getBoundingClientRect();
-
-    if (item.top < list.top || item.bottom > list.bottom)
-      sidebar.scrollTop += item.top - list.top - (list.height - item.height) / 2;
+    toPlace = false;
+    sidebar.scrollTop += listScrollBy(sidebar.getBoundingClientRect(), row.getBoundingClientRect());
   };
 
   const draw = (): void => {
@@ -2198,15 +2217,19 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
   mobileSel.addEventListener('change', () => {
     activeName = mobileSel.value;
+    toPlace = true;
     selectedFile = '';
     noticeMsg = '';
     setGraphUrlParams('explorer', activeName, '', false);
     draw();
   });
   window.addEventListener('dash:tab', placeSidebar);
+  // The list replaces the select on a wider window, or a tablet turned.
+  window.addEventListener('resize', placeSidebar);
   window.addEventListener('graphs:pkg', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
       activeName = ev.detail;
+      toPlace = true;
       selectedFile = '';
       noticeMsg = '';
       setGraphUrlParams('explorer', activeName, '', false);
@@ -2221,6 +2244,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
       if (pkgByName.has(pkg)) {
         activeName = pkg;
+        toPlace = true;
         selectedFile = node;
         noticeMsg = '';
         draw();
@@ -2237,6 +2261,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
       if (matched !== undefined) {
         activeName = matched.name;
+        toPlace = true;
 
         if (p.node.length === 0 || matched.nodes.some((n) => n.id === p.node)) {
           selectedFile = p.node;
@@ -2800,6 +2825,7 @@ export function renderGraphsDashboard(
       graphUrlParams,
       setGraphUrlParams,
       bindSearchListKeys,
+      listScrollBy,
       buildAdjacencyDetails,
       traceMermaid,
       drawMermaidFlowchartSvg,

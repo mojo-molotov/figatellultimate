@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import { buildFamilyDashboard } from '../dashboards/index.ts';
+import { listScrollBy } from '../dashboards/graphs.ts';
 import { hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
@@ -105,6 +106,16 @@ describe('custom report dashboards', () => {
         },
       ),
     );
+  });
+
+  it.each([
+    ['whole at the top edge', { top: 100, bottom: 140 }, 0],
+    ['whole at the bottom edge', { top: 460, bottom: 500 }, 0],
+    ['below the list', { top: 800, bottom: 840 }, 520],
+    ['above the list', { top: -60, bottom: -20 }, -340],
+    ['cut off by a pixel', { top: 461, bottom: 501 }, 181],
+  ])('brings a row of a list to its middle, unless it shows: %s', (_, row, expected) => {
+    expect(listScrollBy({ top: 100, bottom: 500 }, row)).toBe(expected);
   });
 
   it('escapes HTML-breaking sequences in embedded JSON payloads', () => {
