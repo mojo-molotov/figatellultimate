@@ -37,7 +37,7 @@ An audit says what is true of the project today, with proof, and what to do firs
 
 ## The report
 
-Always write `.tmp/audit/<YYYY-MM-DD>.md` in the user's language. Link to supporting Markdown and evidence when a full audit needs more room. Git ignores the directory.
+Always write `.tmp/audit/<YYYY-MM-DD>.md`, in English. Link to supporting Markdown and evidence when a full audit needs more room. Git ignores the directory.
 
 ```markdown
 # Audit, <date>, commit <sha>

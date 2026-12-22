@@ -114,14 +114,16 @@ Once a week, on Monday, look for what could enrich these skills with the `find-s
 
 ### The todolist
 
-Shown in the terminal **only when the user asks for it**, never as a reminder, nor after a push. It is then whole, done tasks included, in the user's language:
+Shown in the terminal **only when the user asks for it**, never as a reminder, nor after a push. It is then whole, done tasks included:
 
 - sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
 - a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
 - audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
 - last, what waits for the user ("Waiting for the user"), or that nothing does.
 
-It lives in `TODO.md`, at the root, in the same layout and in English, as everything written in the repository (only its display in the terminal is translated): a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
+It lives in `TODO.md`, at the root, in the same layout and in English, as everything written in the repository: a local file, ignored by git and never committed, which the user opens when they want. Update it unprompted as tasks move, and always before the conversation is compacted: it is what the work resumes from. A line at its top gives the date and time of its last update.
+
+Anyone may leave raw notes in it, in any language and any form. Whoever resumes the work normalizes them first, before any task: each request becomes a numbered line of the layout above, one already covered goes to the task that covers it, and the raw text is removed once nothing in it is left out.
 
 ### After an audit
 
@@ -195,6 +197,7 @@ Test what matters, from the outside, the way a user meets it: the public contrac
 
 ## Language
 
+- **Always answer the user in English**, whatever the language of their messages, which are read as they are written.
 - **Write code, tool output, commit messages, READMEs and this file in English.**
 - **Always write code comments and JSDoc in English.** The only exception is a comment addressed to readers inside a code snippet in multilingual documentation. Translate that comment into the language of the article.
 - **American spelling in code**: identifiers (variables, functions, types, properties) and test titles use American English, `center`, `meter`, `liter`, `theater`, `fiber`, `caliber`, `specter`, `luster`, never the British `centre`, `metre`, `litre`, `theatre`, `fibre`, `calibre`, `spectre`, `lustre`, which read as French; and `color`, `behavior`, `honor`, `neighbor`, never the `-our` spellings. Checked by `tooling/__tests__/american-spelling.test.ts`.
