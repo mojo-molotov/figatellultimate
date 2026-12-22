@@ -236,18 +236,23 @@ export function board(number: string, train: string, sha: string | undefined, gh
   const target = (base: string): Answer => gh(['pr', 'edit', number, '--base', base]);
   const targeted = baseRefName === train ? undefined : target(train);
 
-  if (targeted !== undefined && targeted.status !== 0)
-    return [`GitHub refused to change its target: ${targeted.stderr.trim()}`];
+  let refused: string;
 
-  const merged = gh(['pr', 'merge', number, '--squash', '--match-head-commit', headRefOid]);
+  if (targeted !== undefined && targeted.status !== 0) {
+    refused = `GitHub refused to change its target: ${targeted.stderr.trim()}`;
+  } else {
+    const merged = gh(['pr', 'merge', number, '--squash', '--match-head-commit', headRefOid]);
 
-  if (merged.status === 0) return [];
+    if (merged.status === 0) return [];
 
-  const refused = `GitHub refused the merge: ${merged.stderr.trim()}`;
+    refused = `GitHub refused the merge: ${merged.stderr.trim()}`;
+  }
 
-  // An answer lost on the way is not a refusal: only the pull request's state says whether it merged.
+  let now: ReturnType<typeof viewOf>;
+
+  // An answer lost on the way is not a refusal: only the pull request says whether it merged, and what it targets.
   try {
-    if (viewOf(gh, number).state === 'MERGED') return [];
+    now = viewOf(gh, number);
   } catch {
     return [
       refused,
@@ -255,8 +260,10 @@ export function board(number: string, train: string, sha: string | undefined, gh
     ];
   }
 
+  if (now.state === 'MERGED') return [];
+
   // Left on the train, it would lose its target when the train's branch is deleted.
-  if (baseRefName !== train && target(baseRefName).status !== 0)
+  if (now.baseRefName !== baseRefName && target(baseRefName).status !== 0)
     return [refused, `It still targets ${train}: gh pr edit ${number} --base ${baseRefName}`];
 
   return [refused];

@@ -99,7 +99,14 @@ describe('board', () => {
   const TRAIN = 'train/2026-12-22';
 
   /** GitHub with one green pull request: what it answers to a merge, and whether it can be read after it. */
-  function github({ base = 'dev', head = 'fix/feed', state = 'OPEN', merge = 'merges', readable = true } = {}) {
+  function github({
+    base = 'dev',
+    head = 'fix/feed',
+    state = 'OPEN',
+    edit = 'changes',
+    merge = 'merges',
+    readable = true,
+  } = {}) {
     const pull = { state, baseRefName: base, headRefName: head, headRefOid: 'a'.repeat(40) };
     let tried = false;
 
@@ -115,9 +122,13 @@ describe('board', () => {
       if (command === 'pr list') return ok('[]');
 
       if (command === 'pr edit') {
-        pull.baseRefName = args.at(-1) ?? '';
+        const lost = edit !== 'changes' && !tried;
 
-        return ok();
+        tried = true;
+
+        if (edit !== 'refuses' || !lost) pull.baseRefName = args.at(-1) ?? '';
+
+        return lost ? { status: 1, stdout: '', stderr: 'no' } : ok();
       }
 
       if (command === 'pr merge') {
@@ -150,6 +161,8 @@ describe('board', () => {
   it.each([
     ['merged elsewhere', { state: 'MERGED' }, 'merged already', 'dev'],
     ['that answers another train', { base: 'train/2026-12-21', head: 'wagon/review' }, 'no other', 'train/2026-12-21'],
+    ['whose target GitHub refuses to change', { edit: 'refuses' }, 'change its target: no', 'dev'],
+    ['whose target changed though the command failed', { edit: 'changes, then fails' }, 'change its target: no', 'dev'],
     ['refused by GitHub', { merge: 'refuses' }, 'refused the merge: no', 'dev'],
     ['refused, on the train from the start', { base: TRAIN, merge: 'refuses' }, 'refused the merge: no', TRAIN],
     ['that GitHub no longer describes', { merge: 'refuses', readable: false }, 'target dev again', TRAIN],
