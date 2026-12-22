@@ -66,12 +66,12 @@ While a train is open, nothing else merges into `dev`: a pull request boards or 
    node tooling/train.ts <n> train/<date>
    ```
 
-   It refuses a branch that may not board, a check that is red, running or missing, and a train that is full: five pull requests or 40 files, wagons aside. It pins the merge to the head it checked, and puts a refused pull request back on `dev`. Never board by hand with `gh pr merge`: GitHub requires nothing of a train. A pull request read before it boards (Dependabot's) takes the full SHA that was read as a third argument.
+   It decides before it changes anything, so a refusal starts no workflow. It refuses a branch that may not board, a check that is red, running or missing, and a train that is full: five pull requests or 40 files, wagons aside. It pins the merge to the head it checked, and puts a refused pull request back on `dev`. Never board by hand with `gh pr merge`: GitHub requires nothing of a train. A pull request read before it boards (Dependabot's) takes the full SHA that was read as a third argument.
 
    A full train closes: review it and merge it, and what is ready meanwhile takes the next one, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite. A Dependabot update that conflicts waits for the train to reach `dev`: Dependabot rebases on `dev`, which does not have the first passengers yet.
-3. Open the train's pull request to `dev`, titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
+3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
 4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:
 

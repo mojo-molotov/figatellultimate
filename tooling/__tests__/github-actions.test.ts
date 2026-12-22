@@ -139,6 +139,17 @@ describe('GitHub Actions', () => {
     expect(readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')).toMatch(
       /^concurrency:\n {2}group: ci-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| github\.sha \}\}$/m,
     );
+
+    // Each pull request that boards a train pushes to it: without this, every older run goes on to its end.
+    const onPullRequests = files.filter((file) => /^ {2}pull_request:/m.test(readFileSync(file, 'utf8')));
+
+    expect(onPullRequests.length).toBeGreaterThan(1);
+
+    for (const file of onPullRequests) {
+      expect(readFileSync(file, 'utf8'), relative(ROOT, file)).toMatch(
+        /^concurrency:\n {2}group: .*github\.ref.*\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m,
+      );
+    }
   });
 
   it("keeps every reports branch under GitHub's file limit, and from growing: compressed histories, a size guard, one commit", () => {
