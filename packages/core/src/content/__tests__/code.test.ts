@@ -16,6 +16,11 @@ describe('withoutCode', () => {
     ['a block showing a quoted fence', '```md\n> ```\n> HIDDEN\n> ```\nHIDDEN\n```'],
     ['a block showing a fence in a list', '```md\n- ```\n  HIDDEN\n```'],
     ['a block that ends with its quotation', '> ```sh\n> HIDDEN'],
+    ['a block that ends with its item', '- ```sh\n  HIDDEN\n\n  HIDDEN'],
+    ['a block that ends with the item above it', '10. Run:\n\n    ```sh\n    HIDDEN'],
+    ['a block that ends with an item set by a tab', '-\t```sh\n\tHIDDEN'],
+    ['a block after an item whose text is set further', '-   a\n  ```sh\nHIDDEN\n  ```'],
+    ['a block in a list in a quotation', '> - ```sh\n>   HIDDEN'],
     ['a block in a quotation showing a deeper one', '> ```md\n> > ```\n> HIDDEN\n> ```'],
     ['a block with Windows line breaks', '```sh\r\nHIDDEN\r\n```\r'],
     ['a span', 'a `HIDDEN` b'],
@@ -35,6 +40,10 @@ describe('withoutCode', () => {
   it('runs an open block to the end, and leaves an open span as text', () => {
     expect(withoutCode('before\n```sh\nHIDDEN\n\nHIDDEN')).toBe('before\n\n\n\n');
     expect(withoutCode('a ` b\n\nc ` d')).toBe('a ` b\n\nc ` d');
+  });
+
+  it.each(['## c ` d', '- c ` d', '2. c ` d', '> - c ` d'])('never takes “%s” into a span opened above it', (line) => {
+    expect(withoutCode(`a \` b\n${line}`)).toBe(`a \` b\n${line}`);
   });
 
   it('leaves a mark for each character of a span when asked, none of a block', () => {

@@ -32,6 +32,9 @@ describe('issue-readiness', () => {
     ['a fence opened in a comment', '<!--\n```\n-->'],
     ['a quotation that leaves its block open, then a comment', '> ```\n> log\n\n<!--\n## Done when\n- TBD\n-->'],
     ['a quoted block that holds a comment', '> ```html\n> <!-- start\n> ```'],
+    ['a list item that leaves its block open', '- ```sh\n  log'],
+    ['a stray backquote, then a comment', 'Press ` to open.\n<!-- use `x` here\n## Done when\n- TBD\n-->'],
+    ['two comments around a block', '<!-- a -->\n```html\n<!-- b\n```\n<!--\n## Done when\n- TBD\n-->'],
   ])('finds the scope and the criteria after %s', (_, example) => {
     const body = `## Scope\nAdd --quiet.\n${example}\n## Done when\n- \`pnpm check\` is green.\n`;
 
