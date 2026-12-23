@@ -530,6 +530,8 @@ export interface NextArchiveSource<C extends string> {
     readonly locale: string;
     readonly reserved: boolean;
     readonly url: string;
+    /** Its publication instant, `null` when undated (generated): the archive leaves an undated entry out. */
+    readonly published?: number | null | undefined;
     readonly load: () => Promise<{ readonly data: Readonly<Record<string, unknown>> }>;
   }[];
 }
@@ -597,9 +599,10 @@ export function createNextArchiveBatches<
   const pageUrlOf = (locale: L): string => urls.urlOf(locale, segments);
 
   const batchCountOf = (locale: L): number => {
-    const count = source.index.filter((item) => item.locale === locale && !item.reserved).length;
+    // Known from the index alone, without loading an entry: what `batchesOf` will leave out is not counted.
+    const dated = source.index.filter((item) => item.locale === locale && !item.reserved && item.published !== null);
 
-    return count === 0 ? 0 : Math.ceil(count / batchSize);
+    return Math.ceil(dated.length / batchSize);
   };
 
   const batchUrl = (locale: L, batchIndex: number): string => urls.urlOf(locale, [batchesBase, String(batchIndex)]);

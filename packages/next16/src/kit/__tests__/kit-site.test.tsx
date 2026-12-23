@@ -383,6 +383,14 @@ describe('@figatellultimate/next16/kit: site', () => {
             url: '/blog/c',
             load: () => Promise.resolve({ data: { title: 'C', date: '2025-12-01' } }),
           },
+          // Two undated posts, which would fill a page of their own: the archive places none of them.
+          ...['d', 'e'].map((slug) => ({
+            locale: 'en',
+            reserved: false,
+            url: `/blog/${slug}`,
+            published: null,
+            load: () => Promise.resolve({ data: { title: slug } }),
+          })),
         ],
       },
       { segments: ['archive'], batchSize: 2 },
@@ -402,6 +410,7 @@ describe('@figatellultimate/next16/kit: site', () => {
       { locale: 'en', slug: ['docs', '1'] },
     ]);
     expect(archiveBatches.pageUrlOf('en')).toBe('/archive');
+    expect(await archiveBatches.batchesOf('en')).toHaveLength(2);
     expect(archiveBatches.batchCountOf('en')).toBe(2);
     expect(archiveBatches.batchUrl('en', 1)).toBe('/archive-batches/1');
     expect(archiveBatches.archiveBatchesRoute.generateStaticParams()).toEqual([
