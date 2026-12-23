@@ -97,6 +97,7 @@ The generated code is wired once in `package.json`: `"imports": { "#figatellulti
 ## Recipes
 
 - **Add a page**: create the MDX file where the grammar puts it (its path is its URL), with the frontmatter the collection's schema requires; build.
+- **Move the content of another site**: follow the steps of https://figatellultimate.vercel.app/en/docs/migration.md with the user: look without changing anything, ask, show the plan, and write only after their yes.
 - **Translate a page**: add the same file under the language's folder (`en/`), writing only the fields that differ when the collection shares the others; build.
 - **Add a language**: `figatellultimate add locale <code>`, then translate the messages it copied; by hand, add it to `defineLocales`, build, and add every message and folder field the diagnostics and the types ask for. With strict translations (`strict: true`), every entry of a strict collection must exist in the new language too: each `missing-translation` error names the file to write.
 - **Add a blog, landing pages, search, llms.txt or Tailwind**: `figatellultimate add <feature>`.
