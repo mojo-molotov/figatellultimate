@@ -224,7 +224,7 @@ describe('isLlmsExposed and exposedPagesOf', () => {
   const entries = new Map([
     ['/docs/cli', { url: '/docs/cli', data: { title: 'CLI', desc: 'Commands', order: 2 }, body: '# CLI' }],
     ['/docs/intro', { url: '/docs/intro', data: { title: 'Intro', order: 1 }, body: '# Intro' }],
-    ['/docs/beta', { url: '/docs/beta', data: { title: 'Beta' }, body: '# Beta' }],
+    ['/docs/beta', { url: '/docs/beta', data: { title: 'Beta', desc: ' ' }, body: '# Beta' }],
   ]);
 
   it('checks whether a URL is exposed to LLMs @allure.label.severity:critical', () => {
@@ -234,11 +234,14 @@ describe('isLlmsExposed and exposedPagesOf', () => {
   });
 
   it('collects a locale’s exposed pages sorted by order then title, converting Markdown', async () => {
+    const url = '/docs/untitled';
+    const untitled = { url, data: { title: '' }, body: 'Text' };
+
     const pages = await exposedPagesOf({
-      urls,
+      urls: [...urls, { url, locale: 'fr', collection: 'pages', key: 'docs/untitled', alternates: {}, llms: true }],
       locale: 'fr',
-      find: (url) => {
-        const entry = entries.get(url);
+      find: (asked) => {
+        const entry = asked === url ? untitled : entries.get(asked);
 
         return Promise.resolve(entry === undefined ? undefined : { kind: 'entry', collection: 'pages', entry });
       },
@@ -246,9 +249,11 @@ describe('isLlmsExposed and exposedPagesOf', () => {
       toMarkdown: (body) => `${body}\n`,
     });
 
+    // An empty text is no text: the URL names the page, and there is no description.
     expect(pages).toEqual([
       { url: '/docs/intro', title: 'Intro', markdown: '# Intro\n' },
       { url: '/docs/cli', title: 'CLI', description: 'Commands', markdown: '# CLI\n' },
+      { url: '/docs/untitled', title: '/docs/untitled', markdown: 'Text\n' },
       { url: '/docs/beta', title: 'Beta', markdown: '# Beta\n' },
     ]);
     expect(Object.isFrozen(pages)).toBe(true);

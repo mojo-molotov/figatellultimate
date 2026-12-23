@@ -30,7 +30,7 @@
  *     - The output follows the spec's grammar whatever the texts hold (a property).
  *     - A Markdown URL leads back to its page (a round trip).
  */
-import { absoluteOn, oneLine } from './shared.js';
+import { absoluteOn, oneLine, text } from './shared.js';
 import type { MetadataFields, MountedUrl, Site } from './types.js';
 
 /** An exposed page: its URL, title, optional description and Markdown for LLMs. */
@@ -197,12 +197,12 @@ function textsOf(
   { collection, entry }: ExposedEntryLookup,
   fields: ExposedMarkdownOptions['fields'],
 ): { readonly title: string; readonly description?: string } {
-  const title = fieldOf(entry.data, fields?.[collection]?.title);
-  const description = fieldOf(entry.data, fields?.[collection]?.description);
+  const title = text(fieldOf(entry.data, fields?.[collection]?.title));
+  const description = text(fieldOf(entry.data, fields?.[collection]?.description));
 
   return {
-    title: typeof title === 'string' ? title : entry.url,
-    ...(typeof description === 'string' ? { description } : {}),
+    title: title ?? entry.url,
+    ...(description === undefined ? {} : { description }),
   };
 }
 
