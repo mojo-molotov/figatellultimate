@@ -24,7 +24,9 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 - sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
 - a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
 - audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
-- last, what waits for the user ("Waiting for the user"), or that nothing does.
+- last, "Waiting for the user": **only what they can do now**, each with its exact steps, or that nothing waits. What comes later stays in its task and enters this list the moment it can be done; what they did leaves it at once. Twice in one day they reread there something settled or not ready: "One command that installs the new version of the hook" named a command nobody had written, and they asked whether it was not done already.
+
+After each step finished, and before an answer that names this list, `node .claude/skills/session-handoff/scripts/todo.mts` names the lines to reread: tasks still open whose pull requests are all closed, and lines of the user's that they cannot act on. It only sees numbers: a task gets its pull request's the moment that one is opened (two tasks long merged named only their branch, and stayed open).
 
 **Raw notes** may be left in it by anyone, in any language and any form. Whoever resumes the work normalizes them before any task: each request becomes a numbered line, and one already covered goes to the task that covers it. A question, or a note whose meaning is not certain, is never guessed at: it goes under "Waiting for the user", word for word. Git keeps no history of this file, so the raw text is added at the end of `.tmp/todo-notes/<YYYY-MM-DD>.md`, whatever that file already holds, before it is removed, and the answer to the user says what each note became.
 
