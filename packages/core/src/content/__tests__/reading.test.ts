@@ -58,4 +58,13 @@ describe('readingOf', () => {
 
     expect(words).toBeGreaterThan(1);
   });
+
+  // From half a second to over ten when each opening was read to the end of the text.
+  it.each(['![](', '[', 'a.'])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(200_000 / opening.length);
+    const start = Date.now();
+
+    expect(readingOf(text, 'en').minutes).toBeGreaterThan(0);
+    expect(Date.now() - start).toBeLessThan(1_000);
+  });
 });

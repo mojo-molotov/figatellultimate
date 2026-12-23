@@ -3,10 +3,11 @@ import type { UrlAdapter } from '../../index.js';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BatchPagination, BatchPaginationPreload, LazyBatchPagination, ResponsiveBatchList } from '../index.js';
+
+const inBrowser = !navigator.userAgent.includes('HappyDOM');
 
 interface TestItem {
   readonly id: string;
@@ -414,7 +415,10 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     });
   });
 
-  it('puts in the server’s page the look of each menu, and nothing that waits for one', () => {
+  // `react-dom/server` runs in Node (happy-dom), not in the browser family's pages: imported above, it stopped them all.
+  it.skipIf(inBrowser)('puts in the server’s page the look of each menu, and nothing that waits for one', async () => {
+    const { renderToString } = await import('react-dom/server');
+
     const url: UrlAdapter = { search: '', navigate: () => undefined, href: (search) => `/list${search}` };
 
     const html = renderToString(

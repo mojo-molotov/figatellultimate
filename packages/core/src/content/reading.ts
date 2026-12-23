@@ -79,15 +79,18 @@ function withoutEsm(text: string): string {
   return kept.join('\n');
 }
 
-/** What is never prose once the code is out, in the order it is removed: a block before the inline syntax it may hold. */
+/**
+ * What is never prose once the code is out, in the order it is removed: a block before the inline syntax it may hold. No
+ * pattern reads to the end from each opening left open: a label stops at the next bracket, a scheme at its length.
+ */
 const NOT_PROSE: readonly (readonly [RegExp, string])[] = [
   // MDX's comments.
   [/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, ' '],
-  [/!\[[^\]]*\]\([^)]*\)/g, ''],
+  [/!\[[^[\]]*\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g, ''],
   // A link: its text kept, its address out.
-  [/\[([^\]]*)\]\([^)]*\)/g, '$1'],
+  [/\[([^[\]]*)\]\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '$1'],
   [/<\/?[A-Za-z][^<>]*>/g, ' '],
-  [/\b[a-z][a-z\d+.-]*:\/\/\S+/gi, ''],
+  [/\b[a-z][a-z\d+.-]{0,40}:\/\/\S+/gi, ''],
   // A character written by its name or number: a letter or an apostrophe belongs to its word, any other parts two.
   [/&(?:[a-z]+(?:acute|grave|circ|uml|tilde|cedil|ring|slash|caron|lig));/gi, 'e'],
   [/&(?:[lr]squo|apos|#39|#8217|#x27|#x2019);/gi, '’'],

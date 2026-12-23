@@ -40,6 +40,8 @@ The browser family replays component files unchanged in Chromium, Firefox and We
 - **Event order.** A listener a component registers exists once it is mounted. A test that dispatches a window event (`popstate`, `resize`) renders first, as the page does.
 - **DOM access.** The component under test reaches elements through refs; the test queries by role and accessible name, as a user finds them.
 
+A module of Node imported at the top of such a file (`react-dom/server`) stops all its tests in the browsers while the pull request stays green: it turned `dev` red on the day of a batch, although the next line was written. Lint refuses it now (`tooling/boundaries/browser-tests.ts`).
+
 Before pushing a component change, run its file in the browsers: `pnpm test:browser packages/ui/src/__tests__/x.test.tsx`.
 
 ### Mobile viewport height

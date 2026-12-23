@@ -1,7 +1,8 @@
 /**
  * The ESLint configuration, built from the package roles: typescript-eslint `strictTypeChecked`, the role boundaries,
  * no cycles, no extraneous dependencies, no type assertions (`as const` aside), no DOM queries in React code (refs
- * instead), no environment detection (`environment.ts`), no whole-range coverage ignore. Run with `--max-warnings 0`.
+ * instead), no environment detection (`environment.ts`), no module of Node in a test that browsers replay
+ * (`browser-tests.ts`), no whole-range coverage ignore. Run with `--max-warnings 0`.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +16,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import { configs as tsConfigs } from 'typescript-eslint';
 
 import { airy } from './airy.ts';
+import { BROWSER_PACKAGES, browserTests } from './browser-tests.ts';
 import { environment } from './environment.ts';
 import { fragments } from './fragments.ts';
 import { discoverPackages, forbiddenPackagesFor, NODE_BUILTINS, UNIVERSAL_ROLES } from './roles.ts';
@@ -182,6 +184,7 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
     airy(['**/*.{ts,tsx}']),
     fragments(['**/*.tsx']),
     environment(['**/*.{ts,tsx}']),
+    browserTests(BROWSER_PACKAGES.map((name) => `packages/${name}/src/**/__tests__/**/*.test.tsx`)),
     {
       // React's rules of hooks and compiler-backed checks, wherever React code lives.
       name: 'figatellultimate/react-hooks',
