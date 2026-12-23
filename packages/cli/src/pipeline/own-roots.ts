@@ -2,27 +2,31 @@
  * What is at the root of the term pages (`/tags`), beside the pages of the terms (`/tags/guide`), against what the
  * config says: our list of the terms, a page the site writes by itself, or nothing.
  *
- *     `pages.root` │ a page of the site's own     │ the list's page │ no page there
- *     ─────────────┼──────────────────────────────┼─────────────────┼───────────────────────────
- *     `'list'`     │ a warning: say `'own'`       │ nothing         │ a warning: write its page
- *     `'own'`      │ nothing                      │ nothing         │ a warning: nothing is there
- *     `'none'`     │ a warning: say what it is    │ the same        │ nothing
- *     left out     │ nothing                      │ nothing         │ nothing
+ *     `pages.root` │ a page of the site's own     │ the app's page that lists the terms │ no page there
+ *     ─────────────┼──────────────────────────────┼─────────────────────────────────────┼───────────────────────────
+ *     `'list'`     │ a warning: say `'own'`       │ nothing                             │ a warning: write its page
+ *     `'own'`      │ nothing                      │ a warning: it has no list           │ a warning: nothing is there
+ *     `'none'`     │ a warning: say what it is    │ a warning: it has no list           │ nothing
+ *     left out     │ nothing                      │ nothing                             │ nothing
  *
  * Key design decisions:
  *     - A warning, not an error: the terms' route (`[...url]`) only answers what is under its base, so both pages
  *       open. Two errors, `route-shadowed`, where a page of the content cannot open: an optional route
- *       (`[[...url]]`) answers the base too, and the list's page, left without a list, answers a 404 there.
+ *       (`[[...url]]`) answers the base too, and the list's page, left without a list, answers a 404 there. One
+ *       language's published page is enough, whatever the others are.
  *     - `blogPreset` asks for the list, which comes without being asked for. A taxonomy declared by hand is told
  *       nothing unless it sets the option.
  *     - Read here and not in the core: the page may be the app's (`app/[locale]/tags/page.tsx`), not only the
- *       content's. The list's page is told from the site's own by its text, which names the list (`tagListRoute`):
- *       running the app is the only other way to know, and one word in the config ends a wrong warning.
+ *       content's. The list's page is told from the site's own by its text, which reads the list generated for it
+ *       (`tagListRoute`, `tagsTermLists`): running the app is the only other way to know. A component's name says
+ *       nothing: a page of the site's own may have a `TagList`, or be built with our `NextTagListPage`.
  *     - A warning only when it is certain: `app/[city]/tags` may be `/tags` in the language `[city]`, or the tags of a
  *       city; it neither asks for the option nor contradicts it.
  *     - A draft counts as a page: the config would otherwise have to change on the day it is published.
  *
- * Limitation: an app whose routes are not read (Next's `pages/`) is told nothing.
+ * Limitations:
+ *     - An app whose routes are not read (Next's `pages/`) is told nothing.
+ *     - A page that reads the list through a file of the site's own is taken for one of the site's own.
  *
  * Invariant, checked by `e2e.test.ts`:
  *     - A page of the content and one of the app count alike, and term pages turned off say nothing.
@@ -45,6 +49,9 @@ import {
 } from '@figatellultimate/core';
 
 import { appRoutesOf } from './links.js';
+
+/** What reads the list generated for a taxonomy: the blog kit's route, or the generated data. */
+const READS_THE_LIST = /\btagListRoute\b|TermLists\b|\btermLists\b/;
 
 /**
  * What a run says of the pages at the root of its term pages.
@@ -103,26 +110,37 @@ export async function ownRootsOf(
       const addresses = locales.list.map((locale) => urls.url({ locale, route }));
       const url = addresses.find((address) => site.answers(address)) ?? addresses[0] ?? route;
 
-      const entry = content.structure.find(
-        (page) => page.route === route && collections[page.collection]?.mounted === true,
-      );
+      const isAtRoot = (page: EntryDescriptor): boolean =>
+        page.route === route && collections[page.collection]?.mounted === true;
 
-      const where = {
+      const whereOf = (entry: EntryDescriptor | undefined) => ({
         collection: entry?.collection ?? taxonomy,
         sourcePath: entry?.sourcePath ?? null,
         suggestions: [],
-      };
-
-      const shadowedBy = (folder: string): RouteShadowedDiagnostic => ({
-        code: 'route-shadowed',
-        severity: 'error',
-        ...where,
-        data: { url, route: '', shadowedBy: base, folder, taxonomy },
       });
 
-      const optional = app.optionalAt(route);
+      /** The first published page of the content that a folder of the app hides, among these addresses. */
+      const shadowed = (folder: string, hidden: readonly string[]): RouteShadowedDiagnostic[] =>
+        hidden
+          .filter((address) => published.answers(address))
+          .slice(0, 1)
+          .map((address) => {
+            const locale = locales.list[addresses.indexOf(address)];
 
-      if (optional !== undefined && published.answers(url)) return [shadowedBy(optional)];
+            return {
+              code: 'route-shadowed',
+              severity: 'error',
+              ...whereOf(
+                descriptors.find((page) => isAtRoot(page) && page.locale === locale) ?? descriptors.find(isAtRoot),
+              ),
+              data: { url: address, route: '', shadowedBy: base, folder, taxonomy },
+            };
+          });
+
+      const optional = app.optionalAt(route);
+      const underOptional = optional === undefined ? [] : shadowed(optional, addresses);
+
+      if (underOptional.length > 0) return underOptional;
 
       const declared =
         termListOptionsOf(pages) !== undefined
@@ -135,10 +153,29 @@ export async function ownRootsOf(
 
       const files = [...new Set(addresses.flatMap((address) => app.pageAt(address) ?? []))];
       const texts = await Promise.all(files.map((file) => readFile(join(directory, file), 'utf8').catch(() => '')));
-      const listed = files[texts.findIndex((text) => /List/.test(text))];
+      const listed = files[texts.findIndex((text) => READS_THE_LIST.test(text))];
 
-      if (declared === 'list' && listed !== undefined) {
-        return published.answers(url) ? [shadowedBy(listed.split('/').slice(1, -1).join('/'))] : [];
+      const ownRoot = (
+        at: EntryDescriptor | undefined,
+        found: OwnRootDiagnostic['data']['found'],
+      ): OwnRootDiagnostic => ({
+        code: 'own-root',
+        severity: 'warning',
+        ...whereOf(at),
+        data: { url, taxonomy, base, declared, found },
+      });
+
+      if (listed !== undefined) {
+        const folder = listed.replace(/^(?:src\/)?app\//, '').replace(/\/[^/]+$/, '');
+
+        const underList = shadowed(
+          folder,
+          addresses.filter((address) => app.pageAt(address) === listed),
+        );
+
+        if (underList.length > 0) return underList;
+
+        return declared === 'list' ? [] : [ownRoot(undefined, 'list')];
       }
 
       const isThere = site.answers(url) || files.length > 0;
@@ -148,7 +185,7 @@ export async function ownRootsOf(
 
       if (declared === 'own' ? isPossible : !isThere && (isPossible || !isAwaited)) return [];
 
-      return [{ code: 'own-root', severity: 'warning', ...where, data: { url, taxonomy, declared, found: isThere } }];
+      return [ownRoot(content.structure.find(isAtRoot), isThere ? 'own' : null)];
     },
   );
 
