@@ -32,7 +32,8 @@
  *       favicon of its reports, Apache-2.0, `assets/allure-logo.svg`) or a dashboard's, a gauge drawn with that
  *       logo's stroke and colors (`assets/dashboard-gauge.svg`), so that the two read as one set.
  *     - Over the page's color, a light tile (`assets/reports-tile.avif`, copied beside `index.html`) drifts left by
- *       exactly its width each loop, so the loop has no seam; it stands still under `prefers-reduced-motion`.
+ *       exactly its width each loop, so the loop has no seam; it stands still under `prefers-reduced-motion`. Moved by
+ *       a transform: `background-position` advances by whole pixels, a jerk at this speed, and repaints the page.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
  *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
  *       several are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take
@@ -274,8 +275,8 @@ const INDEX_ICONS_STYLE = `
 .kind { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; background: center / contain no-repeat; }
 html { background: var(--paper); }
 body { background: transparent; }
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(reports-tile.avif) 0 0 / 600px 600px repeat; opacity: .07; animation: tile-drift 240s linear infinite; }
-@keyframes tile-drift { to { background-position: -600px 0; } }
+body::before { content: ''; position: fixed; inset: 0 -600px 0 0; z-index: -1; pointer-events: none; background: url(reports-tile.avif) 0 0 / 600px 600px repeat; opacity: .07; animation: tile-drift 60s linear infinite; }
+@keyframes tile-drift { to { transform: translateX(-600px); } }
 @media (prefers-color-scheme: dark) { body::before { opacity: .12; } }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
 `;
