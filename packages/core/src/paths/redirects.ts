@@ -15,7 +15,12 @@
  *       reported deterministically without mutating inputs.
  *     - Hosting formatters preserve order and return deterministic text/frozen arrays.
  */
-import type { MigrationRedirect } from './migration.js';
+
+/** A permanent redirect from an old URL to its new one. */
+export interface MigrationRedirect {
+  readonly from: string;
+  readonly to: string;
+}
 
 /** Category of problem detected in a redirect table. */
 export type RedirectIssueKind = 'invalid' | 'duplicate' | 'loop' | 'chain' | 'missing-target';

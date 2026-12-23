@@ -42,6 +42,10 @@ interface CollectionMap {
   readonly indexForbiddenUnder: readonly string[];
   /** Keys without an automatic page. */
   readonly reserved: readonly string[];
+  /** Keys left out of production. */
+  readonly testOnly: readonly string[];
+  /** The keys exposed to LLMs, and the frontmatter field that keeps an entry out; `null` when none is. */
+  readonly llms: Collection['llms'];
   /** The frontmatter fields holding terms, each with its taxonomy. */
   readonly references: Readonly<Record<string, string>>;
   /** The frontmatter field marking a draft. */
@@ -152,6 +156,8 @@ export function projectMap(config: FigatellultimateConfig, directories: Readonly
           strictTranslations: collection.strict ?? locales.strict,
           indexForbiddenUnder: [...(collection.indexForbiddenAtRoot ? ['.'] : []), ...collection.indexForbiddenUnder],
           reserved: collection.reserved,
+          testOnly: collection.testOnly,
+          llms: collection.llms,
           references: collection.references,
           draft: collection.draft,
           shared: collection.shared,
@@ -198,7 +204,7 @@ export function mapBlocks(map: ProjectMap): readonly { readonly title: string; r
       title: 'Collections',
       lines: Object.entries(collections).flatMap(([name, { directory, path, url, references }]) => [
         name,
-        `  ${directory ?? name}/${path}`,
+        directory === null ? `  ${path} (its folder is not declared)` : `  ${directory}/${path}`,
         `  → ${url ?? 'no page of its own'}`,
         ...Object.entries(references).map(([field, taxonomy]) => `  ${field}: terms of ${taxonomy}`),
       ]),

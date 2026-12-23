@@ -14,6 +14,7 @@ import { analyze } from './analyze.js';
 import type { EntryDescriptor } from './descriptor.js';
 import { entryPathOf, extensionOfPath } from './entry-path.js';
 import { folderPagesOf } from './folders.js';
+import { sourceOf, type MigrationRedirect } from './redirects.js';
 import { createUrlBuilder, type UrlOptions } from './url.js';
 
 /** What a migration changes: the default locale, or the notation (implicit or explicit locale folders). */
@@ -24,12 +25,6 @@ export type MigrationTarget =
 /** A file to move, inside its collection: source paths before and after. */
 export interface MigrationMove {
   readonly collection: string;
-  readonly from: string;
-  readonly to: string;
-}
-
-/** A permanent redirect from an old URL to its new one. */
-export interface MigrationRedirect {
   readonly from: string;
   readonly to: string;
 }
@@ -287,25 +282,35 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
 }
 
 /**
- * An earlier table followed by this migration's redirects: earlier targets that moved follow them (one hop),
- * sources that are live URLs again are dropped (loops vanish), this migration's redirects win on a shared source.
+ * An earlier table followed by this migration's redirects: earlier targets that moved follow them (one hop), their query
+ * and fragment kept, sources that are live URLs again are dropped (loops vanish), this migration's redirects win on a
+ * shared source. Addresses compare as Next matches them (`sourceOf`): the earlier table may be written by hand. What is
+ * wrong in it (two rules for one address, a source with a query) stays as it is, in its order, for the build to report:
+ * a migration never drops a rule without a word.
  */
 function compose(
   previous: readonly MigrationRedirect[],
   current: readonly MigrationRedirect[],
   live: ReadonlySet<string>,
 ): readonly MigrationRedirect[] {
-  const next = new Map(current.map((r) => [r.from, r.to]));
-  const table = new Map<string, string>();
+  const next = new Map(current.map((redirect) => [sourceOf(redirect.from), redirect]));
+  const served = new Set([...live].map(sourceOf));
 
-  for (const { from, to } of previous) table.set(from, next.get(to) ?? to);
+  const follow = (to: string): string => {
+    const moved = next.get(sourceOf(to));
 
-  for (const [from, to] of next) table.set(from, to);
+    return moved === undefined ? to : `${moved.to}${/[?#].*$/.exec(to)?.[0] ?? ''}`;
+  };
+
+  const kept = previous
+    .filter(({ from }) => /[?#]/.test(from) || !next.has(sourceOf(from)))
+    .map(({ from, to }) => ({ from, to: follow(to) }));
 
   return Object.freeze(
-    [...table]
-      .filter(([from, to]) => from !== to && !live.has(from))
-      .sort(([a], [b]) => byCode(a, b))
-      .map(([from, to]) => Object.freeze({ from, to })),
+    [...kept, ...next.values()]
+      .filter(({ from, to }) => /[?#]/.test(from) || (sourceOf(from) !== sourceOf(to) && !served.has(sourceOf(from))))
+      .map(({ from, to }) => Object.freeze({ from, to }))
+      // By address: two rules for one keep their order, which says which of them is served.
+      .sort((a, b) => byCode(sourceOf(a.from), sourceOf(b.from))),
   );
 }

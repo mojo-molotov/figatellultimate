@@ -598,16 +598,29 @@ const METADATA_EXPECTATIONS = {
     'an absolute URL or a path of this site, without "#", e.g. "https://example.com/page" or "/blog/news/launch"',
 } as const;
 
+/** Whether a diagnostic is about the redirect table, which belongs to no collection: at the project's root. */
+const isAboutRedirects = (d: Diagnostic): boolean =>
+  d.code === 'invalid-redirects-file' ||
+  d.code === 'invalid-redirect' ||
+  d.code === 'doubtful-redirect' ||
+  d.code === 'missing-redirect';
+
+/** What a content diagnostic is about: `collection` names a taxonomy in some, and nothing declared in others. */
+function subjectOf(d: Diagnostic): { readonly collection?: string; readonly taxonomy?: string } {
+  if (isAboutRedirects(d) || d.code === 'missing-mdx-component') return {};
+
+  // A taxonomy's pages, unless a content file is at fault.
+  const isAboutTaxonomy =
+    d.code === 'taxonomy-noindex' ||
+    (d.sourcePath === null &&
+      (d.code === 'own-root' || (d.code === 'route-shadowed' && d.data.taxonomy !== undefined)));
+
+  return isAboutTaxonomy ? { taxonomy: d.collection } : { collection: d.collection };
+}
+
 /** The file a content diagnostic is about, from the project's root; `null` when it is about the declaration itself. */
 function fileOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string | null {
-  // The redirect table belongs to no collection: at the project's root.
-  if (
-    d.code === 'invalid-redirects-file' ||
-    d.code === 'invalid-redirect' ||
-    d.code === 'doubtful-redirect' ||
-    d.code === 'missing-redirect'
-  )
-    return d.sourcePath;
+  if (isAboutRedirects(d)) return d.sourcePath;
 
   return d.sourcePath === null ? null : `${directories[d.collection] ?? d.collection}/${d.sourcePath}`;
 }
@@ -618,7 +631,10 @@ export interface Problem extends Explanation {
   readonly code: string;
   /** The file to fix, from the project's root; `null` or left out when the problem is in no file. */
   readonly file?: string | null | undefined;
+  /** The collection it is about; left out for a taxonomy, the configuration and the redirect table. */
   readonly collection?: string | undefined;
+  /** The taxonomy it is about, for a problem of its pages. */
+  readonly taxonomy?: string | undefined;
   /** The URL that cannot be served or indexed. */
   readonly url?: string | undefined;
   /** The message's key, in the locale's file; `null` for the whole file. */
@@ -646,7 +662,7 @@ export function problemsOf(
       severity: d.severity,
       code: d.code,
       file: fileOf(d, directories),
-      collection: d.collection,
+      ...subjectOf(d),
       ...explain(d),
       data: d.data,
       suggestions: d.suggestions,
@@ -664,7 +680,15 @@ export function problemsOf(
 }
 
 function locationOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string {
-  return fileOf(d, directories) ?? `${d.collection} (${d.code === 'taxonomy-noindex' ? 'taxonomy' : 'collection'})`;
+  const file = fileOf(d, directories);
+
+  if (file !== null) return file;
+
+  const { collection, taxonomy } = subjectOf(d);
+
+  if (taxonomy !== undefined) return `${taxonomy} (taxonomy)`;
+
+  return collection === undefined ? 'the configuration' : `${collection} (collection)`;
 }
 
 /** The message diagnostics of a run, and the folder of the files they name. */
