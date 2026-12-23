@@ -17,6 +17,7 @@
  *     - Samples the files of a family that keeps several runs in its newest run's folder.
  *     - Passes once a stale response converges within the bounded retry budget.
  *     - Fails cleanly on persistent HTML, metadata, raw asset, or HTTP mismatches.
+ *     - An assembled site without a report is an error: nothing would be compared.
  */
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -414,6 +415,9 @@ if (import.meta.main) {
 
   if (values.url === undefined || values.url.length === 0) {
     process.stderr.write('Missing required --url argument.\n');
+    process.exitCode = 1;
+  } else if (collectExpectedSite(values.site).families.length === 0) {
+    process.stderr.write(`No report in ${values.site}: nothing to compare with ${values.url}.\n`);
     process.exitCode = 1;
   } else {
     const result = await verifyDeployedReports({
