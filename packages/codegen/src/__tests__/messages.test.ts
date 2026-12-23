@@ -36,6 +36,7 @@ const config: FigatellultimateConfig = defineConfig({
       base: 'blog',
       grammar: [segment('category'), segment('subcategory'), locale(), slug()],
       messages: { category: ['title'], subcategory: ['title'] },
+      folderPages: { levels: ['category'] },
     }),
   },
   taxonomies: { tags: defineTaxonomy(['bot'], { messages: ['label'] }) },
@@ -363,7 +364,7 @@ describe('emit: messages for the use-intl adapter', () => {
     messages: { directory: 'messages', runtime: 'use-intl' },
   });
 
-  it('registers the table, the namespaces, the shape and the locales with the adapter @allure.label.tag:i18n', () => {
+  const emitted = (messages: 'read' | 'not read'): GeneratedFile[] => {
     const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
 
     const tree = contentMessageTree({
@@ -383,7 +384,31 @@ describe('emit: messages for the use-intl adapter', () => {
       environment: { drafts: 'include', testContent: 'include' },
     });
 
-    const generated = [...emit({ config: withRuntime, assembly, outputDirectory: OUTPUT, messages: model })];
+    return [
+      ...emit({
+        config: withRuntime,
+        assembly,
+        outputDirectory: OUTPUT,
+        ...(messages === 'read' ? { messages: model } : {}),
+      }),
+    ];
+  };
+
+  it.each([
+    ['read', 'MessageKey'],
+    ['not read', 'string'],
+  ] as const)('types the message keys of a folder, the messages %s: %s', (messages, type) => {
+    const generated = emitted(messages);
+    const folder = file(generated, 'blog/index.d.ts');
+
+    expect(/Partial<Record<([^>]*)>>/.exec(folder)?.[1]).toBe(`"title", ${type}`);
+    // What is not generated is not imported.
+    expect(generated.some(({ path }) => path.startsWith('messages/'))).toBe(messages === 'read');
+    expect(folder.includes("'../messages/index.js'")).toBe(messages === 'read');
+  });
+
+  it('registers the table, the namespaces, the shape and the locales with the adapter @allure.label.tag:i18n', () => {
+    const generated = emitted('read');
 
     const errors = typecheck(
       [

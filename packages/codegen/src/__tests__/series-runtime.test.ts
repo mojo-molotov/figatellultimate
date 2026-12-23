@@ -46,11 +46,16 @@ const config = defineConfig({
   splitRoutes: false,
 });
 
-/** The saga's parts: dates in neither reading order (middle newest, finale oldest), so that no date sort passes. */
+/**
+ * The saga's parts: dates in neither reading order (middle newest, finale oldest), so that no date sort passes. Then
+ * two drafts without a rank, the older one last by its name.
+ */
 const DOCUMENTS = [
   { sourcePath: 'news/finale.mdx', date: '2026-01-01', seriesOrder: 3 },
   { sourcePath: 'news/middle.mdx', date: '2026-03-01', seriesOrder: 2 },
   { sourcePath: 'news/opening.mdx', date: '2026-02-01', seriesOrder: 1 },
+  { sourcePath: 'news/unranked-a.mdx', date: '2026-01-20' },
+  { sourcePath: 'news/unranked-b.mdx', date: '2026-01-10' },
 ] as const;
 
 const Found = v.optional(
@@ -65,10 +70,10 @@ beforeAll(async () => {
 
   const assembly = assemble({
     analysis: analyze({ locales: config.locales, collections: config.collections, sources }),
-    documents: DOCUMENTS.map(({ sourcePath, date, seriesOrder }) => ({
+    documents: DOCUMENTS.map(({ sourcePath, ...data }) => ({
       collection: 'blog',
       sourcePath,
-      data: { title: sourcePath, date, series: 'saga', seriesOrder },
+      data: { title: sourcePath, series: 'saga', ...data },
       body: '',
     })),
     sourceDiagnostics: [],
@@ -93,11 +98,13 @@ beforeAll(async () => {
 afterAll(() => folder.cleanup());
 
 describe('generated pages of an ordered taxonomy, run', () => {
-  it("lists a series' parts in their reading order, never newest first", () => {
+  it("lists a series' parts in their reading order, never newest first, those without a rank last, by date", () => {
     expect(findSeriesTermByUrl('/series/saga')?.entries.map((entry) => entry.item.url)).toEqual([
       '/blog/news/opening',
       '/blog/news/middle',
       '/blog/news/finale',
+      '/blog/news/unranked-b',
+      '/blog/news/unranked-a',
     ]);
   });
 });
