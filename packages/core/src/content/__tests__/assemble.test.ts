@@ -689,11 +689,13 @@ describe('assemble: scheduled articles', () => {
     };
 
     const now = Date.parse('2026-12-21T12:00:00Z');
-    const paths = ['cat/sub/past.mdx', 'cat/sub/future.mdx', 'cat/sub/undated.mdx'];
+    const paths = ['cat/sub/past.mdx', 'cat/sub/now.mdx', 'cat/sub/future.mdx', 'cat/sub/undated.mdx'];
 
     const docs = [
       post('cat/sub/past.mdx', { date: '2026-12-20' }),
-      post('cat/sub/future.mdx', { date: '2026-12-25' }),
+      // Published at this very second, and one second later.
+      post('cat/sub/now.mdx', { date: '2026-12-21T12:00:00Z' }),
+      post('cat/sub/future.mdx', { date: '2026-12-21T12:00:01Z' }),
       post('cat/sub/undated.mdx'),
     ];
 
@@ -711,6 +713,7 @@ describe('assemble: scheduled articles', () => {
     });
 
     expect(prod.entries.map((entry) => entry.descriptor.sourcePath)).toEqual([
+      'cat/sub/now.mdx',
       'cat/sub/past.mdx',
       'cat/sub/undated.mdx',
     ]);
@@ -733,6 +736,7 @@ describe('assemble: scheduled articles', () => {
 
     expect(dev.entries.map((entry) => entry.descriptor.sourcePath)).toEqual([
       'cat/sub/future.mdx',
+      'cat/sub/now.mdx',
       'cat/sub/past.mdx',
       'cat/sub/undated.mdx',
     ]);

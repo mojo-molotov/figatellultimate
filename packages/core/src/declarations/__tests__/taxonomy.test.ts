@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineTaxonomy, InvalidTaxonomyError } from '../taxonomy.js';
+import { defineTaxonomy, InvalidTaxonomyError, termListOptionsOf } from '../taxonomy.js';
 import { authors, tags } from '../../__tests__/scenarios/collections.js';
 
 describe('defineTaxonomy', () => {
@@ -92,6 +92,26 @@ describe("defineTaxonomy: the term pages' SEO", () => {
   ])('throws InvalidTaxonomyError on %s', (_, options) => {
     // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
     expect(() => defineTaxonomy(['gustave'], options)).toThrow(InvalidTaxonomyError);
+  });
+});
+
+describe('termListOptionsOf', () => {
+  it.each([
+    ['list', { counts: true, indexed: false, llms: false }],
+    [{ counts: false }, { counts: false, indexed: false, llms: false }],
+    [
+      { indexed: true, llms: true },
+      { counts: true, indexed: true, llms: true },
+    ],
+    ['own', undefined],
+    ['none', undefined],
+    [undefined, undefined],
+  ] as const)('a root %j gives %j', (root, options) => {
+    expect(termListOptionsOf({ base: 'authors', ...(root === undefined ? {} : { root }) })).toEqual(options);
+  });
+
+  it('gives nothing without term pages', () => {
+    expect(termListOptionsOf(null)).toBeUndefined();
   });
 });
 

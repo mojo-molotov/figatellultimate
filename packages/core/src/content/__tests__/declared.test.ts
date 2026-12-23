@@ -139,6 +139,9 @@ describe('a declared field no file writes', () => {
       { publishedat: '2026-01-01' },
       'publishedat',
     ],
+    // A name of five letters takes one slip, a name of eight takes two, whatever its case.
+    ['draft', { draft: 'draft' }, { DRATF: true }, 'DRATF'],
+    ['draft', { draft: 'unlisted' }, { unlsitde: true }, 'unlsitde'],
     ['llms.exclude', { llms: { include: ['news/*'], exclude: 'llmsExclude' } }, { llmExclude: true }, 'llmExclude'],
     ['references', { references: { tag: 'tags' } }, { tags: ['cello'] }, 'tags'],
     ['ordered', { references: { series: 'series' } }, { series: 'intro', serieOrder: 1 }, 'serieOrder'],
@@ -160,6 +163,8 @@ describe('a declared field no file writes', () => {
   it.each([
     { title: 'no field has a close name', draft: 'draft', data: { title: 'A', date: '2026-01-01' } },
     { title: 'the close name is a value’s', draft: 'draft', data: { articles: 3, blogPostings: 1 } },
+    { title: 'a name of four letters is another word', draft: 'mood', data: { moody: true } },
+    { title: 'a name of seven letters is two slips away', draft: 'private', data: { priavet: true } },
     { title: 'a file writes it', draft: 'draft', data: { draft: false, isDraft: true } },
     { title: 'the close field is declared too', draft: 'tag', data: { tags: 'cello' } },
   ])('says nothing: $title', async ({ draft, data }) => {

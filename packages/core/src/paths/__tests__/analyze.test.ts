@@ -226,9 +226,20 @@ describe('analyze', () => {
   });
 
   it('throws when the URL builder was created with other locales (broken caller contract)', () => {
-    const other = createUrlBuilder(defineLocales({ list: ['en'], default: 'en' }));
+    // One locale only, another default, another locale: each alone is enough. A copy of the same ones is not another.
+    for (const [list, by] of [
+      [['en'], 'en'],
+      [['fr', 'en'], 'en'],
+      [['fr', 'de'], 'fr'],
+    ] as const) {
+      const other = createUrlBuilder(defineLocales({ list, default: by }));
 
-    expect(() => run(src('pages', 'x.mdx'), other)).toThrow(TypeError);
+      expect(() => run(src('pages', 'x.mdx'), other)).toThrow(TypeError);
+    }
+
+    const copy = createUrlBuilder(defineLocales({ list: ['fr', 'en'], default: 'fr' }));
+
+    expect(run(src('pages', 'x.mdx'), copy).diagnostics).toEqual([]);
   });
 
   it('ignores non-.mdx paths silently and throws on an unknown collection (broken caller contract)', () => {

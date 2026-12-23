@@ -30,7 +30,9 @@ describe('suggest', () => {
     expect(suggest('dash', ['dashboard', 'discord-bot'])).toEqual(['dashboard']);
   });
 
-  it('returns nothing when no candidate is close enough', () => {
+  it('takes a candidate four edits away, one longer by four included, and none further', () => {
+    expect(suggest('tag', ['hostage'])).toEqual(['hostage']);
+    expect(suggest('tag', ['hostages'])).toEqual([]);
     expect(suggest('drafts', ['fr', 'en'])).toEqual([]);
   });
 
