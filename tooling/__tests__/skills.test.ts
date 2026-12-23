@@ -170,6 +170,8 @@ const UNCITED = {
     '@figatellultimate/facets/react FacetOptionsIndicator',
     '@figatellultimate/facets/react FacetOptionsClear',
     '@figatellultimate/facets/react FacetsReset',
+    '@figatellultimate/facets/react LazyPageSelect',
+    '@figatellultimate/facets/react LazyPagination',
     '@figatellultimate/facets/react PaginationEllipsis',
     '@figatellultimate/facets/react PaginationContent',
     '@figatellultimate/facets/react PaginationItem',

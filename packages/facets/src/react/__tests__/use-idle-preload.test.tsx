@@ -33,6 +33,7 @@ describe('useIdlePreload', () => {
   it('uses requestIdleCallback when available and cancels on unmount', () => {
     const load = vi.fn(() => Promise.resolve());
     let scheduled: (() => void) | undefined;
+    let longest: number | undefined;
     const cancel = vi.fn();
 
     vi.stubGlobal(
@@ -41,8 +42,9 @@ describe('useIdlePreload', () => {
     );
     vi.stubGlobal(
       'requestIdleCallback',
-      vi.fn((cb: () => void) => {
+      vi.fn((cb: () => void, options?: IdleRequestOptions) => {
         scheduled = cb;
+        longest = options?.timeout;
 
         return 42;
       }),
@@ -50,7 +52,7 @@ describe('useIdlePreload', () => {
     vi.stubGlobal('cancelIdleCallback', cancel);
 
     function Probe() {
-      useIdlePreload(load);
+      useIdlePreload(load, { maxDelay: 300 });
 
       return null;
     }
@@ -58,6 +60,8 @@ describe('useIdlePreload', () => {
     const { unmount } = render(<Probe />);
 
     expect(scheduled).toBeDefined();
+    // A page that is never idle loads it all the same.
+    expect(longest).toBe(300);
     scheduled?.();
     expect(load).toHaveBeenCalledTimes(1);
     unmount();

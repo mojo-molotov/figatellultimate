@@ -3,6 +3,7 @@ import type { UrlAdapter } from '../../index.js';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BatchPagination, BatchPaginationPreload, LazyBatchPagination, ResponsiveBatchList } from '../index.js';
@@ -411,6 +412,56 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     await waitFor(() => {
       expect(document.activeElement === cardLink).toBe(true);
     });
+  });
+
+  it('puts in the server’s page the look of each menu, and nothing that waits for one', () => {
+    const url: UrlAdapter = { search: '', navigate: () => undefined, href: (search) => `/list${search}` };
+
+    const html = renderToString(
+      <LazyBatchPagination
+        batchSize={2}
+        totalItems={20}
+        url={url}
+        locale="en"
+        onPageChange={() => undefined}
+        onPrefetchPage={() => undefined}
+        selectLabels={SELECT_LABELS}
+        paginationLabels={PAGINATION_LABELS}
+      />,
+    );
+
+    expect(html).toContain('data-slot="page-select-fallback"');
+    expect(html).toContain('<span data-slot="pagination-ellipsis"');
+    expect(html).toContain('href="/list?page=2"');
+    // What React writes for a boundary: each would bring its script to the page.
+    expect(html).not.toMatch(/<!--\$|<template/);
+  });
+
+  it('asks for no menu for a list with a single page', () => {
+    const idle = vi.fn(() => 1);
+    const url: UrlAdapter = { search: '', navigate: () => undefined, href: (search) => `/list${search}` };
+
+    const list = (totalItems: number) => (
+      <LazyBatchPagination
+        batchSize={2}
+        totalItems={totalItems}
+        url={url}
+        locale="en"
+        onPageChange={() => undefined}
+        onPrefetchPage={() => undefined}
+        selectLabels={SELECT_LABELS}
+        paginationLabels={PAGINATION_LABELS}
+      />
+    );
+
+    vi.stubGlobal('requestIdleCallback', idle);
+    vi.stubGlobal('cancelIdleCallback', vi.fn());
+
+    const { rerender } = render(list(2));
+
+    expect(idle).not.toHaveBeenCalled();
+    rerender(list(4));
+    expect(idle).toHaveBeenCalled();
   });
 
   it('LazyBatchPagination draws its links at once, and the menus as they load', async () => {
