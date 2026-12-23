@@ -221,6 +221,7 @@ describe('figatellultimate search, end to end', () => {
     expect(code).toBe(EXIT.content);
     expect(output).toContain('/docs/guide (site/docs/guide.html) empty-search-content');
     expect(output).toContain('data-pagefind-body');
+    expect(output).toContain('fr: 1 page, ');
   });
 
   it('refuses an output folder holding other files, the folder named rather than a page @allure.label.tag:search', async () => {

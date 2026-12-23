@@ -443,6 +443,7 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Violations &amp; Cycles');
     expect(html).toContain('>Failed<');
+    expect(html).toContain('1 violation, 1 cycle<');
   });
 
   it('isolates incoming and outgoing dependencies by hop count without following cycles forever', () => {
