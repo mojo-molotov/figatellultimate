@@ -109,6 +109,10 @@ it('returns focus to the trigger when the menu closes @allure.label.severity:cri
 
 A test of hostile input carries `@allure.label.tag:security` at the end of its title, after its severity: a text that could close its element or open a script, a path out of its folder, an address with another scheme, a header, a workflow's trust. It stays beside the code it checks and runs at every push; the label also puts it in the weekly Security report, next to CodeQL's rules (`security.yml`). At every push, CI also runs Semgrep (`pnpm scan:code`), zizmor (`pnpm scan:workflows`) and an install through Socket's firewall; a finding that is wrong is silenced on its line, with its reason (`nosemgrep: <rule> -- …`, `zizmor: ignore[<audit>] …`). Give the hostile text itself as the input, and check both that it did nothing and that the legitimate text came through whole.
 
+## Configuration
+
+The tests' configuration stays plain: what Vitest and Allure document, never a layer of our own over them, and nothing lists test files by path.
+
 ## Fixtures
 
 Disposable file trees are generated at test time with `@japa/file-system`, never committed (the boundaries lint fixtures excepted). A test asserts its precondition when the tree could be empty, so that a loop over nothing cannot pass.

@@ -68,7 +68,7 @@ Any action not from GitHub's `actions/` is pinned to the full commit SHA of its 
 
 ## Never
 
-- An agent or a model in a workflow, to review, triage, label, fix or write anything: an outsider writes what it reads, and would steer it with the workflow's rights. No exception, not even read-only or on `dev` alone. A new action joins the list of `tooling/__tests__/github-actions.test.ts` only once it is known to call none.
+- An agent or a model in a workflow, to review, triage, label, fix or write anything: an outsider writes what it reads, and would steer it with the workflow's rights. CI runs programs whose every step is written here; agents work on a person's machine, under their eyes. `pnpm scan:agents` is such a program: it searches files for patterns, and despite its name starts no agent. No exception, not even read-only or on `dev` alone. A new action joins the list of `tooling/__tests__/github-actions.test.ts` only once it is known to call none.
 - `pull_request_target`, and a `workflow_run` that checks out or executes what the first run brought.
 - A self-hosted runner: the repository is public, and an outsider's code would stay on the machine.
 - A long-lived secret where a short-lived identity exists (npm's trusted publishing, GitHub's own token).

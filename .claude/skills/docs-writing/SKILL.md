@@ -24,6 +24,12 @@ Record target language, tone, reading level and preferred terminology on the art
 7. **Run the scanner**, then the judgment passes below.
 8. **Run the whole `tooling` suite** (`pnpm vitest run --project tooling`), never a few of its files: the Corsicamons' test reads every page, the code blocks of a new guide included.
 
+## French typography
+
+`tooling/__tests__/french-typography.test.ts` states the rule in its header and checks the content and the messages: no-break spaces before `:`, `;`, `!`, `?` and inside « », `&nbsp;` in an MDX body, and `’` in both languages. Generated French text follows it too, though no test reads it.
+
+It stops at what machines read. The meta description, Open Graph's and the structured data's have plain spaces, turned so by `@figatellultimate/site`, and a `metaTitle`, which only the tab and the link previews show, is written with plain spaces. The RSS feed, which a reader reads, keeps the French spacing. The example's `example:verify` checks them.
+
 ## The sentences
 
 The faults found most often, this project's included. The catalogue, in French and English with before and after, is `references/anti-slop.md`: read it when a passage reads as generated.
