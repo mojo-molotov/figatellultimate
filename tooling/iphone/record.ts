@@ -24,6 +24,7 @@ import { parseArgs } from 'node:util';
 
 import * as v from 'valibot';
 
+import { isSite } from './check.ts';
 import { recordPage } from './page-recorder.ts';
 
 /** The most a phone sends at once, and the most a recording holds, in bytes. */
@@ -221,8 +222,8 @@ function main(): void {
 
   const minutes = Number(values.minutes);
 
-  if (!URL.canParse(values.site) || !/^\d+$/.test(values.port) || !(minutes > 0 && minutes <= 240)) {
-    process.stderr.write('Usage: pnpm iphone:record [--site <url>] [--port <number>] [--minutes <up to 240>]\n');
+  if (!isSite(values.site) || !/^\d+$/.test(values.port) || !(minutes > 0 && minutes <= 240)) {
+    process.stderr.write('Usage: pnpm iphone:record [--site <http://…>] [--port <number>] [--minutes <up to 240>]\n');
     process.exitCode = 2;
 
     return;

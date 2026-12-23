@@ -1,8 +1,8 @@
 /**
  * The weekly Scaffolding workflow (`.github/workflows/scaffold.yml`) keeps its promise: its combinations of answers,
  * read as `npm create figatellultimate` reads them, cover every feature of the catalog, every theme, palette and
- * notation, a locale without interface texts of its own, and each supported package manager at least once (pairwise rather than every
- * product).
+ * notation, a locale without interface texts of its own, and each supported package manager at least once (pairwise
+ * rather than every product).
  * A brick added to the catalog without a combination that builds it fails here, not in a user's project.
  */
 import { readFileSync } from 'node:fs';

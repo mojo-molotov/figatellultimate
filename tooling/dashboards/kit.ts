@@ -338,7 +338,7 @@ button,input,select{font-family:inherit}
 .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pill-link,.theme-btn,.ctl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);color:var(--fg-soft);font:500 13.5px var(--sans);cursor:pointer;white-space:nowrap}
 .pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--border);background:var(--surface-alt);text-decoration:none}
-.ctl-btn:disabled{opacity:.55;cursor:default}
+.ctl-btn:disabled,.ctl-btn[aria-disabled="true"]{opacity:.55;cursor:default}
 .ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .older-run{color:var(--warn);background:var(--warn-soft);font-size:14px;line-height:1.4}.older-run strong{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .older-bar{display:none;padding:11px 16px;border-bottom:1px solid var(--warn);text-align:center}.older-bar:focus-visible{outline-offset:-4px}
@@ -598,7 +598,10 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     document.body.append(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    // Some browsers (Safari) read the blob after the click returns: revoking it at once can save nothing.
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
   };
 
   const copyBtn = (label: string, getText: () => string): HTMLButtonElement => {

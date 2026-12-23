@@ -214,7 +214,11 @@ export function projectTreeItems(scenario: string, tree: TreeViews, signal: Abor
 
     div.className = 'sc-tree';
 
-    if (drawn !== undefined) div.append(drawn);
+    if (drawn !== undefined) {
+      // Several scenarios on one page: each tree is told by its own.
+      drawn.setAttribute('aria-label', `Generated project tree of ${scenario}`);
+      div.append(drawn);
+    }
 
     return div;
   };
