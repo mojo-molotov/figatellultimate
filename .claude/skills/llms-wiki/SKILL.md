@@ -44,7 +44,7 @@ A session that ends with notes and no pull request for them opens one with the n
 
 The form and the limits are in `.ai/schema.md`, checked by `tooling/__tests__/llms-wiki.test.ts`. The repository is public: leave out the words of the user and any security fault that is not fixed on `main`. The test finds paths, addresses and keys, not a confidence.
 
-**A reviewer checks a note like code**: its figures against the command that gave them, its claim against its evidence. A false note is worse than none, since every later session would start from it.
+**A reviewer checks a note like code**: its figures against the command that gave them, its claim against its evidence. A false note is worse than none, since every later session would start from it. The first was written on the first day, from memory: it named the wrong one of two statuses, and the test asking for evidence was satisfied by a sentence. **Evidence is what was read or run while writing the note**: a file, a command, a page.
 
 ## Before a new place or tool for knowledge
 

@@ -14,7 +14,7 @@
 
 ## GitHub: a required status from "any source" can be set by anyone with write access
 - date: 2026-12
-- evidence: this repository's `Joins dev on a train` is set by a command run on a maintainer's machine.
+- evidence: `tooling/main-merge.ts` sets `Ready for main` from a maintainer's machine. `Joins dev on a train` comes from GitHub Actions (`train-notice.yml`, once CI is green), so its source can be pinned.
 - consequence: it guards against forgetting, not against a person. A job of GitHub Actions can be pinned to its source.
 - stale when: branch protection can pin a source for a status set by hand.
 
