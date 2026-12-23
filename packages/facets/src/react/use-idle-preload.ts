@@ -18,7 +18,7 @@ export interface IdlePreloadOptions {
   /** Fallback `setTimeout` delay in milliseconds when `requestIdleCallback` is absent; default `1000`. */
   readonly fallbackDelay?: number | undefined;
   /** Longest wait in milliseconds for the browser to be idle, past which it loads anyway; no limit by default. */
-  readonly timeout?: number | undefined;
+  readonly maxDelay?: number | undefined;
 }
 
 /**
@@ -31,7 +31,7 @@ export interface IdlePreloadOptions {
  * useIdlePreload(() => import('./section-pagination'));
  */
 export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloadOptions = {}): void {
-  const { skipMedia = DEFAULT_PHONE_MEDIA, fallbackDelay = DEFAULT_IDLE_PRELOAD_DELAY, timeout } = options;
+  const { skipMedia = DEFAULT_PHONE_MEDIA, fallbackDelay = DEFAULT_IDLE_PRELOAD_DELAY, maxDelay } = options;
 
   useEffect(() => {
     if (skipMedia !== null && window.matchMedia(skipMedia).matches) return;
@@ -42,7 +42,7 @@ export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloa
     };
 
     if (typeof requestIdleCallback === 'function') {
-      const handle = requestIdleCallback(run, timeout === undefined ? undefined : { timeout });
+      const handle = requestIdleCallback(run, maxDelay === undefined ? undefined : { timeout: maxDelay });
 
       return () => {
         cancelIdleCallback(handle);
@@ -54,7 +54,7 @@ export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloa
     return () => {
       clearTimeout(handle);
     };
-  }, [load, skipMedia, fallbackDelay, timeout]);
+  }, [load, skipMedia, fallbackDelay, maxDelay]);
 }
 
 /** Props of `IdlePreload`. */

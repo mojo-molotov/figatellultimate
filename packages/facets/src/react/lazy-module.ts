@@ -29,7 +29,7 @@ export interface LazyModule<TModule> {
 }
 
 /** Once the browser is idle, so that a component gone by then asks for nothing; soon, even in a busy page. */
-const WHEN_DRAWN: IdlePreloadOptions = { skipMedia: null, fallbackDelay: 0, timeout: 500 };
+const WHEN_DRAWN: IdlePreloadOptions = { skipMedia: null, fallbackDelay: 0, maxDelay: 500 };
 
 /**
  * Shares a dynamic import between the components that draw it and those that prepare it.

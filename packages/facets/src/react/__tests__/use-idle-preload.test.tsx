@@ -52,7 +52,7 @@ describe('useIdlePreload', () => {
     vi.stubGlobal('cancelIdleCallback', cancel);
 
     function Probe() {
-      useIdlePreload(load, { timeout: 300 });
+      useIdlePreload(load, { maxDelay: 300 });
 
       return null;
     }
