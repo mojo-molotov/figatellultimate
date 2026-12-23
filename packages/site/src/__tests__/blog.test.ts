@@ -137,6 +137,23 @@ describe('@figatellultimate/site/blog', () => {
     );
 
     expect((await listing.batch([{ url: post.url }], 'en')).keys).toEqual(['/blog/x']);
+
+    // A term shared with other collections: its page lists them all, a listing of the blog takes its own.
+    const shared = [
+      { collection: 'pages', item: { url: '/docs/x' } },
+      { collection: 'blog', item: { url: '/blog/y' } },
+      { item: { url: '/blog/z' } },
+    ];
+
+    const keysFor = async (collection?: string) => {
+      const any = (url: string) => Promise.resolve({ ...post, url });
+      const of = defineBlogListing(any, () => Promise.resolve({}), undefined, undefined, collection);
+
+      return (await of.batch(shared, 'en')).keys;
+    };
+
+    expect(await keysFor('blog')).toEqual(['/blog/y', '/blog/z']);
+    expect(await keysFor()).toEqual(['/docs/x', '/blog/y', '/blog/z']);
   });
 
   it('splits the index of a long listing, each card in the one chunk of its position', async () => {
