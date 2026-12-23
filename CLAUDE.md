@@ -71,6 +71,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
 | `todo-to-github` | turn a TODO into a reviewed GitHub plan and reconcile issue links |
+| `verify` | try a change by running the project as a user does, before calling it done |
 | `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
 
 **Two reviews of the skills come due by date**, and nothing else starts them. At the start of a session, compare the two dates kept in `TODO.md` with today's: each week, from Monday, what the web could add to them; each month, what to take away from them, with a Claude model only. Both are in the skill-review skill.
@@ -84,7 +85,7 @@ Write GitHub issues, pull requests and **all comments** on them in **English**. 
 3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
 4. **Implement** the smallest increment that makes the tests pass, one module at a time.
 5. **Document in the code**, as above; the README only if the usage example changes.
-6. **Check**: `pnpm check` from the repository root; the example's `example:build`, `example:verify` and `example:browse` when it is affected; real browsers (`pnpm test:browser`) for components.
+6. **Check**: the tests of what changed as you go, `pnpm check` once at the end, then the change itself, run as a user would (the verify skill).
 7. **Prepare the review**: a changeset for changed packages, the result summarized, a Conventional Commit message proposed. **Commit only on request**, push only on request.
 
 ### The todolist
