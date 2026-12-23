@@ -18,6 +18,8 @@
  * Invariants, checked by `tooling/__tests__/break-code.test.ts`:
  *     - Every break gives other code than the one it starts from, and leaves the rest of the file as it was.
  *     - A file is as it was after each break, a run that throws included.
+ *
+ * Limitation: killed outright (`SIGKILL`, or any stop on Windows but Ctrl+C), it leaves its last break: `git restore`.
  */
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -185,9 +187,11 @@ async function main(): Promise<void> {
 
   const interruption = new AbortController();
 
-  process.on('SIGINT', () => {
-    interruption.abort();
-  });
+  // Not Ctrl+C alone: `timeout` and a closed terminal stop it too, and would leave the file broken.
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+    process.on(signal, () => {
+      interruption.abort();
+    });
 
   const passes = (file: string): Promise<boolean> =>
     new Promise((resolve) => {
@@ -195,6 +199,7 @@ async function main(): Promise<void> {
       const options = ['--run', '--project', project, '--bail', '1', '--typecheck.enabled=false'];
 
       const run = spawn(process.execPath, [vitest, 'related', file, ...options], {
+        signal: interruption.signal,
         stdio: 'ignore',
         timeout: TIMEOUT,
       });
@@ -232,6 +237,9 @@ async function main(): Promise<void> {
     unseen += 1;
     process.stdout.write(`UNSEEN ${nameOf(one)}\n`);
   }
+
+  // A list cut short is no list to rely on.
+  if (interruption.signal.aborted) process.exitCode = 1;
 
   process.stdout.write(
     `${String(unseen)} unseen of ${String(breaks.length)}${interruption.signal.aborted ? ', stopped before the end' : ''}\n`,
