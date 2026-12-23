@@ -510,14 +510,21 @@ describe('documentation', () => {
         }
 
         const both: readonly unknown[] = Array.isArray(results) ? results : [];
-        const [given, expected] = both;
+        const [promised, expected] = both;
 
         run += 1;
 
+        const [answer] = await Promise.allSettled([promised]);
+
+        if (answer.status === 'rejected') {
+          wrong.push(`${file}: ${call} rejects with ${String(answer.reason)}`);
+          continue;
+        }
+
         try {
-          expect(await given).toEqual(expected);
+          expect(answer.value).toEqual(expected);
         } catch {
-          wrong.push(`${file}: ${call} gives ${JSON.stringify(await given)}, not ${value}`);
+          wrong.push(`${file}: ${call} gives ${JSON.stringify(answer.value)}, not ${value}`);
         }
       }
     }

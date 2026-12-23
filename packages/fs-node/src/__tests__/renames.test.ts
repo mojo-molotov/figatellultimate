@@ -117,7 +117,11 @@ describe('readGitRenames', () => {
     expect(execFileSync('git', ['log', '-1', '--format=%cI'], { cwd: root, encoding: 'utf8' })).toMatch(/^gpg: /);
     expect(read()).toHaveLength(2);
     expect(readGitLastModified('content/second.mdx', { cwd: site })).toMatch(/^\d{4}-/);
-    expect([...readGitLastModifiedMap(site).dates.keys()].filter((path) => !path.startsWith('apps/'))).toEqual([]);
+
+    const { dates } = readGitLastModifiedMap(site);
+
+    expect(dates.get('apps/site/content/second.mdx')).toMatch(/^\d{4}-/);
+    expect([...dates.keys()].filter((path) => !path.startsWith('apps/'))).toEqual([]);
   });
 
   it('forgets a file deleted since, whatever takes its path afterwards', () => {

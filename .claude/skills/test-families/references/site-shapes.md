@@ -37,10 +37,11 @@ A hunt with decision tables, in December 2026, found fourteen faults in function
 | A name the standard reads in any case, written in another one | `Default-Src` added after the default, which browsers keep |
 | Each character that separates in the format written, not only the one thought of | `;` was refused in a policy's source, `,` cut the policy in two |
 | A parameter nobody here writes in the address (`fbclid`, `utm_source`) | a shared `/page/3` opened page 1 |
-| A text with something inside it: code, emphasis, a link, a line break | a callout's title stopped at its first `code`, and the rest of the line fell into the body |
+| A text with something inside it: code, emphasis, a link, a line break | a callout's title stopped at its first `code`, and the rest of the line fell into the body. Reading the whole line then took in emphasis that went on over the next one, and a footnote's mark whose link was lost: have each inner element hold the break, and a link something else points to |
 | What a plugin adds by itself, that nobody wrote | GFM's hidden "Footnotes" heading, in English in the table of contents of a French page |
 | The same folder reached through a link | git gives the real path, the command the other: every modification date was lost, without a word |
 | A tool called with someone else's settings | `log.showSignature` in a git configuration: its text came before the dates, and the renames were empty |
+| A number outside the values its format defines | an EXIF orientation of 9 read as a quarter turn, the photo's sides swapped |
 | A second run after an upgrade, the cache kept | pages compiled by the previous version's plugins were served again |
 | Each value the type allows, tried in what reads it at the other end | `fr` as an Open Graph locale, which wants a territory |
 
