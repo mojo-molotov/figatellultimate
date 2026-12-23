@@ -11,7 +11,7 @@
  *       cannot be left out of it nor a renamed one keep its old name there.
  *     - Every snippet of a file opens on a comment naming that file with its path (`// lib/site.ts`, `# content/…`
  *       under an MDX frontmatter's `---`): a reader copies it into the right file without guessing. Commands,
- *       terminal views and trees (`sh`, `text`) are no file and name none.
+ *       terminal views and trees (`sh`, `text`, `tree`) are no file and name none.
  *     - Every command of a package manager is shown for npm, pnpm, Yarn and Bun, as tabs of the same command: npm's is
  *       the reference, the others are derived from it. What `npx` runs is a binary this project or Next.js installs:
  *       any other name would download a stranger's package.
@@ -135,7 +135,7 @@ describe("the example's documentation", () => {
     ({ text }) => {
       const unnamed = [...text.matchAll(/^```(\w*)[^\n]*\n([\s\S]*?)^```/gm)].flatMap(
         ([, language = '', body = '']) => {
-          if (['', 'sh', 'bash', 'text'].includes(language)) return [];
+          if (['', 'sh', 'bash', 'text', 'tree'].includes(language)) return [];
 
           const lines = body.split('\n');
           const first = (lines[0] === '---' ? lines[1] : lines[0]) ?? '';

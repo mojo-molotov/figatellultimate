@@ -13,7 +13,8 @@
  *     - A batch carries the pull requests whose commit its merge brought to `main`, as git counts them.
  *     - What cannot be known is `null`, never zero: a pull request whose commit is on no branch read here, a train
  *       whose runs are gone, a review told in sentences rather than in its table. An answer GitHub refuses stops the
- *       report: a page built without it would say that nothing is there.
+ *       report: a page built without it would say that nothing is there. One it fails to give (a 5xx) is asked for
+ *       again: everything here is read, so asking twice changes nothing. What writes to GitHub never does.
  *     - It informs and never fails on what it finds: a merge by the wrong method is past, and shown.
  *     - Only numbers go to the Markdown page: titles and branch names are written by others, and the dashboard alone
  *       shows them, as text.
@@ -454,6 +455,36 @@ const checksRun = (gh: Gh, number: number): readonly Check[] =>
       state: bucket === 'pass' ? 'passed' : bucket === 'pending' ? 'pending' : 'failed',
     }));
 
+/** Holds this script still. */
+const pause = (seconds: number): void => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+};
+
+/**
+ * `gh`, asked again when GitHub stumbles: twice more, after 5 then 30 seconds. For what only reads.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param wait - Waits that many seconds; a test gives its own.
+ * @returns The same, whose last answer stands, a refusal being the first one.
+ *
+ * @example
+ * readPulls(askingAgain(runGh));
+ */
+export function askingAgain(gh: Gh, wait: (seconds: number) => void = pause): Gh {
+  return (args) => {
+    let answer = gh(args);
+
+    for (const seconds of [5, 30]) {
+      if (answer.status === 0 || !/\bHTTP 5\d\d\b/.test(answer.stderr)) break;
+
+      wait(seconds);
+      answer = gh(args);
+    }
+
+    return answer;
+  };
+}
+
 /** GitHub works a conflict out when it is asked for, and says `UNKNOWN` until then: an open one is asked again, once. */
 function conflictOf(gh: Gh, number: number, mergeable: v.InferOutput<typeof mergeableSchema>): boolean | null {
   const known =
@@ -597,8 +628,9 @@ if (import.meta.main) {
   git('fetch', '--quiet', '--prune', 'origin');
 
   const { values } = parseArgs({ options: { out: { type: 'string', default: '.tmp/gitflow-report' } } });
-  const pulls = readPulls(runGh);
-  const facts = gitflowFacts(pulls, readHistory(pulls), readRuns(runGh, pulls));
+  const gh = askingAgain(runGh);
+  const pulls = readPulls(gh);
+  const facts = gitflowFacts(pulls, readHistory(pulls), readRuns(gh, pulls));
   const files = join(values.out, 'files');
 
   mkdirSync(files, { recursive: true });

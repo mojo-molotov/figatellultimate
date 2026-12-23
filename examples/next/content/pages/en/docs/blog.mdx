@@ -165,12 +165,12 @@ By default, these pages and their list stay out of search engines, the sitemap a
 
 No. Create a folder, put a first post in it, and the category exists:
 
-```text
+```tree
 content/blog/
-├── news/
-│   └── launch.mdx   # /blog/news/launch
-└── guides/          # the new category, /blog/guides
-    └── setup.mdx    # /blog/guides/setup
+  news/
+    launch.mdx  # /blog/news/launch
+  guides/       # the new category, /blog/guides
+    setup.mdx   # /blog/guides/setup
 ```
 
 All it lacks is a name to show, and the build asks you for it in every language:
@@ -355,11 +355,11 @@ const authorBios = withFigatellultimate(
 export default defineConfig({ content: [pages, blog, landingPages, authorBios] });
 ```
 
-```text
+```tree
 content/authors/
-├── ada.mdx       # shown on /authors/ada
-└── en/
-    └── ada.mdx   # shown on /en/authors/ada
+  ada.mdx    # shown on /authors/ada
+  en/
+    ada.mdx  # shown on /en/authors/ada
 ```
 
 These files need no frontmatter.  
@@ -536,11 +536,11 @@ const blog = blogPreset({
 });
 ```
 
-```text
+```tree
 app/[locale]/
-└── journal/            # formerly blog/
-    └── [[...url]]/
-        └── page.tsx
+  journal/  # formerly blog/
+    [[...url]]/
+      page.tsx
 ```
 
 The posts stay in the `content/blog/` folder.  

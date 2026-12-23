@@ -14,19 +14,19 @@ Vous pouvez donc traduire le site page par page, et publier chaque traduction d�
 
 Copiez le fichier dans le dossier de la langue, sous le même nom, puis traduisez-le&nbsp;:
 
-```text
+```tree
 content/
-├── pages/
-│   ├── docs/
-│   │   └── setup.mdx       # /docs/setup
-│   └── en/
-│       └── docs/
-│           └── setup.mdx   # /en/docs/setup
-└── blog/
-    └── news/
-        ├── launch.mdx      # /blog/news/launch
-        └── en/
-            └── launch.mdx  # /en/blog/news/launch
+  pages/
+    docs/
+      setup.mdx     # /docs/setup
+    en/
+      docs/
+        setup.mdx   # /en/docs/setup
+  blog/
+    news/
+      launch.mdx    # /blog/news/launch
+      en/
+        launch.mdx  # /en/blog/news/launch
 ```
 
 La place du dossier `en/` dépend de la collection.  
@@ -81,16 +81,16 @@ Non. Une page écrite seulement en français n’est publiée qu’en français,
 
 D’ici là, le sélecteur de langue conduit le lecteur à la page traduite la plus proche&nbsp;:
 
-```text
+```tree
 content/pages/
-├── contact.mdx         # « English » mène à /en
-├── docs/
-│   ├── index.mdx       # « English » mène à /en/docs
-│   └── setup.mdx       # « English » mène à /en/docs
-└── en/
-    ├── index.mdx
-    └── docs/
-        └── index.mdx
+  contact.mdx  # « English » mène à /en
+  docs/
+    index.mdx  # « English » mène à /en/docs
+    setup.mdx  # « English » mène à /en/docs
+  en/
+    index.mdx
+    docs/
+      index.mdx
 ```
 
 ### Mode strict
@@ -108,21 +108,21 @@ locales: defineLocales({
 
 Une seule traduction absente arrête alors le build, qui nomme le fichier à écrire&nbsp;:
 
-```text valid
+```tree valid
 content/blog/news/
-├── launch.mdx       # version française
-└── en/
-    └── launch.mdx   # version anglaise : le build passe
+  launch.mdx    # version française
+  en/
+    launch.mdx  # version anglaise : le build passe
 ```
 
-```text invalid
+```tree invalid
 content/blog/news/
-└── launch.mdx       # aucune version anglaise
+  launch.mdx  # aucune version anglaise
 
-# figatellultimate build
-#   content/blog/news/launch.mdx
-#     ✖ this entry has no "en" version, and translations are strict  [missing-translation]
-#       → write news/en/launch.mdx, or set `strict: false` on the collection
+$ figatellultimate build
+  content/blog/news/launch.mdx
+    ✖ this entry has no "en" version, and translations are strict  [missing-translation]
+      → write news/en/launch.mdx, or set `strict: false` on the collection
 ```
 
 ### Exception pour une collection

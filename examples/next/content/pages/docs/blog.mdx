@@ -166,12 +166,12 @@ Par défaut, ces pages et leur liste restent hors des moteurs de recherche, du s
 
 Non. Créez un dossier, rangez-y un premier article, et la catégorie existe&nbsp;:
 
-```text
+```tree
 content/blog/
-├── news/
-│   └── launch.mdx   # /blog/news/launch
-└── guides/          # la nouvelle catégorie, /blog/guides
-    └── setup.mdx    # /blog/guides/setup
+  news/
+    launch.mdx  # /blog/news/launch
+  guides/       # la nouvelle catégorie, /blog/guides
+    setup.mdx   # /blog/guides/setup
 ```
 
 Il ne lui manque qu’un nom à afficher, et le build vous le réclame dans chaque langue&nbsp;:
@@ -356,11 +356,11 @@ const authorBios = withFigatellultimate(
 export default defineConfig({ content: [pages, blog, landingPages, authorBios] });
 ```
 
-```text
+```tree
 content/authors/
-├── ada.mdx       # affichée sur /authors/ada
-└── en/
-    └── ada.mdx   # affichée sur /en/authors/ada
+  ada.mdx    # affichée sur /authors/ada
+  en/
+    ada.mdx  # affichée sur /en/authors/ada
 ```
 
 Ces fichiers n’ont pas besoin de frontmatter.  
@@ -538,11 +538,11 @@ const blog = blogPreset({
 });
 ```
 
-```text
+```tree
 app/[locale]/
-└── journal/            # anciennement blog/
-    └── [[...url]]/
-        └── page.tsx
+  journal/  # anciennement blog/
+    [[...url]]/
+      page.tsx
 ```
 
 Les articles restent dans le dossier `content/blog/`.  

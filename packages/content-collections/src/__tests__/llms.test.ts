@@ -1,3 +1,5 @@
+import remarkGfm from 'remark-gfm';
+import type { Processor } from 'unified';
 import { describe, expect, it } from 'vitest';
 
 import { llmsMarkdownOf } from '../llms.js';
@@ -123,6 +125,42 @@ describe('llmsMarkdownOf', () => {
     });
 
     expect(markdown).toBe('1. Installer\n\n1. Configurer\n');
+  });
+
+  it("applies the page's remark plugins before the components, which receive what the plugins made", () => {
+    const shout = () => (tree: { children: { type: string; children?: { value?: string | undefined }[] }[] }) => {
+      for (const { type, children = [] } of tree.children)
+        if (type === 'paragraph') for (const child of children) child.value = child.value?.toUpperCase();
+
+      tree.children.push({ type: 'thematicBreak' });
+    };
+
+    expect(llmsMarkdownOf('one\n\n<Note>two</Note>\n', { remarkPlugins: [shout] })).toBe('ONE\n\ntwo\n\n---\n');
+    expect(llmsMarkdownOf('one\n\n<Note>two</Note>\n')).toBe('one\n\ntwo\n');
+
+    // A plugin with a syntax of its own (`remark-math`) makes nodes that only it knows how to write.
+    function formulas(this: Processor) {
+      const handlers: Record<string, () => string> = { math: () => '$$x$$' };
+
+      this.data('toMarkdownExtensions', [...(this.data('toMarkdownExtensions') ?? []), { handlers }]);
+
+      return (tree: { children: { children?: { type: string }[] }[] }) => {
+        for (const node of tree.children) node.children = [{ type: 'math' }];
+      };
+    }
+
+    expect(
+      llmsMarkdownOf('one\n\n<Note>\n\ntwo\n\n</Note>\n', {
+        remarkPlugins: [formulas],
+        components: { Note: (_, content) => `> ${content}` },
+      }),
+    ).toBe('$$x$$\n\n> $$x$$\n');
+
+    // Options the page gives to GitHub's syntax, which this function also uses with its own defaults.
+    const tildes = 'H~2~O <Note>H~2~O</Note>\n';
+
+    expect(llmsMarkdownOf(tildes)).toBe('H~~2~~O H~~2~~O\n');
+    expect(llmsMarkdownOf(tildes, { remarkPlugins: [[remarkGfm, { singleTilde: false }]] })).not.toContain('~~');
   });
 
   it('applies custom evaluation limits to text and component props', () => {
