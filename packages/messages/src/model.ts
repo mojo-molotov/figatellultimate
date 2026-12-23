@@ -8,8 +8,8 @@ import type { MessageTree } from '@figatellultimate/core';
 export type ArgumentType =
   /** A plain `{name}`: any text or number. */
   | { readonly kind: 'text' }
-  /** `number`, `plural` and `selectordinal`. */
-  | { readonly kind: 'number' }
+  /** `number`, `plural` and `selectordinal`; `values` when a `select` without `other` takes these alone. */
+  | { readonly kind: 'number'; readonly values?: readonly number[] | undefined }
   /** `date` and `time`. */
   | { readonly kind: 'date' }
   /** `select`: its options other than `other` (any other text is accepted when `other` exists). */

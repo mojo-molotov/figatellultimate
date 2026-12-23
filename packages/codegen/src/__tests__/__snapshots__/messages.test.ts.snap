@@ -126,6 +126,7 @@ export type Messages = {
     readonly "posts": string;
     readonly "greeting": string;
     readonly "badge": string;
+    readonly "seats": string;
     readonly "title": string;
   };
 };
@@ -154,6 +155,9 @@ export interface MessageTable {
     readonly "0": string | number;
     readonly "1st": string | number;
     readonly "🎉": string | number;
+  };
+  readonly "home.seats": {
+    readonly "seats": 1 | 2;
   };
   readonly "home.title": undefined;
 }

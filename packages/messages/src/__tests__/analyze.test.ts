@@ -289,12 +289,14 @@ describe('analyzeMessages', () => {
     ['a text and a choice', '{x}', '{x, select, a {A} other {B}}', { kind: 'select', options: ['a'], open: true }],
     ['a date and its time', '{x, date}', '{x, time}', { kind: 'date' }],
     ['a number and an open choice', '{x, number}', '{x, select, 1 {A} other {B}}', { kind: 'number' }],
-    ['a number and a closed choice', '{x, number}', '{x, select, 1 {A} 2 {B}}', null],
-    ['a date and a text', '{x, date}', '{x}', null],
+    ['a number and a choice of numbers', '{x, number}', '{x, select, 1 {A} 2 {B}}', { kind: 'number', values: [1, 2] }],
+    ['a number and a closed choice of words', '{x, number}', '{x, select, a {A} 01 {B}}', null],
     ['a date and a number', '{x, date}', '{x, number}', { kind: 'number' }],
-    ['a date, a number and a text', '{x, date} {x, number}', '{x}', null],
-    ['a date and a choice', '{x, date}', '{x, select, a {A} other {B}}', null],
-  ])('gives one type to an argument used as %s, or refuses it', (_, first, second, expected) => {
+    ['a date and a text', '{x, date}', '{x}', { kind: 'number' }, 'warning'],
+    ['a date, a number and a text', '{x, date} {x, number}', '{x}', { kind: 'number' }, 'warning'],
+    ['a date and an open choice', '{x, date}', '{x, select, a {A} other {B}}', { kind: 'number' }, 'warning'],
+    ['a date and a closed choice of words', '{x, date}', '{x, select, a {A} b {B}}', null],
+  ])('gives one type to an argument used as %s, or refuses it', (_, first, second, expected, doubt?: string) => {
     const fr = complete('Notes', '{count, plural, one {#} many {#} other {#}}');
     const en = complete('Patch notes', '{count, plural, one {#} other {#}}');
 
@@ -310,12 +312,58 @@ describe('analyzeMessages', () => {
     const home = model.reference.children['home'];
     const welcome = home?.kind === 'group' ? home.children['welcome'] : undefined;
 
+    const severity = expected === null ? 'error' : doubt;
+
     expect(codes(diagnostics)).toEqual(
-      expected === null
-        ? ['en.ts home.welcome message-argument-conflict', 'fr.ts home.welcome message-argument-conflict']
-        : [],
+      severity === undefined
+        ? []
+        : ['en.ts home.welcome message-argument-conflict', 'fr.ts home.welcome message-argument-conflict'],
     );
+    expect(diagnostics.every((diagnostic) => diagnostic.severity === severity)).toBe(true);
     expect(welcome).toEqual({ kind: 'message', args: expected === null ? {} : { x: expected } });
+  });
+
+  // Each pair in both orders: the default locale's message, then a translation's.
+  it.each([
+    ['a date, and that date with its number', '{x, date}', '{x, date} {x, number}', { kind: 'number' }],
+    ['an open choice, and a number', '{x, select, 1 {A} other {B}}', '{x, number}', { kind: 'number' }],
+    [
+      'a number, and a choice of numbers',
+      '{x, number}',
+      '{x, number} {x, select, 1 {A} 2 {B}}',
+      { kind: 'number', values: [1, 2] },
+    ],
+    ['a text, and a number', '{x}', '{x, number}', null],
+    ['a date, and an open choice', '{x, date}', '{x, select, a {A} other {B}}', null],
+    ['an argument, and one more', '{x, date}', '{x, date} {constructor}', null],
+  ])('tells whether two locales use an argument alike: %s', (_, one, other, expected) => {
+    for (const [reference, translation] of [
+      [one, other],
+      [other, one],
+    ]) {
+      const fr = complete('Notes', '{count, plural, one {#} many {#} other {#}}');
+      const en = complete('Patch notes', '{count, plural, one {#} other {#}}');
+
+      group(fr, 'home')['welcome'] = reference;
+      group(en, 'home')['welcome'] = translation;
+
+      const { model, diagnostics } = analyzeMessages({
+        locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
+        tree: TREE,
+        modules: { 'fr.ts': fr, 'en.ts': en },
+      });
+
+      const home = model.reference.children['home'];
+
+      expect(codes(diagnostics)).toEqual(expected === null ? ['en.ts home.welcome message-arguments-mismatch'] : []);
+
+      // The type generated from the default locale fits the translation too.
+      if (expected !== null)
+        expect(home?.kind === 'group' ? home.children['welcome'] : undefined).toEqual({
+          kind: 'message',
+          args: { x: expected },
+        });
+    }
   });
 
   it('rejects a top-level string default export as an invalid message module', () => {

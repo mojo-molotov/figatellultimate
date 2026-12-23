@@ -79,7 +79,7 @@ function argumentType(type: ArgumentType): string | WriterFunction {
     case 'text':
       return 'string | number';
     case 'number':
-      return 'number';
+      return type.values === undefined ? 'number' : union(type.values.map(String));
     case 'date':
       return 'Date | number';
     case 'select':
