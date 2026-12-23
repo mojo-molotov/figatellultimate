@@ -20,66 +20,26 @@
  *       pages' menu, never the pagination.
  *     - They load once the browser is idle, and not at all when the controls are gone by then: a phone draws them until
  *       it knows it scrolls instead.
+ *     - After a load that failed, no select is drawn, since it would not open. `lazy-module.ts` says how a failure is
+ *       kept, and tried again.
  *
  * Invariants, checked by `responsive-batch-list.test.tsx`:
  *     - The links are drawn, and work, while the menus load.
- *     - A menu that loads replaces what stood for it; a single page draws nothing.
- *     - After a load that failed, no select is drawn that would not open; the next controls drawn try again.
+ *     - A menu that loads replaces what stood for it; a single page draws nothing, and asks for no menu.
  */
-import { useSyncExternalStore, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
+import { lazyModule } from '../lazy-module.js';
 import { useIdlePreload, type IdlePreloadOptions } from '../use-idle-preload.js';
 import { BatchPaginationLayout, type BatchPaginationProps } from './batch-pagination-layout.js';
 import type { PageSelectProps } from './page-select.js';
 import { PaginationLinks, type PaginationEllipsisPages, type PaginationProps } from './pagination-links.js';
-import type * as PaginationMenus from './pagination-menus.js';
 
-type Menus = typeof PaginationMenus;
-
-/** The menus once loaded, for every pagination of the visit: `undefined` until then. */
-let menus: Menus | 'failed' | undefined;
-
-const readers = new Set<() => void>();
-
-function arrived(result: Menus | 'failed'): void {
-  menus = result;
-
-  for (const read of readers) read();
-}
-
-async function loadMenus(): Promise<void> {
-  if (menus !== undefined && menus !== 'failed') return;
-
-  try {
-    arrived(await import('./pagination-menus.js'));
-  } catch {
-    arrived('failed');
-  }
-}
-
-function follow(read: () => void): () => void {
-  readers.add(read);
-
-  return () => {
-    readers.delete(read);
-  };
-}
-
-/** What a control asks for as soon as it stays: at once where the browser has no idle time to tell. */
-const AS_IT_STAYS: IdlePreloadOptions = { skipMedia: null, fallbackDelay: 0 };
-
-function useMenus(): Menus | 'failed' | undefined {
-  useIdlePreload(loadMenus, AS_IT_STAYS);
-
-  return useSyncExternalStore(
-    follow,
-    () => menus,
-    () => undefined,
-  );
-}
+/** The menus, for every pagination of the visit. */
+const menus = lazyModule(() => import('./pagination-menus.js'));
 
 function LazyEllipsis(props: PaginationEllipsisPages): ReactNode {
-  const loaded = useMenus();
+  const loaded = menus.useModule();
 
   if (loaded !== undefined && loaded !== 'failed') return <loaded.PaginationEllipsis {...props} />;
 
@@ -87,6 +47,23 @@ function LazyEllipsis(props: PaginationEllipsisPages): ReactNode {
   return (
     <span data-slot="pagination-ellipsis" aria-hidden>
       …
+    </span>
+  );
+}
+
+/** The select of a list with several pages: one with a single page asks for no menu. */
+function SeveralPagesSelect(props: PageSelectProps): ReactNode {
+  const loaded = menus.useModule();
+  const { binding, labels } = props;
+
+  if (loaded === 'failed') return null;
+
+  if (loaded !== undefined) return <loaded.PageSelect {...props} />;
+
+  return (
+    <span data-slot="page-select-fallback" aria-hidden>
+      <span>{labels.current(binding.state.page, binding.view.pages)}</span>
+      <span data-slot="page-select-icon" />
     </span>
   );
 }
@@ -101,20 +78,7 @@ function LazyEllipsis(props: PaginationEllipsisPages): ReactNode {
  * <LazyPageSelect binding={binding} labels={labels.pageSelect} locale="en" />
  */
 export function LazyPageSelect(props: PageSelectProps): ReactNode {
-  const loaded = useMenus();
-  const { binding, labels } = props;
-  const { pages } = binding.view;
-
-  if (pages <= 1 || loaded === 'failed') return null;
-
-  if (loaded !== undefined) return <loaded.PageSelect {...props} />;
-
-  return (
-    <span data-slot="page-select-fallback" aria-hidden>
-      <span>{labels.current(binding.state.page, pages)}</span>
-      <span data-slot="page-select-icon" />
-    </span>
-  );
+  return props.binding.view.pages <= 1 ? null : <SeveralPagesSelect {...props} />;
 }
 
 const MENUS = { select: LazyPageSelect, ellipsis: LazyEllipsis } as const;
@@ -156,7 +120,7 @@ export function LazyBatchPagination(props: BatchPaginationProps): ReactNode {
  * <BatchPaginationPreload />
  */
 export function BatchPaginationPreload(props: IdlePreloadOptions = {}): null {
-  useIdlePreload(loadMenus, props);
+  useIdlePreload(menus.preload, props);
 
   return null;
 }

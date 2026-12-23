@@ -47,11 +47,15 @@ describe('withoutCode', () => {
     expect(withoutCode(`a \` b\n${line}`)).toBe(`a \` b\n${line}`);
   });
 
-  it('reads a long text of runs left open in a time that follows its length', () => {
-    const open = (count: number): string =>
-      Array.from({ length: count }, (_, index) => '`'.repeat(index + 1)).join(' x ');
+  // Each took seconds when its time grew with the square of the text or more; milliseconds are enough.
+  it.each([
+    ['runs of backquotes left open', Array.from({ length: 500 }, (_, index) => '`'.repeat(index + 1)).join(' x ')],
+    ['quotations in one another', `${'>'.repeat(100_000)} x`],
+  ])('reads a long text of %s at once', (_, text) => {
+    const start = Date.now();
 
-    expect(withoutCode(open(1_000))).toBe(open(1_000));
+    expect(withoutCode(text)).toBe(text);
+    expect(Date.now() - start).toBeLessThan(1_000);
   });
 
   it('leaves a mark for each character of a span when asked, none of a block', () => {
