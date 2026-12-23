@@ -13,7 +13,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `unexpected-depth` | A file sits at a folder depth the collection's grammar does not accept. | Move the file to match the expected folder shape. |
 | `index-forbidden` | An `index.mdx` file sits where the collection forbids index files. | Give the file a regular slug name. |
 | `untidy-name` | A folder or file name has two dashes in a row, or one at its end. The page is built all the same. | Rename it to the suggested name, and redirect the old address if it was published. |
-| `own-root` | The site has a page of its own at the root of the tag pages (`/tags`), or `ownRoot: true` announces one that nothing serves. Everything is built all the same. | Set `ownRoot: true` in the tags' `pages` to confirm the page, or remove it when there is none. |
+| `own-root` | What the site serves at the root of the tag pages (`/tags`) is not what `root` says in the tags' `pages`: a page of yours where the list would be, or a list or a page that nothing serves. Everything is built all the same. | Set `root: 'own'` to keep your page, write `app/[locale]/tags/page.tsx` with the kit's `tagListRoute` for the list, or set `root: 'none'`. |
 | `ugly-index` | A folder with the same name sits next to this file. | Move the file inside that folder as `index.mdx`. |
 | `key-collision` | Two files resolve to the same entry key in one locale (including `.md` and `.mdx` side by side). | Keep one file/format and remove or rename the other. |
 | `case-collision` | Two paths differ only by letter case, which breaks case-insensitive filesystems such as Windows. | Rename one of the files. |

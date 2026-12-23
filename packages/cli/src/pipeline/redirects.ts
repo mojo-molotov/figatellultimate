@@ -276,7 +276,8 @@ export async function redirectProblems(input: RedirectsInput): Promise<Diagnosti
     if (useless.has(`${from}\0${to}`)) return [];
 
     // A redirect is read before the pages: this one keeps its readers from the page that has its address.
-    if (site.hides(from) || (from !== '/' && app.hasPage(from))) return [doubtful('hidden-page', redirect, null)];
+    if (site.hides(from) || (from !== '/' && app.pageAt(from) !== undefined))
+      return [doubtful('hidden-page', redirect, null)];
 
     const end = app.answers(to) ? undefined : site.addressOf(to);
 

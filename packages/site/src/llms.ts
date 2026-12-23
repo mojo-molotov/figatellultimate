@@ -62,8 +62,18 @@ export interface ExposedTermLookup {
   };
 }
 
-/** What `find` returns: an entry, a term's page, or a page with nothing to expose. */
-export type ExposedLookup = ExposedEntryLookup | ExposedTermLookup | { readonly kind: string };
+/** The list of a taxonomy's terms returned by `find`, as it is exposed: its texts, and its terms in order. */
+export interface ExposedTermListLookup {
+  readonly kind: 'terms';
+  readonly list: {
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly terms: readonly { readonly title: string; readonly url: string }[];
+  };
+}
+
+/** What `find` returns: an entry, a term's page, a list of terms, or a page with nothing to expose. */
+export type ExposedLookup = ExposedEntryLookup | ExposedTermLookup | ExposedTermListLookup | { readonly kind: string };
 
 /** Options of `exposedPagesOf`. */
 export interface ExposedPagesOptions {
@@ -207,6 +217,30 @@ const isTerm = (page: ExposedLookup | undefined): page is ExposedTermLookup =>
   'title' in page.term &&
   typeof page.term.title === 'string';
 
+const isTermList = (page: ExposedLookup | undefined): page is ExposedTermListLookup =>
+  page?.kind === 'terms' && 'list' in page;
+
+/** A page that only lists others, in Markdown: its title, its description and its links. */
+function listMarkdownOf(title: string, description: string | undefined, links: readonly string[]): string {
+  const about = paragraph(description ?? '');
+  const head = [`# ${oneLine(title)}`, ...(about === '' ? [] : [about])];
+
+  return `${[...head, links.join('\n')].join('\n\n')}\n`;
+}
+
+/** The list of a taxonomy's terms in Markdown, each term linked by its Markdown when it is exposed too. */
+const termListMarkdownOf = (
+  { title, description, terms }: ExposedTermListLookup['list'],
+  { urls }: Pick<ExposedMarkdownOptions, 'urls'>,
+): string =>
+  listMarkdownOf(
+    title,
+    description,
+    terms.map((term) =>
+      linkLine(term.title, isLlmsExposed(urls, term.url) ? markdownUrlOf(term.url) : term.url, undefined),
+    ),
+  );
+
 /** A term's page in Markdown: its title, its description and its entries. */
 async function termMarkdownOf(
   { title, description, entries }: ExposedTermLookup['term'],
@@ -221,15 +255,12 @@ async function termMarkdownOf(
     return linkLine(name, isLlmsExposed(urls, url) ? markdownUrlOf(url) : url, notes);
   });
 
-  const about = paragraph(description ?? '');
-  const head = [`# ${oneLine(title)}`, ...(about === '' ? [] : [about])];
-
-  return `${[...head, links.join('\n')].join('\n\n')}\n`;
+  return listMarkdownOf(title, description, links);
 }
 
 /**
  * Collects a locale's LLM-exposed pages in their reading order (the collection's `order` field, then by title; the
- * terms' pages last).
+ * terms' pages and their lists last).
  *
  * @param options - Mounted URLs, target locale, entry loader, collection metadata fields and Markdown converter.
  * @returns Frozen exposed pages with their title, optional description and Markdown.
@@ -248,8 +279,8 @@ export async function exposedPagesOf(options: ExposedPagesOptions): Promise<read
 
   const pages = await Promise.all(
     found.map(async ({ url, page }) => {
-      if (isTerm(page)) {
-        const { title, description } = page.term;
+      if (isTerm(page) || isTermList(page)) {
+        const { title, description } = isTerm(page) ? page.term : page.list;
 
         return [
           {
@@ -258,7 +289,7 @@ export async function exposedPagesOf(options: ExposedPagesOptions): Promise<read
             ...(description === undefined ? {} : { description }),
             last: true,
             order: Number.POSITIVE_INFINITY,
-            markdown: await termMarkdownOf(page.term, options),
+            markdown: isTerm(page) ? await termMarkdownOf(page.term, options) : termListMarkdownOf(page.list, options),
           },
         ];
       }
@@ -311,6 +342,8 @@ export async function exposedMarkdownOf(options: ExposedMarkdownOptions): Promis
   const found = await find(url);
 
   if (isTerm(found)) return termMarkdownOf(found.term, options);
+
+  if (isTermList(found)) return termListMarkdownOf(found.list, options);
 
   return isEntry(found) ? toMarkdown(found.entry.body) : undefined;
 }

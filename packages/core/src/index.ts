@@ -196,7 +196,14 @@ export {
 export { contentMessageTree, type MessageNode, type MessageTree } from './messages/content-tree.js';
 export type { EntryDescriptor } from './paths/descriptor.js';
 export { folderPagesOf, type FolderPage, type FolderPagesInput } from './paths/folders.js';
-export { termPagesOf, type TermPage, type TermPagesInput, type TermsOf } from './content/term-pages.js';
+export {
+  termListsOf,
+  termPagesOf,
+  type TermList,
+  type TermPage,
+  type TermPagesInput,
+  type TermsOf,
+} from './content/term-pages.js';
 export { routeShadowings, routesOf, type Route, type RouteShadowingsInput } from './content/routes.js';
 export { parseEntryPath } from './paths/parse.js';
 export { entryPathOf, type EntryPathParts } from './paths/entry-path.js';
@@ -249,8 +256,10 @@ export { compareDiagnostics } from './shared/diagnostics.js';
 export {
   defineTaxonomy,
   InvalidTaxonomyError,
+  termListOptionsOf,
   type Taxonomy,
   type TaxonomyOptions,
+  type TermListOptions,
   type TermPages,
 } from './declarations/taxonomy.js';
 export {

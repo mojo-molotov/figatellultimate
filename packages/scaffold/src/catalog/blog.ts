@@ -1,5 +1,6 @@
 /**
- * The blog section: dated posts in categories, with tags, authors, filters, an RSS feed, author and tag pages.
+ * The blog section: dated posts in categories, with tags, authors, filters, an RSS feed, author and tag pages, the
+ * list of the tags.
  *
  * Key design decisions:
  *     - The example's blog through `blogPreset`, with one level of categories: a demo shows a category, tags and an
@@ -54,6 +55,7 @@ export const blog: Feature<'blog'> = defineFeature({
       path: 'app/[locale]/author-listing/[...term]/route.ts',
       content: staticRoute('authorListingRoute', 'GET, generateStaticParams'),
     },
+    { path: 'app/[locale]/tags/page.tsx', content: TAG_LIST },
     { path: 'app/[locale]/tags/[...url]/page.tsx', content: pageRoute('tagsRoute') },
     {
       path: 'app/[locale]/tag-listing/[...term]/route.ts',
@@ -215,6 +217,13 @@ function post(
 
   return { path, content: `---\n${frontmatter.join('\n')}\n---\n\n# ${title}\n\n${body}\n` };
 }
+
+/** The page of `/tags`: one per locale, which the layout already generates. */
+const TAG_LIST = `import { blog } from '../../../lib/blog';
+
+export const { generateMetadata } = blog.tagListRoute;
+export default blog.tagListRoute.Page;
+`;
 
 function pageRoute(route: string): string {
   return `import { blog } from '../../../../lib/blog';

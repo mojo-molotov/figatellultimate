@@ -39,8 +39,8 @@ const within = (path: string, base: string): boolean => path === base || path.st
 export interface AppRoutes {
   /** Whether the app answers it, its language included or not. */
   readonly answers: (link: string) => boolean;
-  /** Whether a page of the app, without any parameter, has this very address, language and all. */
-  readonly hasPage: (link: string) => boolean;
+  /** The file, from the project's root, of the app's page with this very address, language and all, no parameter in it. */
+  readonly pageAt: (link: string) => string | undefined;
   /**
    * Whether the app may answer it, which only running it would tell: a route with a parameter has its shape, or the
    * routes cannot be read (Next's `pages/`, another framework).
@@ -62,11 +62,15 @@ export interface AppRoutes {
  */
 export async function appRoutesOf(config: FigatellultimateConfig, directory: string): Promise<AppRoutes> {
   let files: string[] = [];
+  let folder = '';
 
   for (const app of APP_FOLDERS) {
     files = await readdir(join(directory, app), { recursive: true }).catch(() => []);
 
-    if (files.length > 0) break;
+    if (files.length > 0) {
+      folder = app;
+      break;
+    }
   }
 
   const others = await Promise.all(
@@ -81,7 +85,7 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
   ].filter((base) => base !== '');
 
   const urls = createUrlBuilder(config.locales, config.urls);
-  const pages = new Set<string>();
+  const pages = new Map<string, string>();
   const fixed = new Set<string>();
   const open = new Set<string>();
   const shapes: string[][] = [];
@@ -93,10 +97,11 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
       .slice(0, -1)
       .filter((segment) => !segment.startsWith('(') && !segment.startsWith('@'));
 
-    if (!segments.some((segment) => segment.startsWith('['))) pages.add(sourceOf(`/${segments.join('/')}`));
+    if (!segments.some((segment) => segment.startsWith('[')))
+      pages.set(sourceOf(`/${segments.join('/')}`), `${folder}/${file}`);
     else if (LANGUAGE.test(segments[0] ?? '') && !segments.slice(1).some((segment) => segment.startsWith('[')))
       for (const locale of config.locales.list)
-        pages.add(sourceOf(urls.url({ locale, route: `/${segments.slice(1).join('/')}` })));
+        pages.set(sourceOf(urls.url({ locale, route: `/${segments.slice(1).join('/')}` })), `${folder}/${file}`);
 
     const localized = LANGUAGE.test(segments[0] ?? '') ? segments.slice(1) : segments;
     const last = localized.at(-1) ?? '';
@@ -136,7 +141,7 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
 
       return fixed.has(path) || [...open].some((base) => within(path, base));
     },
-    hasPage: (link) => pages.has(sourceOf(link)),
+    pageAt: (link) => pages.get(sourceOf(link)),
     optionalAt: (route) => optional.get(route),
     mayAnswer: (link) => {
       const segments = segmentsOf(link);

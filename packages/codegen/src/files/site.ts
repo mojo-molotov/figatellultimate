@@ -10,7 +10,7 @@
  * Key design decision: `exposedTermOf`, what the LLM artifacts say of a term, is written only when a taxonomy exposes
  * its pages (`pages.llms`): a site that exposes none carries nothing for it.
  */
-import { DEFAULT_MDX_EVALUATION, type FigatellultimateConfig } from '@figatellultimate/core';
+import { DEFAULT_MDX_EVALUATION, termListOptionsOf, type FigatellultimateConfig } from '@figatellultimate/core';
 import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
 
 import { compareText, literal, pascal, type CollectionModel } from '../model.js';
@@ -55,6 +55,10 @@ export function siteFile(
       ? [{ name, title: pages.metadata.title, description: pages.metadata.description }]
       : [];
   });
+
+  const listed = usedPagedTaxonomies.filter(
+    (name) => termListOptionsOf(config.taxonomies?.[name]?.pages) !== undefined,
+  );
 
   const key = messageKeys ? 'MessageKey' : 'string';
 
@@ -107,7 +111,12 @@ export function siteFile(
           const prefix = pascal(name);
           const hasIndex = config.taxonomies?.[name]?.pages?.index !== undefined;
 
-          return [`find${prefix}TermByUrl`, `${name}TermUrl`, ...(hasIndex ? [`${name}ListingIndexes`] : [])];
+          return [
+            `find${prefix}TermByUrl`,
+            `${name}TermUrl`,
+            ...(hasIndex ? [`${name}ListingIndexes`] : []),
+            ...(listed.includes(name) ? [`${name}TermLists`] : []),
+          ];
         }),
       });
     }
@@ -149,6 +158,8 @@ export function siteFile(
             writer.writeLine(`termUrl: ${taxonomyName}TermUrl,`);
 
             if (hasIndex) writer.writeLine(`listingIndexes: ${taxonomyName}ListingIndexes,`);
+
+            if (listed.includes(taxonomyName)) writer.writeLine(`termLists: ${taxonomyName}TermLists,`);
           }
         });
       };
@@ -174,6 +185,7 @@ export function siteFile(
                   property('findByUrl', `typeof find${prefix}TermByUrl`),
                   property('termUrl', `typeof ${taxonomyName}TermUrl`),
                   ...(hasIndex ? [property('listingIndexes', `typeof ${taxonomyName}ListingIndexes`)] : []),
+                  ...(listed.includes(taxonomyName) ? [property('termLists', `typeof ${taxonomyName}TermLists`)] : []),
                 ]
               : []),
           ],
@@ -316,6 +328,14 @@ export function siteFile(
               ),
               ...(config.navigation === undefined ? [] : [property('navigationOf', 'typeof navigationOf')]),
               ...(exposedTaxonomies.length === 0 ? [] : [property('exposedTermOf', exposedTermType)]),
+              ...(listed.length === 0
+                ? []
+                : [
+                    property(
+                      'termLists',
+                      `readonly (${listed.map((name) => `(typeof ${name}TermLists)[number]`).join(' | ')})[]`,
+                    ),
+                  ]),
               ...(config.mdx?.evaluation === undefined
                 ? []
                 : [
@@ -352,6 +372,9 @@ export function siteFile(
             }),
             ...(config.navigation === undefined ? {} : { navigationOf: 'navigationOf' }),
             ...(exposedTaxonomies.length === 0 ? {} : { exposedTermOf: 'exposedTermOf' }),
+            ...(listed.length === 0
+              ? {}
+              : { termLists: `[${listed.map((name) => `...${name}TermLists`).join(', ')}]` }),
             ...(config.mdx?.evaluation === undefined
               ? {}
               : {

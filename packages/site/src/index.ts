@@ -146,6 +146,7 @@ export {
   type CreateLlmsOptions,
   type ExposedEntryLookup,
   type ExposedLookup,
+  type ExposedTermListLookup,
   type ExposedTermLookup,
   type ExposedMarkdownOptions,
   type ExposedPage,
@@ -1308,6 +1309,7 @@ function chainTo<K extends string>(
  * @param items - The navigation tree of the page's locale.
  * @param url - The page's URL.
  * @param title - The page's title, for a page the navigation does not list (e.g. a blog post).
+ * @param parent - The page above it, when the navigation lists neither (the list of the tags, for a tag).
  * @returns The home first (the root entry of key `''`), then the sections down to the page. A page the navigation does
  *   not list hangs from the deepest section whose URL prefixes its own as whole segments, then comes its title. The
  *   current step is marked. The home alone gives nothing more.
@@ -1320,6 +1322,7 @@ export function breadcrumbOf<K extends string>(
   items: readonly NavigationNode<K>[],
   url: string,
   title?: string,
+  parent?: { readonly url: string; readonly title: string },
 ): readonly Crumb<K>[] {
   const home = items.find((node) => node.kind === 'entry' && node.key === '');
   const crumbs: Crumb<K>[] = home === undefined ? [] : [{ ...crumbOf(home, home.url === url), home: true }];
@@ -1356,7 +1359,10 @@ export function breadcrumbOf<K extends string>(
   const trail = deepest.map((node) => crumbOf(node, false));
   const last: readonly Crumb<K>[] = title === undefined ? [] : [{ label: title, message: false, url, current: true }];
 
-  return [...crumbs, ...trail, ...last];
+  const above: readonly Crumb<K>[] =
+    parent === undefined ? [] : [{ label: parent.title, message: false, url: parent.url, current: false }];
+
+  return [...crumbs, ...trail, ...above, ...last];
 }
 
 /**

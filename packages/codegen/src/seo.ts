@@ -33,7 +33,13 @@ const text = (value: unknown): string | undefined => (typeof value === 'string' 
 /** A date's moment, for comparing: dates written with different zones or precisions compare as what they are. */
 const momentOf = (date: string): number => parseContentDate(date)?.getTime() ?? Number.NEGATIVE_INFINITY;
 
-const newest = (dates: readonly (string | undefined)[]): string | undefined =>
+/**
+ * The newest of some dates.
+ *
+ * @param dates - ISO dates, `undefined` where there is none.
+ * @returns The newest, `undefined` when there is none.
+ */
+export const newest = (dates: readonly (string | undefined)[]): string | undefined =>
   dates.reduce<string | undefined>(
     (latest, date) =>
       date === undefined || (latest !== undefined && momentOf(latest) >= momentOf(date)) ? latest : date,

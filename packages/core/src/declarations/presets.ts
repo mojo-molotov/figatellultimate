@@ -25,7 +25,7 @@ import {
   type RelatedDeclaration,
 } from './collection.js';
 import { join, locale, rest, segment, slug } from './grammar.js';
-import { defineTaxonomy, type Taxonomy } from './taxonomy.js';
+import { defineTaxonomy, type Taxonomy, type TermPages } from './taxonomy.js';
 
 /** The frontmatter fields every preset reads unless `metadata` names others. */
 const METADATA = { title: 'title', description: 'description', image: 'image' } as const satisfies MetadataFields;
@@ -211,10 +211,11 @@ export interface BlogTagPagesOptions {
    */
   readonly llms?: boolean | undefined;
   /**
-   * `true` confirms that the site has a page of its own at the tags' root (`/tags`, an index of the tags), beside
-   * those of each tag. Default `false`: `figatellultimate build` warns of such a page.
+   * What is at `/tags`. Default `'list'`: the tags in use, each with its number of posts, out of the search engines,
+   * the sitemap and the LLM artifacts. Its options: `counts`, `indexed`, `llms`, and the message keys of its `title`
+   * (default `'ui.facets.tags.list'`) and `description`. `'own'`: a page you write. `'none'`: nothing.
    */
-  readonly ownRoot?: boolean | undefined;
+  readonly root?: TermPages['root'] | undefined;
 }
 
 /** Tag taxonomy options inside `blogPreset`. */
@@ -452,6 +453,17 @@ function folderPagesOf(
   };
 }
 
+/** The root of the tags' pages: the list has the title every blog has, and stays out with a blog that is out. */
+function rootOf(root: NonNullable<TermPages['root']>, indexed: boolean | undefined): NonNullable<TermPages['root']> {
+  if (root === 'own' || root === 'none') return root;
+
+  return {
+    title: 'ui.facets.tags.list',
+    ...(root === 'list' ? {} : root),
+    ...(indexed === false ? { indexed: false } : {}),
+  };
+}
+
 /** The tags' taxonomy, with a page per tag when asked. */
 function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionName: string): Taxonomy {
   const messages = tags.messages ?? ['label'];
@@ -464,11 +476,13 @@ function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionN
     index = 'tag-listing',
     indexed: listed = false,
     llms = false,
-    ownRoot = false,
+    root = 'list',
   } = tags.pages === undefined || tags.pages === true ? {} : tags.pages;
 
+  const atRoot = rootOf(root, indexed);
+
   const metadata = {
-    ...(llms ? { title: 'label' } : {}),
+    ...(llms || (typeof atRoot === 'object' && atRoot.llms === true) ? { title: 'label' } : {}),
     ...(messages.includes('description') ? { description: 'description' } : {}),
   };
 
@@ -482,7 +496,7 @@ function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionN
       ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
       ...(indexed === false || !listed ? { indexed: false } : {}),
       ...(llms ? { llms } : {}),
-      ownRoot,
+      root: atRoot,
     },
   });
 }

@@ -114,6 +114,8 @@ export function RelatedPosts({ items, locale, title }: RelatedPostsProps): React
 export interface PostFooterTag {
   readonly key: string;
   readonly label: string;
+  /** Its page; a plain pill without one. */
+  readonly href?: string | undefined;
 }
 
 /** Localized accessible labels for `PostFooter`. */
@@ -174,7 +176,13 @@ export function PostFooter({
         <ul data-slot="entry-card-tags" aria-label={labels.tags}>
           {tags.map((tag) => (
             <li key={tag.key} data-slot="entry-card-tag" data-tag={tag.key}>
-              {tag.label}
+              {tag.href === undefined ? (
+                tag.label
+              ) : (
+                <Link data-slot="post-tag-link" href={tag.href}>
+                  {tag.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

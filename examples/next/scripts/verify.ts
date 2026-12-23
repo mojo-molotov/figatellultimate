@@ -15,7 +15,7 @@ import { navigationOf } from '#figatellultimate/navigation';
 
 import { blogIndex } from '#figatellultimate/blog';
 import { taxonomies } from '#figatellultimate/taxonomies';
-import { findAuthorsTermByUrl, findTagsTermByUrl } from '#figatellultimate/terms';
+import { findAuthorsTermByUrl, findTagsTermByUrl, tagsTermLists } from '#figatellultimate/terms';
 import { mountedUrls, segmentsOf } from '#figatellultimate/urls';
 
 import en from '../messages/en.ts';
@@ -519,6 +519,32 @@ for (const item of mountedUrls.filter((candidate) => candidate.indexed))
   check(sitemap.includes(`<loc>${absolute(item.url)}</loc>`), `sitemap: missing ${item.url}`);
 
 check(new Set(mountedUrls.map((item) => item.url)).size === mountedUrls.length, 'a URL is mounted twice');
+
+// The list of the tags, which no mounted URL holds: a page per language, out of the search engines, leading to every
+// tag a post carries and to nothing else.
+suite.group('Navigation', 'List of the tags');
+check(tagsTermLists.length === locales.length, `/tags: ${String(tagsTermLists.length)} list(s)`);
+
+for (const list of tagsTermLists) {
+  const html = htmlOf(list.url) ?? '';
+  const linked = hrefsOf(html, 'term-list-link');
+  const used = mountedUrls.filter((item) => item.collection === 'tags' && item.locale === list.locale);
+  const tagPages = used.map(({ url }) => url).filter((url) => !url.includes('/page/'));
+
+  check(tagPages.length > 0, `${list.url}: no tag page to lead to`);
+  check(
+    [...linked].sort().join() === [...tagPages].sort().join(),
+    `${list.url}: ${String(linked.length)} links for ${String(tagPages.length)} tag pages`,
+  );
+  check(html.includes('<meta name="robots" content="noindex"/>'), `${list.url}: no robots meta`);
+  check(!sitemap.includes(`<loc>${absolute(list.url)}</loc>`), `sitemap: lists ${list.url}`);
+
+  for (const url of tagPages)
+    check(
+      hrefsOf(htmlOf(url) ?? '', 'breadcrumb-link').includes(list.url),
+      `${url}: no link to ${list.url} in its breadcrumb`,
+    );
+}
 
 // The minimal design system: every page has the navbar generated from the content, in its own language,
 // and the locale switcher never leads to a URL that is not mounted.

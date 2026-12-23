@@ -45,12 +45,14 @@ export {
   NextAuthorPage,
   NextBlogFolderPage,
   NextSeriesPage,
+  NextTagListPage,
   NextTagPage,
   renderBlogCards,
   type NextAuthorPageProps,
   type NextBlogFolderPageProps,
   type NextSeriesPageProps,
   type NextSeriesPartItem,
+  type NextTagListPageProps,
   type NextTagPageProps,
 } from './blog-pages.js';
 export {
