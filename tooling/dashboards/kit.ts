@@ -419,6 +419,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .search-info{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
 .search-info:hover,.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}
 .card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
+:is(h2,h3,h4)+.table-wrap{margin-top:14px}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{white-space:nowrap;padding:12px 14px;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:middle}
