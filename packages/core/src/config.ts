@@ -452,7 +452,7 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
     ]),
     ...Object.entries(isRecord(taxonomies) ? taxonomies : {}).flatMap(([taxonomy, declaration]) =>
       isRecord(declaration) && declaration['pages'] !== null && declaration['pages'] !== undefined
-        ? [`${typeName(taxonomy)}TermPage`, `${typeName(taxonomy)}Term`]
+        ? [`${typeName(taxonomy)}TermPage`, `${typeName(taxonomy)}Term`, `${typeName(taxonomy)}TermList`]
         : [`${typeName(taxonomy)}TermPage`],
     ),
   ];

@@ -75,6 +75,8 @@ const UNCITED = {
     '@figatellultimate/core contentMessageTree',
     '@figatellultimate/core folderPagesOf',
     '@figatellultimate/core termPagesOf',
+    '@figatellultimate/core termListsOf',
+    '@figatellultimate/core termListOptionsOf',
     '@figatellultimate/core routeShadowings',
     '@figatellultimate/core routesOf',
     '@figatellultimate/core parseEntryPath',

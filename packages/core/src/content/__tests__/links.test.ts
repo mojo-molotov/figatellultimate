@@ -19,7 +19,7 @@ const collections = {
   notes: defineCollection({ entry: 'note', base: 'notes', grammar: [locale(), slug()], mounted: false }),
 };
 
-const taxonomies = { authors: defineTaxonomy(['gustave'], { pages: { base: 'authors' } }) };
+const taxonomies = { authors: defineTaxonomy(['gustave'], { pages: { base: 'authors', root: 'list' } }) };
 
 /** The addresses reported for a small blog whose post `news/launch` has this body. */
 function reported(body: string, options: UrlOptions = {}) {

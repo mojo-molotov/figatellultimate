@@ -1,6 +1,6 @@
 /**
- * Blog React page routes (`blogRoute`, `authorsRoute`, `tagsRoute`, `seriesRoute`): kept in its own module so
- * documentation and landing pages never pull blog listing client code.
+ * Blog React page routes (`blogRoute`, `authorsRoute`, `tagListRoute`, `tagsRoute`, `seriesRoute`): kept in its
+ * own module so documentation and landing pages never pull blog listing client code.
  */
 import { createNextBlog } from '@figatellultimate/next16/kit/blog';
 

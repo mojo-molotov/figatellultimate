@@ -138,7 +138,14 @@ describe('presets', () => {
       'tags have pages by default, out of the search engines, the sitemap and the LLM artifacts',
       { tags: ['nextjs'] },
       (blog) => blog.taxonomies['tags']?.pages,
-      { base: 'tags', perPage: 12, index: 'tag-listing', collections: ['blog'], indexed: false, ownRoot: false },
+      {
+        base: 'tags',
+        perPage: 12,
+        index: 'tag-listing',
+        collections: ['blog'],
+        indexed: false,
+        root: { title: 'ui.facets.tags.list' },
+      },
     ],
     [
       'tag pages take their own options, and their description from the messages that hold one',
@@ -147,7 +154,7 @@ describe('presets', () => {
         tags: {
           terms: ['nextjs'],
           messages: ['label', 'description'],
-          pages: { base: 'topics', perPage: 3, index: 'topic-listing', indexed: true, llms: true, ownRoot: true },
+          pages: { base: 'topics', perPage: 3, index: 'topic-listing', indexed: true, llms: true, root: 'own' },
         },
       },
       (blog) => blog.taxonomies['tags']?.pages,
@@ -158,14 +165,21 @@ describe('presets', () => {
         collections: ['news'],
         metadata: { title: 'label', description: 'description' },
         llms: true,
-        ownRoot: true,
+        root: 'own',
       },
     ],
     [
       'tag pages asked into the sitemap stay out of it with a blog that is out, LLMs being apart',
-      { tags: { terms: ['nextjs'], pages: { indexed: true, llms: true } }, indexed: false },
-      (blog) => [blog.taxonomies['tags']?.pages?.indexed, blog.taxonomies['tags']?.pages?.llms],
-      [false, true],
+      {
+        tags: { terms: ['nextjs'], pages: { indexed: true, llms: true, root: { indexed: true, llms: true } } },
+        indexed: false,
+      },
+      (blog) => {
+        const pages = blog.taxonomies['tags']?.pages;
+
+        return [pages?.indexed, pages?.llms, pages?.root];
+      },
+      [false, true, { title: 'ui.facets.tags.list', indexed: false, llms: true }],
     ],
     [
       'a renamed tags field is the reference, the related weight and the metadata field',

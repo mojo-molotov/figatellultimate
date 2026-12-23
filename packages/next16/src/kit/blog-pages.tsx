@@ -1,7 +1,7 @@
 /**
  * Server-rendered blog index pages for Next.js 16: folder pages (blog root, category, subcategory), author profile
- * pages, and series pages, wiring desktop LCP card preloading (`preloadDesktopCards`), schema.org JSON-LD,
- * `<NextSiteShell>`, `<NextPostCard>`, `<NextBlogPosts>`, and `<NextBlogFolderSections>`.
+ * pages, tag pages and their list, and series pages, wiring desktop LCP card preloading (`preloadDesktopCards`),
+ * schema.org JSON-LD, `<NextSiteShell>`, `<NextPostCard>`, `<NextBlogPosts>`, and `<NextBlogFolderSections>`.
  */
 import type { PaginationLabelsInput } from '@figatellultimate/facets/react';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@figatellultimate/site';
 import type { CardData, Facet, PagedFolder, PagedListing, PostItem, SectionData } from '@figatellultimate/site/blog';
 import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
-import { ENTRY_CARD_IMAGE_SIZES, type EntryCardLabels } from '@figatellultimate/ui';
+import { ENTRY_CARD_IMAGE_SIZES, TermList, type EntryCardLabels, type TermListItem } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { ReactNode } from 'react';
 
@@ -393,6 +393,59 @@ export function NextTagPage<
         facets={facets}
         paged={paged}
       />
+    </NextSiteShell>
+  );
+}
+
+/** Props of `NextTagListPage`. */
+export interface NextTagListPageProps {
+  /** Site descriptor used for print URLs and schema.org `CollectionPage`. */
+  readonly site: Site;
+  readonly locale: string;
+  readonly url: string;
+  readonly title: string;
+  /** A text above the tags. */
+  readonly description?: string | undefined;
+  readonly header: ReactNode;
+  /** The tags, in the order they are shown. */
+  readonly terms: readonly TermListItem[];
+}
+
+/**
+ * Renders the list of the tags inside `<NextSiteShell>`: its title, its text when it has one, each tag leading to its
+ * page, and schema.org `CollectionPage`.
+ *
+ * @param props - Site, title, header and the tags in order.
+ * @returns The full SSG page.
+ *
+ * @example
+ * <NextTagListPage site={site} locale={locale} url="/tags" title="Tags" header={header} terms={terms} />
+ */
+export function NextTagListPage({
+  site,
+  locale,
+  url,
+  title,
+  description,
+  header,
+  terms,
+}: NextTagListPageProps): ReactNode {
+  const items = terms.map(({ label, href }) => ({ name: label, url: href }));
+
+  return (
+    <NextSiteShell
+      site={site}
+      url={url}
+      title={title}
+      header={header}
+      structuredData={[collectionPageOf({ name: title, url, description, locale, items }, site)]}
+      main={{ 'data-listing': 'tags' }}
+    >
+      <header data-slot="tag-header">
+        <h1>{title}</h1>
+        {description === undefined ? null : <p>{description}</p>}
+      </header>
+      <TermList terms={terms} label={title} />
     </NextSiteShell>
   );
 }

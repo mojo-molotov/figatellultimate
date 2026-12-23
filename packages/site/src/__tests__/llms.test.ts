@@ -344,6 +344,40 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     expect(pages.at(-1)).toEqual({ url: '/tags/a', title: 'A tag', description: '# About it', markdown });
   });
 
+  it('writes an exposed list of terms as its terms, each by its Markdown when it is exposed too', async () => {
+    const at = { locale: 'fr', collection: 'tags', key: '', alternates: {}, llms: true };
+
+    const options = {
+      urls: [
+        { ...at, url: '/tags' },
+        { ...at, url: '/tags/a', key: 'a' },
+      ],
+      find: (url: string) =>
+        Promise.resolve(
+          url === '/tags'
+            ? {
+                kind: 'terms',
+                list: {
+                  title: 'Tags',
+                  terms: [
+                    { title: 'A', url: '/tags/a' },
+                    { title: 'B', url: '/tags/b' },
+                  ],
+                },
+              }
+            : undefined,
+        ),
+      toMarkdown: (body: string) => body,
+    };
+
+    const markdown = '# Tags\n\n- [A](/tags/a.md)\n- [B](/tags/b)\n';
+
+    expect(await exposedMarkdownOf({ ...options, url: '/tags' })).toBe(markdown);
+    expect(await exposedPagesOf({ ...options, locale: 'fr', fields: {} })).toEqual([
+      { url: '/tags', title: 'Tags', markdown },
+    ]);
+  });
+
   it('maps a page URL to its internal locale-prefixed Markdown route', () => {
     const options = { locales: ['fr', 'en'], defaultLocale: 'fr' };
 

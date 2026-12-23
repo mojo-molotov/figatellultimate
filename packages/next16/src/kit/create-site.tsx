@@ -207,6 +207,8 @@ export interface BoundSiteHeaderProps<L extends string> {
   readonly translates?: string | undefined;
   readonly crumbs?: string | undefined;
   readonly title?: string | undefined;
+  /** The page above this one in the breadcrumb, when the navigation lists neither. */
+  readonly parent?: { readonly url: string; readonly title: string } | undefined;
   readonly listing?: ListingLocales | undefined;
   readonly breadcrumb?: boolean | undefined;
 }
@@ -328,7 +330,7 @@ export function createNextSite<
   core: NextSiteCore<L, Base, C, K, Found, T, Compiler>,
   options: CreateNextSiteOptions<L, T> & RequiredMessages<T, SiteStaticLabelKey | 'ui.image.open'>,
 ): NextSiteKit<L, Base, C, K, Found, T, Compiler> {
-  const { site, locales, urls, navigationOf, i18n, llms, hasAgents, isEntry } = core;
+  const { site, locales, urls, addresses, navigationOf, i18n, llms, hasAgents, isEntry } = core;
   const { appearance, mdx, toc, search, header, footer, head, backToTop } = options;
   const searchable = searchableCollectionsOf(urls.mounted);
   const indexedByUrl = new Map(urls.mounted.map((item) => [item.url, item.indexed !== false]));
@@ -396,6 +398,7 @@ export function createNextSite<
     locale,
     url,
     title,
+    parent,
     breadcrumb,
     crumbs = url,
     translates = url,
@@ -420,7 +423,7 @@ export function createNextSite<
         url={url}
         navigation={navigationOf(locale)}
         translate={(key) => t(key)}
-        links={localeLinksOf(translates, urls.mounted, locales.list)}
+        links={localeLinksOf(translates, addresses, locales.list)}
         localeNames={localeNames}
         labels={{
           navbar: { nav: t('ui.navbar.nav'), menu: t('ui.navbar.menu') },
@@ -445,6 +448,7 @@ export function createNextSite<
         searchFilter={searchFilter}
         segment={urls.pageSegment}
         title={title}
+        parent={parent}
         crumbs={crumbs}
         listing={listing}
         breadcrumb={breadcrumb}

@@ -63,6 +63,19 @@ describe('report', () => {
     ).toEqual({ message, hint: `declare "${field}" in the collection's schema, in content-collections.ts` });
   });
 
+  it("names the file of the tags' list, whatever ends the site's addresses", () => {
+    for (const url of ['/tags', '/tags/'])
+      expect(
+        explain({
+          ...base,
+          severity: 'warning',
+          code: 'own-root',
+          sourcePath: null,
+          data: { url, taxonomy: 'tags', base: 'tags', declared: 'list', found: null },
+        }).hint,
+      ).toContain('`app/[locale]/tags/page.tsx`');
+  });
+
   it("explains a page another route's prefix takes: where it is served, by which route, and the two ways out", () => {
     const shadowed = explain({
       ...base,
@@ -373,7 +386,7 @@ describe('report: messages', () => {
         code: 'own-root',
         severity: 'warning',
         collection: 'tags',
-        data: { url: '/tags', taxonomy: 'tags', declared: true },
+        data: { url: '/tags', taxonomy: 'tags', base: 'tags', declared: 'own', found: null },
       },
       {
         ...at,

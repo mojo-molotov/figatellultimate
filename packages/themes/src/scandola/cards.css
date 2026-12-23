@@ -290,6 +290,8 @@
 :root:where(:not([data-site-theme]), [data-site-theme='scandola'])
   :is(
     [data-slot='entry-card-tag'],
+    [data-slot='post-tag-link'],
+    [data-slot='term-list-link'],
     [data-slot='entry-card-tags-more-trigger'],
     [data-slot='entry-card-tags-more'] > span,
     [data-slot='entry-card-series-badge']

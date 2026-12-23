@@ -50,7 +50,7 @@ export interface SiteEntry {
 /** A mounted URL, as `#figatellultimate/urls` lists them (`mountedUrls`): what the locale switcher reads. */
 export interface MountedUrl extends SiteEntry {
   /** Generated page kind, when provided by the caller. */
-  readonly kind?: 'entry' | 'folder' | 'term' | undefined;
+  readonly kind?: 'entry' | 'folder' | 'term' | 'terms' | undefined;
   readonly collection: string;
   /** The entry key, locale-independent: ancestors are its prefixes. */
   readonly key: string;

@@ -13,7 +13,7 @@
  *       blog's `blog/`) would be answered by that route, which does not know it: a 404. The longest base that is a
  *       path prefix of a page's route is the one serving it; any other than its own is a shadowing.
  *     - A base that only term pages have is not a page of its route: `/tags` can be written by hand, in the content or
- *       in the app, beside `/tags/guide` (`own-root` asks the config to confirm it).
+ *       in the app, beside `/tags/guide`, where the config says so (`pages.root`).
  *     - Prefixes by whole segments: `/blogging` is under the root route, not the blog's.
  *
  * Invariants, checked by `routes.test.ts` and `load.test.ts`:

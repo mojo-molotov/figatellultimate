@@ -3,7 +3,12 @@
  * files is summarized once (`report.test.ts`). Article length stays with each file even when several lengths match
  * so that authors can act on each suggestion separately (`surface.cli.test.ts`).
  */
-import { CODE_GROUP_MESSAGES, type Diagnostic } from '@figatellultimate/core';
+import {
+  CODE_GROUP_MESSAGES,
+  type Diagnostic,
+  type OwnRootDiagnostic,
+  type RouteShadowedDiagnostic,
+} from '@figatellultimate/core';
 import type { MessageDiagnostic } from '@figatellultimate/messages';
 
 /** Text styling: colors in a terminal, identity in plain output. */
@@ -141,26 +146,14 @@ export function explain(diagnostic: Diagnostic): Explanation {
         hint: `move ${d.sourcePath === null ? 'the folder' : 'this file'}, or change \`pages.base\` of the ${d.data.taxonomy} taxonomy`,
       };
     case 'route-shadowed':
-      if (d.data.folder !== undefined)
-        return {
-          message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, which the app's \`${d.data.folder}\` answers first, and does not know (a 404)`,
-          hint: `rename that folder's \`${d.data.folder.split('/').at(-1) ?? ''}\` to \`${(d.data.folder.split('/').at(-1) ?? '').slice(1, -1)}\`: it then answers what is under ${quote(`/${d.data.shadowedBy}`)}, and leaves that address to your page`,
-        };
+      if (d.data.folder !== undefined) return hiddenRootText(d, d.data.folder);
 
       return {
         message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, under the prefix of the ${quote(d.data.shadowedBy)} route: that route answers it, and does not know it (a 404)`,
         hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\`${d.data.shadowedBy === 'tags' ? "; for the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false` serves none" : ''}`,
       };
     case 'own-root':
-      return d.data.declared
-        ? {
-            message: `\`ownRoot\` announces a page of yours at ${d.data.url}, and nothing serves one`,
-            hint: `write it, in the content or in \`app/\`, or remove \`ownRoot\` from the pages of the ${d.data.taxonomy} taxonomy`,
-          }
-        : {
-            message: `${d.sourcePath === null ? 'the site has' : 'this file is'} a page at ${d.data.url}, the root of the ${d.data.taxonomy} pages`,
-            hint: `if you want both, set \`ownRoot: true\` in the pages of the ${d.data.taxonomy} taxonomy; otherwise, give those pages another \`base\`, or turn them off with \`pages: false\``,
-          };
+      return ownRootText(d);
     case 'migration-identity':
       return {
         message: `the migrated file reparses as ${quote(`${d.data.found.locale}/${d.data.found.key}`)} instead of ${quote(`${d.data.expected.locale}/${d.data.expected.key}`)}`,
@@ -583,6 +576,13 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
         message: `the navigation label ${key} of ${quote(d.data.collection)} is not a message of this locale`,
         hint: didYouMean(d.suggestions) ?? 'add it to the messages, or change the label in figatellultimate.config.ts',
       };
+    case 'unknown-term-list-message':
+      return {
+        message: `the ${d.data.field} ${key} of the list of the ${d.data.taxonomy} is not a message of this locale`,
+        hint:
+          didYouMean(d.suggestions) ??
+          `add it to the messages, or change \`root.${d.data.field}\` in the pages of the ${d.data.taxonomy} taxonomy`,
+      };
   }
 }
 
@@ -597,6 +597,52 @@ const METADATA_EXPECTATIONS = {
   'canonical URL':
     'an absolute URL or a path of this site, without "#", e.g. "https://example.com/page" or "/blog/news/launch"',
 } as const;
+
+/** A page of the content at the root of a taxonomy's pages, which a folder of the app answers first. */
+function hiddenRootText(
+  d: RouteShadowedDiagnostic,
+  folder: string,
+): { readonly message: string; readonly hint: string } {
+  const last = folder.split('/').at(-1) ?? '';
+  const page = d.sourcePath === null ? 'a page' : 'this file';
+
+  return last.startsWith('[[')
+    ? {
+        message: `${page} is served at ${d.data.url}, which the app's \`${folder}\` answers first, and does not know (a 404)`,
+        hint: `rename that folder's \`${last}\` to \`${last.slice(1, -1)}\`: it then answers what is under ${quote(`/${d.data.shadowedBy}`)}, and leaves that address to your page`,
+      }
+    : {
+        message: `${page} is served at ${d.data.url}, where the app's \`${folder}/page\` lists the terms: that page answers first, without a list to show (a 404)`,
+        hint: `keep one: remove that page of the app and set \`root: 'own'\` in the pages of the taxonomy, or remove yours`,
+      };
+}
+
+/** What is at the root of a taxonomy's pages, when the config says otherwise. */
+function ownRootText(d: OwnRootDiagnostic): { readonly message: string; readonly hint: string } {
+  const { url, taxonomy, base, declared, found } = d.data;
+
+  if (found === 'list')
+    return {
+      message: `the app's page at ${url} lists the ${taxonomy}, and \`root: '${declared}'\` leaves it no list to show (a 404)`,
+      hint: `for the list, set \`root: 'list'\` in the pages of the ${taxonomy} taxonomy; otherwise, ${declared === 'own' ? 'write yours in its place' : 'remove that page'}`,
+    };
+
+  if (found === 'own')
+    return {
+      message: `${d.sourcePath === null ? 'the site has' : 'this file is'} a page of yours at ${url}, ${declared === 'list' ? `where the list of the ${taxonomy} would be` : 'where the config announces none'}`,
+      hint: `to keep yours, set \`root: 'own'\` in the pages of the ${taxonomy} taxonomy; ${declared === 'list' ? 'for the list, remove yours' : 'otherwise, remove it'}`,
+    };
+
+  return declared === 'list'
+    ? {
+        message: `the list of the ${taxonomy} has no page: nothing serves ${url}`,
+        hint: `write \`app/[locale]/${base}/page.tsx\` with the blog kit's \`tagListRoute\`, or a page of yours for another taxonomy; for no list, set \`root: 'none'\` in the pages of the ${taxonomy} taxonomy`,
+      }
+    : {
+        message: `\`root: 'own'\` announces a page of yours at ${url}, and nothing serves one`,
+        hint: `write it, in the content or in \`app/\`, or set \`root: 'none'\` in the pages of the ${taxonomy} taxonomy`,
+      };
+}
 
 /** Whether a diagnostic is about the redirect table, which belongs to no collection: at the project's root. */
 const isAboutRedirects = (d: Diagnostic): boolean =>
