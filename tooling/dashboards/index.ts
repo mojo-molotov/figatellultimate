@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { benchmarkHistory, benchmarkSnapshot } from './benchmark-history.ts';
 import { renderBenchmarksDashboard } from './benchmarks.ts';
 import { renderExampleDashboard } from './example.ts';
+import { renderGitflowDashboard } from './gitflow.ts';
 import { renderGraphsDashboard } from './graphs.ts';
 import { renderDashboardPage, type DashboardRun } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
@@ -85,6 +86,7 @@ export const DASHBOARD_WORKFLOWS = {
   'arch-graphs': { file: 'graphs.yml', name: 'Graphs' },
   benchmarks: { file: 'benchmarks.yml', name: 'Benchmarks' },
   example: { file: 'example.yml', name: 'Example app' },
+  gitflow: { file: 'gitflow.yml', name: 'Gitflow' },
   lighthouse: { file: 'lighthouse.yml', name: 'Lighthouse' },
   load: { file: 'load.yml', name: 'Load test' },
   packages: { file: 'packages.yml', name: 'Packages' },
@@ -185,6 +187,12 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
 
     case 'example':
       return renderExampleDashboard(input.markdown, opts);
+
+    case 'gitflow':
+      return renderGitflowDashboard(
+        input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'gitflow.json')),
+        opts,
+      );
 
     case 'roadmap':
       return renderRoadmapDashboard(input.markdown, opts);

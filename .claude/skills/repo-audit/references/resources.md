@@ -47,6 +47,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `example.yml` | the example built whole, and browsed in Chromium |
 | `graphs.yml` | who imports whom, drawn; cycles |
 | `packages.yml` | what changed for the packages' users since npm: exports, weight, changesets |
+| `gitflow.yml` | what each train and batch carried, their reviews, what is on its way, what stands out |
 | `roadmap.yml` | public roadmap generated from GitHub milestones |
 | `train-notice.yml` | what tells a pull request that it arrives on a train |
 | `lighthouse.yml` | performance, accessibility, best practices and SEO of the site in production |

@@ -146,6 +146,8 @@ A batch is ready when, on the very commit of `dev` it takes:
 - the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
 - no subject is half merged, its other half waiting in an open pull request.
 
+Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or `pnpm gitflow:report` for the figures of the moment: what waits on `dev`, what each open pull request lacks, what stands out.
+
 Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
 
 When the user asks to merge before all this is done, name each workflow that is not green (red, running or queued) and what it checks, and merge once they agree knowing it, each with its line under `## Not green` in the description: `` - `macos.yml`: <why it does not hold the batch> ``. Then follow those runs to their end, and fix what they find first. Batch #886 was merged with Security red, Example app running and macOS queued, and only the first was said.
