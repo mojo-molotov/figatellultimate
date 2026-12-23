@@ -17,7 +17,7 @@ import { benchmarkHistory, benchmarkSnapshot } from './benchmark-history.ts';
 import { renderBenchmarksDashboard } from './benchmarks.ts';
 import { renderExampleDashboard } from './example.ts';
 import { renderGraphsDashboard } from './graphs.ts';
-import { f, renderDashboardPage, str, type DashboardRun } from './kit.ts';
+import { renderDashboardPage, type DashboardRun } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
 import { packageHistory } from './package-history.ts';
@@ -42,19 +42,12 @@ function readJsonFile(path: string): unknown {
   }
 }
 
-/** Seed the first archive from the previous publication before replacing the heavy assets. */
+/** Adds this run's figures to the archive of the previous publication, before its heavy assets are replaced. */
 export function nextBenchmarkHistory(previous: string, assets: string, run: string, published: string) {
-  let recorded = readJsonFile(join(previous, 'benchmark-history.json'));
-
-  if (recorded === undefined) {
-    const meta = readJsonFile(join(previous, '..', '..', '_history', 'benchmarks.json'));
-    const last = str(f(f(meta, 'run'), 'number'));
-
-    if (last !== '')
-      recorded = [benchmarkSnapshot(readJsonFile(join(previous, 'benchmark.json')), last, str(f(meta, 'published')))];
-  }
-
-  return benchmarkHistory(recorded, benchmarkSnapshot(readJsonFile(join(assets, 'benchmark.json')), run, published));
+  return benchmarkHistory(
+    readJsonFile(join(previous, 'benchmark-history.json')),
+    benchmarkSnapshot(readJsonFile(join(assets, 'benchmark.json')), run, published),
+  );
 }
 
 /**

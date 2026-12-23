@@ -36,8 +36,8 @@
  *       a transform: `background-position` advances by whole pixels, a jerk at this speed, and repaints the page.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
  *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
- *       several are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take
- *       precedence over the legacy status rows.
+ *       several are a gallery, and a click enlarges them (`image-viewer.ts`). A report's results are the counts its
+ *       producer gives, never read from its text, which changes with its wording.
  *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
@@ -54,7 +54,7 @@
  *     - Every text is escaped.
  *     - Preformatted report output drops blank lines at its edges and preserves the remaining whitespace.
  *     - A family without metadata is still listed.
- *     - A metadata file is read field by field, older phrasings included.
+ *     - A metadata file is read field by field.
  *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures that start open.
  */
 import {
@@ -224,13 +224,14 @@ export function allureMeta(input: {
 }
 
 /**
- * A Markdown report's metadata: its rows with a ✓ (passed) or ✖ (failed) status cell, wherever that cell sits.
+ * A Markdown report's metadata: the counts its producer gives, none without them.
  *
- * @param input - The family, title and frequency, the report's Markdown, GitHub Actions' variables and the date.
+ * @param input - The family, title and frequency, the report's Markdown, its counts, GitHub Actions' variables and the
+ *   date.
  * @returns What the family records.
  *
  * @example
- * markdownMeta({ family: 'load', title: 'Load test', frequency: 'weekly', markdown, env: process.env, now });
+ * markdownMeta({ family: 'load', title: 'Load test', frequency: 'weekly', markdown, counts, env: process.env, now });
  */
 export function markdownMeta(input: {
   readonly family: string;
@@ -241,17 +242,12 @@ export function markdownMeta(input: {
   readonly env: Environment;
   readonly now: Date;
 }): ReportMeta {
-  const rows =
-    input.counts === undefined ? input.markdown.split('\n').filter((line) => /\|\s*(✓|✖)\s*\|/.test(line)) : [];
-
-  const over = rows.filter((line) => /\|\s*✖\s*\|/.test(line)).length;
-
   return {
     family: input.family,
     title: input.title,
     frequency: input.frequency,
     published: input.now.toISOString(),
-    counts: input.counts ?? nonEmpty({ passed: rows.length - over, failed: over }),
+    counts: input.counts,
     ...(input.family === 'roadmap' ? { completion: roadmapCompletion(input.markdown) } : {}),
     ...contextOf(input.env),
   };
@@ -1084,21 +1080,13 @@ export function renderMarkdownPage(
   );
 }
 
-/** Counts from results phrased the way earlier publications recorded them: `8512 passed, 2 failed`. */
-const phrased = (results: string): Counts =>
-  nonEmpty(
-    Object.fromEntries(
-      [...results.matchAll(/(\d+) (passed|failed|broken|skipped)/g)].map((m) => [m[2] ?? '', Number(m[1])]),
-    ),
-  );
-
 /**
  * A family's recorded metadata, read back field by field (a file of the site, never trusted as is), or `undefined`
  * when it has no title.
  *
  * @param recorded - The parsed `_history/<family>.json`.
  * @param family - The family it belongs to.
- * @returns The metadata, every field checked; results an earlier publication phrased are read as counts.
+ * @returns The metadata, every field checked.
  */
 export function metaOf(recorded: unknown, family: string): ReportMeta | undefined {
   const title = text(field(recorded, 'title'));
@@ -1106,7 +1094,6 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   if (title === undefined) return undefined;
 
   const recordedCounts = field(recorded, 'counts');
-  const results = text(field(recorded, 'results'));
   const sha = text(field(field(recorded, 'commit'), 'sha'));
   const commitUrl = safeHref(text(field(field(recorded, 'commit'), 'url')));
   const number = text(field(field(recorded, 'run'), 'number'));
@@ -1118,9 +1105,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   const counts =
     typeof recordedCounts === 'object' && recordedCounts !== null
       ? nonEmpty(Object.fromEntries(KINDS.map((kind) => [kind, count(field(recordedCounts, kind))])))
-      : results === undefined
-        ? undefined
-        : phrased(results);
+      : undefined;
 
   return {
     family,
