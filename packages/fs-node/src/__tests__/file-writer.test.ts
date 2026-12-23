@@ -54,6 +54,40 @@ describe('createNodeFileWriter', () => {
     expect(await project.contents('.figatellultimate/a.ts')).toContain('2');
   });
 
+  // macOS and Windows hold both names for one file: writing the new one would keep the old name on the disk, and
+  // removing the old one would remove the new file.
+  it.each(['the same contents', 'other contents'])(
+    'gives a file its new name when only its case changed, with %s @allure.label.severity:critical',
+    async (body) => {
+      const writer = createNodeFileWriter(output);
+      const others = [generated('blog/other.ts', 'x'), generated('post.ts', 'elsewhere')];
+
+      await writer.commit([generated('blog/Post.ts', 'the same contents'), ...others]);
+      const result = await writer.commit([generated('blog/post.ts', body), ...others]);
+
+      expect(result.ok && [result.value.written, result.value.unchanged]).toEqual([1, 2]);
+      expect((await readdir(join(output, 'blog'))).sort()).toEqual(['other.ts', 'post.ts']);
+      expect(await project.contents('.figatellultimate/blog/post.ts')).toBe(`${GENERATED_HEADER}\n${body}\n`);
+    },
+  );
+
+  it.each([
+    ['blog/Notes/x.ts', 'blog/notes/x.ts'],
+    ['blog/notes/x.ts', 'blog/Notes/x.ts'],
+  ])(
+    'keeps the file of a folder whose name changes only in its case: %s, then %s @allure.label.severity:critical',
+    async (before, after) => {
+      const writer = createNodeFileWriter(output);
+
+      await writer.commit([generated(before, 'x')]);
+      expect((await writer.commit([generated(after, 'x')])).ok).toBe(true);
+
+      expect(await project.contents(`.figatellultimate/${after}`)).toBe(`${GENERATED_HEADER}\nx\n`);
+      // One folder, under the name the file system kept.
+      expect(await readdir(join(output, 'blog'))).toHaveLength(1);
+    },
+  );
+
   // Windows refuses to remove a folder another process is deleting (`EPERM`, returned as a value like any other
   // failure): the race only ends in `ENOENT`, which is skipped, on POSIX systems.
   it.skipIf(process.platform === 'win32')(

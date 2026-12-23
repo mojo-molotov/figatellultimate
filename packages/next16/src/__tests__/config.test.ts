@@ -118,6 +118,16 @@ describe('createSecurityHeaders', () => {
     expect(() => createSecurityHeaders({ development: false, csp })).toThrow(/CSP/);
   });
 
+  // `frame-src` with nothing behind it would refuse every frame.
+  it.each(['defaultSrc', 'scriptSrc', 'scriptHashes', 'styleHashes', 'frameSrc', 'mediaSrc', 'workerSrc'])(
+    'an empty %s changes nothing @allure.label.tag:security',
+    (list) => {
+      expect(createSecurityHeaders({ development: false, csp: { [list]: [] } })).toEqual(
+        createSecurityHeaders({ development: false }),
+      );
+    },
+  );
+
   it('supports omitting optional headers and is assignable to NextConfig headers() @allure.label.tag:build', () => {
     const headers = createSecurityHeaders({
       development: false,
@@ -147,13 +157,13 @@ describe('createSecurityHeaders', () => {
 
     const hashed = createSecurityHeaders({
       development: false,
-      csp: { scriptHashes: [hash], styleHashes: ['sha256-abc123='] },
+      csp: { scriptHashes: [hash], styleHashes: [' sha256-abc123= ', "'sha256-def456='"] },
     });
 
     const hashedCsp = hashed.find(({ key }) => key === 'Content-Security-Policy')?.value ?? '';
 
     expect(hashedCsp).toContain(`script-src 'self' ${hash} 'wasm-unsafe-eval'`);
-    expect(hashedCsp).toContain("style-src 'self' 'sha256-abc123='");
+    expect(hashedCsp).toContain("style-src 'self' 'sha256-abc123=' 'sha256-def456=';");
     expect(hashedCsp).not.toContain("'unsafe-inline'");
 
     const nonced = createSecurityHeaders({

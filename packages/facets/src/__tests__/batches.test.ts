@@ -40,6 +40,11 @@ describe('batches', () => {
     expect(batchStart(-4, 10)).toBe(1);
   });
 
+  it.each([0, -1, 1.5, Number.NaN])('refuses a batch of %s pages', (size) => {
+    expect(() => batchStart(1, size)).toThrow(RangeError);
+    expect(() => batchesOf(3, size)).toThrow(RangeError);
+  });
+
   it('names a batch by its first page, under pages/', () => {
     expect(batchPath(11)).toEqual(['pages', '11']);
   });

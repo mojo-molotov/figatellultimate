@@ -106,7 +106,7 @@ describe('folderData', () => {
 });
 
 describe('folderData: a folder named after an object property', () => {
-  it('takes its newest entry’s image when it declares none, even named `constructor`', () => {
+  it('takes the image of its newest entry that has one when it declares none, even named `constructor`', () => {
     // A plain object's lookup found `Object.prototype.constructor` for a folder of that name: its image was a function,
     // dropped once written, and the folder had none.
     const withImages = defineCollection({
@@ -115,14 +115,20 @@ describe('folderData: a folder named after an object property', () => {
       folderPages: { root: true, levels: ['category', 'subcategory'], images: { news: '/news.jpeg' } },
     });
 
-    const sources = [{ collection: 'blog', sourcePath: 'constructor/sub/post.mdx' }];
+    const covers: Readonly<Record<string, object>> = {
+      'constructor/sub/post.mdx': { date: '2026-01-01', cover: '/post.jpeg' },
+      'constructor/sub/empty.mdx': { date: '2026-02-01', cover: '' },
+      'constructor/sub/none.mdx': { date: '2026-03-01' },
+    };
+
+    const sources = Object.keys(covers).map((sourcePath) => ({ collection: 'blog', sourcePath }));
     const analysis = analyze({ locales, collections: { blog: withImages }, sources });
 
     const assembly = assemble({
       analysis,
       documents: sources.map((s) => ({
         ...s,
-        data: { title: 'Post', date: '2026-01-01', cover: '/post.jpeg' },
+        data: { title: 'Post', ...covers[s.sourcePath] },
         body: '',
       })),
       sourceDiagnostics: [],

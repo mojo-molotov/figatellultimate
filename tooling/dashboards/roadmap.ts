@@ -160,7 +160,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   const quadCard = rt.el('section', 'card');
 
   quadCard.append(
-    rt.el('h2', undefined, 'Progress vs Remaining Effort'),
+    rt.el('h2', undefined, 'Progress and Remaining Effort'),
     rt.el(
       'p',
       'card-note',
@@ -498,6 +498,9 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
     { label: 'Remaining', key: 'remaining', num: true },
   ] as const;
 
+  const table = rt.el('table');
+  const tbody = rt.el('tbody');
+
   const drawTbl = (): void => {
     const sorted = [...milestones].sort((a, b) => {
       const cmp =
@@ -510,19 +513,7 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
       return sAsc ? cmp : -cmp;
     });
 
-    const table = rt.el('table');
-
-    const thead = rt.sortableHead(cols, sKey, sAsc, (key) => {
-      if (sKey === key) sAsc = !sAsc;
-      else {
-        sKey = key;
-        sAsc = key === 'title';
-      }
-
-      drawTbl();
-    });
-
-    const tbody = rt.el('tbody');
+    tbody.textContent = '';
 
     for (const m of sorted) {
       const tr = rt.el('tr');
@@ -543,12 +534,16 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
       );
       tbody.append(tr);
     }
-
-    table.append(thead, tbody);
-    wrap.textContent = '';
-    wrap.append(table);
   };
 
+  const thead = rt.sortableHead(cols, { key: sKey, asc: sAsc }, (key, asc) => {
+    sKey = key;
+    sAsc = asc;
+    drawTbl();
+  });
+
+  table.append(thead, tbody);
+  wrap.append(table);
   drawTbl();
   card.append(wrap);
   tablePanel.append(card);

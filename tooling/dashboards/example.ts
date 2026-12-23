@@ -425,6 +425,9 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
         { label: 'Result' },
       ] as const;
 
+      const table = rt.el('table');
+      const tbody = rt.el('tbody');
+
       const drawT = (): void => {
         const q = search.value.trim().toLowerCase();
 
@@ -442,19 +445,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
           return sortAsc ? cmp : -cmp;
         });
-        const table = rt.el('table');
-
-        const thead = rt.sortableHead(cols, sortCol, sortAsc, (key) => {
-          if (sortCol === key) sortAsc = !sortAsc;
-          else {
-            sortCol = key;
-            sortAsc = key !== 'checks';
-          }
-
-          drawT();
-        });
-
-        const tbody = rt.el('tbody');
+        tbody.textContent = '';
 
         for (const c of list) {
           const tr = rt.el('tr');
@@ -469,11 +460,16 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
           );
           tbody.append(tr);
         }
-
-        table.append(thead, tbody);
-        wrap.textContent = '';
-        wrap.append(table);
       };
+
+      const thead = rt.sortableHead(cols, { key: sortCol, asc: sortAsc }, (key, asc) => {
+        sortCol = key;
+        sortAsc = asc;
+        drawT();
+      });
+
+      table.append(thead, tbody);
+      wrap.append(table);
 
       search.addEventListener('input', drawT);
       areaSel.addEventListener('change', drawT);

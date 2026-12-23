@@ -173,7 +173,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   for (const b of [logBtn, zoomBtn, expBtn]) b.type = 'button';
 
   sCtls.append(logBtn, zoomBtn, expBtn);
-  sHead.append(rt.el('h2', undefined, 'Duration vs Peak Memory'), sCtls);
+  sHead.append(rt.el('h2', undefined, 'Duration and Peak Memory'), sCtls);
   const svgWrap = rt.el('div', 'chart-scroll');
 
   const drawScatter = (): void => {
@@ -293,7 +293,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
     rt.legend([
       { color: 'var(--accent)', label: 'figatellultimate and its tools', shape: 'dot' },
       { color: 'var(--fg)', label: 'next build', shape: 'dot' },
-      { color: 'var(--warn)', label: 'Unsteady: runs vary by more than 5% (CV)', shape: 'dot' },
+      { color: 'var(--warn)', label: 'Unsteady: runs vary by more than 5%', shape: 'dot' },
     ]),
   );
 
@@ -381,7 +381,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     });
     selA.value = '0';
     selB.value = String(Math.min(1, steps.length - 1));
-    cmpCtls.append(selA, rt.el('span', 'muted', 'vs'), selB);
+    cmpCtls.append(selA, rt.el('span', 'muted', 'against'), selB);
     cmpHead.append(rt.el('h2', undefined, 'Step Comparator'), cmpCtls);
     const cmpGrid = rt.el('div', 'cmp-grid');
 
@@ -415,13 +415,13 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         [
           'Median delta (A − B)',
           ratio === undefined ? 'n/a' : `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
-          ratio === undefined ? 'Timing unavailable' : `${fmtS(a.medianMs)} vs ${fmtS(b.medianMs)}`,
+          ratio === undefined ? 'Timing unavailable' : `${fmtS(a.medianMs)} against ${fmtS(b.medianMs)}`,
           'neutral',
         ],
         [
           'Peak memory delta',
           memoryAvailable ? `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}` : 'n/a',
-          memoryAvailable ? `${fmtM(a.peakBytes)} vs ${fmtM(b.peakBytes)}` : 'Memory unavailable',
+          memoryAvailable ? `${fmtM(a.peakBytes)} against ${fmtM(b.peakBytes)}` : 'Memory unavailable',
           'neutral',
         ],
       ] as const) {
@@ -470,7 +470,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     ['order', 'Sort: Canonical'],
     ['slow', 'Sort: Slowest'],
     ['fast', 'Sort: Fastest'],
-    ['spread', 'Sort: Highest CV%'],
+    ['spread', 'Sort: Most variable'],
   ] as const) {
     const opt = rt.el('option', undefined, l);
 
@@ -479,7 +479,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   }
 
   ctls.append(search, sortSel, zoomBtn);
-  head.append(rt.el('h2', undefined, 'Min – IQR – Median – Max Spread'), ctls);
+  head.append(rt.el('h2', undefined, 'Spread of the Runs, Minimum to Maximum'), ctls);
   const whiskerBox = rt.el('div');
   const tableWrap = rt.el('div', 'table-wrap');
 
@@ -572,7 +572,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         if (ev instanceof MouseEvent)
           rt.tip(
             ev,
-            `${s.label}\nMin: ${fmtS(s.minMs)}, Med: ${fmtS(s.medianMs)}, Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
+            `${s.label}\nMinimum: ${fmtS(s.minMs)}, Median: ${fmtS(s.medianMs)}, Maximum: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
           );
       });
       track.addEventListener('mouseleave', rt.hideTip);
@@ -595,9 +595,9 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
             const at = (ms: number): number => ((ms - lo) / (s.maxMs + pad - lo)) * 100;
 
             for (const [label, ms] of [
-              ['Min', s.minMs],
+              ['Minimum', s.minMs],
               ['Median', s.medianMs],
-              ['Max', s.maxMs],
+              ['Maximum', s.maxMs],
             ] as const) {
               const mark = rt.el('span', undefined, `${label}: ${fmtS(ms)}`);
 
@@ -618,8 +618,24 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     const thead = rt.el('thead');
     const hr = rt.el('tr');
 
-    for (const h of ['Step', 'Runs', 'Mean', 'Median', 'IQR', 'Min – Max', 'CV%', 'Peak Mem'])
-      hr.append(rt.el('th', h === 'Step' ? undefined : 'num', h));
+    for (const [short, full] of [
+      ['Step'],
+      ['Runs'],
+      ['Mean'],
+      ['Median'],
+      ['IQR', 'Interquartile Range'],
+      ['Minimum – Maximum'],
+      ['CV%', 'Coefficient of Variation, in percent'],
+      ['Peak Memory'],
+    ] as const) {
+      const th = rt.el('th', short === 'Step' ? undefined : 'num', short);
+
+      th.scope = 'col';
+
+      if (full !== undefined) th.setAttribute('aria-label', `${short}, ${full}`);
+
+      hr.append(th);
+    }
 
     thead.append(hr);
     const tbody = rt.el('tbody');
@@ -701,14 +717,14 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
     const c = rt.el('div', 'insight-card');
 
     c.append(
-      rt.el('div', 'kpi-label', 'Wrapper attribution (next build vs baseline)'),
+      rt.el('div', 'kpi-label', 'Wrapper attribution (next build against its baseline)'),
       rt.el('div', 'insight-val', `${diff >= 0 ? '+' : '−'}${fmtS(Math.abs(diff))}`),
       rt.el(
         'span',
         `chip ${noisy ? 'chip-neutral' : diff <= 0 ? 'chip-ok' : 'chip-bad'}`,
         noisy ? `Within spread (±${fmtS(spread)})` : `${((diff / Math.max(1, bMed)) * 100).toFixed(1)}%`,
       ),
-      rt.el('div', 'muted', `${fmtS(nextB.medianMs)} with vs ${fmtS(bMed)} baseline`),
+      rt.el('div', 'muted', `${fmtS(nextB.medianMs)} with it, ${fmtS(bMed)} without`),
     );
     grid.append(c);
   }
@@ -725,7 +741,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
         `chip ${saved >= 0 ? 'chip-ok' : 'chip-bad'}`,
         `${((Math.abs(saved) / Math.max(1, noW.medianMs)) * 100).toFixed(1)}% ${saved >= 0 ? 'less' : 'more'} time`,
       ),
-      rt.el('div', 'muted', `${fmtS(cold.medianMs)} vs ${fmtS(noW.medianMs)}`),
+      rt.el('div', 'muted', `${fmtS(cold.medianMs)} against ${fmtS(noW.medianMs)}`),
     );
     grid.append(c);
   }
@@ -738,7 +754,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
       rt.el('div', 'kpi-label', 'Warm cache speedup'),
       rt.el('div', 'insight-val', `${(cold.medianMs / Math.max(1, warm.medianMs)).toFixed(1)}×`),
       rt.el('span', 'chip chip-ok', `${((saved / Math.max(1, cold.medianMs)) * 100).toFixed(1)}% saved`),
-      rt.el('div', 'muted', `${fmtS(warm.medianMs)} warm vs ${fmtS(cold.medianMs)} cold`),
+      rt.el('div', 'muted', `${fmtS(warm.medianMs)} warm, ${fmtS(cold.medianMs)} cold`),
     );
     grid.append(c);
   }

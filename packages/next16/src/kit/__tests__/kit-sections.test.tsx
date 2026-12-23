@@ -31,9 +31,16 @@ describe('@figatellultimate/next16/kit: sections', () => {
   it('renders multi-batch NextArchivePages with Show all / Paginate toggle merging shared years', async () => {
     const batch1 = [{ year: 2026, url: '/blog/b', title: 'B', date: '2026-04-01', formattedDate: 'April 1' }];
 
+    // Any other address has nothing, as on a site.
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(new Response(JSON.stringify(batch1), { status: 200 }))),
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/archive-batches/multi-1'
+            ? new Response(JSON.stringify(batch1), { status: 200 })
+            : new Response('', { status: 404 }),
+        ),
+      ),
     );
 
     const { container } = render(
@@ -299,15 +306,16 @@ describe('@figatellultimate/next16/kit: sections', () => {
   });
 
   describe('the archive’s view against its address', () => {
-    const archive = (page: number) => (
+    // Batches are kept by address for the whole session: a test whose requests fail names its own.
+    const archive = (page: number, batches = 'view') => (
       <NextUiProvider>
         <NextArchiveList
           first="/archive"
           page={page}
           pageSegment="page"
           initial={[{ year: 2026, url: '/blog/0', title: 'Post 0', date: '2026-05-01', formattedDate: 'May 1' }]}
-          firstBatchUrl="/archive-batches/view-0"
-          batchUrls={['/archive-batches/view-1']}
+          firstBatchUrl={`/archive-batches/${batches}-0`}
+          batchUrls={[`/archive-batches/${batches}-1`]}
           totalItems={2}
           batchSize={1}
           locale="en"
@@ -368,6 +376,29 @@ describe('@figatellultimate/next16/kit: sections', () => {
 
       expect(screen.getByRole('button', { name: 'Paginate' }).getAttribute('aria-pressed')).toBe('true');
       expect(screen.queryByRole('navigation')).toBeNull();
+    });
+
+    it('says that everything could not be loaded, keeps the posts it has, and tries again when asked', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.reject(new TypeError('offline'))),
+      );
+      localStorage.clear();
+      render(archive(1, 'failing'));
+      expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+
+      const retry = await screen.findByRole('button', { name: 'Retry' });
+
+      expect(screen.getByText('Unavailable')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Post 0' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Paginate' }).getAttribute('aria-busy')).toBeNull();
+
+      stubBatches();
+      fireEvent.click(retry);
+
+      expect(await screen.findByRole('link', { name: 'Post 1' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     });
 
     it('prerenders a first page whose controls wait for the remembered view, and any other page paginated', () => {

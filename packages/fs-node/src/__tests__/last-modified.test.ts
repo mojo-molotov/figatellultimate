@@ -23,6 +23,12 @@ describe('readGitLastModified', () => {
       }),
     ).toBeUndefined();
 
+    // A file git does not know, and an answer that is no date.
+    for (const answer of ['', '\n', 'warning: something\n'])
+      expect(
+        readGitLastModified('new.md', { cwd: '/repo', run: (args) => (args[0] === 'rev-parse' ? 'false\n' : answer) }),
+      ).toBeUndefined();
+
     expect(
       readGitLastModified('missing.md', {
         cwd: '/repo',
@@ -66,25 +72,28 @@ describe('readGitLastModifiedMap', () => {
     try {
       writeFileSync(join(dir, 'shallow'), 'b0undary\n');
 
-      const shallow = readGitLastModifiedMap('/repo', {
-        run: (args) => {
-          if (args[1] === '--is-shallow-repository') return 'true\n';
+      const shallowFrom = (file: string) =>
+        readGitLastModifiedMap('/repo', {
+          run: (args) => {
+            if (args[1] === '--is-shallow-repository') return 'true\n';
 
-          if (args[1] === '--show-toplevel') return '/repo\n';
+            if (args[1] === '--show-toplevel') return '/repo\n';
 
-          if (args[1] === '--git-path') return `${join(dir, 'shallow')}\n`;
+            if (args[1] === '--git-path') return `${join(dir, file)}\n`;
 
-          // Without `--root`, a machine's `log.showRoot=false` would list no file for the boundary.
-          if (!args.includes('--root')) return '';
+            // Without `--root`, a machine's `log.showRoot=false` would list no file for the boundary.
+            if (!args.includes('--root')) return '';
 
-          return [
-            '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\0\ncontent/a.mdx\0content/b.mdx\0content/e.mdx\0',
-            '\u001ec0mmit\u001f2026-12-21T11:00:00Z\u001fp4rent\0\ncontent/a.mdx\0',
-            '\u001eo1der\u001f2026-12-20T08:00:00Z\u001fp4rent\0\ncontent/e.mdx\0',
-            '\u001er00t\u001f2026-12-01T00:00:00Z\u001f\0\ncontent/d.mdx\0',
-          ].join('');
-        },
-      });
+            return [
+              '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\0\ncontent/a.mdx\0content/b.mdx\0content/e.mdx\0',
+              '\u001ec0mmit\u001f2026-12-21T11:00:00Z\u001fp4rent\0\ncontent/a.mdx\0',
+              '\u001eo1der\u001f2026-12-20T08:00:00Z\u001fp4rent\0\ncontent/e.mdx\0',
+              '\u001er00t\u001f2026-12-01T00:00:00Z\u001f\0\ncontent/d.mdx\0',
+            ].join('');
+          },
+        });
+
+      const shallow = shallowFrom('shallow');
 
       expect(shallow.shallow).toBe(true);
       expect(shallow.root).toBe('/repo');
@@ -93,6 +102,12 @@ describe('readGitLastModifiedMap', () => {
         'content/d.mdx': '2026-12-01T00:00:00Z',
       });
       expect([...shallow.truncated]).toEqual(['content/b.mdx', 'content/e.mdx']);
+
+      // Without that file, any commit without parents may be a boundary: a real root's files have no date either.
+      const guessed = shallowFrom('missing');
+
+      expect([...guessed.dates.keys()]).toEqual(['content/a.mdx']);
+      expect([...guessed.truncated]).toEqual(['content/b.mdx', 'content/e.mdx', 'content/d.mdx']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

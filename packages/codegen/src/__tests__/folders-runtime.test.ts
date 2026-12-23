@@ -161,8 +161,11 @@ beforeAll(async () => {
 afterAll(() => folder.cleanup());
 
 describe('generated folder pages, run', () => {
-  it('mounts the folder pages beside the entries, each with its translations and key', () => {
+  it('mounts the folder pages beside the entries, each with its translations and key, never searchable', () => {
     const folders = urls.mountedUrls.filter((item) => item.kind === 'folder');
+
+    // A list, not a text: out of the search and of `llms.txt`.
+    for (const folder of folders) expect(folder).toMatchObject({ searchable: false, llms: false });
 
     expect(folders.map((item) => item.url).sort()).toEqual([
       '/blog',
