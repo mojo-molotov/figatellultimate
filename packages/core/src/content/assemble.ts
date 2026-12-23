@@ -668,7 +668,7 @@ function emptyFieldWarnings({ descriptor, data }: Entry, { metadata }: Collectio
 }
 
 /** What an entry the build keeps is still worth telling its author. */
-export type EntryWarning = LongArticleDiagnostic | EmptyMetadataFieldDiagnostic;
+type EntryWarning = LongArticleDiagnostic | EmptyMetadataFieldDiagnostic;
 
 /** Outcome of joining one structurally valid entry with its document. */
 export type JoinOutcome =
