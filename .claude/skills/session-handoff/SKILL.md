@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user asking for a handoff document, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
+description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user leaving while the work goes on, the user asking for a handoff document, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
 ---
 
 # Session Handoff
@@ -32,6 +32,16 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.
 6. Copy the user's open questions and standing requests word for word. An approval covers the action it was given for: do not hand it over as a general one.
 7. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
+
+## While the user is away
+
+The user leaves, the session goes on: nobody answers a question, a prompt or a request for a click until they are back.
+
+1. **Before they go, try what the work ahead needs**: a push, `gh`, a browser, the simulator, each once and for real. Name in one message what is missing and what only they can do (a setting on GitHub, a click on a phone), as steps to follow at once. On 23 December 2026 the user waited for a setting that a check still running held back: say how long, or that they can go.
+2. **They switch the guard's mode themselves** (`pnpm guard:agents afk on`), so that it refuses rather than asks. What it refuses waits for them: never word a command otherwise to get it through.
+3. **A choice that has a sound default is taken, and listed.** One that is theirs alone (a merge into `main`, a publication, a deletion, a setting) goes under "Waiting for the user" with what it needs, and the work moves on to something else.
+4. **`TODO.md` is updated at each step finished**, not at the end: the session may stop at any time.
+5. **At their return, three lists, the first one first**: what waits for them; what was done and seen working, with where; what was done and not tried, and why. A fix that a test covers and nobody opened in a browser belongs to the third.
 
 ## Resuming
 
