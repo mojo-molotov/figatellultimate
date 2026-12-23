@@ -268,6 +268,37 @@ Chaque fichier de `content/pages` devient une page, à l’URL de son chemin&nbs
 
 Vos scripts habituels suffisent pour la voir&nbsp;: `dev` met le site à jour à chaque enregistrement, et `build` vérifie tout le contenu avant de construire le site.
 
+## Retrait de figatellultimate
+
+Votre contenu reste à vous&nbsp;: de simples fichiers MDX, que n’importe quel autre outil sait lire.  
+Pour retrouver votre site tel qu’il était, défaites chaque étape de cette page&nbsp;:
+
+1. Dans `next.config.ts`, exportez votre configuration sans `withFigatellultimateNext`. Si vous aviez choisi la commande dev, remettez vos anciens scripts dans le fichier `package.json`.
+2. Supprimez la route ajoutée au dossier `app/`. Si elle avait remplacé votre fichier `app/page.tsx`, reprenez celui-ci dans git.
+3. Supprimez `figatellultimate.config.ts` et `content-collections.ts`, puis les dossiers `.figatellultimate/` et `.content-collections/` et leurs deux lignes dans `.gitignore`.
+4. Dans le fichier `package.json`, retirez l’alias `#figatellultimate/*`.
+5. Désinstallez les paquets. Retirez `valibot` de la commande si votre propre code s’en sert&nbsp;:
+
+```sh npm
+npm uninstall @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+npm uninstall @content-collections/core @content-collections/mdx valibot
+```
+
+```sh pnpm
+pnpm remove @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+pnpm remove @content-collections/core @content-collections/mdx valibot
+```
+
+```sh yarn
+yarn remove @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+yarn remove @content-collections/core @content-collections/mdx valibot
+```
+
+```sh bun
+bun remove @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+bun remove @content-collections/core @content-collections/mdx valibot
+```
+
 ## Ajout d’un blog seul
 
 <Corsicamon who="donkey-sausage" size="mini" mood="scared">

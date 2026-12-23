@@ -56,7 +56,7 @@ export function benchmarkSnapshot(data: unknown, run: string, published: string)
   };
 }
 
-/** A rerun replaces its point. Rebuild each row explicitly, even when reading an older archive. */
+/** A rerun replaces its point. Rebuild each row explicitly: the archive is a file of the site, never trusted as is. */
 export function benchmarkHistory(recorded: unknown, current: Snapshot | undefined): readonly Snapshot[] {
   const byRun = new Map<string, Snapshot>();
 

@@ -347,7 +347,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
         ),
       );
 
-      if (r.htmlHref.startsWith('files/')) {
+      if (/^(?:runs\/\d+\/)?files\//.test(r.htmlHref)) {
         const audit = rt.el('a', 'pill-link', 'Open audit ↗');
 
         audit.href = r.htmlHref;
@@ -490,14 +490,14 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       const tr = rt.el('tr');
       const tdLinks = rt.el('td');
 
-      if (r.htmlHref.startsWith('files/')) {
+      if (/^(?:runs\/\d+\/)?files\//.test(r.htmlHref)) {
         const a = rt.el('a', undefined, 'HTML');
 
         a.href = r.htmlHref;
         tdLinks.append(a);
       }
 
-      if (r.jsonHref.startsWith('files/')) {
+      if (/^(?:runs\/\d+\/)?files\//.test(r.jsonHref)) {
         if (tdLinks.childNodes.length > 0) tdLinks.append(', ');
 
         const a = rt.el('a', undefined, 'JSON');

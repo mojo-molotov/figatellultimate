@@ -11,7 +11,6 @@
  *
  *     node tooling/reports-index.ts meta --family ci --title … --frequency push --site .allure-reports
  *                                        [--report <allure report> [--coverage <coverage-summary.json>]]
- *                                        [--markdown <report.md>]
  *     node tooling/reports-index.ts index --site .allure-reports
  *     node tooling/reports-index.ts page --markdown load-report.md --title … --dir load [--keep 5]
  *
@@ -36,12 +35,13 @@
  *       a transform: `background-position` advances by whole pixels, a jerk at this speed, and repaints the page.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
  *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
- *       several are a gallery, and a click enlarges them (`image-viewer.ts`). Structured producer counts take
- *       precedence over the legacy status rows.
- *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
+ *       several are a gallery, and a click enlarges them (`image-viewer.ts`). A report's results are the counts its
+ *       producer gives, never read from its text, which changes with its wording.
+ *       A run's page, metadata and assets are stored together; the newest run supplies the root's page and metadata.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
- *       with their results; an older run is deleted. Rejected: one page of every run, which grows without end.
+ *       with their results; an older run is deleted. The root links the newest run's files where they are: a copy
+ *       beside its page published Lighthouse's 44 MB twice. Rejected: one page of every run, which grows without end.
  *     - A run's page titles its report and its tab with the run's number (`#17 Load test: …`): going from a previous
  *       run's page back to the newest, through `../`, changes the title the reader sees.
  *     - Lighthouse's newest page reads the kept runs' scores and draws each mode's metric history as static inline SVG:
@@ -54,7 +54,7 @@
  *     - Every text is escaped.
  *     - Preformatted report output drops blank lines at its edges and preserves the remaining whitespace.
  *     - A family without metadata is still listed.
- *     - A metadata file is read field by field, older phrasings included.
+ *     - A metadata file is read field by field.
  *     - Each mode's downloaded image table and the Example app's acceptance sections are disclosures that start open.
  */
 import {
@@ -224,13 +224,14 @@ export function allureMeta(input: {
 }
 
 /**
- * A Markdown report's metadata: its rows with a ✓ (passed) or ✖ (failed) status cell, wherever that cell sits.
+ * A Markdown report's metadata: the counts its producer gives, none without them.
  *
- * @param input - The family, title and frequency, the report's Markdown, GitHub Actions' variables and the date.
+ * @param input - The family, title and frequency, the report's Markdown, its counts, GitHub Actions' variables and the
+ *   date.
  * @returns What the family records.
  *
  * @example
- * markdownMeta({ family: 'load', title: 'Load test', frequency: 'weekly', markdown, env: process.env, now });
+ * markdownMeta({ family: 'load', title: 'Load test', frequency: 'weekly', markdown, counts, env: process.env, now });
  */
 export function markdownMeta(input: {
   readonly family: string;
@@ -241,17 +242,12 @@ export function markdownMeta(input: {
   readonly env: Environment;
   readonly now: Date;
 }): ReportMeta {
-  const rows =
-    input.counts === undefined ? input.markdown.split('\n').filter((line) => /\|\s*(✓|✖)\s*\|/.test(line)) : [];
-
-  const over = rows.filter((line) => /\|\s*✖\s*\|/.test(line)).length;
-
   return {
     family: input.family,
     title: input.title,
     frequency: input.frequency,
     published: input.now.toISOString(),
-    counts: input.counts ?? nonEmpty({ passed: rows.length - over, failed: over }),
+    counts: input.counts,
     ...(input.family === 'roadmap' ? { completion: roadmapCompletion(input.markdown) } : {}),
     ...contextOf(input.env),
   };
@@ -1084,21 +1080,13 @@ export function renderMarkdownPage(
   );
 }
 
-/** Counts from results phrased the way earlier publications recorded them: `8512 passed, 2 failed`. */
-const phrased = (results: string): Counts =>
-  nonEmpty(
-    Object.fromEntries(
-      [...results.matchAll(/(\d+) (passed|failed|broken|skipped)/g)].map((m) => [m[2] ?? '', Number(m[1])]),
-    ),
-  );
-
 /**
  * A family's recorded metadata, read back field by field (a file of the site, never trusted as is), or `undefined`
  * when it has no title.
  *
  * @param recorded - The parsed `_history/<family>.json`.
  * @param family - The family it belongs to.
- * @returns The metadata, every field checked; results an earlier publication phrased are read as counts.
+ * @returns The metadata, every field checked.
  */
 export function metaOf(recorded: unknown, family: string): ReportMeta | undefined {
   const title = text(field(recorded, 'title'));
@@ -1106,7 +1094,6 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   if (title === undefined) return undefined;
 
   const recordedCounts = field(recorded, 'counts');
-  const results = text(field(recorded, 'results'));
   const sha = text(field(field(recorded, 'commit'), 'sha'));
   const commitUrl = safeHref(text(field(field(recorded, 'commit'), 'url')));
   const number = text(field(field(recorded, 'run'), 'number'));
@@ -1118,9 +1105,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   const counts =
     typeof recordedCounts === 'object' && recordedCounts !== null
       ? nonEmpty(Object.fromEntries(KINDS.map((kind) => [kind, count(field(recordedCounts, kind))])))
-      : results === undefined
-        ? undefined
-        : phrased(results);
+      : undefined;
 
   return {
     family,
@@ -1252,6 +1237,11 @@ function runContext(runs: string, family: string, kept: readonly string[]) {
   return { newest, previous, history, latest: newest ? readRun(newest) : undefined };
 }
 
+/** A run's Markdown read from its family's root, where its files are not: they stay in the run's own folder. */
+function atRoot(markdown: string, run: string, assetsName: string): string {
+  return markdown.replaceAll(`](${assetsName}/`, `](runs/${run}/${assetsName}/`);
+}
+
 // Pages assembles independently published reports. Refresh their views without touching the recorded measurements.
 function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   if (!run || !SAFE_RUN.test(run.number)) return;
@@ -1279,8 +1269,8 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   const dashboard = buildFamilyDashboard({
     family,
     run: run.number,
-    markdown: kept.length ? readFileSync(join(runs, run.number, 'report.md'), 'utf8') : '',
-    assetsDir: join(dir, 'files'),
+    markdown: kept.length ? atRoot(readFileSync(join(runs, run.number, 'report.md'), 'utf8'), run.number, 'files') : '',
+    assetsDir: assetsOnly ? join(dir, 'files') : join(runs, run.number, 'files'),
     previousRuns: previous,
     history,
   });
@@ -1367,28 +1357,17 @@ if (import.meta.main) {
       const summary = values.report === undefined ? undefined : join(values.report, 'summary.json');
       const coverage = values.coverage;
 
-      const meta =
-        values.markdown === undefined
-          ? allureMeta({
-              family,
-              title,
-              frequency,
-              summary:
-                summary !== undefined && existsSync(summary) ? JSON.parse(readFileSync(summary, 'utf8')) : undefined,
-              ...(coverage !== undefined && existsSync(coverage)
-                ? { coverage: JSON.parse(readFileSync(coverage, 'utf8')), coverageHref: `${family}/coverage/` }
-                : {}),
-              env: process.env,
-              now,
-            })
-          : markdownMeta({
-              family,
-              title,
-              frequency,
-              markdown: readFileSync(values.markdown, 'utf8'),
-              env: process.env,
-              now,
-            });
+      const meta = allureMeta({
+        family,
+        title,
+        frequency,
+        summary: summary !== undefined && existsSync(summary) ? JSON.parse(readFileSync(summary, 'utf8')) : undefined,
+        ...(coverage !== undefined && existsSync(coverage)
+          ? { coverage: JSON.parse(readFileSync(coverage, 'utf8')), coverageHref: `${family}/coverage/` }
+          : {}),
+        env: process.env,
+        now,
+      });
 
       writeMetadata(site, meta);
       break;
@@ -1595,9 +1574,7 @@ if (import.meta.main) {
 
       rmSync(rootAssets, { recursive: true, force: true });
 
-      if (existsSync(latestAssets)) cpSync(latestAssets, rootAssets, { recursive: true });
-
-      const newestMarkdown = readFileSync(join(runs, newest, 'report.md'), 'utf8');
+      const newestMarkdown = atRoot(readFileSync(join(runs, newest, 'report.md'), 'utf8'), newest, assetsName);
 
       const dashboardHtml = buildFamilyDashboard({
         family,
@@ -1605,7 +1582,7 @@ if (import.meta.main) {
         run: newest,
         previousRuns: previous,
         history,
-        assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
+        assetsDir: existsSync(latestAssets) ? latestAssets : undefined,
       });
 
       rmSync(join(dir, 'markdown.html'), { force: true });

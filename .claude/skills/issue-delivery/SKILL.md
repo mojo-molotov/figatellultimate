@@ -48,6 +48,10 @@ Check both returned links and the current head. After a push or an issue edit, r
 - **Acceptance criteria are amended in the open.** When a criterion cannot be met as written (a tool cannot do what it names), replace its bullet under `## Done when` with the new criterion, since that section is all `tooling/issue-evidence.ts` reads, and add an `## Amended (<date>)` section quoting the original bullets and the reason. Never rewrite a criterion silently to fit the work after the fact.
 - **The status of the work lives on GitHub.** Assignee and project status when starting, a comment when stopping or blocked, saying what exists, the results verified, what remains and the next step. A local handoff or notes file is not where the next session or the maintainer will look, and it goes stale.
 
+## After the merge
+
+Leave nothing behind: `git fetch --prune`, then `git worktree list` and `git branch -vv | grep ': gone]'`. The worktree and the branch of the merged pull request go at once, checked as the **gitflow** skill says under "No dead branch"; what holds work without a pull request gets one, or a question to the maintainer.
+
 ## Working safely in the shell
 
 - One branch at a time in one checkout: commit (even a work-in-progress `chore: wip …` commit, rewritten before pushing: commitlint refuses a `wip:` type) before switching branches. Uncommitted changes follow `git switch` to the next branch. Use a separate worktree for work that must go on in parallel.
