@@ -134,84 +134,9 @@ What made reviews run longer, with its remedy:
 
 The third pass, when the draw gives one (`node -p "Math.random() < 0.2"`, once, before the first pass), is at the `high` level: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and the review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
 
-## A batch
+## What joins `main`
 
-`main` is fed regularly, each time `dev` holds a good amount of finished work. Merging a batch publishes nothing to npm, but it deploys the public site: propose it when it is ready, and merge it once the user agrees.
-
-A batch is ready when, on the very commit of `dev` it takes:
-
-- every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. Say what it gave in the batch's description, under `## Tests reviewed`. A hotfix does not wait for this: only the tests it touches are reviewed;
-- CI is green;
-- on a Mac with Xcode, `pnpm iphone:check` passes on the example built from that commit; elsewhere, the batch's pull request says it was not run;
-- the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
-- no subject is half merged, its other half waiting in an open pull request.
-
-Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or `pnpm gitflow:report` for the figures of the moment: what waits on `dev`, what each open pull request lacks, what stands out.
-
-Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
-
-When the user asks to merge before all this is done, name each workflow that is not green (red, running or queued) and what it checks, and merge once they agree knowing it, each with its line under `## Not green` in the description: `` - `macos.yml`: <why it does not hold the batch> ``. Then follow those runs to their end, and fix what they find first. Batch #886 was merged with Security red, Example app running and macOS queued, and only the first was said.
-
-1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has been merged back into `dev` (`gh pr list --base main --state merged`).
-2. Start from `dev` on a `batch/<YYYY-MM-DD>` branch (a second batch of the same day ends in `-2`):
-
-   ```sh
-   git fetch origin && git switch -c batch/<YYYY-MM-DD> --no-track origin/dev
-   git push -u origin batch/<YYYY-MM-DD>
-   ```
-
-   If `origin/main` is not yet an ancestor of `origin/dev` because a release or hotfix landed on `main`, merge `main` back into `dev` first (below) before cutting the batch.
-
-3. Open the pull request to `main`, listing what the batch brings by subject (`git log --no-merges --oneline origin/main..origin/dev`, which shows the passengers of a train too):
-
-   ```sh
-   gh pr create --base main --title "chore: batch <YYYY-MM-DD> 📦"
-   ```
-
-   The 🚂 of a train and the 📦 of a batch, at the end, tell them apart in a list of pull requests. They are the only two emojis in our titles, no other pull request nor commit has one.
-
-   Vercel deploys a preview of the `batch/*` branch: check the pages the batch changes there.
-
-4. Note the head whose checks and pages you read, at the time you read them (`gh pr view <n> --json headRefOid --jq .headRefOid`). Once the user agrees, merge that one with `node tooling/main-merge.ts <n> <head read>`, never by hand: it refuses a head pushed since, a commit that `dev` does not hold, a workflow not green on that very commit, and says why. It marks the head `Ready for main`, then merges it by **merge commit**. It asks for no review of the code: each commit was read on its train.
-
-   Then delete its branch, and check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
-
-A batch carries no change of its own: a fault found on the way is fixed in `dev`, and the batch starts again.
-
-## A release
-
-Publishing is the user's decision, never the consequence of a merge: `release.yml` starts by hand only (checked by `tooling/__tests__/github-actions.test.ts`). It publishes what `main` already holds, so a batch comes first when `dev` has more to publish.
-
-1. With changesets waiting, run `release.yml` on `main` in `release` mode. Its `version` job opens or updates the version pull request from `changeset-release/main`. Note its head, review its versions and changelogs, then `node tooling/main-merge.ts <n> <head read>`, which refuses any other change, a manifest's included.
-   For a manual preparation instead, `git switch -c release/<version> --no-track origin/main`, prepare versions and changelogs with the npm-release skill, then open and merge its pull request the same way.
-2. With no changeset waiting, run `release.yml` on `main` again to pack, verify and publish. The default `rehearse` mode stops before publication.
-3. Merge `main` back into `dev` (below), before the next batch.
-
-## A hotfix
-
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, review the tests it adds or touches (the test-upkeep and test-integrity skills), open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
-
-It is the riskiest way to `main`: no train, no other passenger's review, a hurry. So its review is a train's, whole, in the same table under "## Review" ("The train's review"), and the command refuses it otherwise. Its fixes are commits of its own branch: "Fixed by" takes their SHA, 12 characters at least, where a train's takes `#<n>`.
-
-## Bringing main back into dev
-
-After a release or a hotfix lands on `main`, merge `main` back into `dev` by pull request with a **merge commit** (never pass `--delete-branch` on `main`):
-
-```sh
-gh pr create --base dev --head main --title "chore: merge main back into dev"
-node tooling/train-merge.ts <n>
-```
-
-A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so the next batch merges cleanly from that shared ancestor.
-
-## Vercel deployments are limited
-
-Deployments are counted, and each one builds the whole site. Only `main`, the public site, and the `batch/…` branches, a preview before it changes, get one (`examples/next/vercel.json`). Every other branch deploys nothing, `dev` and Dependabot's included.
-
-- Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`), never with a preview deployed for it.
-- Add no branch to that file, start no deployment by hand (`vercel`, `vercel deploy`, a redeploy from the dashboard) and push no empty commit to trigger one, unless the user asks for that deployment.
-- The public site lives in its production deployment: once that one is deleted, every address answers 404 (`DEPLOYMENT_NOT_FOUND`) until the next one is built. Never delete it, nor the latest. When the site answers 404, read the project's events on Vercel before looking in the code.
-- Each push to a batch deploys: push it once, whole.
+A batch (`dev` as it is), a release or a hotfix, always with the user's agreement for that one, and merged by `node tooling/main-merge.ts <n> <head read>`, never by hand. **Read [references/main.md](references/main.md) whole first**: what a batch waits for, how a release starts, the review a hotfix needs, `main` brought back into `dev`, and the deployments, which are counted: only `main` and `batch/…` get one.
 
 ## No dead branch
 
