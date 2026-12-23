@@ -224,6 +224,30 @@ describe('emit', () => {
     expect(file(generated, 'site/index.d.ts')).toContain('findFolderByUrl: typeof findBlogFolderByUrl;');
   });
 
+  it.each([
+    ['without pages', {}, ['field']],
+    ['whose entries have an order', { ordered: 'rank' }, ['field', 'orderField']],
+    ['with pages', { pages: { base: 'tags' } }, ['field', 'base', 'findByUrl', 'termUrl']],
+    [
+      'with pages and their list',
+      { pages: { base: 'tags', root: 'list' } },
+      ['field', 'base', 'findByUrl', 'termUrl', 'termLists'],
+    ],
+    [
+      'with all of it',
+      { ordered: 'rank', pages: { base: 'tags', perPage: 1, index: 'tag-listing', root: 'list' } },
+      ['field', 'orderField', 'base', 'findByUrl', 'termUrl', 'listingIndexes', 'termLists'],
+    ],
+  ] as const)('gives the site manifest what a taxonomy %s has, in its value and in its type', (_, options, keys) => {
+    const configured = defineConfig({ ...config, taxonomies: { tags: defineTaxonomy(['cello', 'drums'], options) } });
+    const generated = [...emit({ config: configured, assembly: assembly(), outputDirectory: OUTPUT })];
+    const value = /\.\.\.taxonomies\["tags"\],([^}]*)\}/.exec(file(generated, 'site/index.js'))?.[1] ?? '';
+    const type = /\(typeof taxonomies\)\["tags"\] & \{([^}]*)\}/.exec(file(generated, 'site/index.d.ts'))?.[1] ?? '';
+
+    expect([...value.matchAll(/(\w+): /g)].map(([, key]) => key)).toEqual(keys);
+    expect([...type.matchAll(/(\w+): /g)].map(([, key]) => key)).toEqual(keys);
+  });
+
   it('emits the configured MDX evaluation limits in the site manifest', () => {
     const configured = defineConfig({
       ...config,
