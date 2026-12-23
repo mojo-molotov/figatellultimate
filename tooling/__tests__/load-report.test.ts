@@ -135,6 +135,7 @@ describe('the load test report', () => {
         ['/', scripts({ 'main.js': 'main', 'router.js': 'router' })],
         ['/blog', scripts({ 'main.js': 'main', 'list.js': 'the list', 'router.js': 'router' })],
         ['/docs', scripts({ 'router.js': 'router', 'main.js': 'main', 'list.js': 'the list' })],
+        ['/blog/not-built', scripts({})],
       ]),
     );
 
@@ -143,6 +144,7 @@ describe('the load test report', () => {
       ['/', 0],
       ['/blog', 'the list'.length],
       ['/docs', 'the list'.length],
+      ['/blog/not-built', 0],
     ]);
   });
 

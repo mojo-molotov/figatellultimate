@@ -65,6 +65,21 @@ describe('reports-freshness', () => {
     expect(expected.families[0]?.assets.map((asset) => asset.relativePath)).toEqual(['arch-graphs/files/graphs.json']);
   });
 
+  it('samples the newest run of a family that keeps several, by number and not by name', () => {
+    const siteDir = createFixtureSite();
+
+    for (const run of ['9', '10']) {
+      mkdirSync(join(siteDir, 'load', 'runs', run, 'files'), { recursive: true });
+      writeFileSync(join(siteDir, 'load', 'runs', run, 'files', 'load-test.json'), `{"run":${run}}`, 'utf8');
+    }
+
+    writeFileSync(join(siteDir, 'load', 'index.html'), '<h1>Load test #10</h1>', 'utf8');
+
+    const load = collectExpectedSite(siteDir).families.find(({ family }) => family === 'load');
+
+    expect(load?.assets.map((asset) => asset.relativePath)).toEqual(['load/runs/10/files/load-test.json']);
+  });
+
   it('passes immediately with cache-busting query and no-cache header when live site matches', async () => {
     const siteDir = createFixtureSite();
     const seenUrls: string[] = [];
