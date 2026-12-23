@@ -95,8 +95,9 @@ const GITFLOW_STYLE = `
 .flow-node.picked .inner{fill:var(--bg)}
 .flow-node.picked .flow-tape{stroke:var(--accent-fg);opacity:.5}
 .flow-badge{pointer-events:none}
-.flow-badge circle{fill:var(--ok-soft);stroke:var(--ok)}
-.flow-badge text{font:600 10px var(--mono);fill:var(--ok)}
+.flow-badge rect{fill:var(--ok-soft,var(--surface));stroke:var(--ok);stroke-width:1.5}
+.flow-badge circle,.flow-badge path{fill:none;stroke:var(--ok);stroke-width:1.75;stroke-linecap:round}
+.flow-badge text{font:600 13px var(--mono);fill:var(--fg)}
 .flow-node.picked .shape{fill:var(--accent);stroke:var(--accent)}
 .flow-node.picked text.in{fill:var(--accent-fg)}
 .flow-svg.picking .flow-node:not(.on):not(.picked){opacity:.45}
@@ -812,14 +813,28 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   panel.append(card, exceptions);
 }
 
-/** What each mark of a drawing answers to: a click, the pointer, and the keys. One is reached by Tab, the others by arrows. */
+/**
+ * What each mark of a drawing answers to: a click, the pointer, and the keys. One is reached by Tab, the others by
+ * arrows. What is selected is let go by a second click, by Escape, or by a click where nothing is drawn.
+ */
 function flowKeys(
   rt: Pick<DashRuntime, 'tip' | 'hideTip'>,
   box: HTMLElement,
   byNumber: ReadonlyMap<number, FlowStep>,
   drawn: readonly { readonly number: number; readonly x: number; readonly group: SVGElement }[],
-  on: { readonly pick: (number: number) => void; readonly reach: (number: number) => void },
+  on: {
+    readonly pick: (number: number) => void;
+    readonly reach: (number: number) => void;
+    readonly clear: () => void;
+  },
 ): void {
+  // Set, not added: the Flow tab draws again in the same box.
+  box.onclick = (event) => {
+    const { target } = event;
+
+    if (target instanceof Node && !drawn.some(({ group }) => group.contains(target))) on.clear();
+  };
+
   drawn.forEach(({ number, x, group }, index) => {
     group.addEventListener('click', () => {
       on.pick(number);
@@ -839,6 +854,12 @@ function flowKeys(
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         on.pick(number);
+
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        on.clear();
 
         return;
       }
@@ -873,6 +894,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
   const table = rt.el('div', 'table-wrap');
   let picked = 0;
   let reached = 0;
+  let isPlaced = false;
 
   amount.setAttribute('aria-label', 'Pull requests shown');
 
@@ -999,14 +1021,20 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
 
       svg.append(group);
 
-      // How many times it was read, at its corner; none is not zero, the inspector says why. Beside the button rather
-      // than in it: its name says the passes in words.
+      // How many times it was read, beside it: a magnifier and a figure as large as the names. None is not zero, the
+      // inspector says why. Next to the button rather than in it: its name says the passes in words.
       if (passes > 0) {
+        const left = x + (isWide ? 27 : 13);
         const badge = rt.svg('g', { class: 'flow-badge', 'aria-hidden': 'true' });
-        const count = rt.svg('text', { x: String(x + 21), y: String(y - 10), 'text-anchor': 'middle' });
+        const count = rt.svg('text', { x: String(left + 26), y: String(y + 4.5), 'text-anchor': 'middle' });
 
         count.textContent = String(passes);
-        badge.append(rt.svg('circle', { cx: String(x + 21), cy: String(y - 14), r: '8' }), count);
+        badge.append(
+          rt.svg('rect', { x: String(left), y: String(y - 11), width: '36', height: '22', rx: '11' }),
+          rt.svg('circle', { cx: String(left + 12), cy: String(y - 1), r: '3.75' }),
+          rt.svg('path', { d: `M${String(left + 15)} ${String(y + 2)}l3.5 3.5` }),
+          count,
+        );
         svg.append(badge);
       }
 
@@ -1050,6 +1078,11 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
       reach: (number) => {
         reached = number;
         mark();
+      },
+      clear: () => {
+        picked = 0;
+        mark();
+        inspect();
       },
     });
 
@@ -1103,10 +1136,18 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
     draw();
     inspect();
   });
-  // A hidden box has no width: the latest merges come into view as its tab opens.
-  window.addEventListener('dash:tab', () => {
-    if (box.scrollLeft === 0) box.scrollLeft = box.scrollWidth;
-  });
+
+  // A hidden box has no width, nor one the page has not laid out yet: the latest merges come into view as soon as it
+  // has one. After that, the drawing stays where the reader left it.
+  const toLatest = (): void => {
+    if (isPlaced || box.clientWidth === 0) return;
+
+    isPlaced = true;
+    box.scrollLeft = box.scrollWidth;
+  };
+
+  window.addEventListener('dash:tab', toLatest);
+  requestAnimationFrame(toLatest);
   ctls.append(amount);
   head.append(rt.el('h2', undefined, 'Flow'), ctls);
   more.append(rt.el('summary', undefined, 'Pull request list'), table);
@@ -1255,10 +1296,12 @@ function flowStrip(
       group.setAttribute('aria-pressed', String(number === picked));
     }
 
-    choice.value = String(strip.marks.find(({ number }) => number === picked)?.lead ?? picked);
+    choice.value = String(strip.marks.find(({ number }) => number === picked)?.lead ?? 0);
     inspector.textContent = '';
 
-    if (step !== undefined) inspector.append(flowDetails(rt, steps, step));
+    inspector.append(
+      step === undefined ? rt.el('p', 'card-note', 'Select a mark to see its details.') : flowDetails(rt, steps, step),
+    );
   };
 
   // Moving opens nothing: a screen reader would read a whole card at each arrow.
@@ -1269,8 +1312,13 @@ function flowStrip(
   };
 
   const pick = (number: number): void => {
-    picked = number;
+    picked = picked === number ? 0 : number;
     reach(number);
+    show();
+  };
+
+  const clear = (): void => {
+    picked = 0;
     show();
   };
 
@@ -1285,6 +1333,12 @@ function flowStrip(
     box.scrollLeft = x - box.clientWidth / 2;
   };
 
+  const none = rt.el('option', undefined, 'Go to…');
+
+  none.value = '0';
+  none.hidden = true;
+  choice.append(none);
+
   for (const number of [...strip.leads].reverse()) {
     const step = byNumber.get(number);
 
@@ -1298,10 +1352,12 @@ function flowStrip(
     choice.append(option);
   }
 
-  flowKeys(rt, box, byNumber, drawn, { pick, reach });
+  flowKeys(rt, box, byNumber, drawn, { pick, reach, clear });
   choice.setAttribute('aria-label', `${strip.heading}: go to`);
   choice.addEventListener('change', () => {
-    pick(Number(choice.value));
+    picked = Number(choice.value);
+    reach(picked);
+    show();
     center();
   });
   // The latest comes into view the first time its tab opens; after that, the drawing stays where the reader left it.
@@ -1325,7 +1381,8 @@ function flowStrip(
 
   printed.classList.add('flow-printed');
   card.append(head, frame, printed, inspector);
-  pick(picked);
+  reach(picked);
+  show();
   requestAnimationFrame(center);
 
   return card;

@@ -1,3 +1,4 @@
+import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -440,6 +441,55 @@ describe('the gitflow dashboard', () => {
     ['2026-01-01T00:00:00Z', '', ''],
   ])('says the time from %s to "%s" in its largest unit', (from, to, expected) => {
     expect(flowDuration(from, to)).toBe(expected);
+  });
+
+  it('places a batch as far from the changes before it as from those after it', () => {
+    const change = (number: number, train: number) => ({ number, kind: 'change', train, base: 'dev' });
+    const train = (number: number) => ({ number, kind: 'train', train: null, base: 'dev' });
+
+    const drawn = [change(1, 5), change(2, 5), change(3, 5), train(5), { ...train(6), kind: 'batch', base: 'main' }]
+      .concat([change(7, 9), train(9)])
+      .map((one) => ({ ...one, head: '', isOpen: false }));
+
+    const xOf = (number: number) => flowLayout(drawn, 0).nodes.find((node) => node.number === number)?.x ?? Number.NaN;
+
+    expect(xOf(6) - xOf(3)).toBeGreaterThan(0);
+    expect(xOf(6) - xOf(3)).toBe(xOf(7) - xOf(6));
+  });
+
+  it.each(['flow', 'trains', 'batches'])('lets go of what is selected in the %s drawing', async (tab) => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const panel = page.getElementById(`panel-${tab}`);
+    const marks = () => [...(panel?.querySelectorAll('.flow-node') ?? [])];
+    const selected = () => marks().filter((mark) => mark.getAttribute('aria-pressed') === 'true').length;
+
+    const click = (target: ReturnType<typeof marks>[number] | null | undefined) =>
+      target?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+    const letGo = {
+      'a click where nothing is drawn': () => click(panel?.querySelector('.flow-svg')),
+      'a second click': () => click(marks()[0]),
+      Escape: () => marks()[0]?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    };
+
+    for (const [how, run] of Object.entries(letGo)) {
+      click(marks()[0]);
+      expect([how, selected()]).toEqual([how, 1]);
+      expect(panel?.querySelector('.flow-inspector')?.textContent).not.toMatch(/^Select a/);
+      run();
+      expect([how, selected()]).toEqual([how, 0]);
+      expect(panel?.querySelector('.flow-inspector')?.textContent).toMatch(/^Select a/);
+    }
+
+    await window.happyDOM.close();
   });
 
   it('carries a title written by others as data, and has no page without a pull request @allure.label.severity:critical', () => {
