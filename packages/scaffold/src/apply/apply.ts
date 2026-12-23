@@ -27,13 +27,12 @@ import { readFile } from 'node:fs/promises';
 import { err, ok, type Result } from '@figatellultimate/core';
 import type { SourceFile } from 'ts-morph';
 
-import type { SourceEdit } from '../features/edits.js';
 import type { Plan } from '../plan/resolve.js';
 
 import type { ApplyConflict } from './conflicts.js';
 import type { FilePort } from './files.js';
 import { readManifest, TRACE_KEY, tracedFeatures } from './manifest.js';
-import { applyEdit, createSourceProject } from './source.js';
+import { applyEdit, createSourceProject, fragmentOf } from './source.js';
 
 /** What applying reads of a plan: its features, packages, files, edits and scripts, as a project change gives them. */
 export type PlanChanges<Id extends string = string> = Pick<
@@ -267,25 +266,4 @@ function endedAs(before: string | undefined, text: string): string {
 
 function recordOf(value: unknown): Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? { ...value } : {};
-}
-
-/** The code an edit adds, for a person to add it by hand. */
-function fragmentOf(edit: SourceEdit): string {
-  switch (edit.kind) {
-    case 'import': {
-      return `import ${edit.typeOnly === true ? 'type ' : ''}{ ${edit.names.join(', ')} } from '${edit.from}';`;
-    }
-
-    case 'entry': {
-      return `${edit.key}: ${edit.value}`;
-    }
-
-    case 'item': {
-      return edit.value;
-    }
-
-    case 'statement': {
-      return edit.code;
-    }
-  }
 }

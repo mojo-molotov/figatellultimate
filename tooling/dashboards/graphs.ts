@@ -1398,7 +1398,6 @@ export function listScrollBy(list: VerticalBox, row: VerticalBox): number {
 }
 
 function bindSearchListKeys(input: HTMLInputElement, box: HTMLElement): void {
-  input.dataset['help'] = 'Use ↑ and ↓ to browse results, Enter to select and Escape to dismiss.';
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') box.hidden = true;
     else if (ev.key === 'ArrowDown' && !box.hidden) {

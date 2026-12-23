@@ -218,11 +218,11 @@ $ figatellultimate build
 Une traduction peut oublier ce champ.  
 Si une page est cachée dans une langue mais pas dans une autre, le build vous prévient&nbsp;:
 
-```text
+```tree
 content/pages/
-├── archive.mdx      # noindex: true
-└── en/
-    └── archive.mdx  # sans noindex
+  archive.mdx    # noindex: true
+  en/
+    archive.mdx  # sans noindex
 
 $ figatellultimate build
   content/pages/archive.mdx

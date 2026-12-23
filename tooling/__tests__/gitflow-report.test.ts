@@ -5,11 +5,22 @@ import {
   flowDuration,
   flowLayout,
   flowSteps,
+  parcelLayout,
   onItsWay,
   renderGitflowDashboard,
+  trainLayout,
 } from '../dashboards/gitflow.ts';
 import { arr, f, num, str } from '../dashboards/kit.ts';
-import { gitflowFacts, gitflowMarkdown, readPulls, type History, type Pull, type Step } from '../gitflow-report.ts';
+import {
+  endedRuns,
+  askingAgain,
+  gitflowFacts,
+  gitflowMarkdown,
+  readPulls,
+  type History,
+  type Pull,
+  type Step,
+} from '../gitflow-report.ts';
 
 const REVIEWED = [
   '## Review',
@@ -143,11 +154,11 @@ describe('the gitflow report', () => {
 
   it('names what stands out, the latest first', () => {
     expect(facts.oddities).toEqual([
-      { number: 12, what: 'A train merged without a recorded review.' },
-      { number: 11, what: 'Joined dev without a train.' },
+      { number: 12, what: 'Merged without a recorded review.' },
+      { number: 11, what: 'Merged into dev without a train.' },
       { number: 10, what: 'Not merged back into dev.' },
-      { number: 10, what: 'Joined main by a squash, a hotfix takes the other way.' },
-      { number: 7, what: 'CI failed once in 3 runs, and one wagon boarded.' },
+      { number: 10, what: 'Merged into main with a squash instead of a merge commit.' },
+      { number: 7, what: 'CI failed in 1 of 3 runs, 1 wagon added.' },
     ]);
   });
 
@@ -156,9 +167,9 @@ describe('the gitflow report', () => {
     expect(facts.steps.filter(({ aboard }) => aboard !== null)).toMatchObject([
       { number: 13, aboard: 'train/2026-01-14', train: null },
     ]);
-    expect(step(14).lacks).toEqual(['a resolved conflict', 'a green Lint']);
-    expect(step(16).lacks).toEqual(['its checks', 'a review']);
-    expect(step(18).lacks).toEqual(['to be known free of conflict', 'a review']);
+    expect(step(14).lacks).toEqual(['its conflicts resolved', 'Lint to pass']);
+    expect(step(16).lacks).toEqual(['its checks to run', 'a review']);
+    expect(step(18).lacks).toEqual(['a check for conflicts', 'a review']);
   });
 
   it.each([
@@ -191,6 +202,14 @@ describe('the gitflow report', () => {
 });
 
 describe('what is read from GitHub', () => {
+  it('counts the runs that passed or failed, never one cancelled or still running as passed', () => {
+    expect(endedRuns(['success', 'cancelled', null, 'failure', 'success', 'timed_out'])).toEqual({
+      total: 4,
+      failed: 2,
+    });
+    expect(endedRuns([null, 'cancelled'])).toEqual({ total: 0, failed: 0 });
+  });
+
   const node = {
     number: 1,
     title: 'fix: a',
@@ -236,6 +255,32 @@ describe('what is read from GitHub', () => {
 
     expect(() => readPulls(github(refused))).toThrow('Resource not accessible');
   });
+
+  it.each([
+    ['answers at last', 'gh: HTTP 502', 2, 3, false],
+    ['is down for good', 'gh: HTTP 503', 9, 3, true],
+    ['refuses', 'gh: Not Found (HTTP 404)', 9, 1, true],
+  ])('asks again when GitHub stumbles, not when it refuses: it %s', (_, stderr, failures, asked, throws) => {
+    let calls = 0;
+    const waits: number[] = [];
+    const answers = github(none);
+
+    const gh = askingAgain(
+      (args) => {
+        if (args[0] !== 'api') return answers(args);
+
+        calls += 1;
+
+        return calls > failures ? answers(args) : { status: 1, stdout: '', stderr };
+      },
+      (seconds) => waits.push(seconds),
+    );
+
+    if (throws) expect(() => readPulls(gh)).toThrow(stderr);
+    else expect(readPulls(gh)).toHaveLength(1);
+
+    expect([calls, waits.length]).toEqual([asked, asked - 1]);
+  });
 });
 
 describe('the gitflow dashboard', () => {
@@ -244,14 +289,93 @@ describe('the gitflow dashboard', () => {
   const steps = flowSteps({ arr, b: (value) => value === true, f, n: num, s: str }, raw);
   const { lanes, nodes, arrows } = flowLayout(steps, 0);
 
-  it('draws each pull request once, on the lane of what it is, in the order of the merges', () => {
+  it('draws each pull request once, on the lane of what it is, from left to right', () => {
     const laneOf = (number: number): string | undefined =>
       Object.entries(lanes).find(([, y]) => y === nodes.find((node) => node.number === number)?.y)?.[0];
 
-    expect(nodes.map(({ number }) => number)).toEqual(steps.map(({ number }) => number));
-    expect(nodes.map(({ x }) => x)).toEqual([...new Set(nodes.map(({ x }) => x))].sort((a, b) => a - b));
+    expect(nodes.map(({ number }) => number).sort()).toEqual(steps.map(({ number }) => number).sort());
+    expect(nodes.map(({ x }) => x)).toEqual(nodes.map(({ x }) => x).sort((a, b) => a - b));
     expect([1, 3, 6, 7, 9, 10].map(laneOf)).toEqual(['change', 'batch', 'change', 'train', 'dev', 'batch']);
     expect(flowLayout(steps, 4).nodes.map(({ number }) => number)).toEqual([17, 14, 16, 18]);
+  });
+
+  it.each([1, 2, 3, 6])(
+    'centers a train above the %i pull requests it carries, apart from its neighbors',
+    (carried) => {
+      const group = (train: number) => [
+        ...Array.from({ length: carried }, (_, index) => ({ number: train * 10 + index, kind: 'change', train })),
+        { number: train, kind: 'train', train: null },
+      ];
+
+      const drawn = [...group(1), ...group(2)].map((one) => ({ ...one, head: '', base: 'dev', isOpen: false }));
+      const layout = flowLayout(drawn, 0);
+      const xOf = (number: number): number => layout.nodes.find((node) => node.number === number)?.x ?? Number.NaN;
+      const under = (train: number): number[] => Array.from({ length: carried }, (_, index) => xOf(train * 10 + index));
+
+      for (const train of [1, 2]) {
+        expect(under(train).reduce((sum, x) => sum + x, 0) / carried).toBeCloseTo(xOf(train));
+
+        // The last stretch of each line is upright, on the train's axis.
+        for (const { from, path } of layout.arrows.filter((arrow) => Math.floor(arrow.from / 10) === train))
+          expect({ from, end: new RegExp(`${String(xOf(train))} [\\d.]+V[\\d.]+$`).test(path) }).toEqual({
+            from,
+            end: true,
+          });
+      }
+
+      expect(Math.min(...under(2)) - Math.max(...under(1))).toBeGreaterThan(80);
+      // Cut in the middle of a train, the drawing still shows it whole.
+      expect(flowLayout(drawn, 1).nodes).toHaveLength(carried + 1);
+    },
+  );
+
+  it('draws each train with its cars behind it, and each batch as a parcel, larger with what it holds', () => {
+    const { trains, car } = trainLayout(steps);
+
+    expect(trains.map(({ number, cars }) => [number, cars.map((one) => one.number)])).toEqual([
+      [7, [4, 5, 6]],
+      [12, []],
+      [16, []],
+    ]);
+
+    for (const { x, cars } of trains) expect(cars.every((one) => one.x + car < x)).toBe(true);
+
+    // An open wagon is drawn on the train it is for, as in the flow; a train on another one is still a train, whole.
+    const open = [
+      { number: 20, kind: 'train', head: 'train/b', base: 'train/a', isOpen: false, train: 21 },
+      { number: 18, kind: 'change', head: 'fix/x', base: 'dev', isOpen: false, train: 20 },
+      { number: 21, kind: 'train', head: 'train/a', base: 'dev', isOpen: true, train: null },
+      { number: 22, kind: 'wagon', head: 'wagon/a', base: 'train/a', isOpen: true, train: null },
+    ];
+
+    expect(trainLayout(open).trains.map(({ number, cars }) => [number, cars.map((one) => one.number)])).toEqual([
+      [20, [18]],
+      [21, [22]],
+    ]);
+    expect(flowLayout(open, 0).nodes.filter(({ x }) => x === 0)).toEqual([]);
+
+    const { parcels } = parcelLayout([
+      ...Array.from({ length: 900 }, (_, index) => ({
+        number: 100 + index,
+        kind: 'change',
+        batch: index < 4 ? 1 : 2,
+        isOpen: false,
+      })),
+      { number: 99, kind: 'train', batch: 1, isOpen: false },
+      { number: 98, kind: 'back-merge', batch: 1, isOpen: false },
+      { number: 1, kind: 'batch', batch: null, isOpen: false },
+      { number: 2, kind: 'batch', batch: null, isOpen: false },
+      { number: 3, kind: 'hotfix', batch: null, isOpen: false },
+      // What an open batch takes is known once it is merged: no count, rather than none.
+      { number: 4, kind: 'batch', batch: null, isOpen: true },
+    ]);
+
+    expect(parcels.map(({ number, count, size }) => [number, count, size])).toEqual([
+      [1, 4, 82],
+      [2, 896, 118],
+      [3, 0, 72],
+      [4, null, 72],
+    ]);
   });
 
   it('leads each arrow from a pull request drawn, to its train when the train is drawn too', () => {
@@ -259,7 +383,7 @@ describe('the gitflow dashboard', () => {
     const pathOf = (number: number): string | undefined => arrows.find(({ from }) => from === number)?.path;
 
     expect(arrows.filter(({ from }) => !nodes.some(({ number }) => number === from))).toEqual([]);
-    expect(pathOf(4)).toMatch(new RegExp(`^M${xOf(4)} .* ${xOf(7)} \\d+$`));
+    expect(pathOf(4)).toMatch(new RegExp(`^M${xOf(4)} .* ${xOf(7)} \\d+V\\d+$`));
 
     // A wagon still open is on no train yet: its base names the one it is for.
     const wagon = { number: 20, kind: 'wagon', head: 'wagon/a', base: 'train/a', isOpen: true, train: null };

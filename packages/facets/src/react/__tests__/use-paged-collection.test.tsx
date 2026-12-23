@@ -557,4 +557,50 @@ describe('usePagedCollection: batches', () => {
     rerender({ load: secondLoad, batches: { load: batchLoad, size: 5 } });
     expect(result.current.index).toBeUndefined();
   });
+
+  it.each(['answers', 'fails'])('ignores the index and the batch of a listing left before it %s', async (ending) => {
+    const url: UrlAdapter = { search: '?page=2', navigate: () => undefined };
+    const late: (() => void)[] = [];
+
+    const slow = <T,>(value: T) =>
+      vi.fn(
+        () =>
+          new Promise<T>((resolve, reject) => {
+            late.push(() => {
+              if (ending === 'answers') resolve(value);
+              else reject(new Error('offline'));
+            });
+          }),
+      );
+
+    const listing = { load: slow(INDEX), batches: { load: slow({ keys: POSTS.map((post) => post.url) }), size: 5 } };
+    const next = { load: slow(INDEX), batches: { load: slow({ keys: [] }), size: 5 } };
+
+    const { result, rerender } = renderHook(
+      ({ load, batches }: typeof listing | typeof next) =>
+        usePagedCollection({ engine: engineOf, items: SLICE, paged: { ...PAGED, perPage: 5 }, load, batches, url }),
+      { initialProps: listing },
+    );
+
+    act(() => {
+      result.current.prefetch();
+    });
+
+    // Precondition: both were asked for, and neither has answered.
+    expect([listing.load.mock.calls.length, listing.batches.load.mock.calls.length]).toEqual([1, 1]);
+    const asked = late.splice(0);
+
+    rerender(next);
+    const before = result.current.binding.view.keys;
+
+    await act(async () => {
+      for (const end of asked) end();
+
+      await Promise.resolve();
+    });
+
+    expect([result.current.index, result.current.error]).toEqual([undefined, undefined]);
+    expect(result.current.binding.view.keys).toEqual(before);
+    expect(before).not.toContain('/p/05');
+  });
 });

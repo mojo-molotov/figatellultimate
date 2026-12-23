@@ -46,6 +46,8 @@ printf '%s\n' "$MESSAGE" | pnpm exec commitlint
 
 With several `-m` arguments, check the joined message (`-m` paragraphs are separated by a blank line).
 
+Check the code after its last edit, a formatter's included: Prettier, then `eslint --fix`, then both again without writing, and `pnpm knip` when an export was added. A wagon linted before Prettier split one of its lines, and never read by knip, came back red and cost its train a whole round of CI.
+
 ## Several commits from one working tree
 
 1. Stage one group with explicit paths (`git add packages/next16`), never `git add -A` across groups.

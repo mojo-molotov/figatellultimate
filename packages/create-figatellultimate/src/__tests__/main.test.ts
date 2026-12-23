@@ -109,10 +109,14 @@ describe('npm create figatellultimate', () => {
     await folder.create('my sites/blog/.git/HEAD', 'ref: refs/heads/main');
     await folder.create('my sites/blog/.DS_Store', '');
 
-    const { code, output } = await create(['my sites/blog', '--yes', '--no-install']);
+    const { code, output } = await create(['my sites/blog', '--yes', '--no-install', '--sections', 'landing']);
 
     expect(code).toBe(EXIT.ok);
     expect(existsSync(join(folder.basePath, 'my sites', 'blog', 'package.json'))).toBe(true);
+    // The section asked for alone.
+    expect(
+      ['landing-pages', 'blog'].map((name) => existsSync(join(folder.basePath, 'my sites', 'blog', 'content', name))),
+    ).toEqual([true, false]);
     expect(output).toMatch(/ {2}cd "my sites[/\\]blog"\n/);
   });
 
@@ -127,6 +131,7 @@ describe('npm create figatellultimate', () => {
 
   it.each([
     ['a folder not empty', ['.', '--yes'], EXIT.failed, 'The folder . is not empty'],
+    ['a repository that holds a file', ['.', '--yes'], EXIT.failed, 'The folder . is not empty', '.git'],
     ['an invalid answer', ['site', '--yes', '--locales', 'fr,EN'], EXIT.usage, 'Did you mean en?'],
     [
       'an unknown section',
@@ -135,19 +140,22 @@ describe('npm create figatellultimate', () => {
       'Unknown section "blgo": blog, landing.',
     ],
     ['missing flags outside a terminal', ['site'], EXIT.usage, 'give --sections, --locales, or --yes'],
-    ['a folder that is a dangling link', ['site', '--yes'], EXIT.failed, 'The folder site is not empty', true],
-  ])('writes nothing for %s @allure.label.severity:critical', async (_, argv, exit, message, dangling = false) => {
+    ['a folder that is a dangling link', ['site', '--yes'], EXIT.failed, 'The folder site is not empty', 'site'],
+  ])('writes nothing for %s @allure.label.severity:critical', async (_, argv, exit, message, there = '') => {
     // The folder first, then the link in it: a junction on Windows, which needs no privilege; the type is ignored
     // elsewhere.
-    if (dangling) {
-      await folder.create('.keep', '');
+    if (there !== '') await folder.create('.keep', '');
+
+    if (there === '.git') await folder.create('.git/HEAD', 'ref: refs/heads/main');
+
+    if (there === 'site') {
       symlinkSync(join(folder.basePath, 'gone'), join(folder.basePath, 'site'), 'junction');
     }
 
     const { code, output } = await create(argv);
 
     expect([code, output.includes(message)]).toEqual([exit, true]);
-    expect(readdirSync(folder.basePath).sort()).toEqual(dangling ? ['.keep', 'site'] : ['.keep']);
+    expect(readdirSync(folder.basePath).sort()).toEqual(['.keep', there].filter((name) => name !== '').sort());
   });
 
   it.each([

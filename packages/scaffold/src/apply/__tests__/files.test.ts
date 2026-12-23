@@ -40,15 +40,30 @@ describe('createNodeFiles', () => {
     expect(await files.read(path)).toBe('/9j/2Q==');
   });
 
-  it.each(['../outside.txt', '/absolute.txt', 'content/../../outside.txt', 'content\\outside.txt'])(
-    'refuses the unsafe path %s @allure.label.severity:critical @allure.label.tag:security',
-    async (path) => {
-      const files = createNodeFiles(folder.basePath);
+  it('never takes what it cannot read for a missing file: a folder at its place', async () => {
+    const files = createNodeFiles(folder.basePath);
 
-      await expect(files.write(path, 'refused')).rejects.toThrow('outside the project root');
-      await expect(files.read(path)).rejects.toThrow('outside the project root');
-    },
-  );
+    await files.write('content/pages/index.mdx', '# Accueil\n');
+    await expect(files.read('content/pages')).rejects.toThrow();
+  });
+
+  it.each([
+    '../outside.txt',
+    '/absolute.txt',
+    'content/../../outside.txt',
+    'content\\outside.txt',
+    '',
+    '.',
+    './site.txt',
+    'content//site.txt',
+    'content/',
+    'content/site\0.txt',
+  ])('refuses the unsafe path %j @allure.label.severity:critical @allure.label.tag:security', async (path) => {
+    const files = createNodeFiles(folder.basePath);
+
+    await expect(files.write(path, 'refused')).rejects.toThrow('outside the project root');
+    await expect(files.read(path)).rejects.toThrow('outside the project root');
+  });
 
   it('refuses to follow a symbolic link inside the project @allure.label.tag:security', async () => {
     const root = join(folder.basePath, 'project');
