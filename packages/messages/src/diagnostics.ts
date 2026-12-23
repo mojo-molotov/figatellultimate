@@ -83,10 +83,10 @@ export interface ArgumentConflict {
   /** How the message uses it, in the order it does. */
   readonly kinds: readonly ArgumentType['kind'][];
 }
-/** A message with an argument that no value fits. */
+/** A message with an argument that no value fits (an error), or only a number that means nothing there (a warning). */
 export type MessageArgumentConflictDiagnostic = MessageDiagnosticOf<
   'message-argument-conflict',
-  'error',
+  'error' | 'warning',
   ArgumentConflict
 >;
 /** A plural without its `other` case, which ICU requires. */

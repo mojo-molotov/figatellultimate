@@ -117,7 +117,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `unused-message` | A declared message key is never referenced by the app. | Remove it everywhere or mark it `// figatellultimate-keep: <reason>` in the schema. |
 | `invalid-message-syntax` | A message string contains invalid ICU syntax. | Fix the reported syntax issue at the indicated character offset. |
 | `message-arguments-mismatch` | A translation uses different ICU placeholder arguments than the default locale. | Match the default locale's placeholder names. |
-| `message-argument-conflict` | One message uses an argument in ways that no value fits: a date that is also a text or a choice, or a number that is also a choice without `other`. | Give each use an argument of its own, or add `other` to the choice. |
+| `message-argument-conflict` | One message uses an argument in ways that no value fits: a number, or a date, that is also a choice of words without `other`. A warning when only a number of milliseconds fits: a date that is also a text or a choice. | Give each use an argument of its own, or add `other` to the choice. |
 | `missing-plural-other` | An ICU plural expression omits the mandatory `other` branch. | Add an `other {…}` case. |
 | `missing-plural-category` | An ICU plural expression omits categories used by this locale. | Add the missing plural categories if those counts can occur. |
 | `unknown-navigation-label` | A navigation label key in `figatellultimate.config.ts` does not exist in a locale's messages. | Add the message key or fix the label in the config. |

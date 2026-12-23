@@ -5,10 +5,13 @@
  * An argument used several times takes the one type whose values every use accepts, whatever their order:
  *
  *     plain  + number  ──> number        plain  + select ──> select
- *     number + select  ──> number, when the select has `other`: without it, a number may match no option
- *     date   + anything else ──> none: a plain `{day}` shows no `Date`, and a number or a select reads another value
+ *     date   + number  ──> number: the date's milliseconds, a `Date` being no number to a type
+ *     number + select  ──> number; without `other`, the numbers among the select's options, and none is a conflict
+ *     date   + plain or select ──> number, doubtful: the milliseconds are shown as they are
  *
- * Without such a type, the argument is a conflict: the page would fail while its types say that it is right.
+ * A conflict stops the build: the page would fail whatever it is given. A doubt is a warning: the page never fails,
+ * and the two uses may be in branches that never show together. The same rule tells whether two locales agree
+ * (`sharedType`), a text aside, which agrees with a text alone.
  */
 import { parse, TYPE, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
 
@@ -28,6 +31,8 @@ export type IcuAnalysis =
       readonly missingCategories: readonly { readonly argument: string; readonly categories: readonly string[] }[];
       /** Arguments used in ways no value fits, left out of `args`. */
       readonly conflicts: readonly ArgumentConflict[];
+      /** Arguments whose only common type is a number that means nothing in one of their uses, kept in `args`. */
+      readonly doubts: readonly ArgumentConflict[];
     };
 
 const TEXT: ArgumentType = { kind: 'text' };
@@ -44,24 +49,66 @@ function syntaxProblem(error: unknown): { problem: string; offset: number } {
   return { problem, offset: typeof offset === 'number' ? offset : 0 };
 }
 
-/** The type every use of an argument accepts, or `undefined` when there is none; the order of the uses changes nothing. */
-function typeOfUses(uses: readonly ArgumentType[]): ArgumentType | undefined {
+/** The numbers among a choice's options, written as a number is printed. */
+const numbersOf = (options: readonly string[]): readonly number[] =>
+  options.flatMap((option) => (String(Number(option)) === option ? [Number(option)] : []));
+
+/** What the uses of an argument have in common. */
+interface CommonType {
+  /** The type every use accepts, whatever their order; `undefined` when there is none. */
+  readonly type: ArgumentType | undefined;
+  /** Whether that type fits without meaning anything: the milliseconds of a date, shown as they are. */
+  readonly doubtful: boolean;
+}
+
+function commonTypeOf(uses: readonly ArgumentType[]): CommonType {
   const kinds = new Set(uses.map(({ kind }) => kind));
-
-  // A date is given as a `Date` or as its number of milliseconds: the number alone also fits a number.
-  if (kinds.has('date')) return kinds.size === 1 ? DATE : kinds.size === 2 && kinds.has('number') ? NUMBER : undefined;
-
   const selects = uses.filter((use) => use.kind === 'select');
 
-  if (kinds.has('number')) return selects.every(({ open }) => open) ? NUMBER : undefined;
+  if (kinds.has('date') && kinds.size === 1) return { type: DATE, doubtful: false };
 
-  return selects.length === 0
-    ? TEXT
-    : {
-        kind: 'select',
-        options: [...new Set(selects.flatMap(({ options }) => options))],
-        open: selects.some(({ open }) => open),
-      };
+  if (!kinds.has('date') && !kinds.has('number')) {
+    const type: ArgumentType = {
+      kind: 'select',
+      options: [...new Set(selects.flatMap(({ options }) => options))],
+      open: selects.some(({ open }) => open),
+    };
+
+    return { type: selects.length === 0 ? TEXT : type, doubtful: false };
+  }
+
+  // A number is all that is left. A choice without `other` takes those of its options alone.
+  const limits = uses.flatMap((use) => {
+    if (use.kind === 'select') return use.open ? [] : [numbersOf(use.options)];
+
+    return use.kind === 'number' && use.values !== undefined ? [use.values] : [];
+  });
+
+  const [first, ...others] = limits;
+  const values = first?.filter((value) => others.every((limit) => limit.includes(value)));
+  const doubtful = kinds.has('date') && (kinds.has('text') || kinds.has('select'));
+
+  if (values === undefined) return { type: NUMBER, doubtful };
+
+  return { type: values.length === 0 ? undefined : { kind: 'number', values }, doubtful };
+}
+
+/**
+ * The type that fits an argument in two locales' messages: a date in one that is also a number in the other is a
+ * number in both.
+ *
+ * @param one - The argument's type in a message.
+ * @param other - Its type in the same message of another locale.
+ * @returns The type both accept, or `undefined` when they do not use it alike: a text where the other counts.
+ */
+export function sharedType(one: ArgumentType, other: ArgumentType): ArgumentType | undefined {
+  if (one.kind === other.kind && one.kind !== 'number') return one;
+
+  if (one.kind === 'text' || other.kind === 'text') return undefined;
+
+  const { type, doubtful } = commonTypeOf([one, other]);
+
+  return doubtful ? undefined : type;
 }
 
 const pluralCategoriesCache = new Map<string, readonly string[]>();
@@ -96,7 +143,7 @@ function categoriesOf(locale: string, type: Intl.PluralRulesOptions['type']): re
  *
  * @example
  * analyzeIcu('{count, plural, one {# post} other {# posts}}', 'en');
- * // { ok: true, args: { count: { kind: 'number' } }, missingOther: [], missingCategories: [], conflicts: [] }
+ * // { ok: true, args: { count: { kind: 'number' } }, missingOther: [], missingCategories: [], conflicts: [], doubts: [] }
  */
 export function analyzeIcu(message: string, locale: string): IcuAnalysis {
   let elements: MessageFormatElement[];
@@ -186,12 +233,20 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
 
   const args: [string, ArgumentType][] = [];
   const conflicts: ArgumentConflict[] = [];
+  const doubts: ArgumentConflict[] = [];
 
   for (const [argument, types] of uses) {
-    const type = typeOfUses(types);
+    const { type, doubtful } = commonTypeOf(types);
+    const found = { argument, kinds: [...new Set(types.map(({ kind }) => kind))] };
 
-    if (type === undefined) conflicts.push({ argument, kinds: [...new Set(types.map(({ kind }) => kind))] });
-    else args.push([argument, type]);
+    if (type === undefined) {
+      conflicts.push(found);
+      continue;
+    }
+
+    args.push([argument, type]);
+
+    if (doubtful) doubts.push(found);
   }
 
   return {
@@ -200,6 +255,7 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
     missingOther: [...missingOther],
     missingCategories,
     conflicts,
+    doubts,
   };
 }
 
@@ -211,5 +267,5 @@ export function analyzeIcu(message: string, locale: string): IcuAnalysis {
  */
 export const signature = (args: Readonly<Record<string, ArgumentType>>): string[] =>
   Object.entries(args)
-    .map(([name, type]) => `${name}: ${type.kind}`)
+    .map(([name, type]) => `${name}: ${type.kind === 'number' ? (type.values?.join(' or ') ?? 'number') : type.kind}`)
     .sort();
