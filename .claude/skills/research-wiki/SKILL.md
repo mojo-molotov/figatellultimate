@@ -1,11 +1,11 @@
 ---
 name: research-wiki
-description: Keep and use figatellultimate's GitHub wiki, the research notes that language models write for each other - search it before measuring, optimizing, choosing a tool or explaining a strange behavior of GitHub, git, Next.js or React, add what was just learned, and move what is proven into a test, a rule or a skill. Use this skill whenever a figure was measured, an attempt was dropped, a platform behaved unexpectedly, an article was read for this project, a train was merged or a session ends, and each week with the Monday review of the skills.
+description: Keep and use figatellultimate's GitHub wiki, the research notes that language models write for each other, whatever the AI tool - search it before measuring, optimizing, choosing a tool or explaining a strange behavior of GitHub, git, Next.js or React, add what was just learned, and move what is proven into a test, a rule or a skill. Use this skill whenever a figure was measured, an attempt was dropped, a platform behaved unexpectedly, an article was read for this project, a long answer was given, a train was merged or a session ends, and each week with the Monday review of the skills.
 ---
 
 # Research wiki
 
-The repository holds what is decided and checked. The wiki holds what was found on the way, which no test can keep true: figures with their conditions, dead ends, the behavior of platforms, what an article says. Only language models read it, and nobody reviews it.
+The repository holds what is decided and checked. The wiki holds what was found on the way, which no test can keep true: figures with their conditions, dead ends, the behavior of platforms, what an article says. Any language model that works here reads it and writes it, whatever its tool. No person does, and nobody reviews it.
 
 ## Where a thing learned goes
 
@@ -45,7 +45,8 @@ Add the entry when the fact is fresh, since its figures and its conditions are l
 - a measure was taken, whatever it showed;
 - an attempt was dropped: what was tried, the figure that ended it, what would reopen it;
 - a platform did something its documentation does not say;
-- an article was read whole: what it says that matters here, in our words, with its address.
+- an article was read whole: what it says that matters here, in our words, with its address;
+- **a long answer was given to the user**: when it explained, measured or compared something that will be asked again, its claims and their evidence are kept. The conversation is not, nor what concerns the user alone.
 
 Look for the subject first with `find`, and correct the entry that exists: two entries on one subject will disagree one day. **After each train merged, and when a session ends**, reread what was learned since the last addition and publish it. Nothing learned, nothing written: a filler entry costs every later search.
 
