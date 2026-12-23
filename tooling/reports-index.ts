@@ -41,7 +41,8 @@
  *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
- *       with their results; an older run is deleted. Rejected: one page of every run, which grows without end.
+ *       with their results; an older run is deleted. The root links the newest run's files where they are: a copy
+ *       beside its page published Lighthouse's 44 MB twice. Rejected: one page of every run, which grows without end.
  *     - A run's page titles its report and its tab with the run's number (`#17 Load test: …`): going from a previous
  *       run's page back to the newest, through `../`, changes the title the reader sees.
  *     - Lighthouse's newest page reads the kept runs' scores and draws each mode's metric history as static inline SVG:
@@ -1237,6 +1238,11 @@ function runContext(runs: string, family: string, kept: readonly string[]) {
   return { newest, previous, history, latest: newest ? readRun(newest) : undefined };
 }
 
+/** A run's Markdown read from its family's root, where its files are not: they stay in the run's own folder. */
+function atRoot(markdown: string, run: string, assetsName: string): string {
+  return markdown.replaceAll(`](${assetsName}/`, `](runs/${run}/${assetsName}/`);
+}
+
 // Pages assembles independently published reports. Refresh their views without touching the recorded measurements.
 function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   if (!run || !SAFE_RUN.test(run.number)) return;
@@ -1264,8 +1270,8 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   const dashboard = buildFamilyDashboard({
     family,
     run: run.number,
-    markdown: kept.length ? readFileSync(join(runs, run.number, 'report.md'), 'utf8') : '',
-    assetsDir: join(dir, 'files'),
+    markdown: kept.length ? atRoot(readFileSync(join(runs, run.number, 'report.md'), 'utf8'), run.number, 'files') : '',
+    assetsDir: assetsOnly ? join(dir, 'files') : join(runs, run.number, 'files'),
     previousRuns: previous,
     history,
   });
@@ -1580,9 +1586,7 @@ if (import.meta.main) {
 
       rmSync(rootAssets, { recursive: true, force: true });
 
-      if (existsSync(latestAssets)) cpSync(latestAssets, rootAssets, { recursive: true });
-
-      const newestMarkdown = readFileSync(join(runs, newest, 'report.md'), 'utf8');
+      const newestMarkdown = atRoot(readFileSync(join(runs, newest, 'report.md'), 'utf8'), newest, assetsName);
 
       const dashboardHtml = buildFamilyDashboard({
         family,
@@ -1590,7 +1594,7 @@ if (import.meta.main) {
         run: newest,
         previousRuns: previous,
         history,
-        assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
+        assetsDir: existsSync(latestAssets) ? latestAssets : undefined,
       });
 
       rmSync(join(dir, 'markdown.html'), { force: true });
