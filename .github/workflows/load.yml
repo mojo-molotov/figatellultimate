@@ -55,6 +55,7 @@ jobs:
       - name: Generate posts and measure the build
         env:
           POSTS: ${{ inputs.posts || '2500' }}
+        shell: bash
         run: |
           case "$POSTS" in
             '' | *[!0-9]*)
@@ -110,9 +111,10 @@ jobs:
           path: load-report
       - id: report
         name: Locate the generated report
+        shell: bash
         run: |
           if [ -d load-report ]; then
-            report=$(find load-report -name load-report.md | head -1)
+            report=$(find load-report -name load-report.md -print -quit)
             echo "path=$report" >> "$GITHUB_OUTPUT"
             echo "files=$(dirname "$report")/files" >> "$GITHUB_OUTPUT"
             if [ -f "$(dirname "$report")/results.json" ]; then

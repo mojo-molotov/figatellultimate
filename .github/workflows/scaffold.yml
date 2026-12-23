@@ -83,6 +83,7 @@ jobs:
           echo "$RUNNER_TEMP/manager/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Record the manager used outside the workspace
         working-directory: ${{ runner.temp }}
+        shell: bash
         run: |
           version=$("$MANAGER" --version)
           echo "MANAGER_VERSION=$version" >> "$GITHUB_ENV"
@@ -102,6 +103,7 @@ jobs:
           curl --silent --fail http://localhost:4873/-/ping
       # A throwaway user of the local registry, whose token publishes.
       - name: Log in to the local registry
+        shell: bash
         run: |
           token=$(curl --silent --fail -X PUT -H 'content-type: application/json' \
             -d '{"name":"ci","password":"ci-password"}' http://localhost:4873/-/user/org.couchdb.user:ci \
@@ -178,6 +180,7 @@ jobs:
           MODES_OUTCOME: ${{ steps.modes.outcome }}
         if: always()
         working-directory: ${{ runner.temp }}
+        shell: bash
         run: |
           mkdir -p scaffolding-report
           print_fenced() {
@@ -301,6 +304,7 @@ jobs:
           pattern: scaffolding-report-*
           path: scaffolding-reports
       - name: Merge the matrix reports
+        shell: bash
         run: |
           mkdir -p scaffolding-reports scaffolding-report
           find scaffolding-reports -name report.md -print0 | sort -z | xargs -0 cat > scaffolding-report/report.md

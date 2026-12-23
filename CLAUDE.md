@@ -23,24 +23,21 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | Skill | Read it to |
 | --- | --- |
 | `abstraction-placement` | detect and move misplaced shared abstractions to the right layer without premature hoisting |
-| `accessible-interaction` | make UI and interactive reports usable by keyboard, touch, screen readers, and across themes |
+| `accessible-interaction` | build or change a component or an interactive report |
 | `agent-code-review` | review a skill, a plugin, an MCP server or a hook before installing it, or a suspicious pull request when asked |
 | `agent-loops` | choose a loop, its proof, its stop and its cap before repeating work |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
-| `backlog-brainstorming` | discover new backlog items systematically across fixed quality and product angles |
 | `backlog-consolidation` | organize tracking epics, waves, cross-references, and duplicate closures |
 | `benchmark-analysis` | read the published benchmarks and their flame graphs, find what costs time or memory |
-| `boy-scout-rule` | make small, safe quality improvements inside the nearby blast radius of touched files |
 | `change-sync` | keep code, tests, docs, READMEs, and skills aligned after a behavior change |
 | `ci-triage` | read, sort and fix a GitHub Actions run |
 | `code-comments` | write or clean up a module header, a JSDoc, a comment |
 | `commits` | write a commit message, split work into commits |
-| `cross-platform` | keep scripts, paths, processes, and tests portable across Windows, macOS, and Linux |
+| `cross-platform` | write a script, a process or a test that runs on every system |
 | `dead-code-sweep` | remove unused exports, files, or dependencies after a refactor |
 | `dependabot` | merge Dependabot's pull requests on trains of their own, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
-| `developer-onboarding` | guide a new developer through setup, branches, docs, issues, checks, and skills |
 | `docs-writing` | write the documentation and any prose of the example site |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
@@ -66,7 +63,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `session-handoff` | stop a work session or resume one without losing or repeating work |
 | `single-source` | find what is written twice, choose the one that holds the truth |
-| `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back |
+| `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back; and whether the AI conventions the library follows have changed |
 | `template-review` | match drafts to the issue forms, refine the forms and the pull request template from real ones |
 | `test-families` | choose where a test goes, and write it |
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
@@ -87,7 +84,7 @@ Once a week, on Monday, look for what could enrich these skills, with the `find-
 
 ### The monthly review of the skills
 
-Once a month, the skills themselves are reviewed with the `skill-review` skill: those that became counterproductive, too long, repeated, or that hold back what the latest Claude models do by themselves. The first entry of its changelog (`.claude/skills/skill-review/references/changelog.md`) holds the date of the last review: the first session that finds none, or one more than a month old, does it. Only a Claude model does; any other skips it and leaves the date as it is.
+Once a month, the skills themselves are reviewed with the `skill-review` skill: those that became counterproductive, too long, repeated, or that hold back what the latest Claude models do by themselves; and the AI conventions the library follows (llms.txt, Agent Skills, ARD, AI Catalog), which keep changing. Nothing starts it by itself: it is checked while the user is prompting, against the next date in `TODO.md` ("Monthly review of the skills"), a line that also keeps the dates of the past ones. With a Claude model only: any other skips it. Its changelog (`.claude/skills/skill-review/references/changelog.md`) says what each review changed.
 
 ## Workflow
 

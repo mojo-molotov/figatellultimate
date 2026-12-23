@@ -63,6 +63,7 @@ jobs:
         env:
           ASKED: ${{ inputs.mode }}
           FOUND: ${{ steps.select.outputs.mode }}
+        shell: bash
         run: |
           case "$ASKED $FOUND" in
             'rehearse version') next='Changesets are waiting: nothing to pack before their pull request is merged.' ;;

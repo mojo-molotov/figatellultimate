@@ -68,10 +68,8 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
-| `backlog-brainstorming` | whether new backlog candidates cover fixed angles without duplicates |
 | `backlog-consolidation` | whether tracking issues, waves, and duplicate closures keep the backlog coherent |
 | `benchmark-analysis` | what costs time or memory |
-| `boy-scout-rule` | whether touched files received safe, bounded cleanups disclosed in commits |
 | `change-sync` | whether behavior changes stay synchronized across code, tests, docs, and skills |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
@@ -80,7 +78,6 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `dead-code-sweep` | whether dead code removals are backed by knip and repo search |
 | `dependabot` | updates and alerts waiting |
 | `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
-| `developer-onboarding` | whether newcomers have a clear, ordered tour of setup, workflow, and checks |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |

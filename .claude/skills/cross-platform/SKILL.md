@@ -1,18 +1,13 @@
 ---
 name: cross-platform
-description: Use this skill whenever writing CLI commands, file-system helpers, child-process invocations, path handling, scripts, or tests expected to run on Windows, macOS, and Linux.
+description: What has broken here from one system or machine to the next, and where portability is checked. Use this skill whenever writing a CLI command, a file-system helper, a child process, a script or a test expected to run on Windows, macOS and Linux, or when one fails on a single system.
 ---
 
-# Cross-Platform by Default
+# Cross-platform
 
-Design for Windows, macOS, and Linux during implementation rather than discovering failures in late CI jobs.
-
-## Rules
-
-1. **Use portable Node APIs:** prefer `node:path` (`join`, `resolve`), `pathToFileURL`, and `execFileSync` with argument arrays instead of shell strings, hard-coded `/` or `\` separators, or POSIX-only binaries.
-   - **Set `maxBuffer` when the output grows with the repository.** Node keeps 1 MiB by default, then kills the command. The build's `git log` reached 822 KB here, its error was caught as "no git", and every modification date would have gone without a word.
-2. **Handle line endings explicitly:** avoid assuming `\n`-only output when parsing tool stdout or text fixtures (`/\r?\n/`).
-   - **A tool's output depends on its user's configuration.** With `log.showRoot=false` in a machine's git configuration, `git log` lists no file for a root commit, and the shallow clone warning stayed silent. Pass every option the parsing relies on (`--root`), and have the test's fake answer only when it is passed.
-3. **Avoid implicit shell assumptions:** never rely on Bash-only syntax in scripts invoked from Node or cross-platform CI jobs.
-4. **Investigate platform-specific warnings:** treat Windows or macOS differences as real signals, not noise to ignore.
-5. **Confirm via CI matrices:** rely on the Linux/Windows matrix in `.github/workflows/ci.yml` and weekly macOS checks in `.github/workflows/macos.yml`.
+- **A tool's output depends on its user's configuration.** With `log.showRoot=false` in a machine's git configuration, `git log` lists no file for a root commit, and the shallow clone warning stayed silent. Pass every option the parsing relies on (`--root`), and have the test's fake answer only when it is passed.
+- **Ask git for paths with `-z`.** Without it, a path that holds an accent or a quote comes back quoted and escaped (`"caf\303\251/a.mdx"`), and matches nothing. A site under `clients/Café/` lost the date of every page, without a word. Read them between `\0`, never trimmed, and test one such path in a real repository.
+- **A path has two writings on Windows, and a tool may keep either.** `join` gives `\`, TypeScript writes `/`, except for a file an import resolved, whose name it keeps as given. Compared as text, half a package belonged to nobody, and the packages' report found no change in it. Give each path one writing where it comes in (`resolve(path).replaceAll(sep, '/')`), and make what matched nothing an error. A folder written with its final separator shows the same fault on a Mac.
+- **Set `maxBuffer` when the output grows with the repository.** Node keeps 1 MiB by default, then kills the command. The build's `git log` reached 822 KB here, its error was caught as "no git", and every modification date would have gone without a word.
+- **A failure on one system alone is a real one**, never noise to skip: reproduce it, or say what stops you.
+- **Where it is checked:** Linux and Windows at every push (`.github/workflows/ci.yml`), macOS weekly and on demand (`.github/workflows/macos.yml`).

@@ -9,8 +9,8 @@
  * Key design decisions:
  *     - One document both formats read: ARD's (`entries`, each with an `identifier`
  *       `urn:air:<the site's domain>:<name>`, a `displayName`, a `type` and a `url`) and AI Catalog's (its
- *       `specVersion` and its `host`). The app serves it at both well-known paths, which ARD has every agent fetch, the
- *       same bytes and the same media type at each.
+ *       `specVersion` and its `host`; v0.9, https://github.com/Agent-Card/ai-catalog). The app serves it
+ *       at both well-known paths, which ARD has every agent fetch, the same bytes and the same media type at each.
  *     - The identifier anchored to the site's domain, its name checked against ARD's pattern: a name it could not
  *       hold is a programming error, thrown where it is written, never a manifest an agent rejects.
  *     - Plain spaces, one line, in what an agent reads (the names, the description), as in llms.txt.
