@@ -1,6 +1,12 @@
 /**
  * Shell completion generators for `figatellultimate`: bash, zsh, fish, and PowerShell, all derived from one command
  * and option specification (`CompletionSpec`) so completions never drift from `args.ts`.
+ *
+ * Key design decision: a shell reads its script in silence until the first Tab, and only then prints its error on the
+ * reader's line. So the test types lines in each shell the machine has, instead of reading the script.
+ *
+ * Invariants, checked by `completions.test.ts`:
+ *     - Every shell offers the same words after the same line: a command, what the command takes, a mode, an option.
  */
 
 /** Supported shell targets for `figatellultimate completions`. */
@@ -100,33 +106,34 @@ function zshScript(spec: CompletionSpec): string {
   const notationList = notations.join(' ');
   const shellList = shells.join(' ');
 
-  const optLines = options.map((opt) => {
-    const names = opt.short === undefined ? `'--${opt.long}'` : `'{-${opt.short},--${opt.long}}'`;
-    const suffix = opt.long === 'mode' ? `:mode:(${modeList})` : opt.takesValue ? ':value:' : '';
+  const optLines = options.flatMap((opt) => {
+    const names = [...(opt.short === undefined ? [] : [`-${opt.short}`]), `--${opt.long}`];
+    const suffix = opt.long === 'mode' ? `:mode:(${modeList})` : opt.takesValue ? ':value:_files' : '';
 
-    return `    ${names}'[${opt.long}]${suffix}'`;
+    // Written once, an option and its short form are no longer offered.
+    return names.map((name) => `    '(${names.join(' ')})${name}[${opt.long}]${suffix}'`);
   });
 
   return `#compdef ${program}
 _${program}() {
-  local -a commands
-  commands=(${commandList})
+  local curcontext="$curcontext" state line
+  typeset -A opt_args
 
   _arguments -C \\
 ${optLines.join(' \\\n')} \\
     '1:command:(${commandList})' \\
-    '*::arg:->args'
+    '*:arg:->args'
 
   case "$state" in
     args)
-      case "$words[1]" in
+      case "$line[1]" in
         completions)
-          compadd ${shellList}
+          (( \${#line} == 2 )) && compadd ${shellList}
           ;;
         migrate)
-          if (( CURRENT == 2 )); then
+          if (( \${#line} == 2 )); then
             compadd ${migrationList}
-          elif (( CURRENT == 3 )) && [[ "$words[2]" == "notation" ]]; then
+          elif (( \${#line} == 3 )) && [[ "$line[2]" == "notation" ]]; then
             compadd ${notationList}
           fi
           ;;
@@ -172,19 +179,23 @@ function powershellScript(spec: CompletionSpec): string {
   return `# PowerShell completion for ${program}
 Register-ArgumentCompleter -Native -CommandName '${program}' -ScriptBlock {
   param($wordToComplete, $commandAst, $cursorPosition)
-  $tokens = @($commandAst.CommandElements | ForEach-Object { $_.Extent.Text })
-  $prev = if ($tokens.Count -ge 2) { $tokens[$tokens.Count - 2] } else { '' }
+  # The words before the one being written, which is among them only once it has a letter.
+  $before = @($commandAst.CommandElements | ForEach-Object { $_.Extent.Text })
+  if ($wordToComplete -ne '' -and $before.Count -gt 1) { $before = @($before[0..($before.Count - 2)]) }
+  $prev = $before[$before.Count - 1]
   $candidates = @()
 
   if ($prev -eq '-m' -or $prev -eq '--mode') {
     $candidates = @(${quote(modes)})
-  } elseif ($tokens.Count -le 2 -and -not $wordToComplete.StartsWith('-')) {
+  } elseif ($wordToComplete.StartsWith('-')) {
+    $candidates = @(${quote(flags)})
+  } elseif ($before.Count -eq 1) {
     $candidates = @(${quote(commands)})
-  } elseif ($tokens.Count -ge 2 -and $tokens[1] -eq 'completions') {
+  } elseif ($before.Count -eq 2 -and $prev -eq 'completions') {
     $candidates = @(${quote(shells)})
-  } elseif ($tokens.Count -ge 2 -and $tokens[1] -eq 'migrate' -and $tokens.Count -eq 3) {
+  } elseif ($before.Count -eq 2 -and $prev -eq 'migrate') {
     $candidates = @(${quote(migrations)})
-  } elseif ($tokens.Count -ge 3 -and $tokens[1] -eq 'migrate' -and $tokens[2] -eq 'notation') {
+  } elseif ($before.Count -eq 3 -and $before[1] -eq 'migrate' -and $prev -eq 'notation') {
     $candidates = @(${quote(notations)})
   } else {
     $candidates = @(${quote(flags)})
