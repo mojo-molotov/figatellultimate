@@ -1,0 +1,62 @@
+name: Gitflow
+
+# Draws what each train and each batch carried, and what is on its way (`pnpm gitflow:report`), beside the reports.
+on:
+  # The merges of trains and batches start it (`tooling/train-merge.ts`, `tooling/main-merge.ts`): a push does only when
+  # the report itself changes.
+  push:
+    branches: [dev]
+    paths:
+      - 'tooling/gitflow-report.ts'
+      - 'tooling/dashboards/**'
+      - 'tooling/reports-index.ts'
+      - 'tooling/assets/**'
+      - '.github/workflows/gitflow.yml'
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitflow:
+    name: Gitflow
+    if: github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+      contents: write
+      pull-requests: read
+      statuses: read # `gh pr checks` reads them with the checks
+    concurrency:
+      group: reports/gitflow
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: a batch carries the commits its merge brought to main.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Read the trains and the batches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm gitflow:report --out gitflow-report
+      - uses: ./.github/actions/reports-publish
+        with:
+          family: gitflow
+          title: Gitflow
+          frequency: daily
+          markdown: gitflow-report/report.md
+          extra-dir: gitflow-report/files
+          extra-name: files
+          keep: '1'

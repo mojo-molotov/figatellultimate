@@ -1,6 +1,6 @@
 ---
 name: report-dashboards
-description: Design and review the eight custom CI dashboards, their data and their publication on GitHub Pages. Use this skill whenever changing a report view, interpreting benchmark trends, checking graph results, adjusting retention or auditing the dashboards on mobile and desktop. For failing jobs start with ci-triage.
+description: Design and review the nine custom CI dashboards, their data and their publication on GitHub Pages. Use this skill whenever changing a report view, interpreting benchmark trends, checking graph results, adjusting retention or auditing the dashboards on mobile and desktop. For failing jobs start with ci-triage.
 ---
 
 # Custom report dashboards
@@ -19,6 +19,7 @@ Give each view a question a maintainer can answer from the first screen. Write d
 | Lighthouse | Which route and device need attention? | Keep the worst measured score visible beside the averages. Link to the exact audit, preserving query parameters in the detail. |
 | Example | Is a functional check failing or did the output size change? | Match criteria by area and name across configurations. Compare route counts, file counts and compressed sizes separately. Equal totals can hide different failures. |
 | Packages | What would a release break, or make heavier, for its users? | Start with the breaking changes no changeset announces, then read both signatures of what is to check. Indirect changes stay hidden until asked for. |
+| Gitflow | What waits before the next train or batch, and what does each lack? | Select a train or a batch in the flow: what it carries, how it was reviewed, what it closed. A review without its table is unreadable, never clean. |
 | Roadmap | Which active milestone is nearest to completion? | Show outstanding issue counts beside percentages. Exclude completed and empty milestones from the next candidate. |
 | Scaffolding | Which package-manager and template scenario passed or failed? | Filter by status, inspect the step matrix and console output, and link back to the run provenance. |
 
@@ -42,13 +43,13 @@ Every dashboard has a `data.json` beside its page, for its latest run and each r
 
 ## Avoid duplicate navigation
 
-Across all eight dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Matrix Diff and Mermaid Flow tabs replaced `Compare differences →` and `Open in Mermaid Flow →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.
+Across all nine dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Matrix Diff and Mermaid Flow tabs replaced `Compare differences →` and `Open in Mermaid Flow →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.
 
 The one shortcut kept is a selection the tab cannot make by itself: in Graphs, `Explore files →` opens the selected package via `graphs:pkg`. What such a control carries over must be in sight on arrival, or the reader cannot tell what it did: the explorer's package list scrolls to the package, the list only, never the page. A hidden panel has no height, so place it on `dash:tab`, and check it on a short desktop screen (1280 × 720): a row inside its list can still be under the fold.
 
 ## Write for every screen
 
-These rules hold on all eight dashboards and the reports' pages; `tooling/__tests__/dashboards.test.ts` and `reports-index.test.ts` check them on the rendered HTML.
+These rules hold on all nine dashboards and the reports' pages; `tooling/__tests__/dashboards.test.ts` and `reports-index.test.ts` check them on the rendered HTML.
 
 - No em dash (`—`) and no middle dot (`·`), in labels, notes, tooltips and the data the producers write. Write a colon, a comma, a slash or `n/a` for a missing value. Fix the producer rather than the renderer: when its text changes, reset the report branches and run the workflows again (report-reset) instead of parsing the old format.
 - No hover on a phone: write `:hover` rules as usual, and `hoverOnly` (kit, also applied by `reports-index.ts`) moves them into `@media (hover:hover) and (pointer:fine)`. It leaves each where it was written: gathered at the end of the stylesheet, they changed the cascade, and a selected item lost its look when hovered. A state that matters is shown without hovering.
@@ -71,13 +72,14 @@ These rules hold on all eight dashboards and the reports' pages; `tooling/__test
 - A run's date carries its zone, `2026-12-21 02:48 (UTC)` (`runDate`, shared with the reports' pages). On a phone, the previous runs are centered cards, the number above the date.
 - A chart's legend is illustrated: `rt.legend` draws each item's mark (square, dot, line, dashed line) in its color beside its meaning, chips in a row on a desktop and one per line on a phone. Never a sentence of `Color = meaning`.
 
-## Make the eight dashboards work on a phone
+## Make the nine dashboards work on a phone
 
 Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer for the content and controls that exercise it.
 
 - Keep **All reports** a plain link at the same font size as the breadcrumb slash. Align the theme control at the top right on that row. On mobile use an icon with an accessible name describing the action.
 - Use `MOBILE_QUERY` for narrow screens and touch devices, including landscape. Use `rt.search(label)` and `rt.tip`. Never show a global `/ search` shortcut hint in the footer (tabs such as Roadmap overview have no search field) and omit `(/)` from input placeholders. Place the `.search-info` button inside the search input it describes, on its right, never between two controls. Size the input so its whole placeholder shows. Combine field labels, the desktop shortcut and each field’s `data-help` in the same tooltip on hover and focus. Hide empty results entirely and leave a gap below visible results. On mobile omit the `.search-info` button, slash handler and hover tooltips, including native `title` hints. Make essential values readable without hovering.
 - Place hover tooltips above the cursor using their measured `offsetWidth` and `offsetHeight` (falling back below only near the top edge) so they never overlap the hovered dot or neighboring controls.
+- Run axe on each tab at a phone's width with the "+" menu open, and with a tooltip shown: the shared shell had its header out of any landmark and that button inside the list of tabs, on every dashboard, and only the phone showed the second.
 - Keep tabs and each group of filter buttons on one line. The tab strip must never scroll on either axis. Give its dropdown the full height of its tabs without a vertical scrollbar. Check short landscape viewports too. When space runs out, put the excess buttons in a **+** dropdown. Lock `.more-toggle` to `flex: none; width: 40px; min-width: 40px` so flexbox keeps it the same size across tabs. It stands at the right end of its row (`margin-left: auto`), at the same place whichever buttons are folded, never against the last one. Scroll `.tabs` back to the top (`scrollIntoView({ block: 'start' })`) on tab switches (click, keyboard, KPI, `dash:goto`), not on initial hash load. Keep the active choice visible when it fits. Reuse `initDashboardRows`, which collects direct buttons in `.tabs`, `.controls`, `.layer-bar`, `.legend-row` and `.risk-strip` after mounting. Move the original buttons so listeners and selection state survive.
 - Restore the full row with **+** hidden before checking overflow. Compare `scrollWidth` with `clientWidth` on that row so button widths, gaps and padding use the same units. The toggle can change the width of its container. Check that switching from Overview to Flame Graphs settles at 80% and 90% zoom. Recalculate when a hidden panel opens and when the width changes. Defer layout writes from `ResizeObserver` to an animation frame and skip unchanged widths.
 - Give table headers and cells enough width to stay on one line on desktop and mobile. Let the keyboard-focusable `.table-wrap` scroll horizontally. Keep the page itself within the viewport.

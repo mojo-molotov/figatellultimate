@@ -20,6 +20,7 @@ on:
         Graphs,
         Packages,
         Roadmap,
+        Gitflow,
       ]
     types: [completed]
 

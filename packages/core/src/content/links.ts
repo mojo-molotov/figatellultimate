@@ -28,7 +28,7 @@ import { createUrlBuilder, type UrlBuilder } from '../paths/url.js';
 import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
 import type { Entry } from './assemble.js';
-import { withoutCode } from './images.js';
+import { withoutCode } from './code.js';
 import { termPagesOf } from './term-pages.js';
 
 /** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */

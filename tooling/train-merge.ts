@@ -62,6 +62,34 @@ const cellsOf = (line: string): readonly string[] =>
         .map((cell) => cell.trim())
     : [];
 
+/**
+ * The table of a review, under "## Review" in a pull request's description.
+ *
+ * @param body - The description.
+ * @returns The cells of each pass; `no section` or `no table` when there is nothing to read.
+ *
+ * @example
+ * reviewTable('## Review\n\nUnder way.'); // 'no table'
+ */
+export function reviewTable(body: string): 'no section' | 'no table' | readonly (readonly string[])[] {
+  const lines = body.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^## Review\s*$/.test(line));
+
+  if (start === -1) return 'no section';
+
+  const section = lines.slice(start + 1);
+  const next = section.findIndex((line) => /^##? /.test(line));
+  const rows = (next === -1 ? section : section.slice(0, next)).map(cellsOf);
+  const header = rows.findIndex((cells) => cells.join('|') === COLUMNS.join('|'));
+
+  if (header === -1) return 'no table';
+
+  const after = rows.slice(header + 2);
+  const end = after.findIndex((cells) => cells.length === 0);
+
+  return end === -1 ? after : after.slice(0, end);
+}
+
 /** The branch a reviewed pull request joins: `dev` takes trains, `main` takes hotfixes. */
 type Base = 'dev' | 'main';
 
@@ -70,6 +98,30 @@ const FIX = {
   dev: { pattern: /#\d+/g, asked: '#<n>' },
   main: { pattern: /\b[0-9a-f]{12,40}\b/g, asked: "its commit's SHA, 12 characters at least" },
 } as const satisfies Record<Base, { readonly pattern: RegExp; readonly asked: string }>;
+
+/**
+ * What a "Fixed by" cell names as fixes, an answer aside.
+ *
+ * @param cell - The cell's text.
+ * @param base - The branch the pull request joins, which says how a fix is named.
+ * @returns Each fix, as it is written.
+ *
+ * @example
+ * fixesIn('0123456789ab, answered: the other is wrong', 'main'); // ['0123456789ab']
+ */
+export const fixesIn = (cell: string, base: Base): readonly string[] =>
+  [...(cell.split(/\banswered:/i)[0] ?? '').matchAll(FIX[base].pattern)].map(([name]) => name);
+
+/**
+ * Whether a "Fixed by" cell says why a finding asks for no fix.
+ *
+ * @param cell - The cell's text.
+ * @returns Whether it holds `answered:` and a reason.
+ *
+ * @example
+ * isAnswered('answered: the case cannot happen'); // true
+ */
+export const isAnswered = (cell: string): boolean => /\banswered:\s*\S/i.test(cell);
 
 /** The head a line of the table says was read, by 12 characters of its SHA at least. */
 const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
@@ -102,26 +154,13 @@ export function reviewProblems(
   since: (read: string) => readonly Commit[],
   base: Base = 'dev',
 ): readonly string[] {
-  /** What a "Fixed by" cell names, an answer aside. */
-  const fixesIn = (cell: string): readonly string[] =>
-    [...(cell.split(/\banswered:/i)[0] ?? '').matchAll(FIX[base].pattern)].map(([name]) => name);
+  const passes = reviewTable(body);
 
-  const lines = body.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^## Review\s*$/.test(line));
+  if (passes === 'no section') return ['Its description has no "## Review" section: review it (the gitflow skill).'];
 
-  if (start === -1) return ['Its description has no "## Review" section: review it (the gitflow skill).'];
-
-  const section = lines.slice(start + 1);
-  const next = section.findIndex((line) => /^##? /.test(line));
-  const rows = (next === -1 ? section : section.slice(0, next)).map(cellsOf);
-  const header = rows.findIndex((cells) => cells.join('|') === COLUMNS.join('|'));
-
-  if (header === -1)
+  if (passes === 'no table')
     return [`Its "## Review" section has no table: a line per pass, under ${COLUMNS.join(', ')} (the gitflow skill).`];
 
-  const after = rows.slice(header + 2);
-  const end = after.findIndex((cells) => cells.length === 0);
-  const passes = end === -1 ? after : after.slice(0, end);
   const isProof = ([pass = '']: readonly string[]): boolean => pass.toLowerCase() === 'proof';
   const boardedSince = (read: string): readonly Commit[] => (head.startsWith(read) ? [] : since(read));
   const problems: string[] = [];
@@ -131,21 +170,20 @@ export function reviewProblems(
   for (const [index, cells] of passes.entries()) {
     const [pass = '', , findings = '', concerns = '', fixed = '', lesson = ''] = cells;
     const name = `Pass ${pass || String(index + 1)}`;
-    const answered = /\banswered:\s*\S/i.test(fixed);
 
     if (isProof(cells) && !/`[^`]+`/.test(concerns))
       problems.push(`${name} gives no command: write under "Concerns" the one that shows the fault is nowhere left.`);
 
     if (!/^\d+\b/.test(findings)) problems.push(`${name} does not say how many findings it had.`);
     else if (Number.parseInt(findings, 10) > 0) {
-      if (fixesIn(fixed).length === 0 && !answered)
+      if (fixesIn(fixed, base).length === 0 && !isAnswered(fixed))
         problems.push(
           `${name} has findings neither fixed nor answered: "Fixed by" takes ${FIX[base].asked}, or "answered: <why>".`,
         );
 
       const read = headOf(cells);
       const boarded = read === undefined ? [] : boardedSince(read);
-      const missing = fixesIn(fixed).filter((fix) => !boarded.some((commit) => isAmong([fix], commit)));
+      const missing = fixesIn(fixed, base).filter((fix) => !boarded.some((commit) => isAmong([fix], commit)));
 
       if (missing.length > 0) problems.push(`${name} has a fix that is not aboard: ${missing.join(', ')}.`);
 
@@ -169,13 +207,13 @@ export function reviewProblems(
 
     return proved === undefined
       ? []
-      : [{ fixes: fixesIn(cells[4] ?? ''), later: new Set(boardedSince(proved).map(({ sha }) => sha)) }];
+      : [{ fixes: fixesIn(cells[4] ?? '', base), later: new Set(boardedSince(proved).map(({ sha }) => sha)) }];
   });
 
   const isProved = (commit: Commit): boolean =>
     proofs.some(({ fixes, later }) => !later.has(commit.sha) && (mergedIn(commit) === base || isAmong(fixes, commit)));
 
-  const fixes = fixesIn(last[4] ?? '');
+  const fixes = fixesIn(last[4] ?? '', base);
   const boarded = boardedSince(read).filter((commit) => !isProved(commit));
   const unread = boarded.filter((commit) => !isAmong(fixes, commit));
 
@@ -328,6 +366,21 @@ export function markAndMerge(gh: Gh, number: string, head: string, status: strin
 }
 
 /**
+ * Starts the workflow of the Gitflow report, which a merge has just made out of date.
+ *
+ * @param gh - Runs `gh`.
+ * @returns What to say when it did not start, which undoes nothing of the merge; empty otherwise.
+ *
+ * @example
+ * startReport(runGh); // ''
+ */
+export function startReport(gh: Gh): string {
+  const { status, stderr } = gh(['workflow', 'run', 'gitflow.yml', '--ref', 'dev']);
+
+  return status === 0 ? '' : `The Gitflow report was not started, its daily run will catch up: ${stderr.trim()}`;
+}
+
+/**
  * Runs a merge command: its arguments read, its answer written, its exit code set.
  *
  * @param usage - Its path and its arguments, the pull request first.
@@ -361,8 +414,15 @@ export function runMerge(
 
     for (const problem of problems) process.stderr.write(`#${number} does not merge: ${problem}\n`);
 
-    if (problems.length > 0) process.exitCode = 1;
-    else process.stdout.write(`#${number} is in ${base}.\n`);
+    if (problems.length > 0) {
+      process.exitCode = 1;
+
+      return;
+    }
+
+    const note = startReport(runGh);
+
+    process.stdout.write(`#${number} is in ${base}.\n${note === '' ? '' : `${note}\n`}`);
   } catch (error) {
     process.stderr.write(`#${number} may not be merged: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
