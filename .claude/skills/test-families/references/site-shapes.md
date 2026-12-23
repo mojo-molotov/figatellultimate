@@ -25,7 +25,7 @@ An entry that this build leaves out still exists: say "missing" only after looki
 
 ## Values and options
 
-A hunt with decision tables, in December 2026, found eight faults in functions whose tests all passed: each test held the values its author had in mind. Write the table of the values the type allows, and take these rows first.
+A hunt with decision tables, in December 2026, found eleven faults in functions whose tests all passed: each test held the values its author had in mind. Write the table of the values the type allows, and take these rows first.
 
 | Row | What it broke here |
 | --- | --- |
@@ -37,6 +37,9 @@ A hunt with decision tables, in December 2026, found eight faults in functions w
 | A name the standard reads in any case, written in another one | `Default-Src` added after the default, which browsers keep |
 | Each character that separates in the format written, not only the one thought of | `;` was refused in a policy's source, `,` cut the policy in two |
 | A parameter nobody here writes in the address (`fbclid`, `utm_source`) | a shared `/page/3` opened page 1 |
+| A text with something inside it: code, emphasis, a link, a line break | a callout's title stopped at its first `code`, and the rest of the line fell into the body |
+| What a plugin adds by itself, that nobody wrote | GFM's hidden "Footnotes" heading, in English in the table of contents of a French page |
+| A second run after an upgrade, the cache kept | pages compiled by the previous version's plugins were served again |
 | Each value the type allows, tried in what reads it at the other end | `fr` as an Open Graph locale, which wants a territory |
 
 ## Journeys
