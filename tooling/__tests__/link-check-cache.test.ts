@@ -38,6 +38,19 @@ describe('link-check-cache', () => {
     expect(() => nextRetryDelayMs(0, 500, 200)).toThrow(RangeError);
   });
 
+  it.each([
+    ['a title', '[a](https://a.example/b "Title")', 'https://a.example/b'],
+    ['parentheses in its address', '[a](https://a.example/b_(c)).', 'https://a.example/b_(c)'],
+    ['angle brackets', '[a](<https://a.example/b>)', 'https://a.example/b'],
+    ['an image', '![a](https://a.example/b.png)', 'https://a.example/b.png'],
+    ['a reference', '[a][b]\n\n[b]: https://a.example/b', 'https://a.example/b'],
+    ['the address alone', 'See <https://a.example/b>.', 'https://a.example/b'],
+    ['a tag', '<a href="https://a.example/b">a</a>', 'https://a.example/b'],
+    ['a part of a page, asked once', '[a](https://a.example/b#c) [d](https://a.example/b#e)', 'https://a.example/b'],
+  ])('finds a link written with %s', (_, markdown, url) => {
+    expect(extractExternalUrls(markdown)).toEqual([url]);
+  });
+
   it('classifies retryable statuses and extracts external markdown URLs outside fences', () => {
     expect(shouldRetryStatus(429)).toBe(true);
     expect(shouldRetryStatus(503)).toBe(true);
@@ -50,6 +63,7 @@ describe('link-check-cache', () => {
       '```md',
       '[Ignored](https://ignored.example)',
       '```',
+      'Written `[a](https://ignored.example)`.',
     ].join('\n');
 
     expect(extractExternalUrls(md)).toEqual(['https://a.example', 'https://b.example']);

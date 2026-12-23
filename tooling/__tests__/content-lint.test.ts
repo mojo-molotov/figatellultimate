@@ -17,6 +17,12 @@ describe('lintMarkdownContent', () => {
       'echo ok',
       '```',
       '',
+      '````md',
+      '```sh',
+      '````',
+      '',
+      'An image is written `![](a.png)`.',
+      '',
       '### Subsection',
     ].join('\n');
 
