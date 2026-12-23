@@ -437,6 +437,33 @@ describe('ResponsiveBatchList and BatchPagination', () => {
     expect(html).not.toMatch(/<!--\$|<template/);
   });
 
+  it('asks for no menu for a list with a single page', () => {
+    const idle = vi.fn(() => 1);
+    const url: UrlAdapter = { search: '', navigate: () => undefined, href: (search) => `/list${search}` };
+
+    const list = (totalItems: number) => (
+      <LazyBatchPagination
+        batchSize={2}
+        totalItems={totalItems}
+        url={url}
+        locale="en"
+        onPageChange={() => undefined}
+        onPrefetchPage={() => undefined}
+        selectLabels={SELECT_LABELS}
+        paginationLabels={PAGINATION_LABELS}
+      />
+    );
+
+    vi.stubGlobal('requestIdleCallback', idle);
+    vi.stubGlobal('cancelIdleCallback', vi.fn());
+
+    const { rerender } = render(list(2));
+
+    expect(idle).not.toHaveBeenCalled();
+    rerender(list(4));
+    expect(idle).toHaveBeenCalled();
+  });
+
   it('LazyBatchPagination draws its links at once, and the menus as they load', async () => {
     const navigate = vi.fn();
     const url: UrlAdapter = { search: '', navigate, href: (search) => `/list${search}` };

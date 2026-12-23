@@ -16,7 +16,7 @@
  *     - Nothing written in a block or a span is left, whatever the fence, its length and where it stands.
  *     - As many lines after as before.
  *     - A run of backquotes is whole: left open, it is text, and no part of it opens a span.
- *     - Ten times the text takes about ten times as long, whatever it is made of.
+ *     - A long text of one mark, a quotation's or a run of backquotes left open, is read at once.
  *
  * Limitations: a block indented by four spaces is text, as in MDX; the block of an item whose first line is empty is
  * read as standing out of it.
@@ -126,7 +126,7 @@ export function withoutCode(markdown: string, mark = ''): string {
  */
 export function withoutCodeBlocks(markdown: string): string {
   // What the line stands in, outermost first: a quotation, or a list item by the width its text is indented of.
-  let holders: readonly ('quotation' | number)[] = [];
+  const holders: ('quotation' | number)[] = [];
   let fence: string | undefined;
 
   const prose = markdown.split('\n').map((line) => {
@@ -151,7 +151,7 @@ export function withoutCodeBlocks(markdown: string): string {
 
     // Out of its quotation or of its item: the block ended with it.
     if (held < holders.length) {
-      holders = holders.slice(0, held);
+      holders.length = held;
       fence = undefined;
     }
 
@@ -170,7 +170,7 @@ export function withoutCodeBlocks(markdown: string): string {
       const least = mark.trimEnd().length + 1;
 
       // Past four spaces, they are the text's own.
-      holders = [...holders, quotation === undefined ? (mark.length > least + 3 ? least : mark.length) : 'quotation'];
+      holders.push(quotation === undefined ? (mark.length > least + 3 ? least : mark.length) : 'quotation');
       rest = rest.slice(mark.length);
     }
 
