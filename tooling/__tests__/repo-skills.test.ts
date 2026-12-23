@@ -16,7 +16,7 @@
  * missing: a tool may have generated it here, a fresh clone has none.
  *
  * `CLAUDE.md` is limited in lines, as Anthropic advises, and in characters: longer lines would meet the first limit
- * alone.
+ * alone. A `SKILL.md` too, read whole each time its work comes up: what few tasks need goes into its `references/`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -101,7 +101,7 @@ describe('the repository’s skills', () => {
   });
 
   it.each(skills)(
-    '$name: a frontmatter named after its folder, its description saying when to use it @allure.label.tag:docs',
+    '$name: named after its folder, its description saying when to use it, short enough to read whole @allure.label.tag:docs',
     (skill) => {
       const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill.main)?.[1] ?? '';
       const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1] ?? '';
@@ -110,6 +110,7 @@ describe('the repository’s skills', () => {
       expect(description).toContain('Use this skill whenever');
       // The Agent Skills format's limit.
       expect(description.length).toBeLessThanOrEqual(1024);
+      expect(skill.main.length, 'move what few tasks need into its references/').toBeLessThan(20_000);
     },
   );
 
