@@ -122,8 +122,11 @@ export type OwnRootDiagnostic = DiagnosticOf<
   {
     readonly url: string;
     readonly taxonomy: string;
+    /** The URL segment of the taxonomy's pages, e.g. `tags`. */
+    readonly base: string;
     readonly declared: 'list' | 'own' | 'none';
-    readonly found: boolean;
+    /** A page of the site's own, the app's page that lists the terms without a list to show, or nothing. */
+    readonly found: 'own' | 'list' | null;
   },
   string | null
 >;

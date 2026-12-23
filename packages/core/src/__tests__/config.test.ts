@@ -439,6 +439,13 @@ describe("defineConfig: a taxonomy's content", () => {
         taxonomies: { authors: defineTaxonomy(['ada'], { pages: { base: 'authors' } }) },
       }),
     ).toThrow(/collides with generated type "AuthorsTermPage"/);
+    expect(() =>
+      parseConfig({
+        ...valid,
+        collections: { blog: defineCollection({ ...blog, entry: 'authorsTermList' }) },
+        taxonomies: { authors: defineTaxonomy(['ada'], { pages: { base: 'authors', root: 'list' } }) },
+      }),
+    ).toThrow(/collides with generated type "AuthorsTermList"/);
   });
 
   it.each([

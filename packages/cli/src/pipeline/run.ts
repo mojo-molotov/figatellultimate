@@ -22,6 +22,7 @@ import {
   createUrlBuilder,
   loadContent,
   requiredCodeGroupMessages,
+  termListOptionsOf,
   type Assembly,
   type Environment,
   type FigatellultimateConfig,
@@ -200,12 +201,19 @@ async function unusedMessagesOf(
 
   if (usage === undefined) return { check: 'no-tsconfig', diagnostics: [] };
 
+  // The texts the config gives to a list of terms: no code names them.
+  const listed = Object.values(config.taxonomies ?? {}).flatMap(({ pages }) => {
+    const { title, description } = termListOptionsOf(pages) ?? {};
+
+    return [title, description].filter((key) => key !== undefined);
+  });
+
   return {
     check: 'checked',
     diagnostics: findUnusedMessages({
       model,
       defaultLocale: config.locales.default,
-      used: usage.used,
+      used: new Set([...usage.used, ...listed]),
       kept: usage.kept,
       navigation: config.navigation ?? [],
     }),

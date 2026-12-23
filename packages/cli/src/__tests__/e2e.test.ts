@@ -82,6 +82,10 @@ async function runIn(root: string, io: Partial<MainIo>, ...argv: string[]): Prom
 
 /** The page of the list of the tags, as the scaffolder writes it. */
 const LIST_PAGE = 'export default blog.tagListRoute.Page;\n';
+/** A page of the site's own, with a list of its own making. */
+const OWN_LIST_PAGE = "import { TagList } from '@/tag-list';\n\nexport default () => <TagList />;\n";
+/** Another, built with the kit's page. */
+const OWN_KIT_PAGE = 'export default () => <NextTagListPage terms={mine} />;\n';
 
 /**
  * Builds the project with tags whose `pages` are given as written, its app holding these routes under its language, and
@@ -94,8 +98,19 @@ async function buildWithTags(
     app,
     page = 'export default () => null;\n',
     language = '[locale]',
+    folder = 'app',
+    english,
     used = false,
-  }: { content?: string; app: readonly string[]; page?: string; language?: string; used?: boolean },
+  }: {
+    content?: string;
+    app: readonly string[];
+    page?: string;
+    language?: string;
+    folder?: string;
+    /** The frontmatter of the page in English, when it has one. */
+    english?: string;
+    used?: boolean;
+  },
 ): Promise<{ code: number; output: string }> {
   await project.create(
     'figatellultimate.config.ts',
@@ -106,20 +121,24 @@ async function buildWithTags(
       .replace("draft: 'draft'", used ? "draft: 'draft', references: { tags: 'tags' }" : "draft: 'draft'"),
   );
 
-  for (const route of app) await project.create(`app/${language}/${route}/page.tsx`, page);
+  for (const route of app) await project.create(`${folder}/${language}/${route}/page.tsx`, page);
 
   // A page that has the tag, so that the tag has one.
   if (used) await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\ntags: [bot]\n---\nAtlas.\n');
 
   if (content !== undefined) await project.create('content/pages/tags.mdx', `---\ntitle: Tags\n${content}---\nTags.\n`);
 
+  if (english !== undefined)
+    await project.create('content/pages/en/tags.mdx', `---\ntitle: Tags\n${english}---\nTags.\n`);
+
   try {
     return await run('build');
   } finally {
     await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
     await project.remove('content/pages/tags.mdx');
+    await project.remove('content/pages/en/tags.mdx');
     await project.remove('content/pages/atlas.mdx');
-    await project.remove('app');
+    await project.remove(folder.split('/')[0] ?? folder);
   }
 }
 
@@ -335,6 +354,26 @@ export async function rejected(): Promise<void> {
   });
 
   it.each<[string, { content?: string; app?: string[]; page?: string; used?: boolean; pages: string }, RegExp | null]>([
+    [
+      'a list of its own making, not confirmed',
+      { used: true, app: ['tags'], page: OWN_LIST_PAGE, pages: '{ base: "tags", root: "list" }' },
+      /the site has a page/,
+    ],
+    [
+      'its own, built with the kit, confirmed',
+      { app: ['tags'], page: OWN_KIT_PAGE, pages: '{ base: "tags", root: "own" }' },
+      null,
+    ],
+    [
+      "the list's page, where the config announces the site's own",
+      { used: true, app: ['tags'], page: LIST_PAGE, pages: '{ base: "tags", root: "own" }' },
+      /`root: 'own'` leaves it no list/,
+    ],
+    [
+      "the list's page, where the config announces none",
+      { used: true, app: ['tags'], page: LIST_PAGE, pages: '{ base: "tags", root: "none" }' },
+      /`root: 'none'` leaves it no list.*\n.*set `root: 'list'`/,
+    ],
     ['one of the content, not confirmed', { content: '', pages: '{ base: "tags", root: "list" }' }, /this file is a/],
     ['one of the app, not confirmed', { app: ['tags'], pages: '{ base: "tags", root: {} }' }, /the site has a page/],
     ['one of the app, though none is announced', { app: ['tags'], pages: '{ base: "tags", root: "none" }' }, /none/],
@@ -391,6 +430,27 @@ export async function rejected(): Promise<void> {
       if (hint !== undefined) expect(output).toContain(hint);
     },
   );
+
+  // `/tags` is a draft in the default language and published in the other: the app hides the second.
+  it.each([
+    ["the list's page", 'list', 'app', 'tags'],
+    ["the list's page, the site's own announced", 'own', 'app', 'tags'],
+    ["the list's page, the app under src/", 'list', 'src/app', 'tags'],
+    ['the optional route', 'own', 'app', 'tags/[[...url]]'],
+  ])("refuses a page at the tags' root hidden in one language alone: %s", async (_case, root, folder, route) => {
+    const { code, output } = await buildWithTags(`{ base: "tags", root: "${root}" }`, {
+      app: [route],
+      folder,
+      page: LIST_PAGE,
+      content: 'draft: true\n',
+      english: '',
+    });
+
+    expect(code, output).toBe(EXIT.content);
+    expect(output).toContain('en/tags.mdx');
+    expect(output).toContain('/en/tags');
+    expect(output).toContain(`\`[locale]/${route}`);
+  });
 
   it('never writes an absolute path into the generated modules @allure.label.severity:critical', async () => {
     const generated = await project.readDir('.figatellultimate');

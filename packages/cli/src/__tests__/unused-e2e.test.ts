@@ -26,7 +26,7 @@ export default defineConfig({ content: [blog] });
 
 const FIGATELLULTIMATE_CONFIG = `
 import { join } from 'node:path';
-import { defineCollection, defineConfig, defineLocales, segment, slug } from '@figatellultimate/core';
+import { defineCollection, defineConfig, defineLocales, defineTaxonomy, segment, slug } from '@figatellultimate/core';
 import { createContentCollectionsSource } from '@figatellultimate/content-collections';
 
 export default defineConfig({
@@ -36,6 +36,9 @@ export default defineConfig({
     blog: defineCollection({
       entry: 'blogPost', base: 'blog', grammar: [segment('category'), slug()], messages: { category: ['title'] },
     }),
+  },
+  taxonomies: {
+    tags: defineTaxonomy(['bot'], { pages: { base: 'tags', root: { title: 'ui.tags.title', description: 'ui.tags.text' } } }),
   },
   messages: { directory: 'messages', runtime: 'use-intl', schema: 'schema.ts' },
   mdx: {
@@ -63,6 +66,8 @@ export const schema = {
     // figatellultimate-keep: read by the e-mail templates, outside this app
     legacy: { a: _, b: _ },
     picked: _,
+    // Named by the config alone: the texts of the list of the tags.
+    tags: { title: _, text: _ },
     dead: _,
   },
 } as const satisfies MessageSchema;
@@ -83,7 +88,7 @@ export default {
   },
   ui: {
     title: 'title', sort: { asc: 'asc', desc: 'desc' }, search: { trigger: 'trigger', found: 'found' },
-    legacy: { a: 'a', b: 'b' }, picked: 'picked', dead: 'dead',${extra}
+    legacy: { a: 'a', b: 'b' }, picked: 'picked', tags: { title: 'tags', text: 'text' }, dead: 'dead',${extra}
   },
 } as const satisfies AppMessages;
 `;

@@ -612,9 +612,15 @@ function hiddenRootText(
 
 /** What is at the root of a taxonomy's pages, when the config says otherwise. */
 function ownRootText(d: OwnRootDiagnostic): { readonly message: string; readonly hint: string } {
-  const { url, taxonomy, declared, found } = d.data;
+  const { url, taxonomy, base, declared, found } = d.data;
 
-  if (found)
+  if (found === 'list')
+    return {
+      message: `the app's page at ${url} lists the ${taxonomy}, and \`root: '${declared}'\` leaves it no list to show (a 404)`,
+      hint: `for the list, set \`root: 'list'\` in the pages of the ${taxonomy} taxonomy; otherwise, ${declared === 'own' ? 'write yours in its place' : 'remove that page'}`,
+    };
+
+  if (found === 'own')
     return {
       message: `${d.sourcePath === null ? 'the site has' : 'this file is'} a page of yours at ${url}, ${declared === 'list' ? `where the list of the ${taxonomy} would be` : 'where the config announces none'}`,
       hint: `to keep yours, set \`root: 'own'\` in the pages of the ${taxonomy} taxonomy; ${declared === 'list' ? 'for the list, remove yours' : 'otherwise, remove it'}`,
@@ -623,7 +629,7 @@ function ownRootText(d: OwnRootDiagnostic): { readonly message: string; readonly
   return declared === 'list'
     ? {
         message: `the list of the ${taxonomy} has no page: nothing serves ${url}`,
-        hint: `write \`app/[locale]${url.slice(url.lastIndexOf('/'))}/page.tsx\` with the blog kit's \`tagListRoute\`, or a page of yours for another taxonomy; for no list, set \`root: 'none'\` in the pages of the ${taxonomy} taxonomy`,
+        hint: `write \`app/[locale]/${base}/page.tsx\` with the blog kit's \`tagListRoute\`, or a page of yours for another taxonomy; for no list, set \`root: 'none'\` in the pages of the ${taxonomy} taxonomy`,
       }
     : {
         message: `\`root: 'own'\` announces a page of yours at ${url}, and nothing serves one`,
