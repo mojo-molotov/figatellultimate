@@ -9,15 +9,15 @@
  *     - Nothing by default: it changes files outside the repository, which a person decides after reading what.
  *     - A copy in `~/.agent-guard/`, so that switching branch never changes the guard. Run it again to update it. Its
  *       types are removed on the way, its comments kept: any Node of the machine runs it, and a person can read it.
- *     - Claude Code also gets `/afk`, so that the user has nothing long to remember. It runs as the user types it, and
- *       is denied to Claude in the settings: its own flag still lets Claude start a command named in a sentence.
+ *     - Claude Code also gets `/afk` (`agent-guard-mod.ts`), so that the user has nothing long to remember. It is
+ *       written beside the guard, and loaded once they typed the line that adds it: Claude Code asks them, not us.
  *     - The tool's file is completed, never replaced: its other hooks and settings stay, a copy of it is kept beside,
  *       and one that is not plain JSON is left alone, with the lines to add by hand.
  *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - Nothing the user had in the file is lost, and running it twice adds nothing twice.
  *     - A tool whose folder was moved by its own variable (`CODEX_HOME`…) gets the hook where it reads it.
- *     - A command of the user's own named `afk` is never replaced.
+ *     - A command of the user's own named `afk` is never replaced, and is said to hold the name.
  *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -32,24 +32,23 @@ type Json = Readonly<Record<string, unknown>>;
 
 const COPY = 'agent-guard.mjs';
 
-/** What keeps Claude from starting `/afk` itself. */
-const DENIED = ['Skill(afk)', 'Skill(afk *)'];
-
-const SWITCH = `node ~/.agent-guard/${COPY} afk`;
-
-/** The skill behind `/afk`: Claude Code runs its line before Claude reads the result. */
-const AFK_COMMAND = `---
-name: afk
-description: AFK mode, on or off. Alone, says which.
-argument-hint: "[on | off]"
-disable-model-invocation: true
-allowed-tools: Bash(${SWITCH}), Bash(${SWITCH} on), Bash(${SWITCH} off)
----
-
-!\`${SWITCH} $ARGUMENTS\`
-
-Answer with the line above as it is, and nothing else about it. Never ask for a password: the system does, in its own window. Then go on with the work under way, if any. While it is on, the user is away: ask nothing, and run nothing that makes a hook ask. Never switch it yourself.
-`;
+/**
+ * The mod behind `/afk`, by path in its folder: the shape Claude Code installs from. Its version goes up with each
+ * change of the mod: Claude Code keeps its own copy of each version, and goes on loading the one it has.
+ */
+const MOD: Readonly<Record<string, string>> = {
+  '.claude-plugin/plugin.json': `${JSON.stringify({
+    name: 'afk',
+    version: '1.0.0',
+    description: 'AFK mode of the agent guard, switched at once, even while Claude works',
+  })}\n`,
+  '.claude-plugin/marketplace.json': `${JSON.stringify({
+    name: 'agent-guard',
+    owner: { name: 'figatellultimate' },
+    plugins: [{ name: 'afk', source: './' }],
+  })}\n`,
+  'hooks/hooks.json': `${JSON.stringify({ modules: ['./register.ts'] })}\n`,
+};
 
 const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -163,55 +162,30 @@ export function stepFor(tool: Tool, home: string, variables: Variables = {}): St
 
   const others: readonly unknown[] = entries;
   const guarded = JSON.stringify(others).includes(COPY);
-  const permissions = current['permissions'] ?? {};
-  const deny = isRecord(permissions) ? (permissions['deny'] ?? []) : undefined;
 
-  if (tool === 'claude' && (!isRecord(permissions) || !Array.isArray(deny)))
-    return { file, before, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
+  if (guarded) return { file, before, text: undefined, message: 'has the guard already' };
 
-  const denied: readonly unknown[] = Array.isArray(deny) ? deny : [];
-  const missing = tool === 'claude' ? DENIED.filter((name) => !denied.includes(name)) : [];
+  const next = { ...current, hooks: { ...hooks, [event]: [...others, added] } };
 
-  if (guarded && missing.length === 0) return { file, before, text: undefined, message: 'has the guard already' };
-
-  const next = {
-    ...current,
-    ...(missing.length > 0 && isRecord(permissions)
-      ? { permissions: { ...permissions, deny: [...denied, ...missing] } }
-      : {}),
-    ...(guarded ? {} : { hooks: { ...hooks, [event]: [...others, added] } }),
-  };
-
-  const gains = [
-    ...(guarded ? [] : [`one more "${event}" hook`]),
-    ...(missing.length > 0 ? ['/afk denied to Claude'] : []),
-  ];
-
-  return { file, before, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets ${gains.join(', and ')}` };
+  return { file, before, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets one more "${event}" hook` };
 }
 
 /**
- * The `/afk` command of Claude Code, beside its settings.
+ * What is left for the user to type in Claude Code to have `/afk`.
  *
  * @param settings - Claude Code's settings file, as `stepFor` gives it.
- * @returns Its file, its text (`undefined` when it is there, or is the user's own) and what to say.
+ * @param home - The user's home folder.
+ * @returns The line for the user.
  *
  * @example
- * afkCommandFor(stepFor('claude', homedir()).file).message;
+ * afkStepFor(stepFor('claude', homedir()).file, homedir());
  */
-export function afkCommandFor(settings: string): Omit<Step, 'before'> {
-  const file = join(dirname(settings), 'skills', 'afk', 'SKILL.md');
-  const before = contentsOf(file);
+export function afkStepFor(settings: string, home: string): string {
+  const own = join(dirname(settings), 'skills', 'afk', 'SKILL.md');
 
-  if (before === AFK_COMMAND) return { file, text: undefined, message: 'is there already' };
-
-  return before === undefined || before.includes(COPY)
-    ? { file, text: AFK_COMMAND, message: 'gives you /afk on and /afk off' }
-    : {
-        file,
-        text: undefined,
-        message: `is a command of yours, left alone: type "${SWITCH} on" in a terminal instead`,
-      };
+  return contentsOf(own) === undefined
+    ? `For /afk, type in Claude Code: /plugin install afk --marketplace ${join(home, '.agent-guard', 'claude')}`
+    : `${own} is a command of yours named afk, left alone: rename it to have the guard's.`;
 }
 
 /**
@@ -258,14 +232,15 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
 
       if (tool !== 'claude') return [`${file} ${message}`];
 
-      const command = afkCommandFor(file);
+      const mod = join(dirname(guard), 'claude');
+      const source = readFileSync(join(import.meta.dirname, 'agent-guard-mod.ts'), 'utf8');
 
-      if (command.text !== undefined) {
-        mkdirSync(dirname(command.file), { recursive: true });
-        writeFileSync(command.file, command.text);
+      for (const [name, contents] of Object.entries({ ...MOD, 'hooks/register.ts': source })) {
+        mkdirSync(dirname(join(mod, name)), { recursive: true });
+        writeFileSync(join(mod, name), contents);
       }
 
-      return [`${file} ${message}`, `${command.file} ${command.message}`];
+      return [`${file} ${message}`, afkStepFor(file, home)];
     }),
   ];
 }
@@ -294,11 +269,8 @@ if (import.meta.main) {
 
       process.stdout.write(`${file} ${message}\n`);
 
-      if (tool === 'claude') {
-        const command = afkCommandFor(file);
-
-        process.stdout.write(`${command.file} ${command.message}\n`);
-      }
+      if (tool === 'claude')
+        process.stdout.write(`${join(homedir(), '.agent-guard', 'claude')} gets the /afk command, to add yourself\n`);
     }
 
     process.stdout.write('Nothing was written. Read tooling/agent-guard.ts, then run it again with --write.\n');

@@ -22,9 +22,9 @@
  *       `/afk on` in Claude Code, a command the copy answers itself): the guard then refuses everywhere, so that no
  *       question waits for someone who is away. Rejected: letting commands through meanwhile, when nobody would see
  *       what was installed.
- *     - Turning it on asks for the person, in the system's own window: Touch ID or the session's password on a Mac,
- *       Windows Hello, polkit on Linux. Rejected: `sudo`, which gives far more than a proof, and a lock on the file's
- *       rights, which an agent of the same user can undo.
+ *     - Turning it on or off asks for the person, in the system's own window: Touch ID or the session's password on a
+ *       Mac, Windows Hello, polkit on Linux. Rejected: `sudo`, which gives far more than a proof, and a lock on the
+ *       file's rights, which an agent of the same user can undo.
  *     - What it promises is bounded, for a list of forbidden commands never ends: the install commands of the tools it
  *       knows, and a script fetched and run by the same command, as a page tells one to paste them. A disguise, or a
  *       program it does not know, is out of its reach: such a gap is a limitation, not a fault to chase.
@@ -398,7 +398,7 @@ function run(args) {
   let answer;
   if (!context.canEvaluatePolicyError(2, null)) return 'unavailable';
   context.interactionNotAllowed = args[0] !== 'ask';
-  context.evaluatePolicyLocalizedReasonReply(2, 'turn AFK mode on', (ok) => { answer = ok ? 'proved' : 'refused'; });
+  context.evaluatePolicyLocalizedReasonReply(2, 'turn AFK mode ' + args[1], (ok) => { answer = ok ? 'proved' : 'refused'; });
   const end = Date.now() + 60000;
   while (answer === undefined && Date.now() < end)
     $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.05));
@@ -424,7 +424,7 @@ public static class Hello {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   public static IHello From(object factory) { return (IHello)factory; }
   public static object Ask(IHello hello, Guid id) {
-    return hello.RequestVerificationForWindowAsync(GetForegroundWindow(), "Turn AFK mode on", ref id);
+    return hello.RequestVerificationForWindowAsync(GetForegroundWindow(), "Turn AFK mode WANTED", ref id);
   }
 }'
 $verifier = [Windows.Security.Credentials.UI.UserConsentVerifier, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
@@ -446,6 +446,7 @@ if ((Wait-For ([Hello]::Ask($hello, $id)) $result) -eq 'Verified') { 'proved' } 
 /**
  * Asks the system who is at the keyboard, in its own window, which an agent can neither fill in nor read.
  *
+ * @param wanted - The mode asked for, named in the window.
  * @param mode - `'quiet'` goes through the same steps and never opens the window: it cannot prove anything.
  * @returns `'proved'` only once the system recognized the person; `'unavailable'` when it has no way to ask. `said` is
  *     what went wrong, for a test to show.
@@ -453,7 +454,10 @@ if ((Wait-For ([Hello]::Ask($hello, $id)) $result) -eq 'Verified') { 'proved' } 
  * @example
  * provePresence('ask').presence === 'proved';
  */
-export function provePresence(mode: 'ask' | 'quiet'): { readonly presence: Presence; readonly said: string } {
+export function provePresence(
+  mode: 'ask' | 'quiet',
+  wanted: 'on' | 'off' = 'on',
+): { readonly presence: Presence; readonly said: string } {
   const start = (file: string, args: readonly string[]) =>
     spawnSync(file, args, { encoding: 'utf8', timeout: 90_000, windowsHide: true });
 
@@ -487,9 +491,13 @@ export function provePresence(mode: 'ask' | 'quiet'): { readonly presence: Prese
 
   const { stdout, stderr, error } =
     process.platform === 'darwin'
-      ? start('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC, mode])
+      ? start('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC, mode, wanted])
       : process.platform === 'win32'
-        ? start(join(windows, 'powershell.exe'), ['-NoProfile', '-Command', WINDOWS.replace('MODE', mode)])
+        ? start(join(windows, 'powershell.exe'), [
+            '-NoProfile',
+            '-Command',
+            WINDOWS.replace('MODE', mode).replace('WANTED', wanted),
+          ])
         : { stdout: '', stderr: '', error: new Error(`nothing known for ${process.platform}`) };
 
   // Without its program, `spawnSync` gives no text at all.
@@ -500,33 +508,40 @@ export function provePresence(mode: 'ask' | 'quiet'): { readonly presence: Prese
 }
 
 /**
- * Switches the guard's AFK mode, for every tool at once. Turning it on asks for the person first.
+ * Switches the guard's AFK mode, for every tool at once. Each change asks for the person first; asked for the mode it
+ * is already in, it says so and opens no window.
  *
  * @param state - `'on'`, `'off'`, or anything else to only read it.
  * @param flag - The file whose presence means "away".
  * @param prove - What asks for the person: a seam for the tests, which must never open the system's window.
- * @returns What to tell the user, `On.` or `Off.` first.
+ * @returns What to tell the user, in a few words that always name the mode it is in.
  *
  * @example
- * switchAfk('on', join(homedir(), '.agent-guard', 'afk'));
+ * switchAfk('on', join(homedir(), '.agent-guard', 'afk')); // 'On.', or 'Already on.'
  */
 export function switchAfk(
   state: string | undefined,
   flag: string,
-  prove: () => { readonly presence: Presence } = () => provePresence('ask'),
+  prove: (wanted: 'on' | 'off') => { readonly presence: Presence } = (wanted) => provePresence('ask', wanted),
 ): string {
-  if (state === 'off') rmSync(flag, { force: true });
+  const current = existsSync(flag) ? 'on' : 'off';
 
-  if (existsSync(flag)) return 'On.';
+  if (state !== 'on' && state !== 'off') return current === 'on' ? 'On.' : 'Off.';
 
-  if (state !== 'on') return 'Off.';
+  if (state === current) return `Already ${current}.`;
 
-  const { presence } = prove();
+  const { presence } = prove(state);
 
-  if (presence === 'refused') return 'Off. You were not recognized: type it again.';
+  if (presence === 'refused') return `Still ${current}: you were not recognized.`;
 
   if (presence === 'unavailable')
-    return 'Off. This machine has no way to ask who you are: see "When you are away" in the guide of the guard.';
+    return `Still ${current}: this machine has no way to ask who you are, see "When you are away" in the guide of the guard.`;
+
+  if (state === 'off') {
+    rmSync(flag, { force: true });
+
+    return 'Off.';
+  }
 
   mkdirSync(dirname(flag), { recursive: true });
   writeFileSync(flag, '');

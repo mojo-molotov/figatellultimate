@@ -4,10 +4,12 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { install, stepFor } from '../agent-guard-install.ts';
+import { register, type Engine } from '../agent-guard-mod.ts';
 import { answerTo, provePresence, reasonFor, switchAfk, TOOLS } from '../agent-guard.ts';
+import { ASYNC_TIMEOUT } from '../timeouts.ts';
 
 /** A folder of the test's own, removed once it is over. */
 function temporary(): string {
@@ -252,30 +254,47 @@ describe('install', () => {
     expect(answer()).toContain('"ask"');
     switchAfk('on', join(home, '.agent-guard', 'afk'), () => ({ presence: 'proved' }));
     expect(answer()).toContain('"deny"');
-    switchAfk('off', join(home, '.agent-guard', 'afk'));
+    switchAfk('off', join(home, '.agent-guard', 'afk'), () => ({ presence: 'proved' }));
     expect(answer()).toContain('"ask"');
   });
 
   it.each([
-    ['proved', 'On.', true],
-    ['refused', 'Off.', false],
-    ['unavailable', 'Off.', false],
-  ] as const)('turns AFK mode on for a person the system recognized: %s gives %s', (presence, said, on) => {
+    ['on', 'proved', 'On.'],
+    ['on', 'refused', 'Still off: '],
+    ['on', 'unavailable', 'Still off: '],
+    ['off', 'proved', 'Off.'],
+    ['off', 'refused', 'Still on: '],
+    ['off', 'unavailable', 'Still on: '],
+  ] as const)('turns AFK mode %s for a person the system recognized: %s gives “%s”', (wanted, presence, said) => {
     const flag = join(temporary(), 'guard', 'afk');
-    let asked = 0;
+    const proved = () => ({ presence: 'proved' }) as const;
+    const asked: string[] = [];
 
-    const prove = () => {
-      asked += 1;
-
-      return { presence };
+    const never = () => {
+      throw new Error('the person was asked for');
     };
 
-    expect(switchAfk(undefined, flag, prove)).toBe('Off.');
-    expect(switchAfk('off', flag, prove)).toBe('Off.');
-    expect(asked).toBe(0);
-    expect(switchAfk('on', flag, prove).split(' ')[0]).toBe(said);
-    expect(existsSync(flag)).toBe(on);
-    expect(asked).toBe(1);
+    if (wanted === 'off') switchAfk('on', flag, proved);
+
+    const before = existsSync(flag);
+
+    const answer = switchAfk(wanted, flag, (mode) => {
+      asked.push(mode);
+
+      return { presence };
+    });
+
+    const isOn = existsSync(flag);
+    const now = isOn ? 'on' : 'off';
+
+    expect(answer.startsWith(said)).toBe(true);
+    expect(asked).toEqual([wanted]);
+    expect(isOn).toBe(presence === 'proved' ? wanted === 'on' : before);
+
+    // Read, or asked for what it is: no window, and nothing changes.
+    expect(switchAfk(undefined, flag, never)).toBe(isOn ? 'On.' : 'Off.');
+    expect(switchAfk(now, flag, never)).toBe(`Already ${now}.`);
+    expect(existsSync(flag)).toBe(isOn);
   });
 
   it('reaches what this system asks with, and proves nothing without its window', () => {
@@ -287,50 +306,115 @@ describe('install', () => {
     if (process.platform !== 'linux') expect(said).toBe('');
   });
 
-  it('gives Claude Code /afk, which switches the mode for the user and is denied to Claude', () => {
+  it('gives Claude Code /afk beside the guard, and says the line that adds it', () => {
     const home = temporary();
-    const { file } = stepFor('claude', home);
-    const command = join(home, '.claude', 'skills', 'afk', 'SKILL.md');
+    const mod = join(home, '.agent-guard', 'claude');
+    const own = join(home, '.claude', 'skills', 'afk', 'SKILL.md');
+    const json = (name: string): unknown => JSON.parse(readFileSync(join(mod, name), 'utf8'));
+
+    expect(install(['claude'], home).at(-1)).toContain(`/plugin install afk --marketplace ${mod}`);
+    expect(json('.claude-plugin/marketplace.json')).toMatchObject({ plugins: [{ name: 'afk', source: './' }] });
+    expect(json('.claude-plugin/plugin.json')).toMatchObject({ name: 'afk' });
+    expect(json('hooks/hooks.json')).toEqual({ modules: ['./register.ts'] });
+    // Alone in its folder, it reads nothing of this repository.
+    expect(readFileSync(join(mod, 'hooks', 'register.ts'), 'utf8')).not.toMatch(/^import /m);
+
+    // A command of the user's own holds the name.
+    mkdirSync(join(own, '..'), { recursive: true });
+    writeFileSync(own, 'mine');
+    expect(install(['claude'], home).at(-1)).toContain(own);
+    expect(readFileSync(own, 'utf8')).toBe('mine');
+  });
+
+  it('switches the mode for the person at the terminal alone, and shows it at once', async () => {
+    const asked: (readonly string[])[] = [];
+    const toasts: string[] = [];
+    const reminders: (string | undefined)[] = [];
+    const registered: unknown[] = [];
+    let state = 'Off.';
+    const hooks = new Map<string, unknown>();
+
+    const engine: Engine = {
+      env: { get: (name) => Promise.resolve(name === 'USERPROFILE' ? '/home/me' : undefined) },
+      process: {
+        run: (argv) => {
+          asked.push(argv);
+          const wanted = argv[3] === 'on' ? 'On.' : argv[3] === 'off' ? 'Off.' : undefined;
+          const said = wanted === state ? `Already ${state.toLowerCase()}` : (wanted ?? state);
+
+          state = wanted ?? state;
+
+          return Promise.resolve({ stdout: `${said}\n`, stderr: '' });
+        },
+      },
+      ui: { status: (text) => reminders.push(text), toast: (text) => toasts.push(text) },
+      command: { register: (command) => Promise.resolve(registered.push(command)) },
+    };
+
+    const call = async (event: string, ...given: readonly unknown[]): Promise<unknown> => {
+      const hook = hooks.get(event);
+
+      if (typeof hook !== 'function') throw new TypeError(`a hook expected for ${event}`);
+
+      const answer: unknown = await Reflect.apply(hook, undefined, [engine, ...given]);
+
+      return answer;
+    };
+
+    register((event: string, ...rest: readonly unknown[]) => {
+      hooks.set(event, rest.at(-1));
+    });
+    await expect(call('session.start', {}, () => 'started')).resolves.toBe('started');
+    expect(registered).toMatchObject([{ name: 'afk', immediate: true }]);
+    await vi.waitFor(
+      () => {
+        expect(reminders).toEqual([undefined]);
+      },
+      { timeout: ASYNC_TIMEOUT },
+    );
+
+    const type = (args: string, kind = 'composer') => call('command.run', { args, origin: { kind } });
+
+    const answers = [await type('on'), await type('on'), await type(''), await type(' off '), await type('off')];
+    const said = ['On.', 'Already on.', 'On.', 'Off.', 'Already off.'];
+
+    expect(answers).toMatchObject(said.map((text) => ({ text })));
+    expect(toasts).toEqual(said.map((text) => `AFK: ${text}`));
+    // The reminder stays as long as the mode is on, whatever was asked.
+    expect(reminders.slice(1).map((text) => text?.includes('/afk off'))).toEqual([
+      true,
+      true,
+      true,
+      undefined,
+      undefined,
+    ]);
+
+    const script = '/home/me/.agent-guard/agent-guard.mjs';
+    const reached = [[], ['on'], ['on'], [], ['off'], ['off']].map((words) => ['node', script, 'afk', ...words]);
+
+    expect(asked).toEqual(reached);
+
+    for (const kind of ['bridge', 'sdk', 'scheduled-trigger', 'peer'])
+      await expect(type('off', kind)).resolves.toEqual({ text: 'Only you can type this, in this terminal.' });
+
+    await expect(type('maybe')).resolves.toEqual({ text: '/afk, /afk on or /afk off.' });
+    expect(asked).toEqual(reached);
+  });
+
+  it('answers the command from the copy, as the mode stands', () => {
+    const home = temporary();
     const copy = join(home, '.agent-guard', 'agent-guard.mjs');
     const flag = join(home, '.agent-guard', 'afk');
 
-    // A guard installed before the command existed: run again, it gains the command and no second hook.
-    install(['claude'], home);
-    writeFileSync(file, JSON.stringify({ hooks: { PreToolUse: [{ hooks: [{ command: `node "${copy}" claude` }] }] } }));
-    rmSync(command);
     install(['claude'], home);
 
-    const settings = readFileSync(file, 'utf8');
+    // Never a change here: it would open the system's window on the machine that runs the tests.
+    const say = (...typed: readonly string[]) =>
+      execFileSync(process.execPath, [copy, 'afk', ...typed], { input: '' }).toString();
 
-    expect(settings.split('agent-guard.mjs')).toHaveLength(2);
-    expect(JSON.parse(settings)).toMatchObject({ permissions: { deny: ['Skill(afk)', 'Skill(afk *)'] } });
-
-    const text = readFileSync(command, 'utf8');
-    const run = /^!`node ~\/\.agent-guard\/agent-guard\.mjs (.*) \$ARGUMENTS`$/m.exec(text)?.[1] ?? '';
-
-    // A header that is not YAML is dropped whole, and with it what keeps Claude from starting the command.
-    const header = (text.split('---\n')[1] ?? '').trimEnd().split('\n');
-
-    expect(header).toContain('disable-model-invocation: true');
-    expect(header.filter((line) => !/^[\w-]+: (?:"[^"]*"|(?:(?!: ).)+)$/.test(line))).toEqual([]);
-
-    // Never `on` here: it would open the system's window on the machine that runs the tests.
+    expect([say(), say('off')]).toEqual(['Off.\n', 'Already off.\n']);
     switchAfk('on', flag, () => ({ presence: 'proved' }));
-
-    for (const [typed, state] of [
-      [[], true],
-      [['off'], false],
-      [[], false],
-    ] as const) {
-      const said = execFileSync(process.execPath, [copy, run, ...typed], { input: '' }).toString();
-
-      expect(said).toBe(state ? 'On.\n' : 'Off.\n');
-      expect(existsSync(flag)).toBe(state);
-    }
-
-    writeFileSync(command, 'mine');
-    expect(install(['claude'], home).at(-1)).toContain('left alone');
-    expect(readFileSync(command, 'utf8')).toBe('mine');
+    expect([say(), say('on')]).toEqual(['On.\n', 'Already on.\n']);
   });
 
   it.each(TOOLS)('adds one hook to the file of %s, once, and keeps what it held', (tool) => {
@@ -371,7 +455,7 @@ describe('install', () => {
     install(['claude'], home);
 
     expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
-      permissions: { deny: [...permissions.deny, 'Skill(afk)', 'Skill(afk *)'] },
+      permissions,
       hooks: { PreToolUse: [{ matcher: 'Bash|Monitor|PowerShell' }] },
     });
   });

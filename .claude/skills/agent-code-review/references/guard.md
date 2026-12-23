@@ -30,7 +30,7 @@ It copies the guard to `~/.agent-guard/` and adds one hook to the file of each t
 
 | Tool | File completed | When it finds something | Left for you |
 | --- | --- | --- | --- |
-| Claude Code | `~/.claude/settings.json`, and `skills/afk/` beside it for the `/afk` command | asks you | nothing |
+| Claude Code | `~/.claude/settings.json` | asks you | type the line it prints, for [`/afk`](#when-you-are-away) |
 | Grok | the same: it reads Claude Code's hooks | asks you | trust the folder, or Grok runs no hook in it |
 | Codex | `~/.codex/hooks.json` | refuses, since Codex runs a command whose hook asks | approve it once: `/hooks` |
 | Gemini CLI | `~/.gemini/settings.json` | refuses: it knows no such question | nothing |
@@ -42,20 +42,28 @@ The shapes for Gemini and Copilot come from [their](https://geminicli.com/docs/h
 
 **Update it** by running the command again after a `git pull`: the copy never follows the repository by itself. It is plain JavaScript, run by the Node of the folder you are in, 20 or later. The installed guard stops an agent that updates it, since a branch could bring a weaker one: do it from `dev`, and say yes or type it yourself.
 
-**Remove it** by deleting `~/.agent-guard/`, the hook that names it in the file of each tool, and `~/.claude/skills/afk/` with the two `Skill(afk` lines of Claude Code's settings.
+**Remove it** by deleting `~/.agent-guard/`, the hook that names it in the file of each tool, and by typing `/plugin uninstall afk` in Claude Code.
 
 ## When you are away
 
-In Claude Code, type `/afk on` before you leave and `/afk off` when you are back; `/afk` alone says where it stands. The guard's installation adds this command for you alone: Claude is denied it in your settings, even when you name it in a sentence. In any other tool, use a terminal, from the clone:
+In Claude Code, type `/afk on` before you leave and `/afk off` when you are back; `/afk` alone says where it stands. It answers at once, even while Claude works, and a reminder stays under the prompt while the mode is on. Claude cannot start it: only your own Enter, in this terminal, does.
+
+To have it, type in Claude Code the line that the guard's installation prints, once:
+
+```text
+/plugin install afk --marketplace <your home>/.agent-guard/claude
+```
+
+It loads the copy on your machine, which you can read there, and nothing from the network. Without a recent Claude Code, or in any other tool, use a terminal, from the clone:
 
 ```sh
 pnpm guard:agents afk on    # before you leave
 pnpm guard:agents afk off   # when you are back
 ```
 
-Turning it on asks who you are, in a window of the system: Touch ID or the session's password on a Mac, Windows Hello (face, fingerprint or PIN) on Windows, polkit's window on a Linux desktop, which wants an administrator's password. **Type a password in that window only, never in a terminal nor in a conversation**: the guard receives one word, recognized or not. Cancel, and the mode stays off. Turning it off asks nothing.
+Turning it on, and off again, asks who you are, in a window of the system: Touch ID or the session's password on a Mac, Windows Hello (face, fingerprint or PIN) on Windows, polkit's window on a Linux desktop, which wants an administrator's password. **Type a password in that window only, never in a terminal nor in a conversation**: the guard receives one word, recognized or not. Cancel, and the mode stays as it was. Asked for the mode it is already in, it answers `Already on.` or `Already off.` and opens no window.
 
-Without any of these (no Windows Hello, a server, WSL), the command says so and the mode stays off. Create the file yourself, in a terminal of yours: `touch ~/.agent-guard/afk`.
+Without any of these (no Windows Hello, a server, WSL), the command says so and changes nothing. In a terminal of yours, `touch ~/.agent-guard/afk` turns it on and `rm ~/.agent-guard/afk` turns it off.
 
 While it is on, the guard refuses where it would have asked, in every tool: no question waits for you, and nothing is installed meanwhile. The agent is told to write the command down for your return. Type it yourself: saying that you leave changes nothing, and an agent that tries to switch it is stopped.
 
