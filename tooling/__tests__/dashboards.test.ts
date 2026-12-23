@@ -598,7 +598,10 @@ describe('custom report dashboards', () => {
     expect(scHtml).not.toContain('badge(step.status,');
     expect(scHtml).toContain('Step Matrix');
     expect(scHtml).toContain('All managers');
-    expect(scHtml).toContain('Failed only');
+    // The filter offers the three states a scenario can be told in: one partly skipped is not under "Passed".
+    expect(scHtml).toMatch(
+      /\[\s*['"]Failed['"],\s*['"]Failed['"]\s*\],\s*\[\s*['"]Partial['"],\s*['"]Partial['"]\s*\]/,
+    );
     expect(scHtml).toContain('controls sc-filters');
     expect(scHtml).not.toMatch(/el\(['"]button['"],\s*['"]chip['"]/);
     expect(scHtml).not.toContain('markdown.html');
