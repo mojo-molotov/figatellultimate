@@ -60,6 +60,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `repo-audit` | audit the repository, whole or one side of it, and write its report |
 | `report-dashboards` | design, review and validate the custom CI dashboards and their data retention |
 | `report-reset` | reset or rebuild published report branches and dashboards safely without touching main or dev |
+| `research-wiki` | search and feed the wiki where language models keep figures, dead ends and readings |
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |

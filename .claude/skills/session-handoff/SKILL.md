@@ -15,6 +15,7 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 | What an issue has and lacks | a comment on it |
 | Order of the work, next step, what waits for the user | `TODO.md`, its "Resume from" line first |
 | A lesson | the skill it concerns, never the handoff |
+| A figure, a dead end, a platform's behavior | the wiki (**research-wiki**) |
 
 ## The todolist
 
@@ -43,7 +44,8 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 4. For each branch, write its issue, its head's SHA, the last check **run on that SHA** and its result, then the exact next command. "Checked before the rebase" is not "checked".
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.
 6. Copy the user's open questions and standing requests word for word. An approval covers the action it was given for: do not hand it over as a general one.
-7. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
+7. Publish what was learned and has no place in the repository (**research-wiki**).
+8. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
 
 ## While the user is away
 
