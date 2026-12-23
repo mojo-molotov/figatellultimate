@@ -62,13 +62,19 @@ describe('rehypeCallouts', () => {
     });
   });
 
-  const footnote: CalloutNode = { ...element('a', [text('1')]), properties: { dataFootnoteRef: true } };
+  const footnote: CalloutNode = { ...element('a', [text('1')]), properties: { href: '#fn-1' } };
+  const link: CalloutNode = { ...element('a', [text('le lire')]), properties: { href: '/guide' } };
+  const over = (start: number, end: number) => ({ start: { line: start }, end: { line: end } });
 
   // The marker's line is the title, whatever it is written with; the attribute that carries it holds text.
   it.each([
     [
       'code in it',
-      [text('[!NOTE] Lire '), element('code', [text('le guide')]), text(' avant\nLe corps.')],
+      [
+        text('[!NOTE] Lire '),
+        { ...element('code', [text('le guide')]), position: over(1, 1) },
+        text(' avant\nLe corps.'),
+      ],
       'Lire le guide avant',
       ['Le corps.'],
     ],
@@ -84,7 +90,19 @@ describe('rehypeCallouts', () => {
       'Titre',
       ['Le corps.'],
     ],
-    ['nothing after it', [text('[!NOTE] Voir '), element('a', [text('ici')])], 'Voir ici', undefined],
+    ['nothing after it', [text('[!NOTE] Voir '), element('em', [text('ici')])], 'Voir ici', undefined],
+    [
+      'a link, which stays one in the body',
+      [text('[!NOTE] Guide : '), link],
+      'Guide :',
+      [{ a: ['le lire'], properties: { href: '/guide' } }],
+    ],
+    [
+      'code that goes on after it, kept whole in the body',
+      [text('[!NOTE] Lancer '), { ...element('code', [text('pnpm install')]), position: over(1, 2) }, text(' ici.')],
+      'Lancer',
+      [{ code: ['pnpm install'] }, 'ici.'],
+    ],
     [
       'an image, which no text replaces: kept in the body',
       [text('[!NOTE] Un logo '), element('img', []), text(' ici\nLe corps.')],
