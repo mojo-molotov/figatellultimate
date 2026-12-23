@@ -42,12 +42,15 @@ describe('readGitLastModifiedMap', () => {
 
         if (args[1] === '--show-toplevel') return '/repo\n';
 
+        if (args[1] === '--show-prefix') return 'site/\n';
+
         return '\u001eh2\u001f2026-12-20T10:00:00Z\u001fh1\0\ncontent/a.mdx\0content/b.mdx\0\u001eh1\u001f2026-11-01T08:00:00Z\u001f\0\ncontent/a.mdx\0content/c.mdx\0';
       },
     });
 
     expect(batch.shallow).toBe(false);
     expect(batch.root).toBe('/repo');
+    expect(batch.prefix).toBe('site/');
     expect(batch.dates.get('content/a.mdx')).toBe('2026-12-20T10:00:00Z');
     expect(batch.dates.get('content/b.mdx')).toBe('2026-12-20T10:00:00Z');
     expect(batch.dates.get('content/c.mdx')).toBe('2026-11-01T08:00:00Z');
@@ -114,7 +117,7 @@ describe('readGitLastModifiedMap', () => {
       },
     });
 
-    expect(none).toEqual({ root: undefined, shallow: false, dates: new Map(), truncated: new Set() });
+    expect(none).toEqual({ root: undefined, prefix: '', shallow: false, dates: new Map(), truncated: new Set() });
   });
 
   it('dates every file of a real history: a log past the 1 MiB Node keeps by default, a path git would quote', () => {

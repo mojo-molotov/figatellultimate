@@ -48,7 +48,7 @@ export function cacheFileOf(directory: string, name: string): string {
  * @returns Its SHA-256, in base64url.
  *
  * @example
- * digestOf('body'); // 'IwaMvB…'
+ * digestOf('body'); // 'Iw2DWN…'
  */
 export function digestOf(data: string | Uint8Array): string {
   return createHash('sha256').update(data).digest('base64url');

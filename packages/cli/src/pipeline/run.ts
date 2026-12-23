@@ -13,7 +13,7 @@
  *     - A second run without changes rewrites nothing, and the output holds no absolute path.
  */
 import { readFile } from 'node:fs/promises';
-import { join, posix, relative } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { emit, type ReadingMemo } from '@figatellultimate/codegen';
 import {
@@ -263,7 +263,6 @@ function gitDatesOf(
 
   if (batch.root === undefined) return { lastModified: undefined, diagnostics: [] };
 
-  const prefix = relative(batch.root, directory).replaceAll('\\', '/');
   const mapped = new Map<string, string>();
   const undated = new Map<string, { readonly entries: number; readonly field: string | null }>();
 
@@ -273,7 +272,7 @@ function gitDatesOf(
 
     if (colDir === undefined) continue;
 
-    const repoPath = posix.join(prefix, colDir.replaceAll('\\', '/'), sourcePath);
+    const repoPath = posix.join(batch.prefix, colDir.replaceAll('\\', '/'), sourcePath);
     const date = batch.dates.get(repoPath);
 
     if (date !== undefined) mapped.set(`${name}\u0000${sourcePath}`, date);

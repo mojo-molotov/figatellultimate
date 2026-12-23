@@ -335,7 +335,7 @@ export function splitBlogIndex(items: readonly PostItem[]): SplitBlogIndex {
  * @returns Its count of chunks.
  *
  * @example
- * chunkCountOf(500); // 17
+ * chunkCountOf(500); // 21
  */
 export const chunkCountOf = (count: number): number =>
   indexStrategyOf(count) === 'split' ? Math.ceil(count / CARD_CHUNK) : 0;

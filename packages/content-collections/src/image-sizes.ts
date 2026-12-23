@@ -15,6 +15,7 @@
  *
  * Invariants, checked by `image-sizes.test.ts`:
  *     - A local image gets its file's size, its URL decoded.
+ *     - A photo stored on its side gets the size it is shown in, upright.
  *     - An author's size, a remote, inline or missing image and a path out of the public folder are left as they are.
  */
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
@@ -76,7 +77,7 @@ function sizeOf(file: string): Dimensions | undefined {
 
     if (cached !== undefined && cached.mtimeMs === stat.mtimeMs && cached.bytes === stat.size) return cached.size;
 
-    let measured: { readonly width: number; readonly height: number };
+    let measured: Dimensions & { readonly orientation?: number | undefined };
 
     try {
       measured = imageSize(readStart(file, Math.min(stat.size, HEADER_BYTES)));
@@ -86,8 +87,10 @@ function sizeOf(file: string): Dimensions | undefined {
       measured = imageSize(readStart(file, stat.size));
     }
 
-    const size =
-      measured.width > 0 && measured.height > 0 ? { width: measured.width, height: measured.height } : undefined;
+    const { width, height, orientation = 1 } = measured;
+    // From 5 to 8, EXIF asks for a quarter turn: browsers make it, and the sides change places. Beyond, it says nothing.
+    const shown = orientation >= 5 && orientation <= 8 ? { width: height, height: width } : { width, height };
+    const size = width > 0 && height > 0 ? shown : undefined;
 
     sizeCache.set(file, { mtimeMs: stat.mtimeMs, bytes: stat.size, size });
 

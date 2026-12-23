@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Writable } from 'node:stream';
@@ -584,7 +584,12 @@ export async function rejected(): Promise<void> {
       );
       expect(shallow.output).toContain('`fetch-depth: 0` in actions/checkout');
       expect(shallow.output).toContain('[shallow-git-history]');
+
+      // Reached through a link, the folder has another path than the one git gives: the same files all the same.
+      await symlink(clone, `${clone}-linked`, 'junction');
+      expect((await runIn(`${clone}-linked`, {}, 'check')).output).toContain('[shallow-git-history]');
     } finally {
+      await rm(`${clone}-linked`, { force: true, recursive: true });
       await rm(join(project.basePath, '.git'), { recursive: true, force: true });
       await rm(clone, { recursive: true, force: true });
       await project.remove('.gitignore');
