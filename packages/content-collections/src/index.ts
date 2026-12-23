@@ -51,6 +51,7 @@
  *     - A transform reads the inherited fields, never a document the schema rejects (`content-source.test.ts`).
  *     - No document or diagnostic holds an absolute path (`*.test.ts`).
  *     - A collection moved to another folder is read and watched there from the next run (`content-source.test.ts`).
+ *     - A change reported between two runs is in the next one that can read it (`content-source.test.ts`).
  *     - The watch matches a build from scratch on every OS (the CLI's watch lab).
  */
 import { readFile } from 'node:fs/promises';
@@ -377,6 +378,8 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
   const open = async (session: Session): Promise<void> => {
     // The config about to be imported registers its compilers again.
     channel().compilers = [];
+    // The scan about to start reads what was reported until now, never what is reported from here on.
+    changedPaths.clear();
 
     const created = await createBuilder(configPath, { configName: CONFIG_MODULE });
 
@@ -410,7 +413,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     }
 
     builder = created;
-    // A fresh builder has scanned the disk itself: nothing to reconcile until its first build.
+    // A fresh builder has scanned the disk itself: nothing to reconcile until its first build, but what changes after.
     state = undefined;
   };
 
@@ -454,14 +457,24 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
       const rootChanged = located.some((file) => file.sourcePath === '');
       const changed = located.filter((file) => file.sourcePath !== '');
 
-      if (state === undefined || builder === undefined) return;
+      if (builder === undefined || (state === undefined && located.length === 0)) return;
 
-      const plan = rootChanged
-        ? ({ kind: 'rescan' } as const)
-        : planSync({ ...state, listed, changed, threshold: RESCAN_THRESHOLD });
+      // Before its first build, what a builder holds is not known: a change reported since its scan asks for another.
+      const plan =
+        rootChanged || state === undefined
+          ? ({ kind: 'rescan' } as const)
+          : planSync({ ...state, listed, changed, threshold: RESCAN_THRESHOLD });
 
-      if (plan.kind === 'rescan') await open(session);
-      else for (const operation of plan.operations) await builder.sync(operation.modification, absoluteOf(operation));
+      if (plan.kind === 'rescan') {
+        await open(session);
+
+        return;
+      }
+
+      for (const operation of plan.operations) await builder.sync(operation.modification, absoluteOf(operation));
+
+      // A folder whose listing failed was left as it was: what changed in it waits for the run that lists it.
+      for (const file of changed) if (!Object.hasOwn(listed, file.collection)) changedPaths.add(absoluteOf(file));
     } catch (error) {
       for (const path of pendingPaths) changedPaths.add(path);
 
