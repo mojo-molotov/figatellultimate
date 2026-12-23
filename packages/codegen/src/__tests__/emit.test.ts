@@ -323,6 +323,22 @@ describe('emit', () => {
 
   it('is deterministic: byte-identical output whatever the order of the documents', () => {
     expect(generate('reverse')).toEqual(generate());
+
+    // The pages of a term too, whose posts have no date to tell them apart: by their names.
+    const pages = { base: 'tags', perPage: 1, index: 'tag-listing', root: 'list' } as const;
+    const paged = defineConfig({ ...config, taxonomies: { tags: defineTaxonomy(['cello', 'drums'], { pages }) } });
+
+    const given = assembly();
+    const reversed = { ...given, entries: [...given.entries].reverse() };
+
+    const [forward = [], reverse = []] = [given, reversed].map((one) => [
+      ...emit({ config: paged, assembly: one, outputDirectory: OUTPUT }),
+    ]);
+
+    expect(reverse).toEqual(forward);
+    expect(file(forward, 'terms/index.js')).toMatch(/bot\/post-02.*dashboard\/post-01/s);
+    // The pages collection points to no taxonomy: a term's page never loads it.
+    expect(file(forward, 'terms/index.js')).not.toContain('../pages/');
   });
 
   it('never writes an absolute path in generated code @allure.label.severity:critical', () => {

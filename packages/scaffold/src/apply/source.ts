@@ -59,6 +59,32 @@ export function createSourceProject(): Project {
 }
 
 /**
+ * The code an edit adds, for a person to add it by hand when the edit cannot.
+ *
+ * @param edit - The edit.
+ * @returns Its code, as it would be written.
+ */
+export function fragmentOf(edit: SourceEdit): string {
+  switch (edit.kind) {
+    case 'import': {
+      return `import ${edit.typeOnly === true ? 'type ' : ''}{ ${edit.names.join(', ')} } from '${edit.from}';`;
+    }
+
+    case 'entry': {
+      return `${printKey(edit.key)}: ${edit.value}`;
+    }
+
+    case 'item': {
+      return edit.value;
+    }
+
+    case 'statement': {
+      return edit.code;
+    }
+  }
+}
+
+/**
  * Carries out one edit on a parsed module.
  *
  * @param source - The module, changed in place.
@@ -67,9 +93,11 @@ export function createSourceProject(): Project {
  * @returns The conflict that stopped it, or `undefined` once it is done (or was already).
  */
 export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string): ApplyConflict | undefined {
+  const fragment = fragmentOf(edit);
+
   switch (edit.kind) {
     case 'import': {
-      return importNames(source, edit.from, edit.names, edit.typeOnly === true, feature, edit.file);
+      return importNames(source, edit, feature);
     }
 
     case 'statement': {
@@ -85,7 +113,6 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
     }
 
     case 'entry': {
-      const fragment = `${printKey(edit.key)}: ${edit.value}`;
       const reached = reach(source, edit.root, edit.path, 'object', { feature, file: edit.file, fragment });
 
       if (!Node.isNode(reached)) return reached;
@@ -95,7 +122,7 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
       const existing = propertyOf(reached, edit.key);
 
       if (existing === undefined) {
-        addMember(reached, `${printKey(edit.key)}: ${edit.value}`, ['{ ', ' }']);
+        addMember(reached, fragment, ['{ ', ' }']);
 
         return undefined;
       }
@@ -121,11 +148,7 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
     case 'item': {
       const spread = edit.value.startsWith('...');
 
-      const reached = reach(source, edit.root, edit.path, 'array', {
-        feature,
-        file: edit.file,
-        fragment: edit.value,
-      });
+      const reached = reach(source, edit.root, edit.path, 'array', { feature, file: edit.file, fragment });
 
       if (!Node.isNode(reached)) return reached;
 
@@ -141,7 +164,7 @@ export function applyEdit(source: SourceFile, edit: SourceEdit, feature: string)
         return undefined;
       }
 
-      return shape(edit, feature, edit.value, 'array');
+      return shape(edit, feature, fragment, 'array');
     }
   }
 }
@@ -243,13 +266,11 @@ function objectAt(source: SourceFile, root: EditRoot, path: readonly string[]): 
 /** Adds the names missing from the module's imports, into an import of `from` when there is one. */
 function importNames(
   source: SourceFile,
-  from: string,
-  names: readonly string[],
-  typeOnly: boolean,
+  edit: Extract<SourceEdit, { kind: 'import' }>,
   feature: string,
-  file: string,
 ): ApplyConflict | undefined {
-  const fragment = `import ${typeOnly ? 'type ' : ''}{ ${names.join(', ')} } from '${from}';`;
+  const { file, from, names, typeOnly = false } = edit;
+  const fragment = fragmentOf(edit);
   const missing: string[] = [];
 
   for (const name of names) {
