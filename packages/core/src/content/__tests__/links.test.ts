@@ -91,4 +91,19 @@ describe('deadLinks', () => {
       '/notes/todo',
     ]);
   });
+
+  it('reads an escaped bracket as text, in a label as before one', () => {
+    const lines = [String.raw`[a \[b](/gone)`, String.raw`\[a](/text)`, String.raw`[a \[b]: /nowhere`];
+
+    expect(linksOf(lines.join('\n\n'))).toEqual(['/gone', '/nowhere']);
+  });
+
+  // From half a second to over ten when each opening was read to the end of the text.
+  it.each(['[', '[\n', String.raw`\\[`, String.raw`[\\`])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(200_000 / opening.length);
+    const start = Date.now();
+
+    expect(reported(text)).toEqual([]);
+    expect(Date.now() - start).toBeLessThan(1_000);
+  });
 });
