@@ -358,6 +358,19 @@ declare function labels<T>(options: RequiredMessages<T, 'ui.dead'>): void;
     expect(unusedIn((await run('check')).output)).toEqual(['ui.dead']);
   });
 
+  it('stops on a text of the list of the tags that is no message, since no call names it', async () => {
+    await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG.replace('ui.tags.text', 'ui.tags.tetx'));
+
+    try {
+      const { code, output } = await run('check');
+
+      expect(code).toBe(EXIT.content);
+      expect(output).toMatch(/the description "ui\.tags\.tetx" of the list of the tags .*\n.*"ui\.tags\.text"/);
+    } finally {
+      await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
+    }
+  });
+
   it('a call reaching the message silences it', async () => {
     await project.create('app.ts', APP.replace("pick('ui.title'),", "pick('ui.title'),\n    t('ui.dead'),"));
 

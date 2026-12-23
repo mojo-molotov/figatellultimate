@@ -49,7 +49,10 @@ beforeAll(async () => {
   for (const route of ['[country]/[city]', '[country]/settings', 'legal'])
     await project.create(`app/${route}/page.tsx`, 'export default () => null;\n');
 
-  await project.create('content/notes/2026/first.mdx', `---\ntitle: First\n---\n${'A first note. '.repeat(20)}\n`);
+  await project.create(
+    'content/notes/2026/first.mdx',
+    `---\ntitle: First\nauthors: [ada]\n---\n${'A first note. '.repeat(20)}\n`,
+  );
 
   await project.create('content/pages/plan.mdx', '---\ntitle: Plan\ndraft: true\n---\nNot published yet.\n');
 
@@ -62,7 +65,7 @@ beforeAll(async () => {
 import * as v from 'valibot';
 import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
-const schema = v.object({ title: v.string(), draft: v.optional(v.boolean()), content: v.string() });
+const schema = v.object({ title: v.string(), draft: v.optional(v.boolean()), authors: v.optional(v.array(v.string())), content: v.string() });
 const pages = withFigatellultimate(
   defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema }),
 );
@@ -84,9 +87,9 @@ export default defineConfig({
   splitRoutes: false,
   collections: {
     pages: defineCollection({ entry: 'page', base: '', grammar: [locale(), rest('path'), slug()], strict: false }),
-    notes: defineCollection({ entry: 'note', base: 'notes', grammar: [locale(), rest('path'), slug()], strict: false }),
+    notes: defineCollection({ entry: 'note', base: 'notes', grammar: [locale(), rest('path'), slug()], strict: false, references: { authors: 'authors' } }),
   },
-  taxonomies: { authors: defineTaxonomy(['ada'], { pages: { base: 'authors' } }) },
+  taxonomies: { authors: defineTaxonomy(['ada', 'grace'], { pages: { base: 'authors', root: 'list' } }) },
   source: createContentCollectionsSource({
     configPath: join(import.meta.dirname, 'content-collections.ts'),
     projectRoot: import.meta.dirname,
@@ -111,6 +114,8 @@ describe('the redirect table, checked by the build', () => {
         ['/en/legal', '/legal'],
         ['/fr/contact', '/contact'],
         ['/settings', '/about'],
+        // Its list is asked for, and no page of the app shows it: there is none to hide.
+        ['/authors', '/about'],
       ),
     );
 
@@ -139,7 +144,7 @@ describe('the redirect table, checked by the build', () => {
   it.each([
     ['an address outside the collections', ['/old', '/abuot'], 'did you mean "/about"'],
     ['a page a parameter at the root may answer', ['/old', '/notes/rome'], 'only the app can tell'],
-    ['the page of a term no article has yet', ['/old', '/authors/ada'], 'only the app can tell'],
+    ['the page of a term no article has yet', ['/old', '/authors/grace'], 'only the app can tell'],
     ["another writing of a page's address", ['/old', '/fr/about'], 'point it at the page\'s own address: "/about"'],
     ['a page of the content it hides', ['/about', '/guide'], '"/about" is the address of one'],
     ['a page it hides, written with a slash', ['/about/', '/guide'], '"/about/" is the address of one'],

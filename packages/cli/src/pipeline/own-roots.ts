@@ -50,8 +50,13 @@ import {
 
 import { appRoutesOf } from './links.js';
 
-/** What reads the list generated for a taxonomy: the blog kit's route, or the generated data. */
-const READS_THE_LIST = /\btagListRoute\b|TermLists\b|\btermLists\b/;
+/** A file's code without its comments, which may name what it does not use. */
+const withoutComments = (code: string): string =>
+  code.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/(^|\s)\/\/.*$/gm, '$1');
+
+/** Whether a page reads the list generated for a taxonomy: by the blog kit's route, or the taxonomy's own data. */
+const readsTheList = (code: string, taxonomy: string): boolean =>
+  /\btagListRoute\b/.test(code) || new RegExp(`(?<![\\w$])${taxonomy}TermLists\\b`).test(code);
 
 /**
  * What a run says of the pages at the root of its term pages.
@@ -72,9 +77,8 @@ export async function ownRootsOf(
   const { locales, collections, taxonomies = {} } = config;
   const bases = new Set(Object.values(collections).map(({ base }) => base));
 
-  // A base that a collection has too is that collection's to answer.
   const mounted = Object.entries(taxonomies).flatMap(([taxonomy, { pages }]) =>
-    pages === null || bases.has(pages.base) ? [] : [{ taxonomy, base: pages.base, pages }],
+    pages === null ? [] : [{ taxonomy, base: pages.base, pages }],
   );
 
   if (mounted.length === 0) return [];
@@ -109,6 +113,9 @@ export async function ownRootsOf(
       const route = `/${base}`;
       const addresses = locales.list.map((locale) => urls.url({ locale, route }));
       const url = addresses.find((address) => site.answers(address)) ?? addresses[0] ?? route;
+
+      // A base that a collection has too: the page it has there is its own to serve.
+      if (bases.has(base) && site.answers(url)) return [];
 
       const isAtRoot = (page: EntryDescriptor): boolean =>
         page.route === route && collections[page.collection]?.mounted === true;
@@ -153,7 +160,7 @@ export async function ownRootsOf(
 
       const files = [...new Set(addresses.flatMap((address) => app.pageAt(address) ?? []))];
       const texts = await Promise.all(files.map((file) => readFile(join(directory, file), 'utf8').catch(() => '')));
-      const listed = files[texts.findIndex((text) => READS_THE_LIST.test(text))];
+      const listed = files[texts.findIndex((text) => readsTheList(withoutComments(text), taxonomy))];
 
       const ownRoot = (
         at: EntryDescriptor | undefined,

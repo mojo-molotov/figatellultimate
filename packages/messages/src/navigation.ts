@@ -1,9 +1,10 @@
 /**
- * The navigation's labels, checked against the reference messages at build time.
+ * The messages the config names, checked against the reference at build time: the navigation's labels, and the texts of
+ * the lists of terms. No call of the app reaches them, so its types cannot catch a typo there.
  */
-import { suggest, type NavigationItem } from '@figatellultimate/core';
+import { suggest, termListOptionsOf, type NavigationItem, type Taxonomy } from '@figatellultimate/core';
 
-import type { UnknownNavigationLabelDiagnostic } from './diagnostics.js';
+import type { UnknownNavigationLabelDiagnostic, UnknownTermListMessageDiagnostic } from './diagnostics.js';
 import type { MessagesModel, ShapeNode } from './model.js';
 
 /** Every message key of a reference shape, as dot paths. */
@@ -46,4 +47,46 @@ export function checkNavigationLabels(
           },
         ],
   );
+}
+
+/**
+ * Checks the texts the config gives to the lists of terms (`pages.root`): a list never shows a raw key.
+ *
+ * @param model - The analyzed messages.
+ * @param taxonomies - The config's taxonomies.
+ * @param defaultLocale - The reference locale.
+ * @returns One diagnostic per text that is not a message of the reference locale, with suggestions.
+ *
+ * @example
+ * checkTermListMessages(model, { tags: defineTaxonomy(['bot'], { pages: { base: 'tags', root: { title: 'ui.tgas' } } }) }, 'fr');
+ * // did you mean ui.tags
+ */
+export function checkTermListMessages(
+  model: MessagesModel,
+  taxonomies: Readonly<Record<string, Pick<Taxonomy, 'pages'>>>,
+  defaultLocale: string,
+): readonly UnknownTermListMessageDiagnostic[] {
+  const keys = messageKeys(model.reference);
+  const known = new Set(keys);
+
+  return Object.entries(taxonomies).flatMap(([taxonomy, { pages }]) => {
+    const texts = termListOptionsOf(pages);
+
+    return (['title', 'description'] as const).flatMap((field): UnknownTermListMessageDiagnostic[] => {
+      const key = texts?.[field];
+
+      return key === undefined || known.has(key)
+        ? []
+        : [
+            {
+              code: 'unknown-term-list-message',
+              severity: 'error',
+              file: model.files[defaultLocale] ?? `${defaultLocale}.ts`,
+              key,
+              data: { taxonomy, field },
+              suggestions: suggest(key, keys),
+            },
+          ];
+    });
+  });
 }
