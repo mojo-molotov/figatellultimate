@@ -159,16 +159,23 @@ describe('EntryCard, styled', () => {
     await screen.findByRole('dialog', { name: '«Autres tags»' });
   });
 
-  it.skipIf(!inBrowser)('shows every tag, and no pill, when they all fit', async () => {
-    render(tagsCard('1200px'));
-    const row = screen.getByRole('list', { name: '«Tags»' });
+  it.skipIf(!inBrowser)(
+    'shows every tag, and no pill, when they all fit, until their font makes them wider',
+    async () => {
+      render(tagsCard('1200px'));
+      const row = screen.getByRole('list', { name: '«Tags»' });
 
-    await waitFor(() => {
-      expect(row.hasAttribute('data-measured')).toBe(true);
-    });
-    expect(row.querySelectorAll('[data-hidden]').length).toBe(1);
-    expect(screen.queryByRole('button', { name: /«Autres tags»/ })).toBeNull();
-  });
+      await waitFor(() => {
+        expect(row.hasAttribute('data-measured')).toBe(true);
+      });
+      expect(row.querySelectorAll('[data-hidden]').length).toBe(1);
+      expect(screen.queryByRole('button', { name: /«Autres tags»/ })).toBeNull();
+
+      // A font loaded late: the row keeps its width, each tag grows.
+      row.style.letterSpacing = '2rem';
+      await screen.findByRole('button', { name: /«Autres tags»/ });
+    },
+  );
 
   it.skipIf(!inBrowser)(
     'from the keyboard, rings the whole card and lights it as a hover does; its image zooms for a mouse only @allure.label.tag:accessibility',

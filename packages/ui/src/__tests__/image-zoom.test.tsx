@@ -2,9 +2,10 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
+import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { IMAGE_ZOOM_MEDIA, ImageProvider, ImageZoom, type ImageProps } from '../index.js';
+import { createMdxComponents, IMAGE_ZOOM_MEDIA, ImageProvider, ImageZoom, type ImageProps } from '../index.js';
 
 const LABELS = { open: (alt: string) => `«agrandir : ${alt}»`, close: '«fermer»' };
 const ALT = 'Le navbar en mode sombre';
@@ -75,6 +76,38 @@ describe('ImageZoom', () => {
     device(true);
     render(<ImageZoom labels={LABELS} src={SRC} alt="" />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('stays a plain image in a link of an article, whose click it would take', () => {
+    device(true);
+
+    const components = createMdxComponents({
+      headingLinks: [2],
+      overrides: { img: (props: ComponentProps<'img'>) => <ImageZoom {...props} labels={LABELS} /> },
+    });
+
+    const { a: Anchor, h2: Heading, img: Picture, p: Paragraph } = components;
+
+    render(
+      <>
+        <Anchor href="https://example.com/map">
+          <em>
+            <Picture src={SRC} alt="In a link" />
+          </em>
+        </Anchor>
+        <Heading id="title">
+          <Picture src={SRC} alt="In a heading" />
+        </Heading>
+        <Paragraph>
+          <Picture src={SRC} alt={ALT} />
+        </Paragraph>
+      </>,
+    );
+
+    expect(screen.getByRole('link', { name: 'In a link' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'In a heading' })).toBeDefined();
+    // The one that is no link still zooms.
+    expect(screen.getAllByRole('button')).toEqual([trigger()]);
   });
 
   it("follows the media query the app gives instead of the default desktop's", () => {
