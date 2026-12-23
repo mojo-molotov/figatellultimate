@@ -6,7 +6,12 @@ import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
-import { buildFamilyDashboard, DASHBOARD_WORKFLOWS, missingDashboard } from '../dashboards/index.ts';
+import {
+  buildFamilyDashboard,
+  DASHBOARD_WORKFLOWS,
+  missingDashboard,
+  nextPackageHistory,
+} from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
 import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
@@ -339,6 +344,71 @@ describe('custom report dashboards', () => {
     expect(html).toContain('files/architecture.md');
   });
 
+  it('builds the packages dashboard, a type to check never called compatible, a package npm lacks never unchanged', () => {
+    const dir = tempDir();
+    const sizes = (gzip: number) => ({ raw: gzip * 3, gzip, brotli: gzip - 10 });
+
+    const change = {
+      pkg: '@fig/core',
+      entry: '.',
+      name: 'load',
+      kind: 'changed',
+      reason: 'a use may not fit',
+      via: [],
+    };
+
+    const packages = [
+      {
+        name: '@fig/core',
+        published: '0.1.0',
+        announced: 'patch',
+        expected: 'minor',
+        total: { now: sizes(2060), npm: sizes(2048) },
+        changes: [
+          { ...change, verdict: 'check', before: 'load(): A', after: 'load(): B' },
+          { ...change, name: 'parse', verdict: 'breaking', before: 'parse(): A' },
+        ],
+        sizes: [{ now: { entry: '.', ...sizes(4096) }, npm: { entry: '.', ...sizes(2048) } }],
+      },
+      { name: '@fig/new', total: { now: sizes(1024) }, changes: [], sizes: [{ now: { entry: '.', ...sizes(1024) } }] },
+    ];
+
+    writeFileSync(join(dir, 'packages.json'), JSON.stringify({ brotliLabel: 'Brotli', packages }));
+
+    const html = buildFamilyDashboard({ family: 'packages', markdown: '', assetsDir: dir });
+
+    expectDashboardRules(html);
+    expect(JSON.parse(dashboardData(html ?? ''))).toMatchObject({
+      // The new package weighs 1 KiB, left out of what changed since npm.
+      figures: [
+        { label: 'Breaking changes', value: '1', detail: 'Some are not announced' },
+        { label: 'To check', value: '1' },
+        { label: 'Packages changed', value: '1 / 2' },
+        { label: 'Weight in Gzip', value: '3.0 KiB', detail: '+12 B (+0.6%) since npm' },
+      ],
+    });
+  });
+
+  it('keeps the weight of thirty runs, a rerun in place of the first try', () => {
+    const [previous, assets] = [tempDir(), tempDir()];
+    const total = (gzip: number) => ({ packages: [{ name: '@fig/core', total: { now: { gzip } } }] });
+    let runs: ReturnType<typeof nextPackageHistory> = [];
+
+    expect(nextPackageHistory(previous, assets, '1', '2026-12-22')).toEqual([]);
+
+    for (const [run, gzip] of [
+      ...Array.from({ length: 32 }, (_, index) => [index + 1, 100] as const),
+      [32, 250] as const,
+    ]) {
+      writeFileSync(join(assets, 'packages.json'), JSON.stringify(total(gzip)));
+      runs = nextPackageHistory(previous, assets, String(run), '2026-12-22');
+      writeFileSync(join(previous, 'package-history.json'), JSON.stringify(runs));
+    }
+
+    expect(runs.map(({ run }) => run)).toEqual(Array.from({ length: 30 }, (_, index) => String(index + 3)));
+    expect(runs.at(-1)?.gzip).toEqual({ '@fig/core': 250 });
+  });
+
   it('does not report a passing check when the cycle data is missing', () => {
     const dir = tempDir();
 
@@ -373,6 +443,7 @@ describe('custom report dashboards', () => {
 
     expect(html).toContain('Violations &amp; Cycles');
     expect(html).toContain('>Failed<');
+    expect(html).toContain('1 violation, 1 cycle<');
   });
 
   it('isolates incoming and outgoing dependencies by hop count without following cycles forever', () => {

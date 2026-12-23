@@ -1,0 +1,58 @@
+name: Packages
+
+# What a release would change for the packages' users, against npm (`pnpm package:report`): exports, weight and
+# changesets. It informs and never fails on what it finds: a breaking change can be wanted.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'packages/**'
+      - '.changeset/**'
+      - 'tooling/api-diff.ts'
+      - 'tooling/bundle-size.ts'
+      - 'tooling/package-report.ts'
+      - 'tooling/sizes.ts'
+      - 'tooling/dashboards/**'
+      - 'tooling/reports-index.ts'
+      - '.github/workflows/packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Packages against npm
+    if: github.ref == 'refs/heads/dev' && github.repository_visibility != 'private'
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: reports/packages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the packages
+        run: pnpm build
+      - name: Compare them with npm
+        run: pnpm package:report --out package-report
+      - uses: ./.github/actions/reports-publish
+        with:
+          family: packages
+          title: Packages against npm
+          frequency: push
+          markdown: package-report/report.md
+          counts: package-report/counts.json
+          extra-dir: package-report/files
+          extra-name: files
+          keep: '1'

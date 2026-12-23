@@ -44,6 +44,7 @@ For the project architecture, visit the [dependency graphs](https://mojo-molotov
 
 - [RSS feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
 - [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
+- [Packages against npm](https://mojo-molotov.github.io/figatellultimate/packages/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
 

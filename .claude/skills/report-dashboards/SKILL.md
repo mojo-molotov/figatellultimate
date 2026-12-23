@@ -1,6 +1,6 @@
 ---
 name: report-dashboards
-description: Design and review the seven custom CI dashboards, their data and their publication on GitHub Pages. Use this skill whenever changing a report view, interpreting benchmark trends, checking graph results, adjusting retention or auditing the dashboards on mobile and desktop. For failing jobs start with ci-triage.
+description: Design and review the eight custom CI dashboards, their data and their publication on GitHub Pages. Use this skill whenever changing a report view, interpreting benchmark trends, checking graph results, adjusting retention or auditing the dashboards on mobile and desktop. For failing jobs start with ci-triage.
 ---
 
 # Custom report dashboards
@@ -18,6 +18,7 @@ Give each view a question a maintainer can answer from the first screen. Write d
 | Load | What could break next? | Separate exceeded limits from passing budgets with at most 5% headroom. The 95% shortcut should show the same count as the filtered list. |
 | Lighthouse | Which route and device need attention? | Keep the worst measured score visible beside the averages. Link to the exact audit, preserving query parameters in the detail. |
 | Example | Is a functional check failing or did the output size change? | Match criteria by area and name across configurations. Compare route counts, file counts and compressed sizes separately. Equal totals can hide different failures. |
+| Packages | What would a release break, or make heavier, for its users? | Start with the breaking changes no changeset announces, then read both signatures of what is to check. Indirect changes stay hidden until asked for. |
 | Roadmap | Which active milestone is nearest to completion? | Show outstanding issue counts beside percentages. Exclude completed and empty milestones from the next candidate. |
 | Scaffolding | Which package-manager and template scenario passed or failed? | Filter by status, inspect the step matrix and console output, and link back to the run provenance. |
 
@@ -41,13 +42,13 @@ Every dashboard has a `data.json` beside its page, for its latest run and each r
 
 ## Avoid duplicate navigation
 
-Across all seven dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Matrix Diff and Mermaid Flow tabs replaced `Compare differences →` and `Open in Mermaid Flow →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.
+Across all eight dashboards, remove buttons and links that only lead to a tab, even when they also set a filter there: the tab and its own filters do that job. The Matrix Diff and Mermaid Flow tabs replaced `Compare differences →` and `Open in Mermaid Flow →`; Load's `Review ≥ 95%` and the Architecture tab's `Interactive dependency graphs` link went the same way. Keep the tabs, KPI links and URL hashes.
 
 The one shortcut kept is a selection the tab cannot make by itself: in Graphs, `Explore files →` opens the selected package via `graphs:pkg`. What such a control carries over must be in sight on arrival, or the reader cannot tell what it did: the explorer's package list scrolls to the package, the list only, never the page. A hidden panel has no height, so place it on `dash:tab`, and check it on a short desktop screen (1280 × 720): a row inside its list can still be under the fold.
 
 ## Write for every screen
 
-These rules hold on all seven dashboards and the reports' pages; `tooling/__tests__/dashboards.test.ts` and `reports-index.test.ts` check them on the rendered HTML.
+These rules hold on all eight dashboards and the reports' pages; `tooling/__tests__/dashboards.test.ts` and `reports-index.test.ts` check them on the rendered HTML.
 
 - No em dash (`—`) and no middle dot (`·`), in labels, notes, tooltips and the data the producers write. Write a colon, a comma, a slash or `n/a` for a missing value. Fix the producer rather than the renderer: when its text changes, reset the report branches and run the workflows again (report-reset) instead of parsing the old format.
 - No hover on a phone: write `:hover` rules as usual, and `hoverOnly` (kit, also applied by `reports-index.ts`) moves them into `@media (hover:hover) and (pointer:fine)`. It leaves each where it was written: gathered at the end of the stylesheet, they changed the cascade, and a selected item lost its look when hovered. A state that matters is shown without hovering.
@@ -68,7 +69,7 @@ These rules hold on all seven dashboards and the reports' pages; `tooling/__test
 - A run's date carries its zone, `2026-12-21 02:48 (UTC)` (`runDate`, shared with the reports' pages). On a phone, the previous runs are centered cards, the number above the date.
 - A chart's legend is illustrated: `rt.legend` draws each item's mark (square, dot, line, dashed line) in its color beside its meaning, chips in a row on a desktop and one per line on a phone. Never a sentence of `Color = meaning`.
 
-## Make the seven dashboards work on a phone
+## Make the eight dashboards work on a phone
 
 Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer for the content and controls that exercise it.
 
@@ -88,10 +89,12 @@ Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer f
 - **Lighthouse** — For equal scores draw one dot split vertically, desktop on the left and mobile on the right, using the legend colors. Stagger nearby scores vertically so both markers remain readable at their true horizontal positions. Use the same full metric names for filters and averages, including **Best Practices**. Check the compact Page column in both Vitals Matrix and Images. Group Findings by device within each audit. Fit Trends to its card with readable labels and strokes. Thin the run labels while preserving endpoints and every data point.
 - **Graphs** — Tap a node, then blank canvas to clear selection. Check that the node tap itself survives event bubbling. Size all Coupling Matrix columns to the widest label. Use **Architecture** for the tab and retain `architecture.md` for the file. Exercise full-path search (disambiguating duplicate basenames like `routes.ts` and `index.ts` with keyboard arrows/Escape), URL deep-linking (`?graph=...&node=...#<tab>` with reload, `popstate`, `Copy link`, and a `role="status"` notice for removed nodes), and the accessible textual adjacency table (announcing `type-only`, `re-export`, `cycle`, and `violation` tags directly from raw graph data). In **Compare**, a file is known by its path: a rename reads as a removal and an addition, and a package with fewer than two files has no graph to compare.
 - **Benchmarks** — Deduplicate identical profile `path` entries, show the distinct profile subpath beneath each card title, and disambiguate duplicate Speedscope titles. Vertically stagger nearby `.whisker-dot` run markers (beeswarm clustering within `2.2%` horizontally inside a `36px` track) with high-contrast accent fill and a `var(--bg)` ring + `var(--fg)` halo so dots stay legible and never pile up.
+- **Packages** — Look at Sizes on a desktop: a wrapper around a kit bar needs its own column in `.bar-row`, or the bar has no width and no test sees it.
 - **Load** — Exercise both risk and category filters in Budgets. Select an option from **+**, check the filtered results, widen the viewport and confirm the buttons return with the same selection.
 - **Lifecycle of client scripts** — A function that runs at each render (a filter, a run picker) adds its listeners with the `signal` of an `AbortController` aborted at the next render: listeners added on `document` or `window` per card piled up by the dozen. A download's object URL is revoked after a delay (`setTimeout(…, 1000)`), never right after `click()`, which can cancel it. A theme change (`dash:theme`) redraws what was drawn with the theme's colors (Mermaid). A scroll decision reads `window.scrollY` before the panels change, and a sticky bar's place from a zero-height mark before it, never from the bar itself.
 - **Assembly tests** — A test that assembles the site from a subset of `tooling/` copies every folder the site serves from (`tooling/assets` included): a file added there is otherwise missing only in CI.
 - **Security hygiene in dashboard scripts** — Use `crypto.randomUUID()` instead of `Math.random()` for generated SVG/Mermaid IDs, and validate `[data-dash-switch]` targets stay on `window.location.origin` before assigning `window.location.href`.
+- **A decor that moves** — Move it with `transform`, never `background-position`. The index's tile drifted at 2.5 px a second by its position: WebKit drew it at whole pixels only, so it jerked, and Chromium repainted the page 120 times a second. Judge the speed by eye on the published page, then step the animation by 0.2 px in both engines: every step must give another image, and a trace no `Paint`.
 
 ## Trace the publication
 

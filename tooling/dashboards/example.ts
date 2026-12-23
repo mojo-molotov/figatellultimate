@@ -5,7 +5,7 @@
  * Criteria Explorer (click-to-sort via `rt.sortableHead` + search + area filter), and Matrix Diff (side-by-side
  * comparison across all OS / Cache Components matrix runs), plus a live Matrix Run switcher with parity indicator.
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
+import { counted, renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
 import { BROTLI_LABEL } from '../sizes.ts';
 
 interface ArtifactRow {
@@ -590,7 +590,7 @@ function matrixDifferences(runs: readonly ExampleRun[]) {
       ['Static routes', String(r.staticRoutes)],
     ]);
 
-    for (const c of r.criteria) fields.set(`${c.area} / ${c.criterion}`, `${c.result}, ${String(c.checks)} checks`);
+    for (const c of r.criteria) fields.set(`${c.area} / ${c.criterion}`, `${c.result}, ${counted(c.checks, 'check')}`);
 
     for (const a of r.artifacts) {
       fields.set(`Artifact / ${a.artifact} / files`, String(a.files));
