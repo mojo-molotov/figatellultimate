@@ -40,10 +40,18 @@ describe('withoutCode', () => {
   it('runs an open block to the end, and leaves an open span as text', () => {
     expect(withoutCode('before\n```sh\nHIDDEN\n\nHIDDEN')).toBe('before\n\n\n\n');
     expect(withoutCode('a ` b\n\nc ` d')).toBe('a ` b\n\nc ` d');
+    expect(withoutCode('a ```b`` c `HIDDEN` d')).toBe('a ```b`` c  d');
   });
 
   it.each(['## c ` d', '- c ` d', '2. c ` d', '> - c ` d'])('never takes “%s” into a span opened above it', (line) => {
     expect(withoutCode(`a \` b\n${line}`)).toBe(`a \` b\n${line}`);
+  });
+
+  it('reads a long text of runs left open in a time that follows its length', () => {
+    const open = (count: number): string =>
+      Array.from({ length: count }, (_, index) => '`'.repeat(index + 1)).join(' x ');
+
+    expect(withoutCode(open(1_000))).toBe(open(1_000));
   });
 
   it('leaves a mark for each character of a span when asked, none of a block', () => {

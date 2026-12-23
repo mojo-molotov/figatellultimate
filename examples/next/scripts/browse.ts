@@ -510,14 +510,16 @@ scenario('Navigation', 'A post, its tag and the list of the tags', async (browse
     ['breadcrumb-link', /\/tags$/],
     ['term-list-link', /\/tags\/[^/]+$/],
   ] as const) {
-    const link = page.locator(`[data-slot="${slot}"]`)[slot === 'breadcrumb-link' ? 'last' : 'first']();
+    // With Cache Components, the page just left stays in the document, hidden.
+    const links = page.locator(`[data-slot="${slot}"]`).filter({ visible: true });
+    const link = slot === 'breadcrumb-link' ? links.last() : links.first();
     const box = await link.boundingBox();
 
     check(box !== null && box.height >= 24 && box.x >= 0 && box.x + box.width <= 390, `${slot}: out of reach`);
     await link.click();
     await page.waitForURL(place, { timeout: 10_000 }).catch(() => undefined);
     check(place.test(new URL(page.url()).pathname), `${slot}: leads to ${page.url()}`);
-    await page.locator('h1').first().waitFor();
+    await page.locator('h1').filter({ visible: true }).first().waitFor();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
@@ -2698,10 +2700,13 @@ scenario('Search', 'Closing search preserves reading position', async (browser) 
 // A section's desktop pagination (`/docs`), a chunk of its own: fetched on a desktop, never on a phone, which
 // scrolls through the batches instead and hides the pagination its HTML holds.
 scenario('Listings', 'Desktop-only pagination code', async (browser) => {
-  for (const [device, viewport, expected] of [
-    ['phone', { width: 390, height: 844 }, false],
-    ['desktop', { width: 1280, height: 800 }, true],
-  ] as const) {
+  for (const [url, device, viewport, expected] of ['/docs', LISTING].flatMap(
+    (path) =>
+      [
+        [path, 'phone', { width: 390, height: 844 }, false],
+        [path, 'desktop', { width: 1280, height: 800 }, true],
+      ] as const,
+  )) {
     const page = await browser.newPage({ viewport, isMobile: device === 'phone', hasTouch: device === 'phone' });
     const fetched: Promise<boolean>[] = [];
 
@@ -2714,12 +2719,12 @@ scenario('Listings', 'Desktop-only pagination code', async (browser) => {
           ),
         );
     });
-    await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
     const pagination = (await Promise.all(fetched)).some(Boolean);
 
     check(
       pagination === expected,
-      `/docs on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
+      `${url} on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
     );
     await page.close();
   }

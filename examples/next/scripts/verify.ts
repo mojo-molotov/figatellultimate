@@ -415,13 +415,14 @@ for (const url of ['/blog', '/blog/maquis']) {
   );
 }
 
-// The unstyled components are prerendered: the pagination's real links, the sort, the gear holding the facets.
+// The unstyled components are prerendered: the pagination's real links, the sort, the gear holding the facets, and the
+// look of the page select, which loads on demand.
 suite.group('Listings', 'Prerendered controls and translations');
 
 for (const slot of [
   'sort-select-trigger',
   'listing-options-trigger',
-  'page-select-trigger',
+  'page-select-fallback',
   'pagination',
   'pagination-link',
 ])
