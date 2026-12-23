@@ -2333,7 +2333,7 @@ check(
   '/blog/empire/decrees: its cards carry no reading time',
 );
 
-// The share button on a blog post only, its footer's last row, under its related posts: never on a documentation page, the home, a
+// The share button on a blog post only, once, at the end of its date's line: never on a documentation page, the home, a
 // section's page nor the archive.
 suite.group('Content', 'Share controls on blog posts only');
 let shared = 0;
@@ -2341,16 +2341,14 @@ let shared = 0;
 for (const item of mountedUrls.filter((entry) => entry.kind === 'entry')) {
   const html = htmlOf(item.url) ?? '';
   const post = item.collection === 'blog';
-  const footer = /<footer data-slot="post-footer">.*?<\/footer>/s.exec(html)?.[0] ?? '';
+  const buttons = html.split('data-slot="share-button"').length - 1;
 
   check(
     post
-      ? // Its share button last, under its related posts when it has any.
-        /(?:<section data-slot="related-posts".*?<\/section>\s*)?<div data-slot="post-share">\s*<button[^>]*data-slot="share-button"/s.test(
-          footer,
-        )
-      : !html.includes('data-slot="share-button"'),
-    `${item.url}: ${post ? 'a post without its share button under its related posts' : 'a share button off a blog post'}`,
+      ? buttons === 1 &&
+          /<div data-slot="post-meta-bar"[^>]*><p data-slot="post-meta".*?<\/p><div data-slot="post-share">/s.test(html)
+      : buttons === 0,
+    `${item.url}: ${post ? `${String(buttons)} share button(s), not one on its date's line` : 'a share button off a blog post'}`,
   );
 
   if (post) shared += 1;
