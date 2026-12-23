@@ -357,15 +357,15 @@ export default async function Page(props: PageProps<'/blog/[[...url]]'>) {
 
 Your pages and the blog’s then live side by side:
 
-```text
+```tree
 app/
-├── page.tsx                  # your home page, unchanged
-└── blog/[[...url]]/page.tsx
+  page.tsx        # your home page, unchanged
+  blog/[[...url]]/page.tsx
 content/
-└── blog/
-    ├── index.mdx             # /blog
-    └── news/
-        └── launch.mdx        # /blog/news/launch
+  blog/
+    index.mdx     # /blog
+    news/
+      launch.mdx  # /blog/news/launch
 ```
 
 <Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage congratulates you!">

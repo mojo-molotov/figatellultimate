@@ -110,19 +110,19 @@ No. The `notation` arranges the files, and the addresses stay the same.
 
 It applies to every collection at once:
 
-```text
+```tree
 # notation: 'implicit'
 content/blog/news/
-├── launch.mdx       # English, the default language
-└── ar/
-    └── launch.mdx   # Arabic
+  launch.mdx    # English, the default language
+  ar/
+    launch.mdx  # Arabic
 
 # notation: 'explicit'
 content/blog/news/
-├── en/
-│   └── launch.mdx
-└── ar/
-    └── launch.mdx
+  en/
+    launch.mdx
+  ar/
+    launch.mdx
 ```
 
 The addresses’ language prefix is set separately, with `urls.defaultLocale`.
@@ -259,11 +259,11 @@ grammar: [locale(), locale(), slug()]; // two locale() parts
 The `reserved`, `testOnly` and `llms` options point to entries by their key.  
 An entry’s key is its path in the collection, without the language folder or the extension:
 
-```text
+```tree
 content/blog/
-├── news/launch.mdx          # key `news/launch`
-├── news/ar/launch.mdx       # same key, in Arabic
-└── news/releases/first.mdx  # key `news/releases/first`
+  news/launch.mdx          # key `news/launch`
+  news/ar/launch.mdx       # same key, in Arabic
+  news/releases/first.mdx  # key `news/releases/first`
 ```
 
 A key alone points to one entry.  
@@ -586,16 +586,16 @@ With `false`, a single route, `app/[locale]/[[...url]]/page.tsx`, serves every p
 
 With `true`, each collection base gets its own route, such as `app/[locale]/blog/[[...url]]/page.tsx` for the blog. Each page then loads only its own kind’s client code. The build checks that each page is served by its own route, and reports `route-shadowed` for a page that falls under another route’s base.
 
-```text one-route
+```tree one-route
 app/[locale]/
-└── [[...url]]/page.tsx       # pages, blog and landing pages
+  [[...url]]/page.tsx  # pages, blog and landing pages
 ```
 
-```text route-per-base
+```tree route-per-base
 app/[locale]/
-├── [[...url]]/page.tsx       # pages
-├── blog/[[...url]]/page.tsx  # blog
-└── lp/[...url]/page.tsx      # landing pages
+  [[...url]]/page.tsx       # pages
+  blog/[[...url]]/page.tsx  # blog
+  lp/[...url]/page.tsx      # landing pages
 ```
 
 <Corsicamon who="coppa" size="mini" mood="scheming">
@@ -1307,13 +1307,13 @@ navigation: [
 ],
 ```
 
-```text
-Home                  # content/pages/index.mdx
-Documentation         # content/pages/docs/, a plain link with `menus: false`
-Blog                  # the text of `nav.blog` in the messages
-├── News              # content/blog/news/
-│   └── Releases      # content/blog/news/releases/
-└── Tutorials         # content/blog/tutorials/
+```tree
+Home           # content/pages/index.mdx
+Documentation  # content/pages/docs/, a plain link with `menus: false`
+Blog           # the text of `nav.blog` in the messages
+  News         # content/blog/news/
+    Releases   # content/blog/news/releases/
+  Tutorials    # content/blog/tutorials/
 ```
 
 | Option    | Effect                                                                                                  |
@@ -1338,24 +1338,24 @@ To place a page among its siblings, give it an `order`. The lowest value comes f
 
 Take this folder:
 
-```text
+```tree
 content/pages/docs/
-├── configuration.mdx   # order: 2
-├── installation.mdx    # order: 1
-├── messages.mdx        # order: 3
-├── glossary.mdx        # no order, title "Glossary"
-└── changelog.mdx       # no order, title "Changelog"
+  configuration.mdx  # order: 2
+  installation.mdx   # order: 1
+  messages.mdx       # order: 3
+  glossary.mdx       # no order, title "Glossary"
+  changelog.mdx      # no order, title "Changelog"
 ```
 
 The menu sorts them this way:
 
-```text
+```tree
 Documentation
-├── Installation
-├── Configuration
-├── Messages
-├── Changelog
-└── Glossary
+  Installation
+  Configuration
+  Messages
+  Changelog
+  Glossary
 ```
 
 Two pages may have the same `order`: they are then sorted by title. Since titles are translated, their order may change from one language to another. To keep it everywhere, give them two different numbers.

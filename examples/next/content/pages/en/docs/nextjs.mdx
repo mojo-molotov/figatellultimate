@@ -52,28 +52,28 @@ No. The kit builds them from the content, and each route file comes down to an e
 The files in `lib/` configure the site.  
 Those in `app/` give Next.js the routes they build:
 
-```text
+```tree
 lib/
-├── routes.ts                    sitemap, robots, RSS feeds, llms.txt
-├── site.tsx                     layout, header, footer, 404
-├── sections.ts                  pages and sections
-└── blog.ts                      posts, categories, authors, series
+  routes.ts              sitemap, robots, RSS feeds, llms.txt
+  site.tsx               layout, header, footer, 404
+  sections.ts            pages and sections
+  blog.ts                posts, categories, authors, series
 app/
-├── sitemap.xml/route.ts
-├── robots.ts
-├── global-error.tsx             a failure of the layout itself
-└── [locale]/
-    ├── layout.tsx
-    ├── error.tsx                a page's failure
-    ├── not-found.tsx            404 page
-    ├── [[...url]]/page.tsx      the site's pages
-    ├── blog/[[...url]]/page.tsx
-    └── feed.xml/route.ts
+  sitemap.xml/route.ts
+  robots.ts
+  global-error.tsx       a failure of the layout itself
+  [locale]/
+    layout.tsx
+    error.tsx            a page's failure
+    not-found.tsx        404 page
+    [[...url]]/page.tsx  the site's pages
+    blog/[[...url]]/page.tsx
+    feed.xml/route.ts
 i18n/
-├── routing.ts                   languages and shape of the addresses, for next-intl
-├── request.ts                   messages of the requested language
-└── precompiled.ts               messages prepared once, on the server
-proxy.ts                         each address's language, Markdown versions
+  routing.ts             languages and shape of the addresses, for next-intl
+  request.ts             messages of the requested language
+  precompiled.ts         messages prepared once, on the server
+proxy.ts                 each address's language, Markdown versions
 ```
 
 ### Routes without a page

@@ -27,3 +27,5 @@ Protect both npm consumers and generated userland projects from accidental break
 
 - Read `package-entry` (`.claude/skills/package-entry/SKILL.md`) when adding or changing an entry point.
 - Read `npm-release` (`.claude/skills/npm-release/SKILL.md`) for release and publication procedures.
+
+**An option that takes what a user already has** (plugins, components, a schema) is tried with one our own documentation recommends, then with an option that changes its result, and its JSDoc says what it does not receive. `remarkPlugins` of `llmsMarkdownOf` promised plugins "as given to `createMdxTransform`": `remark-math`, from our configuration page, made it throw inside a component, a plugin reading the file's data found none, and the options given to `remark-gfm` changed nothing.
