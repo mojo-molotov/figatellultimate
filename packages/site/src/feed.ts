@@ -243,13 +243,16 @@ export function rssOfSelection(input: FeedInput, dated: readonly FeedSelection[]
 
   const items = dated.map(({ entry, date }) => {
     const link = absolute(entry.url);
+    const title = text(read(entry, fields.title));
+    const description = text(read(entry, fields.description));
 
     return [
       '<item>',
-      ...element('title', text(read(entry, fields.title))),
+      // RSS requires one of the two of every item.
+      ...element('title', title ?? (description === undefined ? link : undefined)),
       ...element('link', link),
       `<guid isPermaLink="true">${xmlText(link)}</guid>`,
-      ...element('description', html(text(read(entry, fields.description)))),
+      ...element('description', html(description)),
       ...element('pubDate', date?.toUTCString()),
       ...(input.authors?.(entry) ?? []).flatMap((name) => element('dc:creator', name)),
       ...(input.categories?.(entry) ?? texts(read(entry, fields.tags)) ?? []).flatMap((tag) =>
