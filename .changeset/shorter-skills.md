@@ -2,4 +2,4 @@
 {}
 ---
 
-The gitflow and npm-release skills are shorter: what serves only a batch, a release or a hotfix is in a page of its own.
+The gitflow, npm-release, regression-first and test-integrity skills are shorter: every rule kept, with its most telling case.
