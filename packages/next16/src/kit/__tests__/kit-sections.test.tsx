@@ -31,9 +31,16 @@ describe('@figatellultimate/next16/kit: sections', () => {
   it('renders multi-batch NextArchivePages with Show all / Paginate toggle merging shared years', async () => {
     const batch1 = [{ year: 2026, url: '/blog/b', title: 'B', date: '2026-04-01', formattedDate: 'April 1' }];
 
+    // Any other address has nothing, as on a site.
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(new Response(JSON.stringify(batch1), { status: 200 }))),
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/archive-batches/multi-1'
+            ? new Response(JSON.stringify(batch1), { status: 200 })
+            : new Response('', { status: 404 }),
+        ),
+      ),
     );
 
     const { container } = render(
