@@ -3151,7 +3151,7 @@ scenario('Content', 'Animated series disclosure and related posts', async (brows
     // Its series box breathes as much above, under its date and reading time, as below, above its title.
     const { above, below } = await unfolding.evaluate(() => {
       const top = (selector: string): DOMRect | undefined => document.querySelector(selector)?.getBoundingClientRect();
-      const meta = top('[data-slot="post-meta"]');
+      const meta = top('[data-slot="post-meta-bar"]');
       const series = top('[data-slot="series"]');
       const title = top('[data-slot="mdx-h1"]');
 
@@ -3217,21 +3217,45 @@ scenario('Content', 'Animated series disclosure and related posts', async (brows
 
     await unfolding.setViewportSize({ width: 1280, height: 900 });
 
-    // Its share button the size of an author's pill on the same line: never a larger control in the post's footer.
-    const sizes = await unfolding.evaluate(() => {
-      const height = (selector: string): number =>
-        Math.round(document.querySelector(selector)?.getBoundingClientRect().height ?? -1);
+    // Its share button at the end of the date's line, on a desktop and a phone: on screen as the post opens, level with
+    // the date, against the text's edge, and large enough for a finger.
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 900],
+    ] as const) {
+      await unfolding.setViewportSize({ width, height });
 
-      return {
-        share: height('[data-slot="post-footer"] [data-slot="share-button"]'),
-        author: height('[data-slot="post-footer"] [data-slot="entry-card-author"]'),
-      };
-    });
+      const place = await unfolding.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-    check(
-      sizes.author > 0 && Math.abs(sizes.share - sizes.author) <= 1,
-      `${site}: the share button ${String(sizes.share)}px high beside a ${String(sizes.author)}px author's pill`,
-    );
+        const box = (slot: string): DOMRect | undefined =>
+          document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+
+        const [share, date, title] = [box('share-button'), box('post-meta-date'), box('mdx-h1')];
+
+        if (share === undefined || date === undefined || title === undefined) return undefined;
+
+        return {
+          height: Math.round(share.height),
+          offLine: Math.round(Math.abs(share.top + share.bottom - date.top - date.bottom) / 2),
+          offEdge: Math.round(Math.abs(share.right - title.right)),
+          bottom: Math.round(share.bottom + window.scrollY),
+          labelled:
+            (document.querySelector('[data-slot="share-button"] > span')?.getBoundingClientRect().width ?? 0) > 1,
+        };
+      });
+
+      check(
+        place !== undefined &&
+          place.height >= 24 &&
+          place.offLine <= 1 &&
+          place.offEdge <= 1 &&
+          place.bottom < height &&
+          // On a phone the icon alone, whose size no label changes: the article never moves as the page hydrates.
+          place.labelled === width > 576,
+        `${site} at ${String(width)}px: the share button is not at the end of the date's line (${JSON.stringify(place)})`,
+      );
+    }
 
     // Its related posts, the footer's last row, are a compact list: a low line each, no image.
     const lines = await unfolding.evaluate(() => {

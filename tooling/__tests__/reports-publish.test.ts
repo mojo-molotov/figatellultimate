@@ -408,6 +408,9 @@ describe('reports publication', () => {
 
     const index = join(dir, 'index.html');
     const expected = readFileSync(index, 'utf8');
+
+    // Its date, published with one run kept, then the same once the site is assembled.
+    expect(expected).toMatch(/Run of <time datetime="\d{4}-[^"]+">\d{4}-\d\d-\d\d \d\d:\d\d \(UTC\)<\/time>/);
     const scaffold = join(site, 'scaffolding');
     const metadata = JSON.stringify({ title: 'Scaffolding', run: { number: '52', url: 'https://example.test/52' } });
 
@@ -470,6 +473,10 @@ describe('reports publication', () => {
 
     write(join(previous, 'report.md'), readFileSync(md, 'utf8').replace('Ship core', 'Earlier goal'));
     write(join(previous, 'markdown.html'), 'old run');
+    write(
+      join(previous, 'meta.json'),
+      JSON.stringify({ title: 'Roadmap', published: '2026-01-02T03:04:05.000Z', run: { number: '1' } }),
+    );
 
     execFileSync(
       process.execPath,
@@ -519,8 +526,11 @@ describe('reports publication', () => {
     });
     // An older run leads to the newest, which says nothing of the kind, not even at its own `runs/` address.
     expect(
-      oldHtml.match(/href="\.\.\/\.\.\/"><span>Run #1 is not the latest\.<\/span> <strong>See run #2/g),
+      oldHtml.match(/href="\.\.\/\.\.\/"><span>This is not the latest run\.<\/span> <strong>Open the latest report</g),
     ).toHaveLength(2);
+    // Each page says when its own run was, the newest as the older one.
+    expect(oldHtml).toContain('Run of <time datetime="2026-01-02T03:04:05.000Z">2026-01-02 03:04 (UTC)</time>');
+    expect(indexHtml).toMatch(/Run of <time datetime="(?!2026-01-02T03)\d{4}-[^"]+">/);
     expect(readFileSync(join(dir, 'runs', '2', 'index.html'), 'utf8')).toContain('<span class="run-tag">#2</span>');
     expect(readFileSync(join(dir, 'runs', '2', 'index.html'), 'utf8')).not.toContain('is not the latest');
     expect(indexHtml).not.toContain('is not the latest');

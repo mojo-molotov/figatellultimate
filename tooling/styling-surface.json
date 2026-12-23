@@ -200,6 +200,7 @@
     "pagination-step-label": ["@figatellultimate/facets"],
     "post-footer": ["@figatellultimate/ui"],
     "post-meta": ["@figatellultimate/ui"],
+    "post-meta-bar": ["@figatellultimate/ui"],
     "post-meta-date": ["@figatellultimate/ui"],
     "post-meta-reading": ["@figatellultimate/ui"],
     "post-meta-updated": ["@figatellultimate/ui"],

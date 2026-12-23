@@ -391,9 +391,13 @@ describe('custom report dashboards', () => {
     });
   });
 
-  it('keeps the weight of thirty runs, a rerun in place of the first try', () => {
+  it('keeps the weight of thirty runs in each format, a rerun in place of the first try', () => {
     const [previous, assets] = [tempDir(), tempDir()];
-    const total = (gzip: number) => ({ packages: [{ name: '@fig/core', total: { now: { gzip } } }] });
+
+    const total = (gzip: number) => ({
+      packages: [{ name: '@fig/core', total: { now: { raw: gzip * 4, gzip, brotli: gzip - 10 } } }],
+    });
+
     let runs: ReturnType<typeof nextPackageHistory> = [];
 
     expect(nextPackageHistory(previous, assets, '1', '2026-12-22')).toEqual([]);
@@ -408,7 +412,15 @@ describe('custom report dashboards', () => {
     }
 
     expect(runs.map(({ run }) => run)).toEqual(Array.from({ length: 30 }, (_, index) => String(index + 3)));
-    expect(runs.at(-1)?.gzip).toEqual({ '@fig/core': 250 });
+    expect(runs.at(-1)).toMatchObject({
+      raw: { '@fig/core': 1000 },
+      gzip: { '@fig/core': 250 },
+      brotli: { '@fig/core': 240 },
+    });
+
+    // A run recorded with one format has none of the others: unknown, never a weight of zero.
+    writeFileSync(join(previous, 'package-history.json'), JSON.stringify([{ run: '1', gzip: { '@fig/core': 90 } }]));
+    expect(nextPackageHistory(previous, assets, '2', '2026-12-22')[0]).toMatchObject({ raw: {}, brotli: {} });
   });
 
   it('does not report a passing check when the cycle data is missing', () => {

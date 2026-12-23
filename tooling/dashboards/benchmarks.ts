@@ -9,14 +9,15 @@
 import type { Snapshot } from './benchmark-history.ts';
 import {
   arr,
+  type DashboardKpi,
+  type DashboardRun,
+  type DashRuntime,
   f,
   fluid,
   num,
   renderDashboardPage,
+  runOf,
   str,
-  type DashboardKpi,
-  type DashRuntime,
-  type DashboardRun,
 } from './kit.ts';
 import { openZoomDialog } from './zoom-dialog.ts';
 
@@ -1201,8 +1202,7 @@ export function renderBenchmarksDashboard(
       totalMs > 0
         ? `${slowest.label} accounts for ${String(Math.round((100 * slowest.meanMs) / totalMs))}% of sequential time.${mixedRunners ? ' Runner configurations vary across shards.' : ''}`
         : 'Step timing unavailable.',
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'duration', label: 'Duration & Spread', badge: String(steps.length) },
@@ -1215,8 +1215,6 @@ export function renderBenchmarksDashboard(
     data: { steps, baseline, caches, envs, profiles, history, mixedRunners, run: options.run },
     extraStyle: BENCH_STYLE,
     links: [...(history.length >= 2 ? [{ label: 'History JSON', href: 'files/benchmark-history.json' }] : [])],
-    previousRuns: options.previousRuns,
-    latestRun: options.latestRun,
     clientHelpers: [openZoomDialog],
     clientFns: [
       mountBenchOverview,

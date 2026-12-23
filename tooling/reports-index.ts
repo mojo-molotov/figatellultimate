@@ -1234,7 +1234,7 @@ function runContext(runs: string, family: string, kept: readonly string[]) {
       ? kept.map((name) => ({ name, markdown: readFileSync(join(runs, name, 'report.md'), 'utf8') }))
       : [];
 
-  return { newest, previous, history, latest: newest ? readRun(newest) : undefined };
+  return { newest, previous, history, readRun, latest: newest ? readRun(newest) : undefined };
 }
 
 /** A run's Markdown read from its family's root, where its files are not: they stay in the run's own folder. */
@@ -1243,7 +1243,7 @@ function atRoot(markdown: string, run: string, assetsName: string): string {
 }
 
 // Pages assembles independently published reports. Refresh their views without touching the recorded measurements.
-function refreshDashboard(site: string, { family, run }: ReportMeta): void {
+function refreshDashboard(site: string, { family, run, published }: ReportMeta): void {
   if (!run || !SAFE_RUN.test(run.number)) return;
 
   if (!['benchmarks', 'arch-graphs', 'scaffolding', 'example', 'load', 'lighthouse', 'packages'].includes(family))
@@ -1269,6 +1269,7 @@ function refreshDashboard(site: string, { family, run }: ReportMeta): void {
   const dashboard = buildFamilyDashboard({
     family,
     run: run.number,
+    published,
     markdown: kept.length ? atRoot(readFileSync(join(runs, run.number, 'report.md'), 'utf8'), run.number, 'files') : '',
     assetsDir: assetsOnly ? join(dir, 'files') : join(runs, run.number, 'files'),
     previousRuns: previous,
@@ -1517,6 +1518,7 @@ if (import.meta.main) {
           family,
           markdown,
           run,
+          published: meta.published,
           assetsDir: existsSync(rootAssets) ? rootAssets : undefined,
         });
 
@@ -1544,7 +1546,7 @@ if (import.meta.main) {
 
       for (const name of dropped) rmSync(join(runs, name), { recursive: true, force: true });
 
-      const { newest, history, latest } = runContext(runs, family, kept);
+      const { newest, history, latest, readRun } = runContext(runs, family, kept);
 
       for (const name of kept) {
         const runDir = join(runs, name);
@@ -1561,6 +1563,7 @@ if (import.meta.main) {
           run: name,
           backRoot: '../../../',
           latestRun: name === newest ? undefined : newest,
+          published: readRun(name)?.published,
           assetsDir: existsSync(runAssets) ? runAssets : undefined,
         });
 
@@ -1580,6 +1583,7 @@ if (import.meta.main) {
         family,
         markdown: newestMarkdown,
         run: newest,
+        published: latest?.published,
         previousRuns: previous,
         history,
         assetsDir: existsSync(latestAssets) ? latestAssets : undefined,

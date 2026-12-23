@@ -381,7 +381,7 @@ describe('base.css', () => {
     const still = /@media \(scripting: none\) \{([^}]*)\{([^}]*)\}/.exec(source);
     const selector = still?.[1] ?? '';
 
-    for (const control of ['page-select-trigger', 'page-select-fallback', 'archive-controls'])
+    for (const control of ['page-select-trigger', 'page-select-fallback', 'archive-controls', 'post-share'])
       expect(selector).toContain(`[data-slot='${control}']`);
 
     expect(selector).not.toContain("[data-slot='pagination']");

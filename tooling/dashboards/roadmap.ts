@@ -6,7 +6,7 @@
  * Comparison Chart, and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
  */
 import { percentClosed } from '../roadmap.ts';
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
+import { type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
 
 interface RoadmapMilestone {
   readonly title: string;
@@ -603,8 +603,7 @@ export function renderRoadmapDashboard(markdown: string, options: DashboardRun =
       closest === undefined
         ? 'Track milestones and open issues.'
         : `Closest to completion, ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'board', label: 'Board', badge: String(milestones.length) },
@@ -614,8 +613,6 @@ export function renderRoadmapDashboard(markdown: string, options: DashboardRun =
     kpis,
     data: { milestones, completion: overallPct },
     extraStyle: ROADMAP_STYLE,
-    previousRuns: options.previousRuns,
-    latestRun: options.latestRun,
     clientFns: [mountRoadmapOverview, mountRoadmapBoard, mountRoadmapCompare, mountRoadmapTable],
   });
 }

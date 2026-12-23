@@ -11,7 +11,7 @@
  * is written (`tree-views.ts`): after the log, the card shows it rendered by Mermaid, its Mermaid source in a nested
  * item, the tree as SVG, then downloads of the SVG, the ASCII, the Mermaid source and the JSON (`projectTreeItems`).
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
+import { type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
 import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
 import {
   parseAsciiTree,
@@ -583,10 +583,7 @@ export function renderScaffoldingDashboard(markdown: string, options: DashboardR
       totalFailed > 0
         ? `${String(failingScenarios)} scenario(s) failed. Inspect the failing steps and their console output.`
         : 'All verified package manager and preset combinations.',
-    run: options.run,
-    backRoot: options.backRoot,
-    previousRuns: options.previousRuns,
-    latestRun: options.latestRun,
+    ...runOf(options),
     extraStyle: SCAFFOLD_STYLE,
     kpis,
     tabs: [

@@ -30,7 +30,11 @@ const STYLE = `
 .size-npm{height:4px;margin-top:3px;border-radius:var(--r-sm);background:var(--border)}
 .size-pair{flex-basis:100%;order:3;min-width:0}
 .change-fields{flex-basis:100%}
-.trend{display:block;width:100%;height:auto}
+.trends{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--gutter);margin-top:var(--gutter)}
+.trend{margin:0;min-width:0}
+.trend figcaption{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:14px}
+.trend svg{display:block;width:100%;height:auto}
+.trend text{font:400 12px var(--mono);fill:var(--muted)}
 @media(min-width:760px){.size-pair{order:0}.card-head>.change-fields{justify-content:flex-start}}
 @media(min-width:1024px){.change-body.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.change-body.pair>p{grid-column:1/-1}}
 `;
@@ -233,86 +237,98 @@ function mountPackagesSizes(rt: DashRuntime, raw: unknown): void {
   panel.append(card);
   draw();
 
-  const history = rt.arr(rt.f(raw, 'history')).map((row) => {
-    const sizes = rt.f(row, 'gzip');
-
-    return {
-      run: rt.s(rt.f(row, 'run')),
-      total: (typeof sizes === 'object' && sizes !== null ? Object.values(sizes) : []).reduce<number>(
-        (sum, bytes) => sum + rt.n(bytes),
-        0,
-      ),
-    };
-  });
-
+  const history = rt.arr(rt.f(raw, 'history'));
   const trend = rt.el('section', 'card');
 
   trend.append(rt.el('h2', undefined, 'Weight of all the packages, run after run'));
+  panel.append(trend);
 
   if (history.length < 2) {
-    const none = rt.el('p', 'card-note', 'Two runs are needed to draw a line: the next one adds a point.');
-
-    trend.append(none);
-    panel.append(trend);
+    trend.append(rt.el('p', 'card-note', 'Two runs are needed to draw a line: the next one adds a point.'));
 
     return;
   }
 
-  const [width, height, left, right, above, below] = [720, 240, 76, 16, 16, 34];
-  const totals = history.map(({ total }) => total);
-  const [low, high] = [Math.min(...totals) * 0.98, Math.max(...totals) * 1.02];
-  const y = (value: number): number => above + (1 - (value - low) / (high - low)) * (height - above - below);
-  const x = (index: number): number => left + (index / (history.length - 1)) * (width - left - right);
-  const svg = rt.svg('svg', { viewBox: `0 0 ${String(width)} ${String(height)}`, class: 'trend', role: 'img' });
-  const [first, last] = [history[0], history[history.length - 1]];
+  const charts = rt.el('div', 'trends');
 
-  svg.setAttribute(
-    'aria-label',
-    `From ${((first?.total ?? 0) / 1024).toFixed(1)} KiB in run ${first?.run ?? ''} to ${((last?.total ?? 0) / 1024).toFixed(1)} KiB in run ${last?.run ?? ''}, Gzip.`,
+  trend.append(
+    rt.el('p', 'card-note', 'Each chart has its own scale, which does not start at zero: a small change shows.'),
+    charts,
   );
 
-  for (const value of [high, (high + low) / 2, low]) {
-    const at = String(y(value));
+  // A chart for each format rather than three lines in one: the raw weight is several times the others, and one scale
+  // for all would flatten them.
+  for (const [format, label] of modes) {
+    const totals = history.map((row) => {
+      const sizes = rt.f(row, format);
+      const bytes: unknown[] = typeof sizes === 'object' && sizes !== null ? Object.values(sizes) : [];
 
-    svg.append(
-      rt.svg('line', { x1: String(left), x2: String(width - right), y1: at, y2: at, stroke: 'var(--border-soft)' }),
+      return bytes.length === 0 ? Number.NaN : bytes.reduce<number>((sum, one) => sum + rt.n(one), 0);
+    });
+
+    const known = totals.filter((total) => Number.isFinite(total));
+    const kib = (total: number | undefined): string => `${((total ?? 0) / 1024).toFixed(1)} KiB`;
+    const runOf = (index: number): string => `#${rt.s(rt.f(history[index], 'run'))}`;
+    const chart = rt.el('figure', 'trend');
+    const caption = rt.el('figcaption');
+
+    caption.append(
+      rt.el('strong', undefined, label),
+      rt.el('span', 'mono', known.length === 0 ? 'n/a' : kib(known[known.length - 1])),
+    );
+    chart.append(caption);
+    charts.append(chart);
+
+    if (known.length < 2) {
+      chart.append(
+        rt.el(
+          'p',
+          'card-note',
+          known.length === 0
+            ? 'Not recorded yet: the next run gives its first point.'
+            : 'Recorded from this run on: the next one draws the line.',
+        ),
+      );
+      continue;
+    }
+
+    const [width, height, left, right, above, below] = [360, 190, 66, 12, 12, 30];
+    const [low, high] = [Math.min(...known) * 0.98, Math.max(...known) * 1.02];
+    const y = (value: number): number => above + (1 - (value - low) / (high - low)) * (height - above - below);
+    const x = (index: number): number => left + (index / (history.length - 1)) * (width - left - right);
+    const svg = rt.svg('svg', { viewBox: `0 0 ${String(width)} ${String(height)}`, role: 'img' });
+
+    const write = (at: readonly [number, number], anchor: string, said: string): void => {
+      const text = rt.svg('text', { x: String(at[0]), y: String(at[1]), 'text-anchor': anchor });
+
+      text.textContent = said;
+      svg.append(text);
+    };
+
+    svg.setAttribute(
+      'aria-label',
+      `${label}: from ${kib(known[0])} in run ${runOf(totals.findIndex((total) => Number.isFinite(total)))} to ${kib(known[known.length - 1])} in run ${runOf(history.length - 1)}.`,
     );
 
-    const label = rt.svg('text', {
-      x: String(left - 8),
-      y: String(y(value) + 4),
-      'text-anchor': 'end',
-      fill: 'var(--muted)',
-      'font-size': '12',
-    });
+    for (const value of [high, (high + low) / 2, low]) {
+      const at = String(y(value));
 
-    label.textContent = `${(value / 1024).toFixed(0)} KiB`;
-    svg.append(label);
+      svg.append(
+        rt.svg('line', { x1: String(left), x2: String(width - right), y1: at, y2: at, stroke: 'var(--border-soft)' }),
+      );
+      write([left - 8, y(value) + 4], 'end', `${(value / 1024).toFixed(0)} KiB`);
+    }
+
+    write([left, height - 8], 'start', runOf(0));
+    write([width - right, height - 8], 'end', runOf(history.length - 1));
+    rt.plotSeries(
+      svg,
+      totals.map((total, index) => [x(index), y(total)] as const),
+      'var(--accent)',
+      (index) => `${runOf(index)}: ${kib(totals[index])}`,
+    );
+    chart.append(svg);
   }
-
-  for (const [index, row] of history.entries()) {
-    if (index !== 0 && index !== history.length - 1) continue;
-
-    const label = rt.svg('text', {
-      x: String(x(index)),
-      y: String(height - 10),
-      'text-anchor': index === 0 ? 'start' : 'end',
-      fill: 'var(--muted)',
-      'font-size': '12',
-    });
-
-    label.textContent = `#${row.run}`;
-    svg.append(label);
-  }
-
-  rt.plotSeries(
-    svg,
-    history.map(({ total }, index) => [x(index), y(total)] as const),
-    'var(--accent)',
-    (index) => `#${history[index]?.run ?? ''}: ${((history[index]?.total ?? 0) / 1024).toFixed(1)} KiB in Gzip`,
-  );
-  trend.append(rt.el('p', 'card-note', 'Gzip. The scale does not start at zero, so that a small change shows.'), svg);
-  panel.append(trend);
 }
 
 function mountPackagesApi(rt: DashRuntime, raw: unknown): void {

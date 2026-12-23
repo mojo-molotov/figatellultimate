@@ -6,11 +6,16 @@
  */
 import { arr, f, num, str } from './kit.ts';
 
-/** One run: the Gzip bytes of each package. */
+/** The bytes of each package in one format, by its name. */
+type Sizes = Readonly<Record<string, number>>;
+
+/** One run: the bytes of each package in each format. A format without a size was not recorded, never zero. */
 export interface PackageSnapshot {
   readonly run: string;
   readonly published: string;
-  readonly gzip: Readonly<Record<string, number>>;
+  readonly raw: Sizes;
+  readonly gzip: Sizes;
+  readonly brotli: Sizes;
 }
 
 const KEPT = 30;
@@ -36,22 +41,31 @@ export function packageHistory(
   run: string,
   published: string,
 ): readonly PackageSnapshot[] {
-  const earlier = arr(recorded).map((row): PackageSnapshot => {
-    const sizes = f(row, 'gzip');
+  const recordedIn = (row: unknown, format: string): Sizes => {
+    const sizes = f(row, format);
 
-    return {
-      run: str(f(row, 'run')),
-      published: str(f(row, 'published')),
-      gzip: Object.fromEntries(namesOf(sizes).map((name) => [name, num(f(sizes, name))])),
-    };
-  });
+    return Object.fromEntries(namesOf(sizes).map((name) => [name, num(f(sizes, name))]));
+  };
+
+  const earlier = arr(recorded).map((row): PackageSnapshot => ({
+    run: str(f(row, 'run')),
+    published: str(f(row, 'published')),
+    raw: recordedIn(row, 'raw'),
+    gzip: recordedIn(row, 'gzip'),
+    brotli: recordedIn(row, 'brotli'),
+  }));
+
+  const nowIn = (format: string): Sizes =>
+    Object.fromEntries(
+      arr(f(data, 'packages')).map((pkg) => [str(f(pkg, 'name')), num(f(f(f(pkg, 'total'), 'now'), format))]),
+    );
 
   const current: PackageSnapshot = {
     run,
     published,
-    gzip: Object.fromEntries(
-      arr(f(data, 'packages')).map((pkg) => [str(f(pkg, 'name')), num(f(f(f(pkg, 'total'), 'now'), 'gzip'))]),
-    ),
+    raw: nowIn('raw'),
+    gzip: nowIn('gzip'),
+    brotli: nowIn('brotli'),
   };
 
   return [...earlier.filter((row) => row.run !== run), current]
