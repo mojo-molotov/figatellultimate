@@ -113,6 +113,32 @@ describe('assemble', () => {
     expect(entry?.terms).toEqual({ tags: ['cello'], authors: ['Arnaud'] });
   });
 
+  it('warns about each text of the metadata written empty, and keeps the page', () => {
+    const collections = {
+      blog: defineCollection({
+        ...blogWithContent,
+        testOnly: [],
+        metadata: { title: 'title', metaTitle: 'title', description: 'summary', image: 'cover' },
+      }),
+    };
+
+    const { diagnostics, entries } = run(
+      ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx'],
+      [
+        post('cat/sub/a.mdx', { title: '', summary: ' \u00a0', cover: '\n', other: '' }),
+        post('cat/sub/b.mdx', { title: 'B', summary: 'About b.', cover: '/b.png' }),
+        // Left out, which is a choice.
+        post('cat/sub/c.mdx', { title: undefined }),
+      ],
+      { collections },
+    );
+
+    expect(diagnostics.map((d) => [d.code, d.severity, d.sourcePath, d.data])).toEqual(
+      ['cover', 'summary', 'title'].map((field) => ['empty-metadata-field', 'warning', 'cat/sub/a.mdx', { field }]),
+    );
+    expect(entries).toHaveLength(3);
+  });
+
   it('warns above a single Unicode length threshold for mounted articles in every locale', () => {
     // A decomposed accent, a Windows line break and an astral character each count once after normalization.
     const at = `${'文'.repeat(34_997)}e\u0301\r\n🌍`;

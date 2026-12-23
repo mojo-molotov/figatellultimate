@@ -115,10 +115,10 @@ export const oneLine = (value: string): string => plainSpaces(value).replaceAll(
  * A frontmatter value read as text.
  *
  * @param value - A frontmatter value.
- * @returns The value when it is a non-empty string, `undefined` otherwise.
+ * @returns The value when it is a string holding more than spaces, `undefined` otherwise.
  */
 export const text = (value: unknown): string | undefined =>
-  typeof value === 'string' && value !== '' ? value : undefined;
+  typeof value === 'string' && value.trim() !== '' ? value : undefined;
 
 /**
  * A frontmatter value read as a list of texts.

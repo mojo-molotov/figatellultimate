@@ -110,6 +110,14 @@ describe('metadataOf', () => {
     expect(Object.isFrozen(result.other)).toBe(true);
   });
 
+  it.each([undefined, '', ' \u00a0'])('reads a text written as %j as left out', (blank) => {
+    const names = { title: 'a', metaTitle: 'b', description: 'c', image: 'd' };
+    const page = { url: '/about', locale: 'fr', alternates: { fr: '/about' } };
+    const result = metadataOf({ ...page, data: { a: blank, b: blank, c: blank, d: blank } }, names, site);
+
+    expect(result).toEqual(metadataOf({ ...page, data: {} }, names, site));
+  });
+
   it.each([
     ['fr', ['en'], 'fr_FR', ['en_US']],
     ['pt-BR', ['pt-PT', 'en-GB'], 'pt_BR', ['pt_PT', 'en_GB']],

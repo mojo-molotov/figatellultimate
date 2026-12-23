@@ -9,6 +9,8 @@
  *       directives, a canonical (an absolute URL or a path of the site, checked against its pages in `canonical.ts`),
  *       real dates (`parseContentDate`: `2026-02-31` is none), so that every page's dates read and sort as the moments
  *       they are.
+ *     - A text of the metadata written empty (a title, a description, an image) is a warning: the page is built as if
+ *       the field were left out, and its author may think that it is filled.
  *     - Explicit related keys are checked against the kept entries of their locale, in the entry's collection or the
  *       one they name (`related-key.ts`); invalid lists, duplicates, self references and unknown keys fail the build.
  *     - A page indexed in some of its languages only is a warning, not an error: it may be meant (a translation still
@@ -34,6 +36,7 @@ import {
   compareText,
   diagnostic,
   type Diagnostic,
+  type EmptyMetadataFieldDiagnostic,
   type FileErrorDiagnostic,
   type LongArticleDiagnostic,
 } from '../shared/diagnostics.js';
@@ -59,8 +62,7 @@ export interface Assembly {
   readonly entries: readonly Entry[];
   /** Every diagnostic: structural, delegated tool, taxonomy; sorted and deterministic. */
   readonly diagnostics: readonly Diagnostic[];
-  /** Valid entries excluded by the environment (drafts, test content), for the CLI summary. */
-  /** Entries excluded by the environment (drafts, scheduled, test content). */
+  /** Valid entries excluded by the environment (drafts, scheduled, test content), for the CLI summary. */
   readonly excluded: readonly {
     readonly entry: SourceInput;
     readonly reason: 'draft' | 'test-content' | 'scheduled';
@@ -118,8 +120,10 @@ const isRobotsDirectives = (value: string): boolean =>
  */
 declare const URL: { canParse(url: string): boolean };
 
-/** An http(s) URL as written (`https://…`, no space) and as the platform parses it: `https://a:99999` is none. */
-/** An absolute URL, or a path from the site's root (never `//host`). No fragment: search engines ignore them. */
+/**
+ * An absolute http(s) URL as the platform parses it (`https://a:99999` is none), or a path from the site's root (never
+ * `//host`). No fragment: search engines ignore them.
+ */
 const isCanonical = (value: string): boolean =>
   !value.includes('#') && (/^\/(?!\/)\S*$/.test(value) || (/^https?:\/\/\S+$/i.test(value) && URL.canParse(value)));
 
@@ -641,9 +645,34 @@ function articleWarnings(
   ];
 }
 
+/** The texts read as metadata that are written and hold nothing: what reads them does as if they were left out. */
+function emptyFieldWarnings({ descriptor, data }: Entry, { metadata }: Collection): EmptyMetadataFieldDiagnostic[] {
+  const fields = new Set([metadata.title, metadata.metaTitle, metadata.description, metadata.image]);
+
+  return [...fields].flatMap((field) => {
+    const value = field === undefined ? undefined : data[field];
+
+    return field === undefined || typeof value !== 'string' || value.trim() !== ''
+      ? []
+      : [
+          diagnostic({
+            code: 'empty-metadata-field',
+            severity: 'warning',
+            collection: descriptor.collection,
+            sourcePath: descriptor.sourcePath,
+            data: { field },
+            suggestions: [],
+          }),
+        ];
+  });
+}
+
+/** What an entry the build keeps is still worth telling its author. */
+export type EntryWarning = LongArticleDiagnostic | EmptyMetadataFieldDiagnostic;
+
 /** Outcome of joining one structurally valid entry with its document. */
 export type JoinOutcome =
-  | { readonly kind: 'entry'; readonly entry: Entry; readonly warnings: readonly LongArticleDiagnostic[] }
+  | { readonly kind: 'entry'; readonly entry: Entry; readonly warnings: readonly EntryWarning[] }
   | { readonly kind: 'excluded'; readonly reason: 'draft' | 'test-content' | 'scheduled' }
   | { readonly kind: 'errors'; readonly errors: readonly FileErrorDiagnostic[] };
 
@@ -708,7 +737,11 @@ export function joinEntry(
     draft,
   });
 
-  return { kind: 'entry', entry, warnings: articleWarnings(entry, collection, taxonomies) };
+  return {
+    kind: 'entry',
+    entry,
+    warnings: [...emptyFieldWarnings(entry, collection), ...articleWarnings(entry, collection, taxonomies)],
+  };
 }
 
 /**

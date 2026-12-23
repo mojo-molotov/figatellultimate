@@ -79,6 +79,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
           ? 'split it into shorter parts within this series'
           : 'split it into shorter articles and optionally group them into a series',
       };
+    case 'empty-metadata-field':
+      return {
+        message: `field ${quote(d.data.field)} is empty: the page is built without it`,
+        hint: 'fill it in, or remove the line',
+      };
     case 'unexpected-depth':
       return {
         message: `this file is not where the collection expects it (${String(d.data.folders)} folders)`,
