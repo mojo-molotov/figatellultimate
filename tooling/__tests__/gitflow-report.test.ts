@@ -12,6 +12,7 @@ import {
 } from '../dashboards/gitflow.ts';
 import { arr, f, num, str } from '../dashboards/kit.ts';
 import {
+  endedRuns,
   askingAgain,
   gitflowFacts,
   gitflowMarkdown,
@@ -201,6 +202,14 @@ describe('the gitflow report', () => {
 });
 
 describe('what is read from GitHub', () => {
+  it('counts the runs that passed or failed, never one cancelled or still running as passed', () => {
+    expect(endedRuns(['success', 'cancelled', null, 'failure', 'success', 'timed_out'])).toEqual({
+      total: 4,
+      failed: 2,
+    });
+    expect(endedRuns([null, 'cancelled'])).toEqual({ total: 0, failed: 0 });
+  });
+
   const node = {
     number: 1,
     title: 'fix: a',
@@ -331,9 +340,24 @@ describe('the gitflow dashboard', () => {
 
     for (const { x, cars } of trains) expect(cars.every((one) => one.x + car < x)).toBe(true);
 
+    // An open wagon is drawn on the train it is for, as in the flow; a train on another one is still a train, whole.
+    const open = [
+      { number: 20, kind: 'train', head: 'train/b', base: 'train/a', isOpen: false, train: 21 },
+      { number: 18, kind: 'change', head: 'fix/x', base: 'dev', isOpen: false, train: 20 },
+      { number: 21, kind: 'train', head: 'train/a', base: 'dev', isOpen: true, train: null },
+      { number: 22, kind: 'wagon', head: 'wagon/a', base: 'train/a', isOpen: true, train: null },
+    ];
+
+    expect(trainLayout(open).trains.map(({ number, cars }) => [number, cars.map((one) => one.number)])).toEqual([
+      [20, [18]],
+      [21, [22]],
+    ]);
+    expect(flowLayout(open, 0).nodes.filter(({ x }) => x === 0)).toEqual([]);
+
     const { parcels } = parcelLayout([
       ...Array.from({ length: 900 }, (_, index) => ({ number: 100 + index, kind: 'change', batch: index < 4 ? 1 : 2 })),
       { number: 99, kind: 'train', batch: 1 },
+      { number: 98, kind: 'back-merge', batch: 1 },
       { number: 1, kind: 'batch', batch: null },
       { number: 2, kind: 'batch', batch: null },
       { number: 3, kind: 'hotfix', batch: null },

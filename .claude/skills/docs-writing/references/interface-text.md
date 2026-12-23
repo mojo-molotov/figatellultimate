@@ -17,6 +17,7 @@ Take each text out of the page and say it to someone who knows the subject but n
 - **No sentence cut into a label.** A relative clause ("what it carries"), a pronoun without its noun ("its", "the same") or a negation ("not on main") is a sentence that lost its context.
 - **The same thing has one name** in the tab, the title, the figure and the table.
 - **An empty state says what is empty**, then what to do if there is something to do: "No trains yet". No joke, no reassurance.
+- **A shorter text is still true of everything under it.** Before replacing one, read the code that fills its place and list the cases: rewriting one page made "No open pull requests" appear beside an open hotfix, and "No reviewed trains yet" above reviews the page could not read.
 - **Sentence case, no colon after a label, no full stop on a label.** A hint or a note is a sentence, with its full stop.
 
 ## Met on our pages

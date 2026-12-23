@@ -84,7 +84,7 @@ export interface History {
   readonly waiting: ReadonlySet<string>;
 }
 
-/** CI's runs on a train's branch; a train GitHub has none for is left out. */
+/** CI's runs on a train's branch that came to an end; a train GitHub has none for is left out. */
 export type Runs = ReadonlyMap<string, { readonly total: number; readonly failed: number }>;
 
 /** A review: its passes, or why there is none to show. */
@@ -602,6 +602,13 @@ function readHistory(pulls: readonly Pull[]): History {
 
 const runsSchema = v.object({ workflow_runs: v.array(v.object({ conclusion: v.nullable(v.string()) })) });
 
+/** How many runs passed or failed: one cancelled by the next push, or still running, says neither. */
+export function endedRuns(conclusions: readonly (string | null)[]) {
+  const failed = conclusions.filter((one) => one === 'failure' || one === 'timed_out').length;
+
+  return { total: failed + conclusions.filter((one) => one === 'success').length, failed };
+}
+
 function readRuns(gh: Gh, pulls: readonly Pull[]): Runs {
   const trains = [
     ...new Set(pulls.filter(({ head, state }) => isTrain(head) && state !== 'closed').map(({ head }) => head)),
@@ -616,9 +623,9 @@ function readRuns(gh: Gh, pulls: readonly Pull[]): Runs {
         JSON.parse(read(gh, ['api', `repos/{owner}/{repo}/actions/workflows/ci.yml/runs?${query}`])),
       );
 
-      const failed = ran.filter(({ conclusion }) => conclusion === 'failure').length;
+      const ended = endedRuns(ran.map(({ conclusion }) => conclusion));
 
-      return ran.length === 0 ? [] : [[branch, { total: ran.length, failed }] as const];
+      return ended.total === 0 ? [] : [[branch, ended] as const];
     }),
   );
 }
