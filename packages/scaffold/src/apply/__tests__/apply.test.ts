@@ -361,6 +361,31 @@ export default { nav } as const;
       'import-clash',
       "import type { defineConfig } from 'elsewhere';",
     ],
+    [
+      'an entry of a missing file, its key quoted',
+      {
+        kind: 'entry',
+        file: 'next.config.ts',
+        root: { kind: 'default-export' },
+        path: [],
+        key: 'my-key',
+        value: '1',
+      },
+      'missing-file',
+      "'my-key': 1",
+    ],
+    [
+      'a type import of a missing file',
+      { kind: 'import', file: 'next.config.ts', from: 'next', names: ['NextConfig'], typeOnly: true },
+      'missing-file',
+      "import type { NextConfig } from 'next';",
+    ],
+    [
+      'an item of a missing file',
+      { kind: 'item', file: 'next.config.ts', root: { kind: 'default-export' }, path: ['plugins'], value: 'mdx()' },
+      'missing-file',
+      'mdx()',
+    ],
   ])('reports %s as a conflict, with the code to add by hand', async (_, edit, code, fragment) => {
     const registry = defineFeatures([
       ...REGISTRY.list,
