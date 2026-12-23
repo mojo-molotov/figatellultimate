@@ -6,7 +6,7 @@ import {
   flowLayout,
   flowSteps,
   parcelLayout,
-  onItsWay,
+  pipelineAt,
   renderGitflowDashboard,
   trainLayout,
 } from '../dashboards/gitflow.ts';
@@ -393,10 +393,38 @@ describe('the gitflow dashboard', () => {
     expect(flowLayout([wagon], 0).arrows).toEqual([]);
   });
 
-  it('lists what is open by the branch it goes to, and the changes that wait for a batch', () => {
-    const lists = Object.entries(onItsWay(steps)).map(([list, of]) => [list, of.map(({ number }) => number)]);
+  it('tells what waits at each step now, and what waited at an earlier date', () => {
+    const numbers = (of: readonly { readonly number: number }[]) => of.map(({ number }) => number);
 
-    expect(Object.fromEntries(lists)).toEqual({ trains: [16], toDev: [14], toMain: [18], waiting: [4, 5, 6, 11] });
+    const at = (when?: string) => {
+      const { toBoard, trains, onDev, toMain, batches } = pipelineAt(steps, when);
+
+      return [
+        numbers(toBoard),
+        trains.map(({ train, cars }) => [train.number, numbers(cars)]),
+        numbers(onDev),
+        numbers(toMain),
+        numbers(batches),
+      ];
+    };
+
+    expect(at()).toEqual([[14], [[16, []]], numbers(steps.filter(({ isWaiting }) => isWaiting)), [18], [3]]);
+
+    // A wagon still open waits too: it must not vanish from the page.
+    const wagons = steps
+      .filter(({ number }) => number === 14)
+      .map((one) => ({ ...one, number: 20, kind: 'wagon', base: 'train/2026-01-07' }));
+
+    expect(numbers(pipelineAt([...steps, ...wagons]).toBoard)).toEqual([14, 20]);
+
+    const merged = (number: number): string => steps.find((one) => one.number === number)?.mergedAt ?? '';
+
+    // Aboard its train, not on dev before the train is; then on dev, until a batch takes it.
+    expect(merged(4) < merged(7)).toBe(true);
+    expect(numbers(pipelineAt(steps, merged(4)).onDev)).not.toContain(4);
+    expect(numbers(pipelineAt(steps, merged(7)).onDev)).toEqual(expect.arrayContaining([4, 5, 6]));
+    expect(numbers(pipelineAt(steps, merged(2)).onDev)).toContain(2);
+    expect(numbers(pipelineAt(steps, merged(3)).onDev)).not.toContain(2);
   });
 
   it('highlights what a selection carries, and what carried it', () => {

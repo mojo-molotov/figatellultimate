@@ -4,7 +4,7 @@
  *
  *     gitflow.json ──> flowSteps ──┬──> flowLayout ──> the flow: a lane per branch, a group per train
  *                                  ├──> carriedBy  ──> what a selection highlights, and lists beside it
- *                                  ├──> onItsWay   ──> the overview's two lists
+ *                                  ├──> pipelineAt ──> the overview: what waits at each step, at any date
  *                                  ├──> trainLayout, parcelLayout ──> trains on a track, batches on a belt
  *                                  └──> flowDetails ─> what a click opens under each drawing
  *
@@ -18,12 +18,16 @@
  *       content is a table under the drawing.
  *     - Trains and batches are drawn as what they are called, on one line that scrolls inside its tab: a car is a pull
  *       request, and a parcel grows with what it holds. Rejected: a card for each, a page of twenty screens.
+ *     - The overview is a pipeline, one mark per pull request, and a slider that takes it back to any merge: how work
+ *       piles up and leaves is seen, where a figure gives one moment. It moves only when asked, and `Pause` stops it.
+ *     - A review is a dot per finding, pass by pass. Rejected: a bar of its passes, two for nearly every train.
  *     - The table of a review gives no severity: the page says how many findings there were, and never guesses more.
  *     - Titles and branch names are written by others: always set as text, never as markup.
  *
  * Invariants, checked by `../__tests__/gitflow-report.test.ts`:
  *     - Each pull request is drawn once, on the lane of what it is, and each arrow leaves or reaches one drawn.
  *     - A train stands above the middle of all it carries, and no two groups overlap.
+ *     - The pipeline of the present is what the report says waits, and a train's changes reach `dev` with it.
  *     - A selection highlights what it carries and what carried it.
  */
 import { arr, f, num, renderDashboardPage, type DashboardRun, type DashRuntime } from './kit.ts';
@@ -114,6 +118,44 @@ const GITFLOW_STYLE = `
 .flow-card [open]>summary::before,.flow-more[open]>summary::before{content:'▾'}
 .flow-more{margin-top:var(--gutter);min-width:0}
 @media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node.picked text.in{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
+.pipe{display:grid;gap:var(--gutter);align-content:start}
+.pipe-stage{min-width:0;padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.pipe-stage h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font:600 14px/1.4 var(--sans)}
+.pipe-count{font:600 22px/1 var(--mono);font-variant-numeric:tabular-nums}
+.pipe-group{margin-top:12px;min-width:0}
+.pipe-group summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.pipe-group summary::-webkit-details-marker{display:none}
+.pipe-label{flex:1 0 100%;font:500 13px var(--sans);color:var(--fg-soft)}
+.pipe-label::before{content:'▸';margin-right:6px;color:var(--muted)}
+.pipe-group[open] .pipe-label::before{content:'▾'}
+.pipe-marks{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.pipe-crate{width:13px;height:13px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/3px 5px no-repeat var(--surface)}
+.pipe-parcel{width:22px;height:18px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/4px 7px no-repeat var(--surface)}
+.pipe-car{position:relative;width:24px;height:14px;margin-bottom:6px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
+.pipe-car::after{content:'';position:absolute;left:2px;bottom:-6px;width:5px;height:5px;border-radius:50%;background:var(--fg-soft);box-shadow:12px 0 0 var(--fg-soft)}
+.pipe-engine{flex:none;margin-left:-3px;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
+.pipe-time{margin-bottom:20px}
+.pipe-area{display:block;width:calc(100% - 20px);height:52px;margin:8px 10px 0}
+.pipe-area path{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.pipe-range{display:block;width:100%;height:44px;margin:-22px 0 0;appearance:none;background:none;cursor:pointer}
+.pipe-range::-webkit-slider-runnable-track{height:2px;background:var(--fg-soft)}
+.pipe-range::-moz-range-track{height:2px;background:var(--fg-soft)}
+.pipe-range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-9px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
+.pipe-range::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
+.pipe-date{align-self:center;font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.pass-list{display:grid;gap:4px;margin-top:16px}
+.pass-row{display:grid;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--border-soft)}
+.pass-dots{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.pass{display:flex;flex-wrap:wrap;gap:4px;font:500 12px var(--mono);color:var(--muted)}
+.pass+.pass{padding-left:14px;border-left:1.5px solid var(--border)}
+.pass i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.pass i.none{background:none;border:1.5px solid var(--ok)}
+.pass-row .mono{font-size:13px;white-space:nowrap}
+.pass-text{font:500 13px var(--mono);font-variant-numeric:tabular-nums}
+@media(min-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-row{grid-template-columns:170px minmax(0,1fr) auto;align-items:center}}
+@media(min-width:1024px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr)}}
+@media(prefers-reduced-motion:no-preference){.new{animation:pipe-in .4s ease-out}@keyframes pipe-in{from{opacity:0;transform:translateY(-6px)}}}
+@media(forced-colors:active){.pass i{background:CanvasText}.pipe-area path{fill:none}}
 .flow-printed{display:none}
 @media print{.flow-svg.picking .flow-node{opacity:1}.flow-frame:has(+.flow-printed){display:none}.flow-printed{display:block}}
 `;
@@ -176,18 +218,41 @@ export function carriedBy(steps: readonly Pick<FlowStep, 'number' | 'train' | 'b
   return { carried, carriers: [...new Set(carriers)] };
 }
 
-/** What is on its way: the open trains and what waits to board one, what is open to `main`, what waits for a batch. */
-export function onItsWay<Step extends Pick<FlowStep, 'kind' | 'base' | 'isOpen' | 'isWaiting'>>(
-  steps: readonly Step[],
-) {
-  const open = steps.filter(({ isOpen }) => isOpen);
+/**
+ * What waited at each stage at a given moment: for a train, on a train still open, on dev for a batch. `when` is a date
+ * in ISO 8601; without one, the present.
+ */
+export function pipelineAt<
+  Step extends Pick<
+    FlowStep,
+    'number' | 'kind' | 'base' | 'openedAt' | 'mergedAt' | 'train' | 'batch' | 'isWaiting' | 'aboard'
+  >,
+>(steps: readonly Step[], when = '9') {
+  const mergedAt = new Map(steps.map((step) => [step.number, step.mergedAt]));
+  const isPast = (date: string | undefined): boolean => date !== undefined && date !== '' && date <= when;
+  const isMerged = (number: number | null): boolean => number !== null && isPast(mergedAt.get(number));
+  const isOpen = (step: Step): boolean => isPast(step.openedAt) && !isPast(step.mergedAt);
+  const changes = steps.filter(({ kind }) => ['change', 'update', 'wagon'].includes(kind));
 
   return {
-    trains: open.filter(({ kind }) => kind === 'train'),
-    toDev: open.filter(({ kind, base }) => kind !== 'train' && base !== 'main'),
-    // A batch, a release, a hotfix.
-    toMain: open.filter(({ base }) => base === 'main'),
-    waiting: steps.filter(({ isWaiting }) => isWaiting),
+    toBoard: changes.filter((step) => step.base !== 'main' && isOpen(step)),
+    trains: steps
+      .filter((step) => step.kind === 'train' && isOpen(step))
+      .map((train) => ({
+        train,
+        cars: changes.filter((step) => step.train === train.number && isPast(step.mergedAt)),
+      })),
+    // Aboard a train that has no pull request yet: known of the present alone.
+    aboard: when === '9' ? changes.filter(({ aboard }) => aboard !== '') : [],
+    // One that reached main outside a batch, before there were any, never waited there.
+    onDev: changes.filter(
+      (step) =>
+        (step.batch !== null || step.isWaiting) &&
+        (step.train === null ? isPast(step.mergedAt) : isMerged(step.train)) &&
+        !isMerged(step.batch),
+    ),
+    toMain: steps.filter((step) => step.base === 'main' && isOpen(step)),
+    batches: steps.filter((step) => step.kind === 'batch' && isPast(step.mergedAt)),
   };
 }
 
@@ -476,112 +541,275 @@ function flowDetails(rt: DashRuntime, steps: readonly FlowStep[], step: FlowStep
   return card;
 }
 
+/** The outline of a locomotive, 94 wide and 53 high, its chimney in front. */
+function locomotive(): string {
+  return 'M0 100V50Q0 47 3 47H31Q34 47 34 50V66H54V56H50V51H67V56H63V66H72Q84 66 84 78V86L94 100Z';
+}
+
 function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   const panel = document.getElementById('panel-overview');
 
   if (panel === null) return;
 
   const steps = flowSteps(rt, raw);
-  const { trains, toDev, toMain, waiting } = onItsWay(steps);
-  const others = [...toMain, ...toDev];
-  const grid = rt.el('div', 'grid-2');
+  const moments = [...new Set(steps.map(({ mergedAt }) => mergedAt).filter((date) => date !== ''))].sort();
+  const waited = moments.map((moment) => pipelineAt(steps, moment).onDev.length);
+  const most = Math.max(1, ...waited);
+  const seen = new Set<number>();
+  const opened = new Set<string>();
 
-  const lacking = ({ lacks }: FlowStep): string =>
+  const needs = ({ lacks }: FlowStep): string =>
     lacks.length === 0 ? 'Ready to merge.' : `Still needs ${lacks.join(', ')}.`;
 
-  const section = (heading: string, note: string, content: readonly HTMLElement[]): HTMLElement => {
-    const card = rt.el('section', 'card');
+  /** One mark per pull request, those that just came in coming into view. */
+  const marks = (of: readonly FlowStep[], shape: string): HTMLElement => {
+    const row = rt.el('span', 'pipe-marks');
 
-    card.append(rt.el('h2', undefined, heading), rt.el('p', 'card-note', note), ...content);
+    row.setAttribute('aria-hidden', 'true');
 
-    return card;
+    for (const { number, title } of of) {
+      const mark = rt.el('span', seen.has(number) ? shape : `${shape} new`);
+
+      mark.addEventListener('mousemove', (event) => {
+        rt.tip(event, `#${String(number)} ${title}`);
+      });
+      mark.addEventListener('mouseleave', rt.hideTip);
+      row.append(mark);
+    }
+
+    return row;
   };
 
-  const aboard = [...new Set(steps.map((step) => step.aboard).filter((name) => name !== ''))];
+  /** A group that opens on its list, and stays open as the date changes. */
+  const group = (
+    key: string,
+    label: string,
+    drawing: readonly (Element | string)[],
+    content: readonly HTMLElement[],
+  ): HTMLElement => {
+    const box = rt.el('details', 'pipe-group');
+    const summary = rt.el('summary');
 
-  grid.append(
-    section('Open pull requests', 'Trains first, then the others.', [
-      ...trains.map((train) => {
-        const box = rt.el('div', 'flow-card');
-        const carried = steps.filter((step) => step.train === train.number);
-        const title = rt.el('h3');
+    summary.append(rt.el('span', 'pipe-label', label), ...drawing);
+    box.open = opened.has(key);
+    box.addEventListener('toggle', () => {
+      if (box.open) opened.add(key);
+      else opened.delete(key);
+    });
+    box.append(summary, ...content);
 
-        title.append(flowLink(rt, train.number), ` ${train.title}`);
-        box.append(
-          title,
-          rt.el('p', 'card-note', lacking(train)),
-          flowList(rt, carried, () => ''),
-        );
+    return box;
+  };
 
-        return box;
-      }),
-      ...aboard.map((name) => {
-        const box = rt.el('div', 'flow-card');
+  const stage = (name: string, count: number, empty: string, content: readonly HTMLElement[]): HTMLElement => {
+    const box = rt.el('section', 'pipe-stage');
+    const title = rt.el('h3', undefined, name);
 
-        box.append(
-          rt.el('h3', undefined, name),
-          rt.el('p', 'card-note', 'This train has no pull request yet.'),
-          flowList(
-            rt,
-            steps.filter((step) => step.aboard === name),
-            () => '',
+    title.append(rt.el('span', 'pipe-count', String(count)));
+    box.append(title, ...(content.length === 0 ? [rt.el('p', 'card-note', empty)] : content));
+
+    return box;
+  };
+
+  const engine = (): SVGElement => {
+    const svg = rt.svg('svg', { class: 'pipe-engine', viewBox: '-2 45 98 58', width: '40', height: '24' });
+
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(rt.svg('path', { d: locomotive() }));
+
+    return svg;
+  };
+
+  const stages = rt.el('div', 'pipe');
+  const range = rt.el('input', 'pipe-range');
+  const date = rt.el('output', 'pipe-date');
+  const play = rt.el('button', 'ctl-btn', 'Replay');
+  let timer = 0;
+
+  const draw = (at: number): void => {
+    const isNow = at >= moments.length - 1;
+    const { toBoard, trains, aboard, onDev, toMain, batches } = pipelineAt(steps, isNow ? undefined : moments[at]);
+    const lastBatch = batches.at(-1);
+    const delivered = new Set(batches.map(({ number }) => number));
+    const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
+
+    stages.textContent = '';
+    stages.append(
+      stage(
+        'Waiting for a train',
+        toBoard.length,
+        'No pull requests waiting',
+        toBoard.length === 0
+          ? []
+          : [
+              group(
+                'board',
+                'Pull requests',
+                [marks(toBoard, 'pipe-car')],
+                [flowList(rt, toBoard, isNow ? needs : () => '')],
+              ),
+            ],
+      ),
+      stage('On a train', carried, 'No open trains', [
+        ...trains.map(({ train, cars }) =>
+          group(
+            `train ${String(train.number)}`,
+            `Train #${String(train.number)}`,
+            [marks(cars, 'pipe-car'), engine()],
+            [flowList(rt, [train, ...cars], (step) => (isNow && step.isOpen ? needs(step) : ''))],
           ),
-        );
+        ),
+        ...[...new Set(aboard.map((step) => step.aboard))].map((name) => {
+          const cars = aboard.filter((step) => step.aboard === name);
 
-        return box;
-      }),
-      trains.length + others.length + aboard.length === 0
-        ? rt.el('p', 'empty', 'No open pull requests')
-        : flowList(rt, others, lacking),
-    ]),
-    section('Next batch', waiting.length === 0 ? 'main is up to date with dev.' : 'Merged into dev, not on main yet.', [
-      ...[
-        ['feature', 'Features'],
-        ['fix', 'Fixes'],
-        ['docs', 'Documentation'],
-        ['tooling', 'Tooling'],
-        ['other', 'Other'],
-      ].flatMap(([type = '', label = '']) => {
-        const ofType = waiting.filter((step) => step.type === type);
+          return group(name, name, [marks(cars, 'pipe-car'), engine()], [flowList(rt, cars, () => '')]);
+        }),
+      ]),
+      stage(
+        'Waiting for a batch',
+        onDev.length,
+        'main is up to date with dev.',
+        [
+          ['feature', 'Features'],
+          ['fix', 'Fixes'],
+          ['docs', 'Documentation'],
+          ['tooling', 'Tooling'],
+          ['other', 'Other'],
+        ].flatMap(([type = '', label = '']) => {
+          const ofType = onDev.filter((step) => step.type === type);
 
-        if (ofType.length === 0) return [];
+          return ofType.length === 0
+            ? []
+            : [
+                group(
+                  type,
+                  `${label} ${String(ofType.length)}`,
+                  [marks(ofType, 'pipe-crate')],
+                  [flowList(rt, ofType, () => '')],
+                ),
+              ];
+        }),
+      ),
+      stage(
+        'Merged into main',
+        steps.filter(
+          ({ kind, batch }) => !['train', 'back-merge'].includes(kind) && batch !== null && delivered.has(batch),
+        ).length,
+        'No batches yet',
+        [
+          ...(toMain.length === 0 ? [] : [flowList(rt, toMain, isNow ? needs : () => 'Open')]),
+          ...(lastBatch === undefined
+            ? []
+            : [
+                group(
+                  'main',
+                  `Batches ${String(batches.length)}`,
+                  [marks(batches, 'pipe-parcel')],
+                  [flowList(rt, [...batches].reverse(), ({ mergedAt }) => mergedAt.slice(0, 10))],
+                ),
+                rt.el('p', 'card-note', `Latest: ${lastBatch.mergedAt.slice(0, 10)}`),
+              ]),
+        ],
+      ),
+    );
 
-        const group = rt.el('details', 'flow-more');
+    for (const { number } of [...toBoard, ...trains.flatMap(({ cars }) => cars), ...onDev, ...batches])
+      seen.add(number);
 
-        group.append(
-          rt.el('summary', undefined, `${label}: ${String(ofType.length)}`),
-          flowList(rt, ofType, () => ''),
-        );
+    range.value = String(at);
+    date.textContent = isNow ? 'Now' : `${(moments[at] ?? '').slice(0, 16).replace('T', ' ')} (UTC)`;
+    range.setAttribute('aria-valuetext', `${date.textContent}, ${String(onDev.length)} waiting for a batch`);
+  };
 
-        return [group];
-      }),
-    ]),
+  const stop = (): void => {
+    window.clearInterval(timer);
+    timer = 0;
+    play.textContent = 'Replay';
+  };
+
+  play.type = 'button';
+  play.addEventListener('click', () => {
+    if (timer !== 0) {
+      stop();
+
+      return;
+    }
+
+    const last = moments.length - 1;
+    const stride = Math.max(1, Math.ceil(last / 160));
+    let at = Number(range.value) >= last ? 0 : Number(range.value);
+
+    // As high as it will get, so that nothing under it moves meanwhile.
+    draw(waited.indexOf(most));
+    stages.style.minHeight = `${String(stages.offsetHeight)}px`;
+    seen.clear();
+    draw(at);
+    play.textContent = 'Pause';
+    timer = window.setInterval(() => {
+      at = Math.min(last, at + stride);
+      draw(at);
+
+      if (at === last) stop();
+    }, 90);
+  });
+
+  range.type = 'range';
+  range.min = '0';
+  range.max = String(Math.max(0, moments.length - 1));
+  range.setAttribute('aria-label', 'Date');
+  range.addEventListener('input', () => {
+    stop();
+    draw(Number(range.value));
+  });
+
+  // How many changes waited for a batch at each merge, under the slider that goes through them.
+  const width = Math.max(1, moments.length - 1);
+  const area = rt.svg('svg', { class: 'pipe-area', viewBox: `0 0 ${String(width)} 100`, preserveAspectRatio: 'none' });
+
+  area.setAttribute('aria-hidden', 'true');
+  area.append(
+    rt.svg('path', {
+      d: `M0 100${waited.map((count, index) => `L${String(index)} ${String(100 - (count / most) * 96)}`).join('')}L${String(width)} 100Z`,
+    }),
   );
 
-  const oddities = rt.arr(rt.f(raw, 'oddities')).map((oddity) => ({
-    number: rt.n(rt.f(oddity, 'number')),
-    what: rt.s(rt.f(oddity, 'what')),
-  }));
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const text = rt.el('div');
+  const ctls = rt.el('div', 'controls');
+  const time = rt.el('div', 'pipe-time');
 
+  text.append(
+    rt.el('h2', undefined, 'Pipeline'),
+    rt.el('p', 'card-note', 'Pull requests at each step. Move the slider to see an earlier date.'),
+  );
+  ctls.append(date, play);
+  head.append(text, ctls);
+  time.append(rt.el('p', 'card-note', `Changes waiting for a batch: ${String(most)} at most`), area, range);
+  card.append(head, ...(moments.length > 1 ? [time] : []), stages);
+  draw(moments.length - 1);
+
+  const exceptions = rt.el('section', 'card');
   const list = rt.el('ul', 'flow-list');
 
-  for (const { number, what } of oddities) {
+  for (const oddity of rt.arr(rt.f(raw, 'oddities'))) {
+    const number = rt.n(rt.f(oddity, 'number'));
     const item = rt.el('li');
 
     item.append(
       flowLink(rt, number),
-      what,
+      rt.s(rt.f(oddity, 'what')),
       rt.el('span', 'muted', steps.find((step) => step.number === number)?.title ?? ''),
     );
     list.append(item);
   }
 
-  panel.append(
-    grid,
-    section('Exceptions', 'Unusual merges, and trains whose CI failed, latest first.', [
-      oddities.length === 0 ? rt.el('p', 'empty', 'No exceptions') : list,
-    ]),
+  exceptions.append(
+    rt.el('h2', undefined, 'Exceptions'),
+    rt.el('p', 'card-note', 'Unusual merges, and trains whose CI failed, latest first.'),
+    list.childElementCount === 0 ? rt.el('p', 'empty', 'No exceptions') : list,
   );
+  panel.append(card, exceptions);
 }
 
 /** What each mark of a drawing answers to: a click, the pointer, and the keys. One is reached by Tab, the others by arrows. */
@@ -1177,7 +1405,7 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
         rt.svg('path', {
           class: 'shape',
           transform: `translate(${String(x)} 2)`,
-          d: 'M0 100V50Q0 47 3 47H31Q34 47 34 50V66H54V56H50V51H67V56H63V66H72Q84 66 84 78V86L94 100Z',
+          d: locomotive(),
         }),
         rt.svg('rect', { class: 'shape inner', x: String(x + 8), y: '57', width: '18', height: '13', rx: '2' }),
         wheel(x + 16, 7),
@@ -1300,31 +1528,50 @@ function mountFlowReviews(rt: DashRuntime, raw: unknown): void {
   const steps = flowSteps(rt, raw);
   const passesOf = ({ passes }: FlowStep) => passes.filter(({ pass }) => /^\d+$/.test(pass));
   const trains = steps.filter((step) => step.kind === 'train' && step.review === 'read').reverse();
-  const most = Math.max(3, ...trains.map((step) => passesOf(step).length));
   const card = rt.el('section', 'card');
-  const bars = rt.el('div', 'bar-list');
+  const bars = rt.el('div', 'pass-list');
 
   for (const step of trains) {
     const passes = passesOf(step);
-    const unknown = passes.some(({ findings }) => findings === null);
-    const found = passes.reduce((total, { findings }) => total + (findings ?? 0), 0);
 
-    bars.append(
-      rt.barRow(
-        `#${String(step.number)} ${step.head.replace('train/', '')}`,
-        (passes.length / most) * 100,
+    const row = rt.el('div', 'pass-row');
+    const dots = rt.el('span', 'pass-dots');
+
+    dots.setAttribute('aria-hidden', 'true');
+
+    for (const { findings } of passes) {
+      const pass = rt.el('span', 'pass');
+
+      for (let index = 0; index < (findings ?? 0); index += 1) pass.append(rt.el('i'));
+
+      if (findings === 0) pass.append(rt.el('i', 'none'));
+
+      if (findings === null) pass.append('n/a');
+
+      dots.append(pass);
+    }
+
+    row.append(
+      rt.el('span', 'mono', `#${String(step.number)} ${step.head.replace('train/', '')}`),
+      dots,
+      rt.el(
+        'span',
+        'pass-text',
         passes.length === 0
-          ? 'no review yet'
-          : `${String(passes.length)} ${passes.length === 1 ? 'pass' : 'passes'}, ${unknown ? 'findings n/a' : `${String(found)} ${found === 1 ? 'finding' : 'findings'}`}`,
-        passes.length > 2 ? 'warn' : 'accent',
-        (2 / most) * 100,
+          ? 'Not reviewed yet'
+          : `${passes.map(({ findings }) => (findings === null ? 'n/a' : String(findings))).join(', then ')} ${passes.length === 1 && passes[0]?.findings === 1 ? 'finding' : 'findings'}`,
       ),
     );
+    bars.append(row);
   }
 
   card.append(
-    rt.el('h2', undefined, 'Review passes per train'),
-    rt.el('p', 'card-note', 'The target is two passes. One train in five, picked at random, gets a third.'),
+    rt.el('h2', undefined, 'Findings per review pass'),
+    rt.el(
+      'p',
+      'card-note',
+      'One dot per finding. The target is two passes; one train in five, picked at random, gets a third.',
+    ),
     trains.length === 0 ? rt.el('p', 'empty', 'No trains with a review in the expected format') : bars,
   );
 
@@ -1406,7 +1653,8 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
     clientHelpers: [
       flowSteps,
       carriedBy,
-      onItsWay,
+      pipelineAt,
+      locomotive,
       flowTrains,
       flowLayout,
       flowDuration,
