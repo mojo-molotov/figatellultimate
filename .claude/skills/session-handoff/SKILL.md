@@ -47,6 +47,10 @@ After each step finished, and before an answer that names this list, `node .clau
 6. Copy the user's open questions and standing requests word for word. An approval covers the action it was given for: do not hand it over as a general one.
 7. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
 
+## When the user has something to type
+
+**The message is the command, and it ends the turn.** What they type waits in the queue while the work goes on, and a command placed in the middle of a progress report is not seen. On 23 December 2026 one was given that way: the user, there and ready, had to ask for it a second time. So: the command first, in a block of its own, one line on what it does, nothing on the rest, then stop. The work resumes at their answer, or when a task in the background ends. Never write that a command is coming.
+
 ## While the user is away
 
 The user leaves, the session goes on: nobody answers a question, a prompt or a request for a click until they are back.
