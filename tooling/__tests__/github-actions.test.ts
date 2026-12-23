@@ -120,6 +120,22 @@ describe('GitHub Actions', () => {
     }
   });
 
+  it('fails a step when any command of a pipe fails: by default GitHub keeps the status of the last one', () => {
+    const silent = files.flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/^( +)- .*\n(?:(?:\1 {2}.*)?\n)*/gm)].flatMap(([step]) => {
+        const script = /^ +(?:- )?run:(?: [|>][+-]?$)?([\s\S]*)/m.exec(step)?.[1]?.replaceAll('||', '') ?? '';
+        const name = /name: (.*)/.exec(step)?.[1] ?? step;
+
+        // Any `|` counts, one in quotes too: what is asked for is one line, and no shell has to be read.
+        return !script.includes('|') || /pipefail|^ +shell: bash$/m.test(step)
+          ? []
+          : [`${relative(ROOT, file).replaceAll('\\', '/')}: ${name}`];
+      }),
+    );
+
+    expect(silent).toEqual([]);
+  });
+
   it('pins every external action to a commit, its version in a comment (supply chain) @allure.label.tag:security', () => {
     const loose = uses
       .filter(({ action }) => !action.startsWith('./'))

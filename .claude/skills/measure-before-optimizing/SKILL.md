@@ -7,6 +7,10 @@ description: Use this skill whenever proposing or implementing a performance opt
 
 Never optimize on intuition alone. Record evidence before changing code and compare equivalent workloads afterward.
 
+## Count before measuring
+
+Some costs are read in the code, no benchmark needed: what is done for everything before a limit keeps a few, and what is computed again for each item. A feed loaded every matching post to return twenty, and each post's preview filtered the whole index, so that the build grew with the square of the posts. Our example is too small to show either. Say how many times the work runs on a blog of ten thousand posts, apply the limit first, and keep what does not change from one item to the next.
+
 ## Workflow
 
 1. **Measure first:** run the relevant benchmark or profiler (`tooling/benchmarks.ts`, `pnpm bundle:size`, or Lighthouse) and record the baseline numbers, OS, Node.js version, and workload.
