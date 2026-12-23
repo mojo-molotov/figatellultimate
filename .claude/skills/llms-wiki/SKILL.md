@@ -40,9 +40,13 @@ A session that ends with notes and no pull request for them opens one with the n
 
 **A new fact is worked into what is there, not added beside it.** Search its subject, then go through each note it touches: one it confirms gets the new date, one it contradicts is settled (measure again, or say under which condition each holds), one it explains gets a link. Two notes left to disagree make the reader do that work every time.
 
-The form and the limits are in `.ai/wiki/README.md`, checked by `tooling/__tests__/llms-wiki.test.ts`. The repository is public: leave out the words of the user and any security fault that is not fixed on `main`. The test finds paths, addresses and keys, not a confidence.
+The form and the limits are in `.ai/schema.md`, checked by `tooling/__tests__/llms-wiki.test.ts`. The repository is public: leave out the words of the user and any security fault that is not fixed on `main`. The test finds paths, addresses and keys, not a confidence.
 
 **A reviewer checks a note like code**: its figures against the command that gave them, its claim against its evidence. A false note is worse than none, since every later session would start from it.
+
+## Before a new place or tool for knowledge
+
+GitHub's wiki was chosen, then given a command of 252 lines, before anyone asked whether it was the right place; the user brought the objection. Ask first: who reviews what is written there, does it follow the branches, would a folder and a search do? Then look in `.ai/wiki/dead-ends.md`.
 
 ## Move
 

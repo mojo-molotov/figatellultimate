@@ -35,4 +35,5 @@
 - tried: the same notes in the repository's wiki, for a few hours.
 - evidence: a wiki is a second git repository, without pull requests nor CI. It needed a command to clone it, publish to it and name what a stranger wrote; a folder needs `grep` and one test.
 - consequence: a false note there reaches every later session unread. Here it comes with the change it is about, is reviewed with it, and follows the branch.
+- lesson: the place was chosen before it was questioned. Ask first who reviews what is written there, whether it follows the branches, and whether a plain folder does the same.
 - cost accepted: two branches that edit one page can conflict. If that happens often, one file per note, as the changesets do.

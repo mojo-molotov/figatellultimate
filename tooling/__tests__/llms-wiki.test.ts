@@ -50,7 +50,7 @@ function faultsOf(page: string, now: number): readonly string[] {
 
 describe('the research notes', () => {
   it('are dated, backed, short and publishable @allure.label.tag:docs', () => {
-    const pages = readdirSync(NOTES).filter((file) => file !== 'README.md');
+    const pages = readdirSync(NOTES).filter((file) => file !== 'index.md');
 
     expect(pages.length).toBeGreaterThan(0);
 
@@ -63,7 +63,7 @@ describe('the research notes', () => {
     const linksOf = (page: string): (string | undefined)[] =>
       [...readFileSync(join(NOTES, page), 'utf8').matchAll(/\]\(([\w-]+\.md)\)/g)].map(([, link]) => link);
 
-    expect(linksOf('README.md').sort()).toEqual(pages.filter((page) => page !== 'README.md').sort());
+    expect(linksOf('index.md').sort()).toEqual(pages.filter((page) => page !== 'index.md').sort());
     expect(pages.flatMap(linksOf).filter((link) => link === undefined || !pages.includes(link))).toEqual([]);
   });
 

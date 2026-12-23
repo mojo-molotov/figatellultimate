@@ -31,3 +31,9 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-23
 - evidence: types, lint of the changed files, format, knip, dependency-cruiser, the agent scan and 5,228 unit tests: 78 s on a laptop, 338 s of processor time.
 - consequence: run them all before each push. Choosing which tests a change concerns failed twice in one day, on a check of the whole repository each time.
+
+## What these notes save is not measured yet
+- date: 2026-12-23
+- evidence: 23 notes on the first day, no session has started from them. The savings in tokens that such wikis announce were read, never measured here.
+- redo: give a fresh session one question a note answers, with and without `.ai/wiki`, by hand; compare the answer first, then the tokens.
+- stale when: that trial is done, or four weeks pass without a note used.

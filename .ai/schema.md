@@ -1,4 +1,4 @@
-# Research notes, for language models
+# Contract of the research notes, for language models
 
 audience: any language model that works on this repository, whatever its tool. Not written for people.
 status: notes. Reviewed with the pull request that brings them, true at their date, possibly outdated since.
@@ -9,17 +9,6 @@ status: notes. Reviewed with the pull request that brings them, true at their da
 2. Code, tests, `CLAUDE.md` and the skills win. A note that disagrees with them is corrected or removed.
 3. Not here: decisions (the module's header), rules (the skills), plans (issues), verdicts of experiments (their journal), private data, a security fault not fixed yet.
 
-## Pages
-
-| Page | Holds | Read it before |
-| --- | --- | --- |
-| [measurements](measurements.md) | sizes and times, with their conditions | optimizing a page's weight or a parser |
-| [dead-ends](dead-ends.md) | what was tried and dropped, and why | proposing an optimization, a tool or an architecture |
-| [platforms](platforms.md) | how GitHub, git, Next.js and React behaved | explaining a strange check, script or browser test |
-| [readings](readings.md) | what each article says that matters here | changing a skill, `CLAUDE.md`, a review or a loop |
-
-Search: `grep -rin <word> .ai/wiki`.
-
 ## Entry
 
 `## <the claim, one sentence>`, then the lines that apply, in telegraphic style:
@@ -29,3 +18,7 @@ Search: `grep -rin <word> .ai/wiki`.
 - `tried`, `consequence`, `stale when`.
 
 Limits, checked by `tooling/__tests__/llms-wiki.test.ts`: 1,500 characters an entry, 12,000 a page.
+
+## Layout
+
+`wiki/index.md` lists the pages, this file says how they are written. The [LLM Wiki](https://github.com/nashsu/llm_wiki) desktop application opens a folder laid out this way. It is optional, its own files are ignored by git, and what it writes in `wiki/` meets the same test and the same review.
