@@ -85,6 +85,22 @@ describe('lazyModule', () => {
     expect(said('a')).toBe('the menus');
   });
 
+  it.each([
+    ['is served by its own attempt', true, 'the menus'],
+    ['fails once its own attempt has', false, 'failed'],
+  ])('a component drawn during a preload that fails %s', async (_, restored, expected) => {
+    const { Reader, load, preload, restore } = outage();
+    const ahead = expect(preload()).rejects.toThrow('Failed to fetch');
+
+    if (restored) restore();
+
+    render(<Reader id="a" />);
+    await settle();
+    await ahead;
+    expect(said('a')).toBe(expected);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it('loads once for all, and is there at once for a component drawn after', async () => {
     const { Reader, load, restore } = outage();
 

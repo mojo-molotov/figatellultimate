@@ -43,6 +43,15 @@ describe('withoutCode', () => {
     expect(withoutCode('a ```b`` c `HIDDEN` d')).toBe('a ```b`` c  d');
   });
 
+  it.each([
+    ['opens no span', 'a \\`b` c', 'a \\`b` c'],
+    ['stays before the span that follows it', 'a \\``HIDDEN` b', 'a \\` b'],
+    ['is an ordinary one after an escaped backslash', 'a \\\\`HIDDEN` b', 'a \\\\ b'],
+    ['closes a span all the same, where a backslash is text', 'a `HIDDEN\\` b', 'a  b'],
+  ])('knows that an escaped backquote %s', (_, text, prose) => {
+    expect(withoutCode(text)).toBe(prose);
+  });
+
   it.each(['## c ` d', '- c ` d', '2. c ` d', '> - c ` d'])('never takes “%s” into a span opened above it', (line) => {
     expect(withoutCode(`a \` b\n${line}`)).toBe(`a \` b\n${line}`);
   });

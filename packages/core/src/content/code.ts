@@ -16,6 +16,7 @@
  *     - Nothing written in a block or a span is left, whatever the fence, its length and where it stands.
  *     - As many lines after as before.
  *     - A run of backquotes is whole: left open, it is text, and no part of it opens a span.
+ *     - A backquote escaped outside a span is text; in a span, a backslash escapes nothing.
  *     - A long text of one mark, a quotation's or a run of backquotes left open, is read at once.
  *
  * Limitations: a block indented by four spaces is text, as in MDX; the block of an item whose first line is empty is
@@ -41,6 +42,15 @@ export interface TextRange {
   readonly end: number;
 }
 
+/** Whether the character there is escaped: an odd number of backslashes stands before it. */
+function isEscaped(text: string, index: number): boolean {
+  let first = index;
+
+  while (text[first - 1] === '\\') first -= 1;
+
+  return (index - first) % 2 === 1;
+}
+
 /**
  * The code in the lines of a text whose blocks are out: as many backquotes on each side, across lines but never across
  * paragraphs, nor into a line that starts something else.
@@ -55,19 +65,27 @@ export function codeSpans(prose: string): readonly TextRange[] {
   const runs = [...prose.matchAll(/`+/g)].map(({ 0: { length }, index }) => {
     while ((breaks[paragraph] ?? Infinity) < index) paragraph += 1;
 
-    return { start: index, end: index + length, kind: `${String(paragraph)}:${String(length)}` };
+    // An escaped backquote is out of the run that opens a span, and in the one that closes it.
+    const escaped = isEscaped(prose, index) ? 1 : 0;
+
+    return {
+      start: index + escaped,
+      end: index + length,
+      opens: `${String(paragraph)}:${String(length - escaped)}`,
+      closes: `${String(paragraph)}:${String(length)}`,
+    };
   });
 
   // From the last to the first: each run's closing one is known in a single pass, whatever is left open.
   const nearest = new Map<string, number>();
   const closing = new Map<number, number>();
 
-  for (const [at, { kind }] of [...runs.entries()].reverse()) {
-    const next = nearest.get(kind);
+  for (const [at, { opens, closes }] of [...runs.entries()].reverse()) {
+    const next = nearest.get(opens);
 
     if (next !== undefined) closing.set(at, next);
 
-    nearest.set(kind, at);
+    nearest.set(closes, at);
   }
 
   const spans: TextRange[] = [];
