@@ -30,4 +30,5 @@ Anything else is a nit, style and naming included: five at most, the others as a
 ## Leave out
 
 - What CI fails on: formatting, lint, types, the boundaries between packages, a missing export.
+- A danger nobody can meet: a finding names who hits it and how. A guard against a case that cannot happen is itself a finding.
 - The lockfile, generated files and the published reports, which have no backward compatibility.

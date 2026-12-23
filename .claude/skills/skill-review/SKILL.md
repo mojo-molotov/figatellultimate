@@ -46,6 +46,8 @@ git log --since=<date of the last review> --stat --format='%h %s' -- .claude/ski
 
    When the results are as good, the rule goes.
 
+Ask the user to type `/doctor prompt-audit` too, which compares `CLAUDE.md` and the skills with what the current model needs: at each monthly review, and when a new model comes. Its findings are judged by the three questions above.
+
 A long skill that is read rarely and changes the result is fine: length alone is no fault.
 
 ## The AI conventions
