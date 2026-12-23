@@ -65,13 +65,26 @@ describe('localImageReferences', () => {
   });
 
   it.each([
-    ['a bracket left open', '![Range [0, 1)](/img/a.png)'],
     ['a pair of brackets', '![Figure [2]: a map](/img/a.png)'],
+    ['a pair of brackets at its end', '![Figure [2]](/img/a.png)'],
+    ['a link', '![A [map](/map) of it](/img/a.png)'],
     ['escaped brackets', String.raw`![a \[b\] c](/img/a.png)`],
     ['an image never closed before it', '![never closed ![b](/img/a.png)'],
-  ])('reads an image whose text holds %s', (_, body) => {
-    expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)])[0]?.image).toBe('/img/a.png');
+  ])('reads an image whose text holds %s, whatever follows it', (_, body) => {
+    for (const after of ['', ' then [a link](/page) and prose']) {
+      const found = localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body + after)]);
+
+      expect(found.map(({ image }) => image)).toEqual(['/img/a.png']);
+    }
   });
+
+  // Markdown pairs the brackets: what follows the opening left alone is a link, and the page shows no image.
+  it.each(['![Range [0, 1)](/a.png) then [a link](/page) end', 'Wow![ one [a](/x) two [b](/y) three'])(
+    'takes no later link for an image in “%s”',
+    (body) => {
+      expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)])).toEqual([]);
+    },
+  );
 
   // From half a second to over ten when each opening was read to the end of the text.
   it.each(['![', String.raw`!\\[`, String.raw`![\\`, '<img '])('reads a long text of “%s” at once', (opening) => {
