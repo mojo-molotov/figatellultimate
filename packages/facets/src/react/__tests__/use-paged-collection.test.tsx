@@ -119,6 +119,15 @@ describe('usePagedCollection', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it("takes a stranger's parameter for no selection: the page the address names, the index never loaded", () => {
+    const { result, load, navigated } = setup('?fbclid=a&page=2', { paged: { page: 2, pages: 3, total: 12 } });
+
+    expect(result.current.binding.state.page).toBe(2);
+    expect(result.current.binding.view.keys).toEqual(SLICE.map((post) => post.url));
+    expect(load).not.toHaveBeenCalled();
+    expect(navigated).toEqual([]);
+  });
+
   it("reads its engine's own page parameter: a default page, never a selection loading the index", () => {
     const load = vi.fn(() => Promise.resolve(INDEX));
 

@@ -47,6 +47,9 @@ import { loadArchiveBatch } from './section-loaders.js';
 /** Maximum concurrent batch fetches when expanding the full archive on desktop. */
 const LOAD_ALL_CONCURRENCY = 4;
 
+/** Nothing to filter: every parameter but the page's is a stranger's. */
+const NO_SELECTION: readonly string[] = [];
+
 /** Whether the reader last chose to show the whole archive; `false` where storage is not allowed. */
 function rememberedAll(key: string): boolean {
   try {
@@ -340,7 +343,7 @@ export function NextArchiveList<
       {scrollMode ? (
         list
       ) : (
-        <NextUrlBoundary first={first} page={page} segment={pageSegment}>
+        <NextUrlBoundary first={first} page={page} segment={pageSegment} selects={NO_SELECTION}>
           {(url) => (
             <>
               <div data-slot="archive-controls">

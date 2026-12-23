@@ -20,6 +20,9 @@ import { NextUrlBoundary } from '../facets.js';
 import { NextPagination, useNextPaginationLabels } from './pagination.js';
 import { loadSectionBatch } from './section-loaders.js';
 
+/** Nothing to filter: every parameter but the page's is a stranger's. */
+const NO_SELECTION: readonly string[] = [];
+
 /** Props of `NextSectionList`. */
 export interface NextSectionListProps<
   KPage extends keyof RegisteredTable = keyof RegisteredTable,
@@ -121,7 +124,7 @@ export function NextSectionList<
           ),
       })}
       renderLayout={(list, { onPageChange, onPrefetchPage, renderedPage }) => (
-        <NextUrlBoundary first={first} page={page} segment={pageSegment}>
+        <NextUrlBoundary first={first} page={page} segment={pageSegment} selects={NO_SELECTION}>
           {(url) => (
             <>
               <NextPagination

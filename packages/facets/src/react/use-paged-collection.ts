@@ -270,8 +270,12 @@ export function usePagedCollection<
   );
 
   const live = useFacetedCollection(engine, everywhere);
+
   // Without an index, nothing to select: a query it never writes is read as the default view.
-  const selecting = load !== undefined && !isDefaultView(url.search, { param: engine.params.page });
+  const selecting =
+    load !== undefined &&
+    !isDefaultView(url.search, { param: engine.params.page, selects: [...engine.facets, engine.params.sort] });
+
   // The page the address shows: a page shown here moves the address, never the server's props.
   const requested = paged === undefined ? 1 : readPage(url.search, engine.params.page);
   const current = paged === undefined ? 1 : Math.min(requested, Math.max(1, paged.pages));

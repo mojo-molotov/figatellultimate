@@ -826,6 +826,19 @@ scenario('Listings', 'Listing batch navigation and Back', async (browser) => {
   const expected = cardsOn(htmlOf(`${LISTING}/page/2`) ?? '');
 
   check(expected.length > 0, `${LISTING}/page/2: no card prerendered`);
+
+  // A social network adds its own parameter to a shared link: the page stays the one the link names.
+  const shared = await browser.newPage();
+
+  await shared.goto(`${base}${LISTING}/page/2?fbclid=a`, { waitUntil: 'networkidle' });
+
+  const landed = await shared
+    .locator('[data-slot="listing-cards"] [data-key]')
+    .evaluateAll((cards) => cards.slice(0, 3).map((card) => card.getAttribute('data-key') ?? ''));
+
+  check(landed.join() === expected.join(), `${LISTING}/page/2?fbclid=a: ${landed.join()}, not ${expected.join()}`);
+  check(shared.url().includes('/page/2'), `${LISTING}/page/2?fbclid=a: its address became ${shared.url()}`);
+  await shared.close();
   check(
     JSON.stringify(await shown()) === JSON.stringify(expected),
     `${LISTING}: page 2 shown from its batch is not the prerendered page 2 (${JSON.stringify(await shown())} ≠ ${JSON.stringify(expected)})`,
