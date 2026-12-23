@@ -348,6 +348,33 @@ describe('loadContent: frontmatter inherited between translations', () => {
       ),
   });
 
+  /** The same source, completing each file itself before its transform, with what core hands it. */
+  const completing = (documents: readonly SourceDocument[]): ContentSource => ({
+    ...validating([]),
+    async *documents(options) {
+      await Promise.resolve();
+      const writtenOf = (path: string) => documents.find((one) => one.sourcePath === path)?.written?.frontmatter;
+
+      for (const document of documents) {
+        const { collection, sourcePath } = document;
+        const frontmatter = writtenOf(sourcePath) ?? {};
+        const completed = options?.complete?.({ collection, sourcePath, frontmatter }, writtenOf);
+
+        yield {
+          kind: 'document',
+          document:
+            completed === undefined
+              ? document
+              : {
+                  ...document,
+                  data: { ...completed, compiled: `code of ${sourcePath}`, validated: true },
+                  written: { frontmatter, valid: true, completed: true },
+                },
+        } as const;
+      }
+    },
+  });
+
   const load = (source: ContentSource, files: readonly string[]) =>
     loadContent({
       ...base,
@@ -357,17 +384,23 @@ describe('loadContent: frontmatter inherited between translations', () => {
       source,
     });
 
-  it('completes a translation from the default locale, validated again, keeping what the transform added', async () => {
-    const assembly = await load(
-      validating([version('en/lesson.mdx', { title: 'The lesson' }, false), version('lesson.mdx', french, true)]),
-      ['lesson.mdx', 'en/lesson.mdx'],
-    );
+  it.each([
+    ['leaving out every shared field', { title: 'The lesson' }, false],
+    ['leaving out one of them, valid without it', { title: 'The lesson', date: french.date }, true],
+    ['leaving out none, but naming the locale to take the rest from', { ...french, inherit: 'fr' }, true],
+  ])('completes a translation %s, validated again, keeping what the transform added', async (_, written, valid) => {
+    const versions = [version('en/lesson.mdx', written, valid), version('lesson.mdx', french, true)];
+    const files = ['lesson.mdx', 'en/lesson.mdx'];
+    const assembly = await load(validating(versions), files);
+
+    // Whoever completes it, core or the source: the same pages.
+    expect(await load(completing(versions), files)).toEqual(assembly);
 
     const english = assembly.entries.find((entry) => entry.descriptor.locale === 'en');
 
     expect(assembly.diagnostics).toEqual([]);
     expect(english?.data).toEqual({
-      title: 'The lesson',
+      title: written.title,
       cover: '/covers/lesson.jpeg',
       date: '2024-06-15',
       compiled: 'code of en/lesson.mdx',

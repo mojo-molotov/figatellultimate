@@ -189,7 +189,8 @@ describe('defineConfig: MDX components', () => {
   });
 
   it('accepts isolated evaluation limits and forwards them to the content source', () => {
-    const evaluation = { timeoutMs: 200, memoryLimitMb: 64 };
+    // The least of each.
+    const evaluation = { timeoutMs: 1, memoryLimitMb: 8 };
 
     const config = defineConfig({
       ...valid,
@@ -235,6 +236,7 @@ describe('defineConfig: MDX components', () => {
     { languages: 'optimized' },
     { languages: [] },
     { languages: ['ts', ''] },
+    { languages: ['ts', ' '] },
     { languages: ['ts', 1] },
     { languages: ['ts', 'sh', 'ts'] },
   ])('rejects invalid languages for code blocks (%j)', (highlight) => {
@@ -270,7 +272,7 @@ describe('defineConfig: MDX components', () => {
     { codeGroups: { Routes: { tabs: ['one-route'] } } },
     { codeGroups: { routes: { tabs: [] } } },
     { codeGroups: { routes: { tabs: ['one-route', 'one-route'] } } },
-    { codeGroups: { routes: { tabs: ['One route'] } } },
+    { codeGroups: { routes: { tabs: ['one-route', 'One route'] } } },
     { codeGroups: { routes: { tabs: ['one-route'], remembered: 'yes' } } },
     { codeGroups: { routes: { tabs: ['npm'] }, managers: { tabs: ['pnpm', 'npm'] } } },
   ])('rejects an invalid code group declaration (%j)', (codeGroups) => {
@@ -345,7 +347,7 @@ describe('defineConfig: navigation', () => {
     ['not a list', { pages: 1 }, /list/],
     ['menus that is not a boolean', [{ collection: 'pages', depth: 1, menus: 'no' }], /menus/],
     ['exclusions that are not a list', [{ collection: 'pages', depth: 1, exclude: 'archive' }], /exclude/],
-    ['an invalid exclusion', [{ collection: 'pages', depth: 1, exclude: ['/archive'] }], /exclude/],
+    ['an invalid exclusion', [{ collection: 'pages', depth: 1, exclude: ['legal/*', '/archive'] }], /exclude/],
   ])('throws on %s', (_, navigation, message) => {
     expect(() => withNavigation(navigation)).toThrow(message);
   });

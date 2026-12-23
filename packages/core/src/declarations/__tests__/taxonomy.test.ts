@@ -54,9 +54,10 @@ describe('defineTaxonomy: content', () => {
   });
 
   it.each([
-    ['without term pages, where it would show', { content: 'authorBios' }],
-    ['naming no collection', { pages: { base: 'authors' }, content: 'author-bios' }],
-  ])('throws InvalidTaxonomyError on content %s', (_, options) => {
+    ['content without term pages, where it would show', { content: 'authorBios' }],
+    ['content naming no collection', { pages: { base: 'authors' }, content: 'author-bios' }],
+    ['a reading order without a field’s name', { ordered: ' ' }],
+  ])('throws InvalidTaxonomyError on %s', (_, options) => {
     expect(() => defineTaxonomy(['gustave'], options)).toThrow(InvalidTaxonomyError);
   });
 });

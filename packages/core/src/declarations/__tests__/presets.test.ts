@@ -23,6 +23,35 @@ describe('presets', () => {
     expect(pagesCollection().strict).toBeNull();
   });
 
+  const shared = ['cover'];
+  const reserved = ['drafts/*'];
+  const testOnly = ['tests/*'];
+  const llms = { include: ['docs/*'] };
+
+  it.each([
+    [
+      'pagesCollection',
+      (options: object) => pagesCollection(options),
+      { entry: 'sheet', shared, reserved, testOnly, llms, searchable: false, indexed: false, draft: 'hidden' },
+      { entry: 'page', shared: [], reserved: [], testOnly: [], llms: null, searchable: true, indexed: true },
+    ],
+    [
+      'landingPagesCollection',
+      (options: object) => landingPagesCollection(options),
+      { entry: 'offer', shared, reserved, testOnly, searchable: true, indexed: false, draft: 'hidden' },
+      { entry: 'landingPage', shared: [], reserved: [], testOnly: [], searchable: false, indexed: true },
+    ],
+    [
+      'blogPreset',
+      (options: object) => blogPreset(options).collections['blog'],
+      { entry: 'article', shared, indexed: false, draft: 'hidden' },
+      { entry: 'blogPost', shared: [], indexed: true },
+    ],
+  ])('%s passes on every option it is given, and has its defaults without them', (_, declare, given, defaults) => {
+    expect(declare(given)).toMatchObject(given);
+    expect(declare({})).toMatchObject({ ...defaults, draft: 'draft' });
+  });
+
   it.each([
     ['pagesCollection', (metadata?: MetadataFields) => pagesCollection({ metadata }).metadata],
     ['landingPagesCollection', (metadata?: MetadataFields) => landingPagesCollection({ metadata }).metadata],
@@ -115,6 +144,22 @@ describe('presets', () => {
       { pagination: 5 },
       (blog) => blog.collections['blog']?.folderPages,
       expect.objectContaining({ perPage: { root: 5, category: 5, subcategory: 5 }, index: 'listing' }),
+    ],
+    [
+      'the folders keep their covers, and take no index of their own',
+      { images: { maquis: '/covers/maquis.jpeg' } },
+      (blog) => [blog.collections['blog']?.folderPages?.images, blog.collections['blog']?.indexForbiddenUnder],
+      [{ maquis: '/covers/maquis.jpeg' }, ['category', 'subcategory']],
+    ],
+    [
+      'the list of tags alone given to LLMs names its terms, their pages staying out',
+      { tags: { terms: ['nextjs'], pages: { root: { llms: true } } } },
+      (blog) => {
+        const pages = blog.taxonomies['tags']?.pages;
+
+        return [pages?.metadata, pages?.llms];
+      },
+      [{ title: 'label' }, undefined],
     ],
     [
       'folderPages: false leaves the blog without folder pages, and without their messages',

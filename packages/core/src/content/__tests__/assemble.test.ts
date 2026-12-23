@@ -220,7 +220,7 @@ describe('assemble', () => {
     };
 
     const documents = [
-      post('cat/sub/ok.mdx', { title: 'Ok', metadescription: 'Fine', date: '2026-11-12' }),
+      post('cat/sub/ok.mdx', { title: 'Ok', metadescription: 'Fine', date: '2026-11-12', tags: ['cello'] }),
       post('cat/sub/bad.mdx', { title: 3, metaTitle: false, metadescription: ['no'], draft: 'yes' }),
     ];
 
@@ -548,6 +548,7 @@ describe('ordered taxonomies (series)', () => {
   it('reports invalid order values, orphan orders, multi-term ordered references, and duplicate orders per locale', () => {
     const assembly = run([
       { sourcePath: 'bad-order.mdx', data: { series: 'saga', seriesOrder: 0 } },
+      { sourcePath: 'half-order.mdx', data: { series: 'saga', seriesOrder: 1.5 } },
       { sourcePath: 'orphan.mdx', data: { seriesOrder: 1 } },
       { sourcePath: 'multi.mdx', data: { series: ['saga', 'guide'], seriesOrder: 1 } },
       { sourcePath: 'dup-1.mdx', data: { series: 'saga', seriesOrder: 2 } },
@@ -558,6 +559,7 @@ describe('ordered taxonomies (series)', () => {
       ['bad-order.mdx', 'invalid-taxonomy-order'],
       ['dup-1.mdx', 'duplicate-taxonomy-order'],
       ['dup-2.mdx', 'duplicate-taxonomy-order'],
+      ['half-order.mdx', 'invalid-taxonomy-order'],
       ['multi.mdx', 'invalid-taxonomy-reference'],
       ['orphan.mdx', 'orphan-taxonomy-order'],
     ]);

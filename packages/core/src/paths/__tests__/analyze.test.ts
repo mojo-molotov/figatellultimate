@@ -125,7 +125,13 @@ describe('analyze', () => {
     expect(entries.map((e) => e.sourcePath)).toEqual(['ok.mdx']);
   });
 
-  it('reports case-only collisions, for case-insensitive file systems', () => {
+  it('reports case-only collisions, for case-insensitive file systems, each naming the others', () => {
+    const { diagnostics } = run(src('pages', 'Foo.mdx', 'foo.mdx'));
+
+    expect(diagnostics.flatMap((d) => (d.code === 'case-collision' ? [d.data.others] : []))).toEqual([
+      ['foo.mdx'],
+      ['Foo.mdx'],
+    ]);
     expect(codesOf(src('pages', 'Foo.mdx', 'foo.mdx'))).toEqual([
       ['pages', 'Foo.mdx', 'case-collision'],
       ['pages', 'Foo.mdx', 'invalid-name'],

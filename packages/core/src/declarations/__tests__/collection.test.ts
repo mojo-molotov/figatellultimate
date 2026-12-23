@@ -18,6 +18,7 @@ describe('defineCollection', () => {
 
   it('defaults maxNameLength to 80, reserved and indexForbiddenUnder to nothing, indexForbiddenAtRoot to false', () => {
     expect(pages.maxNameLength).toBe(80);
+    expect(defineCollection({ ...valid, maxNameLength: 1 }).maxNameLength).toBe(1);
     expect(pages.indexForbiddenUnder).toEqual([]);
     expect(pages.indexForbiddenAtRoot).toBe(false);
     expect(landingPages.indexForbiddenAtRoot).toBe(true);
