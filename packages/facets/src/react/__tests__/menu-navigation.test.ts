@@ -46,10 +46,16 @@ describe('menu navigation', () => {
     revealNextMenuItem(keyboard(list, 'Home', first));
     expect(list.scrollTop).toBe(10);
 
+    revealNextMenuItem(keyboard(list, 'ArrowDown', first));
+    expect(list.scrollTop).toBe(50);
+
+    revealNextMenuItem(keyboard(list, 'ArrowUp', last));
+    expect(list.scrollTop).toBe(20);
+
     // A shortcut of the browser's or of the system's: the menu's place is not its business.
     for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])
       revealNextMenuItem({ ...keyboard(list, 'PageDown'), [modifier]: true });
 
-    expect(list.scrollTop).toBe(10);
+    expect(list.scrollTop).toBe(20);
   });
 });
