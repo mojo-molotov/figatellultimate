@@ -105,6 +105,17 @@ describe('npm create figatellultimate', () => {
     expect(output).not.toContain('site-origin.ts');
   });
 
+  it('creates in a folder that looks empty, a repository just made, whose path has a space', async () => {
+    await folder.create('my sites/blog/.git/HEAD', 'ref: refs/heads/main');
+    await folder.create('my sites/blog/.DS_Store', '');
+
+    const { code, output } = await create(['my sites/blog', '--yes', '--no-install']);
+
+    expect(code).toBe(EXIT.ok);
+    expect(existsSync(join(folder.basePath, 'my sites', 'blog', 'package.json'))).toBe(true);
+    expect(output).toMatch(/ {2}cd "my sites[/\\]blog"\n/);
+  });
+
   it('asks in a terminal, and creates what was answered', async () => {
     const prompts = scriptedPrompts(['site', [], 'en', false]);
     const { code } = await create([], { prompts });

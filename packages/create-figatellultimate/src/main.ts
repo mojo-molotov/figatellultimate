@@ -7,7 +7,8 @@
  * Key design decisions:
  *     - A thin command over `@figatellultimate/scaffold`: the engine plans and writes, the command asks, installs
  *       and says what next. `figatellultimate add` uses the same engine on an existing project.
- *     - A new folder or an empty one only: creating never overwrites a file.
+ *     - A new folder or an empty one only: creating never overwrites a file. What a person does not see there does not
+ *       count: a repository just made (`.git`), the file macOS leaves in a folder it opened (`.DS_Store`).
  *     - No git repository and no first build: the project is the user's to version, and `dev` builds it.
  *     - The placeholder origin kept, the next steps say where to set the real one before publishing.
  *     - Exit codes as `figatellultimate`'s: 0 done, 1 a folder not empty, a conflict or a failed install, 2 a usage
@@ -22,7 +23,7 @@ import { createRequire } from 'node:module';
 import { relative, resolve as resolvePath } from 'node:path';
 import type { Writable } from 'node:stream';
 
-import { isCancel, isCI, isTTY, confirm, multiselect, select, text } from '@clack/prompts';
+import { isCI, isTTY } from '@clack/prompts';
 import {
   applyPlan,
   catalog,
@@ -46,7 +47,8 @@ import {
   type Runner,
 } from './install.js';
 import { fancyOutput, plainOutput, type Output } from './output.js';
-import { CANCELLED, gather, SECTIONS, type Choice, type Prompts } from './questions.js';
+import { clackPrompts } from './prompts.js';
+import { gather, SECTIONS, type Prompts } from './questions.js';
 
 /** Exit codes: 0 done, 1 not created or not installed, 2 usage or invalid answer, 3 unexpected failure. */
 export const EXIT = { ok: 0, failed: 1, usage: 2, unexpected: 3 } as const;
@@ -179,7 +181,7 @@ async function create(
   if (installed === false) out.error(`${manager} install failed: run it again in ${shown}.`);
 
   out.block('Next steps', [
-    ...(shown === '.' ? [] : [`cd ${shown}`]),
+    ...(shown === '.' ? [] : [`cd ${/\s/.test(shown) ? `"${shown}"` : shown}`]),
     ...(installed === true ? [] : [`${manager} install`]),
     runCommand(manager, 'dev'),
   ]);
@@ -212,9 +214,12 @@ function version(): string {
     : 'unknown';
 }
 
+/** What an empty folder may hold: nothing the site writes. */
+const UNSEEN: readonly string[] = ['.git', '.DS_Store'];
+
 function isEmptyOrMissing(folder: string): boolean {
   try {
-    return readdirSync(folder).length === 0;
+    return readdirSync(folder).every((name) => UNSEEN.includes(name));
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
       try {
@@ -229,56 +234,4 @@ function isEmptyOrMissing(folder: string): boolean {
 
     return false;
   }
-}
-
-/** The questions through `@clack/prompts`, a cancellation as `CANCELLED`. */
-function clackPrompts(output: Writable): Prompts {
-  // The choices as clack's own options, their values strings; a value answered is found back among the choices.
-  const options = (choices: readonly Choice<string>[]): { value: string; label: string; hint?: string }[] =>
-    choices.map(({ value, label, hint }) => (hint === undefined ? { value, label } : { value, label, hint }));
-
-  const among = <V extends string>(choices: readonly Choice<V>[], value: unknown): V | typeof CANCELLED =>
-    choices.find((choice) => choice.value === value)?.value ?? CANCELLED;
-
-  return {
-    text: async ({ message, placeholder, defaultValue, validate }) => {
-      const value = await text({
-        message,
-        output,
-        ...(placeholder === undefined ? {} : { placeholder }),
-        ...(defaultValue === undefined ? {} : { defaultValue }),
-        ...(validate === undefined ? {} : { validate: (input: string | undefined) => validate(input ?? '') }),
-      });
-
-      return typeof value === 'string' ? value : CANCELLED;
-    },
-    select: async ({ message, options: choices, initialValue }) => {
-      const value = await select<string>({
-        message,
-        output,
-        options: options(choices),
-        ...(initialValue === undefined ? {} : { initialValue }),
-      });
-
-      return among(choices, value);
-    },
-    multiselect: async ({ message, options: choices, initialValues }) => {
-      const values = await multiselect<string>({
-        message,
-        output,
-        options: options(choices),
-        initialValues: [...initialValues],
-        required: false,
-      });
-
-      if (isCancel(values)) return CANCELLED;
-
-      return choices.filter((choice) => values.includes(choice.value)).map((choice) => choice.value);
-    },
-    confirm: async ({ message, initialValue }) => {
-      const value = await confirm({ message, initialValue, output });
-
-      return typeof value === 'boolean' ? value : CANCELLED;
-    },
-  };
 }
