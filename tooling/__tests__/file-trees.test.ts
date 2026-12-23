@@ -90,9 +90,12 @@ describe('the file trees of the pages', () => {
     expect(llmsMarkdownOf(page, { remarkPlugins: [remarkFileTrees] })).toBe(`${markdown}\n`);
   });
 
-  it.each(['a/\n    b', 'a/\n   b', '  a'])('refuses %j, which skips a level or half of one', (list) => {
-    expect(() => drawTree(list)).toThrow('two spaces');
-  });
+  it.each(['a/\n    b', 'a/\n   b', '  a', 'a/\n\tb', 'a/\n \tb', 'a/\n\u00a0\u00a0b'])(
+    'refuses %j, which is not one level of two spaces',
+    (list) => {
+      expect(() => drawTree(list)).toThrow('two spaces');
+    },
+  );
 
   it('keeps every name and comment, one line each, whatever the tree', () => {
     const line = fc.record({ deeper: fc.nat(6), name: fc.stringMatching(/^[a-z[\].]{1,8}$/), comment: fc.boolean() });
