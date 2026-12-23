@@ -16,3 +16,4 @@ Write clear, English-only issues that both humans and agents can execute without
    When a request is too large or its solution too heavy, shape it with [Say no](../../../docs/contributing/triage.md#say-no): keep the need, and cut the first part that is useful by itself.
 5. **Estimate effort** with existing `effort:*` labels (`effort:XS`, `effort:S`, `effort:M`, `effort:L`, `effort:XL`).
 6. **Verify readiness:** review drafts against the [pickup criteria](../../../docs/contributing/triage.md#check-an-issue-before-pickup). Run the check on the filed issue before handoff.
+7. **Several at once:** search closed issues and the limitations written in module headers for what is already known, hold each one against the [objections of the triage guide](../../../docs/contributing/triage.md#say-no), show the user the short list, then check the drafts with `tooling/bulk-issues-cli.ts` before creating any.
