@@ -19,11 +19,16 @@ describe('readingOf', () => {
     );
   });
 
+  // No line of a sample may be left out by another rule than its own: an `export` in the code hid that only the first
+  // line of a block was removed.
   it.each([
-    ['a fenced code block', 'Un deux.\n\n```ts\nconst a = b + c;\nexport const d = 1;\n```\n\nTrois.'],
+    ['a fenced code block', 'Un deux.\n\n```ts\nconst a = b + c;\nconst d = a;\nrun(d);\n```\n\nTrois.'],
     ['a tilde code block', 'Un deux.\n\n~~~\nnpm install figatellultimate\n~~~\n\nTrois.'],
     ['inline code', 'Un `const answer = 42` deux trois.'],
     ['the ESM of MDX', "import { Chart } from './chart';\nexport const meta = { a: 1 };\n\nUn deux trois."],
+    ['ESM over several lines', 'export const meta = {\n  title: Ignored,\n  tags: words,\n};\n\nUn deux trois.'],
+    ['a comment of MDX', 'Un {/* to rewrite\nlater */} deux trois.'],
+    ['a character’s name or number', 'Un&nbsp;deux&#160;: trois&#x202f;!'],
     ['a frontmatter', '---\ntitle: Ignored title words\n---\nUn deux trois.'],
     ['an image', 'Un ![a long alternative text](/images/picture.png) deux trois.'],
     ['a link’s address, its text kept', 'Un [deux](https://example.com/some/long/path) trois.'],
@@ -32,6 +37,10 @@ describe('readingOf', () => {
     ['Markdown punctuation', '# Un\n\n- **deux**\n- _trois_'],
   ])('reads %s as no prose', (_, body) => {
     expect(readingOf(body, 'fr').words).toBe(3);
+  });
+
+  it('counts a line starting with a word of the ESM, inside a paragraph', () => {
+    expect(readingOf('Un deux\nexport trois quatre.', 'fr').words).toBe(5);
   });
 
   it('segments words by the entry’s language, a script without spaces included', () => {
