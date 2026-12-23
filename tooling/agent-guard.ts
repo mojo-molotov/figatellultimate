@@ -19,15 +19,20 @@
  *     - Quotes, comments and continued lines are read before the rules, which are patterns and know none of them: a `|`
  *       in what `grep` looks for starts no command, one given to `sh -c` does.
  *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`, or
- *       `/afk on` in Claude Code, a command the copy answers itself): the
- *       guard then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands
- *       through meanwhile, when nobody would see what was installed.
- *
+ *       `/afk on` in Claude Code, a command the copy answers itself): the guard then refuses everywhere, so that no
+ *       question waits for someone who is away. Rejected: letting commands through meanwhile, when nobody would see
+ *       what was installed.
+ *     - Turning it on asks for the person, in the system's own window: Touch ID or the session's password on a Mac,
+ *       Windows Hello, polkit on Linux. Rejected: `sudo`, which gives far more than a proof, and a lock on the file's
+ *       rights, which an agent of the same user can undo.
  *     - What it promises is bounded, for a list of forbidden commands never ends: the install commands of the tools it
  *       knows, and a script fetched and run by the same command, as a page tells one to paste them. A disguise, or a
  *       program it does not know, is out of its reach: such a gap is a limitation, not a fault to chase.
  *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
+ *     - A password is typed in the system's window alone, never in a terminal nor in a conversation: this script
+ *       receives one word, and passes on nothing of what the system says.
+ *     - A person who was not recognized, or a machine that cannot ask, leaves the mode off.
  *     - What the hook cannot read is asked about, never let through in silence.
  *     - A long command is judged without a search that never ends: a hook that times out lets the command run.
  *
@@ -35,9 +40,11 @@
  *     - A safety net, not a sandbox: a script, a variable or an encoding can hide an install. The agent-code-review
  *       skill is what protects; this catches the moment it was forgotten.
  *     - An ordinary `npm install` is not judged, in a clone neither: the dependency-gate skill covers packages.
- *     - A tool that edits files without the shell can take the hook out of a settings file.
+ *     - A tool that edits files without the shell can take the hook out of a settings file, or write the mode's file.
+ *     - On Linux the system asks for the password of an administrator, and only where a desktop shows its window.
  */
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** The tools whose hook can call the guard. Grok reads Claude Code's. */
@@ -379,6 +386,154 @@ export function answerTo(tool: Tool, input: string, afk = false): string | undef
   );
 }
 
+/** What asking for the person at the keyboard gave. */
+export type Presence = 'proved' | 'refused' | 'unavailable';
+
+/** Touch ID or the session's password, by the Mac itself: the password never reaches this script. */
+const MAC = `
+ObjC.import('LocalAuthentication');
+ObjC.import('Foundation');
+function run(args) {
+  const context = $.LAContext.alloc.init;
+  let answer;
+  if (!context.canEvaluatePolicyError(2, null)) return 'unavailable';
+  context.interactionNotAllowed = args[0] !== 'ask';
+  context.evaluatePolicyLocalizedReasonReply(2, 'turn AFK mode on', (ok) => { answer = ok ? 'proved' : 'refused'; });
+  const end = Date.now() + 60000;
+  while (answer === undefined && Date.now() < end)
+    $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.05));
+  return answer || 'refused';
+}`;
+
+/**
+ * Windows Hello: a face, a fingerprint or the PIN. A program without a window of its own must go through the interface
+ * below, which is reached before anything is asked: a machine without Hello still proves that this part works.
+ */
+const WINDOWS = `
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+Add-Type -TypeDefinition '
+using System;
+using System.Runtime.InteropServices;
+[ComImport, Guid("39E050C3-4E74-441A-8DC0-B81104DF949C"), InterfaceType(ComInterfaceType.InterfaceIsIInspectable)]
+public interface IHello {
+  [return: MarshalAs(UnmanagedType.IInspectable)]
+  object RequestVerificationForWindowAsync(IntPtr window, [MarshalAs(UnmanagedType.HString)] string message, [In] ref Guid id);
+}
+public static class Hello {
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  public static IHello From(object factory) { return (IHello)factory; }
+  public static object Ask(IHello hello, Guid id) {
+    return hello.RequestVerificationForWindowAsync(GetForegroundWindow(), "Turn AFK mode on", ref id);
+  }
+}'
+$verifier = [Windows.Security.Credentials.UI.UserConsentVerifier, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
+$available = [Windows.Security.Credentials.UI.UserConsentVerifierAvailability, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
+$result = [Windows.Security.Credentials.UI.UserConsentVerificationResult, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
+$asTask = @([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+  $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation?1'
+})[0]
+function Wait-For($operation, $type) {
+  $task = $asTask.MakeGenericMethod($type).Invoke($null, @($operation))
+  if ($task.Wait(60000)) { $task.Result } else { 'TimedOut' }
+}
+$hello = [Hello]::From([System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeMarshal]::GetActivationFactory($verifier))
+if ((Wait-For ($verifier::CheckAvailabilityAsync()) $available) -ne 'Available') { 'unavailable'; exit }
+if ('MODE' -ne 'ask') { 'refused'; exit }
+$id = $asTask.MakeGenericMethod($result).GetParameters()[0].ParameterType.GUID
+if ((Wait-For ([Hello]::Ask($hello, $id)) $result) -eq 'Verified') { 'proved' } else { 'refused' }`;
+
+/**
+ * Asks the system who is at the keyboard, in its own window, which an agent can neither fill in nor read.
+ *
+ * @param mode - `'quiet'` goes through the same steps and never opens the window: it cannot prove anything.
+ * @returns `'proved'` only once the system recognized the person; `'unavailable'` when it has no way to ask. `said` is
+ *     what went wrong, for a test to show.
+ *
+ * @example
+ * provePresence('ask').presence === 'proved';
+ */
+export function provePresence(mode: 'ask' | 'quiet'): { readonly presence: Presence; readonly said: string } {
+  const start = (file: string, args: readonly string[]) =>
+    spawnSync(file, args, { encoding: 'utf8', timeout: 90_000, windowsHide: true });
+
+  // Full paths: a program of the same name earlier in the PATH would answer in the system's place.
+  if (process.platform === 'linux') {
+    let started: string;
+
+    try {
+      started =
+        readFileSync('/proc/self/stat', 'utf8')
+          .replace(/^.*\) /s, '')
+          .split(' ')[19] ?? '';
+    } catch {
+      return { presence: 'unavailable', said: 'no /proc' };
+    }
+
+    const { status, error, stderr } = start('/usr/bin/pkcheck', [
+      ...['--action-id', 'org.freedesktop.policykit.exec'],
+      ...['--process', [process.pid, started, process.getuid?.()].join(',')],
+      // Never `--enable-internal-agent`, which reads the password in the terminal.
+      ...(mode === 'ask' ? ['--allow-user-interaction'] : []),
+    ]);
+
+    // Asked again each time by the system's own policy; a machine whose policy asks nothing proves nothing.
+    if (status === 0) return { presence: mode === 'ask' ? 'proved' : 'refused', said: '' };
+
+    return { presence: status === 1 || status === 3 ? 'refused' : 'unavailable', said: error?.message ?? stderr };
+  }
+
+  const windows = join(process.env['SystemRoot'] ?? String.raw`C:\Windows`, 'System32', 'WindowsPowerShell', 'v1.0');
+
+  const { stdout, stderr, error } =
+    process.platform === 'darwin'
+      ? start('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC, mode])
+      : process.platform === 'win32'
+        ? start(join(windows, 'powershell.exe'), ['-NoProfile', '-Command', WINDOWS.replace('MODE', mode)])
+        : { stdout: '', stderr: '', error: new Error(`nothing known for ${process.platform}`) };
+
+  // Without its program, `spawnSync` gives no text at all.
+  const word = error === undefined ? stdout.trim() : '';
+  const presence = word === 'proved' || word === 'refused' ? word : 'unavailable';
+
+  return { presence, said: error?.message ?? stderr };
+}
+
+/**
+ * Switches the guard's AFK mode, for every tool at once. Turning it on asks for the person first.
+ *
+ * @param state - `'on'`, `'off'`, or anything else to only read it.
+ * @param flag - The file whose presence means "away".
+ * @param prove - What asks for the person: a seam for the tests, which must never open the system's window.
+ * @returns What to tell the user, `On.` or `Off.` first.
+ *
+ * @example
+ * switchAfk('on', join(homedir(), '.agent-guard', 'afk'));
+ */
+export function switchAfk(
+  state: string | undefined,
+  flag: string,
+  prove: () => { readonly presence: Presence } = () => provePresence('ask'),
+): string {
+  if (state === 'off') rmSync(flag, { force: true });
+
+  if (existsSync(flag)) return 'On.';
+
+  if (state !== 'on') return 'Off.';
+
+  const { presence } = prove();
+
+  if (presence === 'refused') return 'Off. You were not recognized: type it again.';
+
+  if (presence === 'unavailable')
+    return 'Off. This machine has no way to ask who you are: see "When you are away" in the guide of the guard.';
+
+  mkdirSync(dirname(flag), { recursive: true });
+  writeFileSync(flag, '');
+
+  return 'On.';
+}
+
 const [, script = ''] = process.argv;
 
 // Only the copy runs, known by its name: `import.meta.main` is missing from the Node of many projects.
@@ -388,10 +543,7 @@ if (/[\\/]agent-guard\.mjs$/.test(script)) {
 
   if (asked === 'afk') {
     // `/afk` of Claude Code, which only the user can type.
-    if (state === 'on') writeFileSync(flag, '');
-    else if (state === 'off') rmSync(flag, { force: true });
-
-    process.stdout.write(existsSync(flag) ? 'On.\n' : 'Off.\n');
+    process.stdout.write(`${switchAfk(state, flag)}\n`);
   } else {
     const tool = TOOLS.find((name) => name === asked) ?? 'claude';
     const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(flag));

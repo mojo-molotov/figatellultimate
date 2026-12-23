@@ -6,8 +6,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { install, setAfk, stepFor } from '../agent-guard-install.ts';
-import { answerTo, reasonFor, TOOLS } from '../agent-guard.ts';
+import { install, stepFor } from '../agent-guard-install.ts';
+import { answerTo, provePresence, reasonFor, switchAfk, TOOLS } from '../agent-guard.ts';
 
 /** A folder of the test's own, removed once it is over. */
 function temporary(): string {
@@ -250,10 +250,41 @@ describe('install', () => {
     // The Node of the project the agent works in runs it: nothing there that an older one lacks, types included.
     expect(readFileSync(copy, 'utf8')).not.toMatch(/^(?!\s*(?:\*|\/\/)).*(?:import\.meta|: readonly |: string)/m);
     expect(answer()).toContain('"ask"');
-    setAfk(true, home);
+    switchAfk('on', join(home, '.agent-guard', 'afk'), () => ({ presence: 'proved' }));
     expect(answer()).toContain('"deny"');
-    setAfk(false, home);
+    switchAfk('off', join(home, '.agent-guard', 'afk'));
     expect(answer()).toContain('"ask"');
+  });
+
+  it.each([
+    ['proved', 'On.', true],
+    ['refused', 'Off.', false],
+    ['unavailable', 'Off.', false],
+  ] as const)('turns AFK mode on for a person the system recognized: %s gives %s', (presence, said, on) => {
+    const flag = join(temporary(), 'guard', 'afk');
+    let asked = 0;
+
+    const prove = () => {
+      asked += 1;
+
+      return { presence };
+    };
+
+    expect(switchAfk(undefined, flag, prove)).toBe('Off.');
+    expect(switchAfk('off', flag, prove)).toBe('Off.');
+    expect(asked).toBe(0);
+    expect(switchAfk('on', flag, prove).split(' ')[0]).toBe(said);
+    expect(existsSync(flag)).toBe(on);
+    expect(asked).toBe(1);
+  });
+
+  it('reaches what this system asks with, and proves nothing without its window', () => {
+    const { presence, said } = provePresence('quiet');
+
+    expect(['refused', 'unavailable']).toContain(presence);
+
+    // What the system lacks is said by a word; an error means that the script itself is broken.
+    if (process.platform !== 'linux') expect(said).toBe('');
   });
 
   it('gives Claude Code /afk, which switches the mode for the user and is denied to Claude', () => {
@@ -283,8 +314,10 @@ describe('install', () => {
     expect(header).toContain('disable-model-invocation: true');
     expect(header.filter((line) => !/^[\w-]+: (?:"[^"]*"|(?:(?!: ).)+)$/.test(line))).toEqual([]);
 
+    // Never `on` here: it would open the system's window on the machine that runs the tests.
+    switchAfk('on', flag, () => ({ presence: 'proved' }));
+
     for (const [typed, state] of [
-      [['on'], true],
       [[], true],
       [['off'], false],
       [[], false],

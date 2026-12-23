@@ -53,6 +53,10 @@ pnpm guard:agents afk on    # before you leave
 pnpm guard:agents afk off   # when you are back
 ```
 
+Turning it on asks who you are, in a window of the system: Touch ID or the session's password on a Mac, Windows Hello (face, fingerprint or PIN) on Windows, polkit's window on a Linux desktop, which wants an administrator's password. **Type a password in that window only, never in a terminal nor in a conversation**: the guard receives one word, recognized or not. Cancel, and the mode stays off. Turning it off asks nothing.
+
+Without any of these (no Windows Hello, a server, WSL), the command says so and the mode stays off. Create the file yourself, in a terminal of yours: `touch ~/.agent-guard/afk`.
+
 While it is on, the guard refuses where it would have asked, in every tool: no question waits for you, and nothing is installed meanwhile. The agent is told to write the command down for your return. Type it yourself: saying that you leave changes nothing, and an agent that tries to switch it is stopped.
 
 ## When it stops you

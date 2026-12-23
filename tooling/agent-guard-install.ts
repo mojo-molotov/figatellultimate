@@ -20,13 +20,13 @@
  *     - A command of the user's own named `afk` is never replaced.
  *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import ts from 'typescript';
 
-import { TOOLS, type Tool } from './agent-guard.ts';
+import { switchAfk, TOOLS, type Tool } from './agent-guard.ts';
 
 type Json = Readonly<Record<string, unknown>>;
 
@@ -48,7 +48,7 @@ allowed-tools: Bash(${SWITCH}), Bash(${SWITCH} on), Bash(${SWITCH} off)
 
 !\`${SWITCH} $ARGUMENTS\`
 
-Answer with one word, \`On.\` or \`Off.\`, and nothing else about it. Then go on with the work under way, if any. While it is on, the user is away: ask nothing, and run nothing that makes a hook ask. Never switch it yourself.
+Answer with the line above as it is, and nothing else about it. Never ask for a password: the system does, in its own window. Then go on with the work under way, if any. While it is on, the user is away: ask nothing, and run nothing that makes a hook ask. Never switch it yourself.
 `;
 
 const isRecord = (value: unknown): value is Json =>
@@ -270,26 +270,6 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
   ];
 }
 
-/**
- * Switches the guard's AFK mode, for every tool at once.
- *
- * @param on - Whether the user is leaving.
- * @param home - The user's home folder: a seam for the tests.
- *
- * @example
- * setAfk(true, homedir());
- */
-export function setAfk(on: boolean, home: string): void {
-  const flag = join(home, '.agent-guard', 'afk');
-
-  if (on) {
-    mkdirSync(dirname(flag), { recursive: true });
-    writeFileSync(flag, '');
-  } else {
-    rmSync(flag, { force: true });
-  }
-}
-
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const [command, state] = args;
@@ -298,8 +278,7 @@ if (import.meta.main) {
   const tools = TOOLS.filter((tool) => names.includes(tool));
 
   if (command === 'afk' && (state === 'on' || state === 'off')) {
-    setAfk(state === 'on', homedir());
-    process.stdout.write(state === 'on' ? 'On.\n' : 'Off.\n');
+    process.stdout.write(`${switchAfk(state, join(homedir(), '.agent-guard', 'afk'))}\n`);
   } else if (tools.length === 0 || names.some((name) => !TOOLS.some((tool) => tool === name))) {
     process.stderr.write(
       `Usage: pnpm guard:agents <${[...TOOLS, 'grok'].join(' | ')}>… [--write]\n       pnpm guard:agents afk <on | off>\n`,
