@@ -121,21 +121,46 @@ describe('useIndexChunks', () => {
     expect([result.current.error, result.current.chunks.has(2)]).toEqual([undefined, true]);
   });
 
-  it('starts over with another listing’s loader: its chunks, never those of the one before', async () => {
+  it('starts over with another listing’s loader: its chunks, never those of the one before, however late', async () => {
     const loaderOf = (name: string) => (chunk: number) => Promise.resolve({ cards: `${name} ${String(chunk)}` });
+    const late: (() => void)[] = [];
+
+    const slow = (chunk: number) =>
+      new Promise<Chunk>((resolve, reject) => {
+        late.push(() => {
+          if (chunk === 0) resolve({ cards: 'slow 0' });
+          else reject(new Error('offline'));
+        });
+      });
 
     const { result, rerender } = renderHook(
-      ({ load }: { readonly load: (chunk: number) => Promise<Chunk> }) => useIndexChunks({ load, needed: [0] }),
-      { initialProps: { load: loaderOf('news') } },
+      ({ load, needed }: { readonly load: (chunk: number) => Promise<Chunk>; readonly needed: number[] }) =>
+        useIndexChunks({ load, needed }),
+      { initialProps: { load: loaderOf('news'), needed: [0] } },
     );
 
     await waitFor(() => {
       expect([...result.current.chunks]).toEqual([[0, { cards: 'news 0' }]]);
     });
-    rerender({ load: loaderOf('guides') });
+    rerender({ load: loaderOf('guides'), needed: [0] });
     await waitFor(() => {
       expect([...result.current.chunks]).toEqual([[0, { cards: 'guides 0' }]]);
     });
+
+    // A slow listing, left for another before it answers, or fails.
+    rerender({ load: slow, needed: [0, 1] });
+    expect(late).toHaveLength(2);
+    rerender({ load: loaderOf('notes'), needed: [0, 1] });
+    await act(async () => {
+      for (const end of late) end();
+
+      await Promise.resolve();
+    });
+    expect([result.current.error, ...result.current.chunks]).toEqual([
+      undefined,
+      [0, { cards: 'notes 0' }],
+      [1, { cards: 'notes 1' }],
+    ]);
   });
 
   it('loads nothing without a loader (a whole index holds its cards)', () => {

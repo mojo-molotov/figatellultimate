@@ -16,8 +16,17 @@ function Harness({
   readonly onDrawn?: (items: string) => void;
 }) {
   // Destructured: the React Compiler's lint reads any member of an object holding a ref as a ref access.
-  const { phone, page, activeDesktopBatch, loadedScrollBatches, hasMoreScroll, sentinelRef, selectPage, prefetchPage } =
-    useResponsiveBatches({ batchUrls, load });
+  const {
+    phone,
+    page,
+    activeDesktopBatch,
+    loadedScrollBatches,
+    hasMoreScroll,
+    sentinelRef,
+    selectPage,
+    prefetchPage,
+    status,
+  } = useResponsiveBatches({ batchUrls, load });
 
   const items = [...loadedScrollBatches.flat(), ...(activeDesktopBatch ?? [])].join(',');
 
@@ -29,6 +38,7 @@ function Harness({
     <div>
       <span data-testid="mode">{phone ? 'phone' : 'desktop'}</span>
       <span data-testid="page">{String(page)}</span>
+      <span data-testid="status">{status}</span>
       <span data-testid="desktop-items">{(activeDesktopBatch ?? []).join(',')}</span>
       <span data-testid="scroll-items">{loadedScrollBatches.flat().join(',')}</span>
       <span data-testid="more">{String(hasMoreScroll)}</span>
@@ -39,6 +49,14 @@ function Harness({
         }}
       >
         page2
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          selectPage(1);
+        }}
+      >
+        page1
       </button>
       <button
         type="button"
@@ -145,6 +163,31 @@ describe('useResponsiveBatches', () => {
 
     rerender(<Harness batchUrls={['/third/2']} load={load} onDrawn={(items) => drawn.push(items)} />);
     expect(new Set(drawn)).toEqual(new Set(['/third/2: ']));
+  });
+
+  it('says nothing of a page that fails once the reader has left it', async () => {
+    stubMatchMedia(false);
+    let refuse: ((error: Error) => void) | undefined;
+
+    const load = () =>
+      new Promise<readonly string[]>((_resolve, reject) => {
+        refuse = reject;
+      });
+
+    render(<Harness batchUrls={['/batches/1']} load={load} />);
+    act(() => {
+      screen.getByRole('button', { name: 'page2' }).click();
+    });
+    expect(screen.getByTestId('status').textContent).toBe('loading');
+    act(() => {
+      screen.getByRole('button', { name: 'page1' }).click();
+    });
+    await act(async () => {
+      refuse?.(new Error('offline'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('status').textContent).toBe('idle');
   });
 
   it('appends batches sequentially on a phone viewport as the sentinel intersects', async () => {
