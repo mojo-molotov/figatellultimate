@@ -572,7 +572,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         if (ev instanceof MouseEvent)
           rt.tip(
             ev,
-            `${s.label}\nMin: ${fmtS(s.minMs)}, Med: ${fmtS(s.medianMs)}, Max: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
+            `${s.label}\nMinimum: ${fmtS(s.minMs)}, Median: ${fmtS(s.medianMs)}, Maximum: ${fmtS(s.maxMs)}\nRuns (${String(s.runs)}): ${numbered}`,
           );
       });
       track.addEventListener('mouseleave', rt.hideTip);

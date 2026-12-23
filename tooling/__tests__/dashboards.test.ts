@@ -48,7 +48,9 @@ function expectDashboardRules(html: string | undefined): void {
   // A screen reader spells or mangles a shortened word: it is written whole, for everyone.
   const own = (html ?? '').replace(/<script type="application\/json"[\s\S]*?<\/script>/g, '');
 
-  expect(own.match(/(?<=['"`>][^'"`<>\n]{0,60})\b(?:Avg|Perf|A11y|Mem|vs)\b[^'"`<>\n]{0,30}/g)).toBeNull();
+  expect(
+    own.match(/(?<=['"`>][^'"`<>\n]{0,60})(?:\b|(?<=\\n))(?:Avg|Perf|A11y|Mem|Min|Med|Max|vs)\b[^'"`<>\n]{0,30}/g),
+  ).toBeNull();
 
   const css = [...(html ?? '').matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('');
   const opening = '@media (hover:hover) and (pointer:fine){';
