@@ -14,7 +14,8 @@
  * (`*`, `<name>`) or a path of another project says nothing that could be looked up. A file git ignores counts as
  * missing: a tool may have generated it here, a fresh clone has none.
  *
- * `CLAUDE.md` is limited in lines, as Anthropic advises, and in characters: longer lines would meet the first limit alone.
+ * `CLAUDE.md` is limited in lines, as Anthropic advises, and in characters: longer lines would meet the first limit
+ * alone.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

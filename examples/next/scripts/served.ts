@@ -68,17 +68,19 @@ export async function serve(paths: readonly string[], port: number): Promise<Rea
     return new Map(
       await Promise.all(
         paths.map(async (path): Promise<[string, Served]> => {
-          const response = await fetch(`${base}${path}`, {
-            redirect: 'manual',
-            signal: AbortSignal.timeout(ANSWER_MS),
-          }).catch((cause: unknown) => {
-            throw new Error(`${path} got no answer from the built site`, { cause });
-          });
+          try {
+            const response = await fetch(`${base}${path}`, {
+              redirect: 'manual',
+              signal: AbortSignal.timeout(ANSWER_MS),
+            });
 
-          return [
-            path,
-            { status: response.status, body: await response.text(), location: response.headers.get('location') },
-          ];
+            // The same delay covers the body: a page may send its headers, then stall.
+            const body = await response.text();
+
+            return [path, { status: response.status, body, location: response.headers.get('location') }];
+          } catch (cause) {
+            throw new Error(`${path} got no whole answer from the built site`, { cause });
+          }
         }),
       ),
     );

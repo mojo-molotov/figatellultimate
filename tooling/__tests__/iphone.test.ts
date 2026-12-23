@@ -82,15 +82,30 @@ describe('iphone:check, the walk', () => {
   const expected = { steps: 4, looks: ['Plein+Sombre'] };
   const chosen = [look('Plein'), look('Sombre')];
 
-  it('gives the command that plays the same walk again, and refuses a site without its scheme', () => {
+  it.each([
+    ['http://localhost:3000', true],
+    ['https://example.com', true],
+    ['localhost:3000', false],
+    ['site', false],
+  ])('takes a site by its whole address: %s, %s', (site, expected) => {
+    expect(isSite(site)).toBe(expected);
+  });
+
+  it('gives the command that plays the same walk again', () => {
     const walk = { site: 'http://localhost:3000', steps: 6, seed: '42' };
     const command = 'pnpm iphone:check --site http://localhost:3000 --steps 6 --seed 42';
 
     expect(againOf({ ...walk, looks: [...LOOKS] })).toBe(command);
     expect(againOf({ ...walk, looks: ['Plein+Clair'] })).toBe(`${command} --look 'Plein+Clair'`);
-    expect(['http://localhost:3000', 'https://example.com', 'localhost:3000', 'site'].filter(isSite)).toEqual([
-      'http://localhost:3000',
-      'https://example.com',
+  });
+
+  it('blames the dialog for no look that a stopped walk never asked for', () => {
+    const lost = 'READER {"kind":"lost","why":"the page went away"}';
+    const lines = [look('Plein'), look('Clair'), opened('A'), lost];
+
+    expect(readWalk(lines.join('\n'), { steps: 1, looks: ['Plein+Clair', 'Plein+Clair'] }).problems).toEqual([
+      expect.stringContaining('the page went away'),
+      expect.stringContaining('did not reach its end'),
     ]);
   });
 
@@ -113,7 +128,7 @@ describe('iphone:check, the walk', () => {
       [look('Plein'), look('Sombre', false), opened('A'), opened('B'), END],
       ['"Sombre" could not be chosen'],
     ],
-    ['fails when nothing ran', [], ['"Plein" was', '"Sombre" was', 'its end', 'Only 0 pages']],
+    ['fails when nothing ran', [], ['its end', 'Only 0 pages']],
   ])('%s', (_, lines, problems) => {
     const walk = readWalk(['Testing started', ...lines, '** TEST EXECUTE SUCCEEDED **'].join('\n'), expected);
 

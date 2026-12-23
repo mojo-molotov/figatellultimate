@@ -2,9 +2,9 @@
  * French typography: the example's French text is spaced the French way, with no-break spaces, so that a colon, a
  * question mark or a closing guillemet never starts a line.
  *
- *     content/**.mdx (not under en/)  ─┬─> its body, where a no-break space is written `&nbsp;` ─┐
- *                                      └─> its frontmatter, where it is the character U+00A0      ─┼─> prose ──> findings
- *     messages/fr.ts (its strings)    ───> the character U+00A0                                  ─┘
+ *     content/**.mdx (not under en/)  ─┬─> its body, a no-break space written `&nbsp;` ─┐
+ *                                      └─> its frontmatter, the character U+00A0       ─┼─> prose ──> findings
+ *     messages/fr.ts (its strings)    ───> the character U+00A0                        ─┘
  *
  * The rule (CLAUDE.md, "Language"):
  *     - a no-break space before ":", ";", "!" and "?", and inside « »;
