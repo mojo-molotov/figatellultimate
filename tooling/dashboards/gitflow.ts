@@ -929,23 +929,24 @@ export function trainLayout(
   return { trains, car, width: Math.max(300, right - 40) };
 }
 
-/** The batches on their belt, the latest last: the more changes a parcel holds, the larger it is, within limits. */
-export function parcelLayout(steps: readonly Pick<FlowStep, 'number' | 'kind' | 'batch'>[]) {
+/**
+ * The batches on their belt, the latest last: the more changes a parcel holds, the larger it is, within limits. One
+ * still open has no count: what it takes is known once it is merged.
+ */
+export function parcelLayout(steps: readonly Pick<FlowStep, 'number' | 'kind' | 'batch' | 'isOpen'>[]) {
   let right = 32;
 
   const parcels = steps
     .filter(({ kind }) => ['batch', 'release', 'hotfix'].includes(kind))
-    .map(({ number, kind }) => {
-      const count = steps.filter(
-        (step) => step.batch === number && !['train', 'back-merge'].includes(step.kind),
-      ).length;
+    .map(({ number, kind, isOpen }) => {
+      const held = steps.filter((step) => step.batch === number && !['train', 'back-merge'].includes(step.kind)).length;
 
-      const size = Math.round(Math.min(118, 72 + 5 * Math.sqrt(count)));
+      const size = Math.round(Math.min(118, 72 + 5 * Math.sqrt(held)));
       const x = right;
 
       right += size + 40;
 
-      return { number, kind, count, size, x };
+      return { number, kind, count: isOpen ? null : held, size, x };
     });
 
   return { parcels, width: Math.max(300, right - 8) };
@@ -1269,7 +1270,7 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
         label(
           middle,
           top + height / 2 + 23,
-          kind === 'batch' ? `${String(count)} ${count === 1 ? 'change' : 'changes'}` : kind,
+          kind === 'batch' && count !== null ? `${String(count)} ${count === 1 ? 'change' : 'changes'}` : kind,
           'in kind',
         ),
       ],

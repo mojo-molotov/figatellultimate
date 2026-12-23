@@ -355,18 +355,26 @@ describe('the gitflow dashboard', () => {
     expect(flowLayout(open, 0).nodes.filter(({ x }) => x === 0)).toEqual([]);
 
     const { parcels } = parcelLayout([
-      ...Array.from({ length: 900 }, (_, index) => ({ number: 100 + index, kind: 'change', batch: index < 4 ? 1 : 2 })),
-      { number: 99, kind: 'train', batch: 1 },
-      { number: 98, kind: 'back-merge', batch: 1 },
-      { number: 1, kind: 'batch', batch: null },
-      { number: 2, kind: 'batch', batch: null },
-      { number: 3, kind: 'hotfix', batch: null },
+      ...Array.from({ length: 900 }, (_, index) => ({
+        number: 100 + index,
+        kind: 'change',
+        batch: index < 4 ? 1 : 2,
+        isOpen: false,
+      })),
+      { number: 99, kind: 'train', batch: 1, isOpen: false },
+      { number: 98, kind: 'back-merge', batch: 1, isOpen: false },
+      { number: 1, kind: 'batch', batch: null, isOpen: false },
+      { number: 2, kind: 'batch', batch: null, isOpen: false },
+      { number: 3, kind: 'hotfix', batch: null, isOpen: false },
+      // What an open batch takes is known once it is merged: no count, rather than none.
+      { number: 4, kind: 'batch', batch: null, isOpen: true },
     ]);
 
     expect(parcels.map(({ number, count, size }) => [number, count, size])).toEqual([
       [1, 4, 82],
       [2, 896, 118],
       [3, 0, 72],
+      [4, null, 72],
     ]);
   });
 
