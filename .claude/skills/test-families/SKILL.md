@@ -26,7 +26,7 @@ A behavior lives in one family. The CLI's surface is not also tested in process;
 
 ## Scenarios written once
 
-When several implementations share a contract (two content sources, two URL adapters), the scenario is written once under `__tests__/scenarios/` and replayed through a small adapter interface, as `packages/core/src/__tests__/scenarios/collections.ts` is. A new implementation gets the whole suite by writing its adapter.
+When several implementations share a contract (two content sources, two URL adapters), the scenario is written once under `__tests__/scenarios/` and replayed through a small adapter interface, as `packages/core/src/__tests__/scenarios/collections.ts` is. A new implementation gets the whole suite by writing its adapter. When the contract is a standard that others implement, the implementations at hand are not enough: read what the standard allows, and replay the shape nobody here uses. Two schema libraries passed every scenario, both made of objects; the standard allows a function, which ArkType uses, and the build refused it.
 
 ## A component test right in happy-dom and in a browser
 

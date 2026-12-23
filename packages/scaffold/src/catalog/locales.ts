@@ -21,6 +21,20 @@ export function localeFolder(selection: Pick<Selection, 'defaultLocale' | 'notat
 }
 
 /**
+ * The start of a locale's addresses, whatever the notation of its folders.
+ *
+ * @param selection - The default locale.
+ * @param locale - The locale.
+ * @returns `''` for the default locale, `/<locale>` otherwise.
+ *
+ * @example
+ * localePrefix({ defaultLocale: 'fr' }, 'en'); // '/en'
+ */
+export function localePrefix(selection: Pick<Selection, 'defaultLocale'>, locale: string): string {
+  return locale === selection.defaultLocale ? '' : `/${locale}`;
+}
+
+/**
  * The name a language gives itself.
  *
  * @param locale - A locale code (`fr`, `pt-br`).

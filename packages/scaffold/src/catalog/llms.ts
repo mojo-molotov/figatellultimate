@@ -19,7 +19,7 @@
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 
-import { localeFolder } from './locales.js';
+import { localeFolder, localePrefix } from './locales.js';
 import type { ItemEdit } from '../features/edits.js';
 
 import { messageEdits } from './messages.js';
@@ -70,22 +70,31 @@ export const { generateStaticParams, GET } = siteCore.llmsRoutes.${name};
 function docsPages(selection: Selection): PlannedFile[] {
   return selection.locales.flatMap((locale) => {
     const folder = localeFolder(selection, locale);
+    const prefix = localePrefix(selection, locale);
     const french = isFrench(locale);
 
     const index = french
-      ? ['Documentation', 'La documentation du site.', 'Chaque page de `content/pages/docs` est lisible en Markdown.']
-      : ['Documentation', 'The site’s documentation.', 'Each page under `content/pages/docs` can be read as Markdown.'];
+      ? [
+          'Documentation',
+          'La documentation du site.',
+          `Chaque page de \`content/pages/${folder}docs\` est lisible en Markdown.`,
+        ]
+      : [
+          'Documentation',
+          'The site’s documentation.',
+          `Each page under \`content/pages/${folder}docs\` can be read as Markdown.`,
+        ];
 
     const first = french
       ? [
           'Premiers pas',
           'Publier une première page et la retrouver dans l’index Markdown du site.',
-          'Modifiez cette page dans `content/pages`, puis enregistrez le fichier. Retrouvez-la dans `/llms.txt` et consultez sa version Markdown à `/docs/getting-started.md`.',
+          `Modifiez cette page dans \`content/pages/${folder}docs\`, puis enregistrez le fichier. Retrouvez-la dans \`${prefix}/llms.txt\` et consultez sa version Markdown à \`${prefix}/docs/getting-started.md\`.`,
         ]
       : [
           'Getting started',
           'Publish your first page and find it in the site’s Markdown index.',
-          'Edit this page under `content/pages` and save the file. Find it in `/llms.txt` and read its Markdown version at `/docs/getting-started.md`.',
+          `Edit this page under \`content/pages/${folder}docs\` and save the file. Find it in \`${prefix}/llms.txt\` and read its Markdown version at \`${prefix}/docs/getting-started.md\`.`,
         ];
 
     return [

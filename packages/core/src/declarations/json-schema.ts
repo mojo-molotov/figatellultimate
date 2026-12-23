@@ -13,6 +13,7 @@
  *
  * Invariants, checked by `json-schema.test.ts`:
  *     - Undeclared taxonomy terms are excluded from every generated `enum`.
+ *     - A field takes the terms of the taxonomy it references, whatever their names.
  *     - The `title` metadata field is `required` when declared; `description`, which a page may lack, is not.
  */
 import type { Collection } from './collection.js';
@@ -49,20 +50,20 @@ export function taxonomyJsonSchema(name: string, taxonomy: Taxonomy): JsonSchema
   });
 }
 
-function taxonomyRefSchema(taxonomy: Taxonomy): JsonSchemaObject {
+/** A reference field: a term or a list of them, a list alone where the metadata read it as one (`isList`). */
+function taxonomyRefSchema(taxonomy: Taxonomy, isList: boolean): JsonSchemaObject {
   const enumValues = Object.freeze([...taxonomy.terms].sort());
   const single = Object.freeze({ type: 'string', enum: enumValues });
 
-  return Object.freeze({
-    oneOf: Object.freeze([
-      single,
-      Object.freeze({
-        type: 'array',
-        items: single,
-        uniqueItems: true,
-      }),
-    ]),
+  const list = Object.freeze({
+    type: 'array',
+    items: single,
+    uniqueItems: true,
+    // An entry has one place, in one term.
+    ...(taxonomy.ordered === null ? {} : { maxItems: 1 }),
   });
+
+  return isList ? list : Object.freeze({ oneOf: Object.freeze([single, list]) });
 }
 
 /**
@@ -112,6 +113,10 @@ export function collectionFrontmatterJsonSchema(
     properties[meta.modifiedTime] = Object.freeze({ type: 'string' });
   }
 
+  if (meta.tags !== undefined) {
+    properties[meta.tags] = Object.freeze({ type: 'array', items: Object.freeze({ type: 'string' }) });
+  }
+
   if (meta.robots !== undefined) {
     properties[meta.robots] = Object.freeze({ type: 'string' });
   }
@@ -144,12 +149,12 @@ export function collectionFrontmatterJsonSchema(
     });
   }
 
-  for (const [taxonomyName, field] of Object.entries(collection.references)) {
+  for (const [field, taxonomyName] of Object.entries(collection.references)) {
     const taxonomy = taxonomies[taxonomyName];
 
     if (taxonomy === undefined) continue;
 
-    properties[field] = taxonomyRefSchema(taxonomy);
+    properties[field] = taxonomyRefSchema(taxonomy, field === meta.tags);
 
     if (taxonomy.ordered !== null) {
       properties[taxonomy.ordered] = Object.freeze({ type: 'integer', minimum: 1 });

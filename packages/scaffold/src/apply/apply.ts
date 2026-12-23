@@ -11,6 +11,8 @@
  *       conflict was met. A user sees every conflict at once and finds the project as it was.
  *     - Idempotent: a file with the planned content, an edit already there, a package already listed change nothing;
  *       an unchanged file is never written.
+ *     - A changed file keeps its line endings, and `package.json` its indentation: on Windows, git often checks files
+ *       out with CRLF, and a file half in each, or indented anew, is a diff nobody asked for.
  *     - `package.json` is merged, never replaced: a package the user lists keeps the user's version, a script the
  *       user runs otherwise is a conflict, and the trace of installed features (`figatellultimate.features`) gains
  *       the plan's, so `figatellultimate add` knows them.
@@ -18,6 +20,7 @@
  * Invariants, checked by `apply.test.ts`:
  *     - A conflict leaves the folder untouched, and a dry run writes nothing.
  *     - A second application writes nothing, and the user's versions are kept.
+ *     - A changed file has one kind of line ending, its own.
  */
 import { readFile } from 'node:fs/promises';
 
@@ -100,14 +103,14 @@ export async function applyPlan<Id extends string>(
         ? file.content
         : await readFile(new URL(`placeholder-${file.content.cover}.jpeg`, covers), 'base64');
 
-    if (existing !== undefined && existing !== content) {
+    if (existing !== undefined && withLineFeeds(existing) !== withLineFeeds(content)) {
       conflicts.push({
         code: 'file-exists',
         data: { feature: file.feature, file: file.path },
         fragment: typeof file.content === 'string' ? content : file.path,
       });
     } else {
-      next.set(file.path, content);
+      next.set(file.path, existing ?? content);
     }
   }
 
@@ -138,7 +141,7 @@ export async function applyPlan<Id extends string>(
     if (conflict !== undefined) conflicts.push(conflict);
   }
 
-  for (const [path, source] of sources) next.set(path, source.getFullText());
+  for (const [path, source] of sources) next.set(path, endedAs(await read(path), source.getFullText()));
 
   const manifest = mergeManifest(await read('package.json'), plan, installed);
 
@@ -245,9 +248,21 @@ function mergeManifest(
 
   if (first !== undefined) return err(first, ...more);
 
-  const output = `${JSON.stringify(merged, null, 2)}\n`;
+  const indent = /^\{\r?\n([ \t]+)"/.exec(text ?? '')?.[1] ?? '  ';
+  const output = endedAs(text, `${JSON.stringify(merged, null, indent)}\n`);
 
   return ok(text !== undefined && JSON.stringify(JSON.parse(text)) === JSON.stringify(merged) ? text : output);
+}
+
+function withLineFeeds(text: string): string {
+  return text.replaceAll('\r\n', '\n');
+}
+
+/** A file's new text, with the line endings it had. */
+function endedAs(before: string | undefined, text: string): string {
+  if (text === before || before?.includes('\r\n') !== true) return text;
+
+  return withLineFeeds(text).replaceAll('\n', '\r\n');
 }
 
 function recordOf(value: unknown): Readonly<Record<string, unknown>> {

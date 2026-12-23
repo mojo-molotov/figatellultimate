@@ -26,22 +26,15 @@
 import { Tabs } from 'radix-ui';
 import { Children, isValidElement, useCallback, useState, useSyncExternalStore, type ReactNode } from 'react';
 
-import { store, stored } from './browser.js';
+import { followStored, store, stored } from './browser.js';
 import { CODE_TABS_STORAGE_KEY } from './code-tabs-key.js';
 
 export { CODE_TABS_STORAGE_KEY } from './code-tabs-key.js';
 
 const listeners = new Set<() => void>();
-/** The choice when `localStorage` is not allowed (private browsing, blocked storage): this page only, by key. */
-const remembered = new Map<string, string>();
-
-function read(key: string): string | undefined {
-  return remembered.get(key) ?? stored(key);
-}
 
 function choose(key: string, label: string): void {
-  if (store(key, label)) remembered.delete(key);
-  else remembered.set(key, label);
+  store(key, label);
 
   for (const listener of listeners) listener();
 }
@@ -50,20 +43,11 @@ function subscribe(key: string, onChange: () => void): () => void {
   listeners.add(onChange);
 
   // Another tab or window chose: follow it.
-  const onStorage = (event: StorageEvent): void => {
-    if (event.key !== null && event.key !== key) return;
-
-    if (event.key === null) remembered.clear();
-    else remembered.delete(key);
-
-    onChange();
-  };
-
-  window.addEventListener('storage', onStorage);
+  const unfollow = followStored(key, onChange);
 
   return () => {
     listeners.delete(onChange);
-    window.removeEventListener('storage', onStorage);
+    unfollow();
   };
 }
 
@@ -131,7 +115,7 @@ export function CodeTabs({
 
   const kept = useSyncExternalStore(
     subscribeKey,
-    () => (storageKey === null ? undefined : read(storageKey)),
+    () => (storageKey === null ? undefined : stored(storageKey)),
     () => undefined,
   );
 

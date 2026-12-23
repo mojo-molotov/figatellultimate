@@ -6,25 +6,43 @@
  *     - One reading of the fences for everyone who needs the prose alone (the reading time, the dead links, the local
  *       images, the repository's own Markdown checks): written several times, each forgot a different case.
  *     - Line by line, as CommonMark does: a block is closed by the same character, at least as many times, with
- *       nothing after it; one left open runs to the end. It may stand in a list or a quotation: one in a quotation is
- *       closed in it, or ends with it, and a quoted fence in a block is the block's text.
+ *       nothing after it; one left open runs to the end. One in a list item or a quotation is closed in it, or ends
+ *       with it, and a quoted fence in a block is the block's text.
  *     - Every line break stays: a line keeps its number.
  *
  * Invariants, checked by `code.test.ts`:
  *     - Nothing written in a block or a span is left, whatever the fence, its length and where it stands.
  *     - As many lines after as before.
  *
- * Limitation: a block indented by four spaces is text, as in MDX.
+ * Limitations: a block indented by four spaces is text, as in MDX; the block of an item whose first line is empty is
+ * read as standing out of it.
  */
 
-/** A block's first line: quotation and list marks, then the fence (a backquote after it makes it a span). */
-const OPENING = /^((?:[ \t]*(?:>|[-*+][ \t]|\d+[.)][ \t]))*)[ \t]*(`{3,}(?=[^`]*$)|~{3,})/;
+/** A quotation's mark, and a list item's: what stands before a block, on its first line. */
+const QUOTATION = /^ *> ?/;
+const ITEM = /^ *(?:[-*+]|\d{1,9}[.)])(?: +|$)/;
 
-/** What closes a block, the quotation marks it stands behind out. */
-const CLOSING = /^[ \t]*(`{3,}|~{3,})[ \t]*$/;
+/** A block's first line, its marks out (a backquote after the fence makes it a span). */
+const OPENING = /^ *(`{3,}(?=[^`]*$)|~{3,})/;
 
-/** Code in a line: as many backquotes on each side, across lines but never across paragraphs. */
-const SPAN = /(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g;
+/** What closes a block, its marks out. */
+const CLOSING = /^ *(`{3,}|~{3,})$/;
+
+/**
+ * Code in a line: as many backquotes on each side, across lines but never across paragraphs, nor into a line that
+ * starts something else (a heading, a list item, a comment).
+ */
+export const CODE_SPAN: RegExp =
+  /(?<ticks>`+)(?!`)(?:(?!\n\s*\n|\n[ \t>]*(?:<!--|#{1,6}[ \t]|[-*+][ \t]|\d+[.)][ \t]))[\s\S])*?(?<!`)\k<ticks>(?!`)/g;
+
+/** The line with its tabs as the spaces they stand for: an item's text is told by its column. */
+function untabbed(line: string): string {
+  let text = '';
+
+  for (const character of line) text += character === '\t' ? ' '.repeat(4 - (text.length % 4)) : character;
+
+  return text;
+}
 
 /**
  * A Markdown text without its code.
@@ -37,31 +55,69 @@ const SPAN = /(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g;
  * withoutCode('Run `pnpm dev`, then open it.'); // 'Run , then open it.'
  */
 export function withoutCode(markdown: string, mark = ''): string {
-  let open: { readonly fence: string; readonly depth: number } | undefined;
+  return withoutCodeBlocks(markdown).replace(CODE_SPAN, (span) => span.replace(/[^\n]/g, mark));
+}
+
+/**
+ * A Markdown text without its code blocks, the code in its lines left: for a reader that quotes the lines.
+ *
+ * @param markdown - The text, in Markdown or MDX.
+ * @returns The rest of it, line for line.
+ */
+export function withoutCodeBlocks(markdown: string): string {
+  // What the line stands in, outermost first: a quotation, or a list item by the width its text is indented of.
+  let holders: readonly ('quotation' | number)[] = [];
+  let fence: string | undefined;
 
   const prose = markdown.split('\n').map((line) => {
-    if (open !== undefined) {
-      const { fence, depth } = open;
-      const quoted = new RegExp(`^(?:[ \\t]*>){${String(depth)}}`).exec(line)?.[0];
+    let rest = untabbed(line).trimEnd();
+    let held = 0;
 
-      if (quoted !== undefined) {
-        if (CLOSING.exec(line.slice(quoted.length).trimEnd())?.[1]?.startsWith(fence) === true) open = undefined;
+    for (const holder of holders) {
+      if (holder === 'quotation') {
+        const mark = QUOTATION.exec(rest)?.[0];
 
-        return '';
+        if (mark === undefined) break;
+
+        rest = rest.slice(mark.length);
+      } else {
+        if (rest !== '' && rest.search(/[^ ]/) < holder) break;
+
+        rest = rest.slice(holder);
       }
 
-      // Out of its quotation: the block ended with it.
-      open = undefined;
+      held += 1;
     }
 
-    const [, marks = '', fence] = OPENING.exec(line.trimEnd()) ?? [];
+    // Out of its quotation or of its item: the block ended with it.
+    if (held < holders.length) {
+      holders = holders.slice(0, held);
+      fence = undefined;
+    }
 
-    if (fence === undefined) return line;
+    if (fence !== undefined) {
+      if (CLOSING.exec(rest)?.[1]?.startsWith(fence) === true) fence = undefined;
 
-    open = { fence, depth: marks.split('>').length - 1 };
+      return '';
+    }
 
-    return '';
+    for (;;) {
+      const quotation = QUOTATION.exec(rest)?.[0];
+      const mark = quotation ?? ITEM.exec(rest)?.[0];
+
+      if (mark === undefined) break;
+
+      const least = mark.trimEnd().length + 1;
+
+      // Past four spaces, they are the text's own.
+      holders = [...holders, quotation === undefined ? (mark.length > least + 3 ? least : mark.length) : 'quotation'];
+      rest = rest.slice(mark.length);
+    }
+
+    fence = OPENING.exec(rest)?.[1];
+
+    return fence === undefined ? line : '';
   });
 
-  return prose.join('\n').replace(SPAN, (span) => span.replace(/[^\n]/g, mark));
+  return prose.join('\n');
 }

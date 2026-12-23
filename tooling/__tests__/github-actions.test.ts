@@ -573,7 +573,7 @@ describe('GitHub Actions', () => {
     ).toEqual([]);
   });
 
-  it('uploads Allure results and coverage only on the dev runs that publish them', () => {
+  it('uploads Allure results and coverage only on the dev runs that publish them, a failed one included', () => {
     const publishers = files
       .map((file) => ({ file, source: readFileSync(file, 'utf8') }))
       .filter(({ source }) => source.includes('path: allure-results'));
@@ -594,9 +594,23 @@ describe('GitHub Actions', () => {
       expect(/^ {4}if: (.+)$/m.exec(report)?.[1], file).toBe(`always() && ${publish}`);
       expect(guards('allure-results'), file).toEqual([`always() && ${publish}`]);
       expect(guards('coverage'), file).toEqual(
-        ci ? [`matrix.os == 'ubuntu-latest' && matrix.node == 26 && ${publish}`] : [],
+        ci ? [`always() && matrix.os == 'ubuntu-latest' && matrix.node == 26 && ${publish}`] : [],
       );
     }
+
+    // An artifact asked for by its name stops the job when the run failed before leaving it: the red run would be the
+    // one without a report. A pattern that matches nothing goes on.
+    const downloads = files.flatMap((file) => {
+      const [, report = ''] = readFileSync(file, 'utf8').split(/^ {2}report:$/m);
+
+      return report
+        .split(/^ {6}- /m)
+        .filter((step) => step.includes('uses: actions/download-artifact@'))
+        .map((step) => ({ file: relative(ROOT, file), byPattern: /^ {10}pattern: /m.test(step) }));
+    });
+
+    expect(downloads.length).toBeGreaterThanOrEqual(10);
+    expect(downloads.filter(({ byPattern }) => !byPattern)).toEqual([]);
   });
 
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {

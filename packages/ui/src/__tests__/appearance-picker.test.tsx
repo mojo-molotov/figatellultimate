@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppearancePicker, type AppearancePickerProps } from '../index.js';
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY } from '../scripts.js';
+import { denyStorage } from './denied-storage.js';
 import { heldStylesheets } from './held-stylesheets.js';
 
 type Layout = 'maquis' | 'scandola';
@@ -69,6 +70,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   network.release();
   root.style.removeProperty('direction');
   delete root.dataset['siteTheme'];
@@ -79,7 +81,6 @@ afterEach(() => {
   delete root.dataset['sitePaletteSwitch'];
   localStorage.clear();
   Reflect.deleteProperty(document, 'startViewTransition');
-  vi.restoreAllMocks();
 });
 
 describe('AppearancePicker', () => {
@@ -559,19 +560,22 @@ describe('AppearancePicker', () => {
   });
 
   it('works without storage: the choice lasts the visit', async () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
-    const { user, trigger } = renderPicker();
+    denyStorage();
+    const { user, trigger } = renderPicker({ storageKeys: { layout: 'denied-layout', palette: 'denied-palette' } });
 
     await user.click(trigger);
+    await user.click(option(LABELS.colors, NAMES.palettes.calanque));
     await user.click(option(LABELS.layouts, NAMES.layouts.scandola));
-    expect(root.dataset['siteTheme']).toBe('scandola');
+    // The chosen palette, not the new layout's own.
+    expect([root.dataset['siteTheme'], root.dataset['sitePalette']]).toEqual(['scandola', 'calanque']);
 
     const dark = option(LABELS.brightness, LABELS.dark);
 
     await user.click(dark);
     expect(root.dataset['theme']).toBe('dark');
     expect(dark.getAttribute('aria-pressed')).toBe('true');
+
+    await user.click(option(LABELS.brightness, LABELS.system));
+    expect(root.dataset['theme']).toBeUndefined();
   });
 });

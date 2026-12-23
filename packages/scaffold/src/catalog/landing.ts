@@ -14,7 +14,7 @@
  */
 import { defineFeature, type Feature, type PlannedFile, type Selection } from '../features/define.js';
 
-import { localeFolder } from './locales.js';
+import { localeFolder, localePrefix } from './locales.js';
 import { isFrench } from './texts.js';
 
 const CONFIG = 'figatellultimate.config.ts';
@@ -55,13 +55,15 @@ function pagesOf(selection: Selection): PlannedFile[] {
   return selection.locales.map((locale) => {
     const folder = localeFolder(selection, locale);
 
+    const address = `${localePrefix(selection, locale)}/lp/${CAMPAIGN}-welcome`;
+
     const [title, description, body] = isFrench(locale)
       ? [
           'Lancement',
           'Une page de campagne.',
-          'Une page de campagne, à l’adresse `/lp/launch-welcome`, hors des moteurs de recherche.',
+          `Une page de campagne, à l’adresse \`${address}\`, hors des moteurs de recherche.`,
         ]
-      : ['Launch', 'A campaign page.', 'A campaign page, at `/lp/launch-welcome`, kept out of search engines.'];
+      : ['Launch', 'A campaign page.', `A campaign page, at \`${address}\`, kept out of search engines.`];
 
     return {
       path: `content/landing-pages/${CAMPAIGN}/${folder}welcome.mdx`,

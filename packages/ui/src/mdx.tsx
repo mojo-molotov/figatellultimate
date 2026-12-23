@@ -9,10 +9,13 @@
  * page; none by default. A heading already containing an interactive element keeps its content unwrapped, avoiding
  * nested links and an invalid accessibility tree.
  *
+ * An image in a link is marked (`data-linked`): one that zooms is a button, which a link may not hold and which would
+ * take its click. The mark is an attribute, so that an app's own `img` may read it or let it pass.
+ *
  * Invariants, checked by `ui-helpers.test.tsx`:
  *     - A heading links to itself only at a listed level, and only with an id and no interactive descendant.
  */
-import { Children, isValidElement, type ComponentProps, type ComponentType, type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ComponentProps, type ComponentType, type ReactNode } from 'react';
 
 import { CalloutAside } from './callout.js';
 import { Link } from './link.js';
@@ -88,6 +91,30 @@ function hasInteractiveDescendant(node: ReactNode): boolean {
   });
 }
 
+/** Whether an image is in what a link holds, however deep: `img` is the component rendering them. */
+function holdsImage(node: ReactNode, img: unknown): boolean {
+  if (Array.isArray(node)) return node.some((child: ReactNode) => holdsImage(child, img));
+
+  if (!isValidElement<{ readonly children?: ReactNode }>(node)) return false;
+
+  return node.type === 'img' || node.type === img || holdsImage(node.props.children, img);
+}
+
+/**
+ * What a link holds, each image marked `data-linked`. What holds none is given back as it is: a component may accept
+ * a single child only, or read the type of what it is given.
+ */
+function withLinkedImages(node: ReactNode, img: unknown): ReactNode {
+  if (!holdsImage(node, img)) return node;
+
+  if (!isValidElement<{ readonly 'data-linked'?: string; readonly children?: ReactNode }>(node))
+    return Children.map(node, (child) => withLinkedImages(child, img));
+
+  return node.type === 'img' || node.type === img
+    ? cloneElement(node, { 'data-linked': '' })
+    : cloneElement(node, undefined, withLinkedImages(node.props.children, img));
+}
+
 /**
  * Builds the standard `data-slot="mdx-*"` component map for MDX content, merged with app-specific interactive wrappers
  * (`pre`, `img`, `aside`, `codeGroup`, shortcodes).
@@ -109,11 +136,13 @@ export function createMdxComponents<Extra extends Readonly<Record<string, unknow
 ): BaseMdxComponents & Extra {
   const { codeGroup: CodeGroup, calloutLabels, headingLinks = [], overrides } = options;
 
+  const linked = (children: ReactNode): ReactNode => withLinkedImages(children, overrides?.['img']);
+
   /** A heading's content: a link to itself at a listed level with an id, its own children otherwise. */
   const titled = (level: MdxHeadingLevel, { id, children }: ComponentProps<'h2'>): ReactNode =>
     headingLinks.includes(level) && id !== undefined && id !== '' && !hasInteractiveDescendant(children) ? (
       <a data-slot="mdx-a" href={`#${id}`}>
-        {children}
+        {linked(children)}
       </a>
     ) : (
       children
@@ -147,11 +176,15 @@ export function createMdxComponents<Extra extends Readonly<Record<string, unknow
       </h6>
     ),
     p: (props) => <p data-slot="mdx-p" {...props} />,
-    a: ({ href, ...props }) =>
+    a: ({ href, children, ...props }) =>
       href?.startsWith('/') === true && !href.startsWith('//') ? (
-        <Link data-slot="mdx-a" href={href} {...props} />
+        <Link data-slot="mdx-a" href={href} {...props}>
+          {linked(children)}
+        </Link>
       ) : (
-        <a data-slot="mdx-a" href={href} {...props} />
+        <a data-slot="mdx-a" href={href} {...props}>
+          {linked(children)}
+        </a>
       ),
     ul: (props) => <ul data-slot="mdx-ul" {...props} />,
     ol: (props) => <ol data-slot="mdx-ol" {...props} />,

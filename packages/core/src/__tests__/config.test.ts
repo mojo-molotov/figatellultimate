@@ -123,6 +123,14 @@ describe('defineConfig: references and URLs', () => {
     );
   });
 
+  it('refuses the pages of a taxonomy listing a collection nobody declared', () => {
+    const topics = defineTaxonomy(['bot'], { pages: { base: 'topics', collections: ['blog', 'blgo'] } });
+
+    expect(() => parseConfig({ ...valid, taxonomies: { topics } })).toThrow(
+      /taxonomy "topics": `pages.collections` names "blgo", which `collections` does not declare/,
+    );
+  });
+
   it('names the URL option to fix, as the URL builder reads it', () => {
     expect(() => parseConfig({ ...valid, urls: { page: 'Page 2' } })).toThrow(/`urls`: page must be a name/);
   });
@@ -278,6 +286,7 @@ describe('defineConfig: navigation', () => {
   const titled = {
     pages: defineCollection({ ...pages, messages: { path: ['title'] }, metadata }),
     blog: defineCollection({ ...blog, messages: { category: ['title'], subcategory: ['title'] }, metadata }),
+    bios: defineCollection({ entry: 'bio', base: '', grammar: [locale(), slug()], mounted: false, metadata }),
   };
 
   const withNavigation = (navigation: unknown, collections: FigatellultimateConfig['collections'] = titled) =>
@@ -321,6 +330,7 @@ describe('defineConfig: navigation', () => {
 
   it.each([
     ['an unknown collection', [{ collection: 'docs', depth: 1 }], /unknown collection "docs"/],
+    ['a collection without pages', [{ collection: 'bios', depth: 0 }], /"bios" is unmounted: its entries have no page/],
     [
       'a collection twice',
       [

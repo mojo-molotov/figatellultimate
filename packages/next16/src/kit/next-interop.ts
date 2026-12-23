@@ -84,6 +84,8 @@ let pendingScroll: PendingScroll | undefined;
 /** The browser's address after Back or Forward, until the page commits. */
 let traversedTo: string | undefined;
 let held: AbortController | undefined;
+/** The address of the page shown, as Next gives it. */
+let shownAddress: string | undefined;
 const batchEntries = new Map<string, BatchHistoryEntry>();
 
 function stateValue(state: unknown, key: string): unknown {
@@ -306,6 +308,7 @@ export function NextNavigationScroll(): ReactNode {
     let placed = false;
 
     shown.current = { pathname, address };
+    shownAddress = address;
     traversedTo = undefined;
 
     if (pending !== undefined && pending.pathname === pathname && pending.search === search) {
@@ -385,7 +388,10 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
 
       if (entry !== undefined && entry.counts.size > 0) entry.scrollY = top;
 
-      if (scroll === false || hasFragment(href)) {
+      const target = targetOf(href);
+
+      // A link to the page shown commits nothing: its scroll would wait for the next filter added, then removed.
+      if (scroll === false || hasFragment(href) || target.pathname + target.search === shownAddress) {
         pendingScroll = undefined;
 
         return;
@@ -393,7 +399,7 @@ export function NextLink({ href, onNavigate, scroll, ...props }: LinkProps): Rea
 
       window.history.replaceState(mergeHistoryState({ __figScroll: top }), '');
       pendingScroll = {
-        ...targetOf(href),
+        ...target,
         top: 0,
         committed: false,
         applied: false,

@@ -2,9 +2,10 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CODE_TABS_STORAGE_KEY, CodeTabs } from '../index.js';
+import { denyStorage } from './denied-storage.js';
 
 const LABELS = { list: '«gestionnaire»' };
 
@@ -51,6 +52,7 @@ const shown = (name: string): string | undefined =>
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.localStorage.clear();
 });
 
@@ -77,28 +79,37 @@ describe('CodeTabs', () => {
     );
   });
 
-  it('a choice in one block chooses it in every block that has it, and is remembered', async () => {
-    const user = userEvent.setup();
+  it.each([
+    { storage: 'allowed', prepare: () => undefined },
+    { storage: 'refused', prepare: denyStorage },
+  ])(
+    'a choice in one block chooses it in every block that has it, and is remembered: storage $storage',
+    async ({ storage, prepare }) => {
+      const user = userEvent.setup();
+      const storageKey = `manager-${storage}`;
 
-    render(
-      <>
-        <Block name="a" labels={['npm', 'pnpm']} />
-        <Block name="b" labels={['npm', 'pnpm', 'Bun']} />
-        <Block name="c" labels={['npm', 'Yarn']} />
-      </>,
-    );
-    await user.click(block('a').getByRole('tab', { name: 'pnpm' }));
+      prepare();
 
-    expect([selected('a'), selected('b')]).toEqual(['pnpm', 'pnpm']);
-    expect(shown('b')).toBe('pnpm install');
-    // A block without that variant keeps its first one.
-    expect(selected('c')).toBe('npm');
+      render(
+        <>
+          <Block name="a" labels={['npm', 'pnpm']} storageKey={storageKey} />
+          <Block name="b" labels={['npm', 'pnpm', 'Bun']} storageKey={storageKey} />
+          <Block name="c" labels={['npm', 'Yarn']} storageKey={storageKey} />
+        </>,
+      );
+      await user.click(block('a').getByRole('tab', { name: 'pnpm' }));
 
-    cleanup();
-    render(<Block name="later" labels={['npm', 'pnpm']} />);
+      expect([selected('a'), selected('b')]).toEqual(['pnpm', 'pnpm']);
+      expect(shown('b')).toBe('pnpm install');
+      // A block without that variant keeps its first one.
+      expect(selected('c')).toBe('npm');
 
-    expect(selected('later')).toBe('pnpm');
-  });
+      cleanup();
+      render(<Block name="later" labels={['npm', 'pnpm']} storageKey={storageKey} />);
+
+      expect(selected('later')).toBe('pnpm');
+    },
+  );
 
   it('remembers the choice under the key the app gives, apart from the default one', async () => {
     const user = userEvent.setup();

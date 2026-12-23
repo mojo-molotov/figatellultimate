@@ -530,6 +530,11 @@ export interface NextArchiveSource<C extends string> {
     readonly locale: string;
     readonly reserved: boolean;
     readonly url: string;
+    /**
+     * Its publication instant (generated), `null` when undated, or when the collection names no `publishedTime` field:
+     * the archive then reads each entry's `date`, and counts them all.
+     */
+    readonly published?: number | null | undefined;
     readonly load: () => Promise<{ readonly data: Readonly<Record<string, unknown>> }>;
   }[];
 }
@@ -597,9 +602,13 @@ export function createNextArchiveBatches<
   const pageUrlOf = (locale: L): string => urls.urlOf(locale, segments);
 
   const batchCountOf = (locale: L): number => {
-    const count = source.index.filter((item) => item.locale === locale && !item.reserved).length;
+    // Known from the index alone, without loading an entry: what `batchesOf` will leave out is not counted. The index
+    // dates entries by `metadata.publishedTime` only: without it, `batchesOf` reads `date` and all may have one.
+    const isDated = (published: number | null | undefined) => fields.publishedTime === undefined || published !== null;
 
-    return count === 0 ? 0 : Math.ceil(count / batchSize);
+    const dated = source.index.filter((item) => item.locale === locale && !item.reserved && isDated(item.published));
+
+    return Math.ceil(dated.length / batchSize);
   };
 
   const batchUrl = (locale: L, batchIndex: number): string => urls.urlOf(locale, [batchesBase, String(batchIndex)]);

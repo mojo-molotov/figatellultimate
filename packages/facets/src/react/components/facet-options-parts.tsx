@@ -9,6 +9,7 @@
  *       `aria-activedescendant` says which option the arrows reach. The two states never contradict each other.
  *     - No term active on opening. Arrows, typing (the first match) or the pointer make one active; Enter toggles the
  *       active term without moving focus out of the filter.
+ *     - The filter ignores case and accents: "theme" finds "Thème".
  *     - "Clear" is the list's last option, reached by the same arrows, Home and End as the terms.
  *
  * Invariants, checked by `components.test.tsx`, in happy-dom and in real browsers:
@@ -33,6 +34,16 @@ import {
 } from 'react';
 
 import { selectedOf, useFacetOptions as use } from './facet-options-context.js';
+
+/**
+ * A text as the filter compares it: without case nor accents, which many readers leave out as they type. A `^` or a
+ * backquote typed alone is no accent, and the vowel signs of Hindi or Thai are letters.
+ */
+const compared = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/(?=\p{M})\p{Diacritic}/gu, '')
+    .toLowerCase();
 
 /** No term's value (term keys never start with a control character): no term active. */
 const NONE = '\u0000none';
@@ -110,9 +121,12 @@ export function FacetOptionsContent({ children, ...props }: ComponentProps<typeo
 
   const matches = useCallback(
     (searchText: string): boolean => {
-      const needle = query.trim().toLocaleLowerCase();
+      if (query.trim() === '') return true;
 
-      return needle === '' || searchText.toLocaleLowerCase().includes(needle);
+      // An accent alone is compared to nothing: it is not an empty filter.
+      const needle = compared(query.trim());
+
+      return needle !== '' && compared(searchText).includes(needle);
     },
     [query],
   );

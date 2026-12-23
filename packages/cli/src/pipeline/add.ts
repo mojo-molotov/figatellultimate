@@ -20,8 +20,8 @@
  *     - A feature already present, a dry run and a conflict write nothing.
  *     - Outside a terminal, the missing features are named.
  */
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { suggest } from '@figatellultimate/core';
 import {
@@ -220,15 +220,41 @@ function failed(ui: Ui, problems: readonly (ScaffoldDiagnostic | ApplyConflict)[
   return problems.some((problem) => 'fragment' in problem) ? EXIT.failed : EXIT.usage;
 }
 
-/** The project's package manager, from its lockfile; npm without one. */
-function manager(cwd: string): string {
-  const lockfiles = [
-    ['pnpm-lock.yaml', 'pnpm'],
-    ['yarn.lock', 'yarn'],
-    ['bun.lock', 'bun'],
-  ] as const;
+const LOCKFILES = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['package-lock.json', 'npm'],
+] as const;
 
-  return lockfiles.find(([file]) => existsSync(join(cwd, file)))?.[1] ?? 'npm';
+const lockedBy = (folder: string): string | undefined =>
+  LOCKFILES.find(([file]) => existsSync(join(folder, file)))?.[1];
+
+/** Whether a folder is the root of a monorepo: pnpm's own file, or the `workspaces` of the others. */
+function isWorkspaceRoot(folder: string): boolean {
+  const manifest = join(folder, 'package.json');
+
+  return (
+    existsSync(join(folder, 'pnpm-workspace.yaml')) ||
+    (existsSync(manifest) && /"workspaces"\s*:/.test(readFileSync(manifest, 'utf8')))
+  );
+}
+
+/**
+ * The project's package manager, from its lockfile, or from the one of the monorepo it is a package of; npm without
+ * one. A lockfile above that is no monorepo's is another project's: one left in the home folder decides nothing.
+ */
+function manager(project: string): string {
+  const above = (folder: string): string | undefined => {
+    const parent = dirname(folder);
+
+    if (parent === folder) return undefined;
+
+    return (isWorkspaceRoot(parent) ? lockedBy(parent) : undefined) ?? above(parent);
+  };
+
+  return lockedBy(project) ?? above(project) ?? 'npm';
 }
 
 /**
