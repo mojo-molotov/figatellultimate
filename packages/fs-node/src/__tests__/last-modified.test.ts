@@ -127,8 +127,9 @@ describe('readGitLastModifiedMap', () => {
     try {
       expect(paths.join('\n').length).toBeGreaterThan(1024 * 1024);
       execFileSync('git', ['init', '--quiet'], { cwd: dir });
-      // Imported as one stream: no file written, one process.
-      execFileSync('git', ['fast-import', '--quiet'], {
+      // Imported as one stream: no file written, one process. Git for Windows refuses a path its disk cannot hold, even
+      // here where none is written.
+      execFileSync('git', ['-c', 'core.protectNTFS=false', 'fast-import', '--quiet'], {
         cwd: dir,
         input: [
           'blob\nmark :1\ndata 1\na\n',
