@@ -10,7 +10,8 @@
  *       one the user reads for nothing.
  *
  * Invariants, checked by `tooling/__tests__/todo-check.test.ts`:
- *     - Nothing under "Waiting for the user" is done, or depends on something to come.
+ *     - Nothing under "Waiting for the user" is done, depends on something to come, or is a try, which the conversation
+ *       asks; a line without a number is read too.
  *     - A task that names no pull request nor issue is never called finished.
  */
 import { execFileSync } from 'node:child_process';
@@ -18,6 +19,9 @@ import { readFileSync } from 'node:fs';
 
 /** What a line says when the user cannot act on it yet. */
 const LATER = /\b(?:later|once|after|when|until|not (?:yet )?(?:written|ready)|will be)\b/i;
+
+/** A try, answered in the conversation: its line would outlive the answer. */
+const TRY = /^(?:\d+\w*\. )?(?:⬜ )?(?:try|test|check)\b/iu;
 
 const WAITING = '**Waiting for the user**';
 
@@ -36,16 +40,26 @@ export function staleLines(todo: string, closed: ReadonlySet<number>): readonly 
   const items = (text: string): string[] => text.split('\n').filter((line) => /^\d+\w*\. (?:⬜|🔄|✅)/u.test(line));
   const short = (line: string): string => (line.length > 100 ? `${line.slice(0, 99)}…` : line);
 
-  const finished = items(at < 0 ? todo : todo.slice(0, at)).filter((line) => {
+  const isOver = (line: string): boolean => {
     const named = [...line.matchAll(/#(\d+)\b/g)].map(([, number]) => Number(number));
 
-    return !/^\d+\w*\. ✅/u.test(line) && named.length > 0 && named.every((number) => closed.has(number));
-  });
+    return named.length > 0 && named.every((number) => closed.has(number));
+  };
+
+  const finished = items(at < 0 ? todo : todo.slice(0, at)).filter(
+    (line) => !/^\d+\w*\. ✅/u.test(line) && isOver(line),
+  );
+
+  const waiting = at < 0 ? [] : todo.slice(at + WAITING.length).split('\n');
 
   return [
     ...finished.map((line) => `${short(line)}: all it names is closed`),
-    ...items(at < 0 ? '' : todo.slice(at)).flatMap((line) => {
+    ...waiting.flatMap((line) => {
       if (/^\d+\w*\. ✅/u.test(line)) return [`${short(line)}: done, the user need not read it`];
+
+      if (isOver(line)) return [`${short(line)}: all it names is closed`];
+
+      if (TRY.test(line)) return [`${short(line)}: a try, asked in the conversation`];
 
       return LATER.test(line) ? [`${short(line)}: not doable now, it belongs to its task`] : [];
     }),

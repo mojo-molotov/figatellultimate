@@ -16,6 +16,17 @@ describe('the lines of the todolist that are no longer true', () => {
       ['not doable now, it belongs to its task'],
     ],
     ['what the user has done', '**Waiting for the user**\n\n1. ✅ Tick a box', ['done, the user need not read it']],
+    [
+      'a try, which the conversation asks',
+      '**Waiting for the user**\n\n1. ⬜ Try the new command',
+      ['a try, asked in the conversation'],
+    ],
+    [
+      'a line without a number, on a pull request merged',
+      '**Waiting for the user**\n\nReviews you can start: train #12',
+      ['all it names is closed'],
+    ],
+    ['not an empty list', '**Waiting for the user**\n\nNothing right now.\n', []],
     ['not what the user can do now', '**Waiting for the user**\n\n1. ⬜ Settings, General: untick Wikis', []],
   ])('finds %s', (_, todo, reasons) => {
     expect(staleLines(todo, CLOSED).map((line) => line.split(': ').at(-1))).toEqual(reasons);
