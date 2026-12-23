@@ -19,7 +19,8 @@
  *     - The marker's line leaves the body, and a first paragraph it empties is removed.
  *     - The title is the whole line, code and emphasis included, as text.
  *
- * Limitations: an image or an expression, which has no text, ends the title and stays in the body.
+ * Limitation: an image, an expression or a footnote's mark, which a text cannot hold, ends the title and stays in the
+ * body with what follows it.
  */
 
 /** The kinds of callout, GitHub's. */
@@ -42,19 +43,18 @@ const MARKER = /^[ \t]*\[!([A-Za-z]+)\]([+-]?)/;
 const isKind = (value: string): value is CalloutKind => CALLOUT_KINDS.some((kind) => kind === value);
 const isBlank = (node: CalloutNode): boolean => node.type === 'text' && (node.value ?? '').trim() === '';
 
-/** A node's text; `undefined` when part of it has none (an image, an expression). */
-function textOf(node: CalloutNode): string | undefined {
-  if (node.type === 'text') return node.value ?? '';
+/** What a title, plain text, cannot hold: an image, an expression, a footnote's mark, whose link must stay on the page. */
+const endsTitle = (node: CalloutNode): boolean =>
+  (node.children ?? []).length === 0 || node.properties?.['dataFootnoteRef'] !== undefined;
 
-  if (node.children === undefined || node.children.length === 0) return undefined;
-
-  const parts = node.children.map(textOf);
-
-  return parts.includes(undefined) ? undefined : parts.join('');
-}
-
-/** The first line of some inline content as text, and what follows it. */
-function splitLine(nodes: readonly CalloutNode[]): { readonly line: string; readonly rest: CalloutNode[] } {
+/**
+ * The first line of some inline content as text, and what follows it: `undefined` while the line has not ended. An
+ * element the line ends in is cut in two, its end staying in its own tag.
+ */
+function splitLine(nodes: readonly CalloutNode[]): {
+  readonly line: string;
+  readonly rest: CalloutNode[] | undefined;
+} {
   let line = '';
 
   for (const [index, node] of nodes.entries()) {
@@ -62,19 +62,28 @@ function splitLine(nodes: readonly CalloutNode[]): { readonly line: string; read
 
     if (node.tagName === 'br') return { line, rest: after };
 
-    const text = textOf(node);
+    if (node.type === 'text') {
+      const text = node.value ?? '';
+      const end = text.indexOf('\n');
 
-    if (text === undefined) return { line, rest: [node, ...after] };
+      if (end !== -1)
+        return { line: line + text.slice(0, end), rest: [{ ...node, value: text.slice(end + 1) }, ...after] };
 
-    const end = node.type === 'text' ? text.indexOf('\n') : -1;
+      line += text;
+      continue;
+    }
 
-    if (end !== -1)
-      return { line: line + text.slice(0, end), rest: [{ ...node, value: text.slice(end + 1) }, ...after] };
+    if (endsTitle(node)) return { line, rest: [node, ...after] };
 
-    line += text;
+    const inner = splitLine(node.children ?? []);
+
+    line += inner.line;
+
+    if (inner.rest !== undefined)
+      return { line, rest: inner.rest.length === 0 ? after : [{ ...node, children: inner.rest }, ...after] };
   }
 
-  return { line, rest: [] };
+  return { line, rest: undefined };
 }
 
 /** A quotation as a callout, in place: `true` when its first paragraph opens with a known marker. */
@@ -92,7 +101,7 @@ function toCallout(quote: CalloutNode): boolean {
 
   const [whole, , fold] = match;
 
-  const { line, rest } = splitLine([
+  const { line, rest = [] } = splitLine([
     { ...first, value: (first.value ?? '').slice(whole.length) },
     ...(paragraph.children ?? []).slice(1),
   ]);

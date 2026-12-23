@@ -88,8 +88,8 @@ function sizeOf(file: string): Dimensions | undefined {
     }
 
     const { width, height, orientation = 1 } = measured;
-    // From 5 on, EXIF asks for a quarter turn: browsers make it, and the sides change places.
-    const shown = orientation >= 5 ? { width: height, height: width } : { width, height };
+    // From 5 to 8, EXIF asks for a quarter turn: browsers make it, and the sides change places. Beyond, it says nothing.
+    const shown = orientation >= 5 && orientation <= 8 ? { width: height, height: width } : { width, height };
     const size = width > 0 && height > 0 ? shown : undefined;
 
     sizeCache.set(file, { mtimeMs: stat.mtimeMs, bytes: stat.size, size });

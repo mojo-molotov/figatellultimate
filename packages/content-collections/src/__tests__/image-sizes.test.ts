@@ -90,6 +90,7 @@ describe('rehypeImageSizes', () => {
     ['mirrored on its side', 5, [300, 400]],
     ['on its side', 6, [300, 400]],
     ['on its other side', 8, [300, 400]],
+    ['in a way EXIF does not define', 9, [400, 300]],
   ])('gives a photo stored %s the size a browser shows it in', async (_, orientation, expected) => {
     const path = `/covers/photo-${String(orientation)}.jpg`;
 

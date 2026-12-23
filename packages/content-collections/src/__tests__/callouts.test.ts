@@ -62,6 +62,8 @@ describe('rehypeCallouts', () => {
     });
   });
 
+  const footnote: CalloutNode = { ...element('a', [text('1')]), properties: { dataFootnoteRef: true } };
+
   // The marker's line is the title, whatever it is written with; the attribute that carries it holds text.
   it.each([
     [
@@ -88,6 +90,24 @@ describe('rehypeCallouts', () => {
       [text('[!NOTE] Un logo '), element('img', []), text(' ici\nLe corps.')],
       'Un logo',
       [{ img: [] }, 'ici\nLe corps.'],
+    ],
+    [
+      'emphasis that goes on after it, cut there',
+      [text('[!NOTE] Lire '), element('strong', [text('ceci\net cela')]), text(' avant.')],
+      'Lire ceci',
+      [{ strong: ['et cela'] }, 'avant.'],
+    ],
+    [
+      'a hard break ending its emphasis',
+      [text('[!NOTE] '), element('strong', [text('Titre'), element('br', [])]), text('\nLe corps.')],
+      'Titre',
+      ['Le corps.'],
+    ],
+    [
+      'a footnote’s mark, whose link stays on the page',
+      [text('[!NOTE] Migrer'), element('sup', [footnote]), text(' ici\nLe corps.')],
+      'Migrer',
+      [shape(element('sup', [footnote])), 'ici\nLe corps.'],
     ],
     [
       'no title, the body opening with code',
