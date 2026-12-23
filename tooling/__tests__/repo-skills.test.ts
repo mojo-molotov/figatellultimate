@@ -4,6 +4,7 @@
  * test (`skills.test.ts`).
  *
  *     CLAUDE.md, "Skills" ──> one row per skill                  <──> .claude/skills/<name>/SKILL.md
+ *     CLAUDE.md, whole    ──> its size, its sections             <──> the texts that quote one
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
@@ -12,6 +13,8 @@
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
  * (`*`, `<name>`) or a path of another project says nothing that could be looked up. A file git ignores counts as
  * missing: a tool may have generated it here, a fresh clone has none.
+ *
+ * `CLAUDE.md` is limited in lines, as Anthropic advises, and in characters: longer lines would meet the first limit alone.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -55,6 +58,31 @@ describe('the repository’s skills', () => {
 
     expect(listed.length).toBeGreaterThan(0);
     expect(listed).toEqual(skills.map(({ name }) => name).sort());
+  });
+
+  it('leave CLAUDE.md short: past its limits, a rule moves into a skill (split-instructions) @allure.label.tag:docs', () => {
+    const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
+    const remedy = 'CLAUDE.md is too long: read .claude/skills/split-instructions/SKILL.md';
+
+    expect(guide.split('\n').length, remedy).toBeLessThan(200);
+    expect(guide.length, remedy).toBeLessThan(20_000);
+  });
+
+  it('and the other texts quote sections CLAUDE.md still has @allure.label.tag:docs', () => {
+    const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
+    const titles = [...guide.matchAll(/^#+ (.+)$/gm)].map(([, title]) => title);
+
+    const quoted = [...files]
+      .filter((path) => /(?:\.(?:md|m?ts|tsx|yml)|^\.gitignore)$/.test(path) && existsSync(join(ROOT, path)))
+      .flatMap((path) =>
+        [...readFileSync(join(ROOT, path), 'utf8').matchAll(/CLAUDE\.md`?,? \(?"([^"\n]+)"/g)].map(([, title]) => ({
+          path,
+          title,
+        })),
+      );
+
+    expect(quoted.length).toBeGreaterThan(5);
+    expect(quoted.filter(({ title }) => !titles.includes(title))).toEqual([]);
   });
 
   it('are reached from AGENTS.md, for the tools that do not read CLAUDE.md @allure.label.tag:docs', () => {

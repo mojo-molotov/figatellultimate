@@ -103,6 +103,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
 | `single-source` | what is written twice, what disagrees |
 | `skill-review` | whether the skills still help, its changelog what past reviews changed |
+| `split-instructions` | whether `CLAUDE.md` is short, and holds only what every task needs |
 | `template-review` | whether the issue forms and the pull request template match what people really write |
 | `test-families` | whether each test is where it catches the most |
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |

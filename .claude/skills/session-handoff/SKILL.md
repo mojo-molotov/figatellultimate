@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user asking for a handoff document, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
+description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user asking for a handoff document or for the todolist, raw notes left in TODO.md, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
 ---
 
 # Session Handoff
@@ -15,6 +15,18 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 | What an issue has and lacks | a comment on it |
 | Order of the work, next step, what waits for the user | `TODO.md`, its "Resume from" line first |
 | A lesson | the skill it concerns, never the handoff |
+
+## The todolist
+
+`TODO.md` is a local file, ignored by git, written in English, which the user opens when they want. A line at its top gives the date and time of its last update. Shown in the terminal only when the user asks for it, it is then whole, done tasks included:
+
+- it opens with "Ultra reviews you can start": a line per train large enough for one (the gitflow skill says which), with its pull requests, its size and the exact command, `/code-review ultra <n>`. It is information, nothing waits for it, and it is never asked as a question. A line stays after the train's merge, so that the user can still start the review afterwards, and goes once the review is run or the user drops it; the findings of a late one are fixed on a new branch;
+- sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
+- a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
+- audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
+- last, what waits for the user ("Waiting for the user"), or that nothing does.
+
+**Raw notes** may be left in it by anyone, in any language and any form. Whoever resumes the work normalizes them before any task: each request becomes a numbered line, and one already covered goes to the task that covers it. A question, or a note whose meaning is not certain, is never guessed at: it goes under "Waiting for the user", word for word. Git keeps no history of this file, so the raw text is added at the end of `.tmp/todo-notes/<YYYY-MM-DD>.md`, whatever that file already holds, before it is removed, and the answer to the user says what each note became.
 
 ## When a file is written
 
