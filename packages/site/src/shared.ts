@@ -216,7 +216,8 @@ export function cssString(value: string): string {
 /**
  * A locale as Open Graph writes it, `language_TERRITORY`: the declared region, else the language's most likely one
  * (the Unicode likely subtags, which the runtime holds). A bare `fr` is no value of the protocol, and what reads the
- * tag may then take the page for `en_US`, its default.
+ * tag may then take the page for `en_US`, its default. A region of several countries (`es-419`, Latin America) is no
+ * territory there: the language's own is written.
  *
  * @param code - A declared locale code.
  * @returns The code with its territory; the code alone, its dashes as underscores, for a language without any.
@@ -227,9 +228,14 @@ export function cssString(value: string): string {
  */
 export function openGraphLocaleOf(code: string): string {
   try {
-    const { language, region } = new Intl.Locale(code).maximize();
+    const locale = new Intl.Locale(code);
+    const { language } = locale;
 
-    if (region !== undefined) return `${language}_${region}`;
+    const territory = [locale.maximize().region, new Intl.Locale(language).maximize().region].find(
+      (region) => region !== undefined && /^[A-Z]{2}$/.test(region),
+    );
+
+    if (territory !== undefined) return `${language}_${territory}`;
   } catch {
     // Not a language tag: written as declared.
   }

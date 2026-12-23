@@ -59,11 +59,13 @@ export function entryIndexing(robots: unknown, noindex: unknown, defaultRobots?:
 
   // Only a default can be lifted here, by `noindex: false`: what it says besides the indexing still holds.
   if (indexed) {
-    const kept = directives.flatMap((directive) =>
-      /^noindex$/i.test(directive) ? [] : [/^none$/i.test(directive) ? 'nofollow' : directive],
+    const kept = new Set(
+      directives
+        .filter((directive) => directive !== '' && !/^noindex$/i.test(directive))
+        .map((directive) => (/^none$/i.test(directive) ? 'nofollow' : directive)),
     );
 
-    return { robots: kept.length === 0 ? undefined : kept.join(', '), indexed, entryNoindex };
+    return { robots: kept.size === 0 ? undefined : [...kept].join(', '), indexed, entryNoindex };
   }
 
   const otherDirectives = directives.filter((directive) => directive !== '' && !/^(?:index|all)$/i.test(directive));

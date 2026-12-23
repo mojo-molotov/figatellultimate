@@ -31,6 +31,8 @@ describe('entryIndexing', () => {
     [undefined, true, 'noindex, nosnippet', false, true, 'noindex, nosnippet'],
     // `none` is `noindex` and `nofollow`: the flag lifts the first.
     [undefined, false, 'none', true, false, 'nofollow'],
+    [undefined, false, 'none, nofollow', true, false, 'nofollow'],
+    [undefined, false, 'noindex,', true, false, undefined],
     // The page's own directives replace the default ones.
     ['nofollow', false, 'noindex, nosnippet', true, false, 'nofollow'],
   ] as const)(

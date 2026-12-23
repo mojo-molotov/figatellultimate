@@ -568,8 +568,11 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
       };
     case 'message-argument-conflict':
       return {
-        message: `${key} uses {${d.data.argument}} as ${d.data.kinds.map((kind) => ARGUMENT_USES[kind]).join(' and as ')}: no value fits both`,
-        hint: 'give each use an argument of its own, such as {day} and {dayText}',
+        message: `${key} uses {${d.data.argument}} as ${d.data.kinds.map((kind) => ARGUMENT_USES[kind]).join(' and as ')}: no value makes sense as both`,
+        hint:
+          d.data.kinds.includes('date') || !d.data.kinds.includes('number')
+            ? 'give each use an argument of its own, such as {day} and {dayText}'
+            : 'add `other {…}` to the choice, which then takes any number, or give each use an argument of its own',
       };
     case 'missing-plural-other':
       return {
