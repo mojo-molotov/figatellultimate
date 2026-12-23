@@ -24,6 +24,17 @@ describe('entryIndexing', () => {
     [undefined, false, 'noindex', true, false, undefined],
     ['index, nofollow', true, undefined, false, true, 'noindex, nofollow'],
     ['none', false, 'noindex', false, true, 'none'],
+    // The flag answers for the indexing alone: the other default directives stay.
+    [undefined, false, 'max-image-preview:large', true, false, 'max-image-preview:large'],
+    [undefined, true, 'max-image-preview:large', false, true, 'noindex, max-image-preview:large'],
+    [undefined, false, 'noindex, nosnippet', true, false, 'nosnippet'],
+    [undefined, true, 'noindex, nosnippet', false, true, 'noindex, nosnippet'],
+    // `none` is `noindex` and `nofollow`: the flag lifts the first.
+    [undefined, false, 'none', true, false, 'nofollow'],
+    [undefined, false, 'none, nofollow', true, false, 'nofollow'],
+    [undefined, false, 'noindex,', true, false, undefined],
+    // The page's own directives replace the default ones.
+    ['nofollow', false, 'noindex, nosnippet', true, false, 'nofollow'],
   ] as const)(
     'resolves robots %s with noindex %s and default %s @allure.label.severity:critical @allure.label.tag:seo',
     (robots, noindex, fallback, indexed, entryNoindex, effective) => {

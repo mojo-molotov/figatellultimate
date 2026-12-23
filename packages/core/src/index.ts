@@ -151,6 +151,7 @@ export type {
   UnknownCanonicalDiagnostic,
   CanonicalElsewhereDiagnostic,
   DeadLinkDiagnostic,
+  EmptyMetadataFieldDiagnostic,
   LongArticleDiagnostic,
   ShallowGitHistoryDiagnostic,
   InfoDiagnostic,

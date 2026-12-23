@@ -316,6 +316,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
     base: 'lessons',
     grammar: [locale(), slug()],
     shared: ['cover', 'date'],
+    metadata: { title: 'title', image: 'cover' },
   });
 
   const french = { title: 'La leçon', cover: '/covers/lesson.jpeg', date: '2024-06-15' };
@@ -390,6 +391,32 @@ describe('loadContent: frontmatter inherited between translations', () => {
       }),
     );
   });
+
+  it.each([
+    ['refuses the shared one', { ...french, cover: '' }, []],
+    ['takes an empty one, its own file’s warning', { title: 'The lesson' }, ['lesson.mdx cover']],
+    ['takes everything it leaves out, and refuses one', { inherit: 'fr', title: '' }, ['lesson.mdx cover']],
+    ['has nobody to take it from', { ...french, title: '' }, ['en/lesson.mdx title']],
+  ])(
+    'warns about an empty field only where it is written by mistake: a translation %s',
+    async (_, english, expected) => {
+      const cover = expected.includes('lesson.mdx cover') ? '' : french.cover;
+
+      const { diagnostics, entries } = await load(
+        validating([version('lesson.mdx', { ...french, cover }, true), version('en/lesson.mdx', english, true)]),
+        ['lesson.mdx', 'en/lesson.mdx'],
+      );
+
+      expect(entries).toHaveLength(2);
+      expect(diagnostics.map((d) => [d.code, `${String(d.sourcePath)} ${JSON.stringify(d.data)}`])).toEqual(
+        expected.map((where) => {
+          const [path, field] = where.split(' ');
+
+          return ['empty-metadata-field', `${String(path)} ${JSON.stringify({ field })}`];
+        }),
+      );
+    },
+  );
 
   it('refuses a source delivering frontmatter to complete without a way to validate it', async () => {
     const source = fakeSource({ lessons: 'content/lessons' }, [

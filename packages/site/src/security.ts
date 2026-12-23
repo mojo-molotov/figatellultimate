@@ -13,11 +13,17 @@
  *     - Strict defaults: `default-src 'self'`, `base-uri 'self'`, `frame-ancestors 'none'`, `object-src 'none'`,
  *       `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
  *       `X-Frame-Options: DENY`, and a restrictive `Permissions-Policy`.
+ *     - One answer on framing: `frame-ancestors` follows `frameOptions`, since browsers read it and then ignore
+ *       `X-Frame-Options`.
+ *     - A directive's name is read in any case, as browsers do: they keep the first of two, so that an override written
+ *       `Default-Src` beside the default would do nothing.
  *     - HSTS is opt-in (`hsts: true`) so local HTTP previews are never accidentally pinned to HTTPS.
  *
  * Invariants, checked by `security.test.ts`:
  *     - Returned header maps are frozen and omit no required default header.
- *     - CR/LF characters and CSP semicolons in directive values throw a `RangeError`.
+ *     - CR/LF characters, and what ends a CSP directive or the policy (`;`, `,`), throw a `RangeError`.
+ *     - Both headers give the same answer on framing, unless `csp` gives its own `frame-ancestors`, whose list of sites
+ *       `X-Frame-Options` cannot say: it stays as asked, for the browsers that know only it.
  */
 
 /** Supported Content-Security-Policy directives mapped to ordered source lists. */
@@ -33,7 +39,7 @@ export interface SecurityHeadersOptions {
   readonly hsts?: boolean | undefined;
   /** Custom `Referrer-Policy` value (default `'strict-origin-when-cross-origin'`). */
   readonly referrerPolicy?: string | undefined;
-  /** Custom `X-Frame-Options` value (default `'DENY'`). */
+  /** Who may frame the site (default `'DENY'`): `X-Frame-Options`, and the policy's `frame-ancestors` unless `csp` gives it. */
   readonly frameOptions?: 'DENY' | 'SAMEORIGIN' | undefined;
   /** Custom `Permissions-Policy` value. */
   readonly permissionsPolicy?: string | undefined;
@@ -62,7 +68,7 @@ function assertHeaderValue(label: string, value: string): string {
  *
  * @param directives - Optional directive overrides; pass an empty array to omit a default directive.
  * @returns The serialized `Content-Security-Policy` header value.
- * @throws {RangeError} When a directive name is invalid or a source contains CR/LF or `;`.
+ * @throws {RangeError} When a directive name is invalid or a source contains CR/LF, `;` or `,`.
  *
  * @example
  * const csp = contentSecurityPolicyOf({ 'script-src': ["'self'", "'nonce-abc'"] });
@@ -70,10 +76,12 @@ function assertHeaderValue(label: string, value: string): string {
 export function contentSecurityPolicyOf(directives: CspDirectives = {}): string {
   const merged = new Map<string, readonly string[]>(Object.entries(DEFAULT_CSP));
 
-  for (const [name, sources] of Object.entries(directives)) {
-    if (!CSP_DIRECTIVE_NAME.test(name)) {
-      throw new RangeError(`Expected CSP directive name to match /^[a-z0-9-]+$/i, received "${name}".`);
+  for (const [written, sources] of Object.entries(directives)) {
+    if (!CSP_DIRECTIVE_NAME.test(written)) {
+      throw new RangeError(`Expected CSP directive name to match /^[a-z0-9-]+$/i, received "${written}".`);
     }
+
+    const name = written.toLowerCase();
 
     if (sources.length === 0) {
       merged.delete(name);
@@ -83,8 +91,8 @@ export function contentSecurityPolicyOf(directives: CspDirectives = {}): string 
     for (const source of sources) {
       assertHeaderValue(`CSP directive "${name}"`, source);
 
-      if (source.includes(';')) {
-        throw new RangeError(`Expected CSP source in "${name}" not to contain ";".`);
+      if (/[;,]/.test(source)) {
+        throw new RangeError(`Expected CSP source in "${name}" not to contain ";" or ",": write one source per item.`);
       }
     }
 
@@ -118,7 +126,10 @@ export function securityHeadersOf(options: SecurityHeadersOptions = {}): Readonl
   );
 
   return Object.freeze({
-    [cspHeader]: contentSecurityPolicyOf(options.csp),
+    [cspHeader]: contentSecurityPolicyOf({
+      ...(options.frameOptions === 'SAMEORIGIN' ? { 'frame-ancestors': ["'self'"] } : {}),
+      ...options.csp,
+    }),
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': referrerPolicy,
     'X-Frame-Options': options.frameOptions ?? 'DENY',

@@ -19,6 +19,7 @@
  * Limitation: an image a component of the app shows, outside the content, is the app's to check.
  */
 import type { Collection } from '../declarations/collection.js';
+import { withoutCode } from './code.js';
 
 /** Where a local image is referenced, and the image: a path from the site's root. */
 export interface ImageReference {
@@ -45,19 +46,6 @@ function localPathOf(value: unknown): string | undefined {
 
   return path === '' ? undefined : path;
 }
-
-/**
- * A body without its code: fenced blocks (including indented ones) and inline code show examples, never the page's own
- * images or links.
- *
- * @param body - The MDX body.
- * @returns What is left of it.
- */
-export const withoutCode = (body: string): string =>
-  body
-    .replace(/^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1`*[ \t]*\r?$/gm, '')
-    .replace(/^[ \t]*(~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1~*[ \t]*\r?$/gm, '')
-    .replace(/(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g, '');
 
 /** The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. */
 function bodyImages(body: string): string[] {

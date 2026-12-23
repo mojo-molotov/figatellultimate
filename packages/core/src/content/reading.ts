@@ -14,12 +14,14 @@
  *     - From the source, pure, at build time: no compiled HTML, no I/O; the generated index carries the result.
  *
  * Invariants, checked by `reading.test.ts`:
- *     - Code, ESM, frontmatter, images, addresses and tags are never counted.
+ *     - Code, ESM, comments, frontmatter, images, addresses, tags and character names (`&nbsp;`) are never counted.
  *     - Words are segmented by language, and the time is a minute at least.
  *
  * Limitations: a component's own text (a chart's labels, written in its code) is not seen; an MDX expression's
  * text (`{'text'}`) is counted as prose.
  */
+
+import { withoutCode } from './code.js';
 
 /** The pace of reading: words of prose a minute. */
 export const WORDS_PER_MINUTE = 230;
@@ -31,20 +33,21 @@ export interface Reading {
   readonly minutes: number;
 }
 
-/** What is never prose, in the order it is removed: a block before the inline syntax it may hold. */
+/** What is never prose once the code is out, in the order it is removed: a block before the inline syntax it may hold. */
 const NOT_PROSE: readonly (readonly [RegExp, string])[] = [
   // A frontmatter, when the source still holds it.
   [/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, ''],
-  // Fenced code blocks, ``` or ~~~, closed by the same fence or the end.
-  [/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n {0,3}\1[^\S\n]*(?=\n|$)|$)/gm, ''],
-  // MDX's ESM: a line starting with `import` or `export`.
-  [/^(?:import|export)\b[^\n]*$/gm, ''],
-  [/`+[^`\n]*`+/g, ''],
+  // MDX's ESM: a paragraph starting with `import` or `export`, to the next empty line.
+  [/(?<=^|\n[^\S\n]*\n)(?:import|export)\b(?:(?!\n[^\S\n]*(?:\n|$))[\s\S])*/g, ''],
+  // MDX's comments.
+  [/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, ' '],
   [/!\[[^\]]*\]\([^)]*\)/g, ''],
   // A link: its text kept, its address out.
   [/\[([^\]]*)\]\([^)]*\)/g, '$1'],
   [/<\/?[A-Za-z][^<>]*>/g, ' '],
   [/\b[a-z][a-z\d+.-]*:\/\/\S+/gi, ''],
+  // A character written by its name or number, `&nbsp;` first of all.
+  [/&(?:[a-z][a-z\d]*|#\d+|#x[\da-f]+);/gi, ' '],
 ];
 
 const segmenters = new Map<string, Intl.Segmenter>();
@@ -76,7 +79,7 @@ function segmenterFor(locale: string): Intl.Segmenter {
  * readingOf(entry.body, entry.descriptor.locale); // { words: 812, minutes: 4 }
  */
 export function readingOf(body: string, locale: string): Reading {
-  const text = NOT_PROSE.reduce((rest, [pattern, by]) => rest.replace(pattern, by), body);
+  const text = NOT_PROSE.reduce((rest, [pattern, by]) => rest.replace(pattern, by), withoutCode(body));
   let words = 0;
 
   for (const segment of segmenterFor(locale).segment(text)) if (segment.isWordLike === true) words += 1;

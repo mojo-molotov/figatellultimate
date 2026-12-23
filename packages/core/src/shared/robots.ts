@@ -5,6 +5,7 @@
  * Invariants, checked by `__tests__/robots.test.ts`:
  *     - Recognizes `noindex` and `none` in any case and spacing.
  *     - An explicit exclusion wins. A false flag lifts only the collection's default.
+ *     - The flag changes the indexing alone: the default's other directives stay, unless the entry writes its own.
  */
 
 /**
@@ -50,14 +51,24 @@ export function entryIndexing(robots: unknown, noindex: unknown, defaultRobots?:
   const declared = typeof robots === 'string' && robots !== '' ? robots : undefined;
   const entryNoindex = noindex === true || forbidsIndexing(declared);
   const indexed = !(entryNoindex || (noindex !== false && forbidsIndexing(defaultRobots)));
-  const effective = declared ?? (typeof noindex === 'boolean' ? undefined : defaultRobots);
+  const effective = declared ?? defaultRobots;
 
-  if (indexed || forbidsIndexing(effective)) return { robots: effective, indexed, entryNoindex };
+  if (indexed === !forbidsIndexing(effective)) return { robots: effective, indexed, entryNoindex };
 
-  const otherDirectives = (effective ?? '')
-    .split(',')
-    .map((directive) => directive.trim())
-    .filter((directive) => directive !== '' && !/^(?:index|all)$/i.test(directive));
+  const directives = (effective ?? '').split(',').map((directive) => directive.trim());
+
+  // Only a default can be lifted here, by `noindex: false`: what it says besides the indexing still holds.
+  if (indexed) {
+    const kept = new Set(
+      directives
+        .filter((directive) => directive !== '' && !/^noindex$/i.test(directive))
+        .map((directive) => (/^none$/i.test(directive) ? 'nofollow' : directive)),
+    );
+
+    return { robots: kept.size === 0 ? undefined : [...kept].join(', '), indexed, entryNoindex };
+  }
+
+  const otherDirectives = directives.filter((directive) => directive !== '' && !/^(?:index|all)$/i.test(directive));
 
   return { robots: ['noindex', ...otherDirectives].join(', '), indexed, entryNoindex };
 }

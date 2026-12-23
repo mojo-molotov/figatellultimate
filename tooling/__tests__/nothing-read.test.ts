@@ -29,12 +29,13 @@ describe('a check that read nothing', () => {
     ['translations-report.ts', (dir: string) => ['--dir', dir]],
     ['reports-links.ts', (dir: string) => [dir]],
     ['reports-links.ts', (dir: string) => [join(dir, 'missing')]],
+    ['content-lint.ts', (dir: string) => [dir]],
     ['reports-freshness.ts', (dir: string) => ['--site', dir, '--url', 'http://localhost:9', '--attempts', '1']],
   ])('%s says so and fails', (tool, args) => {
     const { status, stdout, stderr } = run(tool, args(folder));
 
     expect({ status, stdout }).toEqual({ status: 1, stdout: '' });
-    expect(stderr).toMatch(/nothing (?:to compare|was checked)/);
+    expect(stderr).toMatch(/nothing (?:to compare|was checked)|No Markdown file/);
   });
 
   it('a second catalog is enough to compare', () => {

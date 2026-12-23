@@ -379,6 +379,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
 .kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
 .tabs-place{display:block;height:0}
+.tab-row{display:contents}
 .tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 0 0;border-inline:16px solid var(--bg)}
 .tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
 .tab:focus-visible{outline-offset:-3px}
@@ -864,7 +865,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
 // Keep the original buttons and handlers when moving them between the row and its popover.
 function initDashboardRows(): void {
   for (const group of document.querySelectorAll<HTMLElement>('.tabs,.controls,.layer-bar,.legend-row,.risk-strip')) {
-    const buttons = [...group.querySelectorAll<HTMLButtonElement>(':scope > button')];
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>(':scope > button, :scope > .tab-row > button')];
     const first = buttons[0];
 
     if (!first || buttons.length < 2) continue;
@@ -895,6 +896,14 @@ function initDashboardRows(): void {
     more.popoverTargetElement = list;
     row.append(more, list);
 
+    // A list of tabs holds tabs alone: the toggle stays beside it, and the tabs that do not fit get a list of theirs.
+    const tabRow = group.querySelector(':scope > .tab-row');
+
+    if (isTabs) {
+      list.setAttribute('role', 'tablist');
+      list.setAttribute('aria-label', 'More tabs');
+    }
+
     const fit = (): void => {
       if (!row.clientWidth) return;
 
@@ -905,7 +914,8 @@ function initDashboardRows(): void {
       // The toggle changes the width of its parent. Always measure the same uncollapsed row first.
       more.hidden = true;
 
-      for (const button of buttons) row.insertBefore(button, more);
+      if (tabRow === null) for (const button of buttons) row.insertBefore(button, more);
+      else tabRow.append(...buttons);
 
       if (row.scrollWidth > row.clientWidth) {
         more.hidden = false;
@@ -1337,6 +1347,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     ['load', 'load'],
     ['lighthouse', 'lighthouse'],
     ['example', 'example'],
+    ['gitflow', 'gitflow'],
     ['packages', 'packages'],
     ['roadmap', 'roadmap'],
     ['scaffolding', 'scaffolding'],
@@ -1442,6 +1453,7 @@ ${olderRunHtml('bar', options)}
     <button type="button" class="theme-btn" data-dash-theme>Dark</button>
   </header>
   ${olderRunHtml('line', options)}
+  <main>
   <section class="hero">
     <h1>${escapeHtml(options.title)}</h1>
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
@@ -1451,11 +1463,12 @@ ${olderRunHtml('bar', options)}
     options.notice === undefined
       ? `<section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
   <span class="tabs-place" aria-hidden="true"></span>
-  <nav class="tabs" role="tablist" aria-label="Views">${tabButtons}</nav>
-  <main id="dash-main">${tabPanels}</main>`
-      : `<main id="dash-main">${noticeHtml(options.notice)}</main>`
+  <nav class="tabs" aria-label="Views"><div class="tab-row" role="tablist" aria-label="Views">${tabButtons}</div></nav>
+  <div id="dash-main">${tabPanels}</div>`
+      : `<div id="dash-main">${noticeHtml(options.notice)}</div>`
   }
   <div class="tip" id="dash-tip" hidden></div>
+  </main>
   <footer class="foot">
     <span>figatellultimate / ${escapeHtml(options.family)}</span>
     <div class="foot-actions">

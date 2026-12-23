@@ -55,6 +55,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `extension-mismatch` | `content-collections.ts` and `figatellultimate.config.ts` disagree on supported extensions. | Align the extension list in both configuration files. |
 | `cannot-list-directory` | A collection directory could not be listed. | Verify the directory path and permissions in the content source config. |
 | `nested-directories` | Two collections read the same folder, or one inside the other's. | Put the folders side by side; each collection's `base` sets its address. |
+| `empty-metadata-field` | A title, a description or an image read as site metadata is written empty: the page is built without it. | Fill the field in, or remove its line. |
 | `long-article` | An article exceeds the configured length threshold. | Split it into shorter articles (optionally grouped in a series). |
 | `shallow-git-history` | Entries take their modification date from git, but the shallow clone the build runs on cuts their history off. | Fetch the whole history before building (`fetch-depth: 0`, `GIT_DEPTH: 0`, `git fetch --unshallow \|\| true`), or write the date in the frontmatter. |
 
@@ -116,6 +117,7 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `unused-message` | A declared message key is never referenced by the app. | Remove it everywhere or mark it `// figatellultimate-keep: <reason>` in the schema. |
 | `invalid-message-syntax` | A message string contains invalid ICU syntax. | Fix the reported syntax issue at the indicated character offset. |
 | `message-arguments-mismatch` | A translation uses different ICU placeholder arguments than the default locale. | Match the default locale's placeholder names. |
+| `message-argument-conflict` | One message uses an argument in ways that no value fits: a number, or a date, that is also a choice of words without `other`. A warning when only a number of milliseconds fits: a date that is also a text or a choice. | Give each use an argument of its own, or add `other` to the choice. |
 | `missing-plural-other` | An ICU plural expression omits the mandatory `other` branch. | Add an `other {…}` case. |
 | `missing-plural-category` | An ICU plural expression omits categories used by this locale. | Add the missing plural categories if those counts can occur. |
 | `unknown-navigation-label` | A navigation label key in `figatellultimate.config.ts` does not exist in a locale's messages. | Add the message key or fix the label in the config. |
