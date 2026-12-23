@@ -11,7 +11,6 @@
  *
  *     node tooling/reports-index.ts meta --family ci --title … --frequency push --site .allure-reports
  *                                        [--report <allure report> [--coverage <coverage-summary.json>]]
- *                                        [--markdown <report.md>]
  *     node tooling/reports-index.ts index --site .allure-reports
  *     node tooling/reports-index.ts page --markdown load-report.md --title … --dir load [--keep 5]
  *
@@ -38,7 +37,7 @@
  *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
  *       several are a gallery, and a click enlarges them (`image-viewer.ts`). A report's results are the counts its
  *       producer gives, never read from its text, which changes with its wording.
- *       A run's page, metadata and assets are stored together; the newest run supplies all three at the root.
+ *       A run's page, metadata and assets are stored together; the newest run supplies the root's page and metadata.
  *     - A Markdown family keeps the number of runs its workflow gives (`keep`), each with its own page
  *       (`runs/<run number>/`), the newest at the family's root with the previous ones listed below it, linked, dated,
  *       with their results; an older run is deleted. The root links the newest run's files where they are: a copy
@@ -1358,28 +1357,17 @@ if (import.meta.main) {
       const summary = values.report === undefined ? undefined : join(values.report, 'summary.json');
       const coverage = values.coverage;
 
-      const meta =
-        values.markdown === undefined
-          ? allureMeta({
-              family,
-              title,
-              frequency,
-              summary:
-                summary !== undefined && existsSync(summary) ? JSON.parse(readFileSync(summary, 'utf8')) : undefined,
-              ...(coverage !== undefined && existsSync(coverage)
-                ? { coverage: JSON.parse(readFileSync(coverage, 'utf8')), coverageHref: `${family}/coverage/` }
-                : {}),
-              env: process.env,
-              now,
-            })
-          : markdownMeta({
-              family,
-              title,
-              frequency,
-              markdown: readFileSync(values.markdown, 'utf8'),
-              env: process.env,
-              now,
-            });
+      const meta = allureMeta({
+        family,
+        title,
+        frequency,
+        summary: summary !== undefined && existsSync(summary) ? JSON.parse(readFileSync(summary, 'utf8')) : undefined,
+        ...(coverage !== undefined && existsSync(coverage)
+          ? { coverage: JSON.parse(readFileSync(coverage, 'utf8')), coverageHref: `${family}/coverage/` }
+          : {}),
+        env: process.env,
+        now,
+      });
 
       writeMetadata(site, meta);
       break;

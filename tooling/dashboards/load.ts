@@ -134,7 +134,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
         ? []
         : ([
             ['A page change, median', kib(rt.f(transitions, 'medianBytes'))],
-            ['Of which JavaScript, median', kib(rt.f(transitions, 'medianScriptBytes'))],
+            ['Its JavaScript alone, median', kib(rt.f(transitions, 'medianScriptBytes'))],
             [
               `The heaviest: ${rt.s(rt.f(rt.f(transitions, 'heaviest'), 'step'))}`,
               kib(rt.f(rt.f(transitions, 'heaviest'), 'bytes')),
@@ -488,7 +488,12 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
         url: p.url,
         h: rt.n(rt.f(p.html, mode)),
         j: rt.n(rt.f(p.scripts, mode)),
-        own: rt.n(rt.f(p.own, mode)),
+        // Not measured: said so, never shown as zero.
+        cells: [[p.html], [p.scripts], [p.own], [p.html, p.scripts]].map((parts) => {
+          const sizes = parts.map((part) => rt.f(part, mode));
+
+          return sizes.includes(undefined) ? 'n/a' : kb(sizes.reduce<number>((total, size) => total + rt.n(size), 0));
+        }),
       }));
 
       const maxTot = Math.max(1, ...shown.map(({ h, j }) => h + j));
@@ -524,16 +529,10 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
       thead.append(hr);
       const tbody = rt.el('tbody');
 
-      for (const { url, h, j, own } of shown) {
+      for (const { url, cells } of shown) {
         const tr = rt.el('tr');
 
-        tr.append(
-          rt.el('td', 'mono', url),
-          rt.el('td', 'num', kb(h)),
-          rt.el('td', 'num', kb(j)),
-          rt.el('td', 'num', kb(own)),
-          rt.el('td', 'num', kb(h + j)),
-        );
+        tr.append(rt.el('td', 'mono', url), ...cells.map((cell) => rt.el('td', 'num', cell)));
         tbody.append(tr);
       }
 

@@ -92,7 +92,8 @@ const sum = (values: readonly number[]): number => values.reduce((total, value) 
 /**
  * Tells the scripts every page loads from those of each page.
  *
- * @param pages - Each page's scripts, by address then by file.
+ * @param pages - Each page's scripts, by address then by file. One without any was not built: it says nothing of the
+ *   shell.
  * @returns The shell, and each page's own scripts, weighed.
  *
  * @example
@@ -102,7 +103,7 @@ export function weighScripts(pages: ReadonlyMap<string, ReadonlyMap<string, Buff
   readonly shell: LoadMeasurements['shell'];
   readonly own: ReadonlyMap<string, Sizes>;
 } {
-  const [first = new Map<string, Buffer | string>(), ...others] = pages.values();
+  const [first = new Map<string, Buffer | string>(), ...others] = [...pages.values()].filter(({ size }) => size > 0);
   const shared = new Map([...first].filter(([file]) => others.every((scripts) => scripts.has(file))));
 
   return {
@@ -426,7 +427,7 @@ function renderMarkdown(measurements: LoadMeasurements, charts: ReadonlyMap<stri
           ...(transitions === undefined
             ? []
             : [
-                `Changing page after the first load (${String(transitions.count)} times): ${kb(transitions.medianBytes)} at the median, ${kb(transitions.medianScriptBytes)} of it JavaScript. The heaviest: ${transitions.heaviest.step}, ${kb(transitions.heaviest.bytes)}.`,
+                `Changing page after the first load (${String(transitions.count)} times): ${kb(transitions.medianBytes)} at the median. Their JavaScript alone: ${kb(transitions.medianScriptBytes)} at the median. The heaviest: ${transitions.heaviest.step}, ${kb(transitions.heaviest.bytes)}.`,
                 '',
               ]),
           '| Step | HTML | RSC | JS | images | other | total |',

@@ -275,7 +275,7 @@ Pour retrouver votre site tel qu’il était, défaites chaque étape de cette p
 
 1. Dans `next.config.ts`, exportez votre configuration sans `withFigatellultimateNext`. Si vous aviez choisi la commande dev, remettez vos anciens scripts dans le fichier `package.json`.
 2. Supprimez la route ajoutée au dossier `app/`. Si elle avait remplacé votre fichier `app/page.tsx`, reprenez celui-ci dans git.
-3. Supprimez `figatellultimate.config.ts` et `content-collections.ts`, puis les dossiers `.figatellultimate/` et `.content-collections/`.
+3. Supprimez `figatellultimate.config.ts` et `content-collections.ts`, puis les dossiers `.figatellultimate/` et `.content-collections/` et leurs deux lignes dans `.gitignore`.
 4. Dans le fichier `package.json`, retirez l’alias `#figatellultimate/*`.
 5. Désinstallez les paquets. Retirez `valibot` de la commande si votre propre code s’en sert&nbsp;:
 
