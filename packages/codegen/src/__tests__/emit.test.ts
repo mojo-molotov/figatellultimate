@@ -159,15 +159,22 @@ describe('emit', () => {
           entry: 'blogPost',
           base: 'blog',
           grammar: [segment('category'), segment('subcategory'), locale(), slug()],
-          references: { 'post-tags': 'tags' },
+          references: { 'post-tags': 'tags', 'more-tags': 'tags' },
         }),
       },
     });
 
     const generated = [...emit({ config: configured, assembly: assembly(), outputDirectory: OUTPUT })];
+    const runtime = file(generated, 'site/index.js');
+    const types = file(generated, 'site/index.d.ts');
 
-    expect(file(generated, 'site/index.js')).toContain('"tags":');
-    expect(file(generated, 'site/index.js')).toContain('field: "post-tags"');
+    expect(runtime).toContain('"tags":');
+
+    // Two fields of one taxonomy: the first declared is the taxonomy's, for the value and for its type.
+    for (const text of [runtime, types]) {
+      expect(text).toContain('field: "post-tags"');
+      expect(text).not.toContain('field: "more-tags"');
+    }
   });
 
   it('keeps folder helpers in the manifest when a configured collection has no published entries', () => {

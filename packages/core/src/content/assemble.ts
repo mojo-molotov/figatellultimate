@@ -240,7 +240,10 @@ function checkReference(
   return map(combine([...unknown, ...duplicates]), () => [field, terms] as const);
 }
 
-/** Checks every ordered taxonomy's order field on one entry: positive integer, and only present when a term is set. */
+/**
+ * Checks every ordered taxonomy's order field on one entry, once whatever the fields pointing to it: a positive integer,
+ * and only present when one of them has a term.
+ */
 function checkTaxonomyOrders(
   entry: EntryDescriptor,
   collection: Collection,
@@ -249,7 +252,7 @@ function checkTaxonomyOrders(
 ): Result<null, FileErrorDiagnostic> {
   const problems: FileErrorDiagnostic[] = [];
 
-  for (const [field, taxonomyName] of Object.entries(collection.references)) {
+  for (const taxonomyName of new Set(Object.values(collection.references))) {
     const orderField = taxonomies[taxonomyName]?.ordered;
 
     if (orderField === undefined || orderField === null) continue;
@@ -270,8 +273,11 @@ function checkTaxonomyOrders(
       continue;
     }
 
-    const rawRef = data[field];
-    const hasTerm = (typeof rawRef === 'string' && rawRef !== '') || (Array.isArray(rawRef) && rawRef.length > 0);
+    const hasTerm = Object.entries(collection.references).some(([field, name]) => {
+      const value = data[field];
+
+      return name === taxonomyName && (typeof value === 'string' || Array.isArray(value)) && value.length > 0;
+    });
 
     if (!hasTerm) {
       problems.push(
@@ -489,7 +495,7 @@ function duplicateTaxonomyOrders(
 ): FileErrorDiagnostic[] {
   const groups = new Map<
     string,
-    { field: string; taxonomy: string; term: string; order: number; items: EntryDescriptor[] }
+    { field: string; taxonomy: string; term: string; order: number; items: Set<EntryDescriptor> }
   >();
 
   for (const entry of entries) {
@@ -508,9 +514,10 @@ function duplicateTaxonomyOrders(
 
       for (const term of entry.terms[field] ?? []) {
         const key = `${taxonomyName}\u0000${entry.descriptor.locale}\u0000${term}\u0000${String(order)}`;
-        const group = groups.get(key) ?? { field: orderField, taxonomy: taxonomyName, term, order, items: [] };
+        const group = groups.get(key) ?? { field: orderField, taxonomy: taxonomyName, term, order, items: new Set() };
 
-        group.items.push(entry.descriptor);
+        // Two fields may name the same term: the entry has one place all the same.
+        group.items.add(entry.descriptor);
         groups.set(key, group);
       }
     }
@@ -519,10 +526,10 @@ function duplicateTaxonomyOrders(
   const diagnostics: FileErrorDiagnostic[] = [];
 
   for (const group of groups.values()) {
-    if (group.items.length < 2) continue;
+    if (group.items.size < 2) continue;
 
     for (const descriptor of group.items) {
-      const others = group.items
+      const others = [...group.items]
         .filter((other) => other !== descriptor)
         .map((other) => other.sourcePath)
         .sort(compareText);

@@ -19,6 +19,43 @@ describe('JSON Schema generation', () => {
     expect(Object.isFrozen(schema)).toBe(true);
   });
 
+  it('takes the terms of a field named otherwise than its taxonomy, and what the build takes of the tags', () => {
+    const post = defineCollection({
+      entry: 'post',
+      base: 'blog',
+      grammar: [slug()],
+      references: { author: 'people', topics: 'tags', saga: 'series' },
+      metadata: { tags: 'topics' },
+    });
+
+    const taxonomies = {
+      people: defineTaxonomy(['ada']),
+      tags: defineTaxonomy(['news']),
+      series: defineTaxonomy(['intro'], { ordered: 'part' }),
+    };
+
+    const listOf = (term: string) => ({ type: 'array', items: { type: 'string', enum: [term] }, uniqueItems: true });
+
+    expect(collectionFrontmatterJsonSchema('blog', post, taxonomies)['properties']).toEqual({
+      author: { oneOf: [{ type: 'string', enum: ['ada'] }, listOf('ada')] },
+      part: { type: 'integer', minimum: 1 },
+      // An entry has one place in one series.
+      saga: {
+        oneOf: [
+          { type: 'string', enum: ['intro'] },
+          { ...listOf('intro'), maxItems: 1 },
+        ],
+      },
+      topics: listOf('news'),
+    });
+
+    const page = defineCollection({ entry: 'page', base: '', grammar: [slug()], metadata: { tags: 'keywords' } });
+
+    expect(collectionFrontmatterJsonSchema('pages', page)['properties']).toEqual({
+      keywords: { type: 'array', items: { type: 'string' } },
+    });
+  });
+
   it('derives a strict collection frontmatter schema preserving metadata, draft, llms, related, and taxonomy rules', () => {
     const tags = defineTaxonomy(['release', 'announcement']);
     const series = defineTaxonomy(['intro'], { ordered: 'seriesOrder' });
@@ -54,7 +91,7 @@ describe('JSON Schema generation', () => {
       series: {
         oneOf: [
           { type: 'string', enum: ['intro'] },
-          { type: 'array', items: { type: 'string', enum: ['intro'] }, uniqueItems: true },
+          { type: 'array', items: { type: 'string', enum: ['intro'] }, uniqueItems: true, maxItems: 1 },
         ],
       },
       seriesOrder: { type: 'integer', minimum: 1 },

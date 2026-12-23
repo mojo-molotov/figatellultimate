@@ -514,7 +514,7 @@ describe('ordered taxonomies (series)', () => {
     entry: 'post',
     base: 'blog',
     grammar: [locale(), slug()],
-    references: { series: 'series' },
+    references: { series: 'series', sequel: 'series' },
   });
 
   const run = (docs: readonly { readonly sourcePath: string; readonly data: Readonly<Record<string, unknown>> }[]) =>
@@ -537,10 +537,12 @@ describe('ordered taxonomies (series)', () => {
       { sourcePath: 'b.mdx', data: { series: 'saga', seriesOrder: 2 } },
       { sourcePath: 'en/a.mdx', data: { series: 'saga', seriesOrder: 1 } },
       { sourcePath: 'standalone.mdx', data: {} },
+      // Two fields naming the same term: one entry, at one place.
+      { sourcePath: 'twice.mdx', data: { series: 'saga', sequel: 'saga', seriesOrder: 3 } },
     ]);
 
     expect(assembly.diagnostics).toEqual([]);
-    expect(assembly.entries).toHaveLength(4);
+    expect(assembly.entries).toHaveLength(5);
   });
 
   it('reports invalid order values, orphan orders, multi-term ordered references, and duplicate orders per locale', () => {
