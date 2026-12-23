@@ -62,9 +62,9 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `scaffold-brick` | change what `npm create figatellultimate` or `figatellultimate add` writes |
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
-| `session-handoff` | stop a work session or resume one without losing or repeating work |
+| `session-handoff` | stop a work session or resume one without losing or repeating work; write `TODO.md`, sort its raw notes |
 | `single-source` | find what is written twice, choose the one that holds the truth |
-| `skill-review` | review once a month whether the skills still help: too long, repeated, or holding Claude back; and whether the AI conventions the library follows have changed |
+| `skill-review` | search the web each week for what could enrich the skills; review each month whether they still help: too long, repeated, or holding Claude back; and whether the AI conventions the library follows have changed |
 | `split-instructions` | split a `CLAUDE.md` grown too long: what stays, what moves into a skill, the proof that nothing was lost |
 | `template-review` | match drafts to the issue forms, refine the forms and the pull request template from real ones |
 | `test-families` | choose where a test goes, and write it |
@@ -152,6 +152,6 @@ Test what matters, from the outside, the way a user meets it: the public contrac
 ## Language
 
 - **Always answer the user in English**, whatever the language of their messages, which are read as they are written.
-- **Write everything in the repository in English**: code, comments, JSDoc, tool output, commit messages, READMEs, this file. The one exception is a comment addressed to readers inside a code snippet of multilingual documentation, written in the language of the article.
+- **Write everything in the repository in English**: code, comments, JSDoc, tool output, commit messages, READMEs, this file. The exceptions are the example's French, its content and its messages, and a comment addressed to readers inside a code snippet of a multilingual article, written in the article's language.
 - **American spelling** in identifiers and test titles: `center`, `color`, `behavior`, never `centre`, `colour`, `behaviour` (`tooling/__tests__/american-spelling.test.ts` has the list).
 - **The example's text follows its typography**: apostrophes are `’` in both languages, and French takes its no-break spaces. `tooling/__tests__/french-typography.test.ts` states the rule and checks it; the docs-writing skill says where it stops.

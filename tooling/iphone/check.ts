@@ -204,21 +204,25 @@ export function readWalk(
     }
   }
 
-  // Counted: found in one look, an option may be missing from another.
+  // Counted: found in one look, an option may be missing from another. A walk that stopped never asked for the options
+  // after the last one it found.
   const found = events.flatMap((event) => (event.kind === 'look' ? [event.option] : []));
-  const wanted = expected.looks.flatMap((look) => look.split('+'));
+  const isWhole = events.some(({ kind }) => kind === 'end');
+  const asked = expected.looks.flatMap((look) => look.split('+'));
+  const reached = found.reduce((at, option) => asked.indexOf(option, at) + 1 || at, 0);
+  const wanted = isWhole ? asked : asked.slice(0, reached);
   const timesIn = (list: readonly string[], option: string): number => list.filter((name) => name === option).length;
 
   for (const option of new Set(wanted)) {
-    const [times, asked] = [timesIn(found, option), timesIn(wanted, option)];
+    const [times, due] = [timesIn(found, option), timesIn(wanted, option)];
 
-    if (times < asked)
+    if (times < due)
       problems.push(
-        `"${option}" was not found in the appearance dialog${times === 0 ? '' : `, ${String(asked - times)} time(s) of ${String(asked)}`}.`,
+        `"${option}" was not found in the appearance dialog${times === 0 ? '' : `, ${String(due - times)} time(s) of ${String(due)}`}.`,
       );
   }
 
-  if (!events.some(({ kind }) => kind === 'end')) problems.push('The walk did not reach its end.');
+  if (!isWhole) problems.push('The walk did not reach its end.');
 
   const enough = Math.ceil((expected.steps * expected.looks.length) / 2);
 

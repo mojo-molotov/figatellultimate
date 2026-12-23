@@ -2,7 +2,7 @@
  * The example's Corsicamons (`examples/next/components/content/corsicamon.tsx`): the sprites a page names exist, and
  * the content shows them sparingly, each mini a reader's question answered by the paragraph under it.
  *
- *     content/**.mdx  ──> every <Corsicamon …> and <Question …>  ──> a file of public/corsicamojis/<who>/<size>/<mood>.png
+ *     content/**.mdx  ──> every <Corsicamon …> and <Question …>  ──> public/corsicamojis/<who>/<size>/<mood>.png
  *                                                └─> placed and worded by the rules below
  *
  * The rules, from the docs-writing skill's `references/mascots.md`:

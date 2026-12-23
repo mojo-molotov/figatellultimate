@@ -18,9 +18,9 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 
 ## The todolist
 
-`TODO.md` is a local file, ignored by git, written in English, which the user opens when they want. A line at its top gives the date and time of its last update. Shown in the terminal only when the user asks for it, it is then whole, done tasks included:
+`TODO.md` is a local file, ignored by git, written in English, which the user opens when they want. Its first line gives the date and time of its last update, and its second, "Resume from", the next step: they are for whoever resumes the work. Shown in the terminal only when the user asks for it, it is then whole, done tasks included:
 
-- it opens with "Ultra reviews you can start": a line per train large enough for one (the gitflow skill says which), with its pull requests, its size and the exact command, `/code-review ultra <n>`. It is information, nothing waits for it, and it is never asked as a question. A line stays after the train's merge, so that the user can still start the review afterwards, and goes once the review is run or the user drops it; the findings of a late one are fixed on a new branch;
+- after those two lines, "Ultra reviews you can start": a line per train large enough for one (the gitflow skill says which), with its pull requests, its size and the exact command, `/code-review ultra <n>`. It is information, nothing waits for it, and it is never asked as a question. A line stays after the train's merge, so that the user can still start the review afterwards, and goes once the review is run or the user drops it; the findings of a late one are fixed on a new branch;
 - sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
 - a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
 - audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;

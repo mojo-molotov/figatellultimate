@@ -469,7 +469,7 @@ function layoutMermaidNodes(
 }
 
 // Scale the current SVG in place so zoom never restarts Mermaid or loses a selection.
-function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
+export function graphZoom(rt: Pick<DashRuntime, 'el'>, canvas: HTMLElement) {
   const out = rt.el('button', 'ctl-btn', '−');
   const reset = rt.el('button', 'ctl-btn', '100%');
   const plus = rt.el('button', 'ctl-btn', '+');
@@ -514,7 +514,8 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
 
   reset.addEventListener('click', restore);
   plus.addEventListener('click', () => {
-    apply(scale + 0.15);
+    // Already larger when fitted to a wide screen: zooming in never shrinks.
+    if (scale < 2) apply(scale + 0.15);
   });
   out.addEventListener('click', () => {
     // Already smaller when fitted to a narrow screen: zooming out never enlarges.
@@ -2299,8 +2300,9 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       const matched = pkgByName.get(graph);
 
       if (matched !== undefined) {
-        // From one file to another of the same package, the list stays where the reader put it.
-        toPlace ||= activeName !== matched.name;
+        // From one file to another of the same package, the list stays where the reader put it, unless its tab is still
+        // hidden: the rows drawn now lose their scroll.
+        toPlace ||= activeName !== matched.name || sidebar.clientHeight === 0;
         activeName = matched.name;
 
         if (p.node.length === 0 || matched.nodes.some((n) => n.id === p.node)) {

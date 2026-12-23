@@ -1,6 +1,6 @@
 ---
 name: split-instructions
-description: Split a CLAUDE.md that has grown too long - measure it, list its rules, decide which stay and which move into the skill of their work, move them, prove that none was lost, and leave a test that calls for the next split. Use this skill whenever the user asks to split, cut, shorten or reorganize CLAUDE.md, the test on its size fails, it nears 200 lines or repeats a skill, its rules are not followed, or a rule is about to be added to it, even if they only say "CLAUDE.md is too long" or "redécoupe le CLAUDE.md".
+description: Split a CLAUDE.md that has grown too long - measure it, list its rules, decide which stay and which move into the skill of their work, move them, prove that none was lost, and leave a test that calls for the next split. Use this skill whenever the user asks to split, cut, shorten or reorganize CLAUDE.md, the test on its size fails, it nears 200 lines or repeats a skill, its rules are not followed, or a rule is about to be added to it, even if they only say "CLAUDE.md is too long" or "split it again".
 ---
 
 # Splitting CLAUDE.md
@@ -48,7 +48,7 @@ A decision of the user stays a rule wherever it goes: it may move, never weaken.
 Write the list as a file, one rule a line: its place, a tab, words that are found there and nowhere by chance. Then let a command read it:
 
 ```sh
-while IFS=$'\t' read -r place words; do
+while IFS=$'\t' read -r place words || [ -n "$place" ]; do
   grep -qF -- "$words" "$place" || echo "LOST: $words ($place)"
 done < rules.tsv
 ```
