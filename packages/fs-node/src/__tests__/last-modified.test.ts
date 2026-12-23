@@ -42,7 +42,7 @@ describe('readGitLastModifiedMap', () => {
 
         if (args[1] === '--show-toplevel') return '/repo\n';
 
-        return '\u001eh2\u001f2026-12-20T10:00:00Z\u001fh1\ncontent/a.mdx\ncontent/b.mdx\n\u001eh1\u001f2026-11-01T08:00:00Z\u001f\ncontent/a.mdx\ncontent/c.mdx\n';
+        return '\u001eh2\u001f2026-12-20T10:00:00Z\u001fh1\0\ncontent/a.mdx\0content/b.mdx\0\u001eh1\u001f2026-11-01T08:00:00Z\u001f\0\ncontent/a.mdx\0content/c.mdx\0';
       },
     });
 
@@ -75,10 +75,10 @@ describe('readGitLastModifiedMap', () => {
           if (!args.includes('--root')) return '';
 
           return [
-            '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\ncontent/a.mdx\ncontent/b.mdx\ncontent/e.mdx\n',
-            '\u001ec0mmit\u001f2026-12-21T11:00:00Z\u001fp4rent\ncontent/a.mdx\n',
-            '\u001eo1der\u001f2026-12-20T08:00:00Z\u001fp4rent\ncontent/e.mdx\n',
-            '\u001er00t\u001f2026-12-01T00:00:00Z\u001f\ncontent/d.mdx\n',
+            '\u001eb0undary\u001f2026-12-21T10:00:00Z\u001f\0\ncontent/a.mdx\0content/b.mdx\0content/e.mdx\0',
+            '\u001ec0mmit\u001f2026-12-21T11:00:00Z\u001fp4rent\0\ncontent/a.mdx\0',
+            '\u001eo1der\u001f2026-12-20T08:00:00Z\u001fp4rent\0\ncontent/e.mdx\0',
+            '\u001er00t\u001f2026-12-01T00:00:00Z\u001f\0\ncontent/d.mdx\0',
           ].join('');
         },
       });
@@ -101,7 +101,7 @@ describe('readGitLastModifiedMap', () => {
 
         if (args[1] === '--show-toplevel') return '/repo\n';
 
-        return '\u001eh1\u001f2026-12-20T08:00:00Z\u001f\ncontent/b.mdx\n';
+        return '\u001eh1\u001f2026-12-20T08:00:00Z\u001f\0\ncontent/b.mdx\0';
       },
     });
 
@@ -117,9 +117,12 @@ describe('readGitLastModifiedMap', () => {
     expect(none).toEqual({ root: undefined, shallow: false, dates: new Map(), truncated: new Set() });
   });
 
-  it('dates every file of a history whose log passes the 1 MiB Node keeps by default', () => {
+  it('dates every file of a real history: a log past the 1 MiB Node keeps by default, a path git would quote', () => {
     const dir = mkdtempSync(join(tmpdir(), 'fig-long-history-'));
+    const quoted = 'clients/Café "Été"/site/content/launch.mdx';
     const paths = Array.from({ length: 6000 }, (_, i) => `${'long-folder-name/'.repeat(11)}${String(i)}.mdx`);
+
+    paths.push(quoted);
 
     try {
       expect(paths.join('\n').length).toBeGreaterThan(1024 * 1024);
@@ -139,7 +142,10 @@ describe('readGitLastModifiedMap', () => {
       const batch = readGitLastModifiedMap(dir);
 
       expect(batch.dates.size).toBe(paths.length);
-      expect(Date.parse(batch.dates.get(paths.at(-1) ?? '') ?? '')).toBe(1766311200 * 1000);
+
+      for (const path of [paths[0] ?? '', quoted]) {
+        expect(Date.parse(batch.dates.get(path) ?? ''), path).toBe(1766311200 * 1000);
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
