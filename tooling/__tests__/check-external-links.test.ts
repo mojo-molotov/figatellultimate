@@ -56,15 +56,26 @@ describe('checkExternalLinks', () => {
     expect(report.results[0]?.attempts).toBe(3);
   });
 
-  it.each([403, 404, 405, 501])('asks with GET before calling a link broken: HEAD answered %i', async (status) => {
-    const fetchFn = vi.fn<typeof fetch>((_, init) =>
-      Promise.resolve(new Response(null, { status: init?.method === 'HEAD' ? status : 200 })),
-    );
+  it.each([403, 404, 405, 429, 501, 503, 'nothing'])(
+    'asks with GET before calling a link broken: HEAD answered %s',
+    async (answer) => {
+      const fetchFn = vi.fn<typeof fetch>((_, init) => {
+        if (init?.method !== 'HEAD') return Promise.resolve(new Response(null, { status: 200 }));
 
-    const report = await checkExternalLinks(['https://example.com/no-head'], { fetchFn, minDelayMs: 0 });
+        return typeof answer === 'number'
+          ? Promise.resolve(new Response(null, { status: answer }))
+          : Promise.reject(new Error('socket hang up'));
+      });
 
-    expect(report.ok).toBe(true);
-  });
+      const report = await checkExternalLinks(['https://example.com/no-head'], {
+        fetchFn,
+        sleepFn: () => Promise.resolve(),
+        minDelayMs: 0,
+      });
+
+      expect(report.ok).toBe(true);
+    },
+  );
 
   it('asks again next time what failed, and keeps what answered', async () => {
     const answers = new Map([

@@ -30,6 +30,7 @@ jobs:
       checks: read
       contents: write
       pull-requests: read
+      statuses: read # `gh pr checks` reads them with the checks
     concurrency:
       group: reports/gitflow
       cancel-in-progress: false

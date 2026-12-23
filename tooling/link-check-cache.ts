@@ -103,10 +103,12 @@ export function shouldRetryStatus(status: number): boolean {
   return RETRYABLE_STATUSES.has(status);
 }
 
-/** Where an address is written: a link or an image, with or without a title; a reference; alone; an attribute of a tag. */
+/** Where an address is written: a link or an image, with or without a title; a reference; alone; an attribute
+ * of a tag. A footnote (`[^1]:`) is a text, whose first word may be an address: read as any other text.
+ */
 const ADDRESSES = [
   /\]\(\s*<?(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+)/g,
-  /^[ \t]*\[[^\]\n]+\]:[ \t]*<?(https?:\/\/[^\s<>]+)/gm,
+  /^[ \t]*\[(?!\^)[^\]\n]+\]:[ \t]*<?(https?:\/\/[^\s<>]+)/gm,
   /<(https?:\/\/[^\s<>]+)>/g,
   /\b(?:href|src)=["'](https?:\/\/[^"'\s]+)["']/g,
 ];

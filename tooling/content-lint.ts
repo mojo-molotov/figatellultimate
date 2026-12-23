@@ -39,7 +39,8 @@ const IMAGE = /!\[([^\]]*)\]\([^)]+\)/g;
  * const issues = lintMarkdownContent('# Title\n\n### Skipped');
  */
 export function lintMarkdownContent(markdown: string): readonly ContentLintIssue[] {
-  const lines = withoutCode(markdown).split(/\r?\n/);
+  // A heading or an alternative text written as code alone is not empty: something stands for it.
+  const lines = withoutCode(markdown, 'x').split(/\r?\n/);
   const issues: ContentLintIssue[] = [];
   let inFrontmatter = lines[0]?.trim() === '---';
   let previousLevel = 0;

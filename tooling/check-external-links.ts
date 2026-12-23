@@ -138,29 +138,37 @@ function defaultSleep(ms: number): Promise<void> {
   });
 }
 
+interface Answer {
+  /** 0 when there was no answer. */
+  readonly status: number;
+  readonly ok: boolean;
+  readonly error?: string | undefined;
+}
+
+/** Whether a failure may pass by itself: no answer, or a server that is busy. */
+const mayPass = ({ status }: Answer): boolean => status === 0 || shouldRetryStatus(status);
+
 async function probeOnce(
   url: string,
   fetchFn: (url: string, init: RequestInit) => Promise<Response>,
   timeoutMs: number,
-): Promise<{ readonly status: number; readonly ok: boolean; readonly error?: string | undefined }> {
-  const signal = AbortSignal.timeout(timeoutMs);
+  isLast: boolean,
+): Promise<Answer> {
+  const ask = async (method: 'HEAD' | 'GET'): Promise<Answer> => {
+    try {
+      const { status, ok } = await fetchFn(url, { method, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
 
-  try {
-    let response = await fetchFn(url, { method: 'HEAD', redirect: 'follow', signal });
-
-    // A server may refuse `HEAD` with any status, 403 and 404 included: only its answer to a reader counts.
-    if (!response.ok && !shouldRetryStatus(response.status)) {
-      response = await fetchFn(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      return { status, ok };
+    } catch (error) {
+      return { status: 0, ok: false, error: error instanceof Error ? error.message : String(error) };
     }
+  };
 
-    return { status: response.status, ok: response.ok };
-  } catch (error) {
-    return {
-      status: 0,
-      ok: false,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
+  const head = await ask('HEAD');
+
+  // A server may refuse `HEAD` in any way, 404, 503 or silence: only its answer to a reader counts. A busy one is given
+  // its retries first.
+  return head.ok || (mayPass(head) && !isLast) ? head : ask('GET');
 }
 
 /**
@@ -214,7 +222,7 @@ export async function checkExternalLinks(
 
     for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
       attempts += 1;
-      const outcome = await probeOnce(url, fetchFn, timeoutMs);
+      const outcome = await probeOnce(url, fetchFn, timeoutMs, attempt === maxRetries);
 
       lastStatus = outcome.status;
       lastOk = outcome.ok;
@@ -222,9 +230,7 @@ export async function checkExternalLinks(
 
       if (outcome.ok) break;
 
-      const retryable = outcome.status === 0 || shouldRetryStatus(outcome.status);
-
-      if (!retryable || attempt === maxRetries) break;
+      if (!mayPass(outcome) || attempt === maxRetries) break;
 
       await sleepFn(nextRetryDelayMs(attempt, baseDelayMs, maxDelayMs));
     }

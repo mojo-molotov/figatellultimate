@@ -4,6 +4,7 @@
  *
  *     gitflow.json ──> flowSteps ──┬──> flowLayout ──> the flow: a lane per branch, a column per pull request
  *                                  ├──> carriedBy  ──> what a selection highlights, and lists beside it
+ *                                  ├──> onItsWay   ──> the overview's two lists
  *                                  └──> flowDetails ─> the inspector, the cards of the trains and of the batches
  *
  * Key design decisions:
@@ -155,6 +156,21 @@ export function carriedBy(steps: readonly Pick<FlowStep, 'number' | 'train' | 'b
   const carriers = [step?.train, step?.batch, train?.batch].filter((number) => typeof number === 'number');
 
   return { carried, carriers: [...new Set(carriers)] };
+}
+
+/** What is on its way: the open trains and what waits to board one, what is open to `main`, what waits for a batch. */
+export function onItsWay<Step extends Pick<FlowStep, 'kind' | 'base' | 'isOpen' | 'isWaiting'>>(
+  steps: readonly Step[],
+) {
+  const open = steps.filter(({ isOpen }) => isOpen);
+
+  return {
+    trains: open.filter(({ kind }) => kind === 'train'),
+    toDev: open.filter(({ kind, base }) => kind !== 'train' && base !== 'main'),
+    // A batch, a release, a hotfix.
+    toMain: open.filter(({ base }) => base === 'main'),
+    waiting: steps.filter(({ isWaiting }) => isWaiting),
+  };
 }
 
 /** Where each pull request and each arrow goes, on five lanes. */
@@ -401,8 +417,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   if (panel === null) return;
 
   const steps = flowSteps(rt, raw);
-  const open = steps.filter(({ isOpen }) => isOpen);
-  const waiting = steps.filter(({ isWaiting, kind }) => isWaiting && !['train', 'back-merge'].includes(kind));
+  const { trains, toDev, toMain, waiting } = onItsWay(steps);
   const grid = rt.el('div', 'grid-2');
 
   const lacking = ({ lacks }: FlowStep): string => (lacks.length === 0 ? 'Ready.' : `It lacks ${lacks.join(', ')}.`);
@@ -415,7 +430,6 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     return card;
   };
 
-  const trains = open.filter(({ kind }) => kind === 'train');
   const aboard = [...new Set(steps.map((step) => step.aboard).filter((name) => name !== ''))];
 
   grid.append(
@@ -449,37 +463,38 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
         return box;
       }),
-      open.length === 0 && aboard.length === 0
+      trains.length + toDev.length + aboard.length === 0
         ? rt.el('p', 'empty', 'Nothing is open.')
-        : flowList(
-            rt,
-            open.filter(({ kind }) => kind !== 'train'),
-            lacking,
-          ),
+        : flowList(rt, toDev, lacking),
     ]),
     section(
       'On its way to main',
-      waiting.length === 0 ? 'main has all that dev has.' : 'Merged into dev, for the next batch.',
+      waiting.length === 0
+        ? 'main has all that dev has.'
+        : `${toMain.length === 0 ? 'M' : 'What is open, then what is m'}erged into dev, for the next batch.`,
       [
-        ['feature', 'Features'],
-        ['fix', 'Fixes'],
-        ['docs', 'Documentation'],
-        ['tooling', 'Tooling'],
-        ['other', 'Other'],
-      ].flatMap(([type = '', label = '']) => {
-        const ofType = waiting.filter((step) => step.type === type);
+        ...(toMain.length === 0 ? [] : [flowList(rt, toMain, lacking)]),
+        ...[
+          ['feature', 'Features'],
+          ['fix', 'Fixes'],
+          ['docs', 'Documentation'],
+          ['tooling', 'Tooling'],
+          ['other', 'Other'],
+        ].flatMap(([type = '', label = '']) => {
+          const ofType = waiting.filter((step) => step.type === type);
 
-        if (ofType.length === 0) return [];
+          if (ofType.length === 0) return [];
 
-        const group = rt.el('details', 'flow-more');
+          const group = rt.el('details', 'flow-more');
 
-        group.append(
-          rt.el('summary', undefined, `${label}: ${String(ofType.length)}`),
-          flowList(rt, ofType, () => ''),
-        );
+          group.append(
+            rt.el('summary', undefined, `${label}: ${String(ofType.length)}`),
+            flowList(rt, ofType, () => ''),
+          );
 
-        return [group];
-      }),
+          return [group];
+        }),
+      ],
     ),
   );
 
@@ -610,6 +625,9 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
     });
 
     if (!nodes.some(({ number }) => number === reached)) reached = nodes.at(-1)?.number ?? 0;
+
+    // Selected and no longer drawn, it would dim everything that is.
+    if (!nodes.some(({ number }) => number === picked)) picked = 0;
 
     const drawn = nodes.map(({ number, x, y, isWide, isOpen }) => {
       const step = byNumber.get(number);
@@ -769,7 +787,10 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
     table.append(rows);
   };
 
-  amount.addEventListener('change', draw);
+  amount.addEventListener('change', () => {
+    draw();
+    inspect();
+  });
   // A hidden box has no width: the latest merges come into view as its tab opens.
   window.addEventListener('dash:tab', () => {
     if (box.scrollLeft === 0) box.scrollLeft = box.scrollWidth;
@@ -906,9 +927,7 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
   const trains = count((step) => f(step, 'kind') === 'train' && isMerged(step));
   const batches = count((step) => f(step, 'kind') === 'batch' && isMerged(step));
 
-  const waiting = count(
-    (step) => f(step, 'isWaiting') === true && f(step, 'kind') !== 'train' && f(step, 'kind') !== 'back-merge',
-  );
+  const waiting = count((step) => f(step, 'isWaiting') === true);
 
   const open = count((step) => !isMerged(step));
   const oddities = arr(f(data, 'oddities')).length;
@@ -939,7 +958,17 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
     ],
     data,
     extraStyle: GITFLOW_STYLE,
-    clientHelpers: [flowSteps, carriedBy, flowLayout, flowDuration, flowLink, flowList, flowReview, flowDetails],
+    clientHelpers: [
+      flowSteps,
+      carriedBy,
+      onItsWay,
+      flowLayout,
+      flowDuration,
+      flowLink,
+      flowList,
+      flowReview,
+      flowDetails,
+    ],
     clientFns: [mountFlowOverview, mountFlow, mountFlowCarriers, mountFlowReviews],
   });
 }
