@@ -15,7 +15,7 @@ import type { MetadataFields, MountedUrl } from '@figatellultimate/site';
 export const FEED_FACETS = ['authors', 'series', 'tags'] as const;
 
 /** The terms a feed is narrowed to, per filter: `{ authors: ['ada'] }`. Any other name would give the whole blog's. */
-export type FeedTerms = Readonly<Partial<Record<(typeof FEED_FACETS)[number], readonly string[]>>>;
+export type FeedTerms = Readonly<Partial<Record<(typeof FEED_FACETS)[number], readonly string[] | undefined>>>;
 
 /**
  * Which posts a feed can hold, by address.

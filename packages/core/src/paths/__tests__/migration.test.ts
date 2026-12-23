@@ -344,13 +344,36 @@ describe('planMigration: redirect tables compose across migrations', () => {
         previous: [
           { from: '/old-docs', to: '/docs' },
           { from: '/older-docs', to: '/Docs/' },
+          { from: '/old-install', to: '/docs?tab=npm#install' },
         ],
       }),
     );
 
     expect(migration.table).toContainEqual({ from: '/old-docs', to: '/fr/docs' });
     expect(migration.table).toContainEqual({ from: '/older-docs', to: '/fr/docs' });
+    expect(migration.table).toContainEqual({ from: '/old-install', to: '/fr/docs?tab=npm#install' });
     expect(migration.table).toContainEqual({ from: '/docs', to: '/fr/docs' });
+  });
+
+  it('leaves in the previous table, in its order, what the build has yet to report', () => {
+    const previous = [
+      { from: '/old', to: '/b' },
+      { from: '/OLD', to: '/a' },
+      { from: '/old?ref=x', to: '/c' },
+    ];
+
+    const migration = value(
+      planMigration({
+        locales,
+        collections,
+        entries: entriesOf(CONTENT, locales),
+        target: { kind: 'default-locale', locale: 'en' },
+        previous,
+      }),
+    );
+
+    // Next serves the first of two rules for one address: sorting them must not swap them.
+    expect(migration.table.filter(({ from }) => /^\/old/i.test(from))).toEqual(previous);
   });
 
   it('drops a previous redirect whose source is a live URL after the migration @allure.label.severity:critical', () => {

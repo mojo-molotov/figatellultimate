@@ -478,7 +478,7 @@ export function createNextSite<
     if (head?.feedSegment === undefined) return undefined;
 
     const query = new URLSearchParams(
-      Object.entries(terms).flatMap(([facet, values]) => values.map((value) => [facet, value])),
+      Object.entries(terms).flatMap(([facet, values]) => (values ?? []).map((value) => [facet, value])),
     ).toString();
 
     return `${urls.urlOf(locale, [head.feedSegment])}${query === '' ? '' : `?${query}`}`;

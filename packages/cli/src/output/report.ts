@@ -609,10 +609,11 @@ const isAboutRedirects = (d: Diagnostic): boolean =>
 function subjectOf(d: Diagnostic): { readonly collection?: string; readonly taxonomy?: string } {
   if (isAboutRedirects(d) || d.code === 'missing-mdx-component') return {};
 
-  // The root of a taxonomy's pages (`folder`: the app's own route there), unless a content file is at fault.
+  // A taxonomy's pages, unless a content file is at fault.
   const isAboutTaxonomy =
     d.code === 'taxonomy-noindex' ||
-    (d.sourcePath === null && (d.code === 'own-root' || (d.code === 'route-shadowed' && d.data.folder !== undefined)));
+    (d.sourcePath === null &&
+      (d.code === 'own-root' || (d.code === 'route-shadowed' && d.data.taxonomy !== undefined)));
 
   return isAboutTaxonomy ? { taxonomy: d.collection } : { collection: d.collection };
 }

@@ -81,6 +81,53 @@ describe('readGitRenames', () => {
     expect(read()).toEqual([{ from: 'content/staged.mdx', to: 'content/gone.mdx' }]);
   });
 
+  it.each([
+    [
+      'reverted',
+      () => {
+        git('revert', '--no-edit', 'HEAD');
+      },
+    ],
+    [
+      'undone before its commit',
+      () => {
+        git('checkout', 'HEAD~1', '--', 'apps/site/content/gone.mdx');
+      },
+    ],
+  ])('keeps the renames of a file whose deletion is %s', (_, bringBack) => {
+    writeFileSync(join(site, 'redirects.json'), '[]\n');
+    commit();
+    rename('past.mdx', 'gone.mdx');
+    commit();
+    rmSync(join(site, 'content', 'gone.mdx'));
+    commit();
+    expect(read()).toEqual([]);
+    bringBack();
+
+    expect(read()).toEqual([{ from: 'content/past.mdx', to: 'content/gone.mdx' }]);
+  });
+
+  it('keeps the renames of a file that a merge kept, deleted on one side and rewritten on the other', () => {
+    writeFileSync(join(site, 'redirects.json'), '[]\n');
+    commit();
+    rename('past.mdx', 'gone.mdx');
+    commit();
+    git('branch', 'side');
+    rmSync(join(site, 'content', 'gone.mdx'));
+    commit();
+    git('switch', '-q', 'side');
+    writeFileSync(join(site, 'content', 'gone.mdx'), 'Rewritten on the other side.\n');
+    commit();
+    git('switch', '-q', '-');
+    // The conflict leaves the rewritten file in place: keeping it is the resolution.
+    expect(() => {
+      git('merge', '-q', 'side');
+    }).toThrow();
+    commit();
+
+    expect(read()).toEqual([{ from: 'content/past.mdx', to: 'content/gone.mdx' }]);
+  });
+
   it("counts from the repository's first commit when it adds the file, whatever the machine's `log.showRoot`", () => {
     rmSync(join(root, '.git'), { recursive: true, force: true });
     writeFileSync(join(site, 'redirects.json'), '[]\n');

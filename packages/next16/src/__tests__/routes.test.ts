@@ -385,14 +385,14 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     ])('%i to a term %s', async (status, _, more) => {
       const unlisted = post('unlisted', 'Discret', '2026-11-30', { labels: ['quiet'], authors: ['cleo'] });
 
-      const route = blogFeedRoute({
+      const quiet = {
         ...options,
         index: [...index, unlisted],
         fields: { ...options.fields, ...more },
         urls: [
           ...options.urls,
           {
-            kind: 'entry',
+            kind: 'entry' as const,
             collection: 'blog',
             locale: 'fr',
             key: 'unlisted',
@@ -401,8 +401,12 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
             indexed: false,
           },
         ],
-      });
+      };
 
+      const route = blogFeedRoute(quiet);
+      const bound = blogFeedRoute({ ...quiet, term: { field: 'labels', value: 'quiet' } });
+
+      expect((await get(bound, '/fr/feed.xml')).status).toBe(status);
       expect((await get(route, '/fr/feed.xml?authors=cleo')).status).toBe(status);
       expect((await get(route, '/fr/feed.xml?tags=quiet')).status).toBe(status);
     });

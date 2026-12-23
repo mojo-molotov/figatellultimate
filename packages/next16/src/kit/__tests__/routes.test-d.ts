@@ -32,7 +32,7 @@ describe('createNextSiteCore', () => {
 describe('OwnFeed', () => {
   it('narrows a feed by what the feed reads: another name, ignored, would give the whole blog', () => {
     expectTypeOf<OwnFeed['terms']>().toEqualTypeOf<
-      Readonly<Partial<Record<'authors' | 'series' | 'tags', readonly string[]>>>
+      Readonly<Partial<Record<'authors' | 'series' | 'tags', readonly string[] | undefined>>>
     >();
   });
 });

@@ -282,9 +282,11 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
 }
 
 /**
- * An earlier table followed by this migration's redirects: earlier targets that moved follow them (one hop),
- * sources that are live URLs again are dropped (loops vanish), this migration's redirects win on a shared source.
- * Addresses compare as Next matches them (`sourceOf`): the earlier table may be written by hand.
+ * An earlier table followed by this migration's redirects: earlier targets that moved follow them (one hop), their query
+ * and fragment kept, sources that are live URLs again are dropped (loops vanish), this migration's redirects win on a
+ * shared source. Addresses compare as Next matches them (`sourceOf`): the earlier table may be written by hand. What is
+ * wrong in it (two rules for one address, a source with a query) stays as it is, in its order, for the build to report:
+ * a migration never drops a rule without a word.
  */
 function compose(
   previous: readonly MigrationRedirect[],
@@ -293,16 +295,22 @@ function compose(
 ): readonly MigrationRedirect[] {
   const next = new Map(current.map((redirect) => [sourceOf(redirect.from), redirect]));
   const served = new Set([...live].map(sourceOf));
-  const table = new Map<string, MigrationRedirect>();
 
-  for (const { from, to } of previous) table.set(sourceOf(from), { from, to: next.get(sourceOf(to))?.to ?? to });
+  const follow = (to: string): string => {
+    const moved = next.get(sourceOf(to));
 
-  for (const [source, redirect] of next) table.set(source, redirect);
+    return moved === undefined ? to : `${moved.to}${/[?#].*$/.exec(to)?.[0] ?? ''}`;
+  };
+
+  const kept = previous
+    .filter(({ from }) => /[?#]/.test(from) || !next.has(sourceOf(from)))
+    .map(({ from, to }) => ({ from, to: follow(to) }));
 
   return Object.freeze(
-    [...table]
-      .filter(([source, { to }]) => source !== sourceOf(to) && !served.has(source))
-      .map(([, { from, to }]) => Object.freeze({ from, to }))
-      .sort((a, b) => byCode(a.from, b.from)),
+    [...kept, ...next.values()]
+      .filter(({ from, to }) => /[?#]/.test(from) || (sourceOf(from) !== sourceOf(to) && !served.has(sourceOf(from))))
+      .map(({ from, to }) => Object.freeze({ from, to }))
+      // By address: two rules for one keep their order, which says which of them is served.
+      .sort((a, b) => byCode(sourceOf(a.from), sourceOf(b.from))),
   );
 }

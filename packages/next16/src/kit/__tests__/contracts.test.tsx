@@ -296,6 +296,9 @@ describe('Next16 kit & codegen contracts', () => {
 
     const siteFeed = { url: 'https://example.com/feed.xml', title: 'Demo' };
 
+    // What a page may not know of its post narrows nothing.
+    expect(siteKit.feedUrlOf('en', { authors: undefined, tags: ['ts'] })).toBe('/feed.xml?tags=ts');
+
     // An author's and a series' page announce the site's feed narrowed to them, which the route serves under these
     // names, whatever the frontmatter calls its fields (`writers`, `trilogy`).
     for (const [route, term, query, title] of [

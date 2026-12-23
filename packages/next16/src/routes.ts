@@ -699,6 +699,9 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
 
       engines.set(locale, engine);
 
+      // A route of one term that no listed post carries, as a term asked for in the address.
+      if (term !== undefined && engine.items.length === 0) return new Response(null, { status: 404 });
+
       const selection = feedSelectionOf(request.url, engine);
 
       if (selection === undefined) return new Response(null, { status: 404 });
