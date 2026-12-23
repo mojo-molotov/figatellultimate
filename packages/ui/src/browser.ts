@@ -10,26 +10,33 @@
  *       touch screen or reduced motion turns off.
  *     - A followed media query is `false` on the server (`useMedia`): the prerendered page is the plain one, the
  *       desktop's look once hydrated where the query holds.
- *     - Storage never throws: private browsing or blocked storage leaves a choice to this page, a convenience lost,
- *       never a component broken.
+ *     - Storage never throws: private browsing, blocked or full storage keeps a choice for the visit, in memory, so
+ *       that it still holds from one page to the next; the next visit alone loses it.
  *
  * Invariants, checked by the test each one names:
  *     - No sunset plays on a touch screen or with reduced motion (`appearance-picker.test.tsx`).
- *     - Every component works without storage (`appearance-picker.test.tsx`, `table-of-contents.test.tsx`,
- *       `code-tabs.test.tsx`).
+ *     - Without storage, a choice lasts the visit, for every component (`appearance-picker.test.tsx`,
+ *       `table-of-contents.test.tsx`, `code-tabs.test.tsx`).
  */
 export { animates, matches, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 
 /** A touch screen: no hover, a coarse pointer (a finger). */
 export const TOUCH_MEDIA = '(hover: none) and (pointer: coarse)';
 
+/** What storage refused, by key: remembered for this visit only. */
+const visit = new Map<string, string>();
+
 /**
  * A remembered value.
  *
  * @param key - Its storage key.
- * @returns The value, `undefined` without one or where storage is not allowed.
+ * @returns The value, this visit's where storage refused it; `undefined` without one.
  */
 export function stored(key: string): string | undefined {
+  const kept = visit.get(key);
+
+  if (kept !== undefined) return kept;
+
   try {
     return window.localStorage.getItem(key) ?? undefined;
   } catch {
@@ -38,31 +45,53 @@ export function stored(key: string): string | undefined {
 }
 
 /**
- * Remembers a value where storage is allowed; nothing otherwise.
+ * Remembers a value: for the next visits where storage is allowed, for this one otherwise.
  *
  * @param key - Its storage key.
  * @param value - The value.
- * @returns Whether it was stored: `false` where storage is not allowed (private browsing, blocked storage).
  */
-export function store(key: string, value: string): boolean {
+export function store(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
-
-    return true;
+    visit.delete(key);
   } catch {
-    return false;
+    visit.set(key, value);
   }
 }
 
 /**
- * Forgets a remembered value where storage is allowed; nothing otherwise.
+ * Forgets a remembered value.
  *
  * @param key - Its storage key.
  */
 export function forget(key: string): void {
+  visit.delete(key);
+
   try {
     window.localStorage.removeItem(key);
   } catch {
-    // Storage blocked: nothing was remembered here.
+    // Storage blocked: it was remembered for this visit alone.
   }
+}
+
+/**
+ * Follows a remembered value as another tab or window changes it, or clears the storage.
+ *
+ * @param key - Its storage key.
+ * @param onChange - Called with the new value, `null` once forgotten.
+ * @returns Stops following.
+ */
+export function followStored(key: string, onChange: (value: string | null) => void): () => void {
+  const onStorage = (event: StorageEvent): void => {
+    if (event.key !== null && event.key !== key) return;
+
+    visit.delete(key);
+    onChange(event.newValue);
+  };
+
+  window.addEventListener('storage', onStorage);
+
+  return () => {
+    window.removeEventListener('storage', onStorage);
+  };
 }

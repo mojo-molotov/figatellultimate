@@ -27,6 +27,7 @@ describe('defineLocales', () => {
     ['an uppercase code', { list: ['FR'], default: 'FR' }],
     ['a non-code name', { list: ['english'], default: 'english' }],
     ['a non-boolean strict', { list: ['fr'], default: 'fr', strict: 'yes' }],
+    ['an unknown notation', { list: ['fr'], default: 'fr', notation: 'explcit' }],
   ])('throws InvalidLocalesError on %s @allure.label.tag:i18n', (_, input) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
@@ -58,13 +59,22 @@ describe('locale metadata', () => {
 
   it('infers right-to-left from the language or the script, and lets the declaration override it @allure.label.tag:i18n', () => {
     const locales = defineLocales({
-      list: { he: {}, 'fa-ir': {}, 'az-arab': {}, 'az-latn': {}, ug: { dir: 'ltr' } },
+      list: { he: {}, 'fa-ir': {}, nqo: {}, 'az-arab': {}, 'az-latn': {}, pa: {}, 'pa-pk': {}, ug: { dir: 'ltr' } },
       default: 'he',
     });
 
     const dirs = Object.fromEntries(locales.list.map((code) => [code, locales.info[code].dir]));
 
-    expect(dirs).toEqual({ he: 'rtl', 'fa-ir': 'rtl', 'az-arab': 'rtl', 'az-latn': 'ltr', ug: 'ltr' });
+    expect(dirs).toEqual({
+      he: 'rtl',
+      'fa-ir': 'rtl',
+      nqo: 'rtl',
+      'az-arab': 'rtl',
+      'az-latn': 'ltr',
+      pa: 'ltr',
+      'pa-pk': 'rtl',
+      ug: 'ltr',
+    });
   });
 
   it("defaults the label to the locale's own name, also with the array form @allure.label.tag:i18n", () => {

@@ -108,9 +108,19 @@ function main(): void {
     return;
   }
 
+  const size = Number(values['shingle-size']);
+  const threshold = Number(values.threshold);
+
+  if (!Number.isInteger(size) || !(threshold > 0 && threshold <= 1)) {
+    process.stderr.write('--shingle-size is a whole number of words, --threshold a share between 0 and 1.\n');
+    process.exitCode = 1;
+
+    return;
+  }
+
   const report = checkSourceOverlap(readFileSync(values.draft, 'utf8'), readFileSync(values.source, 'utf8'), {
-    shingleSize: Number(values['shingle-size']),
-    threshold: Number(values.threshold),
+    shingleSize: size,
+    threshold,
   });
 
   process.stdout.write(formatOverlapReport(report));

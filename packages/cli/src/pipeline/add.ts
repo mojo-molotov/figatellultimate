@@ -21,7 +21,7 @@
  *     - Outside a terminal, the missing features are named.
  */
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { suggest } from '@figatellultimate/core';
 import {
@@ -220,15 +220,23 @@ function failed(ui: Ui, problems: readonly (ScaffoldDiagnostic | ApplyConflict)[
   return problems.some((problem) => 'fragment' in problem) ? EXIT.failed : EXIT.usage;
 }
 
-/** The project's package manager, from its lockfile; npm without one. */
-function manager(cwd: string): string {
-  const lockfiles = [
-    ['pnpm-lock.yaml', 'pnpm'],
-    ['yarn.lock', 'yarn'],
-    ['bun.lock', 'bun'],
-  ] as const;
+const LOCKFILES = [
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'],
+  ['bun.lock', 'bun'],
+  ['bun.lockb', 'bun'],
+  ['package-lock.json', 'npm'],
+] as const;
 
-  return lockfiles.find(([file]) => existsSync(join(cwd, file)))?.[1] ?? 'npm';
+/**
+ * The project's package manager, from the nearest lockfile: its own, or the one at the root of the monorepo it is a
+ * package of; npm without one.
+ */
+function manager(folder: string): string {
+  const found = LOCKFILES.find(([file]) => existsSync(join(folder, file)))?.[1];
+  const parent = dirname(folder);
+
+  return found ?? (parent === folder ? 'npm' : manager(parent));
 }
 
 /**

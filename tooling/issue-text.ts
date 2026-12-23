@@ -1,24 +1,34 @@
-/** Extract visible issue text before identifying headings and acceptance criteria. */
+/**
+ * An issue's text as its reader sees it, before headings and acceptance criteria are looked for: one reading for every
+ * tool that reads an issue.
+ *
+ * Key design decision: what comes first wins, as on GitHub. A comment opened in an example is the example's text, and a
+ * fence written in a comment is the comment's: taken in turn, one of them hid the rest of the issue.
+ *
+ * Invariants, checked by `issue-readiness.test.ts` and `evidence-check.test.ts`:
+ *     - Both tools find the same criteria in an issue, whatever its examples and its comments hold.
+ */
+import { withoutCodeBlocks } from '../packages/core/src/content/code.ts';
+
+/** A code block, a code span, or a comment, closed or left open: whichever starts first. */
+const HIDING = new RegExp(
+  [
+    // A block, from its fence to a fence as long, or to the end.
+    /^(?:[ \t]*(?:>|[-*+][ \t]|\d+[.)][ \t]))*[ \t]*(?<fence>`{3,}(?=[^`\n]*$)|~{3,})[\s\S]*?(?:^[ \t>]*\k<fence>[`~]*[ \t]*\r?$|(?![\s\S]))/,
+    /(?<span>`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\k<span>(?!`)/,
+    /<!--[\s\S]*?(?:-->|(?![\s\S]))/,
+  ]
+    .map(({ source }) => source)
+    .join('|'),
+  'gm',
+);
+
+/** The text without its comments. A blank takes the place of each: its removal never makes a heading. */
 export function withoutIssueComments(body: string): string {
-  const parts: string[] = [];
-  let cursor = 0;
+  return body.replace(HIDING, (found) => (found.startsWith('<!--') ? ' ' : found));
+}
 
-  // Keep the text on each side separate so removing a comment cannot create a heading or another delimiter.
-  for (;;) {
-    const start = body.indexOf('<!--', cursor);
-
-    if (start === -1) {
-      parts.push(body.slice(cursor));
-      break;
-    }
-
-    parts.push(body.slice(cursor, start));
-    const end = body.indexOf('-->', start + 4);
-
-    if (end === -1) break;
-
-    cursor = end + 3;
-  }
-
-  return parts.join(' ');
+/** The text without its comments nor its code blocks: what an issue asks for, its examples aside. */
+export function issueProse(body: string): string {
+  return withoutCodeBlocks(withoutIssueComments(body));
 }

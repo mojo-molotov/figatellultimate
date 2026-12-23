@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { extractDoneWhenCriteria } from '../evidence-check.ts';
 import { checkIssueReadiness, inspectGitHubIssue, type ReadyIssueInput } from '../issue-readiness.ts';
 
 const ready: ReadyIssueInput = {
@@ -21,6 +22,19 @@ describe('issue-readiness', () => {
     expect(result.ready).toBe(true);
     expect(result.missing).toEqual([]);
     expect(Object.isFrozen(result.missing)).toBe(true);
+  });
+
+  it.each([
+    ['a comment opened in a block', '```html\n<!-- start\n```'],
+    ['a comment opened in a line’s code', 'Escape `<!--` in a title.'],
+    ['a block closed by a longer fence', '```md\n## Done when\n- TBD\n`````'],
+    ['a block that shows another one', '````md\n```sh\n## Done when\n- TBD\n```\n````'],
+    ['a fence opened in a comment', '<!--\n```\n-->'],
+  ])('finds the scope and the criteria after %s', (_, example) => {
+    const body = `## Scope\nAdd --quiet.\n${example}\n## Done when\n- \`pnpm check\` is green.\n`;
+
+    expect(checkIssueReadiness({ ...ready, body }).missing).toEqual([]);
+    expect(extractDoneWhenCriteria(body)).toEqual(['`pnpm check` is green.']);
   });
 
   it('returns all triage reasons even when more than one field is missing', () => {

@@ -334,7 +334,7 @@ export function mountComparison(rt: DashRuntime, raw: unknown, route: Router): v
     status.textContent =
       diff.changes.length === 0
         ? 'No structural changes.'
-        : `${String(diff.changes.length)} changes. + added, − removed, Δ import kind changed. Dashed arrows show type-only imports.`;
+        : `${String(diff.changes.length)} ${diff.changes.length === 1 ? 'change' : 'changes'}. + added, − removed, Δ import kind changed. Dashed arrows show type-only imports.`;
 
     if (diff.nodes.length > 0) output.append(revisionDiagram(rt, diff, route));
 

@@ -70,7 +70,28 @@ describe('figatellultimate add', () => {
     expect(existsSync(join(project.basePath, 'lib', 'blog.ts'))).toBe(true);
     expect(manifest).toMatchObject({ figatellultimate: { features: ['base', 'pages', 'blog'] } });
     expect(output).toContain('+ lib/blog.ts');
-    expect(output).toContain('npm install');
+    expect(output).toMatch(/^ *\S+ install$/m);
+  });
+
+  it.each([
+    ['its own lockfile', 'yarn.lock', '.', 'yarn install'],
+    ['bun’s binary lockfile', 'bun.lockb', '.', 'bun install'],
+    ['its own lockfile before a parent’s', 'package-lock.json', '.', 'npm install'],
+    ['the lockfile of the monorepo it is in', 'yarn.lock', '..', 'yarn install'],
+  ])('says to install with the package manager of %s', async (_, lockfile, folder, command) => {
+    // The project is a folder of `site`, so that its parent is disposable too.
+    const site = join(project.basePath, 'site');
+    const plan = resolve(catalog, { name: 'site', features: ['pages'], locales: ['fr'] }, VERSIONS);
+
+    if (!plan.ok) throw new Error('Precondition: the plan resolves.');
+
+    await applyPlan(plan.value, createNodeFiles(site));
+    await project.create(folder === '.' ? 'pnpm-lock.yaml' : 'README.md', '');
+    await project.create(join('site', folder, lockfile), '');
+
+    const { output } = await run(['add', 'blog'], { cwd: site });
+
+    expect(output.split('\n').map((line) => line.trim())).toContain(command);
   });
 
   it.each([[['blog', 'search']], [['search', 'blog']]])(

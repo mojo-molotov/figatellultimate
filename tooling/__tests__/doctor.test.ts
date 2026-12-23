@@ -48,6 +48,8 @@ describe('tooling/doctor', () => {
     expect(byName.get('gh')?.status).toBe('warn');
 
     for (const result of results) {
+      // Corepack left Node in version 25: advised there, it is a command not found.
+      expect(JSON.stringify(result.fix)).not.toContain('corepack');
       expect(result.fix?.macos).toBeTruthy();
       expect(result.fix?.linux).toBeTruthy();
       expect(result.fix?.windows).toBeTruthy();

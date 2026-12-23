@@ -63,6 +63,8 @@ export type ImageZoomLabels =
 /** The zoom's props: an `<img>`'s, plus the labels. */
 export type ImageZoomProps = ComponentProps<'img'> & {
   readonly labels: ImageZoomLabels;
+  /** Set by `createMdxComponents` on an image in a link, which then stays plain: the click is the link's. */
+  readonly 'data-linked'?: string | undefined;
   /** Where the image zooms: a media query; default `IMAGE_ZOOM_MEDIA`, a mouse or a trackpad. */
   readonly media?: string | undefined;
 };
@@ -71,7 +73,7 @@ export type ImageZoomProps = ComponentProps<'img'> & {
  * A content image that opens enlarged in a modal on desktops: the app's MDX `img`.
  *
  * @param props - The labels, and the `<img>`'s props.
- * @returns Prerendered, off a desktop or without alternative text, the plain image; on a desktop, once hydrated, a
+ * @returns Prerendered, off a desktop, in a link or without alternative text, the plain image; on a desktop, once hydrated, a
  *   button (named from the alternative text) opening a Radix Dialog with the enlarged image and a close button.
  *   Holding the left mouse button zooms ×2.5 around the pressed point and follows the mouse; releasing zooms back
  *   out with a transition, from the same point.
@@ -113,7 +115,7 @@ export function ImageZoom({ labels, media = IMAGE_ZOOM_MEDIA, ...props }: ImageZ
     setWarm(true);
   };
 
-  if (!desktop || alt === '') return image;
+  if (!desktop || alt === '' || props['data-linked'] !== undefined) return image;
 
   return (
     <Dialog.Root {...popup}>

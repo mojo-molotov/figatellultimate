@@ -19,6 +19,18 @@ import { termTaxonomies } from './terms.js';
 import { property } from './type-builders.js';
 
 /**
+ * The taxonomies a collection references, sorted, each with its field: the first declared when several share it, for
+ * the manifest's value and its type alike.
+ */
+function referencesOf({ references }: CollectionModel['collection']): readonly (readonly [string, string])[] {
+  const entries = Object.entries(references);
+
+  return entries
+    .filter(([, taxonomy], index) => entries.findIndex(([, other]) => other === taxonomy) === index)
+    .sort(([, a], [, b]) => compareText(a, b));
+}
+
+/**
  * `site/index.ts`: the `siteManifest` aggregate tying together every generated module of the build.
  *
  * @param project - The in-memory ts-morph project.
@@ -198,7 +210,7 @@ export function siteFile(
       const folderType = pascal(name);
       const hasFolders = withFolders.has(name);
       const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
-      const references = Object.entries(collection.references).sort(([, a], [, b]) => compareText(a, b));
+      const references = referencesOf(collection);
 
       return Writers.object({
         collection: literal(name),
@@ -232,7 +244,7 @@ export function siteFile(
       const folderType = pascal(name);
       const hasFolders = withFolders.has(name);
       const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
-      const references = Object.entries(collection.references).sort(([, a], [, b]) => compareText(a, b));
+      const references = referencesOf(collection);
 
       return Writers.objectType({
         properties: [

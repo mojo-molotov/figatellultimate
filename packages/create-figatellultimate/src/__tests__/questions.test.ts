@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+
 import { describe, expect, it } from 'vitest';
 
 import { CANCELLED, gather } from '../questions.js';
@@ -84,5 +86,14 @@ describe('gather', () => {
 
   it('stops at a cancelled question', async () => {
     expect(await gather({ yes: false }, scriptedPrompts(['site', CANCELLED]), CWD)).toEqual({ kind: 'cancelled' });
+  });
+
+  it('reads ~ as the home folder, which no shell expands in an answer', async () => {
+    const prompts = scriptedPrompts(['~/no-such-folder/blog', [], 'en', false]);
+
+    expect(await gather({ yes: false }, prompts, CWD)).toMatchObject({
+      directory: `${homedir()}/no-such-folder/blog`,
+      input: { name: 'blog' },
+    });
   });
 });

@@ -117,6 +117,11 @@ function planOf(features: readonly string[]): Plan<(typeof REGISTRY.list)[number
   return result.value;
 }
 
+/** A project's file, its `package.json` indented otherwise. */
+function indented(path: string, text: string, indent: number | string): string {
+  return path === 'package.json' ? `${JSON.stringify(JSON.parse(text), null, indent)}\n` : text;
+}
+
 describe('applyPlan', () => {
   it('creates a project: the files, the edits that combine features, the packages and the trace', async () => {
     const files = memoryFiles({});
@@ -199,6 +204,33 @@ export default { nav } as const;
       dependencies: { '@figatellultimate/core': '0.0.9', '@figatellultimate/site': '0.1.0' },
       figatellultimate: { features: ['base', 'pages', 'blog'] },
     });
+  });
+
+  it.each<[string, (path: string, text: string) => string]>([
+    ['Windows line endings', (_, text) => text.replaceAll('\n', '\r\n')],
+    ['a package.json indented with four spaces', (path, text) => indented(path, text, 4)],
+    ['a package.json indented with tabs', (path, text) => indented(path, text, '\t')],
+  ])('keeps %s, and changes nothing the second time', async (_, styled) => {
+    const [plain, own] = [memoryFiles({}), memoryFiles({})];
+
+    await applyPlan(planOf(['pages']), plain);
+
+    for (const [path, text] of plain.contents) own.contents.set(path, styled(path, text));
+
+    expect(own.contents).not.toEqual(plain.contents);
+
+    for (const files of [plain, own]) {
+      await applyPlan(planOf(['pages', 'blog']), files, { installed: ['base', 'pages'] });
+    }
+
+    for (const path of [CONFIG, 'messages/fr.ts', 'package.json']) {
+      expect(own.contents.get(path)).toBe(styled(path, plain.contents.get(path) ?? ''));
+    }
+
+    own.writes.length = 0;
+    await applyPlan(planOf(['pages', 'blog']), own, {});
+
+    expect(own.writes).toEqual([]);
   });
 
   it('changes nothing when a feature is applied twice: its files and edits are there already', async () => {

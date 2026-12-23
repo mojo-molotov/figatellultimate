@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { rehypeCallouts } from '../callouts.js';
 import { rehypeCodeGroups } from '../code-groups.js';
@@ -116,43 +118,64 @@ describe('the images a cached document measured', () => {
 
   afterAll(() => folder.cleanup());
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+    syncBuiltinESMExports();
+  });
+
   const svg = (width: number): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="10"></svg>`;
 
-  it('compiles the document again once, when an image is added, replaced or removed', async () => {
-    const { cache } = memoryCache();
+  // A system's clock ticks every few milliseconds: two writes in one tick give a file the same times.
+  it.each(['at its own time', 'in one tick of the clock'])(
+    'compiles the document again once, when an image is added, replaced or removed, each %s',
+    async (when) => {
+      const { cache } = memoryCache();
+      const { fstatSync } = fs;
+      const tick = Date.now();
 
-    const compile = vi.fn(
-      (_cache: unknown, [plugin, options]: Parameters<Parameters<typeof compileWithHeadings>[2]>[1]) => {
-        const image: HastNode = { type: 'element', tagName: 'img', properties: { src: '/map.svg' } };
-        const tree = { type: 'root', children: [image] };
-        const document = {};
+      const stat = vi.spyOn(fs, 'fstatSync').mockImplementation((descriptor: number) => {
+        const stats = fstatSync(descriptor);
 
-        plugin(options)(tree, document);
-        rehypeImageSizes({ publicDirectory: folder.basePath })(tree, document);
+        return when === 'at its own time' ? stats : Object.assign(stats, { mtimeMs: tick, ctimeMs: tick });
+      });
 
-        return Promise.resolve(image.properties?.['width'] ?? 'unmeasured');
-      },
-    );
+      // The module imports it by its name.
+      syncBuiltinESMExports();
 
-    const widths: unknown[] = [];
+      const compile = vi.fn(
+        (_cache: unknown, [plugin, options]: Parameters<Parameters<typeof compileWithHeadings>[2]>[1]) => {
+          const image: HastNode = { type: 'element', tagName: 'img', properties: { src: '/map.svg' } };
+          const tree = { type: 'root', children: [image] };
+          const document = {};
 
-    const compileTwice = async (): Promise<void> => {
-      for (let run = 0; run < 2; run++) widths.push((await compileWithHeadings({ cache }, DOCUMENT, compile)).mdx);
-    };
+          plugin(options)(tree, document);
+          rehypeImageSizes({ publicDirectory: folder.basePath })(tree, document);
 
-    await compileTwice();
-    await folder.create('map.svg', svg(100));
-    await compileTwice();
-    await folder.create('map.svg', svg(777));
-    await compileTwice();
-    await folder.remove('map.svg');
-    await compileTwice();
+          return Promise.resolve(image.properties?.['width'] ?? 'unmeasured');
+        },
+      );
 
-    expect(widths).toEqual(['unmeasured', 'unmeasured', 100, 100, 777, 777, 'unmeasured', 'unmeasured']);
-    // The last state is the first one: its entry still holds.
-    expect(compile).toHaveBeenCalledTimes(3);
-  });
+      const widths: unknown[] = [];
+
+      const compileTwice = async (): Promise<void> => {
+        for (let run = 0; run < 2; run++) widths.push((await compileWithHeadings({ cache }, DOCUMENT, compile)).mdx);
+      };
+
+      await compileTwice();
+      await folder.create('map.svg', svg(100));
+      await compileTwice();
+      await folder.create('map.svg', svg(777));
+      await compileTwice();
+      await folder.remove('map.svg');
+      await compileTwice();
+
+      expect(widths).toEqual(['unmeasured', 'unmeasured', 100, 100, 777, 777, 'unmeasured', 'unmeasured']);
+      // The last state is the first one: its entry still holds.
+      expect(compile).toHaveBeenCalledTimes(3);
+      expect(stat).toHaveBeenCalled();
+    },
+  );
 });
 
 describe('compileWithMdxMetadata', () => {

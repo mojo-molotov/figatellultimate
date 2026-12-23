@@ -96,6 +96,9 @@ export function EntryCardTags({
 
     observer.observe(row);
 
+    // The tags too: their font loads after them, and the row keeps its width.
+    for (const item of items.current) if (item !== null) observer.observe(item);
+
     return () => {
       observer.disconnect();
     };

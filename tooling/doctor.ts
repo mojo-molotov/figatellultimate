@@ -76,6 +76,13 @@ export function readRequirements(
   };
 }
 
+/** How to get the pinned pnpm: by npm, which every Node brings. Corepack left Node in version 25. */
+function pnpmFix(version: string): NonNullable<CheckResult['fix']> {
+  const command = `npm install --global pnpm@${version}`;
+
+  return { macos: command, linux: command, windows: command };
+}
+
 /** Evaluates probed tool versions against repository requirements. */
 export function checkEnvironment(
   probe: EnvironmentProbe,
@@ -113,11 +120,7 @@ export function checkEnvironment(
       ...(probe.pnpmVersion === requirements.pnpmVersion
         ? {}
         : {
-            fix: {
-              macos: `corepack enable && corepack prepare pnpm@${requirements.pnpmVersion} --activate`,
-              linux: `corepack enable && corepack prepare pnpm@${requirements.pnpmVersion} --activate`,
-              windows: `corepack enable && corepack prepare pnpm@${requirements.pnpmVersion} --activate`,
-            },
+            fix: pnpmFix(requirements.pnpmVersion),
           }),
     });
   } else {
@@ -128,11 +131,7 @@ export function checkEnvironment(
         probe.pnpmVersion === undefined
           ? `pnpm is missing; repository expects pnpm@${requirements.pnpmVersion}.`
           : `Found pnpm ${probe.pnpmVersion}; repository expects pnpm@${requirements.pnpmVersion}.`,
-      fix: {
-        macos: `corepack enable && corepack prepare pnpm@${requirements.pnpmVersion} --activate`,
-        linux: `corepack enable && corepack prepare pnpm@${requirements.pnpmVersion} --activate`,
-        windows: `corepack enable && corepack prepare pnpm@${requirements.pnpmVersion} --activate`,
-      },
+      fix: pnpmFix(requirements.pnpmVersion),
     });
   }
 

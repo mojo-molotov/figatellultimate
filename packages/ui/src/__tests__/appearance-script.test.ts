@@ -3,7 +3,15 @@
 import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, siteAppearanceScript } from '../scripts.js';
+import {
+  archiveViewScript,
+  SITE_PALETTE_STORAGE_KEY,
+  SITE_THEME_STORAGE_KEY,
+  siteAppearanceScript,
+  themeScript,
+  tocScript,
+} from '../scripts.js';
+import { denyStorage } from './denied-storage.js';
 import { heldStylesheets } from './held-stylesheets.js';
 
 const APPEARANCE = {
@@ -36,14 +44,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   network.release();
   delete root.dataset['siteTheme'];
   delete root.dataset['sitePalette'];
   localStorage.clear();
 
   for (const link of document.head.querySelectorAll('link[data-site-theme-sheet]')) link.remove();
-
-  vi.restoreAllMocks();
 });
 
 describe('siteAppearanceScript', () => {
@@ -104,13 +111,16 @@ describe('siteAppearanceScript', () => {
     },
   );
 
-  it('never throws without storage', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
+  it.each([
+    ['appearance', siteAppearanceScript(APPEARANCE)],
+    ['brightness', themeScript],
+    ['table of contents', tocScript()],
+    ['archive view', archiveViewScript()],
+  ])('never throws without storage: %s', (_name, script) => {
+    denyStorage();
 
     expect(() => {
-      run(siteAppearanceScript(APPEARANCE));
+      run(script);
     }).not.toThrow();
   });
 });
