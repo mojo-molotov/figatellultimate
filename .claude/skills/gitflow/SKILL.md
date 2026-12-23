@@ -75,6 +75,8 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
    A full train closes: review it and merge it, and what is ready meanwhile takes the next one of its kind, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite.
+
+   **A merge without conflict wrote the same thing twice.** `dev` had received a function a branch also added, a few lines apart: git kept both, and nothing here said so before the CI, `eslint` passing on it. After `dev` is merged into a branch, read `git diff origin/dev` whole, and run the types of each folder it touches, the example's included (`pnpm --filter figatellultimate-example-next exec tsc --noEmit`).
 3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD> 🚂` (` (2) 🚂` for the second of a day), one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
 4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:
@@ -93,16 +95,30 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
 
    One commit per pull request boarded, and the merge of `dev` when there was one.
 6. Review it, once nothing more boards (below).
-7. Merge once the review is answered, its last fixes aboard, and every check is green: `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`. Then `git switch dev && git pull`, and check that no dead branch is left (below).
+7. Merge with `node tooling/train-merge.ts <n>`, never by hand: it refuses while its review is not answered, a commit is aboard that no pass read, a lesson is missing or a check is not green, and says why. It marks the head `Review answered`, then merges it. Then `git switch dev && git pull`, and check that no dead branch is left (below).
 8. Dispatch once the report workflows its passengers need.
 
 ### The train's review
+
+The command reads this table under "## Review" in the train's description, a line per pass:
+
+```md
+| Pass | Head read | Findings | Concerns | Fixed by | Lesson |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `46e49cba7aef` | 18 | #865, #859 | #876 | test-integrity |
+| 2 | `38025c309535` | 1 | #865 | #879 | none: a slip in one sentence |
+```
+
+- **Fixed by**: the wagon, or `answered: <why it stays>`.
+- **Lesson**: the skill changed, or `none: <why it cannot come back>`. A lesson that did not prevent a repeat is rewritten, not added to.
+- **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
+- **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, the command under Concerns, and under "Fixed by" the fix it proves. It stands for that fix and the merge of `dev` alone: anything else that boarded still has to be read.
 
 Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
 
 **Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
 
-How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
+What a finding is worth here is in the architecture-review skill ("Reviewing a change"): read it before sorting them. How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
 - **Code, a test, a script, a workflow or the published skill** in any passenger: `/code-review medium --max-findings all --include-nits <n>`, then a confirming pass on the fixed head, without the nits. A broken rule of CLAUDE.md is ranked as a nit, which the review leaves out unless asked.
 - **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
@@ -181,7 +197,7 @@ After a release or a hotfix lands on `main`, merge `main` back into `dev` by pul
 
 ```sh
 gh pr create --base dev --head main --title "chore: merge main back into dev"
-gh pr merge <n> --merge --match-head-commit <sha>
+node tooling/train-merge.ts <n>
 ```
 
 A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so the next batch merges cleanly from that shared ancestor.

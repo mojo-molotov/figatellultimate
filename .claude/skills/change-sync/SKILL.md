@@ -9,7 +9,8 @@ A change updates every text that describes the old behavior, in the same pull re
 
 1. Search the whole repository (`git grep`) for the old name, option, default, command, slot or path, and for the sentences that describe it without naming it.
    Look for what reads the same data as well. Once the content source forgot excluded files, `migrate` renamed every file but those and reported success.
-   Search for the old way of doing it too, not only for its name: when a command replaced boarding by hand, two skills still gave the steps by hand, or its old arguments.
+   Search for the old way of doing it too, by each word it was made of, its options included. When a command replaced boarding by hand, two skills still gave the steps by hand. When another replaced the merge, `gh pr merge` was searched, and a skill that named only `--match-head-commit` was missed.
+   An answer the site gives is checked in two places: `verify.ts` reads the built files at every pull request, `browse*.ts` the running site once a week. The media type of `ard.json` was updated in the first alone, and the weekly run broke on every system.
 2. Update what it finds: module headers and JSDoc, the package's `README.md`, the example's pages in both languages, `examples/next/public/skills/`, `.claude/skills/`, `CLAUDE.md`, `CONTRIBUTING.md` and `docs/`.
    An option handed to a tool means what that tool reads in it: `exclude: 'drafts'` is a whole folder to Content Collections, and was one path to our own copy of the rule. Read how the tool's own code applies it, and test the short form, a pattern that names a folder and a hidden file: the first correction covered the short form alone, and the next review found the two others.
 3. Run the tests that compare those texts with the code: `pnpm vitest run --project tooling docs readmes skills`. They check names and paths, never whether a sentence is still true: reread those.

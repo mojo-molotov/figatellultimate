@@ -21,6 +21,11 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 | `Test (windows-latest, Node 26)`                | Verifies cross-platform behavior on Windows with Node 26.                                                                                         |
 | `Gitflow (branch rules)`                        | Enforces branch naming (`feature/*` / `fix/*` / `wagon/*`) and target branch rules (`dev` / `train/*` / `main`) on pull requests (skipped on direct post-merge pushes).   |
 
+`dev` requires two statuses more. They are given only to what may join it, so that GitHub holds any other merge there, in yellow:
+
+- `Joins dev on a train`, by `tooling/train-notice.ts` once CI is green, to trains and to the back-merge of `main`.
+- `Review answered`, by `tooling/train-merge.ts` just before it merges.
+
 ## Snapshots
 
 - [`.github/branch-protection/dev.json`](../../.github/branch-protection/dev.json)
@@ -32,7 +37,11 @@ Note: `required_status_checks.strict` is `false` so independent pull requests ca
 
 1. Update the relevant workflow job name in `.github/workflows/ci.yml` if a check is added, renamed, or removed.
 2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request.
-3. Apply or restore a snapshot using the GitHub API:
+3. A maintainer applies the change, by hand, in **Settings → Branches**, once the pull request is merged. An agent never does: it reads the live state, says which page to open and what to click, then checks the result with step 4. The rules of both branches were once set through the API by an agent, and the maintainer found out a week later.
+
+   A status can be selected there only after GitHub has received it once: `Review answered` waits for the first train merged by its command.
+
+   To restore a whole snapshot, the maintainer runs:
 
 ```sh
 gh api --method PUT repos/mojo-molotov/figatellultimate/branches/dev/protection \

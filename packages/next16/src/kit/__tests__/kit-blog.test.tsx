@@ -3,7 +3,7 @@ import { THEME_APPEARANCE } from '@figatellultimate/themes';
 import type { UrlAdapter } from '@figatellultimate/facets';
 import type { NavigationNode } from '@figatellultimate/site';
 import type { PostItem } from '@figatellultimate/site/blog';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { isValidElement, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +23,7 @@ import {
   blogListingLabelsFrom,
   createNextBlog,
   NextBlogFolderSections,
+  NextBlogPosts,
   NextPostFooter,
   NextPostMeta,
   NextPostSeries,
@@ -437,6 +438,121 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(container.querySelector('details')?.open).toBe(false);
   });
 
+  it('adds the posts of a listing on a phone from the batches its pages use, unless it was opened on a page', async () => {
+    const card = (href: string) => ({
+      href,
+      title: href,
+      locale: 'en',
+      tags: [],
+      authors: [],
+      labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+    });
+
+    const keys = ['/blog/1', '/blog/2', '/blog/3'];
+    let down = true;
+
+    const cards = Object.fromEntries(keys.map((key) => [key, card(key)]));
+    const items = keys.map((url, at) => ({ url, tags: [], authors: at === 1 ? [] : ['ada'], byDate: at, byTitle: at }));
+
+    const fetched = vi.fn<(url: string) => Promise<Response>>((url) =>
+      down
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(
+            Response.json(url === '/tag-listing/a' ? { strategy: 'whole', items, cards } : { keys, cards }),
+          ),
+    );
+
+    vi.stubGlobal('fetch', fetched);
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      media,
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+    const labels = blogListingLabelsFrom({ t: testTranslator, compile: testCompiler, tags: {}, authors: {} });
+
+    const listing = (page: number) => {
+      const key = keys[page - 1] ?? '';
+
+      return (
+        <NextUiProvider>
+          <NextBlogPosts
+            items={[{ url: key, tags: [], authors: [], byDate: 0, byTitle: 0 }]}
+            cards={{ [key]: <NextPostCard card={card(key)} /> }}
+            locale="en"
+            labels={labels}
+            paged={{ page, pages: 3, total: 3, perPage: 1, first: '/tags/a', segment: 'page', index: '/tag-listing/a' }}
+          />
+        </NextUiProvider>
+      );
+    };
+
+    const titles = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    const more = () => screen.getByRole('button', { name: labels.failure.more });
+
+    Object.assign(address, { pathname: '/tags/a', search: '' });
+    const { container, unmount } = render(listing(1));
+
+    expect(titles()).toEqual(['/blog/1']);
+
+    // A batch that fails says so and leaves the list as it is; asked again, it goes on.
+    fireEvent.click(more());
+    const retry = await screen.findByRole('button', { name: labels.failure.retry });
+
+    expect(titles()).toEqual(['/blog/1']);
+    down = false;
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/1', '/blog/2']);
+    });
+    fireEvent.click(more());
+    await waitFor(() => {
+      expect(titles()).toEqual(keys);
+    });
+    expect(new Set(fetched.mock.calls.map(([url]) => url))).toEqual(new Set(['/tag-listing/a/pages/1']));
+    expect(container.querySelector('[data-slot="pagination"]')).toBeNull();
+    unmount();
+
+    address.pathname = '/tags/a/page/2';
+    const opened = render(listing(2));
+
+    expect(titles()).toEqual(['/blog/2']);
+    expect(opened.container.querySelector('[data-slot="pagination"]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
+
+    // Its own links lead back to the first page: the pagination in use stays, and the keyboard focus with it.
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: /1/ }));
+    address.pathname = '/tags/a';
+    opened.rerender(listing(2));
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/1']);
+    });
+    expect(document.activeElement?.closest('[data-slot="pagination"]')).not.toBeNull();
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
+
+    // Filtered from there, its address holds no page any more: the list starts over, as when it is opened there.
+    Object.assign(address, { pathname: '/tags/a', search: 'authors=ada' });
+    opened.rerender(listing(2));
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/3']);
+    });
+    expect(opened.container.querySelector('[data-slot="pagination"]')).toBeNull();
+    fireEvent.click(more());
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/3', '/blog/1']);
+    });
+
+    // The filter removed, the pages turned before it are forgotten: this list too starts over.
+    address.search = '';
+    opened.rerender(listing(2));
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/1']);
+    });
+    expect(opened.container.querySelector('[data-slot="pagination"]')).toBeNull();
+  });
+
   it('filters and paginates BlogListingView through a stateful UrlAdapter', () => {
     const items: readonly PostItem[] = [
       { url: '/blog/ts-1', tags: ['ts'], authors: ['ada'], byDate: 0, byTitle: 0 },
@@ -475,7 +591,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
         },
       },
       reset: 'Reset filters',
-      failure: { unavailable: 'Failed', retry: 'Retry' },
+      failure: { unavailable: 'Failed', retry: 'Retry', more: 'More' },
       pageSelect: {
         trigger: 'Page',
         current: (page, pages) => `Page ${String(page)} of ${String(pages)}`,
@@ -843,9 +959,35 @@ describe('@figatellultimate/next16/kit: blog', () => {
     });
     expect(fetched.mock.calls.map(([url]) => url)).toEqual(['/listing']);
     expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
-    // One post a page, the newest first, and its pages kept.
-    expect(screen.queryByRole('heading', { name: 'One' })).toBeNull();
+    // One post a page, the newest first: the next one is added below, from the index at hand, the filter kept.
+    const titles = () => screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+
+    expect(titles()).toEqual(['Two']);
+    expect(container.querySelector('[data-slot="pagination"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: labels.failure.more }));
+    await waitFor(() => {
+      expect(titles()).toEqual(['Two', 'One']);
+    });
+    expect(screen.queryByRole('button', { name: labels.failure.more })).toBeNull();
+    expect(fetched).toHaveBeenCalledOnce();
+
+    // Another selection starts over; an address with a page in it keeps its pagination, on that page.
+    address.search = 'authors=grace';
+    rerender(root());
+    await waitFor(() => {
+      expect(titles()).toEqual(['Three']);
+    });
+    address.search = 'authors=ada&page=2';
+    rerender(root());
+    await waitFor(() => {
+      expect(titles()).toEqual(['One']);
+    });
     expect(container.querySelector('[data-slot="pagination"]')).not.toBeNull();
+    address.search = 'authors=ada';
+    rerender(root());
+    await waitFor(() => {
+      expect(titles()).toEqual(['Two']);
+    });
 
     // The last filter unticked on a post that is the second of all: the root, never the folders' second page.
     const written = vi.spyOn(window.history, 'replaceState');
@@ -869,9 +1011,14 @@ describe('@figatellultimate/next16/kit: blog', () => {
       expect(screen.queryByRole('heading', { name: 'Folder A' })).toBeNull();
     }
 
+    // Focused where the page is: Back and Forward come here too, the place they restore kept.
+    const focused = vi.spyOn(HTMLElement.prototype, 'focus');
+
     address.search = '';
     rerender(root());
     expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+    expect(focused.mock.calls).toEqual([[{ preventScroll: true }]]);
+    focused.mockRestore();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Blog' }));
   });
 });

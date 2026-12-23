@@ -15,6 +15,9 @@ description: Use this skill whenever writing, reviewing, or debugging automated 
 - **`Object.defineProperty` on `window` outlives its test:** `vi.restoreAllMocks()` does not undo it. A fake `scrollY` set that way answered 21 later tests. Write `vi.spyOn(window, 'scrollY', 'get')`, which it restores.
 - **A loop that waits inside the page has an end.** The table of contents' scenario read positions until the layout changed: had it never changed, the run would have hung with no message. Stop at a deadline, and let the check say what never came.
 - **A precondition fails for the reason it names.** To prove that a schema refuses an article without content, a test renamed the field to `_text`; the schema refused that name's type, so the check passed whether or not content was required. Remove the thing itself, and expect the exact error.
+   - **A case can exist outside the test.** A test put `app/[locale]` and `app/[l]` side by side, which Next refuses to build: it proved nothing about a real site. Build the smallest setup the real tool accepts, and say in a comment which of its rules shapes it.
+   - **React shows a commit that `rerender` hides.** It runs the effects before the test reads the page: a list reset by an effect showed the last one's posts for one commit, and every test was green. Record what each commit draws in a `useLayoutEffect`. The remedy is a state reset while rendering, never in an effect.
+   - **A condition around a check hides a case that tests nothing.** `total > shown ? scroll() : shown` passed on a filter of two posts, a single page. Assert that the case holds enough (`the check needs several pages`), then check without a condition.
 - **Each value of a case is needed by it.** A row "several patterns" gave `drafts/**` and `**/*.old.mdx` with no `.old.mdx` file: it passed with the second pattern removed. Remove each value once, and see the row fail.
 - **A name the user chooses is tried as the language's own.** Generated code wrote `const class = …` for a taxonomy called `class`, and read `url` before it existed for one called `url`. Give the generated name a suffix, and test both names.
 - **A filter is tested by the ways around it.** A rule that refuses (a command, a file, a character) holds the examples its author had in mind, and no more. Go through this list for each rule, one row of the table per line that applies:
@@ -25,6 +28,7 @@ description: Use this skill whenever writing, reviewing, or debugging automated 
   - a byte or a character that makes the reader give up, and what the rule then says;
   - the configuration somewhere else (`CODEX_HOME`), another version of the program that runs the rule;
   - the rule itself removed, replaced or switched off;
+  - in a list of entries, a harmless one after the bad one: our merge command read the last line of the review's table, and a `proof` written after a merge of `dev` hid a feature nobody had read;
   - then what it must let through, as close as possible to what it refuses;
   - an input made to hold it up: 20,000 lines, one line of 100 KB, each line joined to the next.
 

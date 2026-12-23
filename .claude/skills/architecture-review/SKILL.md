@@ -75,6 +75,23 @@ git log --since='2 months ago' --format= --name-only -- 'packages/*/src' | grep 
 
 Read the commits by theme rather than one by one, then for each theme: what it does, the invariant it adds and the test that checks it, and what it leaves behind (documentation, the published `use-figatellultimate` skill, the scaffolder, an export without a caller). A commit's message says what it meant to do; the diff says what it did.
 
+These packages build other people's sites, so a fault ranks by what it does there:
+
+1. **A site built wrong without a word**: a page missing, a dead link, a feed or a preview naming the wrong address, French content under an English URL. A case the build lets through silently is a finding even when nothing crashes.
+2. **A public contract broken**: an export, an option, a default, a generated file or a command's output changed with no changeset saying so.
+3. **Hostile content that gets out**: frontmatter, MDX, a query string or a path reaching a file, a header or a page's markup unescaped.
+4. **A type that promises more than the runtime gives.**
+5. **A page unusable** by keyboard, on a phone, or without JavaScript where it worked before.
+
+Look twice at:
+
+- **a test changed with the code it tests**: an assertion removed, loosened or turned into a snapshot makes its pass worthless;
+- **a fix of one instance**: the same fault may be in the other language, theme, collection or package;
+- **a text that states a rule**: the skills, `CLAUDE.md` and `docs/` must not contradict one another, nor a command do something else than the sentence above it;
+- **a remedy larger than the fault**: a check another module already does, an option nobody asked for.
+
+A finding names a file, a line and a concrete case: these steps, then this wrong result. Without one it is a question, written as such. Leave out what CI already fails on, and backward compatibility in the reports, which have none.
+
 For a pull request or a branch whose structure changes, the `archify-pr` skill builds the diagrams from the merge base. Attaching them to a pull request publishes them: do it only when asked. It never grades a change ("safe", "low risk"), and neither does this review.
 
 ## Challenging an audit

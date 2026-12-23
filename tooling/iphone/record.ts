@@ -163,9 +163,15 @@ export function createRelay(site: string, keep: (recording: Recording) => void):
       return { status: 200, headers: { 'content-type': 'text/javascript', 'cache-control': 'no-store' }, body: script };
 
     // `//elsewhere/` and a whole address are paths to a client that means harm.
-    const target = URL.canParse(url, origin) ? new URL(url, origin) : undefined;
+    const wanted = URL.canParse(url, origin) ? new URL(url, origin) : undefined;
 
-    if (target?.origin !== origin) return { status: 400 };
+    if (wanted?.origin !== origin) return { status: 400 };
+
+    // Built on the site's own address: a request only gives the path and the query, whatever the check above let through.
+    const target = new URL(origin);
+
+    target.pathname = wanted.pathname;
+    target.search = wanted.search;
 
     const asked = Object.entries(request.headers).flatMap(([name, value]) =>
       typeof value === 'string' ? [[name, value] as const] : [],

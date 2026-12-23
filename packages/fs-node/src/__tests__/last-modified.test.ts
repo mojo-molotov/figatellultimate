@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -114,6 +115,34 @@ describe('readGitLastModifiedMap', () => {
     });
 
     expect(none).toEqual({ root: undefined, shallow: false, dates: new Map(), truncated: new Set() });
+  });
+
+  it('dates every file of a history whose log passes the 1 MiB Node keeps by default', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fig-long-history-'));
+    const paths = Array.from({ length: 6000 }, (_, i) => `${'long-folder-name/'.repeat(11)}${String(i)}.mdx`);
+
+    try {
+      expect(paths.join('\n').length).toBeGreaterThan(1024 * 1024);
+      execFileSync('git', ['init', '--quiet'], { cwd: dir });
+      // Imported as one stream: no file written, one process.
+      execFileSync('git', ['fast-import', '--quiet'], {
+        cwd: dir,
+        input: [
+          'blob\nmark :1\ndata 1\na\n',
+          'commit refs/heads/imported\ncommitter A <a@example.com> 1766311200 +0000\ndata 1\na\n',
+          ...paths.map((path) => `M 100644 :1 ${path}\n`),
+          '\n',
+        ].join(''),
+      });
+      execFileSync('git', ['symbolic-ref', 'HEAD', 'refs/heads/imported'], { cwd: dir });
+
+      const batch = readGitLastModifiedMap(dir);
+
+      expect(batch.dates.size).toBe(paths.length);
+      expect(Date.parse(batch.dates.get(paths.at(-1) ?? '') ?? '')).toBe(1766311200 * 1000);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

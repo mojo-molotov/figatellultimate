@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useResponsiveBatches } from '../index.js';
@@ -7,13 +8,22 @@ import { useResponsiveBatches } from '../index.js';
 function Harness({
   batchUrls,
   load,
+  onDrawn,
 }: {
   readonly batchUrls: readonly string[];
   readonly load: (url: string) => Promise<readonly string[]>;
+  /** Told what each commit shows, those that another one follows at once included. */
+  readonly onDrawn?: (items: string) => void;
 }) {
   // Destructured: the React Compiler's lint reads any member of an object holding a ref as a ref access.
   const { phone, page, activeDesktopBatch, loadedScrollBatches, hasMoreScroll, sentinelRef, selectPage, prefetchPage } =
     useResponsiveBatches({ batchUrls, load });
+
+  const items = [...loadedScrollBatches.flat(), ...(activeDesktopBatch ?? [])].join(',');
+
+  useLayoutEffect(() => {
+    onDrawn?.(`${batchUrls.join(',')}: ${items}`);
+  });
 
   return (
     <div>
@@ -129,6 +139,12 @@ describe('useResponsiveBatches', () => {
       await Promise.resolve();
     });
     expect(screen.getByTestId('desktop-items').textContent).toBe('second list');
+
+    // Another list never shows this one's items, not even until its effects have run.
+    const drawn: string[] = [];
+
+    rerender(<Harness batchUrls={['/third/2']} load={load} onDrawn={(items) => drawn.push(items)} />);
+    expect(new Set(drawn)).toEqual(new Set(['/third/2: ']));
   });
 
   it('appends batches sequentially on a phone viewport as the sentinel intersects', async () => {

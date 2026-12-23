@@ -49,6 +49,15 @@ export function postsEngine(items: readonly PostItem[], perPage: number): Engine
 /** The facets the blog's listings filter on, in their order (a series is a box of its own, never a filter). */
 const FACETS = ['tags', 'authors'] as const;
 
+/**
+ * The parameters by which an address selects posts, a listing's page aside: its facets and its sort. For the page that
+ * shows them and for the script that prepares it before the first paint (`filteredListingScript`).
+ *
+ * @example
+ * filteredListingScript(undefined, POSTS_SELECTION);
+ */
+export const POSTS_SELECTION: readonly (Facet | 'sort')[] = [...FACETS, 'sort'];
+
 /** A listing's facet. */
 export type Facet = (typeof FACETS)[number];
 
