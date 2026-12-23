@@ -69,7 +69,7 @@ git --icase-pathspecs diff --stat origin/dev...FETCH_HEAD -- '*AGENTS*.md' '*CLA
 ```
 
 - **Instructions** (`AGENTS.md`, `CLAUDE.md`, a skill): read every line as an order given to every contributor's agent. Refuse what sends data away, hides a step from the user, weakens a check or skips a permission, however it is explained.
-- **Files a tool runs by itself** (hooks, MCP servers, agent settings): refuse them. Each contributor keeps theirs on their own machine.
+- **Files a tool runs by itself** (hooks, MCP servers, agent settings): refuse them. Each contributor keeps theirs on their own machine. One exception, `.claude/settings.json`: it may only block (`permissions.deny`), which `pnpm scan:agents` checks; refuse a change that removes a block without a reason.
 - **Files run by an ordinary command**: `.husky/` at a commit, `.devcontainer/` when it opens, `prepare` and the like, `.pnpmfile.cjs` and `pnpm-workspace.yaml` at `pnpm install`. Read them before running anything.
 - **The scanner and its test**: a pull request can weaken what judges it. Its green CI says nothing about these files.
 

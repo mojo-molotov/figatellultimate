@@ -96,8 +96,8 @@ Write GitHub issues, pull requests and **all comments** on them in **English**. 
 Each finding of a review or an audit, and **each mistake the user points out**, is sorted without waiting to be asked: a slip in this diff, or a fault the next change could make again. For one that could come back, look for the same fault elsewhere in the repository, fix each place, then keep it from returning: a test or a lint rule where one can catch it, else the skill whose work would have avoided it, in the same pull request or the next. "Learn from it" means that a file changes, and the answer names it.
 
 - **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons.
-- A rule enters a skill once a finding has shown it here, never as generic advice ahead of a fault. It says why, with **one** case, the most telling: a list of cases buries the rule. A new case replaces a weaker one, or goes into the skill's `references/`. A rule that a later finding contradicts is corrected; one that did not prevent a repeat is rewritten, or becomes a test.
-- **Anthropic's official guidance wins** over a rule written here, except on one point: no agent in CI, ever.
+- A rule enters a skill once two pull requests have shown the fault, or the user has pointed it out, never as generic advice. Seen once, it is fixed, looked for elsewhere and tested, and the review says `none: seen once`. A rule says why, with **one** case, the most telling: a list of cases buries the rule. A new case replaces a weaker one, or goes into the skill's `references/`. A rule that a later finding contradicts is corrected; one that did not prevent a repeat is rewritten, or becomes a test.
+- **Anthropic's official guidance wins** over a rule written here, the most recent article first, and is applied without asking. Two exceptions: no agent in CI, ever, and nothing that costs API usage.
 
 ## Branches
 
@@ -135,7 +135,7 @@ The repository follows **gitflow**. The gitflow skill has the commands, checked 
 - **Fixed by `pnpm exec eslint . --fix`**: airy functions, tests included (a blank line before a `return`, after a group of declarations, around control flow), and no useless fragments. No unused variables.
 - One package's tests: `pnpm vitest run --project <name>`. The packages' own tasks run through Turborepo, cached and in dependency order (`turbo.json`).
 - **Dependencies**: no `pnpm.overrides` nor any equivalent, and no build script allowed to make an install pass (the dependency-gate skill).
-- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed, and nothing in what agents read hides from a reader (`pnpm scan:agents`). `AGENTS.md` sends the other tools here and repeats none of these rules.
+- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed (one exception, `.claude/settings.json`, which only blocks what cannot be undone), and nothing in what agents read hides from a reader (`pnpm scan:agents`). `AGENTS.md` sends the other tools here and repeats none of these rules.
 - **No agent ever runs in CI**: no coding agent, no model, no AI review, in any workflow, whatever its rights or its trigger. Anyone can write what it would read, and so tell it what to do. Actions are pinned to a full commit SHA, images to a digest (the workflow-security skill).
 - No coverage ignore on a whole file or a range (lint-checked); generated output (`.figatellultimate/`, `dist/`) is never committed.
 
