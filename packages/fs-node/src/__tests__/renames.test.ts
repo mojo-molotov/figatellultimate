@@ -208,6 +208,21 @@ describe('readGitRenames', () => {
       expected: { past: 'final', gone: 'final' },
     },
     {
+      // Renamed away, not deleted: the same words under the old name are another file, which takes no old name. Whether
+      // `gone` still needs a redirect, now that a file holds it, is the caller's to say.
+      on: 'deleted and renamed, kept, its old name taken by a copy',
+      main: () => {
+        remove('gone.mdx');
+      },
+      side: () => {
+        rename('gone.mdx', 'final.mdx');
+      },
+      after: () => {
+        write('gone.mdx', article('past'));
+      },
+      expected: { past: 'final', gone: 'final' },
+    },
+    {
       on: 'deleted and renamed, left out',
       main: () => {
         remove('gone.mdx');
@@ -258,6 +273,19 @@ describe('readGitRenames', () => {
         remove('gone.mdx', 'main.mdx');
       },
       expected: { past: 'side', gone: 'side' },
+    },
+    {
+      on: 'renamed to the name the other branch gives to another file, one of them kept',
+      main: () => {
+        rename('gone.mdx', 'final.mdx');
+      },
+      side: () => {
+        rename('twice.mdx', 'final.mdx');
+      },
+      resolved: () => {
+        write('final.mdx', article('past'));
+      },
+      expected: { past: 'final', gone: 'final', twice: 'final' },
     },
     {
       on: 'renamed twice, neither name kept',
