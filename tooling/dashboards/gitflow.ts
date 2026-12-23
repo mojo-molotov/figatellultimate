@@ -17,7 +17,8 @@
  *     - One pull request is reached by Tab, the others by the arrows: hundreds of stops would trap a keyboard. The same
  *       content is a table under the drawing.
  *     - Trains and batches are drawn as what they are called, on one line that scrolls inside its tab: a car is a pull
- *       request, and a parcel grows with what it holds. Rejected: a card for each, a page of twenty screens.
+ *       request, as long as it is big, and a parcel grows with what it holds. Rejected: a card for each, a page of
+ *       twenty screens.
  *     - The overview is a pipeline, one mark per pull request, and a slider that takes it back to any merge: how work
  *       piles up and leaves is seen, where a figure gives one moment. It moves only when asked, and `Pause` stops it.
  *     - A review is a dot per finding, pass by pass. Rejected: a bar of its passes, two for nearly every train.
@@ -28,7 +29,8 @@
  *     - Each pull request is drawn once, on the lane of what it is, and each arrow leaves or reaches one drawn.
  *     - A train stands above the middle of all it carries, and no two groups overlap.
  *     - The pipeline of the present is what the report says waits, and a train's changes reach `dev` with it.
- *     - A selection highlights what it carries and what carried it.
+ *     - A selection highlights what it carries and what carried it, and can be let go in each drawing.
+ *     - A station gives the commit its train left on `dev`, or says that the train has not arrived.
  */
 import { arr, f, num, renderDashboardPage, type DashboardRun, type DashRuntime } from './kit.ts';
 
@@ -43,6 +45,8 @@ export interface FlowStep {
   readonly isOpen: boolean;
   readonly openedAt: string;
   readonly mergedAt: string;
+  /** The commit that merged it into its base, empty while it is open. */
+  readonly commit: string;
   readonly files: number;
   readonly additions: number;
   readonly deletions: number;
@@ -92,6 +96,8 @@ const GITFLOW_STYLE = `
 .flow-belt{fill:var(--surface);stroke:var(--fg-soft);stroke-width:2}
 .flow-roller{fill:var(--bg);stroke:var(--fg-soft);stroke-width:1.5}
 .flow-tape{fill:none;stroke:var(--border);stroke-width:1.5}
+.flow-flap{fill:none;stroke:var(--fg-soft);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.flow-node.picked .flow-flap{stroke:var(--accent);stroke-width:2}
 .flow-node.picked .inner{fill:var(--bg)}
 .flow-node.picked .flow-tape{stroke:var(--accent-fg);opacity:.5}
 .flow-badge{pointer-events:none}
@@ -181,6 +187,7 @@ export function flowSteps(rt: Pick<DashRuntime, 'arr' | 'b' | 'f' | 'n' | 's'>, 
       isOpen: rt.s(rt.f(step, 'state')) === 'open',
       openedAt: rt.s(rt.f(step, 'openedAt')),
       mergedAt: rt.s(rt.f(step, 'mergedAt')),
+      commit: rt.s(rt.f(step, 'commit')),
       files: rt.n(rt.f(step, 'files')),
       additions: rt.n(rt.f(step, 'additions')),
       deletions: rt.n(rt.f(step, 'deletions')),
@@ -391,6 +398,15 @@ function flowLink(rt: Pick<DashRuntime, 'el'>, number: number): HTMLAnchorElemen
   return link;
 }
 
+/** A commit's short name, leading to it on GitHub. */
+function flowCommit(rt: Pick<DashRuntime, 'el'>, commit: string): HTMLAnchorElement {
+  const link = rt.el('a', 'mono', commit.slice(0, 7));
+
+  link.href = `https://github.com/mojo-molotov/figatellultimate/commit/${commit}`;
+
+  return link;
+}
+
 /** Pull requests in a list, each with its number, its title and what `note` says of it. */
 function flowList(
   rt: Pick<DashRuntime, 'el'>,
@@ -499,7 +515,16 @@ function flowDetails(rt: DashRuntime, steps: readonly FlowStep[], step: FlowStep
 
   card.append(title, facts);
 
-  if (step.lacks.length > 0) card.append(rt.el('p', 'card-note', `Still needs ${step.lacks.join(', ')}.`));
+  if (step.isOpen) {
+    const needs = step.lacks.length > 0 ? ` It still needs ${step.lacks.join(', ')}.` : '';
+
+    card.append(rt.el('p', 'card-note', `Not merged into ${step.base} yet.${needs}`));
+  } else if (step.commit !== '') {
+    const merge = rt.el('p', 'card-note', `Commit on ${step.base}: `);
+
+    merge.append(flowCommit(rt, step.commit));
+    card.append(merge);
+  }
 
   if (step.packages !== null && step.packages.length > 0)
     card.append(rt.el('p', 'card-note', `Packages: ${step.packages.join(', ')}.`));
@@ -538,6 +563,34 @@ function flowDetails(rt: DashRuntime, steps: readonly FlowStep[], step: FlowStep
       card.append(group);
     }
   }
+
+  return card;
+}
+
+/** What a station says: the commit its train left on `dev`, or that the train has not arrived. */
+function flowStation(rt: Pick<DashRuntime, 'el'>, steps: readonly FlowStep[], train: FlowStep): HTMLElement {
+  const card = rt.el('article', 'flow-card');
+  const text = rt.el('p', 'card-note');
+  const cars = steps.filter((step) => step.train === train.number).length;
+
+  if (train.isOpen) {
+    const needs = train.lacks.length > 0 ? ` It still needs ${train.lacks.join(', ')}.` : '';
+
+    card.append(rt.el('h3', undefined, 'The train has not arrived yet'));
+    text.append('Expected on dev: ', flowLink(rt, train.number), ` ${train.title}.${needs}`);
+  } else {
+    const title = rt.el('h3', undefined, 'dev at ');
+
+    title.append(train.commit === '' ? 'an unknown commit' : flowCommit(rt, train.commit));
+    card.append(title);
+    text.append(
+      'Train ',
+      flowLink(rt, train.number),
+      ` arrived on ${train.mergedAt.slice(0, 10)} with ${String(cars)} pull ${cars === 1 ? 'request' : 'requests'}.`,
+    );
+  }
+
+  card.append(text);
 
   return card;
 }
@@ -820,7 +873,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 function flowKeys(
   rt: Pick<DashRuntime, 'tip' | 'hideTip'>,
   box: HTMLElement,
-  byNumber: ReadonlyMap<number, FlowStep>,
+  tipOf: (number: number) => string,
   drawn: readonly { readonly number: number; readonly x: number; readonly group: SVGElement }[],
   on: {
     readonly pick: (number: number) => void;
@@ -840,7 +893,7 @@ function flowKeys(
       on.pick(number);
     });
     group.addEventListener('mousemove', (event) => {
-      if (event instanceof MouseEvent) rt.tip(event, `#${String(number)} ${byNumber.get(number)?.title ?? ''}`);
+      if (event instanceof MouseEvent) rt.tip(event, tipOf(number));
     });
     group.addEventListener('mouseleave', rt.hideTip);
     group.addEventListener('focus', () => {
@@ -1073,7 +1126,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
       inspect();
     };
 
-    flowKeys(rt, box, byNumber, drawn, {
+    flowKeys(rt, box, (number) => `#${String(number)} ${byNumber.get(number)?.title ?? ''}`, drawn, {
       pick,
       reach: (number) => {
         reached = number;
@@ -1170,12 +1223,30 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
   panel.append(card);
 }
 
-/** The trains on one track, the latest last: a car for each pull request, and the locomotive in front, on the right. */
+/**
+ * The car that carries a pull request: the more lines it changes, the longer, within limits, and never shorter than its
+ * number needs. The bigger ones ride on another model: a reinforced car, then a well car, its load set low.
+ */
+export function carOf({ additions, deletions }: Pick<FlowStep, 'additions' | 'deletions'>) {
+  const lines = additions + deletions;
+
+  return {
+    size: Math.round(70 + Math.min(90, Math.max(0, 2.2 * (Math.sqrt(lines) - 7)))),
+    model: lines < 300 ? 'box' : lines < 900 ? 'reinforced' : 'well',
+  } as const;
+}
+
+/**
+ * The trains on one track, the latest last: a car for each pull request, the locomotive in front, on the right, and
+ * after it the station where the train arrives.
+ */
 export function trainLayout(
-  steps: readonly Pick<FlowStep, 'number' | 'kind' | 'head' | 'base' | 'isOpen' | 'train'>[],
+  steps: readonly Pick<
+    FlowStep,
+    'number' | 'kind' | 'head' | 'base' | 'isOpen' | 'train' | 'additions' | 'deletions'
+  >[],
 ) {
   const trainOf = flowTrains(steps);
-  const car = 70;
   const coupling = 8;
   let right = 24;
 
@@ -1186,16 +1257,23 @@ export function trainLayout(
 
       const cars = steps
         .filter((step) => trainOf.get(step.number) === number)
-        .map((step, index) => ({ number: step.number, x: left + index * (car + coupling) }));
+        .map((step) => {
+          const car = { number: step.number, x: right, ...carOf(step) };
 
-      const x = left + cars.length * (car + coupling);
+          right += car.size + coupling;
 
-      right = x + 94 + 64;
+          return car;
+        });
 
-      return { number, left, x, cars };
+      const x = right;
+      const station = x + 94 + 26;
+
+      right = station + 96 + 44;
+
+      return { number, left, x, cars, station };
     });
 
-  return { trains, car, width: Math.max(300, right - 40) };
+  return { trains, width: Math.max(300, right - 20) };
 }
 
 /**
@@ -1244,6 +1322,8 @@ function flowStrip(
       readonly lead: number;
       readonly x: number;
       readonly parts: readonly SVGElement[];
+      /** What a mark that is no pull request is called, and what it opens. */
+      readonly own?: { readonly name: string; readonly isOpen: boolean; readonly details: () => HTMLElement };
     }[];
   },
 ): HTMLElement {
@@ -1271,13 +1351,13 @@ function flowStrip(
 
   svg.append(...strip.ground);
 
-  const drawn = strip.marks.map(({ number, x, parts }) => {
+  const drawn = strip.marks.map(({ number, x, parts, own }) => {
     const step = byNumber.get(number);
 
     const group = rt.svg('g', {
-      class: step?.isOpen === true ? 'flow-node open' : 'flow-node',
+      class: (own ?? step)?.isOpen === true ? 'flow-node open' : 'flow-node',
       role: 'button',
-      'aria-label': `#${String(number)}, ${step?.kind ?? ''}: ${step?.title ?? ''}`,
+      'aria-label': own?.name ?? `#${String(number)}, ${step?.kind ?? ''}: ${step?.title ?? ''}`,
     });
 
     group.append(...parts);
@@ -1289,18 +1369,22 @@ function flowStrip(
   const show = (): void => {
     const step = byNumber.get(picked);
     const { carried } = carriedBy(steps, picked);
+    const mark = strip.marks.find(({ number }) => number === picked);
 
     for (const { number, group } of drawn) {
       group.classList.toggle('picked', number === picked);
-      group.classList.toggle('on', carried.includes(number));
+      group.classList.toggle('on', carried.includes(number) || (mark?.own !== undefined && number === mark.lead));
       group.setAttribute('aria-pressed', String(number === picked));
     }
 
-    choice.value = String(strip.marks.find(({ number }) => number === picked)?.lead ?? 0);
+    choice.value = String(mark?.lead ?? 0);
     inspector.textContent = '';
 
     inspector.append(
-      step === undefined ? rt.el('p', 'card-note', 'Select a mark to see its details.') : flowDetails(rt, steps, step),
+      mark?.own?.details() ??
+        (step === undefined
+          ? rt.el('p', 'card-note', 'Select a mark to see its details.')
+          : flowDetails(rt, steps, step)),
     );
   };
 
@@ -1352,7 +1436,11 @@ function flowStrip(
     choice.append(option);
   }
 
-  flowKeys(rt, box, byNumber, drawn, { pick, reach, clear });
+  const tipOf = (number: number): string =>
+    strip.marks.find((mark) => mark.number === number)?.own?.name ??
+    `#${String(number)} ${byNumber.get(number)?.title ?? ''}`;
+
+  flowKeys(rt, box, tipOf, drawn, { pick, reach, clear });
   choice.setAttribute('aria-label', `${strip.heading}: go to`);
   choice.addEventListener('change', () => {
     picked = Number(choice.value);
@@ -1394,7 +1482,7 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   if (panel === null) return;
 
   const steps = flowSteps(rt, raw);
-  const { trains, car, width } = trainLayout(steps);
+  const { trains, width } = trainLayout(steps);
 
   if (trains.length === 0) {
     panel.append(rt.el('p', 'empty', 'No trains yet'));
@@ -1413,13 +1501,38 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   const wheel = (x: number, r: number): SVGElement =>
     rt.svg('circle', { class: 'shape inner', cx: String(x), cy: String(110 - r), r: String(r) });
 
+  const box = (x: number, y: number, size: number, height: number): SVGElement =>
+    rt.svg('rect', {
+      class: 'shape',
+      x: String(x),
+      y: String(y),
+      width: String(size),
+      height: String(height),
+      rx: '5',
+    });
+
+  const lines = (d: string): SVGElement => rt.svg('path', { class: 'flow-tape', d });
+
+  // What rides on the track, by model: a plain car, one with ribs and a second roof, one whose load is set low.
+  const body = (x: number, size: number, model: string): readonly SVGElement[] => {
+    if (model === 'well') return [box(x, 88, size, 10), box(x + 20, 52, size - 40, 54)];
+
+    const plain = box(x, 62, size, 40);
+
+    if (model === 'box') return [plain];
+
+    const end = x + size;
+
+    return [box(x + 8, 57, size - 16, 10), plain, lines(`M${String(x + 7)} 63V101M${String(end - 7)} 63V101`)];
+  };
+
   const area = (x: number, size: number): SVGElement =>
     rt.svg('rect', { x: String(x), y: '44', width: String(size), height: '68', fill: 'transparent' });
 
   const ground = [
     rt.svg('line', { class: 'flow-ties', x1: '0', x2: String(width), y1: '115', y2: '115' }),
     rt.svg('line', { class: 'flow-rail', x1: '0', x2: String(width), y1: '111', y2: '111' }),
-    ...trains.flatMap(({ number, left, x, cars }) => {
+    ...trains.flatMap(({ number, left, x, cars, station }) => {
       const step = steps.find((one) => one.number === number);
       const day = step?.isOpen === true ? 'open' : (step?.mergedAt ?? '').slice(0, 10);
 
@@ -1428,29 +1541,30 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
         ...cars.map((one) =>
           rt.svg('line', {
             class: 'flow-coupling',
-            x1: String(one.x + car),
-            x2: String(one.x + car + 8),
+            x1: String(one.x + one.size),
+            x2: String(one.x + one.size + 8),
             y1: '94',
             y2: '94',
           }),
         ),
         label((left + x + 94) / 2, 140, day, 'flow-caption'),
+        label(station + 48, 140, 'dev', 'flow-caption'),
       ];
     }),
   ];
 
-  const marks = trains.flatMap(({ number, x, cars }) => [
+  const marks = trains.flatMap(({ number, x, cars, station }) => [
     ...cars.map((one) => ({
       number: one.number,
       lead: number,
-      x: one.x + car / 2,
+      x: one.x + one.size / 2,
       parts: [
-        area(one.x, car),
-        rt.svg('rect', { class: 'shape', x: String(one.x), y: '62', width: String(car), height: '40', rx: '5' }),
-        wheel(one.x + 16, 5),
-        wheel(one.x + car - 16, 5),
-        label(one.x + car / 2, 79, `#${String(one.number)}`, 'in'),
-        label(one.x + car / 2, 93, steps.find((step) => step.number === one.number)?.type ?? '', 'in kind'),
+        area(one.x, one.size),
+        ...body(one.x, one.size, one.model),
+        wheel(one.x + (one.model === 'well' ? 9 : 16), 5),
+        wheel(one.x + one.size - (one.model === 'well' ? 9 : 16), 5),
+        label(one.x + one.size / 2, 79, `#${String(one.number)}`, 'in'),
+        label(one.x + one.size / 2, 93, steps.find((step) => step.number === one.number)?.type ?? '', 'in kind'),
       ],
     })),
     {
@@ -1471,12 +1585,35 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
         label(x + 45, 88, `#${String(number)}`, 'in'),
       ],
     },
+    ...steps
+      .filter((step) => step.number === number)
+      .map((train) => ({
+        // A pull request's number is positive: its station takes the opposite.
+        number: -number,
+        lead: number,
+        x: station + 48,
+        parts: [
+          area(station, 96),
+          lines(`M${String(station + 16)} 60V102M${String(station + 80)} 60V102`),
+          rt.svg('path', { class: 'shape', d: `M${String(station + 4)} 61l9-10h70l9 10Z` }),
+          box(station + 9, 68, 78, 20),
+          rt.svg('rect', { class: 'shape', x: String(station), y: '102', width: '96', height: '7' }),
+          label(station + 48, 82, train.isOpen ? 'expected' : train.commit.slice(0, 7), 'in'),
+        ],
+        own: {
+          name: train.isOpen
+            ? `Station, train #${String(number)} has not arrived yet`
+            : `Station, dev at ${train.commit.slice(0, 7)}, where train #${String(number)} arrived`,
+          isOpen: train.isOpen,
+          details: () => flowStation(rt, steps, train),
+        },
+      })),
   ]);
 
   panel.append(
     flowStrip(rt, steps, {
       heading: 'Trains',
-      note: 'A train groups several pull requests, reviewed and merged into dev together.',
+      note: 'Pull requests reviewed and merged into dev together. The longer a car, the more lines it changes.',
       label: 'Trains, oldest to latest. Use the arrow keys to move, Enter to see the details.',
       width,
       top: 24,
@@ -1548,14 +1685,22 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
           rx: '4',
         }),
         rt.svg('path', {
-          class: 'flow-tape',
-          d: `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
+          class: count === null ? 'flow-flap' : 'flow-tape',
+          // Closed and taped once merged; until then its flaps stand open.
+          d:
+            count === null
+              ? `M${String(x)} ${String(top + 3)}l-9 -13h${String(size / 2 - 6)}l7 13M${String(x + size)} ${String(top + 3)}l9 -13h${String(6 - size / 2)}l-7 13`
+              : `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
         }),
         label(middle, top + height / 2 + 9, `#${String(number)}`, 'in'),
         label(
           middle,
           top + height / 2 + 23,
-          kind === 'batch' && count !== null ? `${String(count)} ${count === 1 ? 'change' : 'changes'}` : kind,
+          count === null
+            ? 'not merged'
+            : kind === 'batch'
+              ? `${String(count)} ${count === 1 ? 'change' : 'changes'}`
+              : kind,
           'in kind',
         ),
       ],
@@ -1718,9 +1863,12 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
       flowLink,
       flowList,
       flowReview,
+      flowCommit,
+      flowStation,
       flowDetails,
       flowKeys,
       flowStrip,
+      carOf,
       trainLayout,
       parcelLayout,
     ],

@@ -2,6 +2,7 @@ import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 
 import {
+  carOf,
   carriedBy,
   flowDuration,
   flowLayout,
@@ -330,8 +331,8 @@ describe('the gitflow dashboard', () => {
     },
   );
 
-  it('draws each train with its cars behind it, and each batch as a parcel, larger with what it holds', () => {
-    const { trains, car } = trainLayout(steps);
+  it('draws each train with its cars behind it and its station ahead, and each batch as a parcel, larger with what it holds', () => {
+    const { trains } = trainLayout(steps);
 
     expect(trains.map(({ number, cars }) => [number, cars.map((one) => one.number)])).toEqual([
       [7, [4, 5, 6]],
@@ -339,7 +340,17 @@ describe('the gitflow dashboard', () => {
       [16, []],
     ]);
 
-    for (const { x, cars } of trains) expect(cars.every((one) => one.x + car < x)).toBe(true);
+    for (const [index, { x, cars, station }] of trains.entries()) {
+      expect(cars.every((one, at) => one.x + one.size < (cars[at + 1]?.x ?? x))).toBe(true);
+      expect(station).toBeGreaterThan(x + 94);
+      expect(station + 96).toBeLessThan(trains[index + 1]?.left ?? Infinity);
+    }
+
+    const cars = [0, 60, 299, 300, 900, 1e6].map((additions) => carOf({ additions, deletions: 0 }));
+
+    // Never shorter than the plain car, longer with each step, and the largest stays within limits.
+    expect(cars.map(({ size }) => size)).toEqual([70, 72, 93, 93, 121, 160]);
+    expect(cars.map(({ model }) => model)).toEqual(['box', 'box', 'box', 'reinforced', 'well', 'well']);
 
     // An open wagon is drawn on the train it is for, as in the flow; a train on another one is still a train, whole.
     const open = [
@@ -347,7 +358,7 @@ describe('the gitflow dashboard', () => {
       { number: 18, kind: 'change', head: 'fix/x', base: 'dev', isOpen: false, train: 20 },
       { number: 21, kind: 'train', head: 'train/a', base: 'dev', isOpen: true, train: null },
       { number: 22, kind: 'wagon', head: 'wagon/a', base: 'train/a', isOpen: true, train: null },
-    ];
+    ].map((one) => ({ ...one, additions: 1, deletions: 1 }));
 
     expect(trainLayout(open).trains.map(({ number, cars }) => [number, cars.map((one) => one.number)])).toEqual([
       [20, [18]],
@@ -441,6 +452,47 @@ describe('the gitflow dashboard', () => {
     ['2026-01-01T00:00:00Z', '', ''],
   ])('says the time from %s to "%s" in its largest unit', (from, to, expected) => {
     expect(flowDuration(from, to)).toBe(expected);
+  });
+
+  it('gives the commit each train and each batch left, and says of the others that they are not there yet', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const read = (tab: string, name: RegExp) => {
+      const panel = page.getElementById(`panel-${tab}`);
+
+      const found = [...(panel?.querySelectorAll('.flow-node') ?? [])].filter((mark) =>
+        name.test(mark.getAttribute('aria-label') ?? ''),
+      );
+
+      expect(found).toHaveLength(1);
+
+      if (found[0]?.getAttribute('aria-pressed') !== 'true')
+        found[0]?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+      const card = panel?.querySelector('.flow-inspector');
+
+      return [card?.textContent, card?.querySelector('a[href*="/commit/"]')?.getAttribute('href')?.split('/').at(-1)];
+    };
+
+    expect(read('trains', /^Station, dev at c7,/)).toEqual([
+      'dev at c7Train #7 arrived on 2026-01-07 with 3 pull requests.',
+      'c7',
+    ]);
+    expect(read('trains', /^Station, train #16 /)).toEqual([
+      expect.stringMatching(/^The train has not arrived yet.*It still needs its checks to run, a review\.$/),
+      undefined,
+    ]);
+    expect(read('trains', /^#7,/)).toEqual([expect.stringContaining('Commit on dev: c7'), 'c7']);
+    expect(read('batches', /^#3,/)).toEqual([expect.stringContaining('Commit on main: c3'), 'c3']);
+    expect(read('batches', /^#18,/)).toEqual([expect.stringContaining('Not merged into main yet.'), undefined]);
+    await window.happyDOM.close();
   });
 
   it('places a batch as far from the changes before it as from those after it', () => {

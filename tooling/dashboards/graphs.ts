@@ -556,6 +556,23 @@ function bindFlowNode(node: SVGElement, label: string, pick: () => void): void {
   });
 }
 
+/** Lets go of what is selected in a drawing: by a click where nothing is drawn, or by Escape, the focus kept. */
+function bindLetGo(canvas: HTMLElement, clear: () => void): void {
+  canvas.addEventListener('click', clear);
+  canvas.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    const node = document.activeElement;
+    const id = node instanceof SVGElement ? node.dataset['id'] : undefined;
+    const panel = canvas.closest('[role="tabpanel"]');
+
+    clear();
+
+    if (node?.isConnected === false && id !== undefined)
+      panel?.querySelector<SVGElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
+  });
+}
+
 function drawMermaidFlowchartSvg(
   rt: DashRuntime,
   code: string,
@@ -1774,7 +1791,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     layerBar.append(btn);
   }
 
-  canvas.addEventListener('click', () => {
+  bindLetGo(canvas, () => {
     if (selectedId === '') return;
 
     selectedId = '';
@@ -2098,7 +2115,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     );
     const pkgCanvas = rt.el('div', 'svg-canvas compact');
 
-    pkgCanvas.addEventListener('click', () => {
+    bindLetGo(pkgCanvas, () => {
       if (selectedFile === '') return;
 
       selectedFile = '';
@@ -2595,6 +2612,12 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
     const details = rt.el('details', 'mermaid-details');
 
     details.append(rt.el('summary', undefined, 'View Mermaid source'), rt.el('pre', 'doc-pre', code));
+    bindLetGo(canvas, () => {
+      if (selectedId === '') return;
+
+      selectedId = '';
+      draw();
+    });
     draw();
     card.append(head, canvas, hint, details);
     panel.append(card);
@@ -2866,6 +2889,7 @@ export function renderGraphsDashboard(
       layoutMermaidNodes,
       graphZoom,
       bindFlowNode,
+      bindLetGo,
       graphUrlParams,
       setGraphUrlParams,
       bindSearchListKeys,

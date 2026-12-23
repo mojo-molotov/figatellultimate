@@ -113,6 +113,8 @@ export interface Step {
   readonly state: 'open' | 'merged';
   readonly openedAt: string;
   readonly mergedAt: string | null;
+  /** The commit that merged it into its base. */
+  readonly commit: string | null;
   readonly method: 'squash' | 'merge' | null;
   readonly files: number;
   readonly additions: number;
@@ -297,6 +299,7 @@ export function gitflowFacts(pulls: readonly Pull[], history: History, runs: Run
         state: pull.state === 'open' ? 'open' : 'merged',
         openedAt: pull.openedAt,
         mergedAt: pull.mergedAt,
+        commit: sha,
         method: commit === undefined ? null : commit.parents > 1 ? 'merge' : 'squash',
         files: pull.files,
         additions: pull.additions,
