@@ -11,12 +11,13 @@ import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
 import {
   arr,
   counted,
+  type DashboardKpi,
+  type DashboardRun,
+  type DashRuntime,
   f,
   renderDashboardPage,
+  runOf,
   str,
-  type DashboardKpi,
-  type DashRuntime,
-  type DashboardRun,
 } from './kit.ts';
 
 import { compareGraphs, mountComparison, revisionDiagram, revisionGraphs } from './graph-comparison.ts';
@@ -2836,8 +2837,7 @@ export function renderGraphsDashboard(
       : complete
         ? 'No dependency cycles or boundary violations found. Select a package to inspect its imports.'
         : 'Some check results are missing. Inspect the raw graph before drawing conclusions.',
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'map', label: 'Workspace Map', badge: String(nodesCount) },
       { id: 'mermaid', label: 'Mermaid Flow' },
@@ -2852,8 +2852,6 @@ export function renderGraphsDashboard(
     kpis,
     data: { graph: rawJson, history: options.history, architectureMd: options.architectureMd ?? '' },
     extraStyle: GRAPHS_STYLE,
-    previousRuns: options.previousRuns,
-    latestRun: options.latestRun,
     externalScripts: [MERMAID_SCRIPT],
     clientHelpers: [
       counted,

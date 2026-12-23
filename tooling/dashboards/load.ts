@@ -8,13 +8,14 @@
  */
 import {
   arr,
+  type DashboardKpi,
+  type DashboardRun,
+  type DashRuntime,
   f,
   num,
   renderDashboardPage,
+  runOf,
   str,
-  type DashboardKpi,
-  type DashRuntime,
-  type DashboardRun,
 } from './kit.ts';
 import { BROTLI_LABEL } from '../sizes.ts';
 
@@ -754,8 +755,7 @@ export function renderLoadDashboard(rawJson: unknown, options: DashboardRun = {}
       budgets.length === 0
         ? 'No budget measurements available.'
         : `${String(budgets.length - passed)} over budget, ${String(tight)} within 5% of the limit. Review the tightest budgets first.`,
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'budgets', label: 'Budgets', badge: `${String(passed)}/${String(budgets.length)}` },
@@ -766,8 +766,6 @@ export function renderLoadDashboard(rawJson: unknown, options: DashboardRun = {}
     kpis,
     data: { ...(typeof rawJson === 'object' ? rawJson : {}), brotliLabel: BROTLI_LABEL },
     extraStyle: LOAD_STYLE,
-    previousRuns: options.previousRuns,
-    latestRun: options.latestRun,
     clientFns: [mountLoadOverview, mountLoadBudgets, mountLoadNav, mountLoadPages, mountLoadPagination],
   });
 }

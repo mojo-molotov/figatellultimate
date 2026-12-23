@@ -141,6 +141,7 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
     backRoot: input.backRoot,
     previousRuns: input.previousRuns,
     latestRun: input.latestRun,
+    published: input.published,
   };
 
   switch (input.family) {
