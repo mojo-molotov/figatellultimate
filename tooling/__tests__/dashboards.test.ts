@@ -45,6 +45,11 @@ function expectDashboardRules(html: string | undefined): void {
   expect(html).not.toContain('\u2014');
   expect(html).not.toContain('\u00b7');
 
+  // A screen reader spells or mangles a shortened word: it is written whole, for everyone.
+  const own = (html ?? '').replace(/<script type="application\/json"[\s\S]*?<\/script>/g, '');
+
+  expect(own.match(/(?<=['"`>][^'"`<>\n]{0,60})\b(?:Avg|Perf|A11y|Mem|vs)\b[^'"`<>\n]{0,30}/g)).toBeNull();
+
   const css = [...(html ?? '').matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('');
   const opening = '@media (hover:hover) and (pointer:fine){';
   let outside = '';
@@ -232,7 +237,7 @@ describe('custom report dashboards', () => {
     expect(footer).not.toContain('search-hint');
     expect(footer).not.toContain('<kbd>/</kbd>');
     expect(html).toContain('search-info');
-    expect(html).toContain('Press / to focus search');
+    expect(html).toContain('Press / to focus this input field');
     expect(html).toContain('.tabs>.more-list{max-height:none;overflow:visible}');
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
@@ -528,7 +533,6 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Find package or file path');
     expect(html).toContain('Filter files by full path');
     expect(html).toContain('.search-results[hidden],.search-results:empty{display:none}');
-    expect(html).toContain('Escape to dismiss');
     expect(html).toContain('Isolate');
     expect(html).toContain('Transitive');
     expect(html).toContain('Copy link');
@@ -546,7 +550,7 @@ describe('custom report dashboards', () => {
       'lighthouse',
       '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n| `/blog` | 90 | 100 | 100 | 100 | 0.4 s | 0.6 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n',
       'Page',
-      'Perf',
+      'Performance',
       ['/blog', '/docs'],
     ],
     [
@@ -619,6 +623,24 @@ describe('custom report dashboards', () => {
     expect(press(number)).toBe(`Sorted by ${number}, in descending order.`);
     expect(heard(number)).toEqual(['descending', 'Sorted in descending order. Activate to sort in ascending order.']);
     expect(heard(text)[0]).toBeNull();
+
+    // An acronym stays short on the screen, and is said in full after it.
+    const acronyms = [...page.querySelectorAll('th')]
+      .map((th) => th.querySelector('button') ?? th)
+      .filter((named) => /^[A-Z]{2,}\b/.test(named.textContent))
+      .map((named) => [named.firstChild?.textContent, named.getAttribute('aria-label')]);
+
+    expect(acronyms.filter(([shown, said]) => said?.startsWith(`${shown ?? ''}, `) !== true)).toEqual([]);
+
+    if (family === 'lighthouse') {
+      expect(acronyms).toContainEqual(['LCP', 'LCP, Largest Contentful Paint']);
+      expect(press('LCP')).toBe('Sorted by Largest Contentful Paint, in descending order.');
+    }
+
+    // The "i" of a search field says one thing, not the names of the fields around it.
+    expect([...page.querySelectorAll('.search-info')].map((info) => info.getAttribute('aria-label'))).toContain(
+      'Press / to focus this input field',
+    );
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {

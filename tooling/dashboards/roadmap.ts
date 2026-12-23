@@ -160,7 +160,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   const quadCard = rt.el('section', 'card');
 
   quadCard.append(
-    rt.el('h2', undefined, 'Progress vs Remaining Effort'),
+    rt.el('h2', undefined, 'Progress and Remaining Effort'),
     rt.el(
       'p',
       'card-note',

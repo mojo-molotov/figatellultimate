@@ -62,6 +62,8 @@ interface PreviousRunLink {
 
 interface SortableColumn {
   readonly label: string;
+  /** What an acronym stands for (`LCP`), said after it by a screen reader. */
+  readonly full?: string | undefined;
   readonly key?: string | undefined;
   readonly num?: boolean | undefined;
 }
@@ -795,7 +797,11 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
       th.scope = 'col';
       hr.append(th);
 
-      if (key === undefined) continue;
+      if (key === undefined) {
+        if (col.full !== undefined) th.setAttribute('aria-label', `${label}, ${col.full}`);
+
+        continue;
+      }
 
       const button = el('button', undefined, label);
       const arrow = el('span');
@@ -809,6 +815,10 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
       arrow.setAttribute('aria-hidden', 'true');
       button.type = 'button';
       button.setAttribute('aria-describedby', hint.id);
+
+      // Begins with what is shown, so that a person who speaks to the page can name the button they see.
+      if (col.full !== undefined) button.setAttribute('aria-label', `${label}, ${col.full}`);
+
       button.append(arrow);
       th.replaceChildren(button, hint);
 
@@ -829,7 +839,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
         for (const update of updates) update();
 
         onSort(key, asc);
-        status.textContent = `Sorted by ${label}, ${wayOf(num, asc)}.`;
+        status.textContent = `Sorted by ${col.full ?? label}, ${wayOf(num, asc)}.`;
       });
     }
 
@@ -1059,7 +1069,7 @@ export function tabScrollTarget(scrollY: number, barTop: number): number | undef
 
 function initDashboardShell(mobile: MediaQueryList): void {
   const tipEl = document.getElementById('dash-tip');
-  const SEARCH_TIP = 'Press / to focus search';
+  const SEARCH_TIP = 'Press / to focus this input field';
 
   const showSearchTip = (anchor: HTMLElement): void => {
     if (tipEl === null || mobile.matches) return;
@@ -1107,18 +1117,6 @@ function initDashboardShell(mobile: MediaQueryList): void {
       )
         continue;
 
-      const fields = parent.querySelectorAll<HTMLElement>(':scope > .search-input, :scope > .select-input');
-      const hints = new Set<string>();
-
-      for (const field of fields) {
-        const label = field.getAttribute('aria-label');
-
-        if (field === input) hints.add(label ? `${label}\n${SEARCH_TIP}` : SEARCH_TIP);
-        else if (label) hints.add(label);
-
-        if (field.dataset['help']) hints.add(field.dataset['help']);
-      }
-
       const wrap = document.createElement('span');
 
       wrap.className = 'search-field';
@@ -1127,7 +1125,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
       info.type = 'button';
       info.className = 'search-info';
       info.textContent = 'i';
-      info.setAttribute('aria-label', [...hints].join('\n'));
+      info.setAttribute('aria-label', SEARCH_TIP);
       info.addEventListener('mouseenter', () => {
         showSearchTip(info);
       });
