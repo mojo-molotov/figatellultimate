@@ -32,6 +32,16 @@ const SPAN = /(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g;
  * withoutCode('Run `pnpm dev`, then open it.'); // 'Run , then open it.'
  */
 export function withoutCode(markdown: string): string {
+  return withoutCodeBlocks(markdown).replace(SPAN, (span) => span.replace(/[^\n]/g, ''));
+}
+
+/**
+ * A Markdown text without its code blocks, the code in its lines left: for a reader that quotes the lines.
+ *
+ * @param markdown - The text, in Markdown or MDX.
+ * @returns The rest of it, line for line.
+ */
+export function withoutCodeBlocks(markdown: string): string {
   let open: string | undefined;
 
   const prose = markdown.split('\n').map((line) => {
@@ -46,5 +56,5 @@ export function withoutCode(markdown: string): string {
     return '';
   });
 
-  return prose.join('\n').replace(SPAN, (span) => span.replace(/[^\n]/g, ''));
+  return prose.join('\n');
 }
