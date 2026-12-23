@@ -1,0 +1,505 @@
+{
+  "family": "benchmarks",
+  "title": "Benchmark: 2500 generated posts per locale",
+  "run": "25",
+  "summary": "next build accounts for 41% of sequential time. Runner configurations vary across shards.",
+  "figures": [
+    {
+      "label": "Sequential mean",
+      "value": "591.28 s",
+      "detail": "15 steps"
+    },
+    {
+      "label": "figatellultimate build",
+      "value": "28.77 s",
+      "detail": "Cold median"
+    },
+    {
+      "label": "Peak memory",
+      "value": "8212.1 MiB",
+      "detail": "Highest step peak"
+    },
+    {
+      "label": "V8 profiles",
+      "value": "20",
+      "detail": "10 CPU, 10 heap"
+    }
+  ],
+  "previousRuns": [],
+  "data": {
+    "steps": [
+      {
+        "label": "figatellultimate build",
+        "runs": 5,
+        "meanMs": 28823.2406584,
+        "medianMs": 28772.495827,
+        "stddevMs": 1065.2594377227033,
+        "cvPct": 3.6958350740212595,
+        "iqrMs": 1153.1302340000038,
+        "minMs": 27501.708208,
+        "maxMs": 30279.838734999998,
+        "timesMs": [
+          30279.838734999998,
+          29357.645378,
+          28204.515143999997,
+          28772.495827,
+          27501.708208
+        ],
+        "cpuMs": 62543.76,
+        "peakBytes": 1972560896,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (--no-workers)",
+        "runs": 5,
+        "meanMs": 39220.496339200006,
+        "medianMs": 39089.692511,
+        "stddevMs": 712.7446969098245,
+        "cvPct": 1.8172760761251565,
+        "iqrMs": 689.9419839999973,
+        "minMs": 38461.78121,
+        "maxMs": 40307.573659,
+        "timesMs": [
+          38461.78121,
+          38776.746166000004,
+          39089.692511,
+          40307.573659,
+          39466.68815
+        ],
+        "cpuMs": 53633.799,
+        "peakBytes": 1667279872,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (warm, no-op)",
+        "runs": 5,
+        "meanMs": 5031.1693956,
+        "medianMs": 5015.7669909999995,
+        "stddevMs": 57.557137679119215,
+        "cvPct": 1.1440111265077997,
+        "iqrMs": 88.51008000000002,
+        "minMs": 4967.452185,
+        "maxMs": 5101.893658,
+        "timesMs": [
+          5079.622112,
+          5015.7669909999995,
+          5101.893658,
+          4967.452185,
+          4991.112032
+        ],
+        "cpuMs": 7573.159,
+        "peakBytes": 815849472,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (warm, 1-file edit)",
+        "runs": 5,
+        "meanMs": 5084.059257999999,
+        "medianMs": 5074.955937000001,
+        "stddevMs": 29.507743003842368,
+        "cvPct": 0.580397306687773,
+        "iqrMs": 4.883297999999741,
+        "minMs": 5056.528982,
+        "maxMs": 5134.417345,
+        "timesMs": [
+          5074.755364,
+          5074.955937000001,
+          5056.528982,
+          5134.417345,
+          5079.638661999999
+        ],
+        "cpuMs": 7649.702,
+        "peakBytes": 823403520,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (warm, 1 post added)",
+        "runs": 5,
+        "meanMs": 4924.5794834,
+        "medianMs": 4931.887199,
+        "stddevMs": 34.323166230089114,
+        "cvPct": 0.6969765915198898,
+        "iqrMs": 40.245990999999776,
+        "minMs": 4875.889263,
+        "maxMs": 4962.9700139999995,
+        "timesMs": [
+          4946.198466,
+          4962.9700139999995,
+          4875.889263,
+          4931.887199,
+          4905.952475
+        ],
+        "cpuMs": 7430.751,
+        "peakBytes": 809039872,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (warm, 1 component edited)",
+        "runs": 5,
+        "meanMs": 6846.128317000001,
+        "medianMs": 6841.2416920000005,
+        "stddevMs": 100.91199853216692,
+        "cvPct": 1.4740009806942522,
+        "iqrMs": 143.91572000000087,
+        "minMs": 6715.01811,
+        "maxMs": 6959.765045,
+        "timesMs": [
+          6715.01811,
+          6929.266229000001,
+          6959.765045,
+          6785.350509,
+          6841.2416920000005
+        ],
+        "cpuMs": 19153.769,
+        "peakBytes": 1581189120,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (caches restored, no output)",
+        "runs": 5,
+        "meanMs": 5592.9247132,
+        "medianMs": 5607.7661450000005,
+        "stddevMs": 85.46060145271538,
+        "cvPct": 1.528012727420015,
+        "iqrMs": 111.85310600000048,
+        "minMs": 5486.886717,
+        "maxMs": 5699.577106,
+        "timesMs": [
+          5699.577106,
+          5607.7661450000005,
+          5641.1233520000005,
+          5486.886717,
+          5529.270246
+        ],
+        "cpuMs": 8265.514,
+        "peakBytes": 1014926336,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (without the compiled pages)",
+        "runs": 5,
+        "meanMs": 21886.830157,
+        "medianMs": 21878.456422,
+        "stddevMs": 213.6981370984174,
+        "cvPct": 0.9763777375047201,
+        "iqrMs": 381.53083799999877,
+        "minMs": 21638.439192,
+        "maxMs": 22104.429645,
+        "timesMs": [
+          21638.439192,
+          21715.647344,
+          21878.456422,
+          22104.429645,
+          22097.178182
+        ],
+        "cpuMs": 49786.204,
+        "peakBytes": 2066524160,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate build (without the build cache)",
+        "runs": 5,
+        "meanMs": 10320.511593599998,
+        "medianMs": 10331.337155,
+        "stddevMs": 112.90334698506643,
+        "cvPct": 1.0939704486653605,
+        "iqrMs": 193.04436599999826,
+        "minMs": 10178.959267,
+        "maxMs": 10429.939794,
+        "timesMs": [
+          10331.337155,
+          10427.683058999999,
+          10429.939794,
+          10178.959267,
+          10234.638693
+        ],
+        "cpuMs": 16569.224000000002,
+        "peakBytes": 1379319808,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "next typegen",
+        "runs": 5,
+        "meanMs": 5550.8735084,
+        "medianMs": 5200.2607259999995,
+        "stddevMs": 797.3342919369334,
+        "cvPct": 14.36412288499003,
+        "iqrMs": 114.44684799999959,
+        "minMs": 5116.535578,
+        "maxMs": 6972.8276000000005,
+        "timesMs": [
+          5200.2607259999995,
+          6972.8276000000005,
+          5116.535578,
+          5175.148395,
+          5289.595243
+        ],
+        "cpuMs": 7862.641,
+        "peakBytes": 1591543808,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "typecheck (tsc)",
+        "runs": 5,
+        "meanMs": 4808.574275999999,
+        "medianMs": 4787.013105,
+        "stddevMs": 46.34029687031317,
+        "cvPct": 0.9637013844540472,
+        "iqrMs": 63.277038000000175,
+        "minMs": 4758.206999,
+        "maxMs": 4867.7771840000005,
+        "timesMs": [
+          4846.575565,
+          4758.206999,
+          4783.298527,
+          4787.013105,
+          4867.7771840000005
+        ],
+        "cpuMs": 9117.555,
+        "peakBytes": 664550400,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "typecheck (tsc, incremental)",
+        "runs": 5,
+        "meanMs": 1869.6714359999999,
+        "medianMs": 1870.4467419999999,
+        "stddevMs": 15.718705864153671,
+        "cvPct": 0.8407202228955521,
+        "iqrMs": 6.097306000000117,
+        "minMs": 1844.771367,
+        "maxMs": 1887.8818110000002,
+        "timesMs": [
+          1870.4467419999999,
+          1875.677283,
+          1844.771367,
+          1869.5799769999999,
+          1887.8818110000002
+        ],
+        "cpuMs": 4015.2599999999998,
+        "peakBytes": 508362752,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "next build",
+        "runs": 5,
+        "meanMs": 244236.08706179998,
+        "medianMs": 244027.62691999998,
+        "stddevMs": 7578.464851597164,
+        "cvPct": 3.1029259200666592,
+        "iqrMs": 5064.9854809999815,
+        "minMs": 234743.451882,
+        "maxMs": 255443.97235599998,
+        "timesMs": [
+          255443.97235599998,
+          246015.184816,
+          244027.62691999998,
+          234743.451882,
+          240950.199335
+        ],
+        "cpuMs": 584747.218,
+        "peakBytes": 8611028992,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "next build (warm, no-op)",
+        "runs": 3,
+        "meanMs": 190091.947377,
+        "medianMs": 191257.78096600002,
+        "stddevMs": 8527.066393324621,
+        "cvPct": 4.485758871423054,
+        "iqrMs": 8467.08245549997,
+        "minMs": 181041.948127,
+        "maxMs": 197976.11303799998,
+        "timesMs": [
+          197976.11303799998,
+          181041.948127,
+          191257.78096600002
+        ],
+        "cpuMs": 383347.83599999995,
+        "peakBytes": 3636724736,
+        "memoryLabel": "PSS"
+      },
+      {
+        "label": "figatellultimate search",
+        "runs": 5,
+        "meanMs": 16989.4896432,
+        "medianMs": 16997.746894,
+        "stddevMs": 92.07971493972674,
+        "cvPct": 0.5419804648256836,
+        "iqrMs": 105.61346900000353,
+        "minMs": 16849.140826,
+        "maxMs": 17076.380869,
+        "timesMs": [
+          16849.140826,
+          17064.896548,
+          16959.283078999997,
+          16997.746894,
+          17076.380869
+        ],
+        "cpuMs": 10393.632,
+        "peakBytes": 1786728448,
+        "memoryLabel": "PSS"
+      }
+    ],
+    "baseline": {
+      "label": "next build (baseline)",
+      "medianMs": 257566.638248,
+      "stddevMs": 13656.791275583917,
+      "peakBytes": 8222055424
+    },
+    "caches": [
+      {
+        "name": "Compiled pages",
+        "path": ".content-collections",
+        "bytes": 117108189,
+        "files": 6540
+      },
+      {
+        "name": "Reading times and message keys",
+        "path": "node_modules/.cache/figatellultimate",
+        "bytes": 1047649,
+        "files": 2
+      }
+    ],
+    "envs": [
+      {
+        "shard": "next-attribution",
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cores": 4,
+        "ramGb": 15.608409881591797,
+        "node": "v26.15.0"
+      },
+      {
+        "shard": "pipeline",
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cores": 4,
+        "ramGb": 15.332706451416016,
+        "node": "v26.15.0"
+      },
+      {
+        "shard": "profiles",
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cores": 4,
+        "ramGb": 15.608409881591797,
+        "node": "v26.15.0"
+      }
+    ],
+    "profiles": [
+      {
+        "label": "figatellultimate build",
+        "kind": "cpu",
+        "path": "profiles/figatellultimate-build/CPU.20261223.012234.4286.0.001.cpuprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "cpu",
+        "path": "profiles/figatellultimate-build/CPU.20261223.012240.4286.1.004.cpuprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "cpu",
+        "path": "profiles/figatellultimate-build/CPU.20261223.012240.4286.2.006.cpuprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "cpu",
+        "path": "profiles/figatellultimate-build/CPU.20261223.012240.4286.3.005.cpuprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "cpu",
+        "path": "profiles/figatellultimate-build/CPU.20261223.012240.4286.4.003.cpuprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "heap",
+        "path": "profiles/figatellultimate-build/Heap.20261223.012234.4286.0.002.heapprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "heap",
+        "path": "profiles/figatellultimate-build/Heap.20261223.012240.4286.1.008.heapprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "heap",
+        "path": "profiles/figatellultimate-build/Heap.20261223.012240.4286.2.010.heapprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "heap",
+        "path": "profiles/figatellultimate-build/Heap.20261223.012240.4286.3.009.heapprofile"
+      },
+      {
+        "label": "figatellultimate build",
+        "kind": "heap",
+        "path": "profiles/figatellultimate-build/Heap.20261223.012240.4286.4.007.heapprofile"
+      },
+      {
+        "label": "figatellultimate build (warm, no-op)",
+        "kind": "cpu",
+        "path": "profiles/figatellultimate-build-warm/CPU.20261223.012312.4372.0.001.cpuprofile"
+      },
+      {
+        "label": "figatellultimate build (warm, no-op)",
+        "kind": "heap",
+        "path": "profiles/figatellultimate-build-warm/Heap.20261223.012312.4372.0.002.heapprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "cpu",
+        "path": "profiles/next-build/CPU.20261223.012319.4407.0.001.cpuprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "cpu",
+        "path": "profiles/next-build/CPU.20261223.012334.4443.0.001.cpuprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "cpu",
+        "path": "profiles/next-build/CPU.20261223.012446.4479.0.001.cpuprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "cpu",
+        "path": "profiles/next-build/CPU.20261223.012447.4487.0.001.cpuprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "heap",
+        "path": "profiles/next-build/Heap.20261223.012319.4407.0.002.heapprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "heap",
+        "path": "profiles/next-build/Heap.20261223.012334.4443.0.002.heapprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "heap",
+        "path": "profiles/next-build/Heap.20261223.012446.4479.0.002.heapprofile"
+      },
+      {
+        "label": "next build",
+        "kind": "heap",
+        "path": "profiles/next-build/Heap.20261223.012447.4487.0.002.heapprofile"
+      }
+    ],
+    "history": [
+      {
+        "run": "25",
+        "published": "2026-12-23T02:18:38.968Z",
+        "pipeline": "Intel(R) Xeon(R) 6975P-C, 4 cores, v26.15.0",
+        "next": "AMD EPYC 9V74 80-Core Processor, 4 cores, v26.15.0",
+        "posts": 2500,
+        "coldMs": 28772,
+        "nextMs": 244028,
+        "peakBytes": 8611028992
+      }
+    ],
+    "mixedRunners": true,
+    "run": "25"
+  }
+}

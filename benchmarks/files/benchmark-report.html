@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#25 Benchmark: 2500 generated posts per locale</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --link: #1d4ed8;
+  --action-primary: #1d4ed8;
+  --passed: #15803d;
+  --failed: #dc2626;
+  --broken: #c2410c;
+  --skipped: #64748b;
+  --warn-bg: #fef3c7;
+  --warn-border: #f59e0b;
+  --warn-fg: #78350f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0f1117;
+    --surface: #161922;
+    --surface-alt: #1e2230;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --border-soft: #252b3b;
+    --link: #93c5fd;
+    --action-primary: #2563eb;
+    --passed: #4ade80;
+    --failed: #f87171;
+    --broken: #fb923c;
+    --skipped: #94a3b8;
+    --warn-bg: #3b2a0a;
+    --warn-border: #d97706;
+    --warn-fg: #fde68a;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1117;
+  --surface: #161922;
+  --surface-alt: #1e2230;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+  --border-soft: #252b3b;
+  --link: #93c5fd;
+  --action-primary: #2563eb;
+  --passed: #4ade80;
+  --failed: #f87171;
+  --broken: #fb923c;
+  --skipped: #94a3b8;
+  --warn-bg: #3b2a0a;
+  --warn-border: #d97706;
+  --warn-fg: #fde68a;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: 2.5rem 1.25rem 4rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.55;
+}
+main { max-width: 1200px; min-width: 0; margin: 0 auto; }
+h1 { margin: 0 0 1.25rem; font-size: clamp(1.45rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
+h2 { margin: 0 0 0.75rem; font-size: 1.25rem; letter-spacing: -0.01em; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-soft); }
+h3 { margin: 0; font-size: 1.05rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+p, li, blockquote { overflow-wrap: break-word; }
+p a, li a, p code, li code { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--surface-alt); }
+a { color: var(--link); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+.scroll, .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  margin-top: 1rem;
+}
+table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1.15rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 0.7rem 1.15rem;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap;
+}
+thead th.num, tbody td.num { text-align: right; }
+thead th.center, tbody td.center { text-align: center; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-alt); }
+tbody td:first-child { font-weight: 500; }
+.callout {
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 0.88rem;
+}
+.callout ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.callout ul ul { margin: 0.25rem 0 0.15rem; }
+.parent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+.parent-link a { font-weight: 700; }
+.muted { color: var(--muted); }
+@media (max-width: 720px) {
+  body { padding: 1.75rem 0.85rem 3rem; }
+}
+
+:root {
+  --duration: #2563eb;
+  --memory: #7c3aed;
+  --rss: #059669;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --duration: #60a5fa;
+    --memory: #a78bfa;
+    --rss: #34d399;
+  }
+}
+.summary-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 2.5rem;
+}
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.95rem 1.15rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.summary-item dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+.summary-item dd {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.runner-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.runner-line { display: block; }
+.runner-shard { font-weight: 700; color: var(--fg); }
+.section { margin-top: 3.5rem; }
+.collapsible > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-soft);
+  cursor: pointer;
+  user-select: none;
+}
+.collapsible > summary::-webkit-details-marker { display: none; }
+.collapsible > summary h2 { margin: 0; padding: 0; border: 0; }
+.collapsible > summary:hover .collapse-chevron { color: var(--fg); }
+.collapse-chevron {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-inline-end: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--muted);
+  transform: rotate(225deg);
+  transition: transform 160ms ease, color 160ms ease;
+}
+.collapsible:not([open]) > summary .collapse-chevron { transform: rotate(45deg); }
+.collapsible-body { padding-top: 0.75rem; }
+.swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; }
+.swatch-duration { background: var(--duration); }
+.swatch-memory { background: var(--memory); }
+.swatch-rss { background: var(--rss); }
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.85rem 1.25rem;
+  margin: 1rem 0 1.15rem;
+}
+.control-block { display: grid; gap: 0.35rem; }
+.control-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.control-group {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.ctrl-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.42rem 0.75rem;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ctrl-btn[aria-pressed='true'] { background: var(--surface-alt); border-color: var(--border); color: var(--fg); }
+.control-sort .ctrl-btn[aria-pressed='true'] { background: var(--duration); border-color: var(--duration); color: #ffffff; }
+.ctrl-btn:hover:not([aria-pressed='true']) { background: var(--surface-alt); color: var(--fg); }
+.layer-btn[aria-pressed='false'] .swatch { opacity: 0.35; }
+.layered-svg-wrap {
+  padding: 0.85rem 1rem 0.55rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 0.9rem;
+}
+.chart-empty {
+  min-height: 220px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: pre-wrap;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.layered-svg { display: block; width: 100%; height: auto; }
+.svg-grid { stroke: var(--border-soft); stroke-width: 1; }
+.svg-axis-base { stroke: var(--border); stroke-width: 1.2; }
+.svg-scale-note { fill: var(--duration); font-size: 10.5px; font-weight: 700; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.svg-axis-text { fill: var(--muted); font-size: 11px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.svg-axis-text.is-checked { fill: #ffffff; font-weight: 700; }
+.svg-col { cursor: pointer; transition: opacity 150ms ease, filter 150ms ease; }
+.svg-col.is-dimmed { opacity: 0.18; filter: saturate(0.25); }
+.svg-col.is-dimmed:hover { opacity: 0.55; }
+.svg-col-hit { fill: transparent; transition: fill 120ms ease; }
+.svg-col:hover .svg-col-hit { fill: color-mix(in srgb, var(--surface-alt) 65%, transparent); }
+.svg-spotlight { fill: var(--surface-alt); stroke: var(--duration); stroke-width: 1.4; }
+.svg-x-pill { fill: var(--duration); }
+.svg-bar { transition: opacity 150ms ease; }
+.svg-bar-val { fill: var(--fg); font-size: 10px; font-weight: 700; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.65rem;
+}
+.selection-bar[hidden] { display: none; }
+.selection-count {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.selection-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mini-btn {
+  appearance: none;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mini-btn:hover { border-color: var(--border); color: var(--fg); }
+.mini-btn[aria-pressed='true'] { background: var(--duration); border-color: var(--duration); color: #ffffff; }
+.chart-tooltip {
+  position: fixed;
+  z-index: 10;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  background: var(--fg);
+  color: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.chart-tooltip[hidden] { display: none; }
+.chart-inspector {
+  margin: 0 0 0.95rem;
+  padding: 1rem 1.25rem;
+  border: 1.5px solid var(--duration);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 0.88rem;
+}
+.chart-inspector[hidden] { display: none; }
+.inspector-title { display: block; margin-bottom: 0.7rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.94rem; }
+.inspector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.65rem 1.25rem;
+  margin: 0;
+}
+.inspector-grid dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+.inspector-grid dd { margin: 0.1rem 0 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.compare-summary {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.83rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+thead th, tbody td { text-align: right; }
+thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left; }
+.profiles-table th:nth-child(2), .profiles-table td:nth-child(2),
+.profiles-table th:nth-child(3), .profiles-table td:nth-child(3) { text-align: left; }
+.profiles-table th:nth-child(4), .profiles-table td:nth-child(4) { text-align: right; }
+.badge {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.badge-cpu { background: color-mix(in srgb, var(--duration) 15%, transparent); color: var(--duration); }
+.badge-heap { background: color-mix(in srgb, var(--memory) 15%, transparent); color: var(--memory); }
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+}
+.action-link:hover { border-color: var(--link); text-decoration: none; }
+.method { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.88rem; }
+@media (max-width: 720px) {
+  .chart-controls { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+  .control-block { width: 100%; }
+  .control-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .ctrl-btn { padding: 0.48rem 0.35rem; font-size: 0.76rem; white-space: normal; text-align: center; line-height: 1.25; }
+}
+</style>
+</head>
+<body>
+<main>
+<p class="parent-link"><a href="../">../</a> <span class="muted">Parent Directory</span></p>
+<h1>#25 Benchmark: 2500 generated posts per locale</h1>
+
+<dl class="summary-bar">
+  <div class="summary-item"><dt>Sequential mean duration</dt><dd>591.28 s</dd></div>
+  <div class="summary-item"><dt>Repetitions per step</dt><dd>3 – 5</dd></div>
+  <div class="summary-item"><dt>Timing collection</dt><dd>hyperfine 2</dd></div>
+  <div class="summary-item summary-item-runner"><dt>Runners</dt><dd class="runner-list"><span class="runner-line"><strong class="runner-shard">next-attribution:</strong> <span>AMD EPYC 9V74 (4 cores, 15.6 GiB RAM)</span></span><span class="runner-line"><strong class="runner-shard">pipeline:</strong> <span>Intel Xeon 6975P-C (4 cores, 15.3 GiB RAM)</span></span><span class="runner-line"><strong class="runner-shard">profiles:</strong> <span>AMD EPYC 9V74 (4 cores, 15.6 GiB RAM)</span></span></dd></div>
+</dl>
+<details class="section collapsible chart-section" id="overview-chart" open>
+<summary class="section-summary"><h2>Overview chart</h2><span class="collapse-chevron" aria-hidden="true"></span></summary>
+<div class="collapsible-body">
+<p class="method">Toggle metric layers, sort steps, or click any bar to spotlight and compare selected steps.</p>
+<div class="chart-controls">
+  <div class="control-block">
+    <span class="control-title">Layers</span>
+    <div class="control-group control-layers" role="group" aria-label="Metric layers">
+      <button type="button" class="ctrl-btn layer-btn" data-layer="duration" aria-pressed="true"><span class="swatch swatch-duration" aria-hidden="true"></span>Duration</button>
+      <button type="button" class="ctrl-btn layer-btn" data-layer="memory" aria-pressed="true"><span class="swatch swatch-memory" aria-hidden="true"></span>Peak memory</button>
+      <button type="button" class="ctrl-btn layer-btn" data-layer="rss" aria-pressed="false"><span class="swatch swatch-rss" aria-hidden="true"></span>Peak RSS</button>
+    </div>
+  </div>
+  <div class="control-block">
+    <span class="control-title">Sort</span>
+    <div class="control-group control-sort" role="group" aria-label="Sort order">
+      <button type="button" class="ctrl-btn" data-sort="order" aria-pressed="true">Pipeline</button>
+      <button type="button" class="ctrl-btn" data-sort="duration" aria-pressed="false">Slowest</button>
+      <button type="button" class="ctrl-btn" data-sort="memory" aria-pressed="false">Most memory</button>
+    </div>
+  </div>
+</div>
+<div class="layered-svg-wrap" id="layered-svg-wrap" aria-label="Overview column chart"></div>
+<div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
+<div class="chart-inspector" id="chart-inspector" hidden></div>
+<div class="selection-bar" id="selection-bar">
+  <span class="selection-count" id="selection-count"></span>
+  <div class="selection-actions">
+    <button type="button" class="mini-btn" id="btn-check-all">Check all</button>
+    <button type="button" class="mini-btn" id="btn-check-none">Uncheck all</button>
+    <button type="button" class="mini-btn" id="btn-invert">Invert</button>
+    <button type="button" class="mini-btn" id="btn-filter-checked" aria-pressed="false">Checked only</button>
+  </div>
+</div>
+</div>
+<script type="application/json" id="benchmark-chart-data">[{"index":0,"label":"figatellultimate build","runs":5,"durationMs":28823.2406584,"durationText":"28.82 s","durationPct":12,"sharePct":4.9,"medianText":"28.77 s","iqrText":"1.15 s","stddevText":"1.07 s (3.7%)","rangeText":"27.50 s – 30.28 s","memoryBytes":1972560896,"memoryLabel":"PSS","memoryText":"1881.2 MiB (PSS)","memoryShort":"1881.2 MiB","memoryPct":23,"rssBytes":2047619072,"rssShort":"1952.8 MiB","rssPct":23,"perRunRssText":"1756.0 MiB ± 43.7 MiB","peakRssText":"1952.8 MiB"},{"index":1,"label":"figatellultimate build (--no-workers)","runs":5,"durationMs":39220.496339200006,"durationText":"39.22 s","durationPct":16,"sharePct":6.6,"medianText":"39.09 s","iqrText":"0.69 s","stddevText":"0.71 s (1.8%)","rangeText":"38.46 s – 40.31 s","memoryBytes":1667279872,"memoryLabel":"PSS","memoryText":"1590.0 MiB (PSS)","memoryShort":"1590.0 MiB","memoryPct":19,"rssBytes":1698988032,"rssShort":"1620.3 MiB","rssPct":19,"perRunRssText":"1566.0 MiB ± 37.1 MiB","peakRssText":"1620.3 MiB"},{"index":2,"label":"figatellultimate build (warm, no-op)","runs":5,"durationMs":5031.1693956,"durationText":"5.03 s","durationPct":2,"sharePct":0.9,"medianText":"5.02 s","iqrText":"0.09 s","stddevText":"0.06 s (1.1%)","rangeText":"4.97 s – 5.10 s","memoryBytes":815849472,"memoryLabel":"PSS","memoryText":"778.1 MiB (PSS)","memoryShort":"778.1 MiB","memoryPct":9,"rssBytes":845774848,"rssShort":"806.6 MiB","rssPct":9,"perRunRssText":"786.1 MiB ± 4.3 MiB","peakRssText":"806.6 MiB"},{"index":3,"label":"figatellultimate build (warm, 1-file edit)","runs":5,"durationMs":5084.059257999999,"durationText":"5.08 s","durationPct":2,"sharePct":0.9,"medianText":"5.07 s","iqrText":"0.00 s","stddevText":"0.03 s (0.6%)","rangeText":"5.06 s – 5.13 s","memoryBytes":823403520,"memoryLabel":"PSS","memoryText":"785.3 MiB (PSS)","memoryShort":"785.3 MiB","memoryPct":10,"rssBytes":855089152,"rssShort":"815.5 MiB","rssPct":10,"perRunRssText":"801.1 MiB ± 2.5 MiB","peakRssText":"815.5 MiB"},{"index":4,"label":"figatellultimate build (warm, 1 post added)","runs":5,"durationMs":4924.5794834,"durationText":"4.92 s","durationPct":2,"sharePct":0.8,"medianText":"4.93 s","iqrText":"0.04 s","stddevText":"0.03 s (0.7%)","rangeText":"4.88 s – 4.96 s","memoryBytes":809039872,"memoryLabel":"PSS","memoryText":"771.6 MiB (PSS)","memoryShort":"771.6 MiB","memoryPct":9,"rssBytes":840683520,"rssShort":"801.7 MiB","rssPct":9,"perRunRssText":"790.9 MiB ± 12.3 MiB","peakRssText":"801.7 MiB"},{"index":5,"label":"figatellultimate build (warm, 1 component edited)","runs":5,"durationMs":6846.128317000001,"durationText":"6.85 s","durationPct":3,"sharePct":1.2,"medianText":"6.84 s","iqrText":"0.14 s","stddevText":"0.10 s (1.5%)","rangeText":"6.72 s – 6.96 s","memoryBytes":1581189120,"memoryLabel":"PSS","memoryText":"1507.9 MiB (PSS)","memoryShort":"1507.9 MiB","memoryPct":18,"rssBytes":1613611008,"rssShort":"1538.9 MiB","rssPct":18,"perRunRssText":"1510.6 MiB ± 16.7 MiB","peakRssText":"1538.9 MiB"},{"index":6,"label":"figatellultimate build (caches restored, no output)","runs":5,"durationMs":5592.9247132,"durationText":"5.59 s","durationPct":2,"sharePct":0.9,"medianText":"5.61 s","iqrText":"0.11 s","stddevText":"0.09 s (1.5%)","rangeText":"5.49 s – 5.70 s","memoryBytes":1014926336,"memoryLabel":"PSS","memoryText":"967.9 MiB (PSS)","memoryShort":"967.9 MiB","memoryPct":12,"rssBytes":1045749760,"rssShort":"997.3 MiB","rssPct":12,"perRunRssText":"737.8 MiB ± 22.6 MiB","peakRssText":"997.3 MiB"},{"index":7,"label":"figatellultimate build (without the compiled pages)","runs":5,"durationMs":21886.830157,"durationText":"21.89 s","durationPct":9,"sharePct":3.7,"medianText":"21.88 s","iqrText":"0.38 s","stddevText":"0.21 s (1.0%)","rangeText":"21.64 s – 22.10 s","memoryBytes":2066524160,"memoryLabel":"PSS","memoryText":"1970.8 MiB (PSS)","memoryShort":"1970.8 MiB","memoryPct":24,"rssBytes":2141339648,"rssShort":"2042.1 MiB","rssPct":24,"perRunRssText":"1751.5 MiB ± 70.6 MiB","peakRssText":"2042.1 MiB"},{"index":8,"label":"figatellultimate build (without the build cache)","runs":5,"durationMs":10320.511593599998,"durationText":"10.32 s","durationPct":4,"sharePct":1.7,"medianText":"10.33 s","iqrText":"0.19 s","stddevText":"0.11 s (1.1%)","rangeText":"10.18 s – 10.43 s","memoryBytes":1379319808,"memoryLabel":"PSS","memoryText":"1315.4 MiB (PSS)","memoryShort":"1315.4 MiB","memoryPct":16,"rssBytes":1410252800,"rssShort":"1344.9 MiB","rssPct":16,"perRunRssText":"1337.1 MiB ± 3.2 MiB","peakRssText":"1344.9 MiB"},{"index":9,"label":"next typegen","runs":5,"durationMs":5550.8735084,"durationText":"5.55 s","durationPct":2,"sharePct":0.9,"medianText":"5.20 s","iqrText":"0.11 s","stddevText":"0.80 s (14.4%)","rangeText":"5.12 s – 6.97 s","memoryBytes":1591543808,"memoryLabel":"PSS","memoryText":"1517.8 MiB (PSS)","memoryShort":"1517.8 MiB","memoryPct":18,"rssBytes":1625300992,"rssShort":"1550.0 MiB","rssPct":18,"perRunRssText":"839.6 MiB ± 314.6 MiB","peakRssText":"1550.0 MiB"},{"index":10,"label":"typecheck (tsc)","runs":5,"durationMs":4808.574275999999,"durationText":"4.81 s","durationPct":2,"sharePct":0.8,"medianText":"4.79 s","iqrText":"0.06 s","stddevText":"0.05 s (1.0%)","rangeText":"4.76 s – 4.87 s","memoryBytes":664550400,"memoryLabel":"PSS","memoryText":"633.8 MiB (PSS)","memoryShort":"633.8 MiB","memoryPct":8,"rssBytes":690450432,"rssShort":"658.5 MiB","rssPct":8,"perRunRssText":"657.3 MiB ± 1.0 MiB","peakRssText":"658.5 MiB"},{"index":11,"label":"typecheck (tsc, incremental)","runs":5,"durationMs":1869.6714359999999,"durationText":"1.87 s","durationPct":1,"sharePct":0.3,"medianText":"1.87 s","iqrText":"0.01 s","stddevText":"0.02 s (0.8%)","rangeText":"1.84 s – 1.89 s","memoryBytes":508362752,"memoryLabel":"PSS","memoryText":"484.8 MiB (PSS)","memoryShort":"484.8 MiB","memoryPct":6,"rssBytes":534237184,"rssShort":"509.5 MiB","rssPct":6,"perRunRssText":"506.6 MiB ± 0.6 MiB","peakRssText":"509.5 MiB"},{"index":12,"label":"next build","runs":5,"durationMs":244236.08706179998,"durationText":"244.24 s","durationPct":100,"sharePct":41.3,"medianText":"244.03 s","iqrText":"5.06 s","stddevText":"7.58 s (3.1%)","rangeText":"234.74 s – 255.44 s","memoryBytes":8611028992,"memoryLabel":"PSS","memoryText":"8212.1 MiB (PSS)","memoryShort":"8212.1 MiB","memoryPct":100,"rssBytes":8914468864,"rssShort":"8501.5 MiB","rssPct":100,"perRunRssText":"6037.4 MiB ± 112.2 MiB","peakRssText":"8501.5 MiB"},{"index":13,"label":"next build (warm, no-op)","runs":3,"durationMs":190091.947377,"durationText":"190.09 s","durationPct":78,"sharePct":32.1,"medianText":"191.26 s","iqrText":"8.47 s","stddevText":"8.53 s (4.5%)","rangeText":"181.04 s – 197.98 s","memoryBytes":3636724736,"memoryLabel":"PSS","memoryText":"3468.3 MiB (PSS)","memoryShort":"3468.3 MiB","memoryPct":42,"rssBytes":3889782784,"rssShort":"3709.6 MiB","rssPct":44,"perRunRssText":"1882.6 MiB ± 526.0 MiB","peakRssText":"3709.6 MiB"},{"index":14,"label":"figatellultimate search","runs":5,"durationMs":16989.4896432,"durationText":"16.99 s","durationPct":7,"sharePct":2.9,"medianText":"17.00 s","iqrText":"0.11 s","stddevText":"0.09 s (0.5%)","rangeText":"16.85 s – 17.08 s","memoryBytes":1786728448,"memoryLabel":"PSS","memoryText":"1704.0 MiB (PSS)","memoryShort":"1704.0 MiB","memoryPct":21,"rssBytes":1817157632,"rssShort":"1733.0 MiB","rssPct":20,"perRunRssText":"723.7 MiB ± 27.4 MiB","peakRssText":"1733.0 MiB"}]</script>
+<script type="module">
+const raw = document.getElementById('benchmark-chart-data')?.textContent;
+const inspector = document.getElementById('chart-inspector');
+const svgWrap = document.getElementById('layered-svg-wrap');
+const tooltip = document.getElementById('chart-tooltip');
+const selectionBar = document.getElementById('selection-bar');
+const selectionCount = document.getElementById('selection-count');
+const btnCheckAll = document.getElementById('btn-check-all');
+const btnCheckNone = document.getElementById('btn-check-none');
+const btnInvert = document.getElementById('btn-invert');
+const btnFilterChecked = document.getElementById('btn-filter-checked');
+if (raw && inspector && svgWrap && selectionCount) {
+  const data = JSON.parse(raw);
+  const layers = { duration: true, memory: true, rss: false };
+  let sortBy = 'order';
+  let onlyChecked = false;
+  const checked = new Set();
+  const totalDurationMs = data.reduce((sum, item) => sum + item.durationMs, 0);
+  const hoverPointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  const fmtSeconds = (ms) => (ms / 1000).toFixed(2) + ' s';
+  const fmtMib = (bytes) => (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
+  const compactSeconds = (ms) => {
+    const s = ms / 1000;
+    return s >= 100 ? s.toFixed(0) + 's' : s >= 10 ? s.toFixed(1) + 's' : s.toFixed(2) + 's';
+  };
+  const compactMib = (bytes) => {
+    const m = bytes / (1024 * 1024);
+    return m >= 1000 ? (m / 1024).toFixed(1) + 'G' : m.toFixed(0) + 'M';
+  };
+  const shortLabel = (label) => (label.length > 20 ? label.slice(0, 19) + '…' : label);
+
+  const sortedItems = () => {
+    const items = [...data];
+    if (sortBy === 'duration') items.sort((a, b) => b.durationMs - a.durationMs);
+    else if (sortBy === 'memory') items.sort((a, b) => b.memoryBytes - a.memoryBytes);
+    else items.sort((a, b) => a.index - b.index);
+    return items;
+  };
+
+  const toggleItem = (index) => {
+    if (checked.has(index)) checked.delete(index);
+    else checked.add(index);
+    if (checked.size === 0 && onlyChecked) {
+      onlyChecked = false;
+      btnFilterChecked?.setAttribute('aria-pressed', 'false');
+    }
+    render();
+  };
+
+  const scaleFor = (items) => {
+    const base = onlyChecked && items.length > 0 ? items : data;
+    return {
+      rescaled: onlyChecked && items.length > 0 && items.length < data.length,
+      maxDuration: Math.max(1, ...base.map((item) => item.durationMs)),
+      maxMemory: Math.max(1, ...base.map((item) => item.memoryBytes)),
+      maxRss: Math.max(1, ...base.map((item) => item.rssBytes)),
+    };
+  };
+
+  const pctOf = (value, max) => Math.min(100, Math.round((value / max) * 100));
+
+  const showTooltip = (event, label) => {
+    if (!tooltip || !hoverPointer.matches) return;
+    tooltip.textContent = label;
+    tooltip.hidden = false;
+    const bounds = tooltip.getBoundingClientRect();
+    const halfWidth = bounds.width / 2;
+    const x = Math.min(window.innerWidth - halfWidth - 12, Math.max(halfWidth + 12, event.clientX));
+    const y = Math.max(bounds.height + 12, event.clientY);
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  };
+
+  const renderColumnChart = (items, scales) => {
+    svgWrap.innerHTML = '';
+    if (tooltip) tooltip.hidden = true;
+    const activeLayers = [
+      layers.duration
+        ? {
+            key: 'duration',
+            color: 'var(--duration)',
+            label: 'Duration',
+            pct: (item) => pctOf(item.durationMs, scales.maxDuration),
+            compact: (item) => compactSeconds(item.durationMs),
+          }
+        : null,
+      layers.memory
+        ? {
+            key: 'memory',
+            color: 'var(--memory)',
+            label: 'Peak memory',
+            pct: (item) => pctOf(item.memoryBytes, scales.maxMemory),
+            compact: (item) => compactMib(item.memoryBytes),
+          }
+        : null,
+      layers.rss
+        ? {
+            key: 'rss',
+            color: 'var(--rss)',
+            label: 'Peak RSS',
+            pct: (item) => pctOf(item.rssBytes, scales.maxRss),
+            compact: (item) => compactMib(item.rssBytes),
+          }
+        : null,
+    ].filter(Boolean);
+
+    if (items.length === 0) {
+      const msg = document.createElement('p');
+      msg.className = 'method';
+      msg.textContent = 'No steps match the current filter.';
+      svgWrap.append(msg);
+      return;
+    }
+
+    if (activeLayers.length === 0) {
+      const msg = document.createElement('p');
+      msg.className = 'chart-empty';
+      msg.textContent = '⚠️  Enable at least one layer above to display the chart.';
+      svgWrap.append(msg);
+      return;
+    }
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const w = 760;
+    const h = 236;
+    const padL = 44;
+    const padR = 16;
+    const padT = 26;
+    const padB = 38;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const hasChecked = checked.size > 0;
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('class', 'layered-svg' + (hasChecked ? ' has-checked' : ''));
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Grouped column comparison of ' + activeLayers.map((l) => l.label).join(', '));
+
+    if (scales.rescaled) {
+      const badge = document.createElementNS(ns, 'text');
+      badge.setAttribute('x', String(w - padR));
+      badge.setAttribute('y', '13');
+      badge.setAttribute('text-anchor', 'end');
+      badge.setAttribute('class', 'svg-scale-note');
+      badge.textContent = '100% = max of checked steps';
+      svg.append(badge);
+    }
+
+    for (const tick of [0, 25, 50, 75, 100]) {
+      const y = padT + plotH - (tick / 100) * plotH;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', String(padL));
+      line.setAttribute('x2', String(w - padR));
+      line.setAttribute('y1', String(y));
+      line.setAttribute('y2', String(y));
+      line.setAttribute('class', tick === 0 ? 'svg-axis-base' : 'svg-grid');
+      svg.append(line);
+      const label = document.createElementNS(ns, 'text');
+      label.setAttribute('x', String(padL - 8));
+      label.setAttribute('y', String(y + 4));
+      label.setAttribute('text-anchor', 'end');
+      label.setAttribute('class', 'svg-axis-text');
+      label.textContent = tick + '%';
+      svg.append(label);
+    }
+
+    const slotW = plotW / items.length;
+    const slotPad = Math.min(14, Math.max(4, slotW * 0.12));
+    const innerW = Math.max(12, slotW - slotPad * 2);
+    const barGap = activeLayers.length > 1 ? Math.min(6, Math.max(2, innerW * 0.08)) : 0;
+    const barW = Math.min(34, (innerW - barGap * (activeLayers.length - 1)) / activeLayers.length);
+    const clusterW = barW * activeLayers.length + barGap * (activeLayers.length - 1);
+
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i];
+      const isChecked = checked.has(item.index);
+      const slotX = padL + i * slotW;
+      const centerX = slotX + slotW / 2;
+      const startX = centerX - clusterW / 2;
+
+      const group = document.createElementNS(ns, 'g');
+      group.setAttribute(
+        'class',
+        'svg-col' + (isChecked ? ' is-checked' : hasChecked ? ' is-dimmed' : ''),
+      );
+      group.addEventListener('click', () => toggleItem(item.index));
+      group.addEventListener('mouseenter', (event) => showTooltip(event, item.label));
+      group.addEventListener('mousemove', (event) => showTooltip(event, item.label));
+      group.addEventListener('mouseleave', () => {
+        if (tooltip) tooltip.hidden = true;
+      });
+
+      const hit = document.createElementNS(ns, 'rect');
+      hit.setAttribute('x', String(slotX + 2));
+      hit.setAttribute('y', String(padT - 8));
+      hit.setAttribute('width', String(Math.max(8, slotW - 4)));
+      hit.setAttribute('height', String(plotH + padB + 4));
+      hit.setAttribute('rx', '8');
+      hit.setAttribute('class', isChecked ? 'svg-spotlight' : 'svg-col-hit');
+      group.append(hit);
+
+      const showDirectLabels = isChecked && (activeLayers.length === 1 || items.length <= 6 || onlyChecked);
+
+      activeLayers.forEach((layer, layerIndex) => {
+        const pct = layer.pct(item);
+        const barH = Math.max(3, (pct / 100) * plotH);
+        const x = startX + layerIndex * (barW + barGap);
+        const y = padT + plotH - barH;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', String(x));
+        rect.setAttribute('y', String(y));
+        rect.setAttribute('width', String(barW));
+        rect.setAttribute('height', String(barH));
+        rect.setAttribute('rx', '3.5');
+        rect.setAttribute('fill', layer.color);
+        rect.setAttribute('class', 'svg-bar');
+        group.append(rect);
+
+        if (showDirectLabels) {
+          const valText = document.createElementNS(ns, 'text');
+          valText.setAttribute('x', String(x + barW / 2));
+          valText.setAttribute('y', String(Math.max(padT + 9, y - 5)));
+          valText.setAttribute('text-anchor', 'middle');
+          valText.setAttribute('class', 'svg-bar-val');
+          valText.textContent = layer.compact(item);
+          group.append(valText);
+        }
+      });
+
+      const labelText = items.length <= 3 ? shortLabel(item.label) : '#' + (i + 1);
+      if (isChecked) {
+        const pillW = Math.min(slotW - 6, Math.max(28, labelText.length * 7 + 12));
+        const pill = document.createElementNS(ns, 'rect');
+        pill.setAttribute('x', String(centerX - pillW / 2));
+        pill.setAttribute('y', String(padT + plotH + 9));
+        pill.setAttribute('width', String(pillW));
+        pill.setAttribute('height', '19');
+        pill.setAttribute('rx', '9.5');
+        pill.setAttribute('class', 'svg-x-pill');
+        group.append(pill);
+      }
+
+      const xText = document.createElementNS(ns, 'text');
+      xText.setAttribute('x', String(centerX));
+      xText.setAttribute('y', String(padT + plotH + 22));
+      xText.setAttribute('text-anchor', 'middle');
+      xText.setAttribute('class', 'svg-axis-text svg-x-label' + (isChecked ? ' is-checked' : ''));
+      xText.textContent = labelText;
+      group.append(xText);
+
+      svg.append(group);
+    }
+
+    svgWrap.append(svg);
+  };
+
+  const renderInspector = (ordered) => {
+    const selected = ordered.filter((item) => checked.has(item.index));
+    const stepLabel = (item) => '#' + (ordered.indexOf(item) + 1) + ' ' + item.label;
+    selectionCount.textContent = selected.length + ' / ' + data.length + ' checked';
+    inspector.innerHTML = '';
+
+    if (selected.length === 0) {
+      inspector.hidden = true;
+      return;
+    }
+
+    inspector.hidden = false;
+
+    if (selected.length === 1) {
+      const item = selected[0];
+      const title = document.createElement('strong');
+      title.className = 'inspector-title';
+      title.textContent = stepLabel(item);
+      const grid = document.createElement('dl');
+      grid.className = 'inspector-grid';
+      const pairs = [
+        ...(layers.duration
+          ? [
+              ['Mean', item.durationText + ' (' + item.sharePct + '% of total)'],
+              ['Median (IQR)', item.medianText + ' (' + item.iqrText + ')'],
+              ['Stddev (CV)', item.stddevText],
+              ['Min – Max', item.rangeText],
+            ]
+          : []),
+        ...(layers.memory ? [['Peak memory', item.memoryText]] : []),
+        ...(layers.rss
+          ? [
+              ['Per-run RSS', item.perRunRssText],
+              ['Peak RSS', item.peakRssText],
+            ]
+          : []),
+      ];
+      for (const [k, v] of pairs) {
+        const wrap = document.createElement('div');
+        const dt = document.createElement('dt');
+        dt.textContent = k;
+        const dd = document.createElement('dd');
+        dd.textContent = v;
+        wrap.append(dt, dd);
+        grid.append(wrap);
+      }
+      inspector.append(title, grid);
+      return;
+    }
+
+    const summaryParts = [selected.length + ' steps checked'];
+    if (layers.duration) {
+      const sumMs = selected.reduce((sum, item) => sum + item.durationMs, 0);
+      const sumShare = totalDurationMs > 0 ? ((sumMs / totalDurationMs) * 100).toFixed(1) : '0.0';
+      summaryParts.push('Combined mean: ' + fmtSeconds(sumMs) + ' (' + sumShare + '% of total)');
+    }
+    if (layers.memory) {
+      const maxMem = Math.max(...selected.map((item) => item.memoryBytes));
+      summaryParts.push('Max peak memory: ' + fmtMib(maxMem));
+    }
+    if (layers.rss) {
+      const maxRss = Math.max(...selected.map((item) => item.rssBytes));
+      summaryParts.push('Max peak RSS: ' + fmtMib(maxRss));
+    }
+
+    const header = document.createElement('div');
+    header.className = 'compare-summary';
+    header.textContent = summaryParts.join(', ');
+
+    const scroll = document.createElement('div');
+    scroll.className = 'table-scroll';
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    const headings = [
+      'Step',
+      ...(layers.duration ? ['Mean', 'Median (IQR)', 'Stddev (CV)'] : []),
+      ...(layers.memory ? ['Peak memory'] : []),
+      ...(layers.rss ? ['Peak RSS'] : []),
+    ];
+    for (const hText of headings) {
+      const th = document.createElement('th');
+      th.textContent = hText;
+      headRow.append(th);
+    }
+    thead.append(headRow);
+    const tbody = document.createElement('tbody');
+    for (const item of selected) {
+      const tr = document.createElement('tr');
+      const cells = [
+        stepLabel(item),
+        ...(layers.duration
+          ? [
+              item.durationText + ' (' + item.sharePct + '%)',
+              item.medianText + ' (' + item.iqrText + ')',
+              item.stddevText,
+            ]
+          : []),
+        ...(layers.memory ? [item.memoryText] : []),
+        ...(layers.rss ? [item.peakRssText] : []),
+      ];
+      cells.forEach((text, idx) => {
+        const td = document.createElement('td');
+        if (idx === 0) td.className = 'col-step';
+        td.textContent = text;
+        tr.append(td);
+      });
+      tbody.append(tr);
+    }
+    table.append(thead, tbody);
+    scroll.append(table);
+    inspector.append(header, scroll);
+  };
+
+  const render = () => {
+    const ordered = sortedItems();
+    const visible = onlyChecked ? ordered.filter((item) => checked.has(item.index)) : ordered;
+    const scales = scaleFor(visible);
+    const hasLayers = layers.duration || layers.memory || layers.rss;
+
+    if (selectionBar) selectionBar.hidden = !hasLayers;
+    for (const button of [btnCheckAll, btnCheckNone, btnInvert, btnFilterChecked]) {
+      if (button) button.disabled = !hasLayers;
+    }
+
+    renderColumnChart(visible, scales);
+    if (hasLayers) renderInspector(visible);
+    else inspector.hidden = true;
+  };
+
+  for (const button of document.querySelectorAll('[data-layer]')) {
+    button.addEventListener('click', () => {
+      const key = button.getAttribute('data-layer');
+      if (!key || !(key in layers)) return;
+      layers[key] = !layers[key];
+      button.setAttribute('aria-pressed', String(layers[key]));
+      render();
+    });
+  }
+
+  for (const button of document.querySelectorAll('[data-sort]')) {
+    button.addEventListener('click', () => {
+      sortBy = button.getAttribute('data-sort') ?? 'order';
+      for (const sibling of document.querySelectorAll('[data-sort]')) {
+        sibling.setAttribute('aria-pressed', String(sibling === button));
+      }
+      render();
+    });
+  }
+
+  const snapToChartWhenOutOfView = () => {
+    const chart = document.getElementById('overview-chart');
+    if (!chart) return;
+    const bounds = chart.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      chart.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+  };
+
+  btnCheckAll?.addEventListener('click', () => {
+    for (const item of data) checked.add(item.index);
+    render();
+  });
+
+  btnCheckNone?.addEventListener('click', () => {
+    checked.clear();
+    onlyChecked = false;
+    btnFilterChecked?.setAttribute('aria-pressed', 'false');
+    render();
+    snapToChartWhenOutOfView();
+  });
+
+  btnInvert?.addEventListener('click', () => {
+    for (const item of data) {
+      if (checked.has(item.index)) checked.delete(item.index);
+      else checked.add(item.index);
+    }
+    if (checked.size === 0) {
+      onlyChecked = false;
+      btnFilterChecked?.setAttribute('aria-pressed', 'false');
+    }
+    render();
+    snapToChartWhenOutOfView();
+  });
+
+  btnFilterChecked?.addEventListener('click', () => {
+    onlyChecked = !onlyChecked;
+    btnFilterChecked.setAttribute('aria-pressed', String(onlyChecked));
+    render();
+  });
+
+  render();
+}
+</script>
+</details>
+<section class="section"><h2>What the workers bring</h2><p class="method">The same cold build, pages compiled by worker threads, then on the main thread only (<code>--no-workers</code>). Medians, on the same machine; CPU time adds up every thread. A build that finds its pages in the cache starts no worker.</p><div class="table-scroll"><table><thead><tr><th>Measurement</th><th>Without workers</th><th>With workers</th><th>Difference</th></tr></thead><tbody><tr><td class="col-step">Duration</td><td>39.09 s</td><td>28.77 s</td><td>−10.32 s (−26.4%)</td></tr><tr><td class="col-step">Speed</td><td>1.0×</td><td>1.4×</td><td>+35.9%</td></tr><tr><td class="col-step">CPU time</td><td>53.63 s</td><td>62.54 s</td><td>+8.91 s (+16.6%)</td></tr><tr><td class="col-step">Cores busy on average</td><td>1.4</td><td>2.2</td><td>n/a</td></tr><tr><td class="col-step">Peak memory</td><td>1590.0 MiB</td><td>1881.2 MiB</td><td>+291.1 MiB (+18.3%)</td></tr></tbody></table></div></section><section class="section"><h2>What the caches save</h2><p class="method">A cold build starts without any cache; every other row keeps them all but what it names. Medians, each row against the cold step of the same machine.</p><div class="table-scroll"><table><thead><tr><th>Situation</th><th>Cold</th><th>With the caches</th><th>Difference</th><th>Speedup</th><th>Peak memory</th></tr></thead><tbody><tr><td class="col-step">Nothing changed</td><td>28.77 s</td><td>5.02 s</td><td>−23.76 s</td><td>5.7×</td><td>1881.2 MiB → 778.1 MiB</td></tr><tr><td class="col-step">One post edited</td><td>28.77 s</td><td>5.07 s</td><td>−23.70 s</td><td>5.7×</td><td>1881.2 MiB → 785.3 MiB</td></tr><tr><td class="col-step">One post added, or removed</td><td>28.77 s</td><td>4.93 s</td><td>−23.84 s</td><td>5.8×</td><td>1881.2 MiB → 771.6 MiB</td></tr><tr><td class="col-step">One component of the app edited</td><td>28.77 s</td><td>6.84 s</td><td>−21.93 s</td><td>4.2×</td><td>1881.2 MiB → 1507.9 MiB</td></tr><tr><td class="col-step">A CI that restores the caches, nothing generated yet</td><td>28.77 s</td><td>5.61 s</td><td>−23.16 s</td><td>5.1×</td><td>1881.2 MiB → 967.9 MiB</td></tr><tr><td class="col-step">Without <code>.content-collections</code></td><td>28.77 s</td><td>21.88 s</td><td>−6.89 s</td><td>1.3×</td><td>1881.2 MiB → 1970.8 MiB</td></tr><tr><td class="col-step">Without <code>node_modules/.cache/figatellultimate</code></td><td>28.77 s</td><td>10.33 s</td><td>−18.44 s</td><td>2.8×</td><td>1881.2 MiB → 1315.4 MiB</td></tr><tr><td class="col-step">Typecheck, nothing changed</td><td>4.79 s</td><td>1.87 s</td><td>−2.92 s</td><td>2.6×</td><td>633.8 MiB → 484.8 MiB</td></tr><tr><td class="col-step">Next build, nothing changed</td><td>244.03 s</td><td>191.26 s</td><td>−52.77 s</td><td>1.3×</td><td>8212.1 MiB → 3468.3 MiB</td></tr></tbody></table></div><div class="table-scroll"><table><thead><tr><th>Cache</th><th>Folder</th><th>Size</th><th>Files</th><th>Time it saves alone</th></tr></thead><tbody><tr><td class="col-step">Compiled pages</td><td><code>.content-collections</code></td><td>111.7 MiB</td><td>6540</td><td>16.86 s</td></tr><tr><td class="col-step">Reading times and message keys</td><td><code>node_modules/.cache/figatellultimate</code></td><td>1.0 MiB</td><td>2</td><td>5.32 s</td></tr></tbody></table></div></section>
+<section class="section"><h2>Attribution to figatellultimate</h2><p class="method">Both builds start from a clean <code>.next/</code> per run over the same prebuilt <code>.figatellultimate/</code>. This run does not tell figatellultimate’s share: the difference is no larger than the two builds’ spread (± 21.24 s).</p><div class="table-scroll"><table><thead><tr><th>Measurement</th><th>With figatellultimate</th><th>Baseline</th><th>Difference</th></tr></thead><tbody><tr><td class="col-step">Next build duration (median)</td><td>244.03 s</td><td>257.57 s</td><td><strong>−13.54 s</strong></td></tr><tr><td class="col-step">Next build duration (mean)</td><td>244.24 s</td><td>253.18 s</td><td><strong>−8.95 s</strong></td></tr><tr><td class="col-step">Next build peak memory</td><td>8212.1 MiB</td><td>7841.2 MiB</td><td><strong>+371.0 MiB</strong></td></tr><tr><td class="col-step">Standalone build plus wrapper duration (median)</td><td>272.80 s</td><td>257.57 s</td><td><strong>+15.23 s</strong></td></tr></tbody></table></div></section>
+
+<section class="section">
+<h2>CPU flame graphs and heap allocations</h2>
+<p class="method">CPU profiles are V8 samples and exclude native Turbopack execution. Heap profiles show sampled JavaScript allocations and exclude native allocations.</p><div class="table-scroll"><table class="profiles-table"><thead><tr><th>Step</th><th>Profile</th><th>Raw file</th><th>Interactive viewer</th></tr></thead><tbody><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/figatellultimate-build/CPU.20261223.012234.4286.0.001.cpuprofile">CPU.20261223.012234.4286.0.001.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FCPU.20261223.012234.4286.0.001.cpuprofile&amp;title=figatellultimate%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/figatellultimate-build/CPU.20261223.012240.4286.1.004.cpuprofile">CPU.20261223.012240.4286.1.004.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FCPU.20261223.012240.4286.1.004.cpuprofile&amp;title=figatellultimate%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/figatellultimate-build/CPU.20261223.012240.4286.2.006.cpuprofile">CPU.20261223.012240.4286.2.006.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FCPU.20261223.012240.4286.2.006.cpuprofile&amp;title=figatellultimate%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/figatellultimate-build/CPU.20261223.012240.4286.3.005.cpuprofile">CPU.20261223.012240.4286.3.005.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FCPU.20261223.012240.4286.3.005.cpuprofile&amp;title=figatellultimate%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/figatellultimate-build/CPU.20261223.012240.4286.4.003.cpuprofile">CPU.20261223.012240.4286.4.003.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FCPU.20261223.012240.4286.4.003.cpuprofile&amp;title=figatellultimate%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/figatellultimate-build/Heap.20261223.012234.4286.0.002.heapprofile">Heap.20261223.012234.4286.0.002.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FHeap.20261223.012234.4286.0.002.heapprofile&amp;title=figatellultimate%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/figatellultimate-build/Heap.20261223.012240.4286.1.008.heapprofile">Heap.20261223.012240.4286.1.008.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FHeap.20261223.012240.4286.1.008.heapprofile&amp;title=figatellultimate%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/figatellultimate-build/Heap.20261223.012240.4286.2.010.heapprofile">Heap.20261223.012240.4286.2.010.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FHeap.20261223.012240.4286.2.010.heapprofile&amp;title=figatellultimate%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/figatellultimate-build/Heap.20261223.012240.4286.3.009.heapprofile">Heap.20261223.012240.4286.3.009.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FHeap.20261223.012240.4286.3.009.heapprofile&amp;title=figatellultimate%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/figatellultimate-build/Heap.20261223.012240.4286.4.007.heapprofile">Heap.20261223.012240.4286.4.007.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build%2FHeap.20261223.012240.4286.4.007.heapprofile&amp;title=figatellultimate%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build (warm, no-op)</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/figatellultimate-build-warm/CPU.20261223.012312.4372.0.001.cpuprofile">CPU.20261223.012312.4372.0.001.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build-warm%2FCPU.20261223.012312.4372.0.001.cpuprofile&amp;title=figatellultimate%20build%20(warm%2C%20no-op)%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">figatellultimate build (warm, no-op)</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/figatellultimate-build-warm/Heap.20261223.012312.4372.0.002.heapprofile">Heap.20261223.012312.4372.0.002.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Ffigatellultimate-build-warm%2FHeap.20261223.012312.4372.0.002.heapprofile&amp;title=figatellultimate%20build%20(warm%2C%20no-op)%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/next-build/CPU.20261223.012319.4407.0.001.cpuprofile">CPU.20261223.012319.4407.0.001.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FCPU.20261223.012319.4407.0.001.cpuprofile&amp;title=next%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/next-build/CPU.20261223.012334.4443.0.001.cpuprofile">CPU.20261223.012334.4443.0.001.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FCPU.20261223.012334.4443.0.001.cpuprofile&amp;title=next%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/next-build/CPU.20261223.012446.4479.0.001.cpuprofile">CPU.20261223.012446.4479.0.001.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FCPU.20261223.012446.4479.0.001.cpuprofile&amp;title=next%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-cpu">CPU</span></td><td class="col-file"><a href="profiles/next-build/CPU.20261223.012447.4487.0.001.cpuprofile">CPU.20261223.012447.4487.0.001.cpuprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FCPU.20261223.012447.4487.0.001.cpuprofile&amp;title=next%20build%20(CPU)">Open flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/next-build/Heap.20261223.012319.4407.0.002.heapprofile">Heap.20261223.012319.4407.0.002.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FHeap.20261223.012319.4407.0.002.heapprofile&amp;title=next%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/next-build/Heap.20261223.012334.4443.0.002.heapprofile">Heap.20261223.012334.4443.0.002.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FHeap.20261223.012334.4443.0.002.heapprofile&amp;title=next%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/next-build/Heap.20261223.012446.4479.0.002.heapprofile">Heap.20261223.012446.4479.0.002.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FHeap.20261223.012446.4479.0.002.heapprofile&amp;title=next%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr><tr><td class="col-step">next build</td><td><span class="badge badge-heap">Heap</span></td><td class="col-file"><a href="profiles/next-build/Heap.20261223.012447.4487.0.002.heapprofile">Heap.20261223.012447.4487.0.002.heapprofile</a></td><td class="col-action"><a class="action-link" href="speedscope/index.html#profileURL=..%2Fprofiles%2Fnext-build%2FHeap.20261223.012447.4487.0.002.heapprofile&amp;title=next%20build%20(heap%20allocations)">Open allocation flame graph ↗</a></td></tr></tbody></table></div>
+</section>
+<section class="section">
+<h2>Measurements</h2>
+<div class="table-scroll">
+<table><thead><tr><th>Step</th><th>Runs</th><th>Mean</th><th>Stddev (CV)</th><th>Median</th><th>IQR</th><th>Min</th><th>Max</th><th>Peak memory</th><th>Per-run RSS</th><th>Peak RSS</th></tr></thead><tbody>
+<tr><td class="col-step">figatellultimate build</td><td>5</td><td>28.82 s</td><td>1.07 s (3.7%)</td><td>28.77 s</td><td>1.15 s</td><td>27.50 s</td><td>30.28 s</td><td>1881.2 MiB (PSS)</td><td>1756.0 MiB ± 43.7 MiB</td><td>1952.8 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (--no-workers)</td><td>5</td><td>39.22 s</td><td>0.71 s (1.8%)</td><td>39.09 s</td><td>0.69 s</td><td>38.46 s</td><td>40.31 s</td><td>1590.0 MiB (PSS)</td><td>1566.0 MiB ± 37.1 MiB</td><td>1620.3 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (warm, no-op)</td><td>5</td><td>5.03 s</td><td>0.06 s (1.1%)</td><td>5.02 s</td><td>0.09 s</td><td>4.97 s</td><td>5.10 s</td><td>778.1 MiB (PSS)</td><td>786.1 MiB ± 4.3 MiB</td><td>806.6 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (warm, 1-file edit)</td><td>5</td><td>5.08 s</td><td>0.03 s (0.6%)</td><td>5.07 s</td><td>0.00 s</td><td>5.06 s</td><td>5.13 s</td><td>785.3 MiB (PSS)</td><td>801.1 MiB ± 2.5 MiB</td><td>815.5 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (warm, 1 post added)</td><td>5</td><td>4.92 s</td><td>0.03 s (0.7%)</td><td>4.93 s</td><td>0.04 s</td><td>4.88 s</td><td>4.96 s</td><td>771.6 MiB (PSS)</td><td>790.9 MiB ± 12.3 MiB</td><td>801.7 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (warm, 1 component edited)</td><td>5</td><td>6.85 s</td><td>0.10 s (1.5%)</td><td>6.84 s</td><td>0.14 s</td><td>6.72 s</td><td>6.96 s</td><td>1507.9 MiB (PSS)</td><td>1510.6 MiB ± 16.7 MiB</td><td>1538.9 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (caches restored, no output)</td><td>5</td><td>5.59 s</td><td>0.09 s (1.5%)</td><td>5.61 s</td><td>0.11 s</td><td>5.49 s</td><td>5.70 s</td><td>967.9 MiB (PSS)</td><td>737.8 MiB ± 22.6 MiB</td><td>997.3 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (without the compiled pages)</td><td>5</td><td>21.89 s</td><td>0.21 s (1.0%)</td><td>21.88 s</td><td>0.38 s</td><td>21.64 s</td><td>22.10 s</td><td>1970.8 MiB (PSS)</td><td>1751.5 MiB ± 70.6 MiB</td><td>2042.1 MiB</td></tr>
+<tr><td class="col-step">figatellultimate build (without the build cache)</td><td>5</td><td>10.32 s</td><td>0.11 s (1.1%)</td><td>10.33 s</td><td>0.19 s</td><td>10.18 s</td><td>10.43 s</td><td>1315.4 MiB (PSS)</td><td>1337.1 MiB ± 3.2 MiB</td><td>1344.9 MiB</td></tr>
+<tr><td class="col-step">next typegen</td><td>5</td><td>5.55 s</td><td>0.80 s (14.4%)</td><td>5.20 s</td><td>0.11 s</td><td>5.12 s</td><td>6.97 s</td><td>1517.8 MiB (PSS)</td><td>839.6 MiB ± 314.6 MiB</td><td>1550.0 MiB</td></tr>
+<tr><td class="col-step">typecheck (tsc)</td><td>5</td><td>4.81 s</td><td>0.05 s (1.0%)</td><td>4.79 s</td><td>0.06 s</td><td>4.76 s</td><td>4.87 s</td><td>633.8 MiB (PSS)</td><td>657.3 MiB ± 1.0 MiB</td><td>658.5 MiB</td></tr>
+<tr><td class="col-step">typecheck (tsc, incremental)</td><td>5</td><td>1.87 s</td><td>0.02 s (0.8%)</td><td>1.87 s</td><td>0.01 s</td><td>1.84 s</td><td>1.89 s</td><td>484.8 MiB (PSS)</td><td>506.6 MiB ± 0.6 MiB</td><td>509.5 MiB</td></tr>
+<tr><td class="col-step">next build</td><td>5</td><td>244.24 s</td><td>7.58 s (3.1%)</td><td>244.03 s</td><td>5.06 s</td><td>234.74 s</td><td>255.44 s</td><td>8212.1 MiB (PSS)</td><td>6037.4 MiB ± 112.2 MiB</td><td>8501.5 MiB</td></tr>
+<tr><td class="col-step">next build (warm, no-op)</td><td>3</td><td>190.09 s</td><td>8.53 s (4.5%)</td><td>191.26 s</td><td>8.47 s</td><td>181.04 s</td><td>197.98 s</td><td>3468.3 MiB (PSS)</td><td>1882.6 MiB ± 526.0 MiB</td><td>3709.6 MiB</td></tr>
+<tr><td class="col-step">figatellultimate search</td><td>5</td><td>16.99 s</td><td>0.09 s (0.5%)</td><td>17.00 s</td><td>0.11 s</td><td>16.85 s</td><td>17.08 s</td><td>1704.0 MiB (PSS)</td><td>723.7 MiB ± 27.4 MiB</td><td>1733.0 MiB</td></tr>
+</tbody></table>
+</div>
+</section>
+</main>
+</body>
+</html>

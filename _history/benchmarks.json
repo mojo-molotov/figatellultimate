@@ -1,0 +1,17 @@
+{
+  "family": "benchmarks",
+  "title": "Benchmarks",
+  "frequency": "manual",
+  "published": "2026-12-23T02:18:38.968Z",
+  "counts": {
+    "passed": 16
+  },
+  "commit": {
+    "sha": "766bd56",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/766bd563348bb96be4dd745387fba98fc4836673"
+  },
+  "run": {
+    "number": "25",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/51217612004"
+  }
+}
