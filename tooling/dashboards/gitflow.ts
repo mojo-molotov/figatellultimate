@@ -1608,6 +1608,23 @@ function flowStrip(
   return card;
 }
 
+/**
+ * What runs along a whole drawing, in lengths side by side that move together: Safari leaves holes in one that moves
+ * and is twenty thousand pixels wide. A length holds whole tiles of 12, 16 and 26 pixels.
+ */
+function flowLengths(rt: Pick<DashRuntime, 'el'>, name: string, width: number): readonly HTMLElement[] {
+  const length = 1248;
+
+  return Array.from({ length: Math.ceil(width / length) }, (_, index) => {
+    const part = rt.el('i', name);
+    const left = index * length;
+
+    part.style.cssText = `left:${String(left)}px;right:auto;width:${String(Math.min(length, width - left))}px`;
+
+    return part;
+  });
+}
+
 function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   const panel = document.getElementById('panel-trains');
 
@@ -1782,7 +1799,8 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   const sleepers = rt.el('div', 'flow-ground');
 
   sleepers.style.cssText = 'top:89px;height:5px';
-  sleepers.append(rt.el('i', 'ties'));
+  // One more tile, for what the last length uncovers.
+  sleepers.append(...flowLengths(rt, 'ties', Math.max(width, 2600) + 16));
   panel.append(
     flowStrip(rt, steps, {
       heading: 'Trains',
@@ -1888,11 +1906,12 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   const chain = rt.el('div', 'flow-chain');
 
   track.style.cssText = `top:${String(belt - 12 - 1)}px;height:22px;min-width:0`;
-  const rollers = rt.el('i', 'rollers');
-
-  // Whole ones only: the belt ends where its last parcel does.
-  rollers.style.cssText = `right:auto;width:${String(Math.floor((width - 32) / 26) * 26)}px`;
-  chain.append(rollers, rt.el('i', 'tread over'), rt.el('i', 'tread under'));
+  chain.append(
+    // Whole ones only: the belt ends where its last parcel does.
+    ...flowLengths(rt, 'rollers', Math.floor((width - 32) / 26) * 26),
+    ...flowLengths(rt, 'tread over', width - 32 + 12),
+    ...flowLengths(rt, 'tread under', width - 32 + 12),
+  );
   track.append(chain);
   panel.append(
     flowStrip(rt, steps, {
@@ -2057,6 +2076,7 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
       flowDetails,
       flowKeys,
       flowStrip,
+      flowLengths,
       carOf,
       trainLayout,
       parcelLayout,
