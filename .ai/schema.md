@@ -15,7 +15,8 @@ status: notes. Reviewed with the pull request that brings them, true at their da
 
 - `date`: when it was true. Required, or once at the top of the page.
 - `evidence`, `redo` or a link to the source: one of them is required.
-- `tried`, `consequence`, `stale when`.
+- `tried`, `consequence`.
+- `stale when`: what would make it false. Required in `platforms.md`, where an upgrade does it without a word.
 
 Limits, checked by `tooling/__tests__/llms-wiki.test.ts`: 1,500 characters an entry, 12,000 a page.
 

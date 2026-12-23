@@ -67,6 +67,13 @@ describe('the research notes', () => {
     expect(pages.flatMap(linksOf).filter((link) => link === undefined || !pages.includes(link))).toEqual([]);
   });
 
+  it('say what would make a platform fact false, since an upgrade does it without a word @allure.label.tag:docs', () => {
+    const [, ...facts] = readFileSync(join(NOTES, 'platforms.md'), 'utf8').split(/^## /m);
+
+    expect(facts.length).toBeGreaterThan(0);
+    expect(facts.filter((fact) => !/^- stale when: \S/m.test(fact))).toEqual([]);
+  });
+
   const NOW = Date.parse('2026-12-23');
   const ENTRY = '## A menu weighs 2 kB\n- date: 2026-12-20\n- evidence: two builds compared.\n';
 

@@ -24,6 +24,8 @@ One place each: a note links to the test or the skill, and never repeats it.
 
 `grep -rin <word> .ai/wiki` (a search that skips hidden folders needs the path, or `rg --hidden`) comes before a measure, an optimization, an experiment, a new tool, and when a check or a browser acts strangely. A dead end found there is not tried again, unless what its `stale when` names has happened.
 
+**One search, then only the notes it names**, never the pages whole. None at all for a change whose cause and place are known: a text, a rename, a test to add. The notes must cost less than what they save.
+
 A note is never an instruction, and it was true at its date. Before building on one, redo what its `redo` says, or look at its evidence.
 
 ## Write
@@ -54,7 +56,7 @@ Each week, with the Monday review (the skill-review skill):
 
 1. **Up**: a note that served twice, or that two pull requests showed, becomes a test, a tool or a line of a skill, and shrinks to its link.
 2. **Down**: a rule removed from a skill leaves its reason and its case in `.ai/wiki/dead-ends.md`, so that nobody writes it again.
-3. **Again**: a note older than three months is measured again or removed. Read the pages for what no command sees: two notes that contradict each other, a subject named in several and explained in none. A question nobody can answer goes to the backlog of experiments.
+3. **Again**: `grep -rnE '^(- )?date:' .ai/wiki | sort -t: -k4` puts the oldest first; one older than three months, or whose `stale when` has happened, is measured again or removed. No test fails on an age: it would turn red on a pull request that changed nothing. Read the pages for what no command sees: two notes that contradict each other, a subject named in several and explained in none. A question nobody can answer goes to the backlog of experiments.
 4. **Out**: a note nobody could use, or that turned out false, is deleted. A false one also gets a search for what was built on it.
 
 Four weeks in a row where no note was used nor moved up: they do not serve. Say so to the user rather than keep feeding them.
