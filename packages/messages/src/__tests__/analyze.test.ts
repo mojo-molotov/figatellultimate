@@ -282,6 +282,42 @@ describe('analyzeMessages', () => {
     });
   });
 
+  // Each pair in both orders: the value a type allows must fit every use, in use-intl as in the browser's formatter.
+  it.each([
+    ['a text and a number', '{x}', '{x, number}', { kind: 'number' }],
+    ['a text and a plural', '{x}', '{x, plural, one {#} many {#} other {#}}', { kind: 'number' }],
+    ['a text and a choice', '{x}', '{x, select, a {A} other {B}}', { kind: 'select', options: ['a'], open: true }],
+    ['a date and its time', '{x, date}', '{x, time}', { kind: 'date' }],
+    ['a number and an open choice', '{x, number}', '{x, select, 1 {A} other {B}}', { kind: 'number' }],
+    ['a number and a closed choice', '{x, number}', '{x, select, 1 {A} 2 {B}}', null],
+    ['a date and a text', '{x, date}', '{x}', null],
+    ['a date and a number', '{x, date}', '{x, number}', null],
+    ['a date and a plural', '{x, time}', '{x, plural, one {#} many {#} other {#}}', null],
+    ['a date and a choice', '{x, date}', '{x, select, a {A} other {B}}', null],
+  ])('gives one type to an argument used as %s, or refuses it', (_, first, second, expected) => {
+    const fr = complete('Notes', '{count, plural, one {#} many {#} other {#}}');
+    const en = complete('Patch notes', '{count, plural, one {#} other {#}}');
+
+    group(fr, 'home')['welcome'] = `${first} ${second}`;
+    group(en, 'home')['welcome'] = `${second} ${first}`;
+
+    const { model, diagnostics } = analyzeMessages({
+      locales: defineLocales({ list: ['fr', 'en'], default: 'fr' }),
+      tree: TREE,
+      modules: { 'fr.ts': fr, 'en.ts': en },
+    });
+
+    const home = model.reference.children['home'];
+    const welcome = home?.kind === 'group' ? home.children['welcome'] : undefined;
+
+    expect(codes(diagnostics)).toEqual(
+      expected === null
+        ? ['en.ts home.welcome message-argument-conflict', 'fr.ts home.welcome message-argument-conflict']
+        : [],
+    );
+    expect(welcome).toEqual({ kind: 'message', args: expected === null ? {} : { x: expected } });
+  });
+
   it('rejects a top-level string default export as an invalid message module', () => {
     const { diagnostics } = analyzeMessages({
       locales,

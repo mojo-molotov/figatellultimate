@@ -561,6 +561,11 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
         message: `${key} takes ${d.data.found.join(', ') || 'no argument'} instead of ${d.data.expected.join(', ') || 'no argument'}`,
         hint: 'use the same arguments as the default locale',
       };
+    case 'message-argument-conflict':
+      return {
+        message: `${key} uses {${d.data.argument}} as ${d.data.kinds.map((kind) => ARGUMENT_USES[kind]).join(' and as ')}: no value fits both`,
+        hint: 'give each use an argument of its own, such as {day} and {dayText}',
+      };
     case 'missing-plural-other':
       return {
         message: `${key}: the plural of {${d.data.argument}} has no \`other\` case`,
@@ -585,6 +590,14 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
       };
   }
 }
+
+/** How each use of a message's argument is described to the author. */
+const ARGUMENT_USES = {
+  text: 'a plain text',
+  number: 'a number',
+  date: 'a date',
+  select: 'a choice (select)',
+} as const satisfies Readonly<Record<string, string>>;
 
 /** How each kind of metadata field is described to the author. */
 const METADATA_EXPECTATIONS = {
