@@ -1,7 +1,7 @@
 /**
  * Merges a pull request into `main`, or says what it still lacks:
  *
- *     node tooling/main-merge.ts <pull request>
+ *     node tooling/main-merge.ts <pull request> <head read>
  *
  *     batch/<date> ────────────────────> from dev alone, the other workflows green, its tests gone through ──┐
  *     hotfix/<name> ───────────────────> its whole review, answered (`train-merge.ts`) ──────────────────────┤
@@ -15,10 +15,14 @@
  *     - A hotfix is the risk: it takes no train, so nothing else would ask for its review.
  *     - A workflow that is not green may be set aside, by its name and a reason in the description: a batch had been
  *       merged with two of them running, and only the red one was said.
+ *     - The head is given by whoever read it, and never taken from GitHub at the merge: read there, it is always the
+ *       right one, and versions pushed since would join `main` unread.
  *     - The status `READY` is given by this command alone, just before it merges, as `REVIEWED` is on `dev`.
  *
  * Invariants, checked by `__tests__/main-merge.test.ts`:
  *     - Nothing is written on GitHub while a reason to wait remains.
+ *     - The head that joins `main` is the one that was read.
+ *     - A version pull request changes versions, changelogs and changesets, however many files it has.
  *     - A workflow counts by its last run on the very commit that joins `main`.
  *     - A fork's branch never joins, whatever its name.
  *
@@ -39,8 +43,21 @@ export const READY = 'Ready for main';
 /** The workflows no pull request runs, that a batch waits for. */
 export const BATCH_WORKFLOWS = ['browsers.yml', 'conformance.yml', 'example.yml', 'macos.yml', 'security.yml'] as const;
 
-/** What `changeset version` writes, and nothing else. */
-const VERSION_FILE = /^(?:\.changeset\/[^/]+|packages\/[^/]+\/(?:package\.json|CHANGELOG\.md)|pnpm-lock\.yaml)$/;
+/** What `changeset version` writes whole: a changelog, the state of a prerelease. */
+const VERSION_FILE = /^(?:\.changeset\/pre\.json|packages\/[^/]+\/CHANGELOG\.md)$/;
+
+const changedFile = v.object({ filename: v.string(), status: v.string(), patch: v.optional(v.string(), '') });
+
+/** Whether `changeset version` could have made a change: of a manifest, it only moves the version. */
+function isVersioned({ filename, status, patch }: v.InferOutput<typeof changedFile>): boolean {
+  if (/^\.changeset\/[^/]+\.md$/.test(filename)) return status === 'removed';
+
+  if (!/^packages\/[^/]+\/package\.json$/.test(filename)) return VERSION_FILE.test(filename);
+
+  const changed = patch.split('\n').filter((line) => /^[+-]/.test(line));
+
+  return changed.length > 0 && changed.every((line) => /^[+-]\s*"version": "[^"]+",?$/.test(line));
+}
 
 /** The lines of a section of a description, blank ones aside. */
 function sectionOf(body: string, title: string): readonly string[] {
@@ -78,7 +95,7 @@ function stateOf(gh: Gh, workflow: string, head: string): string {
 
 function batchProblems(gh: Gh, body: string, head: string): readonly string[] {
   const added = commitsBetween(gh, 'dev', head).commits;
-  const aside = sectionOf(body, 'Not green').flatMap((line) => /^[-*] `([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
+  const aside = sectionOf(body, 'Not green').flatMap((line) => /^(?:[-*] )?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
 
   const late = BATCH_WORKFLOWS.filter((workflow) => !aside.includes(workflow))
     .map((workflow) => ({ workflow, state: stateOf(gh, workflow, head) }))
@@ -102,12 +119,19 @@ function batchProblems(gh: Gh, body: string, head: string): readonly string[] {
 }
 
 function versionProblems(gh: Gh, number: string): readonly string[] {
-  const files = v.parse(
-    v.array(v.string()),
-    JSON.parse(read(gh, ['pr', 'view', number, '--json', 'files', '--jq', '[.files[].path]'])),
-  );
+  // Page by page, a file a line: `gh pr view --json files` stops at 100, without a word.
+  const files = read(gh, [
+    'api',
+    '--paginate',
+    `repos/{owner}/{repo}/pulls/${number}/files`,
+    '--jq',
+    '.[] | {filename, status, patch}',
+  ])
+    .split(/\r?\n/)
+    .filter((line) => line !== '')
+    .map((line) => v.parse(changedFile, JSON.parse(line)));
 
-  const others = files.filter((file) => !VERSION_FILE.test(file));
+  const others = files.filter((file) => !isVersioned(file)).map(({ filename }) => filename);
 
   return others.length === 0
     ? []
@@ -118,20 +142,31 @@ function versionProblems(gh: Gh, number: string): readonly string[] {
  * Merges a batch, a hotfix or a version pull request into `main`.
  *
  * @param number - The pull request's.
+ * @param seen - The head that was read, by 12 characters of its SHA at least.
  * @param skills - The names of the repository's skills, which a hotfix's review may name.
  * @param gh - Runs GitHub's command line: a seam for the tests.
  * @returns Why it did not merge; nothing once it is in `main`.
  * @throws When GitHub cannot be read, or refuses the status.
  *
  * @example
- * mergeToMain('886', ['gitflow']); // []
+ * mergeToMain('886', '1a3a42f6885b', ['gitflow']); // []
  */
-export function mergeToMain(number: string, skills: readonly string[], gh: Gh = runGh): readonly string[] {
+export function mergeToMain(
+  number: string,
+  seen: string,
+  skills: readonly string[],
+  gh: Gh = runGh,
+): readonly string[] {
   const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
   if (baseRefName !== 'main') return [`It targets ${baseRefName}: this command merges into main alone.`];
+
+  if (!/^[0-9a-f]{12,40}$/.test(seen)) return [`"${seen}" is no head: give 12 characters of its SHA at least.`];
+
+  if (!headRefOid.startsWith(seen))
+    return [`Its head is ${headRefOid.slice(0, 12)}, and ${seen} was read: read what came since.`];
 
   const misplaced = gitflowProblem(headRefName, 'main');
 
@@ -143,7 +178,7 @@ export function mergeToMain(number: string, skills: readonly string[], gh: Gh = 
     ...(headRefName.startsWith('batch/')
       ? batchProblems(gh, body, headRefOid)
       : headRefName.startsWith('hotfix/')
-        ? reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'main', last, headRefOid))
+        ? reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'main', last, headRefOid), 'main')
         : versionProblems(gh, number)),
     ...checkProblems(checksOf(gh, number)),
   ];
@@ -151,4 +186,7 @@ export function mergeToMain(number: string, skills: readonly string[], gh: Gh = 
   return problems.length > 0 ? problems : markAndMerge(gh, number, headRefOid, READY);
 }
 
-if (import.meta.main) runMerge('tooling/main-merge.ts', 'main', mergeToMain);
+if (import.meta.main)
+  runMerge('tooling/main-merge.ts <pull request> <head read>', 'main', ([number = '', seen = ''], skills) =>
+    mergeToMain(number, seen, skills),
+  );
