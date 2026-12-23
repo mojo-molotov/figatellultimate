@@ -15,10 +15,13 @@
  *     - A step the simulated finger missed (a link that never showed) is told apart from a page that opened at the
  *       wrong place: only the second is a fault of the site. A walk that opened too few pages proves nothing, and
  *       fails.
+ *     - The reader says itself that an option is missing. Rejected: telling it from the options it found, which cannot
+ *       tell one it looked for in vain from one that a stopped walk never reached.
  *
  * Invariants, checked by `../__tests__/iphone.test.ts`:
  *     - What is missing on the machine is said all at once, each with its command.
  *     - A walk passes only when it reached its end, opened enough pages and put each at its top.
+ *     - An option missing from the appearance dialog is named, even when the walk stops later.
  *     - The labels the reader looks for are the site's.
  *
  * Limitations:
@@ -128,6 +131,7 @@ export function missingTools({ platform, xcode, devices }: Machine): string[] {
 
 const Event = v.variant('kind', [
   v.object({ kind: v.literal('look'), option: v.string(), chosen: v.boolean() }),
+  v.object({ kind: v.literal('missing'), option: v.string(), look: v.string() }),
   v.object({
     kind: v.literal('opened'),
     by: v.string(),
@@ -178,6 +182,10 @@ export function readWalk(
         if (!event.chosen) problems.push(`"${event.option}" could not be chosen in the appearance dialog.`);
 
         break;
+      case 'missing':
+        problems.push(`"${event.option}" was not found in the appearance dialog, for ${event.look}.`);
+
+        break;
       case 'opened':
         opened += 1;
         lines.push(`${event.good ? '✓' : '✖'} ${event.by}: ${short(event.from)} → ${short(event.to)}`);
@@ -204,11 +212,6 @@ export function readWalk(
     }
   }
 
-  const looks = new Set(events.flatMap((event) => (event.kind === 'look' ? [event.option] : [])));
-
-  for (const option of new Set(expected.looks.flatMap((look) => look.split('+'))))
-    if (!looks.has(option)) problems.push(`"${option}" was not found in the appearance dialog.`);
-
   if (!events.some(({ kind }) => kind === 'end')) problems.push('The walk did not reach its end.');
 
   const enough = Math.ceil((expected.steps * expected.looks.length) / 2);
@@ -217,6 +220,41 @@ export function readWalk(
     problems.push(`Only ${String(opened)} pages opened, ${String(enough)} at least are needed to prove anything.`);
 
   return { lines, problems };
+}
+
+/**
+ * The command that plays the same walk again.
+ *
+ * @param walk - The site, the steps, the seed and the looks of the walk.
+ * @returns The command, its looks named when they are not the default ones.
+ *
+ * @example
+ * againOf({ site: 'http://localhost:3000', steps: 6, seed: '42', looks: ['Plein+Clair'] });
+ * // "pnpm iphone:check --site http://localhost:3000 --steps 6 --seed 42 --look 'Plein+Clair'"
+ */
+export function againOf(walk: {
+  readonly site: string;
+  readonly steps: number;
+  readonly seed: string;
+  readonly looks: readonly string[];
+}): string {
+  const { site, steps, seed, looks } = walk;
+  const asked = looks.join() === LOOKS.join() ? '' : looks.map((look) => ` --look '${look}'`).join('');
+
+  return `pnpm iphone:check --site ${site} --steps ${String(steps)} --seed ${seed}${asked}`;
+}
+
+/**
+ * Whether a text is the address of a site. `localhost:3000` is a valid URL, whose scheme is `localhost:`.
+ *
+ * @param text - What the user typed.
+ * @returns `true` for an `http:` or `https:` address.
+ *
+ * @example
+ * isSite('localhost:3000'); // false
+ */
+export function isSite(text: string): boolean {
+  return URL.canParse(text) && /^https?:$/.test(new URL(text).protocol);
 }
 
 /** Runs a command; its output, or `undefined` when it failed. */
@@ -318,9 +356,9 @@ async function main(): Promise<number> {
   const { site, seed, look: looks } = values;
   const steps = Number(values.steps);
 
-  if (!URL.canParse(site) || !/^\d+$/.test(seed) || !Number.isInteger(steps) || steps < 2) {
+  if (!isSite(site) || !/^\d+$/.test(seed) || !Number.isInteger(steps) || steps < 2) {
     process.stderr.write(
-      'Usage: pnpm iphone:check [--site <url>] [--steps <2 or more>] [--seed <number>] [--look Plein+Clair]\n',
+      'Usage: pnpm iphone:check [--site <http://…>] [--steps <2 or more>] [--seed <number>] [--look Plein+Clair]\n',
     );
 
     return 2;
@@ -386,7 +424,7 @@ async function main(): Promise<number> {
     }
 
     process.stderr.write(`\n${problems.join('\n')}\n`);
-    process.stderr.write(`Again: pnpm iphone:check --site ${site} --steps ${String(steps)} --seed ${seed}\n`);
+    process.stderr.write(`Again: ${againOf({ site, steps, seed, looks })}\n`);
 
     if (existsSync(result)) process.stderr.write(`Screenshots and log: ${OUT}\n`);
 

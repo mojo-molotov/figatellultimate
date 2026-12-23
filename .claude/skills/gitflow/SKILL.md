@@ -187,7 +187,7 @@ Publishing is the user's decision, never the consequence of a merge: `release.ym
 
 ## A hotfix
 
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
+Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, review the tests it adds or touches (the test-upkeep and test-integrity skills), open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
 
 It is the riskiest way to `main`: no train, no other passenger's review, a hurry. So its review is a train's, whole, in the same table under "## Review" ("The train's review"), and the command refuses it otherwise. Its fixes are commits of its own branch: "Fixed by" takes their SHA, 12 characters at least, where a train's takes `#<n>`.
 

@@ -71,17 +71,17 @@ const entries = packages.flatMap((pkg) => entriesOf(pkg.dir));
 const UNSCANNED = new Set(['node_modules', 'dist', '.next', '.figatellultimate', '.tmp', '__tests__', 'fixtures']);
 
 /** Every module and stylesheet that opens with a header comment: the packages, the tooling and the example. */
-function commentedUnder(dir: string): string[] {
+function commentedUnder(dir: string, unscanned = UNSCANNED): string[] {
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = `${dir}/${entry.name}`;
 
-    if (entry.isDirectory()) return UNSCANNED.has(entry.name) ? [] : commentedUnder(path);
+    if (entry.isDirectory()) return unscanned.has(entry.name) ? [] : commentedUnder(path, unscanned);
 
     return /\.(?:m?tsx?|mjs|css)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
   });
 }
 
-const commentedFiles = ['packages', 'tooling', 'examples/next'].flatMap(commentedUnder);
+const commentedFiles = ['packages', 'tooling', 'examples/next'].flatMap((dir) => commentedUnder(dir));
 
 const program = ts.createProgram({
   rootNames: files.map((file) => join(ROOT, file)),
@@ -248,8 +248,14 @@ describe('documentation', () => {
     expect(missing, `missing:\n${missing.join('\n')}`).toEqual([]);
   });
 
-  it('every module header fits within 120 columns @allure.label.tag:docs', () => {
-    const overflow = commentedFiles.flatMap((file) => {
+  it('every module header fits within 120 columns, a test’s included @allure.label.tag:docs', () => {
+    const scanned = new Set([...UNSCANNED].filter((folder) => folder !== '__tests__'));
+    const all = ['packages', 'tooling', 'examples/next'].flatMap((dir) => commentedUnder(dir, scanned));
+
+    // Precondition: the tests are among them.
+    expect(all.filter((file) => file.includes('/__tests__/')).length).toBeGreaterThan(100);
+
+    const overflow = all.flatMap((file) => {
       const header = headerOf(file);
 
       if (header === undefined) return [];

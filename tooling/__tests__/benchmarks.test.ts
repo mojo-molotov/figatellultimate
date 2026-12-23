@@ -301,6 +301,11 @@ describe('benchmark reports', () => {
   it('renders centered summary cards, a collapsible overview chart with selection controls and no checkbox list, and scrollable tables without injecting markup', () => {
     const html = renderBenchmarkHtml(report);
 
+    // On a phone, a hover style stays on what was last touched.
+    expect(html).toContain(':hover');
+    expect(html.replaceAll(/@media \(hover:hover\) and \(pointer:fine\)\{(?:[^{}]*\{[^{}]*\})*\}/g, '')).not.toContain(
+      ':hover',
+    );
     expect(html).toContain('align-items: center;');
     expect(html).toContain('justify-content: center;');
     expect(html).toContain('text-align: center;');

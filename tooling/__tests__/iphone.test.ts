@@ -5,7 +5,7 @@ import { Script } from 'node:vm';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { LABELS, LOOKS, missingTools, pickDevice, readWalk } from '../iphone/check.ts';
+import { againOf, isSite, LABELS, LOOKS, missingTools, pickDevice, readWalk } from '../iphone/check.ts';
 import { createRelay, openings, type Recording } from '../iphone/record.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
@@ -78,22 +78,58 @@ describe('iphone:check, the walk', () => {
     `READER ${JSON.stringify({ kind: 'opened', by: 'next', from: 'Home', to, positions: [0, position], good: position === 0 })}`;
 
   const look = (option: string, chosen = true): string => `READER ${JSON.stringify({ kind: 'look', option, chosen })}`;
+
+  const missing = (option: string): string =>
+    `READER ${JSON.stringify({ kind: 'missing', option, look: 'Plein+Sombre' })}`;
+
+  const LOST = 'READER {"kind":"lost","why":"the page went away"}';
   const END = 'READER {"kind":"end"}';
   const expected = { steps: 4, looks: ['Plein+Sombre'] };
   const chosen = [look('Plein'), look('Sombre')];
+
+  it.each([
+    ['http://localhost:3000', true],
+    ['https://example.com', true],
+    ['localhost:3000', false],
+    ['site', false],
+  ])('takes a site by its whole address: %s, %s', (site, expected) => {
+    expect(isSite(site)).toBe(expected);
+  });
+
+  it('gives the command that plays the same walk again', () => {
+    const walk = { site: 'http://localhost:3000', steps: 6, seed: '42' };
+    const command = 'pnpm iphone:check --site http://localhost:3000 --steps 6 --seed 42';
+
+    expect(againOf({ ...walk, looks: [...LOOKS] })).toBe(command);
+    expect(againOf({ ...walk, looks: ['Plein+Clair'] })).toBe(`${command} --look 'Plein+Clair'`);
+  });
 
   it.each([
     ['passes when each page is at its top', [...chosen, opened('A'), opened('B'), END], []],
     ['names a page that opened elsewhere', [...chosen, opened('A'), opened('B', 6102), END], ['"B", opened by "next"']],
     ['fails without its end', [...chosen, opened('A'), opened('B')], ['did not reach its end']],
     ['fails when too few pages opened', [...chosen, opened('A'), END], ['Only 1 pages opened, 2 at least']],
-    ['fails when a look was not found', [look('Plein'), opened('A'), opened('B'), END], ['"Sombre" was not found']],
+    [
+      'fails when a look was not found',
+      [look('Plein'), missing('Sombre'), opened('A'), opened('B'), END],
+      ['"Sombre" was not found in the appearance dialog, for Plein+Sombre'],
+    ],
+    [
+      'names it when the walk stops later',
+      [look('Plein'), missing('Sombre'), opened('A'), opened('B'), LOST],
+      ['"Sombre" was not found', 'the page went away', 'its end'],
+    ],
+    [
+      'blames the dialog for no look that a stopped walk never reached',
+      [look('Plein'), opened('A'), opened('B'), LOST],
+      ['the page went away', 'its end'],
+    ],
     [
       'fails when a look was not taken',
       [look('Plein'), look('Sombre', false), opened('A'), opened('B'), END],
       ['"Sombre" could not be chosen'],
     ],
-    ['fails when nothing ran', [], ['"Plein" was', '"Sombre" was', 'its end', 'Only 0 pages']],
+    ['fails when nothing ran', [], ['its end', 'Only 0 pages']],
   ])('%s', (_, lines, problems) => {
     const walk = readWalk(['Testing started', ...lines, '** TEST EXECUTE SUCCEEDED **'].join('\n'), expected);
 

@@ -1,14 +1,14 @@
 /**
- * The command line's surface, as a user meets it: the built `figatellultimate` binary run in a real process, on a disposable
- * project, its output and exit code read as a terminal would show them (cli-testing-library).
+ * The command line's surface, as a user meets it: the built `figatellultimate` binary run in a real process, on a
+ * disposable project, its output and exit code read as a terminal would show them (cli-testing-library).
  *
  *     pnpm build ──> node packages/cli/dist/bin.js <args> (cwd: a disposable project)
  *                        └──> output (plain: not a TTY) + exit code, asserted here
  *
  * Key design decisions:
  *     - The CLI is a user interface, not a function: help, usage errors, exit codes, what a command prints and
- *       writes, and how `watch` and `dev` stop are checked here only, against the real binary. In-process tests keep what
- *       needs state or precise data: argument parsing (`args.test.ts`), the typed output, the atomic writes, the
+ *       writes, and how `watch` and `dev` stop are checked here only, against the real binary. In-process tests keep
+ *       what needs state or precise data: argument parsing (`args.test.ts`), the typed output, the atomic writes, the
  *       watch's serialized runs.
  *     - cli-testing-library over a cram tool (prysk): the same "a command, then what it prints" tests, without a
  *       Python toolchain in a Node project, run by vitest on every OS, Windows included; and it waits for the output

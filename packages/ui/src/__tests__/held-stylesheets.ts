@@ -1,6 +1,7 @@
 /**
  * The network, at the browser's edge, for the tests of the site's appearance: every stylesheet request held until the
- * test answers it, as a slow server would, so that "still loading" is the test's to end. An empty CSS response keeps each request local.
+ * test answers it, as a slow server would, so that "still loading" is the test's to end. An empty CSS response keeps
+ * each request local.
  * For a failed stylesheet, deliver an error event instead of the load. A synthetic HTTP error would also make
  * happy-dom print a DOMException directly to the page console. A real browser is left to its own network.
  */

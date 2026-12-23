@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user asking for a handoff document, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
+description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user leaving while the work goes on, the user asking for a handoff document or for the todolist, raw notes left in TODO.md, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
 ---
 
 # Session Handoff
@@ -15,6 +15,18 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 | What an issue has and lacks | a comment on it |
 | Order of the work, next step, what waits for the user | `TODO.md`, its "Resume from" line first |
 | A lesson | the skill it concerns, never the handoff |
+
+## The todolist
+
+`TODO.md` is a local file, ignored by git, written in English, which the user opens when they want. Its first line gives the date and time of its last update, and its second, "Resume from", the next step: they are for whoever resumes the work. Shown in the terminal only when the user asks for it, it is then whole, done tasks included:
+
+- after those two lines, "Ultra reviews you can start": a line per train large enough for one (the gitflow skill says which), with its pull requests, its size and the exact command, `/code-review ultra <n>`. It is information, nothing waits for it, and it is never asked as a question. A line stays after the train's merge, so that the user can still start the review afterwards, and goes once the review is run or the user drops it; the findings of a late one are fixed on a new branch;
+- sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
+- a line per task: its number, its state (✅ done, 🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request or its result when it has one;
+- audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
+- last, what waits for the user ("Waiting for the user"), or that nothing does.
+
+**Raw notes** may be left in it by anyone, in any language and any form. Whoever resumes the work normalizes them before any task: each request becomes a numbered line, and one already covered goes to the task that covers it. A question, or a note whose meaning is not certain, is never guessed at: it goes under "Waiting for the user", word for word. Git keeps no history of this file, so the raw text is added at the end of `.tmp/todo-notes/<YYYY-MM-DD>.md`, whatever that file already holds, before it is removed, and the answer to the user says what each note became.
 
 ## When a file is written
 
@@ -32,6 +44,16 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.
 6. Copy the user's open questions and standing requests word for word. An approval covers the action it was given for: do not hand it over as a general one.
 7. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
+
+## While the user is away
+
+The user leaves, the session goes on: nobody answers a question, a prompt or a request for a click until they are back.
+
+1. **Before they go, try what the work ahead needs**: a push, `gh`, a browser, the simulator, each once and for real. Name in one message what is missing and what only they can do (a setting on GitHub, a click on a phone), as steps to follow at once. On 23 December 2026 the user waited for a setting that a check still running held back: say how long, or that they can go.
+2. **They switch the guard's mode themselves** (`pnpm guard:agents afk on`), so that it refuses rather than asks. What it refuses waits for them: never word a command otherwise to get it through.
+3. **A choice that has a sound default is taken, and listed.** One that is theirs alone (a merge into `main`, a publication, a deletion, a setting) goes under "Waiting for the user" with what it needs, and the work moves on to something else.
+4. **`TODO.md` is updated at each step finished**, not at the end: the session may stop at any time.
+5. **At their return, three lists, the first one first**: what waits for them; what was done and seen working, with where; what was done and not tried, and why. A fix that a test covers and nobody opened in a browser belongs to the third.
 
 ## Resuming
 

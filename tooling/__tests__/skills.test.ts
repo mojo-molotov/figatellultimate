@@ -4,7 +4,7 @@
  * frontmatter's `name` and `description`), served directly by the example site and listed in its ARD manifest
  * (`/.well-known/ard.json`).
  *
- *     examples/next/public/skills/<name>/SKILL.md ──> its frontmatter            ──> the name its folder's, a description
+ *     examples/next/public/skills/<name>/SKILL.md ──> its frontmatter            ──> its folder's name, a description
  *                                                 ──> `@figatellultimate/x/y`    ──> a package and one of its entries
  *                                                 ──> `import { a } from '…'`    ──> an export of that package
  *                                                 ──> `#figatellultimate/x`      ──> a generated module

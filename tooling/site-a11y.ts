@@ -60,6 +60,8 @@ async function waitForServer(url: string, deadlineMs: number): Promise<void> {
       if (response.ok) return;
 
       last = `HTTP ${String(response.status)}`;
+      // Left unread, each answer would hold its connection until the deadline.
+      await response.body?.cancel();
     } catch (error) {
       // Refused while the server starts; a redirect loop or a reset once it answers.
       const cause = error instanceof Error && error.cause instanceof Error ? `: ${error.cause.message}` : '';

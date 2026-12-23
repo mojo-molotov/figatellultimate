@@ -52,7 +52,7 @@ This repository's own work leads there: the weekly search for skills, an audit, 
 
 5. **Install the copy that was read**, not a new download. An update is a new install: review its diff.
 
-For this repository, step 5 does not exist: a skill found elsewhere is adapted, never installed here (`CLAUDE.md`, "The weekly review of the skills").
+For this repository, step 5 does not exist: a skill found elsewhere is adapted, never installed here (the skill-review skill, "The weekly look outside").
 
 ## A pull request that changes what agents read, when the maintainer asks
 

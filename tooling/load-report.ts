@@ -10,7 +10,15 @@
  *     - the JSON is the source, the tables and the charts are drawn from it, so that they cannot disagree; its sizes
  *       are in bytes and its times in milliseconds or seconds, as each name says, never rounded;
  *     - the charts are SVG files rather than a script: the reports' page renders Markdown and runs no script. Each one
- *       follows the reader's light or dark theme by itself, and the table under it gives its values as text.
+ *       follows the reader's light or dark theme by itself, and the table under it gives its values as text;
+ *     - the first load is told from what follows it: the shell is the scripts every measured page loads, fetched once
+ *       and kept by the browser, and a transition is a step that changes page after it. A total per page would count
+ *       the shell again at each one, which no visitor pays. Seven pages stand for the site: a script they all load may
+ *       still be missing from another.
+ *
+ * Invariants, checked by `__tests__/load-report.test.ts`:
+ *     - A page's scripts are the shell's and its own, none counted twice.
+ *     - The first load and the steps that stay on their page are no transition.
  *
  * Limitations: a measurement a run did not take (a missing file) is `Infinity` in memory, so that its budget fails, and
  * `null` in the JSON, which has no infinity.
@@ -19,7 +27,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { BenchmarkEnvironment } from './benchmarks/report.ts';
-import { BROTLI_LABEL, type Sizes } from './sizes.ts';
+import { BROTLI_LABEL, sizesOf, type Sizes } from './sizes.ts';
 
 /** The time from a click on next to the new page of the list, over a burst of clicks. */
 interface ClickTimes {
@@ -47,10 +55,16 @@ export interface LoadMeasurements {
     readonly url: string;
     readonly html: Sizes;
     readonly scripts: Sizes;
+    /** Those the shell does not hold. */
+    readonly ownScripts: Sizes;
   }[];
+  /** The scripts every page above loads. */
+  readonly shell: { readonly files: number; readonly scripts: Sizes };
   /** The bytes on the wire of each step, empty when the navigation was skipped. */
   readonly navigation: readonly {
     readonly step: string;
+    /** A page opened from nothing, a page reached from another, or a change of the page shown. */
+    readonly kind: 'load' | 'transition' | 'in place';
     readonly rscRequests: number;
     readonly bytes: Readonly<Record<TransferKind, number>>;
   }[];
@@ -74,6 +88,67 @@ const KINDS = ['HTML', 'RSC', 'JS', 'image', 'other'] as const satisfies readonl
 
 const kb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} kB`;
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
+
+/**
+ * Tells the scripts every page loads from those of each page.
+ *
+ * @param pages - Each page's scripts, by address then by file. One without any was not built: it says nothing of the
+ *   shell.
+ * @returns The shell, and each page's own scripts, weighed.
+ *
+ * @example
+ * weighScripts(new Map([['/', new Map([['main.js', main]])]])).shell.files; // 1
+ */
+export function weighScripts(pages: ReadonlyMap<string, ReadonlyMap<string, Buffer | string>>): {
+  readonly shell: LoadMeasurements['shell'];
+  readonly own: ReadonlyMap<string, Sizes>;
+} {
+  const [first = new Map<string, Buffer | string>(), ...others] = [...pages.values()].filter(({ size }) => size > 0);
+  const shared = new Map([...first].filter(([file]) => others.every((scripts) => scripts.has(file))));
+
+  return {
+    shell: { files: shared.size, scripts: sizesOf([...shared.values()]) },
+    own: new Map(
+      [...pages].map(([url, scripts]) => [
+        url,
+        sizesOf([...scripts].filter(([file]) => !shared.has(file)).map(([, content]) => content)),
+      ]),
+    ),
+  };
+}
+
+/** What changing page costs once the first one is loaded, in bytes on the wire. */
+interface Transitions {
+  readonly count: number;
+  readonly medianBytes: number;
+  readonly medianScriptBytes: number;
+  readonly heaviest: { readonly step: string; readonly bytes: number };
+}
+
+const median = (values: readonly number[]): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length / 2;
+
+  return ((sorted[Math.ceil(middle) - 1] ?? 0) + (sorted[Math.floor(middle)] ?? 0)) / 2;
+};
+
+/** The transitions of a navigation, `undefined` when it has none. */
+function transitionsOf(navigation: LoadMeasurements['navigation']): Transitions | undefined {
+  const steps = navigation
+    .filter(({ kind }) => kind === 'transition')
+    .map(({ step, bytes }) => ({ step, bytes: sum(Object.values(bytes)), scripts: bytes.JS }));
+
+  const [heaviest] = [...steps].sort((a, b) => b.bytes - a.bytes);
+
+  return heaviest === undefined
+    ? undefined
+    : {
+        count: steps.length,
+        medianBytes: median(steps.map(({ bytes }) => bytes)),
+        medianScriptBytes: median(steps.map(({ scripts }) => scripts)),
+        heaviest: { step: heaviest.step, bytes: heaviest.bytes },
+      };
+}
 
 // --- Charts ------------------------------------------------------------------------------------------------------
 
@@ -295,7 +370,8 @@ function chartsOf({ times, navigation, pagination, budgets }: LoadMeasurements):
 
 /** The report as Markdown: with its charts and its links to the files beside it, or the tables alone. */
 function renderMarkdown(measurements: LoadMeasurements, charts: ReadonlyMap<string, Chart>): string {
-  const { posts, environment, times, sizes, pages, navigation, pagination, budgets } = measurements;
+  const { posts, environment, times, sizes, pages, shell, navigation, pagination, budgets } = measurements;
+  const transitions = transitionsOf(navigation);
 
   const chart = (file: string, detail: string): readonly string[] => {
     const title = charts.get(file)?.title;
@@ -333,12 +409,13 @@ function renderMarkdown(measurements: LoadMeasurements, charts: ReadonlyMap<stri
     `- \`.figatellultimate/\`: ${kb(sizes.generatedBytes)}`,
     `- All client JavaScript (\`.next/static\`): ${String(sizes.clientScripts.files)} files, ${kb(sizes.clientScripts.bytes)}`,
     `- Search index (\`public/pagefind\`): ${kb(sizes.searchIndexBytes)}`,
+    `- Shell, the scripts every page below loads, fetched once and kept: ${String(shell.files)} files, ${kb(shell.scripts.gzip)} gzip`,
     '',
-    `| Page | HTML | HTML gzip | HTML ${BROTLI_LABEL} | JS loaded by the page | JS gzip | JS ${BROTLI_LABEL} |`,
-    '|---|---|---|---|---|---|---|',
+    `| Page | HTML | HTML gzip | HTML ${BROTLI_LABEL} | JS loaded by the page | JS gzip | JS ${BROTLI_LABEL} | JS gzip, the shell aside |`,
+    '|---|---|---|---|---|---|---|---|',
     ...pages.map(
-      ({ url, html, scripts }) =>
-        `| \`${url}\` | ${[html.raw, html.gzip, html.brotli, scripts.raw, scripts.gzip, scripts.brotli].map(kb).join(' | ')} |`,
+      ({ url, html, scripts, ownScripts }) =>
+        `| \`${url}\` | ${[html.raw, html.gzip, html.brotli, scripts.raw, scripts.gzip, scripts.brotli, ownScripts.gzip].map(kb).join(' | ')} |`,
     ),
     ...(navigation.length === 0
       ? []
@@ -347,6 +424,12 @@ function renderMarkdown(measurements: LoadMeasurements, charts: ReadonlyMap<stri
           '## Navigation in Chromium (bytes on the wire, per step, prefetches included)',
           '',
           ...chart('navigation.svg', 'what each kind of file weighs in it'),
+          ...(transitions === undefined
+            ? []
+            : [
+                `Changing page after the first load (${String(transitions.count)} times): ${kb(transitions.medianBytes)} at the median. Their JavaScript alone: ${kb(transitions.medianScriptBytes)} at the median. The heaviest: ${transitions.heaviest.step}, ${kb(transitions.heaviest.bytes)}.`,
+                '',
+              ]),
           '| Step | HTML | RSC | JS | images | other | total |',
           '|---|---|---|---|---|---|---|',
           ...navigation.map(
@@ -390,7 +473,10 @@ export function writeLoadReport(directory: string, measurements: LoadMeasurement
   const failed = measurements.budgets.filter(({ measured, atMost }) => measured > atMost).length;
 
   mkdirSync(files, { recursive: true });
-  writeFileSync(join(files, 'load-test.json'), `${JSON.stringify(measurements, null, 2)}\n`);
+  writeFileSync(
+    join(files, 'load-test.json'),
+    `${JSON.stringify({ ...measurements, transitions: transitionsOf(measurements.navigation) }, null, 2)}\n`,
+  );
 
   for (const [name, chart] of charts) writeFileSync(join(files, name), renderChart(chart));
 

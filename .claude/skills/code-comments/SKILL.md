@@ -9,7 +9,20 @@ Write all code comments in English, including JSDoc, test comments and styleshee
 
 A comment carries what the code cannot say: why it is written this way, what would break otherwise, which invariant holds and which test checks it, which alternative was rejected, where a value comes from. Everything the code already says, a comment repeats at a cost: it has to be read, and it rots when the code changes and the comment does not.
 
-This skill covers comments in code. The prose of the site and the documentation follows the docs-writing skill. The structural rules of `CLAUDE.md` (what a module header holds, a full JSDoc on every export, lines within 120 columns, no `*/` inside a comment, no ids, no process traces) apply as they are; this skill says how to write the sentences that fill them, and what to cut.
+This skill covers comments in code. The prose of the site and the documentation follows the docs-writing skill.
+
+## What a header and a JSDoc hold
+
+`tooling/__tests__/docs.test.ts` checks the form, in the packages, the tooling and the example.
+
+- **A module's header**: what it is; its architecture, with an ASCII diagram of the flow when it helps; its key design decisions and why, the alternatives rejected included when it matters; its essential invariants; its limitations. Lines stay within 120 columns (`printWidth` in `prettier.config.js`), and a diagram stays aligned, without wrapped continuation lines.
+- **Its invariants** are only those a change could break silently, one sentence each, bulleted under "Invariants, checked by" and the test file that checks them, or under "Invariants, checked by the test each one names:" when each bullet names its own. The test files named exist. The exhaustive list lives in the test titles.
+- **An export's JSDoc**: a summary, `@param`, `@returns`, `@throws` when it throws, and an `@example` for public functions and components, kept short, since the detail lives in the module's header.
+- **A member of an exported type** gets a comment only when it says more than its name and type: a unit, a default, a format, a constraint.
+- **No id and no process trace**: no decision, spec, step or bug number, no "as chosen with the user". A decision taken with the user is a key design decision like the others, with its reason.
+- Never write `*/` inside a comment (a path like `.figatellultimate/*/index.js`): it closes the comment.
+
+The rest of this skill says how to write the sentences that fill them, and what to cut.
 
 ## Where the excess is
 
