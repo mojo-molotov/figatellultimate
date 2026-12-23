@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { FileSystem } from '@japa/file-system';
@@ -70,8 +70,6 @@ describe('rehypeImageSizes', () => {
     expect(measured(img({ src: '/covers/new.png' }))).toEqual([[100, 60]]);
 
     await put('public/covers/new.png', png(200, 90));
-    // Dated later, as an edit is: two writes in a row can share one tick of Windows' clock.
-    await utimes(join(site.basePath, 'public/covers/new.png'), new Date(), new Date(Date.now() + 5000));
     expect(measured(img({ src: '/covers/new.png' }))).toEqual([[200, 90]]);
   });
 

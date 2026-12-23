@@ -17,22 +17,14 @@
  *     - A local image gets its file's size, its URL decoded.
  *     - An author's size, a remote, inline or missing image and a path out of the public folder are left as they are.
  */
-import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { imageSize } from 'image-size';
 
 import type { HastNode } from './headings.js';
-import { imageFilesOf } from './image-files.js';
+import { HEADER_BYTES, imageFilesOf, readStart, rememberingReader } from './image-files.js';
 
 type Dimensions = { readonly width: number; readonly height: number };
-/** Initial bytes read for image headers; falls back to full read only for oversized headers/SVGs. */
-const HEADER_BYTES = 65_536;
-
-const sizeCache = new Map<
-  string,
-  { readonly mtimeMs: number; readonly bytes: number; readonly size: Dimensions | undefined }
->();
 
 /** The file a local image's URL names, inside the public folder; `undefined` for any other image. */
 function fileOf(src: string, publicDirectory: string): string | undefined {
@@ -54,47 +46,28 @@ function fileOf(src: string, publicDirectory: string): string | undefined {
   return inside === '' || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside) ? undefined : file;
 }
 
-/** A file's first bytes. */
-function readStart(file: string, length: number): Uint8Array {
-  const buffer = Buffer.allocUnsafe(length);
-  const fd = openSync(file, 'r');
+/** An image's width and height, from its file's header; the whole file for a header longer than that. */
+const readSize = rememberingReader((descriptor, bytes): Dimensions | undefined => {
+  let measured: Dimensions;
 
   try {
-    const bytesRead = readSync(fd, buffer, 0, length, 0);
+    measured = imageSize(readStart(descriptor, Math.min(bytes, HEADER_BYTES)));
+  } catch (error) {
+    if (bytes <= HEADER_BYTES) throw error;
 
-    return bytesRead === length ? buffer : buffer.subarray(0, bytesRead);
-  } finally {
-    closeSync(fd);
+    measured = imageSize(readStart(descriptor, bytes));
   }
-}
 
-/** An image's width and height, read from its file's header (cached by mtime + size); `undefined` when missing or no image. */
+  const { width, height } = measured;
+
+  return width > 0 && height > 0 ? { width, height } : undefined;
+});
+
+/** An image's width and height; `undefined` when the file is missing or no image. */
 function sizeOf(file: string): Dimensions | undefined {
   try {
-    const stat = statSync(file);
-    const cached = sizeCache.get(file);
-
-    if (cached !== undefined && cached.mtimeMs === stat.mtimeMs && cached.bytes === stat.size) return cached.size;
-
-    let measured: { readonly width: number; readonly height: number };
-
-    try {
-      measured = imageSize(readStart(file, Math.min(stat.size, HEADER_BYTES)));
-    } catch (error) {
-      if (stat.size <= HEADER_BYTES) throw error;
-
-      measured = imageSize(readStart(file, stat.size));
-    }
-
-    const size =
-      measured.width > 0 && measured.height > 0 ? { width: measured.width, height: measured.height } : undefined;
-
-    sizeCache.set(file, { mtimeMs: stat.mtimeMs, bytes: stat.size, size });
-
-    return size;
+    return readSize(file);
   } catch {
-    sizeCache.delete(file);
-
     return undefined;
   }
 }
