@@ -18,7 +18,7 @@
  *     - Words are segmented by language, and the time is a minute at least.
  *
  * Limitations: a component's own text (a chart's labels, written in its code) is not seen; an MDX expression's
- * text (`{'text'}`) is counted as prose.
+ * text (`{'text'}`) is counted as prose; a letter written by its number (`&#233;`) parts its word in two.
  */
 
 import { withoutCode } from './code.js';
@@ -38,7 +38,7 @@ const NOT_PROSE: readonly (readonly [RegExp, string])[] = [
   // A frontmatter, when the source still holds it.
   [/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, ''],
   // MDX's ESM: a paragraph starting with `import` or `export`, to the next empty line.
-  [/(?<=^|\n[^\S\n]*\n)(?:import|export)\b(?:(?!\n[^\S\n]*(?:\n|$))[\s\S])*/g, ''],
+  [/(?<=^\s*|\n[^\S\n]*\n)(?:import|export)\b(?:(?!\n[^\S\n]*(?:\n|$))[\s\S])*/g, ''],
   // MDX's comments.
   [/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, ' '],
   [/!\[[^\]]*\]\([^)]*\)/g, ''],
@@ -46,7 +46,9 @@ const NOT_PROSE: readonly (readonly [RegExp, string])[] = [
   [/\[([^\]]*)\]\([^)]*\)/g, '$1'],
   [/<\/?[A-Za-z][^<>]*>/g, ' '],
   [/\b[a-z][a-z\d+.-]*:\/\/\S+/gi, ''],
-  // A character written by its name or number, `&nbsp;` first of all.
+  // A character written by its name or number: a letter or an apostrophe belongs to its word, any other parts two.
+  [/&(?:[a-z]+(?:acute|grave|circ|uml|tilde|cedil|ring|slash|caron|lig));/gi, 'e'],
+  [/&(?:[lr]squo|apos|#39|#8217|#x27|#x2019);/gi, '’'],
   [/&(?:[a-z][a-z\d]*|#\d+|#x[\da-f]+);/gi, ' '],
 ];
 

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { carriedBy, flowDuration, flowLayout, flowSteps, renderGitflowDashboard } from '../dashboards/gitflow.ts';
+import {
+  carriedBy,
+  flowDuration,
+  flowLayout,
+  flowSteps,
+  onItsWay,
+  renderGitflowDashboard,
+} from '../dashboards/gitflow.ts';
 import { arr, f, num, str } from '../dashboards/kit.ts';
-import { gitflowFacts, gitflowMarkdown, type History, type Pull, type Step } from '../gitflow-report.ts';
+import { gitflowFacts, gitflowMarkdown, readPulls, type History, type Pull, type Step } from '../gitflow-report.ts';
 
 const REVIEWED = [
   '## Review',
@@ -59,6 +66,9 @@ const pulls = [
   pull(14, 'feature/j', 'dev', { ...open, checks: [{ name: 'Lint', state: 'failed' }], hasConflict: true }),
   pull(15, 'feature/k', 'dev', { state: 'closed', mergedAt: null, sha: null }),
   pull(16, 'train/2026-01-16', 'dev', { ...open, body: '## Review\n\nUnder way.', checks: [] }),
+  // Its branch was deleted, and no pull request took it to dev.
+  pull(17, 'feature/l', 'train/2026-01-18'),
+  pull(18, 'hotfix/m', 'main', { ...open, checks: [{ name: 'Lint', state: 'passed' }], hasConflict: null }),
 ];
 
 const MERGES = new Set([3, 7, 8, 9, 12]);
@@ -67,7 +77,7 @@ const history: History = {
   // The commit of 1 is on no branch read.
   commits: new Map(
     pulls
-      .filter(({ number, sha }) => sha !== null && number !== 1)
+      .filter(({ number, sha }) => sha !== null && number !== 1 && number !== 17)
       .map(({ number }) => [
         `c${String(number)}`,
         { parents: MERGES.has(number) ? 2 : 1, files: ['packages/ui/a.ts', 'packages/core/b.ts', 'README.md'] },
@@ -94,7 +104,9 @@ const step = (number: number): Step => {
 
 describe('the gitflow report', () => {
   it('orders what was merged, then what is open, and leaves out what was closed', () => {
-    expect(facts.steps.map(({ number }) => number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]);
+    expect(facts.steps.map(({ number }) => number)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 14, 16, 18,
+    ]);
   });
 
   it.each([
@@ -140,14 +152,25 @@ describe('the gitflow report', () => {
   });
 
   it('says what is on its way, and what an open pull request lacks', () => {
-    expect(facts.steps.filter(({ isWaiting }) => isWaiting).map(({ number }) => number)).toEqual([
-      4, 5, 6, 7, 9, 11, 12,
-    ]);
+    expect(facts.steps.filter(({ isWaiting }) => isWaiting).map(({ number }) => number)).toEqual([4, 5, 6, 11]);
     expect(facts.steps.filter(({ aboard }) => aboard !== null)).toMatchObject([
       { number: 13, aboard: 'train/2026-01-14', train: null },
     ]);
     expect(step(14).lacks).toEqual(['a resolved conflict', 'a green Lint']);
     expect(step(16).lacks).toEqual(['its checks', 'a review']);
+    expect(step(18).lacks).toEqual(['to be known free of conflict', 'a review']);
+  });
+
+  it.each([
+    ['3', '#6', ['a second pass']],
+    ['3', 'answered: seen in #6, wrong', []],
+    ['3', '', ['an answer to pass 1']],
+    ['0', '', []],
+  ])('asks after a first pass of %s findings, "%s", for what the merge will', (findings, fixedBy, lacks) => {
+    const body = `${REVIEWED.split('\n').slice(0, 4).join('\n')}\n| 1 | \`aaa\` | ${findings} | a | ${fixedBy} | |`;
+    const train = pull(1, 'train/2026-01-01', 'dev', { ...open, body, checks: [{ name: 'Lint', state: 'passed' }] });
+
+    expect(gitflowFacts([train], history, new Map()).steps[0]?.lacks).toEqual(lacks);
   });
 
   it('counts the merges that trains spared, wagons aside, and writes figures alone', () => {
@@ -156,9 +179,57 @@ describe('the gitflow report', () => {
     // Two passengers of the first train joined dev in one merge; the second train had none.
     expect(facts.spared).toBe(1);
     expect(markdown).toContain('| Trains merged into dev | 2 |');
-    expect(markdown).toContain('| Changes on dev, not on main | 5 |');
+    expect(markdown).toContain('| Changes on dev, not on main | 4 |');
     expect(markdown).not.toContain('feature/');
     expect(markdown).not.toContain('feat(');
+  });
+});
+
+describe('what is read from GitHub', () => {
+  const node = {
+    number: 1,
+    title: 'fix: a',
+    body: '',
+    state: 'OPEN',
+    isDraft: false,
+    mergeable: 'UNKNOWN',
+    headRefName: 'fix/a',
+    baseRefName: 'dev',
+    createdAt: '2026-01-01T00:00:00Z',
+    mergedAt: null,
+    additions: 1,
+    deletions: 1,
+    changedFiles: 1,
+    mergeCommit: null,
+    closingIssuesReferences: { nodes: [] },
+    reviews: { totalCount: 0 },
+  };
+
+  const pullRequests = { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [node] };
+  const page = JSON.stringify({ data: { repository: { pullRequests } } });
+
+  const github =
+    (checks: { readonly stdout: string; readonly stderr: string }, mergeable = 'MERGEABLE') =>
+    (args: readonly string[]) => {
+      if (args[0] === 'api') return { status: 0, stdout: page, stderr: '' };
+
+      return args[1] === 'checks' ? { status: 1, ...checks } : { status: 0, stdout: `${mergeable}\n`, stderr: '' };
+    };
+
+  const none = { stdout: '', stderr: "no checks reported on the 'fix/a' branch" };
+
+  it.each([
+    ['MERGEABLE', false],
+    ['CONFLICTING', true],
+    ['UNKNOWN', null],
+  ])('asks again for a conflict GitHub had not worked out: %s', (answer, hasConflict) => {
+    expect(readPulls(github(none, answer))).toMatchObject([{ hasConflict, checks: [] }]);
+  });
+
+  it('stops when GitHub refuses the checks, rather than say there are none', () => {
+    const refused = { stdout: '', stderr: 'Resource not accessible by integration' };
+
+    expect(() => readPulls(github(refused))).toThrow('Resource not accessible');
   });
 });
 
@@ -175,7 +246,7 @@ describe('the gitflow dashboard', () => {
     expect(nodes.map(({ number }) => number)).toEqual(steps.map(({ number }) => number));
     expect(nodes.map(({ x }) => x)).toEqual([...new Set(nodes.map(({ x }) => x))].sort((a, b) => a - b));
     expect([1, 3, 6, 7, 9, 10].map(laneOf)).toEqual(['change', 'batch', 'change', 'train', 'dev', 'batch']);
-    expect(flowLayout(steps, 4).nodes.map(({ number }) => number)).toEqual([12, 13, 14, 16]);
+    expect(flowLayout(steps, 4).nodes.map(({ number }) => number)).toEqual([17, 14, 16, 18]);
   });
 
   it('leads each arrow from a pull request drawn, to its train when the train is drawn too', () => {
@@ -191,6 +262,12 @@ describe('the gitflow dashboard', () => {
 
     expect(flowLayout([train, wagon], 0).arrows).toHaveLength(2);
     expect(flowLayout([wagon], 0).arrows).toEqual([]);
+  });
+
+  it('lists what is open by the branch it goes to, and the changes that wait for a batch', () => {
+    const lists = Object.entries(onItsWay(steps)).map(([list, of]) => [list, of.map(({ number }) => number)]);
+
+    expect(Object.fromEntries(lists)).toEqual({ trains: [16], toDev: [14], toMain: [18], waiting: [4, 5, 6, 11] });
   });
 
   it('highlights what a selection carries, and what carried it', () => {

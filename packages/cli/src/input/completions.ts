@@ -7,6 +7,8 @@
  *
  * Invariants, checked by `completions.test.ts`:
  *     - Every shell offers the same words after the same line: a command, what the command takes, a mode, an option.
+ *
+ * Limitation: fish is on none of the machines the tests run on, its script is read and never typed in.
  */
 
 /** Supported shell targets for `figatellultimate completions`. */
@@ -20,6 +22,10 @@ interface CompletionOption {
   readonly long: string;
   readonly short?: string | undefined;
   readonly takesValue: boolean;
+  /** Its value is a file or a folder. */
+  readonly takesPath: boolean;
+  /** It may be given several times. */
+  readonly isRepeated: boolean;
 }
 
 /** Single source of truth used to emit completions for every shell. */
@@ -48,6 +54,13 @@ export function isSupportedShell(value: string): value is Shell {
   return isShell(value);
 }
 
+/** The options that wait for a value, each with its short form: a path, or something no shell can guess. */
+function valued(options: readonly CompletionOption[], takesPath: boolean): readonly string[] {
+  return options
+    .filter((opt) => opt.takesValue && opt.long !== 'mode' && opt.takesPath === takesPath)
+    .flatMap((opt) => (opt.short === undefined ? [`--${opt.long}`] : [`-${opt.short}`, `--${opt.long}`]));
+}
+
 function bashScript(spec: CompletionSpec): string {
   const { program, commands, options, modes, migrations, notations, shells } = spec;
 
@@ -65,6 +78,13 @@ _${program}_completions() {
   case "$prev" in
     -m|--mode)
       COMPREPLY=( $(compgen -W "${modes.join(' ')}" -- "$cur") )
+      return 0
+      ;;
+    ${valued(options, true).join('|')})
+      COMPREPLY=( $(compgen -f -- "$cur") )
+      return 0
+      ;;
+    ${valued(options, false).join('|')})
       return 0
       ;;
   esac
@@ -108,10 +128,11 @@ function zshScript(spec: CompletionSpec): string {
 
   const optLines = options.flatMap((opt) => {
     const names = [...(opt.short === undefined ? [] : [`-${opt.short}`]), `--${opt.long}`];
-    const suffix = opt.long === 'mode' ? `:mode:(${modeList})` : opt.takesValue ? ':value:_files' : '';
-
+    const value = opt.long === 'mode' ? `:mode:(${modeList})` : `:${opt.long}:${opt.takesPath ? '_files' : ''}`;
     // Written once, an option and its short form are no longer offered.
-    return names.map((name) => `    '(${names.join(' ')})${name}[${opt.long}]${suffix}'`);
+    const once = opt.isRepeated ? '*' : `(${names.join(' ')})`;
+
+    return names.map((name) => `    '${once}${name}[${opt.long}]${opt.takesValue ? value : ''}'`);
   });
 
   return `#compdef ${program}
@@ -154,7 +175,7 @@ function fishScript(spec: CompletionSpec): string {
 
   lines.push(
     `complete -c ${program} -n '__fish_seen_subcommand_from completions' -a '${shells.join(' ')}'`,
-    `complete -c ${program} -n '__fish_seen_subcommand_from migrate' -a '${migrations.join(' ')}'`,
+    `complete -c ${program} -n '__fish_seen_subcommand_from migrate; and not __fish_seen_subcommand_from ${migrations.join(' ')}' -a '${migrations.join(' ')}'`,
     `complete -c ${program} -n '__fish_seen_subcommand_from notation' -a '${notations.join(' ')}'`,
   );
 
@@ -187,6 +208,9 @@ Register-ArgumentCompleter -Native -CommandName '${program}' -ScriptBlock {
 
   if ($prev -eq '-m' -or $prev -eq '--mode') {
     $candidates = @(${quote(modes)})
+  } elseif (@(${quote([...valued(options, true), ...valued(options, false)])}) -contains $prev) {
+    # Nothing of ours: PowerShell offers the files itself.
+    return
   } elseif ($wordToComplete.StartsWith('-')) {
     $candidates = @(${quote(flags)})
   } elseif ($before.Count -eq 1) {

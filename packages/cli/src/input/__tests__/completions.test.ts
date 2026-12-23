@@ -82,6 +82,9 @@ foreach ($line in $lines) {
   (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches | ForEach-Object { $_.CompletionText }
 }`;
 
+/** PowerShell offers the files of the folder where a script offers nothing. */
+const A_VALUE = 'build --workers ';
+
 const LINES: readonly (readonly [string, readonly string[]])[] = [
   ['', spec.commands],
   ['b', ['build']],
@@ -92,6 +95,8 @@ const LINES: readonly (readonly [string, readonly string[]])[] = [
   ['build -m p', ['production']],
   ['build --no-u', ['--no-unused']],
   ['build ', []],
+  [A_VALUE, []],
+  ['search --site a --si', ['--site']],
 ];
 
 const DRIVERS = {
@@ -141,6 +146,8 @@ describe.each(['bash', 'zsh', 'powershell'] as const)('the words %s offers', (sh
     'after "$line"',
     ({ line, expected, index }) => {
       expect(answers).toHaveLength(LINES.length);
+
+      if (shell === 'powershell' && line === A_VALUE) return;
 
       const words = new Set((answers[index] ?? '').split(/\r?\n/).filter((word) => word !== ''));
       // Options also offered after a command are another row's.

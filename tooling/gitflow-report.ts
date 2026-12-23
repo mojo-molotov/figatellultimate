@@ -12,7 +12,8 @@
  *     - A passenger is a pull request that joined a train's branch: neither a title nor a list written by hand says it.
  *     - A batch carries the pull requests whose commit its merge brought to `main`, as git counts them.
  *     - What cannot be known is `null`, never zero: a pull request whose commit is on no branch read here, a train
- *       whose runs are gone, a review told in sentences rather than in its table.
+ *       whose runs are gone, a review told in sentences rather than in its table. An answer GitHub refuses stops the
+ *       report: a page built without it would say that nothing is there.
  *     - It informs and never fails on what it finds: a merge by the wrong method is past, and shown.
  *     - Only numbers go to the Markdown page: titles and branch names are written by others, and the dashboard alone
  *       shows them, as text.
@@ -35,7 +36,7 @@ import * as v from 'valibot';
 
 import { isTrain } from './gitflow.ts';
 import { reviewTable } from './train-merge.ts';
-import { read, runGh, type Gh } from './train.ts';
+import { checksOf, read, runGh, type Gh } from './train.ts';
 
 /** What a pull request is in the flow, by its branch. */
 export type Kind = 'change' | 'wagon' | 'update' | 'train' | 'batch' | 'release' | 'hotfix' | 'back-merge';
@@ -54,7 +55,8 @@ export interface Pull {
   readonly base: string;
   readonly state: 'open' | 'merged' | 'closed';
   readonly isDraft: boolean;
-  readonly hasConflict: boolean;
+  /** `null` while GitHub works it out. */
+  readonly hasConflict: boolean | null;
   readonly openedAt: string;
   readonly mergedAt: string | null;
   /** The commit that merged it. */
@@ -124,7 +126,7 @@ export interface Step {
   readonly aboard: string | null;
   /** The batch, the release or the hotfix that took it to `main`. */
   readonly batch: number | null;
-  /** On `dev`, not on `main`. */
+  /** A change on `dev`, not on `main`; never a train nor a back-merge, which only carry the others there. */
   readonly isWaiting: boolean;
   /** CI's runs, for a train. */
   readonly runs: { readonly total: number; readonly failed: number } | null;
@@ -203,15 +205,18 @@ function reviewOf(body: string): Review {
   };
 }
 
-/** What a train's review still needs, as `tooling/train-merge.ts` will ask. */
+/** What the review of a train or a hotfix still needs, as `tooling/train-merge.ts` will ask. */
 function reviewLacks(review: Review): readonly string[] {
   if (review.state !== 'read' || review.passes.length === 0) return ['a review'];
 
-  const unanswered = review.passes.filter(({ findings, fixedBy }) => (findings ?? 0) > 0 && fixedBy === '');
+  const unanswered = review.passes.filter(({ findings, fixedBy }) => findings !== 0 && fixedBy === '');
 
   if (unanswered.length > 0) return [`an answer to pass ${unanswered.map(({ pass }) => pass).join(', ')}`];
 
-  return review.passes.length === 1 && review.passes[0]?.findings !== 0 ? ['a second pass'] : [];
+  const reads = review.passes.filter(({ pass }) => pass.toLowerCase() !== 'proof');
+
+  // A pass that was only answered changed nothing to read again.
+  return reads.length === 1 && /#\d/.test(reads[0]?.fixedBy.split(/\banswered:/i)[0] ?? '') ? ['a second pass'] : [];
 }
 
 function lacksOf(pull: Pull, kind: Kind, review: Review): readonly string[] {
@@ -222,11 +227,12 @@ function lacksOf(pull: Pull, kind: Kind, review: Review): readonly string[] {
 
   return [
     ...(pull.isDraft ? ['to leave draft'] : []),
-    ...(pull.hasConflict ? ['a resolved conflict'] : []),
+    ...(pull.hasConflict === true ? ['a resolved conflict'] : []),
+    ...(pull.hasConflict === null ? ['to be known free of conflict'] : []),
     ...named('failed').map((name) => `a green ${name}`),
     ...(pending > 0 ? [`${String(pending)} running ${pending === 1 ? 'check' : 'checks'}`] : []),
     ...(pull.checks.length === 0 ? ['its checks'] : []),
-    ...(kind === 'train' ? reviewLacks(review) : []),
+    ...(kind === 'train' || kind === 'hotfix' ? reviewLacks(review) : []),
   ];
 }
 
@@ -297,11 +303,17 @@ export function gitflowFacts(pulls: readonly Pull[], history: History, runs: Run
         reviewsOnGitHub: pull.reviewsOnGitHub,
         train: (pull.state === 'merged' ? trains.get(base) : undefined) ?? null,
         aboard:
-          pull.state === 'merged' && isTrain(base) && !known.has(base) && sha !== null && !history.dev.has(sha)
+          pull.state === 'merged' &&
+          isTrain(base) &&
+          !known.has(base) &&
+          sha !== null &&
+          // Its branch is still there: deleted without a pull request, it takes nothing to `dev`.
+          history.commits.has(sha) &&
+          !history.dev.has(sha)
             ? base
             : null,
         batch: carrier?.number ?? null,
-        isWaiting: sha !== null && history.waiting.has(sha),
+        isWaiting: sha !== null && history.waiting.has(sha) && kind !== 'train' && kind !== 'back-merge',
         runs: kind === 'train' ? (runs.get(pull.head) ?? null) : null,
         lacks: pull.state === 'open' ? lacksOf(pull, kind, review) : [],
       };
@@ -370,7 +382,7 @@ export function gitflowMarkdown({ steps, oddities, spared }: GitflowFacts): stri
     `| Trains merged into dev | ${count(({ kind, state }) => kind === 'train' && state === 'merged')} |`,
     `| Batches merged into main | ${count(({ kind, state }) => kind === 'batch' && state === 'merged')} |`,
     `| Merges into dev that trains spared | ${String(spared)} |`,
-    `| Changes on dev, not on main | ${count(({ kind, isWaiting }) => isWaiting && kind !== 'train')} |`,
+    `| Changes on dev, not on main | ${count(({ isWaiting }) => isWaiting)} |`,
     `| Open pull requests | ${count(({ state }) => state === 'open')} |`,
     `| What stands out | ${String(oddities.length)} |`,
     '',
@@ -382,13 +394,15 @@ export function gitflowMarkdown({ steps, oddities, spared }: GitflowFacts): stri
 const count = v.pipe(v.number(), v.integer());
 const nodesOf = <T extends v.GenericSchema>(node: T) => v.object({ nodes: v.array(node) });
 
+const mergeableSchema = v.picklist(['MERGEABLE', 'CONFLICTING', 'UNKNOWN']);
+
 const pullSchema = v.object({
   number: count,
   title: v.string(),
   body: v.string(),
   state: v.picklist(['OPEN', 'MERGED', 'CLOSED']),
   isDraft: v.boolean(),
-  mergeable: v.string(),
+  mergeable: mergeableSchema,
   headRefName: v.string(),
   baseRefName: v.string(),
   createdAt: v.string(),
@@ -425,25 +439,39 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
   }
 }`;
 
-const checksSchema = v.array(v.object({ name: v.string(), bucket: v.string() }));
-
 /** The checks of an open pull request, those that did not run aside; none when GitHub has none yet. */
-function checksOf(gh: Gh, number: number): readonly Check[] {
-  const { stdout } = gh(['pr', 'checks', String(number), '--json', 'name,bucket']);
-
-  // Exits 1 with a failed check and 8 with a pending one, the list written all the same.
-  if (stdout.trim() === '') return [];
-
-  return v
-    .parse(checksSchema, JSON.parse(stdout))
+const checksRun = (gh: Gh, number: number): readonly Check[] =>
+  checksOf(gh, String(number))
     .filter(({ bucket }) => bucket !== 'skipping')
     .map(({ name, bucket }) => ({
       name,
       state: bucket === 'pass' ? 'passed' : bucket === 'pending' ? 'pending' : 'failed',
     }));
+
+/** GitHub works a conflict out when it is asked for, and says `UNKNOWN` until then: an open one is asked again, once. */
+function conflictOf(gh: Gh, number: number, mergeable: v.InferOutput<typeof mergeableSchema>): boolean | null {
+  const known =
+    mergeable === 'UNKNOWN'
+      ? v.parse(
+          mergeableSchema,
+          read(gh, ['pr', 'view', String(number), '--json', 'mergeable', '--jq', '.mergeable']).trim(),
+        )
+      : mergeable;
+
+  return known === 'UNKNOWN' ? null : known === 'CONFLICTING';
 }
 
-function readPulls(gh: Gh): readonly Pull[] {
+/**
+ * Reads every pull request.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @returns Them all, the oldest first, the checks and the conflicts of the open ones read.
+ * @throws When GitHub does not answer.
+ *
+ * @example
+ * readPulls(runGh).filter(({ state }) => state === 'open');
+ */
+export function readPulls(gh: Gh): readonly Pull[] {
   const pulls: Pull[] = [];
   let after: string | null = null;
 
@@ -473,7 +501,7 @@ function readPulls(gh: Gh): readonly Pull[] {
         base: node.baseRefName,
         state: node.state === 'OPEN' ? 'open' : node.state === 'MERGED' ? 'merged' : 'closed',
         isDraft: node.isDraft,
-        hasConflict: node.mergeable === 'CONFLICTING',
+        hasConflict: node.state === 'OPEN' && conflictOf(gh, node.number, node.mergeable),
         openedAt: node.createdAt,
         mergedAt: node.mergedAt,
         sha: node.mergeCommit?.oid ?? null,
@@ -483,7 +511,7 @@ function readPulls(gh: Gh): readonly Pull[] {
         issues: node.closingIssuesReferences.nodes.map(({ number }) => number),
         body: node.body,
         reviewsOnGitHub: node.reviews.totalCount,
-        checks: node.state === 'OPEN' ? checksOf(gh, node.number) : [],
+        checks: node.state === 'OPEN' ? checksRun(gh, node.number) : [],
       });
 
     after = pullRequests.pageInfo.hasNextPage ? pullRequests.pageInfo.endCursor : null;
@@ -559,6 +587,9 @@ function readRuns(gh: Gh, pulls: readonly Pull[]): Runs {
 }
 
 if (import.meta.main) {
+  // On a machine, the branches last fetched may be a week behind the pull requests GitHub tells of.
+  git('fetch', '--quiet', '--prune', 'origin');
+
   const { values } = parseArgs({ options: { out: { type: 'string', default: '.tmp/gitflow-report' } } });
   const pulls = readPulls(runGh);
   const facts = gitflowFacts(pulls, readHistory(pulls), readRuns(runGh, pulls));
