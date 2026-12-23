@@ -278,9 +278,18 @@ describe('defineTaxonomy: pages', () => {
     ['a root that is none of the choices', { base: 'authors', root: 'yes' }, ['gustave']],
     ['a list with an option it does not have', { base: 'authors', root: { count: false } }, ['gustave']],
     ['a list exposed to LLMs without a title', { base: 'authors', root: { llms: true } }, ['gustave']],
+    [
+      'a list exposed to LLMs whose terms have none',
+      { base: 'authors', root: { llms: true, title: 'x' } },
+      ['gustave'],
+    ],
     ['a list with an empty title', { base: 'authors', root: { title: ' ' } }, ['gustave']],
     ['a list with an option that is not a boolean', { base: 'authors', root: { counts: 'no' } }, ['gustave']],
     ['an empty list of collections', { base: 'authors', collections: [] }, ['gustave']],
+    ['a collection without a name', { base: 'authors', collections: ['blog', ' '] }, ['gustave']],
+    ['a collection that is not a name', { base: 'authors', collections: ['blog', 3] }, ['gustave']],
+    ['a root that is a list', { base: 'authors', root: [] }, ['gustave']],
+    ['a root that is null', { base: 'authors', root: null }, ['gustave']],
   ])('throws InvalidTaxonomyError on %s', (_, pagesOption, terms) => {
     expect(() =>
       // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.

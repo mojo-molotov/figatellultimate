@@ -225,6 +225,9 @@ describe('isLlmsExposed and exposedPagesOf', () => {
     ['/docs/cli', { url: '/docs/cli', data: { title: 'CLI', desc: 'Commands', order: 2 }, body: '# CLI' }],
     ['/docs/intro', { url: '/docs/intro', data: { title: 'Intro', order: 1 }, body: '# Intro' }],
     ['/docs/beta', { url: '/docs/beta', data: { title: 'Beta', desc: ' ' }, body: '# Beta' }],
+    // Found too, so that what leaves them out is their language and their exposure.
+    ['/docs', { url: '/docs', data: { title: 'Docs' }, body: '# Docs' }],
+    ['/en/docs/cli', { url: '/en/docs/cli', data: { title: 'CLI' }, body: '# CLI in English' }],
   ]);
 
   it('checks whether a URL is exposed to LLMs @allure.label.severity:critical', () => {

@@ -173,6 +173,8 @@ describe('planMigration: the default locale', () => {
 
     for (const redirect of migration.redirects) expect(migration.reused).not.toContain(redirect.from);
 
+    expect(migration.reused).toEqual([...migration.reused].sort());
+
     expect(used.size).toBe(migration.redirects.length);
   });
 

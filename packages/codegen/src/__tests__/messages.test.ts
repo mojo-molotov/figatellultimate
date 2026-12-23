@@ -107,7 +107,10 @@ const home = (messages: Module): Record<string, unknown> => group(messages, 'hom
 const patchNotes = (messages: Module): Record<string, unknown> => group(messages, 'content', 'blog', 'patch-notes');
 
 /** The generated modules, from the real analysis of the modules above (evaluated as plain objects). */
-function generate(codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGroups']): GeneratedFile[] {
+function generate(
+  codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGroups'],
+  folders: Pick<FigatellultimateConfig, 'output' | 'messages'> = {},
+): GeneratedFile[] {
   const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
 
   const tree = contentMessageTree({
@@ -144,7 +147,7 @@ function generate(codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGro
     environment: { drafts: 'include', testContent: 'include' },
   });
 
-  return [...emit({ config, assembly, outputDirectory: OUTPUT, messages: messages.model })];
+  return [...emit({ config: { ...config, ...folders }, assembly, outputDirectory: OUTPUT, messages: messages.model })];
 }
 
 const file = (generated: readonly GeneratedFile[], path: string): string => {
@@ -223,6 +226,19 @@ describe('emit: messages', () => {
     expect(file(generated, 'messages/types.d.ts')).toMatchSnapshot();
     expect(file(generated, 'messages/index.js')).toMatchSnapshot();
     expect(file(generated, 'messages/index.d.ts')).toMatchSnapshot();
+  });
+
+  it.each([
+    ['beside the output', '.figatellultimate', 'messages', '../../messages'],
+    ['beside a deeper output', 'src/generated', 'src/messages', '../../messages'],
+    ['in the output', 'src', 'src/texts', '../texts'],
+    ['in the messages’ own output', 'src', 'src/messages/texts', './texts'],
+    ['that is the output', 'src', 'src', '..'],
+    ['that is the messages’ own output', 'src', 'src/messages', '.'],
+  ])('imports the files of a messages folder %s', (_, output, directory, from) => {
+    const loader = file(generate(undefined, { output, messages: { directory } }), 'messages/index.js');
+
+    expect(loader).toContain(`import("${from}/fr.ts")`);
   });
 
   it('adds every code group label and tab to the required messages and skeleton @allure.label.tag:i18n', () => {

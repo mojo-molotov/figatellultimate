@@ -32,8 +32,10 @@ describe('parseContentDate', () => {
     '2025-04-31T00:00Z',
     '2026-13-01',
     '2026-00-10',
+    '2026-01-01T24:00',
     '2026-01-01T24:30',
-    '2026-01-01 10:61',
+    '2026-01-01 10:60',
+    '2026-01-01T10:59:60',
     '26-01-01',
     '2026/01/01',
     'yesterday',
@@ -44,5 +46,9 @@ describe('parseContentDate', () => {
 
   it('reads a leap day as the day it is', () => {
     expect(parseContentDate('2024-02-29')?.toISOString()).toBe('2024-02-29T00:00:00.000Z');
+  });
+
+  it('reads the last second of a day', () => {
+    expect(parseContentDate('2026-01-01 23:59:59')?.toISOString()).toBe('2026-01-01T23:59:59.000Z');
   });
 });

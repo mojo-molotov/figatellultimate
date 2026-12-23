@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -369,6 +369,10 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
     ['opens the page a link leads to at its top', 'link', '/leave/article', true],
     ['leaves a page reached by a link to a fragment at its fragment', 'link', '/leave/article#part', false],
     ['leaves a page the history went back to at its own place', 'back', '/leave/before', false],
+    ['takes a link opened in a new tab (⌘) for no departure', { metaKey: true }, '/leave/other', false],
+    ['takes a link opened in a new tab (Ctrl) for no departure', { ctrlKey: true }, '/leave/other', false],
+    ['takes a link opened in a new window for no departure', { shiftKey: true }, '/leave/other', false],
+    ['takes a downloaded link for no departure', { altKey: true }, '/leave/other', false],
   ] as const)('%s, once a phone’s list is left', async (_, how, address, top) => {
     phone();
     window.history.replaceState(null, '', '/leave');
@@ -388,7 +392,7 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
       </div>,
     );
 
-    if (how === 'link') screen.getByRole('link', { name: 'article' }).click();
+    if (how !== 'back') fireEvent.click(screen.getByRole('link', { name: 'article' }), how === 'link' ? {} : how);
 
     window.history.pushState(null, '', address);
 
