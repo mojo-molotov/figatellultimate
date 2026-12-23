@@ -21,6 +21,10 @@
  * `rt.legend`, a mark in its color beside each meaning; hover styles moved under a fine pointer by `hoverOnly`; the
  * search hint inside the input it describes, never between two controls.
  *
+ * A sorted column is said, not only drawn (WCAG 2.2, 4.1.2 and 4.1.3): `aria-sort` on its header; the order and what
+ * the button does next in its description; the new order in a status, which VoiceOver on macOS needs. Rejected: the
+ * order in the button's name, read again with every cell of the column.
+ *
  * The data a page embeds is also its `data.json`, linked by the page: an agent or a script reads the figures without
  * parsing HTML. Rejected: one more file written by each producer, which could say something else than the page.
  *
@@ -29,6 +33,7 @@
  *     - The page of an older run leads to the latest one; the latest run's own page, whatever its address, does not.
  *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
  *     - The page's, the cards' and the figures' paddings are fluid: no breakpoint gives them a fixed one.
+ *     - A sortable header says its order and the next one, and a sort keeps the focus on its button.
  *     - `hoverOnly` keeps every rule, in its order: a hover rule never moves past a state rule it used to precede.
  */
 
@@ -90,11 +95,14 @@ export interface DashRuntime {
   readonly barRow: (label: string, pct: number, valueText: string, tone?: string, markerPct?: number) => HTMLElement;
   readonly ring: (label: string, pct: number, size?: number, suffix?: string) => HTMLElement;
   readonly arrowDefs: (svg: SVGElement, prefix: string) => void;
+  /**
+   * The head of a table sorted by its columns, built once: it keeps the order and calls `onSort` with the new one, and
+   * the caller redraws the rows only, so the focus stays on the button. Numbers start from the highest, text from A.
+   */
   readonly sortableHead: (
     cols: readonly SortableColumn[],
-    activeKey: string,
-    asc: boolean,
-    onSort: (key: string) => void,
+    start: { readonly key: string; readonly asc: boolean },
+    onSort: (key: string, asc: boolean) => void,
   ) => HTMLTableSectionElement;
   readonly plotSeries: (
     node: SVGElement,
@@ -415,6 +423,7 @@ th,td{white-space:nowrap;padding:12px 14px;text-align:left;border-bottom:1px sol
 th{background:var(--surface-alt);font:600 13px var(--sans);color:var(--muted);white-space:nowrap;user-select:none}
 th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 th.sortable{cursor:pointer}
+.spoken{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 th.sortable:hover{color:var(--fg)}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--surface-alt)}
@@ -507,6 +516,8 @@ tbody tr:hover{background:var(--surface-alt)}
 
 function createDashRuntime(mobile: MediaQueryList): DashRuntime {
   const tipEl = document.getElementById('dash-tip');
+  let sortStatus: HTMLElement | undefined;
+  let sortHints = 0;
 
   const f = (obj: unknown, key: string): unknown =>
     typeof obj === 'object' && obj !== null ? Reflect.get(obj, key) : undefined;
@@ -756,40 +767,73 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
 
   const sortableHead = (
     cols: readonly SortableColumn[],
-    activeKey: string,
-    asc: boolean,
-    onSort: (key: string) => void,
+    start: { readonly key: string; readonly asc: boolean },
+    onSort: (key: string, asc: boolean) => void,
   ): HTMLTableSectionElement => {
     const thead = el('thead');
     const hr = el('tr');
+    let { key: sorted, asc } = start;
+
+    const wayOf = (num: boolean, up: boolean): string =>
+      num ? `in ${up ? 'ascending' : 'descending'} order` : up ? 'alphabetically' : 'in reverse alphabetical order';
+
+    // In the page before the first sort: a live region added with its text is not read.
+    if (sortStatus === undefined) {
+      sortStatus = el('p', 'spoken');
+      sortStatus.setAttribute('role', 'status');
+      document.body.append(sortStatus);
+    }
+
+    const status = sortStatus;
+    const updates: (() => void)[] = [];
 
     for (const col of cols) {
-      const isActive = col.key !== undefined && col.key === activeKey;
-      const cls = `${col.num === true ? 'num' : ''}${col.key !== undefined ? ' sortable' : ''}`.trim();
-      const th = el('th', cls, col.label);
+      const { key, label } = col;
+      const num = col.num === true;
+      const th = el('th', `${num ? 'num' : ''}${key !== undefined ? ' sortable' : ''}`.trim(), label);
 
-      if (isActive) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
-
-      if (col.key !== undefined) {
-        const key = col.key;
-
-        const button = el('button', undefined, isActive ? `${col.label} ${asc ? '▲' : '▼'}` : col.label);
-
-        button.type = 'button';
-        button.dataset['sort'] = key;
-        th.replaceChildren(button);
-        th.addEventListener('click', () => {
-          const panel = th.closest('[role="tabpanel"]');
-          const restore = document.activeElement === button;
-
-          onSort(key);
-
-          if (restore) panel?.querySelector<HTMLButtonElement>(`[data-sort="${CSS.escape(key)}"]`)?.focus();
-        });
-      }
-
+      th.scope = 'col';
       hr.append(th);
+
+      if (key === undefined) continue;
+
+      const button = el('button', undefined, label);
+      const arrow = el('span');
+      const hint = el('span');
+      // Numbers start from the highest, text from A.
+      const nextOf = (): boolean => (sorted === key ? !asc : !num);
+
+      sortHints += 1;
+      hint.id = `sort-hint-${String(sortHints)}`;
+      hint.hidden = true;
+      arrow.setAttribute('aria-hidden', 'true');
+      button.type = 'button';
+      button.setAttribute('aria-describedby', hint.id);
+      button.append(arrow);
+      th.replaceChildren(button, hint);
+
+      updates.push(() => {
+        const active = sorted === key;
+
+        if (active) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+
+        arrow.textContent = active ? (asc ? ' ▲' : ' ▼') : '';
+        hint.textContent = `${active ? `Sorted ${wayOf(num, asc)}` : 'Not sorted'}. Activate to sort ${wayOf(num, nextOf())}.`;
+      });
+
+      th.addEventListener('click', () => {
+        asc = nextOf();
+        sorted = key;
+
+        for (const update of updates) update();
+
+        onSort(key, asc);
+        status.textContent = `Sorted by ${label}, ${wayOf(num, asc)}.`;
+      });
     }
+
+    for (const update of updates) update();
 
     thead.append(hr);
 

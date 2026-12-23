@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import * as fc from 'fast-check';
+import { Window } from 'happy-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
@@ -537,6 +538,87 @@ describe('custom report dashboards', () => {
     expect(html).toContain('type-only');
     // "Explore files" opens a tab hidden until then: the package list is placed on the package once it is shown.
     expect(html).toMatch(/addEventListener\(["']dash:tab["'], placeSidebar\)/);
+  });
+
+  // Two rows whose order differs from one column to the next, so that a sort moves them.
+  it.each([
+    [
+      'lighthouse',
+      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n| `/blog` | 90 | 100 | 100 | 100 | 0.4 s | 0.6 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n',
+      'Page',
+      'Perf',
+      ['/blog', '/docs'],
+    ],
+    [
+      'roadmap',
+      '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Beta](https://example.com/m2) | Polish | `██████░░░░` 3 / 5 (60%) | 2 open |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      'Milestone',
+      'Remaining',
+      ['Alpha', 'Beta'],
+    ],
+  ])('says how the %s table is sorted and what its headers do next', async (family, markdown, text, number, sorted) => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(buildFamilyDashboard({ family, markdown }) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const buttonOf = (label: string) => {
+      const button = [...page.querySelectorAll('th button')].find((one) => one.firstChild?.textContent === label);
+
+      if (!(button instanceof window.HTMLButtonElement)) throw new Error(`a header named ${label} expected`);
+
+      return button;
+    };
+
+    const heard = (label: string) => {
+      const button = buttonOf(label);
+      const hint = page.getElementById(button.getAttribute('aria-describedby') ?? '');
+
+      // The arrow is drawn, never read: the name stays what is shown.
+      expect(button.querySelector('[aria-hidden="true"]')?.textContent.trim()).toMatch(/^[▲▼]?$/);
+
+      return [button.closest('th')?.getAttribute('aria-sort') ?? null, hint?.textContent];
+    };
+
+    const press = (label: string) => {
+      const button = buttonOf(label);
+
+      button.focus();
+      button.click();
+      expect(page.activeElement).toBe(button);
+
+      return page.querySelector('.spoken[role="status"]')?.textContent;
+    };
+
+    const rows = () => {
+      const table = buttonOf(text).closest('table');
+      const at = [...(table?.querySelectorAll('th') ?? [])].findIndex((th) => th.contains(buttonOf(text)));
+
+      return [...(table?.querySelectorAll('tbody tr') ?? [])].map((row) => row.children[at]?.textContent);
+    };
+
+    expect(heard(text)).toEqual([null, 'Not sorted. Activate to sort alphabetically.']);
+    expect(press(text)).toBe(`Sorted by ${text}, alphabetically.`);
+    expect(rows()).toEqual(sorted);
+    expect(heard(text)).toEqual([
+      'ascending',
+      'Sorted alphabetically. Activate to sort in reverse alphabetical order.',
+    ]);
+    expect(press(text)).toBe(`Sorted by ${text}, in reverse alphabetical order.`);
+    expect(rows()).toEqual([...sorted].reverse());
+    expect(heard(text)).toEqual([
+      'descending',
+      'Sorted in reverse alphabetical order. Activate to sort alphabetically.',
+    ]);
+
+    expect(heard(number)).toEqual([null, 'Not sorted. Activate to sort in descending order.']);
+    expect(press(number)).toBe(`Sorted by ${number}, in descending order.`);
+    expect(heard(number)).toEqual(['descending', 'Sorted in descending order. Activate to sort in ascending order.']);
+    expect(heard(text)[0]).toBeNull();
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {

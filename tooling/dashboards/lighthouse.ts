@@ -448,6 +448,9 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
     return r.perf ?? Number.NaN;
   };
 
+  const table = rt.el('table');
+  const tbody = rt.el('tbody');
+
   const draw = (): void => {
     lowBtn.setAttribute('aria-pressed', String(onlyLow));
     const q = search.value.trim().toLowerCase();
@@ -472,19 +475,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       return sortAsc ? cmp : -cmp;
     });
 
-    const table = rt.el('table');
-
-    const thead = rt.sortableHead(cols, sortKey, sortAsc, (key) => {
-      if (sortKey === key) sortAsc = !sortAsc;
-      else {
-        sortKey = key;
-        sortAsc = key === 'page';
-      }
-
-      draw();
-    });
-
-    const tbody = rt.el('tbody');
+    tbody.textContent = '';
 
     for (const r of filtered) {
       const tr = rt.el('tr');
@@ -531,12 +522,16 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       );
       tbody.append(tr);
     }
-
-    table.append(thead, tbody);
-    wrap.textContent = '';
-    wrap.append(table);
   };
 
+  const thead = rt.sortableHead(cols, { key: sortKey, asc: sortAsc }, (key, asc) => {
+    sortKey = key;
+    sortAsc = asc;
+    draw();
+  });
+
+  table.append(thead, tbody);
+  wrap.append(table);
   search.addEventListener('input', draw);
   modeSel.addEventListener('change', draw);
   lowBtn.addEventListener('click', () => {

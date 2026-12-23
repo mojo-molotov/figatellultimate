@@ -12,4 +12,5 @@ Rebuild published reports cleanly while keeping `main` and `dev` completely unto
 1. **Never touch `main` or `dev`:** report resets apply only to report generation branches or generated static outputs.
 2. **Reset when a change needs it, without asking:** the reports keep no backward compatibility (the report-dashboards skill), so a format that cannot live beside the published runs is a reason to reset. Look at the `reports/<family>` branches first, reset only the families concerned, and say which ones. Any other reset (tidying, saving space) is asked for.
 3. **Regenerate via workflows:** rebuild dashboards through their documented GitHub Actions workflows (`.github/workflows/reports-site.yml`, `.github/workflows/graphs.yml`).
-4. **Verify after rebuild:** confirm links, freshness, and dashboard rendering match `.claude/skills/report-dashboards/SKILL.md`.
+4. **A corrected page is corrected for the next runs only.** Older runs keep the page they were published with: after the date and the band were fixed, four families still served runs without either. Open an older run of each family on the published site before calling such a fix done, and reset when it still shows the fault.
+5. **Verify after rebuild:** confirm links, freshness, and dashboard rendering match `.claude/skills/report-dashboards/SKILL.md`.
