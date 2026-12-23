@@ -8,7 +8,8 @@
  * compilation receives. Rejected: an asynchronous context, which esbuild's callbacks lose.
  *
  * Invariants, checked by `mdx.test.ts`:
- *     - A changed, added or removed image compiles its document again, once, even changed twice in one tick of the clock.
+ *     - A changed, added or removed image compiles its document again, once.
+ *     - So does one changed twice in one tick of the clock.
  */
 import { createHash } from 'node:crypto';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
