@@ -27,6 +27,7 @@ import {
   type RefObject,
 } from 'react';
 
+import { useSharedRef } from '@figatellultimate/dismiss/react';
 import type { FacetedCollectionBinding } from '../use-faceted-collection.js';
 import { createPartContext, isPlainClick, numberFormat } from './context.js';
 
@@ -192,6 +193,7 @@ export function PaginationLinks({
 }: PaginationLinksProps): ReactNode {
   const nav = useRef<HTMLElement>(null);
   const currentLink = useRef<HTMLAnchorElement>(null);
+  const root = useSharedRef(nav, ref);
   const navigated = useRef(false);
   const page = binding.state.page;
   const href = binding.hrefFor({ type: 'page', page });
@@ -262,30 +264,17 @@ export function PaginationLinks({
     return true;
   };
 
-  const root = (
+  const pagination = (
     <Context
       value={{ binding, labels, icons, siblings, boundaries, consumeNavigated, currentLink, go, format, ellipsis }}
     >
-      <nav
-        ref={(element) => {
-          nav.current = element;
-
-          if (typeof ref === 'function') return ref(element);
-
-          if (ref) ref.current = element;
-
-          return undefined;
-        }}
-        aria-label={labels.nav}
-        data-slot="pagination"
-        {...props}
-      >
+      <nav ref={root} aria-label={labels.nav} data-slot="pagination" {...props}>
         {children ?? <PaginationContent />}
       </nav>
     </Context>
   );
 
-  return dir === undefined ? root : <Direction.Provider dir={dir}>{root}</Direction.Provider>;
+  return dir === undefined ? pagination : <Direction.Provider dir={dir}>{pagination}</Direction.Provider>;
 }
 
 /**
@@ -371,15 +360,17 @@ export function PaginationLink({
   onClick,
   onPointerEnter,
   onFocus,
+  ref,
   ...props
 }: PaginationLinkProps): ReactNode {
   const { binding, labels, go, format, currentLink } = use('PaginationLink');
   const current = page === binding.state.page;
   const Element = asChild === true ? Slot.Root : 'a';
+  const link = useSharedRef(current ? currentLink : undefined, ref);
 
   return (
     <Element
-      {...(current ? { ref: currentLink } : {})}
+      ref={link}
       href={binding.hrefFor({ type: 'page', page })}
       aria-current={current ? 'page' : undefined}
       aria-label={current ? labels.current(page, binding.view.pages) : labels.page(page)}

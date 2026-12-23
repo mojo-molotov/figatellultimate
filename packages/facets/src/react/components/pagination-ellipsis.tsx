@@ -10,7 +10,7 @@
  * Invariants, checked by `components.test.tsx`:
  *     - Its menu lists the hidden pages, and on a narrow screen the siblings hidden beside it too.
  */
-import { usePopupState } from '@figatellultimate/dismiss/react';
+import { usePopupState, useSharedRef } from '@figatellultimate/dismiss/react';
 import { DropdownMenu } from 'radix-ui';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
@@ -61,12 +61,7 @@ export function PaginationEllipsis({
   const { labels, consumeNavigated } = usePaginationPart('PaginationEllipsis');
   const trigger = useRef<HTMLButtonElement>(null);
 
-  const setTrigger = (element: HTMLButtonElement | null): void => {
-    trigger.current = element;
-
-    if (typeof ref === 'function') ref(element);
-    else if (ref !== undefined && ref !== null) ref.current = element;
-  };
+  const setTrigger = useSharedRef(trigger, ref);
 
   // The layout the stylesheet shows, synced after mount and on resize so the closed trigger's `aria-label` also names
   // the sibling pages hidden beside it on narrow screens (WCAG 4.1.2).

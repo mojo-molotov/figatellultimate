@@ -8,7 +8,7 @@
  *     - Decorative, follows the mouse once per frame, a mouse only, hidden when it leaves (even mid-reveal, a frame
  *       still pending), never catching a click.
  */
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useRef, type ComponentProps, type ReactNode } from 'react';
 
 import { REDUCED_MOTION_MEDIA } from './media.js';
 
@@ -23,8 +23,11 @@ import { REDUCED_MOTION_MEDIA } from './media.js';
  * @example
  * <CursorGlow /> // or let `Effects` load it on demand
  */
-export function CursorGlow(props: ComponentProps<'div'>): ReactNode {
+export function CursorGlow({ ref, ...props }: ComponentProps<'div'>): ReactNode {
   const glow = useRef<HTMLDivElement>(null);
+
+  // The caller's ref reads the same element: here before the effect below, which starts from it.
+  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(ref, () => glow.current, []);
 
   useEffect(() => {
     const element = glow.current;

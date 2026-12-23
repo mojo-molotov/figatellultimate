@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CursorGlow } from '../cursor-glow.js';
@@ -34,8 +35,11 @@ describe('CursorGlow', () => {
     expect(glow().hasAttribute('data-visible')).toBe(false);
   });
 
-  it('follows the mouse once per frame, and shows from its first move', async () => {
-    render(<CursorGlow />);
+  it('follows the mouse once per frame, and shows from its first move, its caller’s ref on it too', async () => {
+    const ref = createRef<HTMLDivElement>();
+
+    render(<CursorGlow ref={ref} />);
+    expect(ref.current).toBe(glow());
     await move('mouse', 120, 80);
     expect(glow().style.getPropertyValue('--glow-x')).toBe('120px');
     expect(glow().style.getPropertyValue('--glow-y')).toBe('80px');
