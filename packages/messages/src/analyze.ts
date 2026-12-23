@@ -24,6 +24,7 @@
  *     - Outside the content namespaces, every locale has exactly the reference's keys; unknown ones come with
  *       suggestions.
  *     - Every message parses, every plural has `other`, every locale's arguments match the reference's.
+ *     - Each argument has one type that every use of it in the message accepts, whatever their order.
  *     - The plural categories a locale uses are checked, as warnings; exact `=n` selectors do not count.
  *     - A problem is reported once; diagnostics are sorted by file, then key order.
  *
@@ -34,7 +35,7 @@
 import { CODE_GROUP_MESSAGES, suggest, type Locales, type MessageNode, type MessageTree } from '@figatellultimate/core';
 
 import type { MessageDiagnostic } from './diagnostics.js';
-import { analyzeIcu, signature } from './icu.js';
+import { analyzeIcu, sharedType, signature } from './icu.js';
 import type { ArgumentType, MessagesModel, ShapeNode } from './model.js';
 
 type Group = Extract<ShapeNode, { kind: 'group' }>;
@@ -293,7 +294,16 @@ export function analyzeMessages(input: {
         return;
       }
 
-      parsed.set(key, analysis.args);
+      // A conflict is this message's own fault: its arguments are not compared with the reference's on top of it.
+      parsed.set(key, analysis.conflicts.length > 0 ? null : analysis.args);
+
+      for (const conflict of analysis.conflicts) {
+        push({ code: 'message-argument-conflict', severity: 'error', file, key, data: conflict, suggestions: [] });
+      }
+
+      for (const doubt of analysis.doubts) {
+        push({ code: 'message-argument-conflict', severity: 'warning', file, key, data: doubt, suggestions: [] });
+      }
 
       for (const argument of analysis.missingOther) {
         push({ code: 'missing-plural-other', severity: 'error', file, key, data: { argument }, suggestions: [] });
@@ -322,6 +332,22 @@ export function analyzeMessages(input: {
       ([key, args]): [string, Readonly<Record<string, ArgumentType>>][] => (args === null ? [] : [[key, args]]),
     ),
   );
+
+  // One type serves every locale: a date that another locale also reads as a number is given as a number.
+  for (const [key, args] of referenceArgs) {
+    const shared = Object.entries(args).map(([name, type]): [string, ArgumentType] => [
+      name,
+      [...icu.values()].reduce((known, parsed) => {
+        const theirs = parsed.get(key);
+
+        return theirs == null || !Object.hasOwn(theirs, name)
+          ? known
+          : (sharedType(known, theirs[name] ?? known) ?? known);
+      }, type),
+    ]);
+
+    referenceArgs.set(key, Object.fromEntries(shared));
+  }
 
   const expected = referenceShape(requiredShape(tree), reference, referenceArgs);
 
@@ -364,8 +390,17 @@ export function analyzeMessages(input: {
 
         if (!isReference && mine !== undefined && mine !== null && theirs !== undefined) {
           const [expectedArgs, foundArgs] = [signature(theirs), signature(mine)];
+          const others = new Map(Object.entries(mine));
 
-          if (expectedArgs.join('\n') !== foundArgs.join('\n')) {
+          const agree =
+            others.size === expectedArgs.length &&
+            Object.entries(theirs).every(([name, type]) => {
+              const other = others.get(name);
+
+              return other !== undefined && sharedType(type, other) !== undefined;
+            });
+
+          if (!agree) {
             push({
               code: 'message-arguments-mismatch',
               severity: 'error',

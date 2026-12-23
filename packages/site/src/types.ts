@@ -113,7 +113,9 @@ export interface EntryMetadata {
   readonly openGraph: {
     readonly type: 'website' | 'article';
     readonly url: string;
+    /** As Open Graph writes it, with its territory (`fr_FR`). */
     readonly locale: string;
+    /** The other languages the page exists in, written alike. */
     readonly alternateLocales: readonly string[];
     readonly title?: string;
     readonly description?: string;

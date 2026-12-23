@@ -138,8 +138,10 @@ export function cspHashOf(source: string): string {
 }
 
 function normalizeNonce(value: string, directiveName: string): string {
-  if (value.length === 0 || /[\s;'"`]/.test(value)) {
-    throw new Error(`Invalid CSP nonce for ${directiveName}: must be non-empty and free of whitespace or quotes.`);
+  if (value.length === 0 || /[\s;,'"`]/.test(value)) {
+    throw new Error(
+      `Invalid CSP nonce for ${directiveName}: must be non-empty and free of whitespace, quotes, "," and ";".`,
+    );
   }
 
   return `'nonce-${value}'`;
@@ -176,6 +178,13 @@ const DEFAULT_HSTS = 'max-age=63072000; includeSubDomains';
 
 function directive(name: string, base: readonly string[], extra?: readonly string[]): string {
   const sources = extra === undefined || extra.length === 0 ? base : [...base, ...extra];
+  // A semicolon ends the directive, a comma the whole policy, a line break the header.
+  const broken = sources.find((source) => /[;,\r\n]/.test(source));
+
+  if (broken !== undefined)
+    throw new Error(
+      `Invalid CSP source for ${name}: ${JSON.stringify(broken)}. Write one source per item, without ";" or ",".`,
+    );
 
   return `${name} ${sources.join(' ')}`;
 }
@@ -236,6 +245,7 @@ function buildCsp(development: boolean, extensions: CspExtensions): string {
  *
  * @param options - Optional CSP directive extensions, development mode flag, and policy overrides.
  * @returns A list of `{ key, value }` headers ready for Next.js `headers()`.
+ * @throws {Error} When a CSP source, nonce or hash holds what ends a directive or the policy (`;`, `,`, a line break).
  *
  * @example
  * const SECURITY_HEADERS = createSecurityHeaders({

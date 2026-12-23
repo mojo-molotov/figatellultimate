@@ -79,6 +79,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
           ? 'split it into shorter parts within this series'
           : 'split it into shorter articles and optionally group them into a series',
       };
+    case 'empty-metadata-field':
+      return {
+        message: `field ${quote(d.data.field)} is empty: the page is built without it`,
+        hint: 'fill it in, or remove the line',
+      };
     case 'unexpected-depth':
       return {
         message: `this file is not where the collection expects it (${String(d.data.folders)} folders)`,
@@ -561,6 +566,14 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
         message: `${key} takes ${d.data.found.join(', ') || 'no argument'} instead of ${d.data.expected.join(', ') || 'no argument'}`,
         hint: 'use the same arguments as the default locale',
       };
+    case 'message-argument-conflict':
+      return {
+        message: `${key} uses {${d.data.argument}} as ${d.data.kinds.map((kind) => ARGUMENT_USES[kind]).join(' and as ')}: no value makes sense as both`,
+        hint:
+          d.data.kinds.includes('date') || !d.data.kinds.includes('number')
+            ? 'give each use an argument of its own, such as {day} and {dayText}'
+            : 'add `other {…}` to the choice, which then takes any number, or give each use an argument of its own',
+      };
     case 'missing-plural-other':
       return {
         message: `${key}: the plural of {${d.data.argument}} has no \`other\` case`,
@@ -585,6 +598,14 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
       };
   }
 }
+
+/** How each use of a message's argument is described to the author. */
+const ARGUMENT_USES = {
+  text: 'a plain text',
+  number: 'a number',
+  date: 'a date',
+  select: 'a choice (select)',
+} as const satisfies Readonly<Record<string, string>>;
 
 /** How each kind of metadata field is described to the author. */
 const METADATA_EXPECTATIONS = {
