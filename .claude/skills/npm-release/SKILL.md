@@ -105,7 +105,7 @@ With changesets (`@changesets/cli` 3, Node `^22.11 || ^24 || >=26`):
 - **Semver before 1.0**: a breaking change bumps the minor (`0.3.x → 0.4.0`), a feature or fix the patch. Choose a first version deliberately: `0.1.0` (API may still move) or `1.0.0` (stable promise).
 - `fixed`/`linked` groups if packages must share versions; `ignore` for apps and private packages (CLI 3 no longer versions private packages by default).
 - Prereleases: `changeset pre enter next` → versions like `1.2.0-next.0`, published under the `next` dist-tag; `changeset pre exit` before the stable release. Never let a prerelease land on `latest`.
-- Changelogs are generated per package from the changesets; write changesets for users ("Adds `foo()`", "Fixes …"), not commit noise. `@changesets/changelog-github` links each entry to its PR and author (needs `GITHUB_TOKEN` in the version job); the GitHub release of each package reuses that changelog.
+- Changelogs are generated per package from the changesets; write changesets for users ("Adds `foo()`", "Fixes …"), not commit noise. A change that fits neither "You can now …" nor "… no longer …" is one they cannot see: say nothing of it ([marketingskills](https://github.com/coreyhaines31/marketingskills/blob/52e78c716af7/skills/launch/SKILL.md), MIT). `@changesets/changelog-github` links each entry to its PR and author (needs `GITHUB_TOKEN` in the version job); the GitHub release of each package reuses that changelog.
 
 ## Step 7 — The CI release workflow
 

@@ -5,16 +5,12 @@ description: Use this skill whenever changing behavior, CLI flags, exports, or p
 
 # Change Synchronization
 
-Whenever behavior changes, update every artifact describing the old behavior in the same pull request.
+A change updates every text that describes the old behavior, in the same pull request.
 
-## Checklist
-
-1. Search the repository for every reference to the changed behavior, flag, export, slot, or file path.
+1. Search the whole repository (`git grep`) for the old name, option, default, command, slot or path, and for the sentences that describe it without naming it.
    Look for what reads the same data as well. Once the content source forgot excluded files, `migrate` renamed every file but those and reported success.
    Search for the old way of doing it too, by each word it was made of, its options included. When a command replaced boarding by hand, two skills still gave the steps by hand. When another replaced the merge, `gh pr merge` was searched, and a skill that named only `--match-head-commit` was missed; the next one missed that same sentence again, this rule read. So once the old way must not come back, a test refuses it in every text, as `tooling/__tests__/repo-skills.test.ts` does for a merge by hand.
    An answer the site gives is checked in two places: `verify.ts` reads the built files at every pull request, `browse*.ts` the running site once a week. The media type of `ard.json` was updated in the first alone, and the weekly run broke on every system.
-2. Update or remove stale comments, JSDoc, `README.md` entries, skills under `.claude/skills/`, and `examples/next/public/skills/`.
+2. Update what it finds: module headers and JSDoc, the package's `README.md`, the example's pages in both languages, `examples/next/public/skills/`, `.claude/skills/`, `CLAUDE.md`, `CONTRIBUTING.md` and `docs/`.
    An option handed to a tool means what that tool reads in it: `exclude: 'drafts'` is a whole folder to Content Collections, and was one path to our own copy of the rule. Read how the tool's own code applies it, and test the short form, a pattern that names a folder and a hidden file: the first correction covered the short form alone, and the next review found the two others.
-3. Update or add tests matching the new contract (including `tooling/__tests__/repo-skills.test.ts`, `tooling/__tests__/skills.test.ts`, `tooling/__tests__/readmes.test.ts`, and `tooling/__tests__/docs.test.ts` when applicable).
-4. Include a changeset under `.changeset/` whenever any file under `packages/*` changes (empty changeset for test-only changes).
-5. Run the relevant verification commands locally before pushing.
+3. Run the tests that compare those texts with the code: `pnpm vitest run --project tooling docs readmes skills`. They check names and paths, never whether a sentence is still true: reread those.
