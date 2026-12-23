@@ -6,10 +6,10 @@
  *
  * Key design decisions:
  *     - The blog's root shows its folders, or its posts when its address filters or sorts them (`filtered`): what the
- *       address asks for wins, on a phone too, where the root otherwise loads its folders on scroll and the filtered
- *       posts keep their pages, as a `/page/2` address does. Any other parameter (a campaign's `utm_source`) means
- *       nothing here and leaves the folders. So does an address that selects nothing once the posts are known (an
- *       author who is gone, the default sort): the pages of a list of every post would be those of the folders.
+ *       address asks for wins, on a phone too, where the filtered posts load on scroll as the folders do. Any
+ *       other parameter (a campaign's `utm_source`) means nothing here and leaves the folders. So does an address that
+ *       selects nothing once the posts are known (an author who is gone, the default sort): the pages of a list of
+ *       every post would be those of the folders.
  *     - The last filter cleared, the address is the root's again and so is the page: its heading takes the focus, the
  *       control that had it being gone.
  *
@@ -317,7 +317,8 @@ function FoldersOrPosts({
   const filteredBefore = useRef(filtering);
 
   useEffect(() => {
-    if (filteredBefore.current && !filtering) headingRef.current?.focus();
+    // Never scrolled to: Back and Forward land here too, their place just restored.
+    if (filteredBefore.current && !filtering) headingRef.current?.focus({ preventScroll: true });
 
     filteredBefore.current = filtering;
   }, [filtering, headingRef]);

@@ -59,7 +59,12 @@ function pageOf(link: string): string | undefined {
 
   if (/\.[a-z\d]+$/i.test(path)) return undefined;
 
-  return path.length > 1 ? path.replace(/\/+$/, '') : '/';
+  // A loop, not `/\/+$/`: that pattern starts again at each slash, two seconds on a link holding 80,000 of them.
+  let end = path.length;
+
+  while (end > 1 && path[end - 1] === '/') end -= 1;
+
+  return path.slice(0, end);
 }
 
 /** The addresses of the site's content pages, to compare a link with. */

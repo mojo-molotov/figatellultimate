@@ -308,21 +308,31 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
 }
 
 @media (max-width: 36rem) {
-  [data-slot='section-list'][data-scroll-batches]:not([data-batch-mode='paged'])
-    > :is(
-      [data-slot='page-select-trigger'],
-      [data-slot='page-select-fallback'],
-      [data-slot='archive-controls'],
-      [data-slot='pagination']
-    ),
-  main[data-scroll-batches]:not([data-batch-mode='paged'], :has([data-listing='interactive']))
-    :is(
-      [data-slot='page-select-trigger'],
-      [data-slot='page-select-fallback'],
-      [data-slot='archive-controls'],
-      [data-slot='pagination']
-    ) {
-    display: none;
+  /* Without scripts nothing loads on scroll: the pages stay the only way to the rest of the list. */
+  @media (scripting: enabled) {
+    [data-slot='section-list'][data-scroll-batches]:not([data-batch-mode='paged'])
+      > :is(
+        [data-slot='page-select-trigger'],
+        [data-slot='page-select-fallback'],
+        [data-slot='archive-controls'],
+        [data-slot='pagination']
+      ),
+    main[data-scroll-batches]:not([data-batch-mode='paged'], :has([data-listing='interactive']))
+      :is(
+        [data-slot='page-select-trigger'],
+        [data-slot='page-select-fallback'],
+        [data-slot='archive-controls'],
+        [data-slot='pagination']
+      ),
+    [data-listing='interactive'][data-scroll-batches]:not([data-batch-mode='paged'])
+      :is(
+        [data-slot='page-select-trigger'],
+        [data-slot='page-select-fallback'],
+        [data-slot='pagination'],
+        [data-slot='listing-toolbar']:not(:has(> :is(h1, h2)))
+      ) {
+      display: none;
+    }
   }
 
   /* The title stays whole: the archive's controls line up with its first year, never with its heading. */

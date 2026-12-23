@@ -30,7 +30,7 @@
  *
  * Limitations:
  *     - A passenger reverted by a wagon keeps its seat and its files: such a train leaves rather than fills up again.
- *     - The review of the train and its merge into `dev` stay the gitflow skill's.
+ *     - The review of the train and its merge into `dev` are `tooling/train-merge.ts`'s.
  */
 import { spawnSync } from 'node:child_process';
 
@@ -74,6 +74,34 @@ const isWagon = (branch: string): boolean => branch.startsWith('wagon/');
 const isRead = (file: string): boolean => file !== 'pnpm-lock.yaml' && !file.startsWith('.changeset/');
 
 /**
+ * What a pull request's checks still lack.
+ *
+ * @param checks - Its checks, as `checksOf` reads them.
+ * @returns The reason to wait; none when every check is green and every job of `REQUIRED_CHECKS` has passed.
+ *
+ * @example
+ * checkProblems([]); // ['These checks have not passed on its head: Gitflow, …']
+ */
+export function checkProblems(checks: readonly Check[]): readonly string[] {
+  const waiting = checks.filter(({ bucket }) => bucket !== 'pass' && bucket !== 'skipping');
+
+  if (waiting.length > 0)
+    return [
+      `Not every check is green (${waiting.map(({ name, bucket }) => `${name}: ${bucket}`).join(', ')}): wait for them, or fix them.`,
+    ];
+
+  const missing = REQUIRED_CHECKS.filter(
+    (job) => !checks.some(({ name, bucket }) => name.startsWith(job) && bucket === 'pass'),
+  );
+
+  return missing.length === 0
+    ? []
+    : [
+        `These checks have not passed on its head: ${missing.map((job) => job.replace(' (', '')).join(', ')}. Wait for its CI, or find why it did not run.`,
+      ];
+}
+
+/**
  * Why a pull request cannot board a train now.
  *
  * @param boarding - The pull request and the train, as GitHub describes them.
@@ -99,20 +127,7 @@ export function boardingProblems({
   if (head.startsWith('dependabot/') && !read)
     problems.push('An update boards at the head that was read: give its SHA (the dependabot skill, step 2).');
 
-  const waiting = checks.filter(({ bucket }) => bucket !== 'pass' && bucket !== 'skipping');
-
-  const missing = REQUIRED_CHECKS.filter(
-    (job) => !checks.some(({ name, bucket }) => name.startsWith(job) && bucket === 'pass'),
-  );
-
-  if (waiting.length > 0)
-    problems.push(
-      `Not every check is green (${waiting.map(({ name, bucket }) => `${name}: ${bucket}`).join(', ')}): wait for them, or fix them.`,
-    );
-  else if (missing.length > 0)
-    problems.push(
-      `These checks have not passed on its head: ${missing.map((job) => job.replace(' (', '')).join(', ')}. Wait for its CI, or find why it did not run.`,
-    );
+  problems.push(...checkProblems(checks));
 
   const carried = passengers.filter((passenger) => !isWagon(passenger));
 
@@ -140,7 +155,8 @@ interface Answer {
 /** Runs `gh` with these arguments. */
 export type Gh = (args: readonly string[]) => Answer;
 
-const runGh: Gh = (args) => {
+/** GitHub's command line, as installed. */
+export const runGh: Gh = (args) => {
   const { status, stdout, stderr, error } = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
   if (error !== undefined) throw new Error(`gh could not run: ${error.message}`);
@@ -148,8 +164,15 @@ const runGh: Gh = (args) => {
   return { status, stdout, stderr };
 };
 
-/** What `gh` answers. `gh api` prints GitHub's error on stdout too: only the status tells it from data. */
-function read(gh: Gh, args: readonly string[]): string {
+/**
+ * What `gh` answers. `gh api` prints GitHub's error on stdout too: only the status tells it from data.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param args - Its arguments.
+ * @returns What it printed.
+ * @throws When it fails.
+ */
+export function read(gh: Gh, args: readonly string[]): string {
   const { status, stdout, stderr } = gh(args);
 
   if (status !== 0) throw new Error(`gh ${args.join(' ')}: ${stderr.trim()}`);
@@ -157,8 +180,15 @@ function read(gh: Gh, args: readonly string[]): string {
   return stdout;
 }
 
-/** The checks of a pull request: `gh` exits with 8 while one is pending and 1 when one failed, and still lists them. */
-function checksOf(gh: Gh, number: string): readonly Check[] {
+/**
+ * The checks of a pull request: `gh` exits with 8 while one is pending and 1 when one failed, and still lists them.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param number - The pull request's.
+ * @returns Its checks; none when its CI has not started.
+ * @throws When GitHub cannot be read.
+ */
+export function checksOf(gh: Gh, number: string): readonly Check[] {
   const { stdout, stderr } = gh(['pr', 'checks', number, '--json', 'name,bucket']);
 
   if (stdout.trim() !== '')
