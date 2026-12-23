@@ -69,6 +69,7 @@ Behavior stays the same: the tests of every caller pass before and after. Two co
 - The Gitflow page foretold what the merge command would ask, from its own copy of the rule. It said "Ready." of a hotfix that the command refuses, since a hotfix names its fix by a commit and not by a pull request. A page that foretells a refusal calls the functions that refuse.
 - **A count and the list it counts, with different fallbacks.** The archive's pages were counted from the index's dates, and filled from the posts' `date` when no field was named: 0 against 3. Two readings of one fact share the fallback, or the one that knows less says so.
 - **A comparison that tidies one side only.** Line endings were made alike in the file found, not in the one planned: on Windows, a file identical to its plan was a conflict. Both sides go through the same function.
+- **A copy that wins over its source, and only some readers know when it is out of date.** What the browser refused to store is kept in memory and read first. Dropping it when another tab writes was left to a helper that two components of four called: the others went on showing the old choice. What creates the copy also listens for what ends it.
 
 ## Report
 
