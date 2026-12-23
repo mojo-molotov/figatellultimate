@@ -4,7 +4,7 @@ For every coding agent: Codex, Cursor, Copilot, Gemini, Grok and others. Claude 
 
 1. **Read [CLAUDE.md](CLAUDE.md) whole before any change.** Despite its name, its rules apply to every tool. They are not repeated here, so that they cannot differ.
 2. **Read the skill of your task**, `.claude/skills/<name>/SKILL.md`: the table in `CLAUDE.md` says which. If your tool does not list them, open the file yourself. They are plain Markdown.
-3. **Where a rule names a Claude tool, use yours**: ask the user directly for `AskUserQuestion`, run your own independent review for `/code-review`. Without an equivalent, say so in the pull request. The monthly review of `skill-review` is Claude's alone: skip it, not its weekly search.
+3. **Where a rule names a Claude tool, use yours**: ask the user directly for `AskUserQuestion`, run your own independent review, by [REVIEW.md](REVIEW.md), for `/code-review`. Without an equivalent, say so in the pull request. The monthly review of `skill-review` is Claude's alone: skip it, not its weekly search.
 
 Working here often? Offer the user [the guard](.claude/skills/agent-code-review/references/guard.md) for their machine, and install it only with their agreement.
 

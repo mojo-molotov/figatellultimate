@@ -5,6 +5,7 @@
  *
  *     CLAUDE.md, "Skills" ──> one row per skill                  <──> .claude/skills/<name>/SKILL.md
  *     CLAUDE.md, whole    ──> its size, its sections             <──> the texts that quote one
+ *     REVIEW.md           ──> its size, its links                <──> AGENTS.md, the gitflow skill
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
@@ -86,12 +87,17 @@ describe('the repository’s skills', () => {
     expect(quoted.filter(({ title }) => !titles.includes(title))).toEqual([]);
   });
 
-  it('are reached from AGENTS.md, for the tools that do not read CLAUDE.md @allure.label.tag:docs', () => {
-    const guide = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8');
-    const links = [...guide.matchAll(/\]\(([^)]+)\)/g)].map(([, path]) => path ?? '');
+  it('are reached from AGENTS.md, for the tools that do not read CLAUDE.md, as REVIEW.md is @allure.label.tag:docs', () => {
+    const linksOf = (path: string) =>
+      [...readFileSync(join(ROOT, path), 'utf8').matchAll(/\]\(([^)]+)\)/g)].map(([, link]) => link ?? '');
 
-    expect(links).toContain('CLAUDE.md');
-    expect(links.filter((path) => !files.has(path))).toEqual([]);
+    const links = linksOf('AGENTS.md');
+
+    expect(links).toEqual(expect.arrayContaining(['CLAUDE.md', 'REVIEW.md']));
+    expect([...links, ...linksOf('REVIEW.md')].filter((path) => !files.has(path))).toEqual([]);
+    expect(linksOf('.claude/skills/gitflow/SKILL.md')).toContain('../../../REVIEW.md');
+    // A review reads it beside the diff: long, it would dilute what matters.
+    expect(readFileSync(join(ROOT, 'REVIEW.md'), 'utf8').length).toBeLessThan(4_000);
   });
 
   it.each(skills)(

@@ -1,0 +1,33 @@
+# Reviewing a change to figatellultimate
+
+What a review of this repository reports, and how it ranks it. The rules of the code itself are in [CLAUDE.md](CLAUDE.md).
+
+## Important
+
+These packages build other people's sites: a fault ranks by what it does there.
+
+1. **A site built wrong without a word**: a page missing, a dead link, a feed or a preview naming the wrong address, French content under an English URL. It counts even when nothing crashes.
+2. **A public contract broken**: an export, an option, a default, a generated file or a command's output changed with no changeset saying so.
+3. **Hostile content that gets out**: frontmatter, MDX, a query string or a path reaching a file, a header or a page's markup unescaped.
+4. **A type that promises more than the runtime gives.**
+5. **A page unusable** by keyboard, with a screen reader, on a phone, or without JavaScript where it worked before.
+
+Anything else is a nit, style and naming included: five at most, the others as a count.
+
+## What a finding needs
+
+- A file, a line and a concrete case: these steps, then this wrong result. Without one it is a question, written as such.
+- Whether it is one case or a pattern. The same fault is often in the other language, theme, collection or package: name each place, so that all are fixed at once.
+- A remedy no larger than the fault. No option nobody asked for, no guard against a case that cannot happen, no check another module already does.
+
+## Look twice at
+
+- **A test changed with the code it tests**: an assertion removed, loosened or turned into a snapshot makes its pass worthless.
+- **A text that states a rule**: `CLAUDE.md`, the skills and `docs/` must not contradict one another, nor a command do something else than the sentence above it.
+- **Something emptied before it is used**: follow each early return after it. The watch emptied the changes reported to it, then returned: they were lost, with nothing said.
+- **A part that broke before**: read the last fixes of the files changed (`git log --oneline --grep='^fix' -- <file>`), and check that none is undone.
+
+## Leave out
+
+- What CI fails on: formatting, lint, types, the boundaries between packages, a missing export.
+- The lockfile, generated files and the published reports, which have no backward compatibility.
