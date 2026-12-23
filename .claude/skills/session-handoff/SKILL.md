@@ -51,6 +51,8 @@ After each step finished, and before an answer that names this list, `node .clau
 
 **The message is the command, and it ends the turn.** What they type waits in the queue while the work goes on, and a command placed in the middle of a progress report is not seen. On 23 December 2026 one was given that way: the user, there and ready, had to ask for it a second time. So: the command first, in a block of its own, one line on what it does, nothing on the rest, then stop. The work resumes at their answer, or when a task in the background ends. Never write that a command is coming.
 
+**It is short: 60 characters at most, on one line.** Longer, it goes into a script under `.tmp/`, which git ignores and which is never pushed, and the user types that name: `! sh .tmp/afk.sh`. A command of 170 characters, with two whole paths, made a scrolling box in the terminal, and could not be copied. `scripts/todo.mts` refuses a longer one in the list.
+
 ## While the user is away
 
 The user leaves, the session goes on: nobody answers a question, a prompt or a request for a click until they are back.

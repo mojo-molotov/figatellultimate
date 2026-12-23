@@ -33,6 +33,11 @@ describe('the lines of the todolist that are no longer true', () => {
       '**Waiting for the user**\n\n1. ⬜ When you are back: once merged, tick a box',
       ['not doable now, it belongs to its task'],
     ],
+    [
+      'a command too long to copy, and not a short one',
+      '**Waiting for the user**\n\nType `! sh .tmp/afk.sh`\nType `! cp /home/me/project/.tmp/hook/switch.py ~/.tool/hook/switch.py && tool update`',
+      ['too long to copy, put it in a script'],
+    ],
     ['not what the user can do now', '**Waiting for the user**\n\n1. ⬜ Settings, General: untick Wikis', []],
   ])('finds %s', (_, todo, reasons) => {
     expect(staleLines(todo, CLOSED).map((line) => line.split(': ').at(-1))).toEqual(reasons);

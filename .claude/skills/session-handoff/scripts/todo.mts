@@ -11,7 +11,7 @@
  *
  * Invariants, checked by `tooling/__tests__/todo-check.test.ts`:
  *     - Nothing under "Waiting for the user" is done, depends on something to come, or is a try, which the conversation
- *       asks; a line without a number is read too.
+ *       asks; a line without a number is read too. A command to type there fits on one line of a terminal.
  *     - A task that names no pull request nor issue is never called finished.
  */
 import { execFileSync } from 'node:child_process';
@@ -25,6 +25,9 @@ const TRY = /^(?:\d+\w*\. )?(?:⬜ )?(?:try|test|check)\b/iu;
 
 /** How a step begins for someone away: theirs to do at once on their return, so it is no later step. */
 const BACK = /\bwhen you are back: /i;
+
+/** The longest command given to type: beyond it, a terminal wraps or scrolls it, and it is copied in part. */
+const TYPED = 60;
 
 const WAITING = '**Waiting for the user**';
 
@@ -61,6 +64,9 @@ export function staleLines(todo: string, closed: ReadonlySet<number>): readonly 
       if (/^\d+\w*\. ✅/u.test(line)) return [`${short(line)}: done, the user need not read it`];
 
       if (isOver(line)) return [`${short(line)}: all it names is closed`];
+
+      if ([...line.matchAll(/`([!/][^`]*)`/g)].some(([, typed = '']) => typed.length > TYPED))
+        return [`${short(line)}: too long to copy, put it in a script`];
 
       const step = line.replace(BACK, '');
 
