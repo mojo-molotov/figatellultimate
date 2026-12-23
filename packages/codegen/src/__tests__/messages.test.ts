@@ -61,6 +61,7 @@ const FR: Module = {
     greeting: '{gender, select, female {Bienvenue} other {Bienvenu}} {name}, le {day, date}',
     // Argument names ICU accepts, TypeScript not as a bare property name: a digit first, an emoji, a number.
     badge: '{1st} {🎉} {0}',
+    seats: '{seats, select, 1 {Une place} 2 {Deux places}} ({seats, number})',
     title: 'Accueil',
   },
 };
@@ -73,6 +74,7 @@ const EN: Module = {
     posts: '{count, plural, one {# post} other {# posts}}',
     greeting: '{gender, select, female {Welcome} other {Welcome}} {name}, on {day, date}',
     badge: '{1st} {🎉} {0}',
+    seats: '{seats, select, 1 {One seat} 2 {Two seats}} ({seats, number})',
     title: 'Home',
   },
 };
@@ -295,7 +297,7 @@ describe('emit: the message skeleton', () => {
 const _ = '';
 export const schema = {
   ...skeleton,
-  home: { posts: _, greeting: _, badge: _, title: _ },
+  home: { posts: _, greeting: _, badge: _, seats: _, title: _ },
 } as const satisfies MessageSchema;
 
 export type AppMessages = MessagesOf<typeof schema>;
