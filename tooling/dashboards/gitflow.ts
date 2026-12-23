@@ -195,7 +195,7 @@ export function onItsWay<Step extends Pick<FlowStep, 'kind' | 'base' | 'isOpen' 
  * The train each pull request belongs to. One still open has not joined yet: its base says which train it is for. A
  * train is never carried by another, or what it carries itself would have no place.
  */
-export function flowTrains(steps: readonly Pick<FlowStep, 'number' | 'kind' | 'head' | 'base' | 'isOpen' | 'train'>[]) {
+function flowTrains(steps: readonly Pick<FlowStep, 'number' | 'kind' | 'head' | 'base' | 'isOpen' | 'train'>[]) {
   const trains = steps.filter(({ kind }) => kind === 'train');
 
   return new Map(
@@ -939,6 +939,7 @@ export function parcelLayout(steps: readonly Pick<FlowStep, 'number' | 'kind' | 
       const count = steps.filter(
         (step) => step.batch === number && !['train', 'back-merge'].includes(step.kind),
       ).length;
+
       const size = Math.round(Math.min(118, 72 + 5 * Math.sqrt(count)));
       const x = right;
 
