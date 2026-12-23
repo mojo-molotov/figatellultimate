@@ -629,6 +629,95 @@ describe('@figatellultimate/next16/kit: blog', () => {
     expect(opened.container.querySelector('[data-slot="pagination"]')).toBeNull();
   });
 
+  it('adds the posts of a filtered listing on a phone from a split index, asked again when it or a part of it fails', async () => {
+    const keys = ['/blog/1', '/blog/2', '/blog/3', '/blog/4', '/blog/5'];
+
+    const cardOf = (href: string) => ({
+      href,
+      title: href,
+      locale: 'en',
+      tags: [],
+      authors: [],
+      labels: { tags: 'Tags', authors: 'Authors', more: 'More' },
+    });
+
+    // Two cards a part. Every post is Ada's but the newest, which is the page's own before it is filtered.
+    const partOf = (part: number) => ({
+      cards: Object.fromEntries(keys.slice(part * 2, part * 2 + 2).map((key) => [key, cardOf(key)])),
+    });
+
+    const index = {
+      strategy: 'split',
+      base: '/blog/',
+      chunk: 2,
+      terms: { tags: [], authors: ['ada'] },
+      items: keys.map((_, at) => [String(at + 1), [], at === 4 ? [] : [0], at, at]),
+    };
+
+    const answers: Record<string, unknown> = { '/split/cards/0': partOf(0) };
+
+    const fetched = vi.fn<(url: string) => Promise<Response>>((url) =>
+      url in answers ? Promise.resolve(Response.json(answers[url])) : Promise.reject(new TypeError('Failed to fetch')),
+    );
+
+    vi.stubGlobal('fetch', fetched);
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      media,
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+    const labels = blogListingLabelsFrom({ t: testTranslator, compile: testCompiler, tags: {}, authors: {} });
+    const titles = () => screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    const more = () => screen.getByRole('button', { name: labels.failure.more });
+    const asked = (part: number) => fetched.mock.calls.some(([url]) => url === `/split/cards/${String(part)}`);
+
+    Object.assign(address, { pathname: '/tags/a', search: 'authors=ada' });
+    render(
+      <NextUiProvider>
+        <NextBlogPosts
+          items={[{ url: '/blog/5', tags: [], authors: [], byDate: 4, byTitle: 4 }]}
+          cards={{ '/blog/5': <NextPostCard card={cardOf('/blog/5')} /> }}
+          locale="en"
+          labels={labels}
+          paged={{ page: 1, pages: 5, total: 5, perPage: 1, first: '/tags/a', segment: 'page', index: '/split' }}
+        />
+      </NextUiProvider>,
+    );
+
+    // The index first, then the part its first page needs: each failure has its own way back.
+    const retry = () => screen.findByRole('button', { name: labels.failure.retry });
+    const failure = await retry();
+
+    expect(asked(1)).toBe(false);
+    answers['/split'] = index;
+    fireEvent.click(failure);
+    await waitFor(() => {
+      expect(asked(1)).toBe(true);
+    });
+    const partFailure = await retry();
+
+    expect(titles()).toEqual([]);
+    answers['/split/cards/1'] = partOf(1);
+    fireEvent.click(partFailure);
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/4']);
+    });
+    expect(screen.queryByRole('button', { name: labels.failure.retry })).toBeNull();
+
+    fireEvent.click(more());
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/4', '/blog/3']);
+    });
+    // The posts left are in the first part, read only once they are wanted.
+    expect(asked(0)).toBe(false);
+    fireEvent.click(more());
+    await waitFor(() => {
+      expect(titles()).toEqual(['/blog/4', '/blog/3', '/blog/2']);
+    });
+  });
+
   it('filters and paginates BlogListingView through a stateful UrlAdapter', () => {
     const items: readonly PostItem[] = [
       { url: '/blog/ts-1', tags: ['ts'], authors: ['ada'], byDate: 0, byTitle: 0 },
