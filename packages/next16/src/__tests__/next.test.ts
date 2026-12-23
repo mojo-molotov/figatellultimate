@@ -33,8 +33,8 @@ describe('toNextMetadata (Next 16.4)', () => {
       openGraph: {
         type: 'article',
         url: 'https://example.com/en/blog/patch-notes/bot/post-02',
-        locale: 'en',
-        alternateLocale: ['fr'],
+        locale: 'en_US',
+        alternateLocale: ['fr_FR'],
         title: 'The bot speaks',
         siteName: 'RTM',
         publishedTime: '2026-11-12',

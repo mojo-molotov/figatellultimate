@@ -41,8 +41,8 @@ describe('metadataOf', () => {
       openGraph: {
         type: 'article',
         url: 'https://example.com/en/blog/patch-notes/bot/post-02',
-        locale: 'en',
-        alternateLocales: ['fr'],
+        locale: 'en_US',
+        alternateLocales: ['fr_FR'],
         title: 'The bot speaks',
         description: 'What changed',
         siteName: 'RTM',
@@ -110,6 +110,33 @@ describe('metadataOf', () => {
     expect(Object.isFrozen(result.other)).toBe(true);
   });
 
+  it.each([undefined, '', ' \u00a0'])('reads a text written as %j as left out', (blank) => {
+    const names = { title: 'a', metaTitle: 'b', description: 'c', image: 'd' };
+    const page = { url: '/about', locale: 'fr', alternates: { fr: '/about' } };
+    const result = metadataOf({ ...page, data: { a: blank, b: blank, c: blank, d: blank } }, names, site);
+
+    expect(result).toEqual(metadataOf({ ...page, data: {} }, names, site));
+  });
+
+  it.each([
+    ['fr', ['en'], 'fr_FR', ['en_US']],
+    ['pt-BR', ['pt-PT', 'en-GB'], 'pt_BR', ['pt_PT', 'en_GB']],
+    ['zh-Hans', ['zh-Hant'], 'zh_CN', ['zh_TW']],
+    // Two languages of the site that Open Graph writes alike: the page is not its own alternate.
+    ['en', ['en-US', 'fr'], 'en_US', ['fr_FR']],
+  ])('gives Open Graph the territory of %s, and of its translations %j', (locale, others, expected, alternates) => {
+    const page: SiteEntryWithData = {
+      url: `/${locale}/about`,
+      locale,
+      alternates: Object.fromEntries([locale, ...others].map((code) => [code, `/${code}/about`])),
+      data: {},
+    };
+
+    const { openGraph } = metadataOf(page, {}, site);
+
+    expect([openGraph.locale, openGraph.alternateLocales]).toEqual([expected, alternates]);
+  });
+
   it('omits what the entry does not provide, keeps absolute images as they are, and defaults to website @allure.label.tag:seo', () => {
     const page: SiteEntryWithData = {
       url: '/about',
@@ -127,7 +154,7 @@ describe('metadataOf', () => {
       openGraph: {
         type: 'website',
         url: 'https://example.com/about',
-        locale: 'fr',
+        locale: 'fr_FR',
         alternateLocales: [],
         siteName: 'RTM',
         images: ['https://cdn.example.com/a.png'],

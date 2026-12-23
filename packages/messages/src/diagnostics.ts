@@ -2,6 +2,8 @@
  * The message diagnostics: data only, discriminated by `code`, located by message file and key path. The CLI formats
  * them in English; nothing here prints.
  */
+import type { ArgumentType } from './model.js';
+
 /** A message diagnostic: data only, located by message file and key path (never an absolute path). */
 interface MessageDiagnosticOf<C extends string, S extends 'error' | 'warning', D> {
   readonly code: C;
@@ -75,6 +77,18 @@ export type MessageArgumentsMismatchDiagnostic = MessageDiagnosticOf<
   'error',
   { readonly expected: readonly string[]; readonly found: readonly string[] }
 >;
+/** An argument one message uses in ways that no value fits, such as a date and a plain text. */
+export interface ArgumentConflict {
+  readonly argument: string;
+  /** How the message uses it, in the order it does. */
+  readonly kinds: readonly ArgumentType['kind'][];
+}
+/** A message with an argument that no value fits. */
+export type MessageArgumentConflictDiagnostic = MessageDiagnosticOf<
+  'message-argument-conflict',
+  'error',
+  ArgumentConflict
+>;
 /** A plural without its `other` case, which ICU requires. */
 export type MissingPluralOtherDiagnostic = MessageDiagnosticOf<
   'missing-plural-other',
@@ -120,6 +134,7 @@ export type MessageDiagnostic =
   | UnknownMessageDiagnostic
   | InvalidMessageSyntaxDiagnostic
   | MessageArgumentsMismatchDiagnostic
+  | MessageArgumentConflictDiagnostic
   | MissingPluralOtherDiagnostic
   | MissingPluralCategoryDiagnostic
   | UnknownNavigationLabelDiagnostic

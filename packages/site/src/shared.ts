@@ -115,10 +115,10 @@ export const oneLine = (value: string): string => plainSpaces(value).replaceAll(
  * A frontmatter value read as text.
  *
  * @param value - A frontmatter value.
- * @returns The value when it is a non-empty string, `undefined` otherwise.
+ * @returns The value when it is a string holding more than spaces, `undefined` otherwise.
  */
 export const text = (value: unknown): string | undefined =>
-  typeof value === 'string' && value !== '' ? value : undefined;
+  typeof value === 'string' && value.trim() !== '' ? value : undefined;
 
 /**
  * A frontmatter value read as a list of texts.
@@ -211,4 +211,28 @@ export function cssString(value: string): string {
     // eslint-disable-next-line no-control-regex -- NUL bytes must be neutralized in CSS strings.
     .replaceAll(/[\n\r\f\u0000]+/g, ' ')
     .replaceAll('<', '\\3C ')}"`;
+}
+
+/**
+ * A locale as Open Graph writes it, `language_TERRITORY`: the declared region, else the language's most likely one
+ * (the Unicode likely subtags, which the runtime holds). A bare `fr` is no value of the protocol, and what reads the
+ * tag may then take the page for `en_US`, its default.
+ *
+ * @param code - A declared locale code.
+ * @returns The code with its territory; the code alone, its dashes as underscores, for a language without any.
+ *
+ * @example
+ * openGraphLocaleOf('fr'); // 'fr_FR'
+ * openGraphLocaleOf('pt-BR'); // 'pt_BR'
+ */
+export function openGraphLocaleOf(code: string): string {
+  try {
+    const { language, region } = new Intl.Locale(code).maximize();
+
+    if (region !== undefined) return `${language}_${region}`;
+  } catch {
+    // Not a language tag: written as declared.
+  }
+
+  return code.replaceAll('-', '_');
 }

@@ -24,6 +24,7 @@
  *     - Outside the content namespaces, every locale has exactly the reference's keys; unknown ones come with
  *       suggestions.
  *     - Every message parses, every plural has `other`, every locale's arguments match the reference's.
+ *     - Each argument has one type that every use of it in the message accepts, whatever their order.
  *     - The plural categories a locale uses are checked, as warnings; exact `=n` selectors do not count.
  *     - A problem is reported once; diagnostics are sorted by file, then key order.
  *
@@ -293,7 +294,12 @@ export function analyzeMessages(input: {
         return;
       }
 
-      parsed.set(key, analysis.args);
+      // A conflict is this message's own fault: its arguments are not compared with the reference's on top of it.
+      parsed.set(key, analysis.conflicts.length > 0 ? null : analysis.args);
+
+      for (const conflict of analysis.conflicts) {
+        push({ code: 'message-argument-conflict', severity: 'error', file, key, data: conflict, suggestions: [] });
+      }
 
       for (const argument of analysis.missingOther) {
         push({ code: 'missing-plural-other', severity: 'error', file, key, data: { argument }, suggestions: [] });

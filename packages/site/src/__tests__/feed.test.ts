@@ -246,16 +246,23 @@ describe('jsonFeedOf', () => {
     });
 
     expect(feed.items[0]).toMatchObject({ summary: typeset, content_text: typeset });
+  });
 
-    // The format requires a content of every item, one without a description included.
-    const bare = jsonFeedOf({
-      channel: jsonChannel,
-      entries: [entry('bare', { description: undefined })],
-      fields,
-      site,
-    });
+  // JSON Feed requires a content of every item, RSS a title or a description.
+  it.each([
+    ['a title alone', { description: undefined }, 'bare', '<title>bare</title>'],
+    ['a description alone', { title: undefined }, 'About bare', '<description>About bare</description>'],
+    [
+      'neither',
+      { title: undefined, description: undefined },
+      'https://example.com/blog/news/bare',
+      '<title>https://example.com/blog/news/bare</title>',
+    ],
+  ])('writes a valid item for an entry with %s @allure.label.tag:content', (_, data, content, element) => {
+    const input = { channel: jsonChannel, entries: [entry('bare', data)], fields, site };
+    const item = /<item>.*<\/item>/s.exec(rssOf(input))?.[0] ?? '';
 
-    expect(bare.items[0]).not.toHaveProperty('summary');
-    expect(bare.items[0]?.content_text).toBe('bare');
+    expect(jsonFeedOf(input).items[0]?.content_text).toBe(content);
+    expect(item.match(/<(title|description)>.*?<\/\1>/g)).toEqual([element]);
   });
 });
