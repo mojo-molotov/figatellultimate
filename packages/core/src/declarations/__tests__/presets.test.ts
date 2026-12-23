@@ -23,6 +23,14 @@ describe('presets', () => {
     expect(pagesCollection().strict).toBeNull();
   });
 
+  it('landing pages take another segment and another separator', () => {
+    const { grammar, route } = landingPagesCollection({ segmentName: 'campaign', separator: '--' });
+
+    expect(grammar[0]).toMatchObject({ kind: 'segment', name: 'campaign' });
+    expect(route).toEqual([{ kind: 'join', separator: '--', names: ['campaign', 'slug'] }]);
+    expect(landingPagesCollection().route).toEqual([{ kind: 'join', separator: '-', names: ['category', 'slug'] }]);
+  });
+
   const shared = ['cover'];
   const reserved = ['drafts/*'];
   const testOnly = ['tests/*'];
@@ -286,7 +294,6 @@ describe('presets', () => {
     expect(blog.collections['blog']?.indexed).toBe(false);
     expect(blog.taxonomies['authors']?.pages?.indexed).toBe(false);
     expect(blog.taxonomies['series']?.pages?.indexed).toBe(false);
-    expect(blog.collections['authorBios']?.mounted).toBe(false);
-    expect(blog.collections['authorBios']?.metadata).toEqual({});
+    expect(blog.collections['authorBios']).toMatchObject({ mounted: false, searchable: false, metadata: {} });
   });
 });

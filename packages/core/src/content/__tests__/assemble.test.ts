@@ -558,18 +558,26 @@ describe('ordered taxonomies (series)', () => {
       { sourcePath: 'half-order.mdx', data: { series: 'saga', seriesOrder: 1.5 } },
       { sourcePath: 'orphan.mdx', data: { seriesOrder: 1 } },
       { sourcePath: 'multi.mdx', data: { series: ['saga', 'guide'], seriesOrder: 1 } },
-      { sourcePath: 'dup-1.mdx', data: { series: 'saga', seriesOrder: 2 } },
-      { sourcePath: 'dup-2.mdx', data: { series: 'saga', seriesOrder: 2 } },
+      // Three claim the first place.
+      { sourcePath: 'dup-1.mdx', data: { series: 'saga', seriesOrder: 1 } },
+      { sourcePath: 'dup-3.mdx', data: { series: 'saga', seriesOrder: 1 } },
+      { sourcePath: 'dup-2.mdx', data: { series: 'saga', seriesOrder: 1 } },
     ]);
 
     expect(assembly.diagnostics.map((d) => [d.sourcePath, d.code])).toEqual([
       ['bad-order.mdx', 'invalid-taxonomy-order'],
       ['dup-1.mdx', 'duplicate-taxonomy-order'],
       ['dup-2.mdx', 'duplicate-taxonomy-order'],
+      ['dup-3.mdx', 'duplicate-taxonomy-order'],
       ['half-order.mdx', 'invalid-taxonomy-order'],
       ['multi.mdx', 'invalid-taxonomy-reference'],
       ['orphan.mdx', 'orphan-taxonomy-order'],
     ]);
+    expect(assembly.diagnostics.find(({ sourcePath }) => sourcePath === 'dup-1.mdx')?.data).toMatchObject({
+      term: 'saga',
+      order: 1,
+      others: ['dup-2.mdx', 'dup-3.mdx'],
+    });
   });
 });
 
