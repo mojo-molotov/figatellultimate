@@ -21,6 +21,8 @@
  *       default after some months of work, and every date would then be lost without a word, hence `MAX_OUTPUT`.
  *     - Paths are read as git stores them (`-z`): without it, git quotes and escapes one that holds an accent or a
  *       quote, a folder above the site's included, and no file under it would find its date.
+ *     - Where the folder is in the repository is asked from git (`prefix`), never computed from the two paths: git
+ *       resolves links, so that a project reached through one shares no path with its own root.
  *     - Errors are contained cleanly and return `undefined` or an empty map rather than failing builds.
  *     - The CLI's build calls them, once per build: a site sets dates through its frontmatter and its clone's depth,
  *       never by calling them, so the skill published for users describes the dates and leaves these functions out.
@@ -39,6 +41,8 @@ export interface GitLastModifiedOptions {
 export interface GitLastModifiedBatch {
   /** Repository root (POSIX path) when Git is available; `undefined` otherwise. */
   readonly root: string | undefined;
+  /** Where `cwd` is inside the repository, as git gives it: `''` at its root, else `examples/next/`. */
+  readonly prefix: string;
   /** `true` when Git reported a shallow clone (`--is-shallow-repository`). */
   readonly shallow: boolean;
   /** Map from repo-relative POSIX file path to its newest commit ISO-8601 date, when that date is known. */
@@ -124,7 +128,7 @@ function shallowBoundaries(
  *
  * @param cwd - Working directory inside the Git repository.
  * @param options - Optional injectable Git runner for deterministic tests.
- * @returns Frozen batch metadata: `root`, `shallow`, the repo-relative POSIX path -> ISO date map, and the files a
+ * @returns Frozen batch metadata: `root`, `prefix`, `shallow`, the repo-relative POSIX path -> ISO date map, and the files a
  *     shallow clone leaves undated.
  *
  * @example
@@ -138,6 +142,7 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
     const shallow = run(['rev-parse', '--is-shallow-repository'], cwd).trim() === 'true';
     const rootRaw = run(['rev-parse', '--show-toplevel'], cwd).trim();
     const root = rootRaw === '' ? undefined : toPosix(rootRaw);
+    const prefix = run(['rev-parse', '--show-prefix'], cwd).replace(/\r?\n$/, '');
     const boundaries = shallow ? shallowBoundaries(run, cwd) : undefined;
     // `--root`: a commit without parents lists its files whatever the machine's `log.showRoot`.
     const raw = run(['log', '--root', '--format=%x1e%H%x1f%cI%x1f%P', '--name-only', '-z', '--'], cwd);
@@ -181,9 +186,15 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
 
     for (const key of truncated) dates.delete(key);
 
-    return Object.freeze({ root, shallow, dates, truncated });
+    return Object.freeze({ root, prefix, shallow, dates, truncated });
   } catch {
-    return Object.freeze({ root: undefined, shallow: false, dates: emptyDates, truncated: new Set<string>() });
+    return Object.freeze({
+      root: undefined,
+      prefix: '',
+      shallow: false,
+      dates: emptyDates,
+      truncated: new Set<string>(),
+    });
   }
 }
 
