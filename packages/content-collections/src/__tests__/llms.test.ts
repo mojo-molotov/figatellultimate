@@ -1,3 +1,4 @@
+import remarkGfm from 'remark-gfm';
 import type { Processor } from 'unified';
 import { describe, expect, it } from 'vitest';
 
@@ -154,6 +155,12 @@ describe('llmsMarkdownOf', () => {
         components: { Note: (_, content) => `> ${content}` },
       }),
     ).toBe('$$x$$\n\n> $$x$$\n');
+
+    // Options the page gives to GitHub's syntax, which this function also uses with its own defaults.
+    const tildes = 'H~2~O <Note>H~2~O</Note>\n';
+
+    expect(llmsMarkdownOf(tildes)).toBe('H~~2~~O H~~2~~O\n');
+    expect(llmsMarkdownOf(tildes, { remarkPlugins: [[remarkGfm, { singleTilde: false }]] })).not.toContain('~~');
   });
 
   it('applies custom evaluation limits to text and component props', () => {

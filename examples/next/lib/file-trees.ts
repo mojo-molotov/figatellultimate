@@ -40,9 +40,10 @@ interface Line {
 
 /** A line of the list: two spaces per level, then the name, then two spaces or more before its comment. */
 function lineOf(text: string): Line {
-  const [, indent = '', name = '', comment] = /^( *)(.*?)(?: {2,}(\S.*))?$/.exec(text) ?? [];
+  const [, indent = '', name = '', comment] = /^(\s*)(.*?)(?: {2,}(\S.*))?$/.exec(text) ?? [];
 
-  return { depth: indent.length / 2, name, comment };
+  // A tab or a no-break space is no level: counted as part of the name, it left the whole list undrawn.
+  return { depth: /^ *$/.test(indent) ? indent.length / 2 : Number.NaN, name, comment };
 }
 
 /** One tree, its comments in a column. */

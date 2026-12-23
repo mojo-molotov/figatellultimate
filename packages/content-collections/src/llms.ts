@@ -27,7 +27,8 @@
  *     - `<llm-exclude>`, ESM, failed expressions and comments are left out; code, tables and typography stay as
  *       written.
  *     - An unmapped component gives its content; a mapped one its Markdown, nested ones converted first.
- *     - A node that a page's plugin brings is written by that plugin, inside a mapped component too.
+ *     - A node that a page's plugin brings is written by that plugin, inside a mapped component too, and the options
+ *       a page gives to `remark-gfm` are followed.
  *
  * Limitations: an expression that fails to evaluate or clone is left out of `props`; an asynchronous plugin throws; a
  * plugin that reads its file's data (`_meta`) finds none, only the page's text being given here.
@@ -152,14 +153,19 @@ function joined(children: readonly MdNode[], trimmed: boolean): MdNode[] {
 
 const STRINGIFY_OPTIONS = { bullet: '-', fences: true, rule: '-', emphasis: '_' } as const;
 
-const mdxProcessor = unified()
-  .use(remarkParse)
-  .use(remarkMdx)
-  .use(remarkGfm)
-  .use(remarkStringify, STRINGIFY_OPTIONS)
-  .freeze();
+/**
+ * The page's processor, made for each call: one already used keeps the syntax of its first plugins, so that the
+ * options a page gives to `remark-gfm` would change nothing.
+ */
+const processorOf = (plugins: readonly MdxPlugin[]) =>
+  unified()
+    .use(remarkParse)
+    .use(remarkMdx)
+    .use(remarkGfm)
+    .use(remarkStringify, STRINGIFY_OPTIONS)
+    .use([...plugins]);
 
-type MdxProcessor = ReturnType<typeof mdxProcessor>;
+type MdxProcessor = ReturnType<typeof processorOf>;
 
 /** Serializes transformed mdast children directly without slicing raw source lines (avoiding blockquote `> ` leaks). */
 function stringifyChildren(processor: MdxProcessor, children: readonly MdNode[]): string {
@@ -234,7 +240,7 @@ function forLlms(
  * llmsMarkdownOf(entry.body, { components: { Callout: ({ type }, content) => `> **${String(type)}:** ${content}` } });
  */
 export function llmsMarkdownOf(source: string, options: LlmsMarkdownOptions = {}): string {
-  const processor = mdxProcessor().use([...(options.remarkPlugins ?? [])]);
+  const processor = processorOf(options.remarkPlugins ?? []);
 
   const markdown = processor
     .use(() => forLlms(processor, options.components ?? {}, options.evaluation))
