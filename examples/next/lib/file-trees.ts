@@ -13,12 +13,15 @@
  *       branches and its comments aligned again by hand. A drawing between markers, written into the page by a script,
  *       was turned down: its comments are in the page's language, so the script would need the page to write it.
  *     - The block becomes a `text` one before anything else reads it, so the tabs, the highlighting and the copy
- *       button need to know nothing of trees. What the site gives to LLMs goes through the same drawing.
+ *       button need to know nothing of trees. What the site gives to LLMs goes through the same plugin.
  *     - A list indented by something else than one level fails the build, rather than draw a tree that lies.
  *
  * Invariants, checked by `tooling/__tests__/file-trees.test.ts`:
  *     - The names and the comments come out as they went in, whatever the tree.
- *     - A terminal's output beside a tree (after a blank line, from its `$ `) stays as it is.
+ *     - A terminal's output beside a tree (after a blank line, from its `$ `) stays as it is, to the end of the block.
+ *     - The page and what LLMs read show the same drawing, wherever the block is.
+ *
+ * Limitations: a tree cannot follow a terminal's output in the same block.
  */
 
 /** What the drawing needs of a Markdown node (`mdast`). */
@@ -45,9 +48,6 @@ function lineOf(text: string): Line {
 /** One tree, its comments in a column. */
 function drawPart(part: string): string {
   const texts = part.split('\n');
-
-  if (part.startsWith('$ ')) return part;
-
   const lines = texts.map(lineOf);
 
   const drawn = lines.map(({ depth, name }, at) => {
@@ -83,7 +83,7 @@ function drawPart(part: string): string {
  * Draws the trees of a list of files.
  *
  * @param source - The list: two spaces per level, a comment after two spaces or more. A blank line starts another
- *   tree, or a terminal's output when it opens with `$ `. A line starting with `#` is a title.
+ *   tree, or a terminal's output, up to the end, when it opens with `$ `. A line starting with `#` is a title.
  * @returns The trees, their comments aligned.
  * @throws When a line is indented by something else than one level more than the line above.
  *
@@ -91,29 +91,17 @@ function drawPart(part: string): string {
  * drawTree('blog/\n  launch.mdx  # /blog/launch'); // 'blog/\n└── launch.mdx  # /blog/launch'
  */
 export function drawTree(source: string): string {
-  return source.split('\n\n').map(drawPart).join('\n\n');
-}
+  const terminal = source.search(/(?<![^\n]|[^\n]\n)\$ /);
+  const list = terminal === -1 ? source : source.slice(0, terminal);
 
-/**
- * Draws the `tree` blocks of a page's Markdown, for what reads the source rather than the page (llms.txt).
- *
- * @param markdown - The page's source.
- * @returns The same source, each `tree` block drawn in a `text` one.
- *
- * @example
- * drawTreeBlocks(entry.body);
- */
-export function drawTreeBlocks(markdown: string): string {
-  return markdown.replace(
-    /^```tree\b(.*)\n([\s\S]*?)\n```$/gm,
-    (_, marker: string, source: string) => `\`\`\`text${marker}\n${drawTree(source)}\n\`\`\``,
-  );
+  return `${list.replaceAll(/.+(?:\n.+)*/g, drawPart)}${source.slice(list.length)}`;
 }
 
 /**
  * The remark plugin that draws the `tree` blocks of a page.
  *
  * @returns The transformer of the page's Markdown tree, which it changes in place.
+ * @throws When the page is read, if a `tree` block is indented by something else than one level (`drawTree`).
  *
  * @example
  * createMdxTransform({ compile: compileMDX, remarkPlugins: [remarkGfm, remarkFileTrees] });
