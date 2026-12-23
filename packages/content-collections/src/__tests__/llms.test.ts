@@ -1,3 +1,4 @@
+import type { Processor } from 'unified';
 import { describe, expect, it } from 'vitest';
 
 import { llmsMarkdownOf } from '../llms.js';
@@ -135,6 +136,24 @@ describe('llmsMarkdownOf', () => {
 
     expect(llmsMarkdownOf('one\n\n<Note>two</Note>\n', { remarkPlugins: [shout] })).toBe('ONE\n\ntwo\n\n---\n');
     expect(llmsMarkdownOf('one\n\n<Note>two</Note>\n')).toBe('one\n\ntwo\n');
+
+    // A plugin with a syntax of its own (`remark-math`) makes nodes that only it knows how to write.
+    function formulas(this: Processor) {
+      const handlers: Record<string, () => string> = { math: () => '$$x$$' };
+
+      this.data('toMarkdownExtensions', [...(this.data('toMarkdownExtensions') ?? []), { handlers }]);
+
+      return (tree: { children: { children?: { type: string }[] }[] }) => {
+        for (const node of tree.children) node.children = [{ type: 'math' }];
+      };
+    }
+
+    expect(
+      llmsMarkdownOf('one\n\n<Note>\n\ntwo\n\n</Note>\n', {
+        remarkPlugins: [formulas],
+        components: { Note: (_, content) => `> ${content}` },
+      }),
+    ).toBe('$$x$$\n\n> $$x$$\n');
   });
 
   it('applies custom evaluation limits to text and component props', () => {
