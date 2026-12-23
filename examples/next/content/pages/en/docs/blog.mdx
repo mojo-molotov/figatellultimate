@@ -117,7 +117,15 @@ const blog = blogPreset({
 });
 ```
 
-Write `pages: false` to have no tag pages. Otherwise, add their two routes:
+Write `pages: false` to have no tag pages. Otherwise, add their three routes:
+
+```tsx
+// app/[locale]/tags/page.tsx
+import { blog } from '@/lib/blog';
+
+export const { generateMetadata } = blog.tagListRoute;
+export default blog.tagListRoute.Page;
+```
 
 ```tsx
 // app/[locale]/tags/[...url]/page.tsx
@@ -134,11 +142,20 @@ import { blogRoutes } from '@/lib/routes';
 export const { GET, generateStaticParams } = blogRoutes.tagListingRoute;
 ```
 
-The `guide` tag is then served at `/tags/guide` as soon as one published post carries it.
+The `guide` tag is then served at `/tags/guide` as soon as one published post carries it, and `/tags` lists the tags in use with their number of posts. At the foot of each post, its tags lead to their pages.
 
-You can also write a `/tags` page of your own, for example a list of all your tags. Then add `ownRoot: true` to `pages`: without it, `figatellultimate build` warns you that this page sits beside those of the tags.
+Choose what `/tags` shows with `root`, in `pages`:
 
-By default, these pages stay out of search engines, the sitemap and `llms.txt`: they repeat your blog’s listings and would dilute what crawlers read. Turn on `indexed` and `llms` separately if you need them.
+| `root`                                        | At `/tags`                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------- |
+| `'list'` (the default)                        | the list of the tags                                             |
+| `{ description: 'blog.tags', counts: false }` | the list, with a text from your messages and without the numbers |
+| `'own'`                                       | a page you write, in the content or in `app/`                    |
+| `'none'`                                      | nothing                                                          |
+
+`figatellultimate build` warns you when this setting and your site disagree, for example if you write a `/tags` page without `root: 'own'`.
+
+By default, these pages and their list stay out of search engines, the sitemap and `llms.txt`: they repeat your blog’s listings and would dilute what crawlers read. Turn on `indexed` and `llms` separately if you need them, in `pages` for the pages, in `root` for the list.
 
 ## Categories
 

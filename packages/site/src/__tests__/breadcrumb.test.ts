@@ -58,6 +58,11 @@ describe('breadcrumbOf', () => {
     expect(picture(breadcrumbOf(ITEMS, '/'))).toEqual(['Accueil → / (current)']);
     // `/docsy` is not under `/docs`.
     expect(picture(breadcrumbOf(ITEMS, '/docsy', 'Docsy'))).toEqual(['Accueil → /', 'Docsy → /docsy (current)']);
+    expect(picture(breadcrumbOf(ITEMS, '/tags/guide', 'Guide', { url: '/tags', title: 'Tags' }))).toEqual([
+      'Accueil → /',
+      'Tags → /tags',
+      'Guide → /tags/guide (current)',
+    ]);
   });
 
   it('matches unlisted descendants when section URLs carry a trailing slash @allure.label.tag:navigation', () => {

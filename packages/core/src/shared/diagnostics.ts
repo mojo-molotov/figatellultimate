@@ -112,13 +112,19 @@ export type RouteShadowedDiagnostic = DiagnosticOf<
   string | null
 >;
 /**
- * A page of the site's own at the root of a taxonomy's pages (`/tags`) that the config does not confirm, or one the
- * config announces (`declared`) that nothing serves; `sourcePath` is `null` unless it is a content file.
+ * What is at the root of a taxonomy's pages (`/tags`) is not what the config declares (`pages.root`): a page of the
+ * site's own that it does not announce (`found`), or nothing where it announces a page or the list of the terms.
+ * `sourcePath` is `null` unless it is a content file.
  */
 export type OwnRootDiagnostic = DiagnosticOf<
   'own-root',
   'warning',
-  { readonly url: string; readonly taxonomy: string; readonly declared: boolean },
+  {
+    readonly url: string;
+    readonly taxonomy: string;
+    readonly declared: 'list' | 'own' | 'none';
+    readonly found: boolean;
+  },
   string | null
 >;
 /** A migration target whose reparsed identity differs from the entry it came from. */

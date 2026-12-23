@@ -152,6 +152,32 @@ export interface ExposedTerm<L extends string, K extends string> {
   readonly entries: readonly string[];
 }
 
+/** The page listing a taxonomy's terms in a locale, as `#figatellultimate/terms` generates it (`tagsTermLists`). */
+export interface NextTermList<L extends string = string, Term extends string = string, K extends string = string> {
+  readonly kind: 'terms';
+  /** Its taxonomy. */
+  readonly collection: string;
+  readonly url: string;
+  readonly locale: L;
+  readonly alternates: Readonly<Partial<Record<L, string>>>;
+  readonly searchable: false;
+  readonly llms: boolean;
+  readonly key: '';
+  readonly modified?: string | undefined;
+  readonly indexed: boolean;
+  /** The message keys of its title, and of the text above its terms. */
+  readonly title?: K | undefined;
+  readonly description?: K | undefined;
+  /** Whether it shows each term's number of entries. */
+  readonly counts: boolean;
+  readonly terms: readonly {
+    readonly term: Term;
+    readonly url: string;
+    readonly entries: number;
+    readonly name?: K | undefined;
+  }[];
+}
+
 /** Generated `#figatellultimate/site` manifest shape consumed directly by `createNextSiteCore`. */
 export interface NextSiteManifest<
   L extends string,
@@ -175,6 +201,8 @@ export interface NextSiteManifest<
    * the URLs of its entries, by its page's URL.
    */
   readonly exposedTermOf?: ((url: string) => ExposedTerm<L, K> | undefined) | undefined;
+  /** Generated when a taxonomy lists its terms at the root of their pages (`pages.root`): every list, in each locale. */
+  readonly termLists?: readonly NextTermList<L, string, K>[] | undefined;
   /** Limits of isolated MDX evaluation, declared in `figatellultimate.config.ts`. */
   readonly evaluation?: NextMdxEvaluation | undefined;
 }
@@ -228,6 +256,8 @@ export interface NextSiteCore<
     readonly resolve: (value: string) => L | undefined;
   };
   readonly urls: NextSiteUrls<L, Base, C, Found>;
+  /** Every address of the site: `urls.mounted`, and the lists of terms, whose pages are routes of their own. */
+  readonly addresses: readonly MountedUrl[];
   readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
   readonly i18n: {
     readonly getTranslations: (locale: L) => Promise<T>;
@@ -309,9 +339,26 @@ export function createNextSiteCore<
   const resolveLocale = (value: string): L | undefined => locales.list.find((candidate) => candidate === value);
   const isEntry = (found: Found): found is Found & NextSiteFoundEntry<L, C> => found.kind === 'entry';
 
+  const termLists = manifest.termLists ?? [];
+  const addresses: readonly MountedUrl[] = termLists.length === 0 ? urls.mounted : [...urls.mounted, ...termLists];
+
   const llms = createLlms({
-    urls: urls.mounted,
+    urls: addresses,
     find: async (url): Promise<ExposedLookup | undefined> => {
+      const list = termLists.find((candidate) => candidate.url === url);
+
+      // The config refuses a list exposed without its title nor its terms' names.
+      if (list?.title !== undefined) {
+        const t = await i18n.getTranslations(list.locale);
+        const description = list.description === undefined ? {} : { description: t(list.description) };
+
+        const terms = list.terms
+          .map(({ term, name, url: page }) => ({ title: name === undefined ? term : t(name), url: page }))
+          .sort((a, b) => a.title.localeCompare(b.title, list.locale));
+
+        return { kind: 'terms', list: { title: t(list.title), ...description, terms } };
+      }
+
       const term = manifest.exposedTermOf?.(url);
 
       if (term !== undefined) {
@@ -355,7 +402,7 @@ export function createNextSiteCore<
     markdown: llmsMarkdownRoute({
       site,
       locales: locales.list,
-      urls: urls.mounted,
+      urls: addresses,
       segmentsOf: urls.segmentsOf,
       urlOf: urls.urlOf,
       read: llms.exposedMarkdownOf,
@@ -374,6 +421,7 @@ export function createNextSiteCore<
     site,
     locales: { ...locales, resolve: resolveLocale },
     urls,
+    addresses,
     navigationOf,
     i18n,
     llms,
@@ -381,7 +429,7 @@ export function createNextSiteCore<
     isEntry,
     llmsRoutes,
     ardRoutes,
-    sitemapRoute: sitemapRoute({ urls: urls.mounted, site }),
+    sitemapRoute: sitemapRoute({ urls: addresses, site }),
     robots: () => toNextRobots(site),
   };
 }
@@ -747,6 +795,9 @@ export interface NextBlogSource<
       readonly base?: Base | undefined;
       readonly findByUrl?: ((url: string) => NextTagTermPage<L, Tag, K> | undefined) | undefined;
       readonly listingIndexes?: (() => readonly NextTagTermPage<L, Tag, K>[]) | undefined;
+      readonly termUrl?: ((term: Tag, locale: L) => string | undefined) | undefined;
+      /** The page listing the tags, in each locale; absent when the site has none (`tags.pages.root`). */
+      readonly termLists?: readonly NextTermList<L, Tag, K>[] | undefined;
     };
     readonly authors: {
       readonly base: Base;

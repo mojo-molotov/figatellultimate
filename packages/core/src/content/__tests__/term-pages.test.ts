@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { blog, locales, pages } from '../../__tests__/scenarios/collections.js';
 import { defineConfig, InvalidConfigError } from '../../config.js';
 import { defineCollection } from '../../declarations/collection.js';
-import { defineTaxonomy, InvalidTaxonomyError } from '../../declarations/taxonomy.js';
+import { defineTaxonomy, InvalidTaxonomyError, type TermPages } from '../../declarations/taxonomy.js';
 import { createUrlBuilder } from '../../paths/url.js';
 import { analyze, type SourceInput } from '../../paths/analyze.js';
 import { folderPagesOf } from '../../paths/folders.js';
 import type { ContentSource } from '../ports.js';
-import { termPageCollisions, termPagesOf, type TermsOf } from '../term-pages.js';
+import { termListsOf, termPageCollisions, termPagesOf, type TermsOf } from '../term-pages.js';
 
 const authors = defineTaxonomy(['gustave', 'arnaud', 'nadia'], { pages: { base: 'authors' } });
 const tags = defineTaxonomy(['bot', 'release']);
@@ -64,6 +64,7 @@ describe('termPagesOf', () => {
       page: 1,
       pages: 1,
       first: '/authors/arnaud',
+      entries: 2,
     });
     expect(Object.isFrozen(found)).toBe(true);
   });
@@ -161,6 +162,55 @@ describe('termPagesOf', () => {
   });
 });
 
+describe('termListsOf', () => {
+  const listsOf = (root: TermPages['root'], entries = kept()) => {
+    const pages = { base: 'authors', perPage: 1, ...(root === undefined ? {} : { root }) };
+    const listed = { authors: defineTaxonomy(['gustave', 'arnaud', 'nadia'], { pages }), tags };
+    const input = { locales, collections, taxonomies: listed, entries };
+
+    return termListsOf(input, termPagesOf(input), []);
+  };
+
+  it.each<TermPages['root']>(['list', { counts: false }])(
+    'lists the terms that have a page, in each locale that has one: %j',
+    (root) => {
+      expect(listsOf(root)).toEqual([
+        {
+          taxonomy: 'authors',
+          locale: 'fr',
+          route: '/authors',
+          url: '/authors',
+          // Two entries each, whatever the pages they fill.
+          terms: [
+            { term: 'arnaud', url: '/authors/arnaud', entries: 2 },
+            { term: 'gustave', url: '/authors/gustave', entries: 2 },
+          ],
+        },
+        {
+          taxonomy: 'authors',
+          locale: 'en',
+          route: '/authors',
+          url: '/en/authors',
+          terms: [{ term: 'gustave', url: '/en/authors/gustave', entries: 1 }],
+        },
+      ]);
+    },
+  );
+
+  it.each<TermPages['root']>([undefined, 'own', 'none'])('lists nothing when the root is not asked for: %j', (root) => {
+    expect(listsOf(root)).toEqual([]);
+  });
+
+  it('leaves its address to a page the site wrote there, in that locale alone', () => {
+    const { entries } = analyze({ locales, collections, sources: src('pages', 'authors.mdx') });
+    const own = entries.map((descriptor): TermsOf => ({ descriptor, terms: {} }));
+
+    // Precondition: the page is where the list would be.
+    expect(own.map(({ descriptor }) => descriptor.route)).toEqual(['/authors']);
+    expect(listsOf('list', [...kept(), ...own]).map(({ url }) => url)).toEqual(['/en/authors']);
+  });
+});
+
 describe('termPageCollisions', () => {
   it('reports a term page at an entry’s URL, and at a folder page’s', () => {
     const urls = createUrlBuilder(locales);
@@ -225,6 +275,11 @@ describe('defineTaxonomy: pages', () => {
     ['a fractional page size', { base: 'authors', perPage: 1.5 }, ['gustave']],
     ['a page size that is not a number', { base: 'authors', perPage: '3' }, ['gustave']],
     ['an indexing choice that is not a boolean', { base: 'authors', indexed: 'no' }, ['gustave']],
+    ['a root that is none of the choices', { base: 'authors', root: 'yes' }, ['gustave']],
+    ['a list with an option it does not have', { base: 'authors', root: { count: false } }, ['gustave']],
+    ['a list exposed to LLMs without a title', { base: 'authors', root: { llms: true } }, ['gustave']],
+    ['a list with an empty title', { base: 'authors', root: { title: ' ' } }, ['gustave']],
+    ['a list with an option that is not a boolean', { base: 'authors', root: { counts: 'no' } }, ['gustave']],
     ['an empty list of collections', { base: 'authors', collections: [] }, ['gustave']],
   ])('throws InvalidTaxonomyError on %s', (_, pagesOption, terms) => {
     expect(() =>

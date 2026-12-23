@@ -62,7 +62,13 @@ const config = defineConfig({
       // Each author's page described by their bio, for its SEO.
       {
         messages: ['name', 'bio'],
-        pages: { base: 'authors', perPage: 1, metadata: { description: 'bio' }, index: 'author-listing' },
+        pages: {
+          base: 'authors',
+          perPage: 1,
+          metadata: { title: 'name', description: 'bio' },
+          index: 'author-listing',
+          root: { title: 'ui.authors', llms: true },
+        },
         content: 'authorBios',
       },
     ),
@@ -138,6 +144,8 @@ const UrlsModule = v.looseObject({
 const RouteParams = v.array(v.object({ locale: v.string(), url: v.array(v.string()) }));
 
 const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+let termLists: readonly unknown[];
+let manifest: { readonly termLists?: unknown; readonly collections: unknown };
 let termUrl: (term: string, locale: string) => unknown;
 let listingIndexes: () => readonly { readonly url: string; readonly index: string }[];
 
@@ -184,10 +192,19 @@ beforeAll(async () => {
   };
 
   const terms = v.parse(
-    v.looseObject({ authorsTermUrl: v.function(), authorsListingIndexes: v.function() }),
+    v.looseObject({
+      authorsTermUrl: v.function(),
+      authorsListingIndexes: v.function(),
+      authorsTermLists: v.array(v.unknown()),
+    }),
     await import(pathToFileURL(join(folder.basePath, 'terms', 'index.js')).href),
   );
 
+  ({ siteManifest: manifest } = v.parse(
+    v.object({ siteManifest: v.object({ termLists: v.unknown(), collections: v.unknown() }) }),
+    await import(pathToFileURL(join(folder.basePath, 'site', 'index.js')).href),
+  ));
+  termLists = terms.authorsTermLists;
   termUrl = (term, locale) => terms.authorsTermUrl(term, locale);
   listingIndexes = () =>
     v.parse(v.array(v.looseObject({ url: v.string(), index: v.string() })), terms.authorsListingIndexes());
@@ -238,6 +255,36 @@ describe('generated term pages, run', () => {
     expect(['', 'blog', 'authors'].map((base) => urls.routeParamsOf(base).length).reduce((a, b) => a + b)).toBe(
       urls.mountedUrls.length,
     );
+  });
+
+  it('lists the terms in use at the root of their pages, in each locale, apart from the pages of a route', () => {
+    expect(termLists).toEqual([
+      {
+        kind: 'terms',
+        collection: 'authors',
+        url: '/authors',
+        locale: 'fr',
+        alternates: { fr: '/authors', en: '/en/authors' },
+        searchable: false,
+        llms: true,
+        key: '',
+        // The date of the newest post of its authors.
+        modified: '2026-03-01',
+        indexed: false,
+        title: 'ui.authors',
+        counts: true,
+        terms: [
+          { term: 'arnaud', url: '/authors/arnaud', entries: 2, name: 'taxonomies.authors.arnaud.name' },
+          { term: 'gustave', url: '/authors/gustave', entries: 2, name: 'taxonomies.authors.gustave.name' },
+        ],
+      },
+      expect.objectContaining({ url: '/en/authors', locale: 'en', modified: '2026-01-01' }),
+    ]);
+    // An app with one route for every page would serve its address twice.
+    expect(urls.mountedUrls.map(({ url }) => url)).not.toContain('/authors');
+    // What the kit reads.
+    expect(manifest.termLists).toEqual(termLists);
+    expect(manifest.collections).toHaveProperty('blog.taxonomies.authors.termLists', termLists);
   });
 
   it('findByUrl finds a term page, its entries from every collection, resolved, newest first', async () => {

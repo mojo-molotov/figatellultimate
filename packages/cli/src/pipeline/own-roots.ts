@@ -1,22 +1,23 @@
 /**
- * The page a site writes by itself at the root of its term pages (`/tags`, an index of the tags), beside the pages of
- * the terms (`/tags/guide`). Both can live together, but the first may also be a leftover of the time the site had no
- * tag pages: the config says which.
+ * What is at the root of the term pages (`/tags`), beside the pages of the terms (`/tags/guide`), against what the
+ * config says: our list of the terms, a page the site writes by itself, or nothing.
  *
- *     `pages.ownRoot` │ a page at `/tags`       │ no page there
- *     ────────────────┼─────────────────────────┼──────────────────────────
- *     `false`         │ a warning: say it is so │ nothing
- *     `true`          │ nothing                 │ a warning: nothing is there
- *     left out        │ nothing                 │ nothing
+ *     `pages.root` │ a page of the site's own     │ the list's page │ no page there
+ *     ─────────────┼──────────────────────────────┼─────────────────┼───────────────────────────
+ *     `'list'`     │ a warning: say `'own'`       │ nothing         │ a warning: write its page
+ *     `'own'`      │ nothing                      │ nothing         │ a warning: nothing is there
+ *     `'none'`     │ a warning: say what it is    │ the same        │ nothing
+ *     left out     │ nothing                      │ nothing         │ nothing
  *
  * Key design decisions:
  *     - A warning, not an error: the terms' route (`[...url]`) only answers what is under its base, so both pages
- *       open. An optional one (`[[...url]]`) answers the base too and hides a page of the content: `route-shadowed`,
- *       an error, whatever `ownRoot` says.
- *     - `blogPreset` sets `false` for its tags, whose pages come without being asked for. A taxonomy declared by hand
- *       asked for its pages: it is told nothing unless it sets the option.
+ *       open. Two errors, `route-shadowed`, where a page of the content cannot open: an optional route
+ *       (`[[...url]]`) answers the base too, and the list's page, left without a list, answers a 404 there.
+ *     - `blogPreset` asks for the list, which comes without being asked for. A taxonomy declared by hand is told
+ *       nothing unless it sets the option.
  *     - Read here and not in the core: the page may be the app's (`app/[locale]/tags/page.tsx`), not only the
- *       content's.
+ *       content's. The list's page is told from the site's own by its text, which names the list (`tagListRoute`):
+ *       running the app is the only other way to know, and one word in the config ends a wrong warning.
  *     - A warning only when it is certain: `app/[city]/tags` may be `/tags` in the language `[city]`, or the tags of a
  *       city; it neither asks for the option nor contradicts it.
  *     - A draft counts as a page: the config would otherwise have to change on the day it is published.
@@ -26,9 +27,16 @@
  * Invariant, checked by `e2e.test.ts`:
  *     - A page of the content and one of the app count alike, and term pages turned off say nothing.
  */
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import {
   createUrlBuilder,
+  folderPagesOf,
   siteAddressesOf,
+  termListOptionsOf,
+  termListsOf,
+  termPagesOf,
   type Assembly,
   type EntryDescriptor,
   type FigatellultimateConfig,
@@ -44,7 +52,7 @@ import { appRoutesOf } from './links.js';
  * @param config - The config: its locales, its collections, its taxonomies and its URL rules.
  * @param directory - The project's root, where `app/` or `src/app/` is.
  * @param content - The run's entries, and the structure of every valid file, those left out (a draft) included.
- * @returns A warning per taxonomy whose `ownRoot` and pages disagree, an error per page the app's own route hides.
+ * @returns A warning per taxonomy whose `root` and pages disagree, an error per page of the content the app hides.
  *
  * @example
  * await ownRootsOf(config, directory, assembly); // [{ code: 'own-root', data: { url: '/tags', … }, … }]
@@ -59,7 +67,7 @@ export async function ownRootsOf(
 
   // A base that a collection has too is that collection's to answer.
   const mounted = Object.entries(taxonomies).flatMap(([taxonomy, { pages }]) =>
-    pages === null || bases.has(pages.base) ? [] : [{ taxonomy, base: pages.base, declared: pages.ownRoot }],
+    pages === null || bases.has(pages.base) ? [] : [{ taxonomy, base: pages.base, pages }],
   );
 
   if (mounted.length === 0) return [];
@@ -79,35 +87,70 @@ export async function ownRootsOf(
   const site = addressesOf(content.structure);
   const published = addressesOf(content.entries.map(({ descriptor }) => descriptor));
 
-  return mounted.flatMap(({ taxonomy, base, declared }): (OwnRootDiagnostic | RouteShadowedDiagnostic)[] => {
-    const route = `/${base}`;
-    const addresses = locales.list.map((locale) => urls.url({ locale, route }));
-    const url = addresses.find((address) => site.answers(address)) ?? addresses[0] ?? route;
+  const input = { locales, collections, taxonomies, urls, entries: content.entries };
+  const descriptors = content.entries.map(({ descriptor }) => descriptor);
 
-    const entry = content.structure.find(
-      (page) => page.route === route && collections[page.collection]?.mounted === true,
-    );
+  // With the site's own page left out, whose address the list would leave to it.
+  const lists = termListsOf(
+    input,
+    termPagesOf(input),
+    folderPagesOf({ locales, collections, urls, entries: descriptors }),
+  );
 
-    const where = { collection: entry?.collection ?? taxonomy, sourcePath: entry?.sourcePath ?? null, suggestions: [] };
-    const folder = app.optionalAt(route);
+  const found = mounted.map(
+    async ({ taxonomy, base, pages }): Promise<(OwnRootDiagnostic | RouteShadowedDiagnostic)[]> => {
+      const route = `/${base}`;
+      const addresses = locales.list.map((locale) => urls.url({ locale, route }));
+      const url = addresses.find((address) => site.answers(address)) ?? addresses[0] ?? route;
 
-    if (folder !== undefined && published.answers(url))
-      return [
-        {
-          code: 'route-shadowed',
-          severity: 'error',
-          ...where,
-          data: { url, route: '', shadowedBy: base, folder, taxonomy },
-        },
-      ];
+      const entry = content.structure.find(
+        (page) => page.route === route && collections[page.collection]?.mounted === true,
+      );
 
-    if (declared === undefined) return [];
+      const where = {
+        collection: entry?.collection ?? taxonomy,
+        sourcePath: entry?.sourcePath ?? null,
+        suggestions: [],
+      };
 
-    const found = site.answers(url) || addresses.some((address) => app.hasPage(address));
-    const possible = found || app.answers(route) || app.mayAnswer(url);
+      const shadowedBy = (folder: string): RouteShadowedDiagnostic => ({
+        code: 'route-shadowed',
+        severity: 'error',
+        ...where,
+        data: { url, route: '', shadowedBy: base, folder, taxonomy },
+      });
 
-    if (declared ? possible : !found) return [];
+      const optional = app.optionalAt(route);
 
-    return [{ code: 'own-root', severity: 'warning', ...where, data: { url, taxonomy, declared } }];
-  });
+      if (optional !== undefined && published.answers(url)) return [shadowedBy(optional)];
+
+      const declared =
+        termListOptionsOf(pages) !== undefined
+          ? 'list'
+          : pages.root === 'own' || pages.root === 'none'
+            ? pages.root
+            : null;
+
+      if (declared === null) return [];
+
+      const files = [...new Set(addresses.flatMap((address) => app.pageAt(address) ?? []))];
+      const texts = await Promise.all(files.map((file) => readFile(join(directory, file), 'utf8').catch(() => '')));
+      const listed = files[texts.findIndex((text) => /List/.test(text))];
+
+      if (declared === 'list' && listed !== undefined) {
+        return published.answers(url) ? [shadowedBy(listed.split('/').slice(1, -1).join('/'))] : [];
+      }
+
+      const isThere = site.answers(url) || files.length > 0;
+      const isPossible = isThere || app.answers(route) || app.mayAnswer(url);
+      // No term in use, no list to serve.
+      const isAwaited = declared === 'own' || (declared === 'list' && lists.some((list) => list.taxonomy === taxonomy));
+
+      if (declared === 'own' ? isPossible : !isThere && (isPossible || !isAwaited)) return [];
+
+      return [{ code: 'own-root', severity: 'warning', ...where, data: { url, taxonomy, declared, found: isThere } }];
+    },
+  );
+
+  return (await Promise.all(found)).flat();
 }

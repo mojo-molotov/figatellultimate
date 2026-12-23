@@ -30,7 +30,7 @@ import * as v from 'valibot';
 import { withFigatellultimate } from '@figatellultimate/content-collections/config';
 
 const pages = withFigatellultimate(
-  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), draft: v.optional(v.boolean()), content: v.string() }) }),
+  defineCollection({ name: 'pages', directory: 'content/pages', include: '**/*.mdx', schema: v.object({ title: v.string(), draft: v.optional(v.boolean()), tags: v.optional(v.array(v.string())), content: v.string() }) }),
 );
 export default defineConfig({ content: [pages] });
 `;
@@ -80,23 +80,36 @@ async function runIn(root: string, io: Partial<MainIo>, ...argv: string[]): Prom
   return { code, output };
 }
 
+/** The page of the list of the tags, as the scaffolder writes it. */
+const LIST_PAGE = 'export default blog.tagListRoute.Page;\n';
+
 /**
  * Builds the project with tags whose `pages` are given as written, its app holding these routes under its language, and
- * a content page at `/tags` when `content` gives the end of its frontmatter; then puts everything back.
+ * a content page at `/tags` when `content` gives the end of its frontmatter, and a page with the tag when `used`; then puts everything back.
  */
 async function buildWithTags(
   pages: string,
-  { content, app, language = '[locale]' }: { content?: string; app: readonly string[]; language?: string },
+  {
+    content,
+    app,
+    page = 'export default () => null;\n',
+    language = '[locale]',
+    used = false,
+  }: { content?: string; app: readonly string[]; page?: string; language?: string; used?: boolean },
 ): Promise<{ code: number; output: string }> {
   await project.create(
     'figatellultimate.config.ts',
     FIGATELLULTIMATE_CONFIG.replace('defineLocales,', 'defineLocales, defineTaxonomy,')
       .replace('splitRoutes: false', 'splitRoutes: true')
       .replace("rest('path'), slug()]", "rest('path'), slug()], draft: 'draft'")
-      .replace('  source:', `  taxonomies: { tags: defineTaxonomy(['bot'], { pages: ${pages} }) },\n  source:`),
+      .replace('  source:', `  taxonomies: { tags: defineTaxonomy(['bot'], { pages: ${pages} }) },\n  source:`)
+      .replace("draft: 'draft'", used ? "draft: 'draft', references: { tags: 'tags' }" : "draft: 'draft'"),
   );
 
-  for (const route of app) await project.create(`app/${language}/${route}/page.tsx`, 'export default () => null;\n');
+  for (const route of app) await project.create(`app/${language}/${route}/page.tsx`, page);
+
+  // A page that has the tag, so that the tag has one.
+  if (used) await project.create('content/pages/atlas.mdx', '---\ntitle: Atlas\ntags: [bot]\n---\nAtlas.\n');
 
   if (content !== undefined) await project.create('content/pages/tags.mdx', `---\ntitle: Tags\n${content}---\nTags.\n`);
 
@@ -105,6 +118,7 @@ async function buildWithTags(
   } finally {
     await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
     await project.remove('content/pages/tags.mdx');
+    await project.remove('content/pages/atlas.mdx');
     await project.remove('app');
   }
 }
@@ -320,18 +334,18 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it.each<[string, { content?: string; app?: string[]; pages: string }, RegExp | null]>([
-    ['one of the content, not confirmed', { content: '', pages: '{ base: "tags", ownRoot: false }' }, /this file is a/],
-    [
-      'one of the app, not confirmed',
-      { app: ['tags'], pages: '{ base: "tags", ownRoot: false }' },
-      /the site has a page/,
-    ],
-    ['one of the content, confirmed', { content: '', pages: '{ base: "tags", ownRoot: true }' }, null],
-    ['one of the app, confirmed', { app: ['tags'], pages: '{ base: "tags", ownRoot: true }' }, null],
-    ['a draft, confirmed', { content: 'draft: true\n', pages: '{ base: "tags", ownRoot: true }' }, null],
-    ['none, though announced', { pages: '{ base: "tags", ownRoot: true }' }, /nothing serves one/],
-    ['none, and none announced', { pages: '{ base: "tags", ownRoot: false }' }, null],
+  it.each<[string, { content?: string; app?: string[]; page?: string; used?: boolean; pages: string }, RegExp | null]>([
+    ['one of the content, not confirmed', { content: '', pages: '{ base: "tags", root: "list" }' }, /this file is a/],
+    ['one of the app, not confirmed', { app: ['tags'], pages: '{ base: "tags", root: {} }' }, /the site has a page/],
+    ['one of the app, though none is announced', { app: ['tags'], pages: '{ base: "tags", root: "none" }' }, /none/],
+    ['one of the content, confirmed', { content: '', pages: '{ base: "tags", root: "own" }' }, null],
+    ['one of the app, confirmed', { app: ['tags'], pages: '{ base: "tags", root: "own" }' }, null],
+    ['a draft, confirmed', { content: 'draft: true\n', pages: '{ base: "tags", root: "own" }' }, null],
+    ['none, though announced', { pages: '{ base: "tags", root: "own" }' }, /nothing serves one/],
+    ['none, and none announced', { used: true, pages: '{ base: "tags", root: "none" }' }, null],
+    ['none, and a list to show', { used: true, pages: '{ base: "tags", root: "list" }' }, /nothing serves \/tags/],
+    ['none, and no tag to list', { pages: '{ base: "tags", root: "list" }' }, null],
+    ['the list', { used: true, app: ['tags'], page: LIST_PAGE, pages: '{ base: "tags", root: "list" }' }, null],
     ['one of the content, the tags having no pages', { content: '', pages: 'undefined' }, null],
     ['one of the content, the option left out', { content: '', pages: '{ base: "tags" }' }, null],
   ])(
@@ -341,35 +355,40 @@ export async function rejected(): Promise<void> {
 
       expect(code, output).toBe(EXIT.ok);
 
-      if (expected === null) expect(output).not.toMatch(/ownRoot|own-root/);
+      if (expected === null) expect(output).not.toContain('own-root');
       else expect(output).toMatch(expected);
     },
   );
 
   // `app/[city]/tags`: the tags in the language `[city]`, or those of a city. Nobody but the app knows.
-  it.each(['true', 'false'])(
-    'says nothing of a page that may be at the root of the tags, ownRoot: %s',
-    async (ownRoot) => {
+  it.each(['own', 'none', 'list'])(
+    'says nothing of a page that may be at the root of the tags, root: %s',
+    async (root) => {
       const app = ['tags', 'tags/[...url]'];
-      const { output } = await buildWithTags(`{ base: "tags", ownRoot: ${ownRoot} }`, { app, language: '[city]' });
+      const site = { app, language: '[city]', used: true };
+      const { output } = await buildWithTags(`{ base: "tags", root: "${root}" }`, site);
 
-      expect(output).not.toMatch(/ownRoot|own-root/);
+      expect(output).not.toContain('own-root');
     },
   );
 
   it.each([
-    ['published', '', EXIT.content],
-    ['a draft', 'draft: true\n', EXIT.ok],
+    ['the optional route, published', 'own', 'tags/[[...url]]', '', "rename that folder's `[[...url]]` to `[...url]`"],
+    ['the optional route, a draft', 'own', 'tags/[[...url]]', 'draft: true\n', undefined],
+    ["the list's page, published", 'list', 'tags', '', 'keep one'],
+    ["the list's page, a draft", 'list', 'tags', 'draft: true\n', undefined],
   ])(
-    "refuses a page at the tags' root that the app's optional route hides, once published: %s",
-    async (_case, content, expected) => {
-      const { code, output } = await buildWithTags('{ base: "tags", ownRoot: true }', {
-        app: ['tags/[[...url]]'],
+    "refuses a page at the tags' root that the app hides, once published: %s",
+    async (_case, root, folder, content, hint) => {
+      const { code, output } = await buildWithTags(`{ base: "tags", root: "${root}" }`, {
+        app: [folder],
+        page: LIST_PAGE,
         content,
       });
 
-      expect(code, output).toBe(expected);
-      expect(output.includes("rename that folder's `[[...url]]` to `[...url]`")).toBe(expected !== EXIT.ok);
+      expect(code, output).toBe(hint === undefined ? EXIT.ok : EXIT.content);
+
+      if (hint !== undefined) expect(output).toContain(hint);
     },
   );
 

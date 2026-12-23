@@ -373,7 +373,7 @@ describe('report: messages', () => {
         code: 'own-root',
         severity: 'warning',
         collection: 'tags',
-        data: { url: '/tags', taxonomy: 'tags', declared: true },
+        data: { url: '/tags', taxonomy: 'tags', declared: 'own', found: false },
       },
       {
         ...at,

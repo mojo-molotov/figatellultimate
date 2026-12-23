@@ -7,8 +7,18 @@
  * Key design decision: a term's data is written once, on its first page. Its further pages (`…/page/N`, by its
  * taxonomy's `perPage`) are listed with their own URLs and translations, and found as the term with their number; the
  * app slices the entries, as for a folder. A page's translations are the same page in other locales.
+ *
+ * The lists of terms (`xTermLists`, `pages.root`) are written as a mounted URL is, for the sitemap, the LLM artifacts
+ * and the locale switcher, but apart from `mountedUrls`: an app with one route for every page makes its pages from
+ * those, and would give the list's address twice.
  */
-import { publishedTimeOf, type Entry, type FigatellultimateConfig, type TermPage } from '@figatellultimate/core';
+import {
+  publishedTimeOf,
+  termListOptionsOf,
+  type Entry,
+  type FigatellultimateConfig,
+  type TermPage,
+} from '@figatellultimate/core';
 import { VariableDeclarationKind, type Project } from 'ts-morph';
 
 import { compareText, literal, pascal, type CollectionModel } from '../model.js';
@@ -199,6 +209,33 @@ export function termData(
   });
 }
 
+/** A list of terms, as a mounted URL (`UrlItem`), with its texts' message keys and its terms. */
+export interface TermListData {
+  readonly kind: 'terms';
+  /** Its taxonomy. */
+  readonly collection: string;
+  readonly url: string;
+  readonly locale: string;
+  readonly alternates: Readonly<Record<string, string>>;
+  readonly searchable: false;
+  readonly llms: boolean;
+  readonly key: '';
+  /** The date of its newest term page. */
+  readonly modified?: string;
+  readonly indexed: boolean;
+  readonly title?: string;
+  readonly description?: string;
+  /** Whether it shows each term's number of entries. */
+  readonly counts: boolean;
+  /** `name`: the message key of the term's name, when its taxonomy says which field holds it (`metadata.title`). */
+  readonly terms: readonly {
+    readonly term: string;
+    readonly url: string;
+    readonly entries: number;
+    readonly name?: string;
+  }[];
+}
+
 /**
  * The taxonomies with pages, and the collections referencing each.
  *
@@ -235,6 +272,7 @@ export function termTaxonomies(
  * @param models - The collections' models.
  * @param data - Every term page's data (`termData`).
  * @param messageKeys - Whether the term pages' description keys are typed by the generated `MessageKey`.
+ * @param lists - The lists of terms (`termListData`).
  * @returns The generated file(s), built in memory; nothing is written. None without a taxonomy with pages.
  */
 export function termsFile(
@@ -243,6 +281,7 @@ export function termsFile(
   models: readonly CollectionModel[],
   data: readonly TermData[],
   messageKeys = false,
+  lists: readonly TermListData[] = [],
 ): GeneratedFile[] {
   const taxonomies = termTaxonomies(config);
   const key = messageKeys ? 'MessageKey' : 'string';
@@ -515,6 +554,45 @@ export function termsFile(
             );
         },
       });
+
+      if (termListOptionsOf(config.taxonomies?.[name]?.pages) !== undefined) {
+        file.addInterface({
+          name: `${prefix}TermList`,
+          isExported: true,
+          docs: [`The page listing the ${name} terms in use in a locale (\`pages.root\`), a mounted URL of its own.`],
+          properties: [
+            property('kind', "'terms'"),
+            property('collection', literal(name)),
+            property('url', 'string'),
+            property('locale', 'Locale'),
+            property('alternates', 'Readonly<Partial<Record<Locale, string>>>'),
+            property('searchable', 'false'),
+            property('llms', 'boolean'),
+            property('key', "''"),
+            property('modified', 'string', true),
+            property('indexed', 'boolean'),
+            { ...property('title', key, true), docs: ['The message key of its title.'] },
+            { ...property('description', key, true), docs: ['The message key of the text above the terms.'] },
+            { ...property('counts', 'boolean'), docs: ["Whether it shows each term's number of entries."] },
+            property(
+              'terms',
+              `readonly { readonly term: ${prefix}Term; readonly url: string; readonly entries: number; readonly name?: ${key} }[]`,
+            ),
+          ],
+        });
+        file.addVariableStatement({
+          declarationKind: VariableDeclarationKind.Const,
+          isExported: true,
+          docs: [`The page listing the ${name} terms, in each locale where one has a page.`],
+          declarations: [
+            {
+              name: `${name}TermLists`,
+              type: `readonly ${prefix}TermList[]`,
+              initializer: file.data(literal(lists.filter((list) => list.collection === name))),
+            },
+          ],
+        });
+      }
 
       if (config.taxonomies?.[name]?.pages?.index !== undefined)
         file.addFunction({

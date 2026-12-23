@@ -495,6 +495,38 @@ scenario('Effects', 'Corsicamon stacking', async (_browser, open) => {
   await page.close();
 });
 
+// From a post to its tag, to the list of the tags, to another tag, on a phone: each link on screen and large enough.
+scenario('Navigation', 'A post, its tag and the list of the tags', async (browser) => {
+  const post = blogIndex.find(({ locale, terms }) => locale === 'fr' && terms.tags.length > 0);
+
+  if (post === undefined) throw new Error('No post with a tag');
+
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  await page.goto(`${base}${post.url}`, { waitUntil: 'networkidle' });
+
+  for (const [slot, place] of [
+    ['post-tag-link', /\/tags\/[^/]+$/],
+    ['breadcrumb-link', /\/tags$/],
+    ['term-list-link', /\/tags\/[^/]+$/],
+  ] as const) {
+    const link = page.locator(`[data-slot="${slot}"]`)[slot === 'breadcrumb-link' ? 'last' : 'first']();
+    const box = await link.boundingBox();
+
+    check(box !== null && box.height >= 24 && box.x >= 0 && box.x + box.width <= 390, `${slot}: out of reach`);
+    await link.click();
+    await page.waitForURL(place, { timeout: 10_000 }).catch(() => undefined);
+    check(place.test(new URL(page.url()).pathname), `${slot}: leads to ${page.url()}`);
+    await page.locator('h1').first().waitFor();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+    check(overflow <= 0, `${page.url()}: ${String(overflow)}px wider than a phone`);
+  }
+
+  await page.close();
+});
+
 // A filter in the URL, of a term the page's own posts lack: read before the index, which then loads; the
 // unfiltered list's pages never show. The engine, holding the slice alone, once dropped the term.
 scenario('Listings', 'Filters applied before the index loads', async (_browser, open) => {

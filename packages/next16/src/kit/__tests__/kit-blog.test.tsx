@@ -4,7 +4,7 @@ import type { UrlAdapter } from '@figatellultimate/facets';
 import type { NavigationNode } from '@figatellultimate/site';
 import type { PostItem } from '@figatellultimate/site/blog';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { isValidElement, useState, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const address = vi.hoisted(() => ({ pathname: '/archive', search: '' }));
@@ -34,6 +34,37 @@ import {
 import { createNextSite, NextPostCard, NextUiProvider } from '../index.js';
 import { createNextBlogRoutes, createNextSiteCore } from '../routes.js';
 import { testCompiler, testTranslator } from './kit-i18n.js';
+
+/** What the messages say, by key; another key is its own text. */
+const NAMES: Readonly<Record<string, string>> = {
+  'tags.title': 'Tags',
+  'tags.about': 'Every subject',
+  'ui.listing.total': 'total',
+  'taxonomies.tags.guide.label': 'Advice',
+  'taxonomies.tags.atlas.label': 'Maps',
+};
+
+/** The list of two tags, whose names are in another order than their keys. */
+const TAG_LISTS = [
+  {
+    kind: 'terms',
+    collection: 'tags',
+    url: '/tags',
+    locale: 'en',
+    alternates: { en: '/tags' },
+    searchable: false,
+    llms: true,
+    key: '',
+    indexed: false,
+    title: 'tags.title',
+    description: 'tags.about',
+    counts: true,
+    terms: [
+      { term: 'atlas', url: '/tags/atlas', entries: 1, name: 'taxonomies.tags.atlas.label' },
+      { term: 'guide', url: '/tags/guide', entries: 1200, name: 'taxonomies.tags.guide.label' },
+    ],
+  },
+] as const;
 
 describe('@figatellultimate/next16/kit: blog', () => {
   afterEach(() => {
@@ -135,10 +166,12 @@ describe('@figatellultimate/next16/kit: blog', () => {
   });
 
   it('serves a blog configured without series nor tag pages, their routes answering 404', async () => {
-    const translator = (key: string): string => key;
+    const translator = (key: string, values?: Readonly<Record<string, unknown>>): string =>
+      values === undefined ? (NAMES[key] ?? key) : `${NAMES[key] ?? key} ${Object.values(values).join(' ')}`;
 
     const siteCore = createNextSiteCore(
       {
+        termLists: TAG_LISTS,
         locales: { list: ['en'], default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
         urls: {
           mounted: [
@@ -195,7 +228,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
     const blogRoutes = createNextBlogRoutes(siteCore, source);
     const blog = createNextBlog(siteKit, blogRoutes);
 
-    for (const { Page } of [blog.seriesRoute, blog.tagsRoute])
+    for (const { Page } of [blog.seriesRoute, blog.tagsRoute, blog.tagListRoute])
       await expect(Page({ params: Promise.resolve({ locale: 'en', url: ['x'] }) })).rejects.toThrow('NEXT_NOT_FOUND');
 
     expect(blogRoutes.tagListingRoute.generateStaticParams()).toEqual([]);
@@ -227,6 +260,49 @@ describe('@figatellultimate/next16/kit: blog', () => {
     );
 
     expect(() => own.tagsRoute.generateStaticParams()).toThrow('/tags/guide paginates posts with no listing index');
+
+    // The list of the tags: a route of its own, known to the sitemap and to the LLM artifacts when they are asked.
+    const listed = createNextBlog(
+      siteKit,
+      createNextBlogRoutes(siteCore, {
+        ...source,
+        taxonomies: { ...source.taxonomies, tags: { terms: ['guide', 'atlas'], termLists: TAG_LISTS } },
+      }),
+    );
+
+    const params = Promise.resolve({ locale: 'en' });
+    const listPage = await listed.tagListRoute.Page({ params });
+
+    if (!isValidElement<{ header: unknown }>(listPage)) throw new Error('The route rendered no page');
+
+    // Its header is a server component of its own, which only Next renders.
+    const { container } = render(cloneElement(listPage, { header: null }));
+    const list = within(container).getByRole('list', { name: 'Tags' });
+
+    // In the order of their names, not of their keys, each count read in full.
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((link) => [link.getAttribute('href'), link.textContent]),
+    ).toEqual([
+      ['/tags/guide', 'Advice total 12001,200'],
+      ['/tags/atlas', 'Maps total 11'],
+    ]);
+    expect(within(container).getByText('Every subject')).toBeTruthy();
+    expect(await listed.tagListRoute.generateMetadata({ params })).toMatchObject({
+      title: 'Tags · Demo',
+      description: 'Every subject',
+      robots: 'noindex',
+    });
+    await expect(listed.tagListRoute.Page({ params: Promise.resolve({ locale: 'fr' }) })).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+
+    expect(siteCore.addresses.map(({ url }) => url)).toEqual(['/tags/guide', '/tags']);
+    expect(await siteCore.sitemapRoute.GET().text()).not.toContain('/tags<');
+    expect(await siteCore.llms.exposedMarkdownOf('/tags')).toBe(
+      '# Tags\n\nEvery subject\n\n- [Advice](/tags/guide)\n- [Maps](/tags/atlas)\n',
+    );
   });
 
   function blogWithSeries() {

@@ -48,7 +48,7 @@ import {
   type BlogListingStaticLabelKey,
 } from './blog-labels.js';
 
-import { NextAuthorPage, NextBlogFolderPage, NextSeriesPage, NextTagPage } from './blog-pages.js';
+import { NextAuthorPage, NextBlogFolderPage, NextSeriesPage, NextTagListPage, NextTagPage } from './blog-pages.js';
 import {
   NextPostFooter,
   NextPostMeta,
@@ -98,6 +98,7 @@ export interface BlogTranslator<
   (key: 'ui.article.updated', values: { readonly date: string }): string;
   (key: 'ui.series.progress', values: { readonly position: number; readonly total: number }): string;
   (key: 'ui.series.nav', values: { readonly title: string }): string;
+  (key: 'ui.listing.total', values: { readonly count: number }): string;
 }
 
 /** Bound React blog page routes returned by `createNextBlog`. */
@@ -108,6 +109,8 @@ export interface NextBlogKit<L extends string = string, P = NextBlogPost> {
   readonly authorsRoute: AppPageRoute;
   /** Ready-to-export `app/[locale]/tags/[...url]/page.tsx` handlers; a 404 without tag pages. */
   readonly tagsRoute: AppPageRoute;
+  /** Ready-to-export `app/[locale]/tags/page.tsx` handlers, the list of the tags; a 404 without one. */
+  readonly tagListRoute: OwnPage;
   /** Ready-to-export `app/[locale]/series/[...url]/page.tsx` handlers. */
   readonly seriesRoute: AppPageRoute;
   /**
@@ -118,8 +121,8 @@ export interface NextBlogKit<L extends string = string, P = NextBlogPost> {
 }
 
 /**
- * Creates all bound Next.js 16 React blog page routes (`blogRoute`, `authorsRoute`, `tagsRoute`, `seriesRoute`) over an
- * existing `NextSiteKit` and pure `NextBlogRoutesKit` (from `@figatellultimate/next16/kit/routes`).
+ * Creates all bound Next.js 16 React blog page routes (`blogRoute`, `authorsRoute`, `tagsRoute`, `tagListRoute`,
+ * `seriesRoute`) over an existing `NextSiteKit` and pure `NextBlogRoutesKit` (from `@figatellultimate/next16/kit/routes`).
  *
  * @param siteKit - Bound React site kit returned by `createNextSite`.
  * @param blogRoutes - Pure server blog routes and data helpers returned by `createNextBlogRoutes`.
@@ -363,6 +366,7 @@ export function createNextBlog<
               tags={narrowTerms(post.terms, tagsField, taxonomies.tags.terms).map((key) => ({
                 key,
                 label: t(`taxonomies.tags.${key}.label`),
+                href: taxonomies.tags.termUrl?.(key, post.locale),
               }))}
               authors={postAuthors}
               related={relatedPosts.flat()}
@@ -599,7 +603,65 @@ export function createNextBlog<
       render: () => null,
     });
 
-  const { base: tagsBase, findByUrl: findTagByUrl } = tags;
+  const { base: tagsBase, findByUrl: findTagByUrl, termLists: tagLists = [] } = tags;
+  const tagListOf = (locale: string) => tagLists.find((list) => list.locale === locale);
+
+  const listTitleOf = (t: T, { title }: { readonly title?: K | undefined }): string =>
+    title === undefined ? t('ui.facets.tags.list') : t(title);
+
+  const tagListRoute: OwnPage = {
+    generateMetadata: async ({ params }) => {
+      const page = tagListOf((await params).locale);
+
+      if (page === undefined) return {};
+
+      const t = await i18n.getTranslations(page.locale);
+      const { url, locale, alternates, indexed, description } = page;
+
+      return toNextPageMetadata(
+        { url, locale, alternates, metadata: description === undefined ? {} : { description } },
+        {
+          title: listTitleOf(t, page),
+          translate: (key) => t(key),
+          robots: indexed ? undefined : 'noindex',
+        },
+        site,
+      );
+    },
+    Page: async ({ params }) => {
+      const page = tagListOf((await params).locale);
+
+      if (page === undefined) notFound();
+
+      const { url, locale, description, counts } = page;
+      const t = await i18n.getTranslations(locale);
+      const title = listTitleOf(t, page);
+      const numbers = new Intl.NumberFormat(locale);
+
+      const terms = page.terms
+        .map(({ term, url: href, entries }) => ({
+          key: term,
+          label: t(`taxonomies.tags.${term}.label`),
+          href,
+          count: counts
+            ? { short: numbers.format(entries), full: t('ui.listing.total', { count: entries }) }
+            : undefined,
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label, locale));
+
+      return (
+        <NextTagListPage
+          site={site}
+          locale={locale}
+          url={url}
+          title={title}
+          description={description === undefined ? undefined : t(description)}
+          header={<SiteHeader locale={locale} url={url} title={title} />}
+          terms={terms}
+        />
+      );
+    },
+  };
 
   const servedTags: AppPageRoute =
     tagsBase === undefined || findTagByUrl === undefined
@@ -643,6 +705,7 @@ export function createNextBlog<
             const title = t(`taxonomies.tags.${page.term}.label`);
             const { description } = page.metadata;
             const tagListing = listingLocalesOf(findTagByUrl(page.first) ?? page, findTagByUrl);
+            const list = tagListOf(locale);
 
             return (
               <NextTagPage
@@ -653,7 +716,15 @@ export function createNextBlog<
                 title={title}
                 description={description === undefined ? undefined : t(description)}
                 parts={posts.map((post) => ({ name: blogEditorialOf(post, blogFields).title, url: post.url }))}
-                header={<SiteHeader locale={locale} url={page.url} title={title} listing={tagListing} />}
+                header={
+                  <SiteHeader
+                    locale={locale}
+                    url={page.url}
+                    title={title}
+                    parent={list && { url: list.url, title: listTitleOf(t, list) }}
+                    listing={tagListing}
+                  />
+                }
                 items={itemsOf(posts, locale, blogFields, termFields)}
                 cards={await cardDataOf(posts, locale)}
                 labels={labels}
@@ -735,6 +806,7 @@ export function createNextBlog<
     blogRoute,
     authorsRoute,
     tagsRoute,
+    tagListRoute,
     seriesRoute,
     own: (get, children) =>
       ownPage({
