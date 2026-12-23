@@ -4,6 +4,8 @@
  *     argv ──> parseCreateArgs ──> gather (flags, questions, defaults) ──> resolve (@figatellultimate/scaffold)
  *          ──> an empty folder? ──> applyPlan ──> install ──> next steps
  *
+ * The folder given as an argument is looked at before the first question too: its refusal would lose every answer.
+ *
  * Key design decisions:
  *     - A thin command over `@figatellultimate/scaffold`: the engine plans and writes, the command asks, installs
  *       and says what next. `figatellultimate add` uses the same engine on an existing project.
@@ -18,9 +20,8 @@
  *     - The answers and the files, in process, with scripted prompts and a disposable folder (`main.test.ts`).
  *     - The surface, against the built binary in a real process (`surface.cli.test.ts`).
  */
-import { lstatSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { relative, resolve as resolvePath } from 'node:path';
+import { basename, relative, resolve as resolvePath } from 'node:path';
 import type { Writable } from 'node:stream';
 
 import { isCI, isTTY } from '@clack/prompts';
@@ -36,6 +37,7 @@ import {
 } from '@figatellultimate/scaffold';
 
 import { HELP, parseCreateArgs } from './args.js';
+import { takenFolder } from './folder.js';
 import {
   detectPackageManager,
   isPackageManager,
@@ -120,6 +122,14 @@ async function create(
 
   out.intro('Create a figatellultimate site');
 
+  const refused = args.directory === undefined ? undefined : takenFolder(cwd, args.directory);
+
+  if (refused !== undefined) {
+    out.error(refused);
+
+    return EXIT.failed;
+  }
+
   const gathered = await gather(args, prompts, cwd);
 
   if (gathered.kind === 'cancelled') {
@@ -147,8 +157,10 @@ async function create(
   const target = resolvePath(cwd, gathered.directory);
   const shown = relative(cwd, target) || '.';
 
-  if (!isEmptyOrMissing(target)) {
-    out.error(`The folder ${shown} is not empty: choose another, or empty it first.`);
+  const taken = takenFolder(cwd, gathered.directory);
+
+  if (taken !== undefined) {
+    out.error(taken);
 
     return EXIT.failed;
   }
@@ -174,6 +186,10 @@ async function create(
   const created = applied.value.created.length + (manager === 'pnpm' ? 1 : 0);
 
   out.info(`Created ${String(created)} files in ${shown}.`);
+
+  if (gathered.input.name !== basename(target)) {
+    out.info(`The package is named ${gathered.input.name}: npm does not accept "${basename(target)}".`);
+  }
 
   const installed =
     args.install === false ? undefined : (await (io.run ?? runProcess)(manager, ['install'], target)) === 0;
@@ -212,26 +228,4 @@ function version(): string {
     typeof manifest.version === 'string'
     ? manifest.version
     : 'unknown';
-}
-
-/** What an empty folder may hold: nothing the site writes. */
-const UNSEEN: readonly string[] = ['.git', '.DS_Store'];
-
-function isEmptyOrMissing(folder: string): boolean {
-  try {
-    return readdirSync(folder).every((name) => UNSEEN.includes(name));
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      try {
-        lstatSync(folder);
-
-        // Exists as a dangling symlink.
-        return false;
-      } catch (statError) {
-        return statError instanceof Error && 'code' in statError && statError.code === 'ENOENT';
-      }
-    }
-
-    return false;
-  }
 }
