@@ -7,7 +7,7 @@ import { defineTaxonomy } from '../taxonomy.js';
 
 describe('JSON Schema generation', () => {
   it('derives a strict taxonomy schema restricted to declared terms', () => {
-    const tags = defineTaxonomy(['guide', 'news']);
+    const tags = defineTaxonomy(['news', 'guide']);
     const schema = taxonomyJsonSchema('tags', tags);
 
     expect(schema).toEqual({
@@ -103,6 +103,11 @@ describe('JSON Schema generation', () => {
       },
       title: { type: 'string', minLength: 1 },
     });
+
+    // Sorted: the generated file moves only when the content's rules do.
+    const fields = Object.keys(Object(schema['properties']));
+
+    expect(fields).toEqual([...fields].sort());
 
     const relaxed = collectionFrontmatterJsonSchema('blog', blog, { tags }, { strict: false });
 

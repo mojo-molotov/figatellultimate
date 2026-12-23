@@ -422,13 +422,20 @@ describe('assemble', () => {
     ]);
   });
 
-  it('is deterministic: the output does not depend on the order of the documents', () => {
-    const paths = ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx'];
-    const documents = paths.map((p) => post(p, { tags: ['cello'] }));
-    const reversed = [...documents].reverse();
+  it('is deterministic: the output does not depend on the order of the files, nor of the documents', () => {
+    const documents = [
+      ...['a', 'b'].map((name) => post(`cat/sub/${name}.mdx`, { tags: ['cello'] })),
+      ...['c', 'd'].map((name) => post(`cat/sub/${name}.mdx`, { draft: true })),
+      ...['e', 'f'].map((name) => post(`cat/sub/${name}.mdx`, { tags: ['cell'] })),
+    ];
 
-    expect(reversed).not.toEqual(documents);
-    expect(run(paths, reversed)).toEqual(run(paths, documents));
+    const paths = documents.map(({ sourcePath }) => sourcePath);
+    const forward = run(paths, documents, { environment: production });
+    const backward = run([...paths].reverse(), [...documents].reverse(), { environment: production });
+
+    // Precondition: pages, exclusions and errors, two of each.
+    expect([forward.entries, forward.excluded, forward.diagnostics].map((list) => list.length)).toEqual([2, 2, 2]);
+    expect(backward).toEqual(forward);
   });
 
   it('returns frozen data and never an absolute path @allure.label.severity:critical', () => {
