@@ -340,3 +340,34 @@ content/
 <Corsicamon who="donkey-sausage" size="big" mood="grinning" caption="Donkey Sausage congratulates you!">
   Your Next.js project can now read, check and show content in MDX, across the whole site or under a single address.
 </Corsicamon>
+
+## Take figatellultimate out
+
+Your content stays yours: plain MDX files, which any other tool can read.  
+To put your site back as it was, undo each step of this page:
+
+1. In `next.config.ts`, export your configuration without `withFigatellultimateNext`. If you chose the dev command instead, put your former scripts back in the `package.json` file.
+2. Delete the route you added to the `app/` folder. If it had replaced your `app/page.tsx` file, restore that one from git.
+3. Delete `figatellultimate.config.ts` and `content-collections.ts`, then the `.figatellultimate/` and `.content-collections/` folders.
+4. In the `package.json` file, remove the `#figatellultimate/*` alias.
+5. Uninstall the packages. Leave `valibot` out of the command if your own code uses it:
+
+```sh npm
+npm uninstall @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+npm uninstall @content-collections/core @content-collections/mdx valibot
+```
+
+```sh pnpm
+pnpm remove @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+pnpm remove @content-collections/core @content-collections/mdx valibot
+```
+
+```sh yarn
+yarn remove @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+yarn remove @content-collections/core @content-collections/mdx valibot
+```
+
+```sh bun
+bun remove @figatellultimate/cli @figatellultimate/core @figatellultimate/content-collections
+bun remove @content-collections/core @content-collections/mdx valibot
+```
