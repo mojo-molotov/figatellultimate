@@ -13,6 +13,10 @@ describe('withoutCode', () => {
     ['an indented block', '      ```sh\n      HIDDEN\n      ```'],
     ['a block in a list', '1. ```sh\n   HIDDEN\n   ```'],
     ['a block in a quotation', '> ```sh\n> HIDDEN\n> ```'],
+    ['a block showing a quoted fence', '```md\n> ```\n> HIDDEN\n> ```\nHIDDEN\n```'],
+    ['a block showing a fence in a list', '```md\n- ```\n  HIDDEN\n```'],
+    ['a block that ends with its quotation', '> ```sh\n> HIDDEN'],
+    ['a block in a quotation showing a deeper one', '> ```md\n> > ```\n> HIDDEN\n> ```'],
     ['a block with Windows line breaks', '```sh\r\nHIDDEN\r\n```\r'],
     ['a span', 'a `HIDDEN` b'],
     ['a span holding a backquote', 'a ``HIDDEN ` HIDDEN`` b'],
@@ -31,5 +35,9 @@ describe('withoutCode', () => {
   it('runs an open block to the end, and leaves an open span as text', () => {
     expect(withoutCode('before\n```sh\nHIDDEN\n\nHIDDEN')).toBe('before\n\n\n\n');
     expect(withoutCode('a ` b\n\nc ` d')).toBe('a ` b\n\nc ` d');
+  });
+
+  it('leaves a mark for each character of a span when asked, none of a block', () => {
+    expect(withoutCode('## `api`\n```\nHIDDEN\n```', '.')).toBe('## .....\n\n\n');
   });
 });

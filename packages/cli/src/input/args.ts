@@ -100,6 +100,9 @@ const OPTIONS = {
   version: { type: 'boolean', short: 'v' },
 } as const;
 
+/** The options whose value is a file or a folder, which a shell can offer. */
+const PATHS: readonly string[] = ['config', 'site', 'out'] satisfies readonly (keyof typeof OPTIONS)[];
+
 /** The commands that compile the content at its full size, again and again: the ones worth choosing threads for. */
 const COMPILING: readonly CommandName[] = ['build', 'check', 'watch', 'dev'];
 
@@ -392,6 +395,8 @@ export function completionSpec(): CompletionSpec {
       long,
       ...('short' in def ? { short: def.short } : {}),
       takesValue: def.type === 'string',
+      takesPath: PATHS.includes(long),
+      isRepeated: 'multiple' in def,
     })),
     modes: MODES,
     migrations: MIGRATIONS,

@@ -64,8 +64,10 @@ describe('link-check-cache', () => {
       '[Ignored](https://ignored.example)',
       '```',
       'Written `[a](https://ignored.example)`.',
+      '[^1]: https://note.example/a.',
+      '[ref]: https://c.example/page',
     ].join('\n');
 
-    expect(extractExternalUrls(md)).toEqual(['https://a.example', 'https://b.example']);
+    expect(extractExternalUrls(md)).toEqual(['https://a.example', 'https://b.example', 'https://c.example/page']);
   });
 });
