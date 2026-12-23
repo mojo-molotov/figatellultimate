@@ -61,7 +61,7 @@ const HOOKS: Readonly<
       readonly folder: string;
       readonly moved?: string;
       readonly file: string;
-      readonly event: string;
+      readonly events: readonly string[];
       readonly hook: (command: string) => Json;
     }
   >
@@ -70,21 +70,26 @@ const HOOKS: Readonly<
     folder: '.claude',
     moved: 'CLAUDE_CONFIG_DIR',
     file: 'settings.json',
-    event: 'PreToolUse',
+    // The second one, for the commands that a skill runs while it loads, is known from Claude Code 2.1.332.
+    events: ['PreToolUse', 'PreSkillShellCommand'],
     // Every tool that takes a command: `Bash` covers `Monitor` from Claude Code 2.1.314 only.
-    hook: (command) => ({ matcher: 'Bash|Monitor|PowerShell', hooks: [{ type: 'command', command, timeout: 10 }] }),
+    // A guard that fails must stop the command, which Claude Code would run otherwise.
+    hook: (command) => ({
+      matcher: 'Bash|Monitor|PowerShell',
+      hooks: [{ type: 'command', command, timeout: 10, onFailure: 'block' }],
+    }),
   },
   codex: {
     folder: '.codex',
     moved: 'CODEX_HOME',
     file: 'hooks.json',
-    event: 'PreToolUse',
+    events: ['PreToolUse'],
     hook: (command) => ({ matcher: '^Bash$', hooks: [{ type: 'command', command, timeout: 10 }] }),
   },
   gemini: {
     folder: '.gemini',
     file: 'settings.json',
-    event: 'BeforeTool',
+    events: ['BeforeTool'],
     // Milliseconds here, seconds elsewhere.
     hook: (command) => ({
       matcher: 'run_shell_command',
@@ -95,7 +100,7 @@ const HOOKS: Readonly<
     folder: '.copilot',
     moved: 'COPILOT_HOME',
     file: 'hooks/agent-guard.json',
-    event: 'PreToolUse',
+    events: ['PreToolUse'],
     hook: (command) => ({ matcher: 'Bash', hooks: [{ type: 'command', command, timeout: 10 }] }),
   },
 };
@@ -138,11 +143,11 @@ function contentsOf(file: string): string | undefined {
  * stepFor('codex', homedir()).text;
  */
 export function stepFor(tool: Tool, home: string, variables: Variables = {}): Step {
-  const { folder, moved, file: name, event, hook } = HOOKS[tool];
+  const { folder, moved, file: name, events, hook } = HOOKS[tool];
   const elsewhere = moved === undefined ? undefined : variables[moved];
   const file = join(elsewhere === undefined || elsewhere === '' ? join(home, folder) : elsewhere, name);
   const added = hook(`node "${join(home, '.agent-guard', COPY)}" ${tool}`);
-  const byHand = `add this to "hooks", "${event}" yourself: ${JSON.stringify(added)}`;
+  const byHand = `add this to "hooks", ${events.map((event) => `"${event}"`).join(' and ')} yourself: ${JSON.stringify(added)}`;
   const before = contentsOf(file);
   let current: unknown = tool === 'copilot' ? { version: 1 } : {};
 
@@ -155,19 +160,29 @@ export function stepFor(tool: Tool, home: string, variables: Variables = {}): St
   }
 
   const hooks = isRecord(current) ? (current['hooks'] ?? {}) : undefined;
-  const entries = isRecord(hooks) ? (hooks[event] ?? []) : undefined;
 
-  if (!isRecord(current) || !isRecord(hooks) || !Array.isArray(entries))
+  if (!isRecord(current) || !isRecord(hooks) || events.some((event) => !Array.isArray(hooks[event] ?? [])))
     return { file, before, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
 
-  const others: readonly unknown[] = entries;
-  const guarded = JSON.stringify(others).includes(COPY);
+  const missing = events.filter((event) => !JSON.stringify(hooks[event] ?? []).includes(COPY));
 
-  if (guarded) return { file, before, text: undefined, message: 'has the guard already' };
+  if (missing.length === 0) return { file, before, text: undefined, message: 'has the guard already' };
 
-  const next = { ...current, hooks: { ...hooks, [event]: [...others, added] } };
+  const completed = missing.map((event) => {
+    const held = hooks[event];
+    const others: readonly unknown[] = Array.isArray(held) ? held : [];
 
-  return { file, before, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets one more "${event}" hook` };
+    return [event, [...others, added]] as const;
+  });
+
+  const next = { ...current, hooks: { ...hooks, ...Object.fromEntries(completed) } };
+
+  return {
+    file,
+    before,
+    text: `${JSON.stringify(next, null, 2)}\n`,
+    message: `gets the guard in ${missing.map((event) => `"${event}"`).join(' and ')}`,
+  };
 }
 
 /**
