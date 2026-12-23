@@ -94,6 +94,30 @@ function resolveExportTarget(target: unknown): string | undefined {
   return undefined;
 }
 
+/** What a built file imports, dynamic imports included, read from its syntax: a scanner loses its way in a regular expression. */
+function importsOf(file: string): readonly string[] {
+  const found: string[] = [];
+
+  const visit = (node: ts.Node): void => {
+    const target =
+      ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+        ? node.moduleSpecifier
+        : ts.isCallExpression(node) &&
+            (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+              (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+          ? node.arguments[0]
+          : undefined;
+
+    if (target !== undefined && ts.isStringLiteralLike(target)) found.push(target.text);
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ESNext));
+
+  return found;
+}
+
 /** A built file with every file of its package it imports, and the packages those import. */
 function loadedBy(file: string): { readonly files: readonly string[]; readonly dependencies: readonly string[] } {
   const files = new Set([file]);
@@ -102,7 +126,7 @@ function loadedBy(file: string): { readonly files: readonly string[]; readonly d
   for (const current of files) {
     if (!/\.m?js$/.test(current)) continue;
 
-    for (const { fileName } of ts.preProcessFile(readFileSync(current, 'utf8'), true, true).importedFiles) {
+    for (const fileName of importsOf(current)) {
       const target = resolve(dirname(current), fileName);
 
       if (!fileName.startsWith('.')) dependencies.add(/^(?:@[^/]+\/)?[^/]+/.exec(fileName)?.[0] ?? fileName);

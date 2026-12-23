@@ -85,9 +85,165 @@ export { Store, KEY, type Box };`,
       'check',
     ],
     ['a type turned into any', 'export declare const a: 1;', 'export declare const a: any;', 'changed', 'check'],
+    // What the compiler accepts in place of the old type, and that breaks who used it all the same.
+    [
+      'a class that loses a method',
+      'export declare class a { x(): 1; y(): 2 }',
+      'export declare class a { x(): 1 }',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a class that gains one',
+      'export declare class a { x(): 1 }',
+      'export declare class a { x(): 1; y(): 2 }',
+      'changed',
+      'check',
+    ],
+    [
+      'a private member lost',
+      'export declare class a { x(): 1; private y; private z }',
+      'export declare class a { x(): 1; private y }',
+      'changed',
+      'check',
+    ],
+    [
+      'an enum that loses a member',
+      'export declare enum a { X = 0, Y = 1 }',
+      'export declare enum a { X = 0 }',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a parameter lost',
+      'export declare function a(x: 1, y: 2): 3;',
+      'export declare function a(x: 1): 3;',
+      'changed',
+      'breaking',
+    ],
+    [
+      'an option lost',
+      'export declare function a(o: { x?: 1; y?: 2 }): 3;',
+      'export declare function a(o: { x?: 1 }): 3;',
+      'changed',
+      'breaking',
+    ],
+    [
+      'an option added',
+      'export declare function a(o: { x?: 1 }): 3;',
+      'export declare function a(o: { x?: 1; y?: 2 }): 3;',
+      'changed',
+      'compatible',
+    ],
+    [
+      'a tuple whose elements are a wider union',
+      'export interface a { x: readonly [1 | 2, ...(1 | 2)[]] }',
+      'export interface a { x: readonly [1 | 2 | 3, ...(1 | 2 | 3)[]] }',
+      'changed',
+      'check',
+    ],
+    [
+      'a parameter that takes a tuple of more',
+      'export declare function a(x: readonly [1 | 2, ...(1 | 2)[]]): 1;',
+      'export declare function a(x: readonly [1 | 2 | 3, ...(1 | 2 | 3)[]]): 1;',
+      'changed',
+      'compatible',
+    ],
+    [
+      'an option lost through an alias of the language',
+      'export interface O { x: 1; y: 2 } export declare function a(o: Partial<O>): 3;',
+      "export interface O { x: 1; y: 2 } export declare function a(o: Partial<Omit<O, 'y'>>): 3;",
+      'changed',
+      'breaking',
+    ],
+    [
+      'an optional property lost',
+      'export declare const a: { x: 1; y?: 2 };',
+      'export declare const a: { x: 1 };',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a property lost in a promise',
+      'export declare function a(): Promise<{ x: 1; y?: 2 }>;',
+      'export declare function a(): Promise<{ x: 1 }>;',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a type that breaks under a value of its name',
+      'export interface a { x: 1; y: 2 } export declare const a: 1;',
+      'export interface a { x: 1 } export declare const a: 1;',
+      'changed',
+      'breaking',
+    ],
+    [
+      'an any returned',
+      'export declare function a(): string;',
+      'export declare function a(): any;',
+      'changed',
+      'check',
+    ],
+    ['an any in a property', 'export interface a { x: string }', 'export interface a { x: any }', 'changed', 'check'],
+    [
+      'a method of a type that accepts less',
+      'export interface a { m(x: string | number): void }',
+      'export interface a { m(x: string): void }',
+      'changed',
+      'check',
+    ],
+    [
+      'a method of a value that accepts less',
+      'export declare const a: { m(x: string | number): void };',
+      'export declare const a: { m(x: string): void };',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a callback given more',
+      'export declare const a: { m(f: (e: { x: 1 }) => void): void };',
+      'export declare const a: { m(f: (e: { x: 1; y: 2 }) => void): void };',
+      'changed',
+      'compatible',
+    ],
+    [
+      'what an unreadable module gives',
+      "import { Q } from 'gone'; export declare function a(q: Q): 1;",
+      "import { R } from 'gone'; export declare function a(q: R): 1;",
+      'changed',
+      'check',
+    ],
+    [
+      'a text that looks like a numbered name',
+      'export declare const a: "US$1";',
+      'export declare const a: "US$2";',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a type that holds itself',
+      'export interface a { x?: 1; next: a }',
+      'export interface a { x?: 1; y?: 2; next: a }',
+      'changed',
+      'compatible',
+    ],
   ] as const)('%s', async (_, before, after, kind, verdict) => {
     expect(await changesOf({ index: before }, { index: after })).toEqual([
       expect.objectContaining({ pkg: 'pkg', entry: '.', name: 'a', kind, verdict }),
+    ]);
+  });
+
+  it('compares what a namespace holds, one by one', async () => {
+    const index = "export * as ns from './inner.js';";
+
+    const changes = await changesOf(
+      { index, inner: 'export declare const a: 1; export declare const b: 2; export { a as self };' },
+      { index, inner: 'export declare const a: 1; export { a as self };' },
+    );
+
+    expect(changes.map(({ entry, name, kind, verdict }) => [entry, name, kind, verdict])).toEqual([
+      ['.', 'ns.b', 'removed', 'breaking'],
+      ['./inner', 'b', 'removed', 'breaking'],
     ]);
   });
 
@@ -128,5 +284,20 @@ export { Store, KEY, type Box };`,
     const [before, after] = [join(fs.basePath, 'before'), join(fs.basePath, 'after')];
 
     expect(() => compareApis([{ name: 'pkg', before, after }])).toThrow(/lib\/index\.d\.ts.*not compared/);
+
+    // Declared by the manifest and not built: nothing was read of it either.
+    await fs.remove('after/lib/index.d.ts');
+    expect(() => compareApis([{ name: 'pkg', before, after }])).toThrow(/lib\/index\.d\.ts.*does not exist/);
+
+    // Without types any more, an entry is a break for who had them.
+    await fs.create('after/package.json', JSON.stringify({ name: 'pkg', exports: { '.': './lib/index.js' } }));
+    await fs.create('before/dist/index.d.ts', 'export {};');
+    await fs.create(
+      'before/package.json',
+      JSON.stringify({ name: 'pkg', exports: { '.': { types: './dist/index.d.ts' } } }),
+    );
+    expect(compareApis([{ name: 'pkg', before, after }])).toEqual([
+      expect.objectContaining({ entry: '.', kind: 'changed', verdict: 'breaking', reason: 'lost its types' }),
+    ]);
   });
 });
