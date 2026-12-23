@@ -307,6 +307,13 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-block-start: calc(var(--fig-space) * 2);
 }
 
+/* The page select and the archive's button answer to scripts alone; the pagination's links lead everywhere they do. */
+@media (scripting: none) {
+  :is([data-slot='page-select-trigger'], [data-slot='page-select-fallback'], [data-slot='archive-controls']) {
+    display: none !important;
+  }
+}
+
 @media (max-width: 36rem) {
   /* Without scripts nothing loads on scroll: the pages stay the only way to the rest of the list. */
   @media (scripting: enabled) {
