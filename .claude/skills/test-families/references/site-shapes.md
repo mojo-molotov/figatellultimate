@@ -25,7 +25,7 @@ An entry that this build leaves out still exists: say "missing" only after looki
 
 ## Values and options
 
-A hunt with decision tables, in December 2026, found thirteen faults in functions whose tests all passed: each test held the values its author had in mind. Write the table of the values the type allows, and take these rows first.
+A hunt with decision tables, in December 2026, found fourteen faults in functions whose tests all passed: each test held the values its author had in mind. Write the table of the values the type allows, and take these rows first.
 
 | Row | What it broke here |
 | --- | --- |
@@ -40,6 +40,7 @@ A hunt with decision tables, in December 2026, found thirteen faults in function
 | A text with something inside it: code, emphasis, a link, a line break | a callout's title stopped at its first `code`, and the rest of the line fell into the body |
 | What a plugin adds by itself, that nobody wrote | GFM's hidden "Footnotes" heading, in English in the table of contents of a French page |
 | The same folder reached through a link | git gives the real path, the command the other: every modification date was lost, without a word |
+| A tool called with someone else's settings | `log.showSignature` in a git configuration: its text came before the dates, and the renames were empty |
 | A second run after an upgrade, the cache kept | pages compiled by the previous version's plugins were served again |
 | Each value the type allows, tried in what reads it at the other end | `fr` as an Open Graph locale, which wants a territory |
 
