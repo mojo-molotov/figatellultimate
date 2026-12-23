@@ -505,6 +505,29 @@ describe('loadContent: frontmatter inherited between translations', () => {
     );
   });
 
+  it('leaves as it is the error on a field nobody shares', async () => {
+    const source: ContentSource = {
+      ...validating([version('lesson.mdx', french, true), version('en/lesson.mdx', {}, false)]),
+      validate: (collection, sourcePath) =>
+        Promise.resolve(
+          err({
+            code: 'missing-frontmatter-field',
+            severity: 'error',
+            collection,
+            sourcePath,
+            data: { field: 'title' },
+            suggestions: [],
+          } as const),
+        ),
+    };
+
+    const { diagnostics } = await load(source, ['lesson.mdx', 'en/lesson.mdx']);
+
+    expect(diagnostics.map((d) => [d.code, d.sourcePath, d.data])).toEqual([
+      ['missing-frontmatter-field', 'en/lesson.mdx', { field: 'title' }],
+    ]);
+  });
+
   it.each([
     ['refuses the shared one', { ...french, cover: '' }, []],
     ['takes an empty one, its own file’s warning', { title: 'The lesson' }, ['lesson.mdx cover']],
