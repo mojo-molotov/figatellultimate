@@ -4,7 +4,7 @@
  *
  * Invariants, checked by `headings.test.ts`:
  *     - Ids unique per document, an existing id kept.
- *     - Empty headings out, the others in document order.
+ *     - Empty headings out, and the hidden label GFM writes above the footnotes; the others in document order.
  */
 import type { Heading } from '@figatellultimate/toc';
 import GithubSlugger from 'github-slugger';
@@ -66,6 +66,9 @@ export function rehypeHeadings(options: {
     collectExplicit(tree);
 
     const visit = (node: HastNode): void => {
+      // The footnotes: their one heading is a label for screen readers, in English, with its own id.
+      if (node.properties?.['dataFootnotes'] !== undefined) return;
+
       const depth = node.type === 'element' ? HEADING.exec(node.tagName ?? '')?.[1] : undefined;
 
       if (depth !== undefined) {

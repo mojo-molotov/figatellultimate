@@ -20,7 +20,7 @@ description: Write figatellultimate's tests in the right family and the right sh
 | of a file other software reads: the RSS feed, the sitemap | conformance | `tooling/conformance/__tests__/feed-sitemap.conformance.test.ts` | `pnpm test:conformance`, weekly, Docker running |
 | of the example as a site: routes, metadata, navigation | example | `examples/next` scripts | `example:build`, `example:verify`, `example:browse` |
 
-**Then choose the sites it is tried on.** Our example is one shape of site, and a scenario that copies it proves that shape alone. For anything the content, the configuration or the address can change, [references/site-shapes.md](references/site-shapes.md) lists the shapes and the journeys that broke here.
+**Then choose the sites it is tried on.** Our example is one shape of site, and a scenario that copies it proves that shape alone. For anything the content, the configuration or the address can change, [references/site-shapes.md](references/site-shapes.md) lists the shapes, the values and the journeys that broke here.
 
 A behavior lives in one family. The CLI's surface is not also tested in process; a component's layout is not mocked in happy-dom and checked again by a browser test of its own: the browser family replays the same file.
 

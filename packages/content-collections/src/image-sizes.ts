@@ -15,6 +15,7 @@
  *
  * Invariants, checked by `image-sizes.test.ts`:
  *     - A local image gets its file's size, its URL decoded.
+ *     - A photo stored on its side gets the size it is shown in, upright.
  *     - An author's size, a remote, inline or missing image and a path out of the public folder are left as they are.
  */
 import { isAbsolute, join, relative, sep } from 'node:path';
@@ -48,7 +49,7 @@ function fileOf(src: string, publicDirectory: string): string | undefined {
 
 /** An image's width and height, from its file's header; the whole file for a header longer than that. */
 const readSize = rememberingReader((descriptor, bytes): Dimensions | undefined => {
-  let measured: Dimensions;
+  let measured: Dimensions & { readonly orientation?: number | undefined };
 
   try {
     measured = imageSize(readStart(descriptor, Math.min(bytes, HEADER_BYTES)));
@@ -58,9 +59,11 @@ const readSize = rememberingReader((descriptor, bytes): Dimensions | undefined =
     measured = imageSize(readStart(descriptor, bytes));
   }
 
-  const { width, height } = measured;
+  const { width, height, orientation = 1 } = measured;
+  // From 5 to 8, EXIF asks for a quarter turn: browsers make it, and the sides change places. Beyond, it says nothing.
+  const shown = orientation >= 5 && orientation <= 8 ? { width: height, height: width } : { width, height };
 
-  return width > 0 && height > 0 ? { width, height } : undefined;
+  return width > 0 && height > 0 ? shown : undefined;
 });
 
 /** An image's width and height; `undefined` when the file is missing or no image. */

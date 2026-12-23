@@ -162,13 +162,18 @@ describe('the gitflow report', () => {
   });
 
   it.each([
-    ['3', '#6', ['a second pass']],
-    ['3', 'answered: seen in #6, wrong', []],
-    ['3', '', ['an answer to pass 1']],
-    ['0', '', []],
-  ])('asks after a first pass of %s findings, "%s", for what the merge will', (findings, fixedBy, lacks) => {
-    const body = `${REVIEWED.split('\n').slice(0, 4).join('\n')}\n| 1 | \`aaa\` | ${findings} | a | ${fixedBy} | |`;
-    const train = pull(1, 'train/2026-01-01', 'dev', { ...open, body, checks: [{ name: 'Lint', state: 'passed' }] });
+    ['train/2026-01-01', '1', '3', '#6', ['a second pass']],
+    ['train/2026-01-01', '1', '3', 'answered: seen in #6, wrong', []],
+    ['train/2026-01-01', '1', '3', '', ['an answer to pass 1']],
+    ['train/2026-01-01', '1', '3', 'later', ['an answer to pass 1']],
+    ['train/2026-01-01', '1', '0', '', []],
+    ['train/2026-01-01', 'proof', '0', '', ['a review']],
+    ['hotfix/x', '1', '3', '0123456789ab', ['a second pass']],
+    ['hotfix/x', '1', '3', '#6', ['an answer to pass 1']],
+  ])('asks of %s, pass %s with %s findings, "%s", what the merge will', (head, pass, findings, fixedBy, lacks) => {
+    const body = `${REVIEWED.split('\n').slice(0, 4).join('\n')}\n| ${pass} | \`aaa\` | ${findings} | a | ${fixedBy} | |`;
+    const base = head.startsWith('hotfix') ? 'main' : 'dev';
+    const train = pull(1, head, base, { ...open, body, checks: [{ name: 'Lint', state: 'passed' }] });
 
     expect(gitflowFacts([train], history, new Map()).steps[0]?.lacks).toEqual(lacks);
   });

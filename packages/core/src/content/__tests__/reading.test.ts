@@ -28,6 +28,13 @@ describe('readingOf', () => {
     ['the ESM of MDX', "import { Chart } from './chart';\nexport const meta = { a: 1 };\n\nUn deux trois."],
     ['the ESM under a frontmatter', "---\ntitle: a\n---\n\nimport { Chart } from './chart';\n\nUn deux trois."],
     ['ESM over several lines', 'export const meta = {\n  title: Ignored,\n  tags: words,\n};\n\nUn deux trois.'],
+    [
+      'ESM with an empty line in its code',
+      "export const Demo = () => {\n  const open = '(';\n\n  return <Chart value={total} />;\n};\n\nUn deux trois.",
+    ],
+    ['ESM never closed, up to its empty line', 'export const broken = {\n  a: 1,\n\nUn deux trois.'],
+    ['ESM right under a heading', "# Un\nimport { Chart } from './chart';\n\nDeux trois."],
+    ['ESM right under a comment', "{/* a note */}\nimport { Chart } from './chart';\n\nUn deux trois."],
     ['a comment of MDX', 'Un {/* to rewrite\nlater */} deux trois.'],
     ['a character’s name or number', 'Un&nbsp;deux&#160;: trois&#x202f;!'],
     ['a word written with a character’s name', 'R&eacute;sum&eacute;s l&rsquo;&oelig;uvre&mdash;trois.'],

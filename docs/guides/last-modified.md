@@ -14,7 +14,7 @@ If neither `modifiedTime` nor a Git commit date is available, `pageSeo` and `str
 
 ## Shallow clones in CI
 
-When `git rev-parse --is-shallow-repository` reports `true`, `readGitLastModified` returns `undefined` and `readGitLastModifiedMap` returns `{ shallow: true, root: undefined, dates: new Map() }` instead of emitting misleading commit dates.
+When `git rev-parse --is-shallow-repository` reports `true`, `readGitLastModified` returns `undefined`. `readGitLastModifiedMap` keeps the date of each file changed after the cut, and lists the others in `truncated`: `figatellultimate build` and `check` then warn (`shallow-git-history`), once per collection.
 
 In CI, either:
 
