@@ -14,6 +14,8 @@
  *     - `nextRetryDelayMs` never exceeds `maxDelayMs` and rejects negative attempts or non-positive bounds.
  */
 
+import { withoutCode } from '../packages/core/src/content/code.ts';
+
 /** One cached external link check result. */
 export interface LinkCheckCacheEntry {
   readonly url: string;
@@ -95,35 +97,35 @@ export function nextRetryDelayMs(attempt: number, baseDelayMs: number, maxDelayM
 }
 
 const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
-const FENCE = /^(?:`{3,}|~{3,})/;
-const MARKDOWN_URL = /\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g;
 
 /** Returns whether an HTTP status code warrants a polite retry (`429`, `502`, `503`, `504`). */
 export function shouldRetryStatus(status: number): boolean {
   return RETRYABLE_STATUSES.has(status);
 }
 
-/** Extracts deduplicated, sorted external `http(s)` URLs from Markdown while ignoring fenced code blocks. */
+/** Where an address is written: a link or an image, with or without a title; a reference; alone; an attribute of a tag. */
+const ADDRESSES = [
+  /\]\(\s*<?(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+)/g,
+  /^[ \t]*\[[^\]\n]+\]:[ \t]*<?(https?:\/\/[^\s<>]+)/gm,
+  /<(https?:\/\/[^\s<>]+)>/g,
+  /\b(?:href|src)=["'](https?:\/\/[^"'\s]+)["']/g,
+];
+
+/**
+ * Extracts the external `http(s)` addresses of a Markdown or MDX text, its code left out.
+ *
+ * @param markdown - The text.
+ * @returns Each page once, without its fragment (a server never receives it), sorted.
+ *
+ * @example
+ * extractExternalUrls('[A](https://a.example/b_(c)#d "Title")'); // ['https://a.example/b_(c)']
+ */
 export function extractExternalUrls(markdown: string): readonly string[] {
-  const urls = new Set<string>();
-  let inFence = false;
+  const prose = withoutCode(markdown);
 
-  for (const line of markdown.split(/\r?\n/)) {
-    if (FENCE.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
+  const urls = ADDRESSES.flatMap((pattern) =>
+    [...prose.matchAll(pattern)].map(([, url = '']) => url.replace(/#.*$/, '')),
+  );
 
-    if (inFence) continue;
-
-    MARKDOWN_URL.lastIndex = 0;
-
-    for (const match of line.matchAll(MARKDOWN_URL)) {
-      const url = match[1]?.trim();
-
-      if (url !== undefined && url !== '') urls.add(url);
-    }
-  }
-
-  return Object.freeze([...urls].sort());
+  return Object.freeze([...new Set(urls)].sort());
 }

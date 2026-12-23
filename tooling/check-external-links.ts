@@ -11,7 +11,8 @@
  *     - Network I/O and delays are injected in `checkExternalLinks` so tests run deterministically offline.
  *
  * Invariants, checked by `tooling/__tests__/check-external-links.test.ts`:
- *     - Fresh cached entries never trigger a network request.
+ *     - Fresh cached entries never trigger a network request; only an address that answered is kept.
+ *     - A link is broken once `GET` fails, whatever `HEAD` answered.
  *     - Retry attempts never exceed `maxRetries` and only fire on retryable statuses (`429`, `502`, `503`, `504`).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -147,7 +148,8 @@ async function probeOnce(
   try {
     let response = await fetchFn(url, { method: 'HEAD', redirect: 'follow', signal });
 
-    if (response.status === 405 || response.status === 501) {
+    // A server may refuse `HEAD` with any status, 403 and 404 included: only its answer to a reader counts.
+    if (!response.ok && !shouldRetryStatus(response.status)) {
       response = await fetchFn(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
     }
 
@@ -227,7 +229,9 @@ export async function checkExternalLinks(
       await sleepFn(nextRetryDelayMs(attempt, baseDelayMs, maxDelayMs));
     }
 
-    cache = writeCachedLink(cache, { url, status: lastStatus, ok: lastOk, checkedAtMs: nowMs() });
+    // A failure is asked again the next time: kept, a minute's outage would be reported for a day.
+    if (lastOk) cache = writeCachedLink(cache, { url, status: lastStatus, ok: lastOk, checkedAtMs: nowMs() });
+
     results.push(
       Object.freeze({
         url,
