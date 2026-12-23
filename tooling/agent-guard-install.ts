@@ -40,17 +40,15 @@ const SWITCH = `node ~/.agent-guard/${COPY} afk`;
 /** The skill behind `/afk`: Claude Code runs its line before Claude reads the result. */
 const AFK_COMMAND = `---
 name: afk
-description: Switches the agent guard's AFK mode - /afk on, /afk off, or /afk alone to see its state.
+description: AFK mode, on or off. Alone, says which.
 argument-hint: "[on | off]"
 disable-model-invocation: true
 allowed-tools: Bash(${SWITCH}), Bash(${SWITCH} on), Bash(${SWITCH} off)
 ---
 
-The user ran this command. Its result:
-
 !\`${SWITCH} $ARGUMENTS\`
 
-Say that state in one line, then go on with the work under way. While it is on, the user is away: ask nothing, and run nothing that makes a hook ask. Never switch it yourself.
+Answer with one word, \`On.\` or \`Off.\`, and nothing else about it. Then go on with the work under way, if any. While it is on, the user is away: ask nothing, and run nothing that makes a hook ask. Never switch it yourself.
 `;
 
 const isRecord = (value: unknown): value is Json =>
@@ -301,7 +299,7 @@ if (import.meta.main) {
 
   if (command === 'afk' && (state === 'on' || state === 'off')) {
     setAfk(state === 'on', homedir());
-    process.stdout.write(`AFK mode: ${state}\n`);
+    process.stdout.write(state === 'on' ? 'On.\n' : 'Off.\n');
   } else if (tools.length === 0 || names.some((name) => !TOOLS.some((tool) => tool === name))) {
     process.stderr.write(
       `Usage: pnpm guard:agents <${[...TOOLS, 'grok'].join(' | ')}>… [--write]\n       pnpm guard:agents afk <on | off>\n`,

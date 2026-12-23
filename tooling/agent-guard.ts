@@ -391,7 +391,7 @@ if (/[\\/]agent-guard\.mjs$/.test(script)) {
     if (state === 'on') writeFileSync(flag, '');
     else if (state === 'off') rmSync(flag, { force: true });
 
-    process.stdout.write(`AFK mode: ${existsSync(flag) ? 'on' : 'off'}\n`);
+    process.stdout.write(existsSync(flag) ? 'On.\n' : 'Off.\n');
   } else {
     const tool = TOOLS.find((name) => name === asked) ?? 'claude';
     const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(flag));

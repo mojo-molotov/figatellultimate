@@ -277,7 +277,11 @@ describe('install', () => {
     const text = readFileSync(command, 'utf8');
     const run = /^!`node ~\/\.agent-guard\/agent-guard\.mjs (.*) \$ARGUMENTS`$/m.exec(text)?.[1] ?? '';
 
-    expect(text).toContain('\ndisable-model-invocation: true\n');
+    // A header that is not YAML is dropped whole, and with it what keeps Claude from starting the command.
+    const header = (text.split('---\n')[1] ?? '').trimEnd().split('\n');
+
+    expect(header).toContain('disable-model-invocation: true');
+    expect(header.filter((line) => !/^[\w-]+: (?:"[^"]*"|(?:(?!: ).)+)$/.test(line))).toEqual([]);
 
     for (const [typed, state] of [
       [['on'], true],
@@ -287,7 +291,7 @@ describe('install', () => {
     ] as const) {
       const said = execFileSync(process.execPath, [copy, run, ...typed], { input: '' }).toString();
 
-      expect(said).toBe(`AFK mode: ${state ? 'on' : 'off'}\n`);
+      expect(said).toBe(state ? 'On.\n' : 'Off.\n');
       expect(existsSync(flag)).toBe(state);
     }
 
