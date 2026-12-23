@@ -19,6 +19,7 @@
  *     - The code and its headings in one pass.
  *     - A cached document keeps its headings, never compiled again, the compiler's own cache passed through.
  *     - A changed, added or removed image compiles its document again, once.
+ *     - So does another version of these plugins (`plugins-fingerprint.ts`).
  *     - `createMdxTransform` places figatellultimate's structural plugins before headings, user plugins after headings,
  *       and the component collector last.
  */
@@ -34,6 +35,7 @@ import { fingerprintOf } from './image-files.js';
 import { rehypeLlmExclude } from './llm-exclude.js';
 import { mdxText, mdxValueSource, readMdxValue, UNKNOWN } from './mdx-literals.js';
 import { createCompilePool, type CompiledPage, type PoolPage } from './mdx-pool.js';
+import { pluginsFingerprint } from './plugins-fingerprint.js';
 import { channel } from './session.js';
 
 /** Content Collections' cache, as a transform's context carries it (`context.cache`). */
@@ -119,8 +121,10 @@ function rehypeMdxComponents(usage: ComponentUsage): (tree: MdxNode) => void {
 /** The component collector, placed after other rehype plugins so it sees their generated elements. */
 export type MdxComponentsPlugin = [typeof rehypeMdxComponents, ComponentUsage];
 
-/** The key the code and its headings are cached under. */
-const KEY = '__figatellultimate_mdx_images';
+let ownKey: string | undefined;
+
+/** The key the code and its headings are cached under, read at the first page: importing this module does no I/O. */
+const cacheKey = (): string => (ownKey ??= `__figatellultimate_mdx_images_${pluginsFingerprint(import.meta.dirname)}`);
 
 /** The image files a document measures, by path, and what identifies the content of each. */
 type Images = Readonly<Record<string, string | null>>;
@@ -194,7 +198,7 @@ export function compileWithHeadings<R>(
   document: { readonly content: string; readonly _meta: unknown },
   compile: (passThrough: { readonly cache: CacheFn }, headings: HeadingsPlugin) => Promise<R>,
 ): Promise<{ readonly mdx: R; readonly headings: MdxHeading[] }> {
-  return compileCached(context, document, KEY, compile);
+  return compileCached(context, document, cacheKey(), compile);
 }
 
 /**
@@ -226,7 +230,7 @@ export async function compileWithMdxMetadata<R>(
 }
 
 const metadataKey = (evaluation: MdxEvaluation | undefined): string =>
-  `${KEY}_components_v2_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
+  `${cacheKey()}_components_v2_${String(evaluation?.timeoutMs ?? DEFAULT_MDX_EVALUATION.timeoutMs)}_${String(evaluation?.memoryLimitMb ?? DEFAULT_MDX_EVALUATION.memoryLimitMb)}`;
 
 /** A page's code, and its component names when they can be determined statically. */
 interface CodeAndComponents<R> {
