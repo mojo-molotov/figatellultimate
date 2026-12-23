@@ -83,7 +83,8 @@ describe('sitemapChunksOf', () => {
     expect(Object.isFrozen(chunks[0])).toBe(true);
   });
 
-  it('rejects non-positive or non-integer maxUrls values', () => {
+  it('takes files of one URL, and rejects non-positive or non-integer maxUrls values', () => {
+    expect(sitemapChunksOf([makeEntry(1), makeEntry(2)], 1).map((chunk) => chunk.length)).toEqual([1, 1]);
     expect(() => sitemapChunksOf([], 0)).toThrow(RangeError);
     expect(() => sitemapChunksOf([], -5)).toThrow(RangeError);
     expect(() => sitemapChunksOf([], 1.5)).toThrow(RangeError);

@@ -276,6 +276,8 @@ describe('seriesOf and CreativeWorkSeries structured data', () => {
           parts: [
             { name: 'Part One', url: '/en/blog/a', position: 1 },
             { name: 'Part Two', url: '/en/blog/b', position: 2 },
+            // Without a position of its own, its place in the list.
+            { name: 'Part Three', url: '/en/blog/c' },
           ],
         },
         site,
@@ -290,6 +292,7 @@ describe('seriesOf and CreativeWorkSeries structured data', () => {
       hasPart: [
         { '@type': 'CreativeWork', position: 1, name: 'Part One', url: 'https://example.com/en/blog/a' },
         { '@type': 'CreativeWork', position: 2, name: 'Part Two', url: 'https://example.com/en/blog/b' },
+        { '@type': 'CreativeWork', position: 3, name: 'Part Three', url: 'https://example.com/en/blog/c' },
       ],
     });
   });

@@ -5,6 +5,7 @@ import {
   authorPillOf,
   blogArchiveOf,
   blogCardsOf,
+  blogEditorialOf,
   blogJsonFeedOf,
   blogRssOf,
   blogSectionsOf,
@@ -89,13 +90,43 @@ describe('@figatellultimate/site/blog', () => {
     expect(items.map((item) => item.byDate)).toEqual([0, 1]);
     expect(splitBlogIndex(items).base).toBe('/blog/');
 
+    const inIndex = (post: { readonly url: string; readonly data: object }, locale = 'en') => ({
+      locale,
+      reserved: false,
+      url: post.url,
+      load: () => Promise.resolve({ data: { ...post.data } }),
+    });
+
     const archive = await blogArchiveOf(
-      posts.map((post) => ({ locale: 'en', reserved: false, url: post.url, load: () => Promise.resolve(post) })),
+      [
+        ...posts.map((post) => inIndex(post)),
+        inIndex({ url: '/fr/blog/a', data: { heading: 'Alpha en français', publishedAt: '2026-01-10' } }, 'fr'),
+        { ...inIndex({ url: '/blog/r', data: { heading: 'Reserved', publishedAt: '2026-01-10' } }), reserved: true },
+      ],
       'en',
       fields,
     );
 
-    expect(archive[0]?.entries.map((entry) => entry.title)).toEqual(['Beta', 'Alpha']);
+    expect(archive.map(({ entries }) => entries.map((entry) => entry.title))).toEqual([['Beta', 'Alpha']]);
+
+    // The conventional names, when no field is configured; the address for a post without a title.
+    const plain = [{ url: '/blog/c', data: { date: '2026-02-01' }, terms: { authors: ['ada'], tags: ['ts'] } }];
+    const plainOptions = { locale: 'en', labels: { tags: '', authors: '', more: '' }, tag: (key: string) => key };
+
+    expect(
+      blogCardsOf(plain, { ...plainOptions, authors: [{ key: 'ada', name: 'Ada', url: '/authors/ada' }] })['/blog/c'],
+    ).toMatchObject({
+      title: '/blog/c',
+      date: '2026-02-01',
+      tags: [{ key: 'ts', label: 'ts' }],
+      authors: [{ key: 'ada' }],
+    });
+    expect(itemsOf(plain, 'en')[0]).toMatchObject({ tags: ['ts'], authors: ['ada'] });
+    expect(blogEditorialOf({ url: '/blog/c', data: {} }, {})).toEqual({
+      title: '/blog/c',
+      date: '',
+      updated: undefined,
+    });
     expect(listingFacets(['authors', 'series', 'tags'])).toEqual(['tags', 'authors']);
   });
 
@@ -530,6 +561,28 @@ describe('@figatellultimate/site/blog', () => {
       posts: [card],
       more: { href: '/blog/news/releases', text: 'See 5' },
     });
+
+    // No link to more: a folder shown whole, one of another level, one without a page, or no text for it.
+    const moreOf = async (folder: Omit<typeof sub, 'url'> & { readonly url?: string }, withMore = true) => {
+      const sections = await blogSectionsOf([folder], {
+        root: false,
+        loadPosts: () => Promise.resolve([]),
+        cardsOf: () => Promise.resolve({}),
+        label: (key) => key,
+        ...(withMore ? { more: (count: number) => `See ${String(count)}` } : {}),
+      });
+
+      return Object.values(sections).map(({ more }) => more);
+    };
+
+    const { level, label, segments, messages, image, total, latest } = sub;
+    const withoutPage = { level, label, segments, messages, image, total, latest };
+
+    expect(await moreOf({ ...sub, total: 1 })).toEqual([undefined]);
+    expect(await moreOf({ ...sub, total: 2 })).toEqual([{ href: sub.url, text: 'See 2' }]);
+    expect(await moreOf({ ...sub, level: 'category' })).toEqual([undefined]);
+    expect(await moreOf(withoutPage)).toEqual([undefined]);
+    expect(await moreOf(sub, false)).toEqual([undefined]);
   });
 
   it('terminates with an empty base when splitBlogIndex receives mixed slash and non-slash URLs', () => {
@@ -540,5 +593,18 @@ describe('@figatellultimate/site/blog', () => {
 
     expect(split.base).toBe('');
     expect(split.items.map(([slug]) => slug)).toEqual(['/blog/a', 'relative-b']);
+
+    const nested = splitBlogIndex(
+      ['/fr/blog/news/a', '/fr/blog/news/b', '/fr/blog/c'].map((url, index) => ({
+        url,
+        tags: [],
+        authors: [],
+        byDate: index,
+        byTitle: index,
+      })),
+    );
+
+    expect(nested.base).toBe('/fr/blog/');
+    expect(nested.items.map(([slug]) => slug)).toEqual(['news/a', 'news/b', 'c']);
   });
 });
