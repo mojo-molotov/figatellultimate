@@ -4,6 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
 import { REPORTERS } from './tooling/allure.ts';
+import { BROWSER_PACKAGES } from './tooling/boundaries/browser-tests.ts';
 import { TEST_TIMEOUTS } from './tooling/timeouts.ts';
 
 /**
@@ -12,14 +13,12 @@ import { TEST_TIMEOUTS } from './tooling/timeouts.ts';
  * The next16 kit tests import Next.js server modules that depend on Node globals. The example's browser suite
  * exercises those integrations through the built Next.js server.
  */
-const PACKAGES = ['visual-effects', 'facets', 'search', 'ui'];
-
 const config: ViteUserConfig = defineConfig({
   resolve: { conditions: ['@figatellultimate/source'] },
   test: {
     reporters: REPORTERS,
     ...TEST_TIMEOUTS,
-    projects: PACKAGES.map((name) => ({
+    projects: BROWSER_PACKAGES.map((name) => ({
       resolve: { conditions: ['@figatellultimate/source'] },
       // Not `extends: true`: each project repeats what it needs of the root, its timeouts included.
       test: {

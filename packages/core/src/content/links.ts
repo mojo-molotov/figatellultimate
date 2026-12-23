@@ -41,9 +41,10 @@ export interface DeadLinksInput {
   readonly entries: readonly Pick<Entry, 'descriptor' | 'terms' | 'body'>[];
 }
 
+/** A label stops at the next bracket, so that a long text of brackets left open is read once, not from each. */
 const LINKS = [
-  /(?<!!)\[[^\]]*\]\(\s*<?(\/[^)\s>]*)/g,
-  /^ {0,3}\[[^\]]+\]:\s*<?(\/[^\s>]*)/gm,
+  /(?<!!)\[[^[\]]*\]\(\s*<?(\/[^)\s>]*)/g,
+  /^ {0,3}\[[^[\]]+\]:\s*<?(\/[^\s>]*)/gm,
   /\bhref=["'](\/[^"']*)["']/g,
 ];
 

@@ -91,4 +91,13 @@ describe('deadLinks', () => {
       '/notes/todo',
     ]);
   });
+
+  // From half a second to over ten when each opening was read to the end of the text.
+  it.each(['[', '[\n'])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(200_000 / opening.length);
+    const start = Date.now();
+
+    expect(reported(text)).toEqual([]);
+    expect(Date.now() - start).toBeLessThan(1_000);
+  });
 });

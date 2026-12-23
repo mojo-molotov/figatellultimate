@@ -63,4 +63,13 @@ describe('localImageReferences', () => {
       localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, '![Versioned](/img/a.png?v=2)')])[0]?.image,
     ).toBe('/img/a.png');
   });
+
+  // From half a second to over ten when each opening was read to the end of the text.
+  it.each(['![', '<img '])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(200_000 / opening.length);
+    const start = Date.now();
+
+    expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, text)])).toEqual([]);
+    expect(Date.now() - start).toBeLessThan(1_000);
+  });
 });
