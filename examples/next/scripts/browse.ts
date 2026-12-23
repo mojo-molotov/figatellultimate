@@ -656,6 +656,15 @@ scenario('Listings', 'Posts loaded on scroll on a phone', async (browser) => {
       await still.locator(`[data-slot="pagination"] a[href="${path}/page/2"]`).first().isVisible(),
       `${path} on a phone without scripts: no way to its second page`,
     );
+    check(
+      (await still
+        .locator(
+          '[data-slot="page-select-trigger"], [data-slot="page-select-fallback"], [data-slot="archive-controls"]',
+        )
+        .filter({ visible: true })
+        .count()) === 0,
+      `${path} on a phone without scripts: a control that answers to nothing`,
+    );
     await still.close();
   }
 });

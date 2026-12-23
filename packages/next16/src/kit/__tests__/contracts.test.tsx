@@ -146,6 +146,16 @@ describe('Next16 kit & codegen contracts', () => {
               alternates: { en: postUrl },
               indexed: true,
             },
+            // The only post `editors` wrote, which its frontmatter keeps out of search engines and feeds.
+            {
+              kind: 'entry',
+              collection: 'blog',
+              key: 'news/unlisted',
+              locale: 'en',
+              url: '/news/unlisted',
+              alternates: { en: '/news/unlisted' },
+              indexed: false,
+            },
             {
               kind: 'term',
               collection: 'authors',
@@ -197,6 +207,14 @@ describe('Next16 kit & codegen contracts', () => {
           segments: { category: 'news' },
           terms: post.terms,
           load: () => Promise.resolve({ data: post.data }),
+        },
+        {
+          url: '/news/unlisted',
+          locale: 'en',
+          alternates: { en: '/news/unlisted' },
+          segments: { category: 'news' },
+          terms: { writers: ['editors'] },
+          load: () => Promise.resolve({ data: { title: 'Unlisted', date: '2026-12-01', noindex: true } }),
         },
       ],
       findByUrl: (url) => Promise.resolve(url === postUrl ? post : undefined),
@@ -296,7 +314,8 @@ describe('Next16 kit & codegen contracts', () => {
     }
 
     // A page can list a post that carries its term in another field than the one the feed filters on (a reviewer of
-    // the same taxonomy, not in `writers`): it has no feed of its own, whose address would answer 404.
+    // the same taxonomy, not in `writers`), or only posts no feed gives: it has no feed of its own, whose address
+    // would answer 404.
     const unknown = await blogRoutes.feedRoute.GET(new Request('https://example.com/feed.xml?authors=editors'), {
       params: Promise.resolve({ locale: 'en' }),
     });

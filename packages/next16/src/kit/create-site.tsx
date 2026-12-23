@@ -58,6 +58,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation.js';
 import type { ReactNode } from 'react';
 
+import type { FeedTerms } from '../feed-posts.js';
 import { NextEntryPage } from './entry-page.js';
 import { isLoadedEntryOf } from './loaded-entry.js';
 import { NextLocaleDocument } from './locale-document.js';
@@ -244,7 +245,7 @@ export interface OwnFeed {
   /** The collection the page lists: its feed is announced only when the site's feed serves it (`head.feedCollection`). */
   readonly collection: string;
   /** The terms, per filter of the feed: `{ authors: ['ada'] }`. */
-  readonly terms: Readonly<Record<string, readonly string[]>>;
+  readonly terms: FeedTerms;
   /** The name a feed reader offers it under. */
   readonly title: string;
 }
@@ -273,7 +274,7 @@ export interface NextSiteKit<
    * The path of a locale's announced RSS feed (`head.feedSegment`), narrowed to the terms given per facet as the blog's
    * listing writes them (`{ authors: ['ada'] }`); `undefined` when the site announces none.
    */
-  readonly feedUrlOf: (locale: L, terms?: Readonly<Record<string, readonly string[]>>) => string | undefined;
+  readonly feedUrlOf: (locale: L, terms?: FeedTerms) => string | undefined;
   /**
    * Adds the site's feed to a page's metadata, after the page's `own` when it has one: a feed reader given the page's
    * address follows the first. The kit's routes do it; an app's hand-written page calls it. Unchanged when the site
@@ -473,7 +474,7 @@ export function createNextSite<
     );
   }
 
-  function feedUrlOf(locale: L, terms: Readonly<Record<string, readonly string[]>> = {}): string | undefined {
+  function feedUrlOf(locale: L, terms: FeedTerms = {}): string | undefined {
     if (head?.feedSegment === undefined) return undefined;
 
     const query = new URLSearchParams(

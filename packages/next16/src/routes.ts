@@ -49,6 +49,8 @@ import { blogJsonFeedOf, blogRssOf, type BlogFeedIndexItem, type BlogTermFields 
 // With its extension: `next` declares no `exports`, and an ES module resolved as `nodenext` needs the real file.
 import { NextResponse, type NextRequest } from 'next/server.js';
 
+import { FEED_FACETS, feedable } from './feed-posts.js';
+
 /** Standard UTF-8 `content-type` header values for static protocol routes. */
 export const CONTENT_TYPES: {
   readonly text: string;
@@ -537,9 +539,6 @@ async function feedResponse(request: Request, body: string, contentType: string)
     : new Response(body, { headers });
 }
 
-/** What a feed filters on: the listing's facets, and a series, which has its own page. */
-const FEED_FACETS = ['authors', 'series', 'tags'] as const;
-
 /**
  * The engine reading a feed's query. Its facets are always the same three, whatever the entries carry and their fields
  * are called: were a facet missing because its last term is gone, its parameter would be ignored, and the whole blog
@@ -618,11 +617,14 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
     forLocale,
   } = options;
 
+  const isFeedable = feedable(urls, fields);
+
   const entriesOf = (locale: L): readonly BlogFeedIndexItem<L>[] =>
     index.filter(
       (item) =>
         item.locale === locale &&
         item.reserved !== true &&
+        isFeedable(item.url) &&
         (term === undefined || (item.terms[term.field] ?? []).includes(term.value)) &&
         (filter === undefined || filter(item)),
     );
