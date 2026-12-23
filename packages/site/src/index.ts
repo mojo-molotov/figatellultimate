@@ -46,6 +46,7 @@
  *     - `x-default` and alternates as above (`site.test.ts`).
  *     - The title, the home page's preview, the meta title, and the description's plain spaces, as above
  *       (`site.test.ts`).
+ *     - Open Graph's locales carry a territory, as its protocol asks (`site.test.ts`).
  *     - Each URL gives one params object (`site.test.ts`).
  *     - The locale switcher never links a URL that is not mounted (`locale-links.test.ts`).
  *     - Breadcrumbs and sections as documented on each function (`breadcrumb.test.ts`, `section.test.ts`).
@@ -53,7 +54,6 @@
  *     - No framework, Node builtin, `process` or external dependency (the `runtime` role's boundary rules).
  *
  * Limitations:
- *     - Open Graph `locale` is the declared locale code (`en`), not a region form (`en_US`).
  *     - A home page is recognized by its URL, `/` or `/<locale>`: a site mounting its home elsewhere gets the
  *       ordinary `title · name`.
  */
@@ -77,6 +77,7 @@ import {
   canonicalOf,
   indexingOf,
   isElsewhere,
+  openGraphLocaleOf,
   plainSpaces,
   text,
   texts,
@@ -275,11 +276,15 @@ export function metadataOf(
     }),
   );
 
+  const ownLocale = openGraphLocaleOf(entry.locale);
+
   const openGraph: Mutable<EntryMetadata['openGraph']> = {
     type,
     url: canonical,
-    locale: entry.locale,
-    alternateLocales: Object.freeze(Object.keys(alternates).filter((locale) => locale !== entry.locale)),
+    locale: ownLocale,
+    alternateLocales: Object.freeze(
+      [...new Set(Object.keys(alternates).map(openGraphLocaleOf))].filter((locale) => locale !== ownLocale),
+    ),
   };
 
   // Open Graph's title is the meta title if any. A home page falls back to the site's name, because its own title is

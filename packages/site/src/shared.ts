@@ -212,3 +212,27 @@ export function cssString(value: string): string {
     .replaceAll(/[\n\r\f\u0000]+/g, ' ')
     .replaceAll('<', '\\3C ')}"`;
 }
+
+/**
+ * A locale as Open Graph writes it, `language_TERRITORY`: the declared region, else the language's most likely one
+ * (the Unicode likely subtags, which the runtime holds). A bare `fr` is no value of the protocol, and what reads the
+ * tag may then take the page for `en_US`, its default.
+ *
+ * @param code - A declared locale code.
+ * @returns The code with its territory; the code alone, its dashes as underscores, for a language without any.
+ *
+ * @example
+ * openGraphLocaleOf('fr'); // 'fr_FR'
+ * openGraphLocaleOf('pt-BR'); // 'pt_BR'
+ */
+export function openGraphLocaleOf(code: string): string {
+  try {
+    const { language, region } = new Intl.Locale(code).maximize();
+
+    if (region !== undefined) return `${language}_${region}`;
+  } catch {
+    // Not a language tag: written as declared.
+  }
+
+  return code.replaceAll('-', '_');
+}
