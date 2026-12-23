@@ -88,12 +88,18 @@ export function isLocaleCode(code: string): boolean {
 const RTL_LANGUAGES: readonly string[] = [
   'ar',
   'arc',
+  'azb',
   'ckb',
   'dv',
   'fa',
+  'glk',
   'he',
   'iw',
   'ks',
+  'lrc',
+  'mzn',
+  'nqo',
+  'pnb',
   'ps',
   'sd',
   'syr',
@@ -102,17 +108,22 @@ const RTL_LANGUAGES: readonly string[] = [
   'yi',
 ];
 
+/** Languages whose usual script is left to right, written right to left in these regions. */
+const RTL_REGIONS: readonly string[] = ['az-iq', 'az-ir', 'ku-iq', 'ku-ir', 'pa-pk', 'uz-af'];
+
 const RTL_SCRIPTS: readonly string[] = ['adlm', 'arab', 'hebr', 'nkoo', 'rohg', 'syrc', 'thaa'];
-const LTR_SCRIPTS = /^[a-z]{4}$/;
+const SCRIPT = /^[a-z]{4}$/;
 
 /** Writing direction from the code alone (deterministic, whatever the runtime's Intl data). */
 function inferDir(code: string): 'ltr' | 'rtl' {
   const [language = '', ...subtags] = code.split('-');
-  const script = subtags.find((subtag) => LTR_SCRIPTS.test(subtag));
+  const script = subtags.find((subtag) => SCRIPT.test(subtag));
 
   if (script !== undefined) return RTL_SCRIPTS.includes(script) ? 'rtl' : 'ltr';
 
-  return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+  return RTL_LANGUAGES.includes(language) || subtags.some((subtag) => RTL_REGIONS.includes(`${language}-${subtag}`))
+    ? 'rtl'
+    : 'ltr';
 }
 
 /** The locale's own name (e.g. "français"), or its code when the runtime has no such data. */
@@ -196,12 +207,17 @@ export function defineLocales<const L extends string, const D extends L>(input: 
 
   if (typeof strict !== 'boolean') throw new InvalidLocalesError('strict must be a boolean.');
 
+  const notation: unknown = input.notation ?? 'implicit';
+
+  if (notation !== 'implicit' && notation !== 'explicit')
+    throw new InvalidLocalesError('notation must be "implicit" or "explicit".');
+
   const info = recordFrom(list, (code) => localeInfo(code, record[code] ?? {}));
 
   return Object.freeze({
     list: Object.freeze([...list]),
     default: input.default,
-    notation: input.notation ?? 'implicit',
+    notation,
     strict,
     info,
   });

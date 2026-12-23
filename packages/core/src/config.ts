@@ -438,6 +438,15 @@ function validate(config: unknown): asserts config is FigatellultimateConfig {
         termBases.set(base, name);
       }
 
+      const listed = isRecord(taxonomy['pages']) ? taxonomy['pages']['collections'] : undefined;
+
+      for (const collection of Array.isArray(listed) ? listed : [])
+        if (typeof collection !== 'string' || !Object.hasOwn(collections, collection))
+          fail(
+            `taxonomy "${name}": \`pages.collections\` names "${String(collection)}", which \`collections\` does not ` +
+              'declare: its pages would list none of its entries',
+          );
+
       const content = taxonomy['content'];
 
       if (typeof content === 'string')
@@ -665,6 +674,9 @@ function validateNavigation(
 
     if (typeof key !== 'string' || !isRecord(collection) || !Array.isArray(collection['grammar']))
       fail(`navigation: unknown collection "${String(key)}"`);
+
+    if (collection['mounted'] === false)
+      fail(`navigation: collection "${key}" is unmounted: its entries have no page to link to`);
 
     if (seen.has(key)) fail(`navigation: collection "${key}" appears twice`);
 
