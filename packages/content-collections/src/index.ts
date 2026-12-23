@@ -36,7 +36,8 @@
  *       sync duplicated one, deleting an unknown file removed another). Before each build, the reported paths and the
  *       disk's listing are reconciled, one operation at a time, or by one full rescan above 20 operations or when the
  *       config changes. A changed config is read before core lists the directories it declares, and the watchers then
- *       follow those directories.
+ *       follow those directories. They start before the first scan, from the config alone: what is saved while it
+ *       reads a large site is reported, the first instants aside, where macOS reports nothing.
  *     - Builds are serialized in a process: two sources' documents never mix.
  *
  * Known behaviors of Content Collections 0.15.3:
@@ -51,7 +52,8 @@
  *     - A transform reads the inherited fields, never a document the schema rejects (`content-source.test.ts`).
  *     - No document or diagnostic holds an absolute path (`*.test.ts`).
  *     - A collection moved to another folder is read and watched there from the next run (`content-source.test.ts`).
- *     - A change reported between two runs is in the next one that can read it (`content-source.test.ts`).
+ *     - A change reported between two runs is in the next one that can read it, and one made during the first scan is
+ *       reported (`content-source.test.ts`).
  *     - The watch matches a build from scratch on every OS (the CLI's watch lab).
  */
 import { readFile } from 'node:fs/promises';
@@ -374,6 +376,14 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     );
   };
 
+  /** The directories the config declares, without reading their files. */
+  const declaredDirectories = (): Promise<Readonly<Record<string, string>>> =>
+    exclusive(async (session) => {
+      await evaluateConfig(configPath);
+
+      return declaredIn(session);
+    });
+
   /** Creates the builder (a full scan of the disk) and its event mapping, inside the given session. */
   const open = async (session: Session): Promise<void> => {
     // The config about to be imported registers its compilers again.
@@ -490,13 +500,7 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
 
     async directories({ alone = false } = {}) {
       // A builder already there has read the content: its directories cost nothing more.
-      if (alone && builder === undefined) {
-        return exclusive(async (session) => {
-          await evaluateConfig(configPath);
-
-          return declaredIn(session);
-        });
-      }
+      if (alone && builder === undefined) return declaredDirectories();
 
       await refresh();
 
@@ -574,7 +578,9 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
     },
 
     async watch(onChange) {
-      await prepare();
+      // Its directories first, and the scan last, once they are watched: a file saved while it runs is reported.
+      if (builder === undefined) directories = await declaredDirectories();
+
       let active = true;
 
       const rootsOf = (): string[] =>
@@ -609,13 +615,28 @@ export function createContentCollectionsSource(options: ContentCollectionsSource
         previous.close();
       };
 
+      const stop = (): void => {
+        active = false;
+        followers.delete(follow);
+        watcher.close();
+      };
+
       followers.add(follow);
+
+      try {
+        await prepare();
+      } catch (error) {
+        stop();
+
+        throw error;
+      }
+
+      // The scan read the config again: saved in between, it may declare other directories.
+      follow();
 
       return {
         stop: () => {
-          active = false;
-          followers.delete(follow);
-          watcher.close();
+          stop();
 
           return Promise.resolve();
         },

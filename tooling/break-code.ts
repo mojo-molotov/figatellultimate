@@ -10,8 +10,9 @@
  *
  * Key design decisions:
  *     - **The syntax tree, not a pattern**: a `true` in a type, a comment or a text is no code.
- *     - **The file is put back whatever happens**, an interruption included, and a file with changes of its own is
- *       refused: what is put back is then what git has.
+ *     - **The file is put back whatever happens**, by a last look as the process exits rather than by a list of what
+ *       can end it (a signal, a closed output, an error), and a file with changes of its own is refused: what is put
+ *       back is then what git has.
  *     - **A break is code that runs**: one that does not parse fails every test, and hides the gap it was to show.
  *     - **Built again before each run where the tests read the build** (`turbo.json` says so): Content Collections
  *       loads its package from `dist`, where a break of the sources would never be seen.
@@ -284,6 +285,20 @@ async function main(): Promise<void> {
     process.on(signal, () => {
       interruption.abort();
     });
+
+  // A reader that leaves early (`| head`) closes the output: the next line would end the process on the spot.
+  process.stdout.on('error', () => {
+    interruption.abort();
+  });
+
+  // Whatever else ends it, an error nobody catches included: no test left running, no file left broken.
+  const originals = new Map(positionals.map((file) => [file, readFileSync(file, 'utf8')]));
+
+  process.on('exit', () => {
+    interruption.abort();
+
+    for (const [file, text] of originals) if (readFileSync(file, 'utf8') !== text) writeFileSync(file, text);
+  });
 
   const { name } = v.parse(Manifest, JSON.parse(readFileSync(join('packages', project, 'package.json'), 'utf8')));
   const built = testsReadTheBuild(readFileSync('turbo.json', 'utf8'), name);

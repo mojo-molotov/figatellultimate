@@ -729,6 +729,69 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     }
   });
 
+  it('reads a file saved while the first scan runs, after the scan read it', async () => {
+    const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+    let changes = 0;
+    let saved = false;
+
+    // The scan parses what it read: from there, the file is saved until the watch signals it, once.
+    vi.stubGlobal('onParsed', async () => {
+      if (saved) return;
+
+      saved = true;
+
+      await vi.waitFor(
+        async () => {
+          await site.create('content/a.mdx', 'After');
+          await wait(100);
+          expect(changes).toBeGreaterThan(0);
+        },
+        { timeout: 30_000, interval: 100 },
+      );
+    });
+
+    await site.create('content/a.mdx', 'Before');
+    await site.create(
+      'content-collections.ts',
+      `
+import { defineCollection, defineConfig, defineParser } from '@content-collections/core';
+import * as v from 'valibot';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+
+const parser = defineParser({
+  hasContent: true,
+  parse: async (title) => {
+    await globalThis.onParsed();
+    return { title, content: '' };
+  },
+});
+
+export default defineConfig({ content: [withFigatellultimate(defineCollection({
+  name: 'blog', directory: 'content', include: '**/*.mdx', parser, schema: v.object({ title: v.string(), content: v.string() }),
+}))] });
+`,
+    );
+
+    const source = createContentCollectionsSource({
+      configPath: join(site.basePath, 'content-collections.ts'),
+      projectRoot: site.basePath,
+    });
+
+    const watcher = await source.watch?.(() => {
+      changes += 1;
+    });
+
+    try {
+      const { documents } = await load(source, { paths: { blog: ['a.mdx'] } });
+
+      expect(documents.map(({ data }) => data['title'])).toEqual(['After']);
+    } finally {
+      await watcher?.stop();
+      vi.unstubAllGlobals();
+      await site.cleanup();
+    }
+  });
+
   it('signals content changes through the delegated watcher, until stopped @allure.label.severity:critical', async () => {
     const source = createContentCollectionsSource({
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),
