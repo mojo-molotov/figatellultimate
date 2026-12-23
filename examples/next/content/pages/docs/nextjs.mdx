@@ -54,28 +54,28 @@ Non. Le kit les construit à partir du contenu, et chaque fichier de route se r�
 Les fichiers de `lib/` règlent le site.  
 Ceux de `app/` donnent à Next.js les routes qu’ils construisent&nbsp;:
 
-```text
+```tree
 lib/
-├── routes.ts                    sitemap, robots, flux RSS, llms.txt
-├── site.tsx                     mise en page, en-tête, pied de page, 404
-├── sections.ts                  pages et sections
-└── blog.ts                      articles, catégories, auteurs, séries
+  routes.ts              sitemap, robots, flux RSS, llms.txt
+  site.tsx               mise en page, en-tête, pied de page, 404
+  sections.ts            pages et sections
+  blog.ts                articles, catégories, auteurs, séries
 app/
-├── sitemap.xml/route.ts
-├── robots.ts
-├── global-error.tsx             panne de la mise en page elle-même
-└── [locale]/
-    ├── layout.tsx
-    ├── error.tsx                panne d’une page
-    ├── not-found.tsx            page 404
-    ├── [[...url]]/page.tsx      pages du site
-    ├── blog/[[...url]]/page.tsx
-    └── feed.xml/route.ts
+  sitemap.xml/route.ts
+  robots.ts
+  global-error.tsx       panne de la mise en page elle-même
+  [locale]/
+    layout.tsx
+    error.tsx            panne d’une page
+    not-found.tsx        page 404
+    [[...url]]/page.tsx  pages du site
+    blog/[[...url]]/page.tsx
+    feed.xml/route.ts
 i18n/
-├── routing.ts                   langues et forme des adresses, pour next-intl
-├── request.ts                   messages de la langue demandée
-└── precompiled.ts               messages préparés une fois, sur le serveur
-proxy.ts                         langue de chaque adresse, versions Markdown
+  routing.ts             langues et forme des adresses, pour next-intl
+  request.ts             messages de la langue demandée
+  precompiled.ts         messages préparés une fois, sur le serveur
+proxy.ts                 langue de chaque adresse, versions Markdown
 ```
 
 ### Routes sans page

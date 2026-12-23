@@ -135,7 +135,7 @@ describe("the example's documentation", () => {
     ({ text }) => {
       const unnamed = [...text.matchAll(/^```(\w*)[^\n]*\n([\s\S]*?)^```/gm)].flatMap(
         ([, language = '', body = '']) => {
-          if (['', 'sh', 'bash', 'text'].includes(language)) return [];
+          if (['', 'sh', 'bash', 'text', 'tree'].includes(language)) return [];
 
           const lines = body.split('\n');
           const first = (lines[0] === '---' ? lines[1] : lines[0]) ?? '';

@@ -12,19 +12,19 @@ You can therefore translate the site page by page, and publish each translation 
 
 Copy the file into the language’s folder, under the same name, then translate it:
 
-```text
+```tree
 content/
-├── pages/
-│   ├── docs/
-│   │   └── setup.mdx       # /docs/setup
-│   └── en/
-│       └── docs/
-│           └── setup.mdx   # /en/docs/setup
-└── blog/
-    └── news/
-        ├── launch.mdx      # /blog/news/launch
-        └── en/
-            └── launch.mdx  # /en/blog/news/launch
+  pages/
+    docs/
+      setup.mdx     # /docs/setup
+    en/
+      docs/
+        setup.mdx   # /en/docs/setup
+  blog/
+    news/
+      launch.mdx    # /blog/news/launch
+      en/
+        launch.mdx  # /en/blog/news/launch
 ```
 
 Where the `en/` folder goes depends on the collection.  
@@ -79,16 +79,16 @@ No. A page written only in French is published only in French, and its translati
 
 Until then, the language switcher takes the reader to the nearest translated page:
 
-```text
+```tree
 content/pages/
-├── contact.mdx         # “English” leads to /en
-├── docs/
-│   ├── index.mdx       # “English” leads to /en/docs
-│   └── setup.mdx       # “English” leads to /en/docs
-└── en/
-    ├── index.mdx
-    └── docs/
-        └── index.mdx
+  contact.mdx  # “English” leads to /en
+  docs/
+    index.mdx  # “English” leads to /en/docs
+    setup.mdx  # “English” leads to /en/docs
+  en/
+    index.mdx
+    docs/
+      index.mdx
 ```
 
 ### Strict mode
@@ -106,21 +106,21 @@ locales: defineLocales({
 
 A single missing translation then stops the build, which names the file to write:
 
-```text valid
+```tree valid
 content/blog/news/
-├── launch.mdx       # French version
-└── en/
-    └── launch.mdx   # English version: the build passes
+  launch.mdx    # French version
+  en/
+    launch.mdx  # English version: the build passes
 ```
 
-```text invalid
+```tree invalid
 content/blog/news/
-└── launch.mdx       # no English version
+  launch.mdx  # no English version
 
 # figatellultimate build
-#   content/blog/news/launch.mdx
-#     ✖ this entry has no "en" version, and translations are strict  [missing-translation]
-#       → write news/en/launch.mdx, or set `strict: false` on the collection
+#  content/blog/news/launch.mdx
+#  ✖ this entry has no "en" version, and translations are strict  [missing-translation]
+#  → write news/en/launch.mdx, or set `strict: false` on the collection
 ```
 
 ### Exception for one collection
