@@ -26,11 +26,13 @@ interface Changed {
 }
 
 const BUMP = '@@ -1,5 +1,5 @@\n {\n-  "version": "0.1.0",\n+  "version": "0.2.0",\n   "type": "module",';
+
 const manifest = (patch: string | null): Changed => ({
   filename: 'packages/cli/package.json',
   status: 'modified',
   patch,
 });
+
 const MERGED_MAIN = { sha: 'd'.repeat(40), subject: "Merge branch 'main' into hotfix/blank-page" };
 
 interface Situation {
