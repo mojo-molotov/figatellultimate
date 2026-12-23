@@ -184,7 +184,7 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
     airy(['**/*.{ts,tsx}']),
     fragments(['**/*.tsx']),
     environment(['**/*.{ts,tsx}']),
-    browserTests(BROWSER_PACKAGES.map((name) => `packages/${name}/src/**/__tests__/**/*.test.tsx`)),
+    browserTests(BROWSER_PACKAGES.map((name) => `packages/${name}`)),
     {
       // React's rules of hooks and compiler-backed checks, wherever React code lives.
       name: 'figatellultimate/react-hooks',
