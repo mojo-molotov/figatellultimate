@@ -41,7 +41,7 @@ import { layoutId, OWN_PALETTE, PALETTES, PLACEHOLDER_ORIGIN, THEMES } from '../
 
 import { printValue } from './code.js';
 import { localeLabel } from './locales.js';
-import { codeGroupTexts, interfaceSchema, interfaceTexts } from './texts.js';
+import { codeGroupTexts, interfaceSchema, interfaceTexts, isFrench } from './texts.js';
 
 /** The base of every project; the sections require it. */
 export const base: Feature<'base'> = defineFeature({
@@ -203,7 +203,7 @@ export default messages;
 }
 
 function globalError(locale: string): string {
-  const french = locale === 'fr' || locale.startsWith('fr-');
+  const french = isFrench(locale);
 
   const labels = french
     ? {

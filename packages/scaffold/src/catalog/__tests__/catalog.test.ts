@@ -332,5 +332,20 @@ describe('the catalog', () => {
         'public/authors/editors.svg',
       ].filter((path) => !files.contents.has(path)),
     ).toEqual([]);
+
+    // What a page tells its reader to open is its own language's: its addresses, its folder.
+    const named = [...files.contents].flatMap(([path, content]) =>
+      path.endsWith('.mdx')
+        ? [...content.matchAll(/`(\/[^`]+|content\/pages\/[^`]+)`/g)].map((match) => ({
+            german: path.includes('/de/'),
+            text: match[1] ?? '',
+          }))
+        : [],
+    );
+
+    expect(new Set(named.map(({ german }) => german))).toEqual(new Set([false, true]));
+    expect(
+      named.filter(({ german, text }) => german !== (text.startsWith('/de/') || text.startsWith('content/pages/de/'))),
+    ).toEqual([]);
   });
 });
