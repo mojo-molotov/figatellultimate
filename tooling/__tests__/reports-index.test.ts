@@ -226,9 +226,10 @@ describe('renderIndex', () => {
       expect(decodeURIComponent(picture).includes('<circle'), kind).toBe(hub);
     }
 
-    // The tile drifts by exactly its width each loop, and stands still for whoever asks for less motion.
-    expect(html).toContain('background: url(reports-tile.avif) 0 0 / 600px 600px repeat');
-    expect(html).toContain('@keyframes tile-drift { to { background-position: -600px 0; } }');
+    // The tile drifts by exactly its width each loop, reaching past the right edge by as much, and stands still for
+    // whoever asks for less motion.
+    expect(html).toMatch(/inset: 0 -600px 0 0;.* url\(reports-tile\.avif\) 0 0 \/ 600px 600px repeat;.* tile-drift /);
+    expect(html).toContain('@keyframes tile-drift { to { transform: translateX(-600px); } }');
     expect(html).toContain('@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }');
     expect(rowsOf(html)).toEqual([
       ['browsers/', '-', '-', '-', '-', '-'],
