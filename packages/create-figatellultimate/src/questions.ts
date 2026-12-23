@@ -168,9 +168,12 @@ async function askDirectory(ask: Prompts | undefined, cwd: string): Promise<stri
   return answer === CANCELLED ? CANCELLED : folderOf(answer);
 }
 
+/** An answer, or the default its question shows when it only holds blanks. */
+const orShown = (answer: string, shown: string): string => (answer.trim() === '' ? shown : answer.trim());
+
 /** The folder an answer names: its blanks around dropped, `~` as the home folder. */
 function folderOf(answer: string): string {
-  return answer.trim().replace(/^~(?=$|[\\/])/, homedir());
+  return orShown(answer, DEFAULT_DIRECTORY).replace(/^~(?=$|[\\/])/, homedir());
 }
 
 /** Why an address is refused, as the scaffolder would say it at the end; none is the placeholder. */
@@ -214,7 +217,7 @@ async function askLocales(ask: Prompts | undefined): Promise<readonly string[] |
 }
 
 function codes(value: string): string[] {
-  return value
+  return orShown(value, DEFAULT_LOCALES.join(', '))
     .split(',')
     .map((code) => code.trim())
     .filter((code) => code !== '');

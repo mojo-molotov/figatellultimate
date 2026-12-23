@@ -20,7 +20,7 @@
  *     - A feature already present, a dry run and a conflict write nothing.
  *     - Outside a terminal, the missing features are named.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { suggest } from '@figatellultimate/core';
@@ -228,15 +228,33 @@ const LOCKFILES = [
   ['package-lock.json', 'npm'],
 ] as const;
 
-/**
- * The project's package manager, from the nearest lockfile: its own, or the one at the root of the monorepo it is a
- * package of; npm without one.
- */
-function manager(folder: string): string {
-  const found = LOCKFILES.find(([file]) => existsSync(join(folder, file)))?.[1];
-  const parent = dirname(folder);
+const lockedBy = (folder: string): string | undefined =>
+  LOCKFILES.find(([file]) => existsSync(join(folder, file)))?.[1];
 
-  return found ?? (parent === folder ? 'npm' : manager(parent));
+/** Whether a folder is the root of a monorepo: pnpm's own file, or the `workspaces` of the others. */
+function isWorkspaceRoot(folder: string): boolean {
+  const manifest = join(folder, 'package.json');
+
+  return (
+    existsSync(join(folder, 'pnpm-workspace.yaml')) ||
+    (existsSync(manifest) && /"workspaces"\s*:/.test(readFileSync(manifest, 'utf8')))
+  );
+}
+
+/**
+ * The project's package manager, from its lockfile, or from the one of the monorepo it is a package of; npm without
+ * one. A lockfile above that is no monorepo's is another project's: one left in the home folder decides nothing.
+ */
+function manager(project: string): string {
+  const above = (folder: string): string | undefined => {
+    const parent = dirname(folder);
+
+    if (parent === folder) return undefined;
+
+    return (isWorkspaceRoot(parent) ? lockedBy(parent) : undefined) ?? above(parent);
+  };
+
+  return lockedBy(project) ?? above(project) ?? 'npm';
 }
 
 /**

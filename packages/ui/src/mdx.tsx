@@ -91,17 +91,28 @@ function hasInteractiveDescendant(node: ReactNode): boolean {
   });
 }
 
-/** What a link holds, each image marked `data-linked`, however deep: `img` is the component rendering them. */
+/** Whether an image is in what a link holds, however deep: `img` is the component rendering them. */
+function holdsImage(node: ReactNode, img: unknown): boolean {
+  if (Array.isArray(node)) return node.some((child: ReactNode) => holdsImage(child, img));
+
+  if (!isValidElement<{ readonly children?: ReactNode }>(node)) return false;
+
+  return node.type === 'img' || node.type === img || holdsImage(node.props.children, img);
+}
+
+/**
+ * What a link holds, each image marked `data-linked`. What holds none is given back as it is: a component may accept
+ * a single child only, or read the type of what it is given.
+ */
 function withLinkedImages(node: ReactNode, img: unknown): ReactNode {
-  return Children.map(node, (child) => {
-    if (!isValidElement<{ readonly 'data-linked'?: string; readonly children?: ReactNode }>(child)) return child;
+  if (!holdsImage(node, img)) return node;
 
-    if (child.type === 'img' || child.type === img) return cloneElement(child, { 'data-linked': '' });
+  if (!isValidElement<{ readonly 'data-linked'?: string; readonly children?: ReactNode }>(node))
+    return Children.map(node, (child) => withLinkedImages(child, img));
 
-    const { children } = child.props;
-
-    return children === undefined ? child : cloneElement(child, undefined, withLinkedImages(children, img));
-  });
+  return node.type === 'img' || node.type === img
+    ? cloneElement(node, { 'data-linked': '' })
+    : cloneElement(node, undefined, withLinkedImages(node.props.children, img));
 }
 
 /**

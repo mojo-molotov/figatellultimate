@@ -35,11 +35,14 @@ import {
 
 import { selectedOf, useFacetOptions as use } from './facet-options-context.js';
 
-/** A text as the filter compares it: without case nor accents, which many readers leave out as they type. */
+/**
+ * A text as the filter compares it: without case nor accents, which many readers leave out as they type. A `^` or a
+ * backquote typed alone is no accent, and the vowel signs of Hindi or Thai are letters.
+ */
 const compared = (text: string): string =>
   text
     .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
+    .replace(/(?=\p{M})\p{Diacritic}/gu, '')
     .toLowerCase();
 
 /** No term's value (term keys never start with a control character): no term active. */
@@ -118,9 +121,12 @@ export function FacetOptionsContent({ children, ...props }: ComponentProps<typeo
 
   const matches = useCallback(
     (searchText: string): boolean => {
+      if (query.trim() === '') return true;
+
+      // An accent alone is compared to nothing: it is not an empty filter.
       const needle = compared(query.trim());
 
-      return needle === '' || compared(searchText).includes(needle);
+      return needle !== '' && compared(searchText).includes(needle);
     },
     [query],
   );
