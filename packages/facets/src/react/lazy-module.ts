@@ -15,6 +15,7 @@
  * Invariants, checked by `lazy-module.test.tsx`:
  *     - A module that arrives reaches every reader, those whose own attempt failed included.
  *     - A component drawn after a failure starts afresh, and tries again.
+ *     - One that joined a load already on its way, which then fails, still makes its own attempt.
  */
 import { useCallback, useState, useSyncExternalStore } from 'react';
 
@@ -74,6 +75,9 @@ export function lazyModule<TModule extends object>(load: () => Promise<TModule>)
     const [failed, setFailed] = useState(false);
 
     const attempt = useCallback(async () => {
+      // Someone else's load, begun before this component was drawn: its failure is not this one's.
+      await loading?.catch(() => undefined);
+
       try {
         await preload();
       } catch {
