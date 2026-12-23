@@ -105,7 +105,7 @@ describe('JSON Schema generation', () => {
     });
 
     // Sorted: the generated file moves only when the content's rules do.
-    const fields = Object.keys(Object(schema['properties']));
+    const fields = Object.keys(schema['properties'] ?? {});
 
     expect(fields).toEqual([...fields].sort());
 
