@@ -52,6 +52,7 @@
     "graphs": "node tooling/dependency-graphs.ts",
     "iphone:check": "node tooling/iphone/check.ts",
     "iphone:record": "node tooling/iphone/record.ts",
+    "sessions": "node tooling/sessions.ts",
     "vercel:leftovers": "node tooling/vercel-leftovers.ts",
     "styling:breaks": "node tooling/styling-breaks.ts",
     "check": "pnpm format:check && pnpm --filter figatellultimate-example-next example:typecheck && pnpm lint && pnpm depcruise && pnpm knip && pnpm typecheck && pnpm typecheck:coverage && pnpm test && pnpm build && pnpm test:cli && pnpm lint:packages",
