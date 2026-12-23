@@ -16,6 +16,7 @@
     "flaky:tests": "node tooling/flaky-tests.ts",
     "bug:report": "node tooling/bug-report.ts",
     "roadmap": "node tooling/roadmap.ts",
+    "branches": "node tooling/branches.ts",
     "gitflow:report": "node tooling/gitflow-report.ts",
     "project:audit": "node tooling/project-audit.ts",
     "issues:bulk": "node tooling/bulk-issues-cli.ts",

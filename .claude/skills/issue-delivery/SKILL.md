@@ -50,7 +50,7 @@ Check both returned links and the current head. After a push or an issue edit, r
 
 ## After the merge
 
-Leave nothing behind: `git fetch --prune`, then `git worktree list` and `git branch -vv | grep ': gone]'`. The worktree and the branch of the merged pull request go at once, checked as the **gitflow** skill says under "No dead branch"; what holds work without a pull request gets one, or a question to the maintainer.
+Leave nothing behind: `git fetch --prune`, then `git worktree list` and `pnpm branches`. The worktree and the branch of the merged pull request go at once, checked as the **gitflow** skill says under "No dead branch"; what holds work without a pull request gets one, or a question to the maintainer.
 
 ## Working safely in the shell
 
