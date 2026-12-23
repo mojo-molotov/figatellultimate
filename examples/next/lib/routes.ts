@@ -17,6 +17,7 @@ import { siteManifest } from '#figatellultimate/site';
 import { compiledFor } from '../i18n/precompiled';
 import { site } from '../site';
 import { agentCatalog } from './agents';
+import { drawTreeBlocks } from './file-trees';
 
 /** Pure server core shared by `llms*`, `sitemap`, `robots`, ARD routes and the React UI kits. */
 export const siteCore = createNextSiteCore(siteManifest, {
@@ -26,7 +27,7 @@ export const siteCore = createNextSiteCore(siteManifest, {
     getLocale,
     compileFor: compiledFor,
   },
-  toMarkdown: llmsMarkdownOf,
+  toMarkdown: (body) => llmsMarkdownOf(drawTreeBlocks(body)),
   agents: { catalog: agentCatalog },
 });
 

@@ -15,6 +15,7 @@ There are no architecture, spec, roadmap or decision documents: **the code and t
 - **Every module opens with a header comment**: what it is, its architecture, its key design decisions and why, its essential invariants with the test that checks them, its limitations. **Every export carries a full JSDoc**, with an `@example` for public functions and components. Their form is in the code-comments skill, checked by `tooling/__tests__/docs.test.ts`.
 - A decision taken with the user goes into the header of the module it shapes, with its reason: what the code does and why, never "as asked by the user".
 - **No ids**: no decision, spec, step or bug numbers in code, tests, changesets or package metadata. A test title describes the behavior it checks.
+- **A file tree is generated, never drawn by hand**: a page lists the files in a `tree` block, drawn when the site is built. Checked by `tooling/__tests__/file-trees.test.ts`.
 - figatellultimate is a new project: comments never compare it with a previous one.
 
 ## Skills

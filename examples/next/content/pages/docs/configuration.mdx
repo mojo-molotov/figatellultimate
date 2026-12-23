@@ -112,19 +112,19 @@ Non. La `notation` range les fichiers, et les adresses restent les mêmes.
 
 Elle vaut pour toutes les collections à la fois&nbsp;:
 
-```text
+```tree
 # notation: 'implicit'
 content/blog/news/
-├── launch.mdx       # français, la langue par défaut
-└── ar/
-    └── launch.mdx   # arabe
+  launch.mdx    # français, la langue par défaut
+  ar/
+    launch.mdx  # arabe
 
 # notation: 'explicit'
 content/blog/news/
-├── fr/
-│   └── launch.mdx
-└── ar/
-    └── launch.mdx
+  fr/
+    launch.mdx
+  ar/
+    launch.mdx
 ```
 
 Le préfixe de langue des adresses se règle à part, avec `urls.defaultLocale`.
@@ -260,11 +260,11 @@ grammar: [locale(), locale(), slug()]; // deux locale()
 Les options `reserved`, `testOnly` et `llms` désignent des entrées par leur clé.  
 La clé d’une entrée est son chemin dans la collection, sans le dossier de langue ni l’extension&nbsp;:
 
-```text
+```tree
 content/blog/
-├── news/launch.mdx          # clé `news/launch`
-├── news/ar/launch.mdx       # même clé, en arabe
-└── news/releases/first.mdx  # clé `news/releases/first`
+  news/launch.mdx          # clé `news/launch`
+  news/ar/launch.mdx       # même clé, en arabe
+  news/releases/first.mdx  # clé `news/releases/first`
 ```
 
 Une clé seule désigne une entrée.  
@@ -586,16 +586,16 @@ Avec `false`, une seule route, `app/[locale]/[[...url]]/page.tsx`, sert toutes l
 
 Avec `true`, chaque base de collection a sa route, comme `app/[locale]/blog/[[...url]]/page.tsx` pour le blog. Chaque page ne charge alors que le code client de son type. Le build vérifie que chaque page est servie par sa propre route, et signale `route-shadowed` pour une page tombée sous la base d’une autre.
 
-```text one-route
+```tree one-route
 app/[locale]/
-└── [[...url]]/page.tsx       # pages, blog et landing pages
+  [[...url]]/page.tsx  # pages, blog et landing pages
 ```
 
-```text route-per-base
+```tree route-per-base
 app/[locale]/
-├── [[...url]]/page.tsx       # pages
-├── blog/[[...url]]/page.tsx  # blog
-└── lp/[...url]/page.tsx      # landing pages
+  [[...url]]/page.tsx       # pages
+  blog/[[...url]]/page.tsx  # blog
+  lp/[...url]/page.tsx      # landing pages
 ```
 
 <Corsicamon who="coppa" size="mini" mood="scheming">
@@ -1306,13 +1306,13 @@ navigation: [
 ],
 ```
 
-```text
-Accueil               # content/pages/index.mdx
-Documentation         # content/pages/docs/, un simple lien avec `menus: false`
-Blog                  # le texte de `nav.blog` dans les messages
-├── Actualités        # content/blog/news/
-│   └── Versions      # content/blog/news/releases/
-└── Tutoriels         # content/blog/tutorials/
+```tree
+Accueil        # content/pages/index.mdx
+Documentation  # content/pages/docs/, un simple lien avec `menus: false`
+Blog           # le texte de `nav.blog` dans les messages
+  Actualités   # content/blog/news/
+    Versions   # content/blog/news/releases/
+  Tutoriels    # content/blog/tutorials/
 ```
 
 | Option    | Effet                                                                                                          |
@@ -1337,24 +1337,24 @@ Pour placer une page parmi ses voisines, donnez-lui un `order`. La plus petite v
 
 Prenons ce dossier&nbsp;:
 
-```text
+```tree
 content/pages/docs/
-├── configuration.mdx   # order: 2
-├── installation.mdx    # order: 1
-├── messages.mdx        # order: 3
-├── glossary.mdx        # sans order, titre « Glossaire »
-└── changelog.mdx       # sans order, titre « Changements »
+  configuration.mdx  # order: 2
+  installation.mdx   # order: 1
+  messages.mdx       # order: 3
+  glossary.mdx       # sans order, titre « Glossaire »
+  changelog.mdx      # sans order, titre « Changements »
 ```
 
 Le menu les range ainsi&nbsp;:
 
-```text
+```tree
 Documentation
-├── Installation
-├── Configuration
-├── Messages
-├── Changements
-└── Glossaire
+  Installation
+  Configuration
+  Messages
+  Changements
+  Glossaire
 ```
 
 Deux pages peuvent porter le même `order`&nbsp;: elles sont alors triées par titre. Comme les titres sont traduits, leur ordre peut changer d’une langue à l’autre. Pour le garder partout, donnez-leur deux nombres différents.
