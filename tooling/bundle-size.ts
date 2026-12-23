@@ -8,6 +8,8 @@
  *       measurements so unit tests verify every rule without touching built `dist/` folders.
  *     - Only built files referenced by `exports` (skipping missing/source-only entries) are measured, by
  *       `sizesOf` (`sizes.ts`), as every report does, with no extra dependency.
+ *     - An entry weighs its file and every file of its package it imports, dynamic imports included: its own file can
+ *       be a few lines that load the rest. Dependencies are named, not weighed: an app shares them between packages.
  *     - `--max-gzip-kb <n>` enforces an optional per-entry gzip budget, failing with the offending package and entry.
  *
  * Invariants, checked by `__tests__/bundle-size.test.ts`:
@@ -15,7 +17,9 @@
  *     - Any entry exceeding the configured gzip budget is reported and exits non-zero.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+
+import ts from 'typescript';
 
 import { BROTLI_LABEL, sizesOf, type Sizes } from './sizes.ts';
 
@@ -24,6 +28,10 @@ export interface EntrySize extends Sizes {
   readonly pkg: string;
   readonly entry: string;
   readonly file: string;
+  /** How many files of the package it loads, its own included. */
+  readonly files: number;
+  /** The packages it imports. */
+  readonly dependencies: readonly string[];
 }
 
 /** One package's `sideEffects` declaration. */
@@ -86,6 +94,70 @@ function resolveExportTarget(target: unknown): string | undefined {
   return undefined;
 }
 
+/** A built file with every file of its package it imports, and the packages those import. */
+function loadedBy(file: string): { readonly files: readonly string[]; readonly dependencies: readonly string[] } {
+  const files = new Set([file]);
+  const dependencies = new Set<string>();
+
+  for (const current of files) {
+    if (!/\.m?js$/.test(current)) continue;
+
+    for (const { fileName } of ts.preProcessFile(readFileSync(current, 'utf8'), true, true).importedFiles) {
+      const target = resolve(dirname(current), fileName);
+
+      if (!fileName.startsWith('.')) dependencies.add(/^(?:@[^/]+\/)?[^/]+/.exec(fileName)?.[0] ?? fileName);
+      else if (existsSync(target)) files.add(target);
+    }
+  }
+
+  return { files: [...files], dependencies: [...dependencies].sort() };
+}
+
+/**
+ * Weighs every built entry of a package.
+ *
+ * @param dir - The package's folder, built or unpacked from npm.
+ * @returns One measure per entry that has a built file, in the manifest's order.
+ *
+ * @example
+ * entrySizesOf('packages/ui');
+ */
+export function entrySizesOf(dir: string): readonly EntrySize[] {
+  const manifest: unknown = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+
+  if (typeof manifest !== 'object' || manifest === null) return [];
+
+  const exportsField: unknown = Reflect.get(manifest, 'exports');
+
+  if (typeof exportsField !== 'object' || exportsField === null) return [];
+
+  return Object.entries(exportsField).flatMap(([entry, target]) => {
+    const file = entry === './package.json' ? undefined : resolveExportTarget(target);
+
+    if (file === undefined || file.endsWith('.d.ts') || !existsSync(join(dir, file))) return [];
+
+    const { files, dependencies } = loadedBy(resolve(dir, file));
+    const sizes = sizesOf(files.map((path) => readFileSync(path)));
+
+    return [{ pkg: String(Reflect.get(manifest, 'name')), entry, file, files: files.length, dependencies, ...sizes }];
+  });
+}
+
+/**
+ * Weighs a package once: the files its entries load, each counted a single time.
+ *
+ * @param dir - The package's folder, built or unpacked from npm.
+ * @returns Its sizes, in bytes.
+ *
+ * @example
+ * packageSizeOf('packages/ui').gzip;
+ */
+export function packageSizeOf(dir: string): Sizes {
+  const files = new Set(entrySizesOf(dir).flatMap(({ file }) => loadedBy(resolve(dir, file)).files));
+
+  return sizesOf([...files].map((path) => readFileSync(path)));
+}
+
 /** Scans all packages under `packagesDir`, returning measured entry sizes and `sideEffects` declarations. */
 export function collectPackageSizes(packagesDir = resolve(import.meta.dirname, '../packages')): {
   readonly entries: readonly EntrySize[];
@@ -107,23 +179,7 @@ export function collectPackageSizes(packagesDir = resolve(import.meta.dirname, '
 
     sideEffects.push({ pkg, declared: Reflect.get(parsed, 'sideEffects') });
 
-    const exportsField: unknown = Reflect.get(parsed, 'exports');
-
-    if (typeof exportsField !== 'object' || exportsField === null) continue;
-
-    for (const [entry, target] of Object.entries(exportsField)) {
-      if (entry === './package.json') continue;
-
-      const relPath = resolveExportTarget(target);
-
-      if (relPath === undefined || relPath.endsWith('.d.ts')) continue;
-
-      const fullPath = join(packagesDir, dir, relPath);
-
-      if (!existsSync(fullPath)) continue;
-
-      entries.push({ pkg, entry, file: relPath, ...sizesOf([readFileSync(fullPath)]) });
-    }
+    entries.push(...entrySizesOf(join(packagesDir, dir)));
   }
 
   return { entries, sideEffects };

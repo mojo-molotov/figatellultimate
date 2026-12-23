@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "doctor": "node tooling/doctor.ts",
     "bundle:size": "node tooling/bundle-size.ts",
+    "package:report": "node tooling/package-report.ts",
     "flaky:tests": "node tooling/flaky-tests.ts",
     "bug:report": "node tooling/bug-report.ts",
     "roadmap": "node tooling/roadmap.ts",

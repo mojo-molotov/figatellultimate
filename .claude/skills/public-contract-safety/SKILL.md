@@ -15,7 +15,8 @@ Protect both npm consumers and generated userland projects from accidental break
    - **Before an error becomes a warning, or goes, list every case it held.** The one on a page at `/tags` also held a 404: an app whose folder is `[[...url]]` answers `/tags` before the site's page does. Say something only when it is certain, in both directions: `app/[city]/tags` may not be `/tags`, and a draft is a page, not a missing one.
 2. **Document migrations and deprecations:** when deprecating or renaming an option, export, or generated artifact field, keep a clear transition path or deprecation notice where consumers encounter it. Add or update compatibility fixtures for both npm consumers and generated userland projects before dropping old shapes.
 3. **Verify the real published surface:** check built exports, declarations, and tarballs with `tooling/release/check-tarballs.mts` and `tooling/release/smoke-consumer.mts` (plus `publint` and `attw` in CI).
-4. **Include an accurate changeset:** any change under `packages/` (including contract-facing changes) carries a matching `.changeset/*.md` file describing what users see, and feeds the release note.
+4. **Compare with npm:** `pnpm turbo run build --filter='./packages/*' && pnpm package:report` lists, against the version users have, each export added, removed or changed, the weight of each entry and the breaking changes announced by too small a changeset. `check` means the compiler could not settle it: read both signatures in `.tmp/packages/report/files/packages.json`, or on the [published dashboard](https://mojo-molotov.github.io/figatellultimate/packages/), never count it as safe.
+5. **Include an accurate changeset:** any change under `packages/` (including contract-facing changes) carries a matching `.changeset/*.md` file describing what users see, and feeds the release note.
 
 ## Related skills
 
