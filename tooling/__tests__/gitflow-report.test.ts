@@ -544,6 +544,20 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it('moves nothing when the browser asks for less movement, and ends each loop where it began', () => {
+    const style = /<style>([\s\S]*?)<\/style>/.exec(renderGitflowDashboard(facts) ?? '')?.[1] ?? '';
+    const moving = style.split('@media(prefers-reduced-motion:no-preference){');
+    const loops = [...style.matchAll(/animation:flow-(\w+)/g)].map(([, name]) => name);
+    const drawings = [...style.matchAll(/--tile:(\d+)px;--drawn:url\([^)]*\) 0 0\/(\d+)px/g)];
+
+    expect(new Set(loops)).toEqual(new Set(['pass', 'roll', 'ride', 'turn', 'puff']));
+    // Before the first of these blocks, a style may give a duration or a direction, never a movement.
+    expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
+    // What passes goes on by the width of its own tile: any other width would show as a jump.
+    expect(drawings.length).toBeGreaterThan(4);
+    expect(drawings.filter(([, step, drawn]) => step !== drawn && step !== '0')).toEqual([]);
+  });
+
   it('carries a title written by others as data, and has no page without a pull request @allure.label.severity:critical', () => {
     const title = '</script><img src=x onerror=alert(1)>';
     const html = renderGitflowDashboard({ ...facts, steps: facts.steps.map((one) => ({ ...one, title })) });

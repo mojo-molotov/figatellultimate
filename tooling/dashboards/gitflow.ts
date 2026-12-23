@@ -19,6 +19,10 @@
  *     - Trains and batches are drawn as what they are called, on one line that scrolls inside its tab: a car is a pull
  *       request, as long as it is big, and a parcel grows with what it holds. Rejected: a card for each, a page of
  *       twenty screens.
+ *     - What moves is scenery, slow and in loops: the sleepers, hills and clouds pass, the cars tremble by a pixel,
+ *       each on its own beat, and the parcels never leave their place on the belt. Styles do it, by `transform` and
+ *       `opacity` alone, for the marks in view only; the script changes no more than the speed, when a reader
+ *       scrolls.
  *     - The overview is a pipeline, one mark per pull request, and a slider that takes it back to any merge: how work
  *       piles up and leaves is seen, where a figure gives one moment. It moves only when asked, and `Pause` stops it.
  *     - A review is a dot per finding, pass by pass. Rejected: a bar of its passes, two for nearly every train.
@@ -30,6 +34,7 @@
  *     - A train stands above the middle of all it carries, and no two groups overlap.
  *     - The pipeline of the present is what the report says waits, and a train's changes reach `dev` with it.
  *     - A selection highlights what it carries and what carried it, and can be let go in each drawing.
+ *     - Nothing moves when the browser asks for less movement, and a loop ends where it began.
  *     - A station gives the commit its train left on `dev`, or says that the train has not arrived.
  */
 import { arr, f, num, renderDashboardPage, type DashboardRun, type DashRuntime } from './kit.ts';
@@ -69,12 +74,77 @@ export interface FlowStep {
   readonly lacks: readonly string[];
 }
 
+/** A tile of scenery, drawn in lines and repeated along the drawing; its color comes from the page's own. */
+function tile(width: number, height: number, d: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><path fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0/${String(width)}px ${String(height)}px repeat-x`;
+}
+
+/** Clouds, far hills and their trees, near trees: the nearer, the faster they pass. */
+const CLOUDS = tile(
+  520,
+  34,
+  'M40 24a7 7 0 0 1 2-14a11 11 0 0 1 21-3a9 9 0 0 1 14 7a5 5 0 0 1-1 10ZM300 32a5 5 0 0 1 1-10a8 8 0 0 1 15-2a6 6 0 0 1 10 5a4 4 0 0 1-1 7Z',
+);
+
+const HILLS = tile(
+  440,
+  40,
+  'M0 39Q60 4 120 30Q170 2 230 26Q300 8 350 32Q400 20 440 39M150 17v-9m-4 4l4-7l4 7ZM262 17v-7m-3 3l3-6l3 6Z',
+);
+
+const TREES = tile(
+  380,
+  46,
+  'M40 45V31M40 31q-11 0-9-9q-3-10 9-12q12 2 9 12q2 9-9 9ZM178 45v-8M168 37l10-13l10 13ZM171 27l7-11l7 11M306 45v-6M299 39l7-10l7 10ZM322 45V33M322 33q-8 0-7-7q-2-8 7-9q9 1 7 9q1 7-7 7Z',
+);
+
+/** Four steps of a roller's quarter turn, one under the other: its cross then looks the same, and it starts again. */
+const ROLLERS = tile(
+  26,
+  80,
+  [0, 1, 2, 3]
+    .map((step) => {
+      const [x, y] = [Math.cos((step * Math.PI) / 8) * 4, Math.sin((step * Math.PI) / 8) * 4].map((one) =>
+        Number(one.toFixed(2)),
+      );
+
+      const middle = 10 + step * 20;
+
+      return `M8 ${String(middle)}a5 5 0 1 0 10 0a5 5 0 1 0-10 0M${String(13 - (x ?? 0))} ${String(middle - (y ?? 0))}l${String(2 * (x ?? 0))} ${String(2 * (y ?? 0))}M${String(13 + (y ?? 0))} ${String(middle - (x ?? 0))}l${String(-2 * (y ?? 0))} ${String(2 * (x ?? 0))}`;
+    })
+    .join(''),
+);
+
+/** The windows of the workshop, which stay, and the hooks of its overhead rail, which pass. */
+const WINDOWS = tile(320, 60, 'M60 50V10h70V50ZM95 10V50M60 30h70M220 50V10h70V50ZM255 10V50M220 30h70');
+const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
+
 const GITFLOW_STYLE = `
 .flow-frame{display:flex;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:hidden}
 .flow-lanes{flex:none;border-right:1px solid var(--border-soft);background:var(--surface)}
 .flow-lanes text{font:600 12px var(--mono);fill:var(--fg-soft)}
-.flow-box{flex:1 1 auto;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.flow-box svg{display:block}
+.flow-box{position:relative;flex:1 1 auto;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.flow-box svg{display:block;position:relative}
+.flow-frame.scenic{position:relative}
+.flow-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.flow-scene i,.flow-ground i{position:absolute;left:0;right:calc(-1*var(--tile));background:var(--ink,var(--border-soft));mask:var(--drawn)}
+.flow-ground{position:absolute;left:0;min-width:100%;overflow:hidden;pointer-events:none}
+.flow-scene .clouds{--tile:520px;--drawn:${CLOUDS};--time:260s;top:4px;height:34px}
+.flow-scene .hills{--tile:440px;--drawn:${HILLS};--time:110s;top:44px;height:40px}
+.flow-scene .trees{--tile:380px;--drawn:${TREES};--time:38s;--ink:var(--border);top:40px;height:46px;opacity:.7}
+.flow-scene .windows{--tile:320px;--drawn:${WINDOWS};top:34px;height:60px}
+.flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
+.flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
+.flow-ground .tread{--tile:12px;--drawn:none;--time:1.2s;--ink:repeating-linear-gradient(90deg,var(--fg-soft) 0 9px,transparent 9px 12px);height:2px}
+.flow-ground .tread.over{top:0;animation-direction:reverse!important}
+.flow-ground .tread.under{bottom:0}
+.flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
+.flow-chain{position:absolute;inset:0 16px;overflow:hidden}
+.flow-puff{fill:var(--bg);stroke:var(--fg-soft);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.flow-spokes{fill:none;stroke:var(--fg-soft);stroke-width:1.25;transform-box:view-box}
+.flow-node.picked .flow-spokes{stroke:var(--accent-fg)}
 .flow-branch{stroke:var(--fg-soft);stroke-width:3}
 .flow-lane{stroke:var(--border-soft);stroke-width:1}
 .flow-arrow{fill:none;stroke:var(--border);stroke-width:1.5}
@@ -91,10 +161,8 @@ const GITFLOW_STYLE = `
 .flow-node.picked text.kind{fill:var(--accent-fg)}
 .flow-caption{font:500 11px var(--mono);fill:var(--muted)}
 .flow-rail{stroke:var(--fg-soft);stroke-width:2}
-.flow-ties{stroke:var(--border);stroke-width:5;stroke-dasharray:4 12}
 .flow-coupling{stroke:var(--fg-soft);stroke-width:2}
-.flow-belt{fill:var(--surface);stroke:var(--fg-soft);stroke-width:2}
-.flow-roller{fill:var(--bg);stroke:var(--fg-soft);stroke-width:1.5}
+.flow-belt{fill:none;stroke:var(--fg-soft);stroke-width:2}
 .flow-tape{fill:none;stroke:var(--border);stroke-width:1.5}
 .flow-flap{fill:none;stroke:var(--fg-soft);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .flow-node.picked .flow-flap{stroke:var(--accent);stroke-width:2}
@@ -161,6 +229,18 @@ const GITFLOW_STYLE = `
 .pass-text{font:500 13px var(--mono);font-variant-numeric:tabular-nums}
 @media(min-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-row{grid-template-columns:170px minmax(0,1fr) auto;align-items:center}}
 @media(min-width:1024px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr)}}
+@media(prefers-reduced-motion:no-preference){
+.flow-scene i:not(.windows),.flow-ground i{animation:flow-pass var(--time) linear infinite}
+.flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}
+.rides .flow-ride{animation:flow-ride var(--beat,1.2s) ease-in-out var(--from,0s) infinite}
+.rides .flow-spokes{animation:flow-turn var(--turn,1.6s) linear infinite}
+.rides .flow-puff{animation:flow-puff 3.6s ease-out var(--from,0s) infinite}
+@keyframes flow-pass{to{transform:translateX(calc(-1*var(--tile)))}}
+@keyframes flow-roll{to{transform:translateY(-80px)}}
+@keyframes flow-ride{0%,46%,100%{transform:none}18%{transform:translateY(-1px)}30%{transform:translateY(.4px)}64%{transform:translateY(-.6px)}}
+@keyframes flow-turn{to{transform:rotate(1turn)}}
+@keyframes flow-puff{0%{opacity:0;transform:scale(.4)}15%{opacity:.9}100%{opacity:0;transform:translate(-30px,-15px) scale(1.5)}}
+}
 @media(prefers-reduced-motion:no-preference){.new{animation:pipe-in .4s ease-out}@keyframes pipe-in{from{opacity:0;transform:translateY(-6px)}}}
 @media(forced-colors:active){.pass i{background:CanvasText}.pipe-area path{fill:none}}
 .flow-printed{display:none}
@@ -1315,6 +1395,9 @@ function flowStrip(
     readonly top: number;
     readonly height: number;
     readonly ground: readonly SVGElement[];
+    /** What passes behind, by the name of its style, and what runs under the marks as they scroll. */
+    readonly scene: readonly string[];
+    readonly under: HTMLElement;
     readonly leads: readonly number[];
     /** `lead` is the one of `leads` the mark goes with. */
     readonly marks: readonly {
@@ -1388,6 +1471,46 @@ function flowStrip(
     );
   };
 
+  // Only what is in view moves: the rest would be drawn again for nobody.
+  const wake = (): void => {
+    const from = box.scrollLeft - 200;
+
+    for (const { x, group } of drawn) group.classList.toggle('rides', x > from && x < from + box.clientWidth + 400);
+  };
+
+  let last = 0;
+  let speed = 1;
+  let isSettling = false;
+
+  // A hard scroll towards the past makes everything run, one towards the present holds it back; then it settles.
+  const settle = (): void => {
+    speed += (1 - speed) * 0.06;
+    isSettling = Math.abs(speed - 1) > 0.02;
+
+    if (!isSettling) speed = 1;
+
+    for (const animation of frame.getAnimations({ subtree: true })) animation.playbackRate = speed;
+
+    if (isSettling) requestAnimationFrame(settle);
+  };
+
+  box.addEventListener(
+    'scroll',
+    () => {
+      const moved = box.scrollLeft - last;
+
+      last = box.scrollLeft;
+      wake();
+      speed = Math.min(5, Math.max(0.2, speed - moved / 60));
+
+      if (!isSettling) {
+        isSettling = true;
+        requestAnimationFrame(settle);
+      }
+    },
+    { passive: true },
+  );
+
   // Moving opens nothing: a screen reader would read a whole card at each arrow.
   const reach = (number: number): void => {
     reached = number;
@@ -1415,6 +1538,8 @@ function flowStrip(
     const x = drawn.find(({ number }) => number === picked)?.x ?? strip.width;
 
     box.scrollLeft = x - box.clientWidth / 2;
+    last = box.scrollLeft;
+    wake();
   };
 
   const none = rt.el('option', undefined, 'Go to…');
@@ -1457,8 +1582,15 @@ function flowStrip(
   text.append(rt.el('h2', undefined, strip.heading), rt.el('p', 'card-note', strip.note));
   ctls.append(choice);
   head.append(text, ctls);
-  box.append(svg);
-  frame.append(box);
+  const scene = rt.el('div', 'flow-scene');
+
+  scene.setAttribute('aria-hidden', 'true');
+  scene.append(...strip.scene.map((name) => rt.el('i', name)));
+  strip.under.setAttribute('aria-hidden', 'true');
+  strip.under.style.width = `${String(strip.width)}px`;
+  box.append(strip.under, svg);
+  frame.classList.add('scenic');
+  frame.append(scene, box);
 
   // On paper nothing scrolls: a list takes the drawing's place.
   const printed = flowList(
@@ -1498,8 +1630,36 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
     return node;
   };
 
-  const wheel = (x: number, r: number): SVGElement =>
-    rt.svg('circle', { class: 'shape inner', cx: String(x), cy: String(110 - r), r: String(r) });
+  // It turns at the speed the sleepers pass: twenty pixels a second.
+  const wheel = (x: number, r: number): SVGElement => {
+    const y = 110 - r;
+
+    const spokes = rt.svg('path', {
+      class: 'flow-spokes',
+      d: `M${String(x - r + 1)} ${String(y)}h${String(2 * r - 2)}M${String(x)} ${String(y - r + 1)}v${String(2 * r - 2)}`,
+      style: `transform-origin:${String(x)}px ${String(y)}px;--turn:${((2 * Math.PI * r) / 20).toFixed(2)}s`,
+    });
+
+    const both = rt.svg('g', {});
+
+    both.append(rt.svg('circle', { class: 'shape inner', cx: String(x), cy: String(y), r: String(r) }), spokes);
+
+    return both;
+  };
+
+  // Each on its own beat, once or so a second, and none starting with its neighbor: together they would look like one.
+  const ride = (order: number, parts: readonly SVGElement[]): SVGElement => {
+    const part = (order * 0.618) % 1;
+
+    const group = rt.svg('g', {
+      class: 'flow-ride',
+      style: `--beat:${(1 + part * 0.7).toFixed(2)}s;--from:-${(part * 5).toFixed(2)}s`,
+    });
+
+    group.append(...parts);
+
+    return group;
+  };
 
   const box = (x: number, y: number, size: number, height: number): SVGElement =>
     rt.svg('rect', {
@@ -1530,7 +1690,6 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
     rt.svg('rect', { x: String(x), y: '44', width: String(size), height: '68', fill: 'transparent' });
 
   const ground = [
-    rt.svg('line', { class: 'flow-ties', x1: '0', x2: String(width), y1: '115', y2: '115' }),
     rt.svg('line', { class: 'flow-rail', x1: '0', x2: String(width), y1: '111', y2: '111' }),
     ...trains.flatMap(({ number, left, x, cars, station }) => {
       const step = steps.find((one) => one.number === number);
@@ -1560,11 +1719,13 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
       x: one.x + one.size / 2,
       parts: [
         area(one.x, one.size),
-        ...body(one.x, one.size, one.model),
+        ride(one.number, [
+          ...body(one.x, one.size, one.model),
+          label(one.x + one.size / 2, 79, `#${String(one.number)}`, 'in'),
+          label(one.x + one.size / 2, 93, steps.find((step) => step.number === one.number)?.type ?? '', 'in kind'),
+        ]),
         wheel(one.x + (one.model === 'well' ? 9 : 16), 5),
         wheel(one.x + one.size - (one.model === 'well' ? 9 : 16), 5),
-        label(one.x + one.size / 2, 79, `#${String(one.number)}`, 'in'),
-        label(one.x + one.size / 2, 93, steps.find((step) => step.number === one.number)?.type ?? '', 'in kind'),
       ],
     })),
     {
@@ -1573,16 +1734,24 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
       x: x + 47,
       parts: [
         area(x, 94),
-        rt.svg('path', {
-          class: 'shape',
-          transform: `translate(${String(x)} 2)`,
-          d: locomotive(),
-        }),
-        rt.svg('rect', { class: 'shape inner', x: String(x + 8), y: '57', width: '18', height: '13', rx: '2' }),
+        // The chimney's puffs, blown back over the train.
+        ...[0, 1, 2].map((puff) =>
+          rt.svg('circle', {
+            class: 'flow-puff',
+            cx: String(x + 58),
+            cy: '47',
+            r: '4',
+            style: `--from:-${String(puff * 1.2)}s`,
+          }),
+        ),
+        ride(number, [
+          rt.svg('path', { class: 'shape', transform: `translate(${String(x)} 2)`, d: locomotive() }),
+          rt.svg('rect', { class: 'shape inner', x: String(x + 8), y: '57', width: '18', height: '13', rx: '2' }),
+          label(x + 45, 88, `#${String(number)}`, 'in'),
+        ]),
         wheel(x + 16, 7),
         wheel(x + 44, 7),
         wheel(x + 70, 7),
-        label(x + 45, 88, `#${String(number)}`, 'in'),
       ],
     },
     ...steps
@@ -1610,6 +1779,10 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
       })),
   ]);
 
+  const sleepers = rt.el('div', 'flow-ground');
+
+  sleepers.style.cssText = 'top:89px;height:5px';
+  sleepers.append(rt.el('i', 'ties'));
   panel.append(
     flowStrip(rt, steps, {
       heading: 'Trains',
@@ -1619,6 +1792,8 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
       top: 24,
       height: 132,
       ground,
+      scene: ['clouds', 'hills', 'trees'],
+      under: sleepers,
       leads: trains.map(({ number }) => number),
       marks,
     }),
@@ -1650,10 +1825,11 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   };
 
   const ground = [
-    rt.svg('rect', { class: 'flow-belt', x: '6', y: String(belt), width: String(width - 12), height: '20', rx: '10' }),
-    ...Array.from({ length: Math.floor((width - 32) / 26) + 1 }, (_, index) =>
-      rt.svg('circle', { class: 'flow-roller', cx: String(16 + index * 26), cy: String(belt + 10), r: '5' }),
-    ),
+    // The two ends alone: between them, the treads are the outline.
+    rt.svg('path', {
+      class: 'flow-belt',
+      d: `M16 ${String(belt)}a10 10 0 0 0 0 20M${String(width - 16)} ${String(belt)}a10 10 0 0 1 0 20`,
+    }),
     ...parcels.map(({ number, x, size }) => {
       const step = steps.find((one) => one.number === number);
 
@@ -1707,6 +1883,17 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
     };
   });
 
+  // The treads run around rollers that turn; the parcels stay where they are.
+  const track = rt.el('div', 'flow-ground');
+  const chain = rt.el('div', 'flow-chain');
+
+  track.style.cssText = `top:${String(belt - 12 - 1)}px;height:22px;min-width:0`;
+  const rollers = rt.el('i', 'rollers');
+
+  // Whole ones only: the belt ends where its last parcel does.
+  rollers.style.cssText = `right:auto;width:${String(Math.floor((width - 32) / 26) * 26)}px`;
+  chain.append(rollers, rt.el('i', 'tread over'), rt.el('i', 'tread under'));
+  track.append(chain);
   panel.append(
     flowStrip(rt, steps, {
       heading: 'Batches',
@@ -1716,6 +1903,8 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
       top: 12,
       height: 178,
       ground,
+      scene: ['windows', 'hooks'],
+      under: track,
       leads: parcels.map(({ number }) => number),
       marks,
     }),
