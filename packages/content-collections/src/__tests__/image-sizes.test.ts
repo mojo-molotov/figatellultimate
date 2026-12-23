@@ -26,6 +26,15 @@ function png(width: number, height: number): Uint8Array {
   return bytes;
 }
 
+/** The header of a JPEG stored in that size, with the turn (EXIF's orientation) a camera asks a reader to make. */
+function jpeg(width: number, height: number, orientation: number): Uint8Array {
+  const exif = [0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1];
+  const entry = [0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0];
+  const size = [0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255];
+
+  return new Uint8Array([0xff, 0xd8, ...exif, ...entry, ...size, 3, 1, 34, 0, 2, 17, 1, 3, 17, 1, 0xff, 0xd9]);
+}
+
 const put = async (path: string, bytes: Uint8Array): Promise<void> => {
   const file = join(site.basePath, path);
 
@@ -73,6 +82,20 @@ describe('rehypeImageSizes', () => {
     // Dated later, as an edit is: two writes in a row can share one tick of Windows' clock.
     await utimes(join(site.basePath, 'public/covers/new.png'), new Date(), new Date(Date.now() + 5000));
     expect(measured(img({ src: '/covers/new.png' }))).toEqual([[200, 90]]);
+  });
+
+  it.each([
+    ['upright', 1, [400, 300]],
+    ['upside down', 3, [400, 300]],
+    ['mirrored on its side', 5, [300, 400]],
+    ['on its side', 6, [300, 400]],
+    ['on its other side', 8, [300, 400]],
+    ['in a way EXIF does not define', 9, [400, 300]],
+  ])('gives a photo stored %s the size a browser shows it in', async (_, orientation, expected) => {
+    const path = `/covers/photo-${String(orientation)}.jpg`;
+
+    await put(`public${path}`, jpeg(400, 300, orientation));
+    expect(measured(img({ src: path }))).toEqual([expected]);
   });
 
   it('measures a file whose name starts with two dots: inside the public folder, not out of it', () => {

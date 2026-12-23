@@ -109,7 +109,7 @@ export function keptHeadings(headings: readonly Heading[], options: TocOptions =
  *
  * @example
  * tocTree([{ id: 'a', text: 'A', depth: 2 }, { id: 'b', text: 'B', depth: 3 }]);
- * // [{ id: 'a', index: 0, children: [{ id: 'b', index: 1, children: [] }] }]
+ * // [{ id: 'a', text: 'A', depth: 2, index: 0, children: [{ id: 'b', text: 'B', depth: 3, index: 1, children: [] }] }]
  */
 export function tocTree(headings: readonly Heading[], options: TocOptions = {}): readonly TocNode[] {
   const roots: Building[] = [];

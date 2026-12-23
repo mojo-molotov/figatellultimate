@@ -15,12 +15,15 @@
  *       so that what one branch deleted, the next commit may rename or edit, and a merge's choice is in no commit.
  *     - A deletion undone (the same content back at its path) gives the names back; other content is another file.
  *     - git's own detection (`-M`, half of the content alike): a file rewritten while it moves is a new one.
+ *     - What git prints depends on the machine's settings: the options that would change it are given each time
+ *       (`--root`, `--no-show-signature`).
  *     - Without git, or before `since` is committed, only what HEAD does not hold yet is read, or nothing.
  *
  * Invariants, checked by `renames.test.ts`:
  *     - A file deleted since takes its renames with it, unless it came back.
  *     - Whatever two merged branches did to a file, its old names lead to the path the merge kept.
  *     - A rename made before `since` joined the repository is left out; one after it is kept, committed or not.
+ *     - Signed commits read the same where git shows their signatures.
  *     - A path is given as it is written on disk, accents and spaces included.
  *
  * Limitations: a rename git does not track yet (the new file never added) is seen once it is; a shallow clone only
@@ -124,12 +127,34 @@ export function readGitRenames(directory: string, since: string, folders: readon
 
   try {
     // `--root`: the first commit lists its files whatever the machine's `log.showRoot`.
-    const added = git(directory, 'log', '--root', '-1', '--diff-filter=A', '--format=%H', '--', since).trim();
+    const added = git(
+      directory,
+      'log',
+      '--no-show-signature',
+      '--root',
+      '-1',
+      '--diff-filter=A',
+      '--format=%H',
+      '--',
+      since,
+    ).trim();
 
     const committed =
       added === ''
         ? []
-        : changesIn(git(directory, 'log', '--reverse', '--format=', ...options, `${added}..HEAD`, '--', ...folders));
+        : changesIn(
+            git(
+              directory,
+              'log',
+              '--no-show-signature',
+              '--reverse',
+              '--format=',
+              ...options,
+              `${added}..HEAD`,
+              '--',
+              ...folders,
+            ),
+          );
 
     const places = placesAfter([
       ...committed,

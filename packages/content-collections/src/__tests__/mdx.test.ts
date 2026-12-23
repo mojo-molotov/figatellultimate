@@ -18,6 +18,7 @@ import {
   type CacheFn,
   type MdxPlugin,
 } from '../mdx.js';
+import { pluginsFingerprint } from '../plugins-fingerprint.js';
 
 const DOCUMENT = { content: '# Bonjour', _meta: { path: 'bonjour' } };
 
@@ -78,7 +79,35 @@ describe('compileWithHeadings', () => {
     expect(again.headings).toEqual([{ id: 'bonjour', text: 'Bonjour', depth: 1 }]);
     expect(compiler).toHaveBeenCalledTimes(1);
     // The compiler's own cache passes through: only the document's entry is kept.
-    expect(keys).toEqual(['__figatellultimate_mdx_images', '__figatellultimate_mdx_images']);
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  // Content Collections identifies an entry by the configuration's text, which an upgrade does not change.
+  it('identifies the version of these plugins: other code of theirs compiles the page again', async () => {
+    const files = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+    const { basePath } = files;
+
+    try {
+      await files.create('callouts.js', 'one');
+      await files.create('callouts.d.ts', 'types');
+      const first = pluginsFingerprint(basePath);
+
+      await files.create('callouts.d.ts', 'other types');
+      expect(pluginsFingerprint(basePath)).toBe(first);
+      await files.create('callouts.js', 'two');
+      expect(pluginsFingerprint(basePath)).not.toBe(first);
+    } finally {
+      await files.cleanup();
+    }
+
+    const { cache, keys } = memoryCache();
+    const own = pluginsFingerprint(join(import.meta.dirname, '..'));
+
+    await compileWithHeadings({ cache }, DOCUMENT, compiler);
+    await compileWithMdxMetadata({ cache }, DOCUMENT, compiler);
+    expect(keys).toHaveLength(2);
+    expect(keys.every((key) => key.includes(own))).toBe(true);
   });
 });
 

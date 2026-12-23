@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { readGitLastModified, readGitLastModifiedMap } from '../last-modified.js';
 import { readGitRenames } from '../renames.js';
 
 let root: string;
@@ -76,6 +77,51 @@ describe('readGitRenames', () => {
       { from: 'content/twice.mdx', to: 'content/third.mdx' },
       { from: 'content/été à Bastia.mdx', to: 'content/août à Corte.mdx' },
     ]);
+  });
+
+  // `log.showSignature` prints the signature's check among the answers, where a date or a commit is read.
+  it('reads signed commits the same on a machine that shows their signatures', () => {
+    const gpg = join(root, '.git', 'gpg.sh');
+
+    writeFileSync(
+      gpg,
+      [
+        '#!/bin/sh',
+        'for arg in "$@"; do',
+        '  if [ "$arg" = --verify ]; then echo "gpg: Signature made today" >&2; echo "[GNUPG:] GOODSIG 1 A"; exit 0; fi',
+        'done',
+        'cat > /dev/null',
+        'echo "[GNUPG:] SIG_CREATED " >&2',
+        'printf -- "-----BEGIN PGP SIGNATURE-----\\n\\nabc\\n-----END PGP SIGNATURE-----\\n"',
+        '',
+      ].join('\n'),
+    );
+    chmodSync(gpg, 0o755);
+    git('config', 'gpg.program', gpg.replaceAll('\\', '/'));
+    git('config', 'user.signingkey', 'A');
+    git('config', 'log.showSignature', 'true');
+
+    const sign = (): void => {
+      git('add', '-A');
+      git('commit', '-q', '-S', '-m', 'signed');
+    };
+
+    writeFileSync(join(site, 'redirects.json'), '[]\n');
+    sign();
+    rename('past.mdx', 'before.mdx');
+    sign();
+    rename('twice.mdx', 'second.mdx');
+    sign();
+
+    // Precondition: git does print the signature here, on its first line.
+    expect(execFileSync('git', ['log', '-1', '--format=%cI'], { cwd: root, encoding: 'utf8' })).toMatch(/^gpg: /);
+    expect(read()).toHaveLength(2);
+    expect(readGitLastModified('content/second.mdx', { cwd: site })).toMatch(/^\d{4}-/);
+
+    const { dates } = readGitLastModifiedMap(site);
+
+    expect(dates.get('apps/site/content/second.mdx')).toMatch(/^\d{4}-/);
+    expect([...dates.keys()].filter((path) => !path.startsWith('apps/'))).toEqual([]);
   });
 
   it('forgets a file deleted since, whatever takes its path afterwards', () => {
