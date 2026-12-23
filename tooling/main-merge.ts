@@ -46,7 +46,7 @@ export const BATCH_WORKFLOWS = ['browsers.yml', 'conformance.yml', 'example.yml'
 /** What `changeset version` writes whole: a changelog, the state of a prerelease. */
 const VERSION_FILE = /^(?:\.changeset\/pre\.json|packages\/[^/]+\/CHANGELOG\.md)$/;
 
-const changedFile = v.object({ filename: v.string(), status: v.string(), patch: v.optional(v.string(), '') });
+const changedFile = v.object({ filename: v.string(), status: v.string(), patch: v.nullish(v.string(), '') });
 
 /** Whether `changeset version` could have made a change: of a manifest, it only moves the version. */
 function isVersioned({ filename, status, patch }: v.InferOutput<typeof changedFile>): boolean {
