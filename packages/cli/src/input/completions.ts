@@ -8,7 +8,8 @@
  * Invariants, checked by `completions.test.ts`:
  *     - Every shell offers the same words after the same line: a command, what the command takes, a mode, an option.
  *
- * Limitation: fish is on none of the machines the tests run on, its script is read and never typed in.
+ * Limitations: in bash 3.2, the files are also offered for a value no shell can guess. Fish is on none of the
+ * machines the tests run on, its script is read and never typed in.
  */
 
 /** Supported shell targets for `figatellultimate completions`. */
@@ -81,7 +82,8 @@ _${program}_completions() {
       return 0
       ;;
     ${valued(options, true).join('|')})
-      COMPREPLY=( $(compgen -f -- "$cur") )
+      # Bash completes the files itself: a folder's slash, a space escaped.
+      type compopt >/dev/null 2>&1 && compopt -o default 2>/dev/null
       return 0
       ;;
     ${valued(options, false).join('|')})
@@ -115,7 +117,9 @@ _${program}_completions() {
 
   COMPREPLY=( $(compgen -W "${flags.join(' ')}" -- "$cur") )
 }
-complete -F _${program}_completions ${program}`;
+# Bash 3.2, which macOS ships, has no compopt: it offers the files wherever there is nothing else to offer.
+if type compopt >/dev/null 2>&1; then complete -F _${program}_completions ${program}
+else complete -o default -F _${program}_completions ${program}; fi`;
 }
 
 function zshScript(spec: CompletionSpec): string {

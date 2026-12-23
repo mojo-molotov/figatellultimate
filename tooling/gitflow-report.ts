@@ -35,7 +35,7 @@ import { parseArgs } from 'node:util';
 import * as v from 'valibot';
 
 import { isTrain } from './gitflow.ts';
-import { reviewTable } from './train-merge.ts';
+import { fixesIn, isAnswered, reviewTable } from './train-merge.ts';
 import { checksOf, read, runGh, type Gh } from './train.ts';
 
 /** What a pull request is in the flow, by its branch. */
@@ -206,17 +206,23 @@ function reviewOf(body: string): Review {
 }
 
 /** What the review of a train or a hotfix still needs, as `tooling/train-merge.ts` will ask. */
-function reviewLacks(review: Review): readonly string[] {
-  if (review.state !== 'read' || review.passes.length === 0) return ['a review'];
+function reviewLacks(review: Review, base: 'dev' | 'main'): readonly string[] {
+  const passes = review.state === 'read' ? review.passes : [];
+  const reads = passes.filter(({ pass }) => pass.toLowerCase() !== 'proof');
 
-  const unanswered = review.passes.filter(({ findings, fixedBy }) => findings !== 0 && fixedBy === '');
+  if (reads.length === 0) return ['a review'];
+
+  const unanswered = passes.filter(
+    ({ findings, fixedBy }) => findings !== 0 && fixesIn(fixedBy, base).length === 0 && !isAnswered(fixedBy),
+  );
 
   if (unanswered.length > 0) return [`an answer to pass ${unanswered.map(({ pass }) => pass).join(', ')}`];
 
-  const reads = review.passes.filter(({ pass }) => pass.toLowerCase() !== 'proof');
+  const proved = passes.filter((pass) => !reads.includes(pass)).flatMap(({ fixedBy }) => fixesIn(fixedBy, base));
+  const unread = fixesIn(reads[0]?.fixedBy ?? '', base).filter((fix) => !proved.includes(fix));
 
   // A pass that was only answered changed nothing to read again.
-  return reads.length === 1 && /#\d/.test(reads[0]?.fixedBy.split(/\banswered:/i)[0] ?? '') ? ['a second pass'] : [];
+  return reads.length === 1 && unread.length > 0 ? ['a second pass'] : [];
 }
 
 function lacksOf(pull: Pull, kind: Kind, review: Review): readonly string[] {
@@ -232,7 +238,7 @@ function lacksOf(pull: Pull, kind: Kind, review: Review): readonly string[] {
     ...named('failed').map((name) => `a green ${name}`),
     ...(pending > 0 ? [`${String(pending)} running ${pending === 1 ? 'check' : 'checks'}`] : []),
     ...(pull.checks.length === 0 ? ['its checks'] : []),
-    ...(kind === 'train' || kind === 'hotfix' ? reviewLacks(review) : []),
+    ...(kind === 'train' ? reviewLacks(review, 'dev') : kind === 'hotfix' ? reviewLacks(review, 'main') : []),
   ];
 }
 

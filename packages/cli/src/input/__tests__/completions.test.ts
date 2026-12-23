@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -82,8 +82,9 @@ foreach ($line in $lines) {
   (TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches | ForEach-Object { $_.CompletionText }
 }`;
 
-/** PowerShell offers the files of the folder where a script offers nothing. */
+/** Where a script offers nothing, PowerShell offers the files of the folder; for a path, so does bash. */
 const A_VALUE = 'build --workers ';
+const A_PATH = 'build --config my';
 
 const LINES: readonly (readonly [string, readonly string[]])[] = [
   ['', spec.commands],
@@ -97,6 +98,7 @@ const LINES: readonly (readonly [string, readonly string[]])[] = [
   ['build ', []],
   [A_VALUE, []],
   ['search --site a --si', ['--site']],
+  [A_PATH, ['my config.ts', 'my-site']],
 ];
 
 const DRIVERS = {
@@ -127,13 +129,15 @@ describe.each(['bash', 'zsh', 'powershell'] as const)('the words %s offers', (sh
 
     if (missing) return;
 
+    writeFileSync(join(folder, 'my config.ts'), '');
+    mkdirSync(join(folder, 'my-site'));
     writeFileSync(join(folder, script), generateCompletions(shell, spec));
     writeFileSync(join(folder, file), text);
 
     const source = shell === 'zsh' ? folder : join(folder, script);
     const typed = LINES.map(([line]) => `${spec.program} ${line}`);
 
-    answers = execFileSync(program, [...args, join(folder, file), source, ...typed], { encoding: 'utf8' })
+    answers = execFileSync(program, [...args, join(folder, file), source, ...typed], { encoding: 'utf8', cwd: folder })
       .split(NEXT)
       .slice(1);
   });
@@ -147,9 +151,16 @@ describe.each(['bash', 'zsh', 'powershell'] as const)('the words %s offers', (sh
     ({ line, expected, index }) => {
       expect(answers).toHaveLength(LINES.length);
 
-      if (shell === 'powershell' && line === A_VALUE) return;
+      if ((shell === 'powershell' && line === A_VALUE) || (shell !== 'zsh' && line === A_PATH)) return;
 
-      const words = new Set((answers[index] ?? '').split(/\r?\n/).filter((word) => word !== ''));
+      const words = new Set(
+        (answers[index] ?? '')
+          // Zsh escapes a file's spaces itself.
+          .replaceAll('\\ ', ' ')
+          .split(/\r?\n/)
+          .filter((word) => word !== ''),
+      );
+
       // Options also offered after a command are another row's.
       const offered = [...words].filter((word) => line.includes('-') || !word.startsWith('-'));
 
