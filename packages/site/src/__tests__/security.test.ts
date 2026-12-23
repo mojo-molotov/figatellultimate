@@ -18,9 +18,19 @@ describe('contentSecurityPolicyOf', () => {
     expect(csp).toBe("default-src 'self'; base-uri 'self'; frame-ancestors 'none'; script-src 'self' 'nonce-abc123'");
   });
 
-  it('rejects invalid directive names, semicolons and CR/LF characters @allure.label.tag:security', () => {
+  it('takes a directive in any case for the one it names: a browser keeps the first of two', () => {
+    expect(contentSecurityPolicyOf({ 'Default-Src': ["'none'"], 'OBJECT-SRC': [] })).toBe(
+      "default-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    );
+  });
+
+  it('rejects invalid directive names, semicolons, commas and CR/LF characters @allure.label.tag:security', () => {
     expect(() => contentSecurityPolicyOf({ 'bad name': ["'self'"] })).toThrow(RangeError);
     expect(() => contentSecurityPolicyOf({ 'script-src': ["'self'; evil"] })).toThrow(RangeError);
+    // A comma ends the policy and starts another one.
+    expect(() => contentSecurityPolicyOf({ 'script-src': ['https://a.example, https://b.example'] })).toThrow(
+      RangeError,
+    );
     expect(() => contentSecurityPolicyOf({ 'script-src': ["'self'\r\nX-Injected: 1"] })).toThrow(RangeError);
   });
 });
@@ -55,6 +65,24 @@ describe('securityHeadersOf', () => {
     expect(headers['Referrer-Policy']).toBe('no-referrer');
     expect(headers['Permissions-Policy']).toBe('geolocation=()');
     expect(() => securityHeadersOf({ referrerPolicy: 'no-referrer\nX-Bad: 1' })).toThrow(RangeError);
+  });
+});
+
+describe('the framing a site allows', () => {
+  // `frame-ancestors` wins over `X-Frame-Options` wherever a browser knows both.
+  it.each([
+    [undefined, undefined, "frame-ancestors 'none'"],
+    ['DENY', undefined, "frame-ancestors 'none'"],
+    ['SAMEORIGIN', undefined, "frame-ancestors 'self'"],
+    ['SAMEORIGIN', { 'Frame-Ancestors': ['https://a.example'] }, 'frame-ancestors https://a.example'],
+    ['SAMEORIGIN', { 'frame-ancestors': [] }, undefined],
+  ] as const)('is the same in both headers for %s and %j @allure.label.tag:security', (frameOptions, csp, expected) => {
+    const headers = securityHeadersOf({ frameOptions, csp });
+
+    expect(headers['X-Frame-Options']).toBe(frameOptions ?? 'DENY');
+    expect(headers['Content-Security-Policy']?.split('; ').find((part) => /^frame-ancestors/i.test(part))).toBe(
+      expected,
+    );
   });
 });
 

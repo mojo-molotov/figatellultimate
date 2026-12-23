@@ -108,6 +108,16 @@ describe('createSecurityHeaders', () => {
     expect(csp).toContain('frame-src https://www.youtube-nocookie.com');
   });
 
+  it.each([
+    { scriptSrc: ['https://a.example, https://b.example'] },
+    { connectSrc: ["https://a.example; script-src 'unsafe-eval'"] },
+    { frameSrc: ['https://a.example\nX-Injected: 1'] },
+    { scriptHashes: ["'sha256-a', 'sha256-b'"] },
+    { styleNonce: 'a,b' },
+  ])('refuses what would end a directive or the policy: %j @allure.label.tag:security', (csp) => {
+    expect(() => createSecurityHeaders({ development: false, csp })).toThrow(/CSP/);
+  });
+
   it('supports omitting optional headers and is assignable to NextConfig headers() @allure.label.tag:build', () => {
     const headers = createSecurityHeaders({
       development: false,
