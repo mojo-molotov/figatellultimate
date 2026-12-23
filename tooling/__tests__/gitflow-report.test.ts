@@ -9,7 +9,15 @@ import {
   renderGitflowDashboard,
 } from '../dashboards/gitflow.ts';
 import { arr, f, num, str } from '../dashboards/kit.ts';
-import { gitflowFacts, gitflowMarkdown, readPulls, type History, type Pull, type Step } from '../gitflow-report.ts';
+import {
+  askingAgain,
+  gitflowFacts,
+  gitflowMarkdown,
+  readPulls,
+  type History,
+  type Pull,
+  type Step,
+} from '../gitflow-report.ts';
 
 const REVIEWED = [
   '## Review',
@@ -235,6 +243,32 @@ describe('what is read from GitHub', () => {
     const refused = { stdout: '', stderr: 'Resource not accessible by integration' };
 
     expect(() => readPulls(github(refused))).toThrow('Resource not accessible');
+  });
+
+  it.each([
+    ['answers at last', 'gh: HTTP 502', 2, 3, false],
+    ['is down for good', 'gh: HTTP 503', 9, 3, true],
+    ['refuses', 'gh: Not Found (HTTP 404)', 9, 1, true],
+  ])('asks again when GitHub stumbles, not when it refuses: it %s', (_, stderr, failures, asked, throws) => {
+    let calls = 0;
+    const waits: number[] = [];
+    const answers = github(none);
+
+    const gh = askingAgain(
+      (args) => {
+        if (args[0] !== 'api') return answers(args);
+
+        calls += 1;
+
+        return calls > failures ? answers(args) : { status: 1, stdout: '', stderr };
+      },
+      (seconds) => waits.push(seconds),
+    );
+
+    if (throws) expect(() => readPulls(gh)).toThrow(stderr);
+    else expect(readPulls(gh)).toHaveLength(1);
+
+    expect([calls, waits.length]).toEqual([asked, asked - 1]);
   });
 });
 

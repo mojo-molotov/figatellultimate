@@ -71,6 +71,8 @@ Before a batch of `dev` goes to `main`, Browsers, Example app, macOS, Security a
 ## Guardrails
 
 - Re-run a job only for the infra bucket, and only once. A second identical failure is not infra.
+- **A script that only reads GitHub asks again on a 5xx.** The Gitflow report's first run died of one 502, and its page would have waited a day. `askingAgain` (`tooling/gitflow-report.ts`) is for reads alone: a merge or a status asked twice could be done twice. Time the call before blaming its weight: that page took one second.
+- **A new workflow is run for real once merged**, and its page opened: its tests never met GitHub.
 - A run of main or dev is never cancelled by a newer one (`cancel-in-progress` only for pull requests): if one was, the workflow drifted.
 - A workflow file in a fix follows its rules: actions outside `actions/` pinned to a full commit SHA with the version in a comment, `fail-fast: false` on every matrix.
 - Never print a whole log into the conversation: the report, `grep`, then a few lines around a match.
