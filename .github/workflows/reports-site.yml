@@ -69,7 +69,9 @@ jobs:
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
           export GIT_CONFIG_VALUE_0="$auth"
-          mapfile -t families < <(awk '/^[[:space:]]+family: [a-z0-9-]+[[:space:]]*$/ { print $2 }' .github/workflows/*.yml | sort -u)
+          # Read first, then split: a failure inside a process substitution stops nothing.
+          list=$(awk '/^[[:space:]]+family: [a-z0-9-]+[[:space:]]*$/ { print $2 }' .github/workflows/*.yml | sort -u)
+          mapfile -t families <<< "$list"
           bash .github/actions/reports-publish/assemble.sh "$remote" "${families[@]}"
       - name: Install Pages artifact metadata client
         env:
