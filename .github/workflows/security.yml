@@ -50,7 +50,8 @@ jobs:
           for file in "$RESULTS"/*.sarif; do
             jq '{runs: [.runs[] | {tool: {driver: {rules: [.tool.driver.rules[]? | {id, shortDescription}]},
               extensions: [.tool.extensions[]? | {rules: [.rules[]? | {id, shortDescription}]}]}}]}' \
-              "$file" > "$file.rules" && mv "$file.rules" "$file"
+              "$file" > "$file.rules"
+            mv "$file.rules" "$file"
           done
       - name: Upload the rules
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

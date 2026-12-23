@@ -51,7 +51,7 @@ Update this table in the same change as the workflow: a new line in it deserves 
 
 A workflow that lies about its result is no attack, and costs as much:
 
-- **A pipe hides the status of what is before it.** `node … --post | tee` stayed green when the announcement was refused, and the list of open security alerts read as empty when GitHub refused the call. Give the step `shell: bash`, or `set -o pipefail` first (checked by `github-actions.test.ts`).
+- **A pipe hides the status of what is before it.** `node … --post | tee` stayed green when the announcement was refused, and the list of open security alerts read as empty when GitHub refused the call. Give the step `shell: bash`, or `set -o pipefail` first (checked by `github-actions.test.ts`). `a && b` hides it as well inside a loop, where only the last turn counts: one CodeQL result that `jq` could not reduce would have been published whole, the places of its alerts included. Put `b` on its own line, and never leave the raw file where the next step uploads it.
 - **Retry only what waiting can fix**, and never sleep after the last attempt: a version that will never match was polled for five minutes, then failed all the same.
 - **A job that reads, then writes, has a `concurrency` group** on what it writes to: two runs of the same commit each found no comment, and posted two.
 - **A job is named for what it proves**: "as a user installs it" only compared version numbers.
