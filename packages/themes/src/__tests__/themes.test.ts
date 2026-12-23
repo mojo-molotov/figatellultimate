@@ -377,6 +377,18 @@ describe('base.css', () => {
       expect(selector.split("[data-slot='page-select-fallback']").length, selector).toBe(selector.split(select).length);
   });
 
+  it('shows no control that answers only to a script where none runs, whatever the width: the links stay', () => {
+    const still = /@media \(scripting: none\) \{([^}]*)\{([^}]*)\}/.exec(source);
+    const selector = still?.[1] ?? '';
+
+    for (const control of ['page-select-trigger', 'page-select-fallback', 'archive-controls'])
+      expect(selector).toContain(`[data-slot='${control}']`);
+
+    expect(selector).not.toContain("[data-slot='pagination']");
+    // Above the rules that lay each of them out, some more specific.
+    expect(still?.[2]?.trim()).toBe('display: none !important;');
+  });
+
   it('hides the effects, for a theme to show them', () => {
     expect(rules.find((rule) => rule.selector === "[data-slot='sparkles'], [data-slot='cursor-glow']")?.body).toBe(
       'display: none;',

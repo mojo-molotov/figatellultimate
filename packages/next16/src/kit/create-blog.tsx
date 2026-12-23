@@ -38,6 +38,7 @@ import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { feedable, type FeedTerms } from '../feed-posts.js';
 import { toNextPageMetadata } from '../index.js';
 import { contentPage, ownPage, type AppPageRoute, type OwnPage } from '../pages.js';
 import { oembedUrlOf } from '../routes.js';
@@ -195,15 +196,21 @@ export function createNextBlog<
       (entry) => !('collection' in entry) || entry.collection === undefined || entry.collection === collection,
     );
 
+  const isFeedable = feedable(urls.mounted, blogFields);
+
   /**
    * A term page's own feed; none when it would answer 404. The page's entries do not tell: they may carry the term in
    * another collection or another field, so the feed's own index is read, by the field the feed filters on.
    */
-  const ownFeedOf = (facet: 'authors' | 'series' | 'tags', term: string, locale: L, title: string) => {
+  const ownFeedOf = (facet: keyof FeedTerms, term: string, locale: L, title: string) => {
     const field = { authors: authorsField, series: seriesField, tags: tagsField }[facet];
 
     const served = blogRoutes.source.index.some(
-      (item) => item.locale === locale && item.reserved !== true && (item.terms[field] ?? []).includes(term),
+      (item) =>
+        item.locale === locale &&
+        item.reserved !== true &&
+        isFeedable(item.url) &&
+        (item.terms[field] ?? []).includes(term),
     );
 
     return served ? { collection, terms: { [facet]: [term] }, title } : undefined;
