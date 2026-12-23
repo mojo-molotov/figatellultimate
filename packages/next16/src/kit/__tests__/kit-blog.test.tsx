@@ -162,6 +162,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
 
     expect(container.querySelector('[data-slot="series-header"] h1')?.textContent).toBe('Type Discipline');
     expect(container.querySelector('[data-slot="post-meta"]')?.textContent).toContain('3 min');
+    expect(container.querySelector('[data-slot="post-meta"]')?.textContent).toMatch(/Updated \D*5\D*2026/);
     expect(container.querySelector('[data-slot="post-footer"]')?.textContent).toContain('Ada');
   });
 
@@ -1089,7 +1090,7 @@ describe('@figatellultimate/next16/kit: blog', () => {
           level={null}
           title="Blog"
           keys={['a']}
-          sections={{ a: { title: 'Folder A', href: '/blog/a', posts: [] } }}
+          sections={{ a: { title: 'Folder A', description: 'What A holds.', href: '/blog/a', posts: [] } }}
           paged={{ ...paged, pages: 1, total: 1 }}
           locale="en"
           labels={labels.pagination}
@@ -1114,6 +1115,8 @@ describe('@figatellultimate/next16/kit: blog', () => {
     const { container, rerender } = render(root());
 
     expect(screen.getByRole('heading', { name: 'Folder A' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Folder A' }).getAttribute('href')).toBe('/blog/a');
+    expect(screen.getByText('What A holds.')).toBeTruthy();
     expect(document.documentElement.dataset['filteredListing']).toBeUndefined();
     expect(fetched).not.toHaveBeenCalled();
 
