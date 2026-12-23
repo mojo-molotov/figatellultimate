@@ -27,8 +27,10 @@
  *     - `<llm-exclude>`, ESM, failed expressions and comments are left out; code, tables and typography stay as
  *       written.
  *     - An unmapped component gives its content; a mapped one its Markdown, nested ones converted first.
+ *     - A node that a page's plugin brings is written by that plugin, inside a mapped component too.
  *
- * Limitations: an expression that fails to evaluate or clone is left out of `props`; an asynchronous plugin throws.
+ * Limitations: an expression that fails to evaluate or clone is left out of `props`; an asynchronous plugin throws; a
+ * plugin that reads its file's data (`_meta`) finds none, only the page's text being given here.
  */
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
@@ -53,7 +55,7 @@ export interface LlmsMarkdownOptions {
   readonly components?: Readonly<Record<string, LlmsComponent>> | undefined;
   /** Limits of each isolated expression. Defaults: 100 ms and 32 MiB. */
   readonly evaluation?: MdxEvaluation | undefined;
-  /** The page's remark plugins that change its content, as given to `createMdxTransform`; synchronous ones only. */
+  /** The page's remark plugins that change its content; synchronous, and reading the text alone, never the file's data. */
   readonly remarkPlugins?: readonly MdxPlugin[] | undefined;
 }
 
@@ -157,24 +159,28 @@ const mdxProcessor = unified()
   .use(remarkStringify, STRINGIFY_OPTIONS)
   .freeze();
 
+type MdxProcessor = ReturnType<typeof mdxProcessor>;
+
 /** Serializes transformed mdast children directly without slicing raw source lines (avoiding blockquote `> ` leaks). */
-function stringifyChildren(children: readonly MdNode[]): string {
+function stringifyChildren(processor: MdxProcessor, children: readonly MdNode[]): string {
   if (children.length === 0) return '';
 
-  const tree = mdxProcessor.parse('');
+  const tree = processor.parse('');
   const root: MdNode = tree;
 
   root.children = [...children];
 
-  return mdxProcessor.stringify(tree).trimEnd();
+  return processor.stringify(tree).trimEnd();
 }
 
 /**
  * Strips MDX-only constructs and replaces components with their Markdown (mapped) or content (unmapped).
  *
+ * @param processor - The page's own, whose plugins may bring nodes that only they know how to write.
  * @param components - The app's components as Markdown.
  */
 function forLlms(
+  processor: MdxProcessor,
   components: Readonly<Record<string, LlmsComponent>>,
   evaluation?: MdxEvaluation,
 ): (tree: MdNode) => void {
@@ -201,7 +207,7 @@ function forLlms(
 
       if (component !== undefined) {
         visit(node);
-        const content = stringifyChildren(node.children ?? []);
+        const content = stringifyChildren(processor, node.children ?? []);
 
         return [{ type: 'html', value: component(propsOf(node, evaluation), content) }];
       }
@@ -228,9 +234,10 @@ function forLlms(
  * llmsMarkdownOf(entry.body, { components: { Callout: ({ type }, content) => `> **${String(type)}:** ${content}` } });
  */
 export function llmsMarkdownOf(source: string, options: LlmsMarkdownOptions = {}): string {
-  const markdown = mdxProcessor()
-    .use([...(options.remarkPlugins ?? [])])
-    .use(() => forLlms(options.components ?? {}, options.evaluation))
+  const processor = mdxProcessor().use([...(options.remarkPlugins ?? [])]);
+
+  const markdown = processor
+    .use(() => forLlms(processor, options.components ?? {}, options.evaluation))
     .processSync(source);
 
   return `${String(markdown).trimEnd()}\n`;

@@ -137,7 +137,7 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 Each function receives the component’s props, then its content already converted.
 
-A remark plugin that changes the content of your pages goes into this call as well, in `remarkPlugins`, so that both versions say the same thing.
+A remark plugin that changes the content of your pages goes into this call as well, in `remarkPlugins`, so that both versions say the same thing. There it is given the page’s text only, without its file’s data.
 
 ## Resources for agents
 
