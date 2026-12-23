@@ -30,7 +30,7 @@ import {
 } from '../../../tooling/benchmarks.ts';
 import { sizesOf } from '../../../tooling/sizes.ts';
 import { CACHES, cacheSizesOf, STEPS } from '../../../tooling/benchmarks/caches.ts';
-import { writeLoadReport, type LoadMeasurements } from '../../../tooling/load-report.ts';
+import { weighScripts, writeLoadReport, type LoadMeasurements } from '../../../tooling/load-report.ts';
 
 type TransferKind = keyof LoadMeasurements['navigation'][number]['bytes'];
 type ClickTimes = NonNullable<LoadMeasurements['pagination']>['listings'][number]['withBatches'];
@@ -448,7 +448,7 @@ const jsFiles = (dir: string): string[] =>
 
 const allJs = jsFiles(staticJs);
 
-const pages = new Map<string, LoadMeasurements['pages'][number]>();
+const loaded = new Map<string, { readonly html: Buffer; readonly scripts: ReadonlyMap<string, Buffer> }>();
 
 for (const url of PAGES) {
   const html = existsSync(htmlFile(url)) ? readFileSync(htmlFile(url)) : Buffer.alloc(0);
@@ -458,14 +458,19 @@ for (const url of PAGES) {
     ...html.toString('utf8').matchAll(/<(?:script(?![^>]*noModule)[^>]+src|link[^>]+href)="\/_next\/([^"]+\.js)"/gi),
   ].map((match) => join(target, '.next', match[1] ?? ''));
 
-  const js = [...new Set(scripts)].filter(existsSync).map((file) => readFileSync(file));
+  const js = [...new Set(scripts)].filter(existsSync).map((file) => [file, readFileSync(file)] as const);
 
-  pages.set(url, {
-    url,
-    html: sizesOf([html]),
-    scripts: sizesOf(js),
-  });
+  loaded.set(url, { html, scripts: new Map(js) });
 }
+
+const { shell, own } = weighScripts(new Map([...loaded].map(([url, { scripts }]) => [url, scripts])));
+
+const pages = new Map(
+  [...loaded].map(([url, { html, scripts }]): [string, LoadMeasurements['pages'][number]] => [
+    url,
+    { url, html: sizesOf([html]), scripts: sizesOf([...scripts.values()]), ownScripts: own.get(url) ?? sizesOf([]) },
+  ]),
+);
 
 // --- Navigation in Chromium: what crosses the network, per step --------------------------------------------------
 const navigation: LoadMeasurements['navigation'][number][] = [];
@@ -565,6 +570,9 @@ if (!values['skip-navigation']) {
       ],
     ];
 
+    // Steps that change what their page shows, not the page.
+    const IN_PLACE = new Set(['page 2', 'sort oldest first', 'search "migrations"']);
+
     for (const [label, action] of steps) {
       transfers.length = 0;
       await action();
@@ -576,6 +584,7 @@ if (!values['skip-navigation']) {
 
       navigation.push({
         step: label,
+        kind: label === steps[0]?.[0] ? 'load' : IN_PLACE.has(label) ? 'in place' : 'transition',
         rscRequests: transfers.filter((t) => t.kind === 'RSC').length,
         bytes: { HTML: by('HTML'), RSC: by('RSC'), JS: by('JS'), image: by('image'), other: by('other') },
       });
@@ -614,11 +623,14 @@ if (!values['skip-navigation']) {
       // The reader looks at the page a moment: idle, the batch (or the pages loaded ahead) on its way.
       await tab.waitForTimeout(1500);
 
-      for (let click = 0; click < CLICKS; click++) {
+      const next = tab.locator('[data-slot="pagination-next"]').first();
+
+      // Fewer clicks when the listing ends before: a run on few posts has short ones.
+      for (let click = 0; click < CLICKS && (await next.isEnabled()); click++) {
         const before = await first();
         const start = performance.now();
 
-        await tab.locator('[data-slot="pagination-next"]').first().click();
+        await next.click();
         await tab.waitForFunction(
           (shown) =>
             document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') !== shown,
@@ -770,6 +782,7 @@ const summary = writeLoadReport(directory, {
     searchIndexBytes: sizeOf(join(target, 'public/pagefind')),
   },
   pages: [...pages.values()],
+  shell,
   navigation,
   pagination,
   budgets: budgets.map(([label, measured, atMost]) => ({ label, measured, atMost })),

@@ -14,6 +14,7 @@
  *
  * Invariants, checked by `__tests__/reports-freshness.test.ts`:
  *     - Reports the affected family, URL, kind, expected provenance, and served provenance on failure.
+ *     - Samples the files of a family that keeps several runs in its newest run's folder.
  *     - Passes once a stale response converges within the bounded retry budget.
  *     - Fails cleanly on persistent HTML, metadata, raw asset, or HTTP mismatches.
  */
@@ -121,10 +122,29 @@ function formatProvenance(summary: ProvenanceSummary, fallbackHash: string): str
   return parts.length > 0 ? `${parts.join(', ')} (sha256:${fallbackHash.slice(0, 12)})` : `sha256:${fallbackHash}`;
 }
 
-function collectSampleAssets(siteDir: string, family: string): readonly ExpectedAsset[] {
-  const filesDir = join(siteDir, family, 'files');
+const isFolder = (path: string): boolean => existsSync(path) && statSync(path).isDirectory();
 
-  if (!existsSync(filesDir) || !statSync(filesDir).isDirectory()) return [];
+/** Where a family's current files are: at its root when it keeps one run, in its newest run's folder otherwise. */
+function filesFolder(siteDir: string, family: string): string | undefined {
+  const runsDir = join(siteDir, family, 'runs');
+
+  const runs = isFolder(runsDir)
+    ? readdirSync(runsDir)
+        .filter((run) => /^\d+$/.test(run))
+        .sort((left, right) => Number(right) - Number(left))
+    : [];
+
+  return [`${family}/files`, ...runs.slice(0, 1).map((run) => `${family}/runs/${run}/files`)].find((folder) =>
+    isFolder(join(siteDir, folder)),
+  );
+}
+
+function collectSampleAssets(siteDir: string, family: string): readonly ExpectedAsset[] {
+  const folder = filesFolder(siteDir, family);
+
+  if (folder === undefined) return [];
+
+  const filesDir = join(siteDir, folder);
 
   const entries = readdirSync(filesDir)
     .sort((left, right) => left.localeCompare(right))
@@ -144,7 +164,7 @@ function collectSampleAssets(siteDir: string, family: string): readonly Expected
       if (!stat.isFile() || stat.size > MAX_ASSET_BYTES) continue;
 
       assets.push({
-        relativePath: `${family}/files/${entry}`,
+        relativePath: `${folder}/${entry}`,
         sha256: sha256(readFileSync(fd)),
       });
     } finally {
