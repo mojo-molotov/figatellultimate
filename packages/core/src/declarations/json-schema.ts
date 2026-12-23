@@ -13,7 +13,7 @@
  *
  * Invariants, checked by `json-schema.test.ts`:
  *     - Undeclared taxonomy terms are excluded from every generated `enum`.
- *     - `title` and `description` metadata fields remain `required` when declared.
+ *     - The `title` metadata field is `required` when declared; `description`, which a page may lack, is not.
  */
 import type { Collection } from './collection.js';
 import type { Taxonomy } from './taxonomy.js';
