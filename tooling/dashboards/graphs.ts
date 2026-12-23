@@ -502,8 +502,9 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
     svg.style.width = svg.style.minWidth = `${String(Math.floor(base * scale))}px`;
     reset.textContent = `${String(Math.round(scale * 100))}%`;
     reset.setAttribute('aria-label', `${reset.textContent} Reset zoom`);
-    out.disabled = scale <= 0.25;
-    plus.disabled = scale >= 2;
+    // Not `disabled`: a button reached by keyboard would lose the focus at the very press that takes it to its bound.
+    out.setAttribute('aria-disabled', String(scale <= 0.25));
+    plus.setAttribute('aria-disabled', String(scale >= 2));
   };
 
   const restore = (): void => {
@@ -516,7 +517,8 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
     apply(scale + 0.15);
   });
   out.addEventListener('click', () => {
-    apply(Math.max(0.25, scale - 0.15));
+    // Already smaller when fitted to a narrow screen: zooming out never enlarges.
+    if (scale > 0.25) apply(Math.max(0.25, scale - 0.15));
   });
   fit.addEventListener('click', () => {
     fitWidth = true;
@@ -1969,22 +1971,37 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   // A package chosen elsewhere than in the list, still to be shown there. A click in the list or a redraw for another
   // reason leaves the list where the reader put it.
   let toPlace = true;
+  // Whether the reader has the package's row before their eyes: a window made shorter must not take it away.
+  let isRowShown = false;
+
+  const activeRow = (): HTMLElement | null => sidebar.querySelector<HTMLElement>('.pkg-item[aria-pressed="true"]');
+
+  const noteRow = (): void => {
+    const row = activeRow();
+
+    if (row !== null && sidebar.clientHeight > 0)
+      isRowShown = listScrollBy(sidebar.getBoundingClientRect(), row.getBoundingClientRect()) === 0;
+  };
 
   /** Scrolls the list, never the page, to the package: the reader sees what the control carried over. */
   const placeSidebar = (): void => {
-    const row = sidebar.querySelector('.pkg-item[aria-pressed="true"]');
+    const row = activeRow();
 
     // No height while its tab is hidden or the screen too narrow for it: placed once it shows.
     if (!toPlace || row === null || sidebar.clientHeight === 0) return;
 
     toPlace = false;
     sidebar.scrollTop += listScrollBy(sidebar.getBoundingClientRect(), row.getBoundingClientRect());
+    noteRow();
   };
 
   const draw = (): void => {
     noticeBox.hidden = noticeMsg.length === 0;
     noticeBox.textContent = noticeMsg;
     mobileSel.value = activeName;
+    const hadFocus = sidebar.contains(document.activeElement);
+    const scrolled = sidebar.scrollTop;
+
     sidebar.textContent = '';
 
     for (const p of packages) {
@@ -2003,6 +2020,12 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       sidebar.append(b);
     }
 
+    // The rows are new: the list keeps its place, and the keyboard its row.
+    sidebar.scrollTop = scrolled;
+
+    if (hadFocus) activeRow()?.focus({ preventScroll: true });
+
+    noteRow();
     placeSidebar();
 
     content.textContent = '';
@@ -2234,7 +2257,11 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   });
   window.addEventListener('dash:tab', placeSidebar);
   // The list replaces the select on a wider window, or a tablet turned.
-  window.addEventListener('resize', placeSidebar);
+  window.addEventListener('resize', () => {
+    toPlace ||= isRowShown;
+    placeSidebar();
+  });
+  sidebar.addEventListener('scroll', noteRow);
   window.addEventListener('graphs:pkg', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
       activeName = ev.detail;
@@ -2265,12 +2292,16 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
     if (p.tab !== 'explorer') return;
 
-    if (p.graph.length > 0 && p.graph !== 'workspace') {
-      const matched = pkgByName.get(p.graph);
+    // The explorer's first address names no package: it showed the first one.
+    const graph = p.graph.length > 0 ? p.graph : (packages[0]?.name ?? '');
+
+    if (graph !== 'workspace') {
+      const matched = pkgByName.get(graph);
 
       if (matched !== undefined) {
+        // From one file to another of the same package, the list stays where the reader put it.
+        toPlace ||= activeName !== matched.name;
         activeName = matched.name;
-        toPlace = true;
 
         if (p.node.length === 0 || matched.nodes.some((n) => n.id === p.node)) {
           selectedFile = p.node;
@@ -2280,7 +2311,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
           noticeMsg = `Node "${p.node}" was not found in ${matched.name}; showing the package graph.`;
         }
       } else {
-        noticeMsg = `Package "${p.graph}" was not found; showing ${activeName}.`;
+        noticeMsg = `Package "${graph}" was not found; showing ${activeName}.`;
       }
 
       draw();

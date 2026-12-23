@@ -204,10 +204,19 @@ export function readWalk(
     }
   }
 
-  const looks = new Set(events.flatMap((event) => (event.kind === 'look' ? [event.option] : [])));
+  // Counted: found in one look, an option may be missing from another.
+  const found = events.flatMap((event) => (event.kind === 'look' ? [event.option] : []));
+  const wanted = expected.looks.flatMap((look) => look.split('+'));
+  const timesIn = (list: readonly string[], option: string): number => list.filter((name) => name === option).length;
 
-  for (const option of new Set(expected.looks.flatMap((look) => look.split('+'))))
-    if (!looks.has(option)) problems.push(`"${option}" was not found in the appearance dialog.`);
+  for (const option of new Set(wanted)) {
+    const [times, asked] = [timesIn(found, option), timesIn(wanted, option)];
+
+    if (times < asked)
+      problems.push(
+        `"${option}" was not found in the appearance dialog${times === 0 ? '' : `, ${String(asked - times)} time(s) of ${String(asked)}`}.`,
+      );
+  }
 
   if (!events.some(({ kind }) => kind === 'end')) problems.push('The walk did not reach its end.');
 
@@ -217,6 +226,41 @@ export function readWalk(
     problems.push(`Only ${String(opened)} pages opened, ${String(enough)} at least are needed to prove anything.`);
 
   return { lines, problems };
+}
+
+/**
+ * The command that plays the same walk again.
+ *
+ * @param walk - The site, the steps, the seed and the looks of the walk.
+ * @returns The command, its looks named when they are not the default ones.
+ *
+ * @example
+ * againOf({ site: 'http://localhost:3000', steps: 6, seed: '42', looks: ['Plein+Clair'] });
+ * // "pnpm iphone:check --site http://localhost:3000 --steps 6 --seed 42 --look 'Plein+Clair'"
+ */
+export function againOf(walk: {
+  readonly site: string;
+  readonly steps: number;
+  readonly seed: string;
+  readonly looks: readonly string[];
+}): string {
+  const { site, steps, seed, looks } = walk;
+  const asked = looks.join() === LOOKS.join() ? '' : looks.map((look) => ` --look '${look}'`).join('');
+
+  return `pnpm iphone:check --site ${site} --steps ${String(steps)} --seed ${seed}${asked}`;
+}
+
+/**
+ * Whether a text is the address of a site. `localhost:3000` is a valid URL, whose scheme is `localhost:`.
+ *
+ * @param text - What the user typed.
+ * @returns `true` for an `http:` or `https:` address.
+ *
+ * @example
+ * isSite('localhost:3000'); // false
+ */
+export function isSite(text: string): boolean {
+  return URL.canParse(text) && /^https?:$/.test(new URL(text).protocol);
 }
 
 /** Runs a command; its output, or `undefined` when it failed. */
@@ -318,9 +362,9 @@ async function main(): Promise<number> {
   const { site, seed, look: looks } = values;
   const steps = Number(values.steps);
 
-  if (!URL.canParse(site) || !/^\d+$/.test(seed) || !Number.isInteger(steps) || steps < 2) {
+  if (!isSite(site) || !/^\d+$/.test(seed) || !Number.isInteger(steps) || steps < 2) {
     process.stderr.write(
-      'Usage: pnpm iphone:check [--site <url>] [--steps <2 or more>] [--seed <number>] [--look Plein+Clair]\n',
+      'Usage: pnpm iphone:check [--site <http://…>] [--steps <2 or more>] [--seed <number>] [--look Plein+Clair]\n',
     );
 
     return 2;
@@ -386,7 +430,7 @@ async function main(): Promise<number> {
     }
 
     process.stderr.write(`\n${problems.join('\n')}\n`);
-    process.stderr.write(`Again: pnpm iphone:check --site ${site} --steps ${String(steps)} --seed ${seed}\n`);
+    process.stderr.write(`Again: ${againOf({ site, steps, seed, looks })}\n`);
 
     if (existsSync(result)) process.stderr.write(`Screenshots and log: ${OUT}\n`);
 

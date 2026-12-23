@@ -5,6 +5,7 @@
  * scatter, closest milestones to ship), Board (filterable/searchable/sortable cards with expandable summaries),
  * Comparison Chart, and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
  */
+import { percentClosed } from '../roadmap.ts';
 import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
 
 interface RoadmapMilestone {
@@ -59,7 +60,7 @@ function parseRoadmapMilestones(markdown: string): readonly RoadmapMilestone[] {
     const progressMatch = /(\d+)\s*\/\s*(\d+)\s*\((\d+)%\)/.exec(cells[2] ?? '');
     const closed = Number(progressMatch?.[1] ?? 0);
     const total = Number(progressMatch?.[2] ?? 0);
-    const pct = Number(progressMatch?.[3] ?? (total > 0 ? Math.round((closed / total) * 100) : 0));
+    const pct = Number(progressMatch?.[3] ?? percentClosed(closed, total));
     const remMatch = /(\d+)/.exec(cells[3] ?? '');
     const remaining = Number(remMatch?.[1] ?? Math.max(0, total - closed));
 
@@ -73,7 +74,7 @@ const completionOf = (milestones: readonly RoadmapMilestone[]): number => {
   const closed = milestones.reduce((sum, m) => sum + m.closed, 0);
   const total = milestones.reduce((sum, m) => sum + m.total, 0);
 
-  return total > 0 ? Math.round((closed / total) * 100) : 0;
+  return percentClosed(closed, total);
 };
 
 /**
@@ -106,7 +107,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
   const totalClosed = milestones.reduce((s, m) => s + m.closed, 0);
   const totalIssues = milestones.reduce((s, m) => s + m.total, 0);
-  const overallPct = totalIssues > 0 ? Math.round((totalClosed / totalIssues) * 100) : 0;
+  const overallPct = rt.n(rt.f(raw, 'completion'));
 
   const grid = rt.el('div', 'grid-2');
   const progCard = rt.el('section', 'card');
@@ -611,7 +612,7 @@ export function renderRoadmapDashboard(markdown: string, options: DashboardRun =
       { id: 'table', label: 'Table' },
     ],
     kpis,
-    data: { milestones },
+    data: { milestones, completion: overallPct },
     extraStyle: ROADMAP_STYLE,
     previousRuns: options.previousRuns,
     latestRun: options.latestRun,

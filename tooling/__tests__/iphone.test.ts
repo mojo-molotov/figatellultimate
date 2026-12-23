@@ -5,7 +5,7 @@ import { Script } from 'node:vm';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { LABELS, LOOKS, missingTools, pickDevice, readWalk } from '../iphone/check.ts';
+import { againOf, isSite, LABELS, LOOKS, missingTools, pickDevice, readWalk } from '../iphone/check.ts';
 import { createRelay, openings, type Recording } from '../iphone/record.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
@@ -81,6 +81,26 @@ describe('iphone:check, the walk', () => {
   const END = 'READER {"kind":"end"}';
   const expected = { steps: 4, looks: ['Plein+Sombre'] };
   const chosen = [look('Plein'), look('Sombre')];
+
+  it('gives the command that plays the same walk again, and refuses a site without its scheme', () => {
+    const walk = { site: 'http://localhost:3000', steps: 6, seed: '42' };
+    const command = 'pnpm iphone:check --site http://localhost:3000 --steps 6 --seed 42';
+
+    expect(againOf({ ...walk, looks: [...LOOKS] })).toBe(command);
+    expect(againOf({ ...walk, looks: ['Plein+Clair'] })).toBe(`${command} --look 'Plein+Clair'`);
+    expect(['http://localhost:3000', 'https://example.com', 'localhost:3000', 'site'].filter(isSite)).toEqual([
+      'http://localhost:3000',
+      'https://example.com',
+    ]);
+  });
+
+  it('counts the looks: an option found in one may be missing from another', () => {
+    const lines = [look('Plein'), look('Clair'), look('Plein'), opened('A'), opened('B'), END];
+
+    expect(readWalk(lines.join('\n'), { steps: 2, looks: ['Plein+Clair', 'Plein+Clair'] }).problems).toEqual([
+      expect.stringContaining('"Clair" was not found in the appearance dialog, 1 time(s) of 2'),
+    ]);
+  });
 
   it.each([
     ['passes when each page is at its top', [...chosen, opened('A'), opened('B'), END], []],

@@ -199,7 +199,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
   );
 
   let activeManager = 'all';
-  let statusFilter: 'all' | 'failed' | 'passed' = 'all';
+  let statusFilter: 'all' | 'Failed' | 'Partial' | 'Passed' = 'all';
   let query = '';
   let sortCol = 'failed';
   let sortDir: 1 | -1 = -1;
@@ -215,15 +215,20 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     return el;
   };
 
+  // One reading of a scenario's state, for its badges and the filter alike.
+  const stateOf = (item: ScaffoldScenario): [text: 'Failed' | 'Partial' | 'Passed', tone: 'ok' | 'bad' | 'warn'] =>
+    item.failed > 0 ? ['Failed', 'bad'] : item.skipped > 0 ? ['Partial', 'warn'] : ['Passed', 'ok'];
+
+  const managerOf = ({ manager, managerVersion }: ScaffoldScenario): string =>
+    managerVersion === '' ? manager : `${manager} ${managerVersion}`;
+
   const filtered = (): readonly ScaffoldScenario[] => {
     const q = query.trim().toLowerCase();
 
     return scenarios.filter((item) => {
       if (activeManager !== 'all' && item.manager !== activeManager) return false;
 
-      if (statusFilter === 'failed' && item.failed === 0) return false;
-
-      if (statusFilter === 'passed' && item.failed > 0) return false;
+      if (statusFilter !== 'all' && stateOf(item)[0] !== statusFilter) return false;
 
       if (q.length === 0) return true;
 
@@ -327,16 +332,14 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
       row.append(
         rt.el('td', undefined, item.name),
-        rt.el('td', undefined, item.managerVersion === '' ? item.manager : `${item.manager} ${item.managerVersion}`),
+        rt.el('td', undefined, managerOf(item)),
         rt.el('td', undefined, String(item.passed)),
         rt.el('td', undefined, String(item.failed)),
         rt.el('td', undefined, String(item.skipped)),
       );
       const stateCell = rt.el('td');
 
-      stateCell.append(
-        item.failed > 0 ? badge('Failed', 'bad') : item.skipped > 0 ? badge('Partial', 'warn') : badge('Passed', 'ok'),
-      );
+      stateCell.append(badge(...stateOf(item)));
       row.append(stateCell);
       tbody.append(row);
     }
@@ -365,13 +368,10 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
         rt.el(
           'div',
           'sc-meta',
-          `${item.manager} ${item.managerVersion}, ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
+          `${managerOf(item)}, ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
         ),
       );
-      head.append(
-        left,
-        item.failed > 0 ? badge('Failed', 'bad') : item.skipped > 0 ? badge('Partial', 'warn') : badge('Passed', 'ok'),
-      );
+      head.append(left, badge(...stateOf(item)));
       card.append(head);
       const stepList = rt.el('div', 'sc-steps');
 
@@ -478,7 +478,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
         tr.append(
           rt.el('td', undefined, item.name),
-          rt.el('td', undefined, item.managerVersion === '' ? item.manager : `${item.manager} ${item.managerVersion}`),
+          rt.el('td', undefined, managerOf(item)),
           rt.el('td', undefined, String(item.passed)),
           rt.el('td', undefined, String(item.failed)),
           rt.el('td', undefined, String(item.skipped)),
@@ -524,8 +524,9 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
       'Scenario status',
       [
         ['all', 'All'],
-        ['failed', 'Failed only'],
-        ['passed', 'Passed only'],
+        ['Failed', 'Failed'],
+        ['Partial', 'Partial'],
+        ['Passed', 'Passed'],
       ] as const,
       (status) => {
         statusFilter = status;

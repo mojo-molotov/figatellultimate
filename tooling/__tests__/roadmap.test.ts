@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { roadmapCompletion } from '../dashboards/roadmap.ts';
 import { formatRoadmap, parseMilestones, progressBar } from '../roadmap.ts';
 
 describe('tooling/roadmap', () => {
@@ -8,6 +9,24 @@ describe('tooling/roadmap', () => {
     expect(progressBar(3, 4)).toBe('████████░░');
     expect(progressBar(10, 5)).toBe('██████████');
   });
+
+  it.each([
+    [399, 1, 99, '█████████░'],
+    [1, 399, 1, '█░░░░░░░░░'],
+    [400, 0, 100, '██████████'],
+    [0, 400, 0, '░░░░░░░░░░'],
+  ])(
+    'shows %i closed and %i open as %i %%: 100 only when none is left, 0 only when none is done',
+    (closed, open, pct, bar) => {
+      const md = formatRoadmap([
+        { number: 1, title: 'Alpha', description: 'Core.', openIssues: open, closedIssues: closed, url: '' },
+      ]);
+
+      expect(md).toContain(`| Alpha | Core. | \`${bar}\` ${String(closed)} / 400 (${String(pct)}%) |`);
+      expect(md).toContain(`\`${bar}\` **${String(closed)} / 400 (${String(pct)}%)**`);
+      expect(roadmapCompletion(md)).toBe(pct);
+    },
+  );
 
   it('parses GitHub milestone payloads, sorts by number, and handles zero-issue milestones', () => {
     const milestones = parseMilestones([
