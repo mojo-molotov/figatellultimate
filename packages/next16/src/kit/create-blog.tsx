@@ -21,7 +21,7 @@
  */
 import { pageItems } from '@figatellultimate/facets';
 import { notFound } from 'next/navigation.js';
-import { listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
+import { absoluteUrl, listingLocalesOf, type ListingLocales } from '@figatellultimate/site';
 import {
   blogEditorialOf,
   itemsOf,
@@ -326,6 +326,11 @@ export function createNextBlog<
             updated={editorial.updated}
             formatUpdated={(date) => t('ui.article.updated', { date })}
             reading={t('ui.article.reading', { minutes: post.reading.minutes })}
+            share={{
+              url: absoluteUrl(site, post.url),
+              title: editorial.title,
+              labels: { share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') },
+            }}
           />
         }
         oembed={oembedUrlOf(site, urls.urlOf, urls.segmentsOf, post)}
@@ -370,7 +375,6 @@ export function createNextBlog<
               }))}
               authors={postAuthors}
               related={relatedPosts.flat()}
-              shareLabels={{ share: t('ui.share.share'), copy: t('ui.share.copy'), copied: t('ui.share.copied') }}
               labels={{ tags: t('ui.card.tags'), authors: t('ui.card.authors'), related: t('ui.related.title') }}
             />
             {extra}

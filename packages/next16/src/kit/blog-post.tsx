@@ -12,6 +12,7 @@ import {
   type PagerLabels,
   type PostFooterLabels,
   type PostFooterProps,
+  type PostFooterShare,
   type SeriesLabels,
   type ShareButtonLabels,
 } from '@figatellultimate/ui';
@@ -28,24 +29,35 @@ export interface NextPostMetaProps {
   readonly formatUpdated?: ((formattedDate: string) => string) | undefined;
   /** Localized reading time text (e.g. `t('ui.article.reading', { minutes })`). */
   readonly reading?: string | undefined;
+  /** The share button at the end of the line; none without it. */
+  readonly share?: PostFooterShare | undefined;
 }
 
 /**
- * Renders a post's publication date, formatted modification date (when updated), and reading time.
+ * Renders a post's publication date, formatted modification date (when updated), reading time, and share button.
  *
- * @param props - Dates, locale, optional `formatUpdated` callback and reading time text.
+ * @param props - Dates, locale, optional `formatUpdated` callback, reading time text and share button.
  * @returns `<PostMeta>` element.
  *
  * @example
  * <NextPostMeta date={post.data.date} locale={post.locale} updated={post.data.updated} formatUpdated={(d) => `Updated ${d}`} reading="4 min read" />
  */
-export function NextPostMeta({ date, locale, updated, formatUpdated, reading }: NextPostMetaProps): ReactNode {
+export function NextPostMeta({ date, locale, updated, formatUpdated, reading, share }: NextPostMetaProps): ReactNode {
   const updatedLabel =
     updated === undefined || formatUpdated === undefined
       ? undefined
       : formatUpdated(formatDate(updated, locale) ?? updated);
 
-  return <PostMeta date={date} locale={locale} updated={updated} updatedLabel={updatedLabel} reading={reading} />;
+  return (
+    <PostMeta
+      date={date}
+      locale={locale}
+      updated={updated}
+      updatedLabel={updatedLabel}
+      reading={reading}
+      share={share}
+    />
+  );
 }
 
 /** Props of `NextPostFooter`. */
@@ -63,19 +75,20 @@ export interface NextPostFooterProps {
   readonly authors: readonly BlogAuthor[];
   /** Related posts in display order. */
   readonly related: PostFooterProps['related'];
-  readonly shareLabels: ShareButtonLabels;
+  /** A share button under everything else, for a page whose `NextPostMeta` has none. */
+  readonly shareLabels?: ShareButtonLabels | undefined;
   /** Localized tags, authors and related section labels. */
   readonly labels: PostFooterLabels;
 }
 
 /**
- * Renders a post's footer (tags, author pills, date signature, related posts and share button).
+ * Renders a post's footer (tags, author pills, date signature and related posts).
  *
  * @param props - Site, post metadata, localized tags/authors/related posts and labels.
  * @returns `<PostFooter>` element.
  *
  * @example
- * <NextPostFooter site={site} url={post.url} title={post.data.title} date={post.data.date} locale={post.locale} tags={tags} authors={authors} related={related} shareLabels={shareLabels} labels={labels} />
+ * <NextPostFooter site={site} url={post.url} title={post.data.title} date={post.data.date} locale={post.locale} tags={tags} authors={authors} related={related} labels={labels} />
  */
 export function NextPostFooter({
   site,
@@ -96,11 +109,7 @@ export function NextPostFooter({
       tags={tags}
       authors={authors.map((author) => authorPillOf(author))}
       related={related}
-      share={{
-        url: absoluteUrl(site, url),
-        title,
-        labels: shareLabels,
-      }}
+      share={shareLabels && { url: absoluteUrl(site, url), title, labels: shareLabels }}
       labels={labels}
     />
   );

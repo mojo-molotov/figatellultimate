@@ -20,7 +20,7 @@ main :is(h2, h3)[id] {
 }
 
 /* As far from the meta line as from the title below it. */
-[data-layout='article'] > main > [data-slot='post-meta'] + [data-slot='series'] {
+[data-layout='article'] > main > :is([data-slot='post-meta'], [data-slot='post-meta-bar']) + [data-slot='series'] {
   margin-block-start: calc(var(--fig-space) * 3);
 }
 

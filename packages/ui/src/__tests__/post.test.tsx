@@ -24,6 +24,31 @@ describe('PostMeta', () => {
     expect(container.querySelector('[data-slot="post-meta-updated"]')?.textContent).toBe('Updated March 10');
     expect(container.querySelector('[data-slot="post-meta-reading"]')?.textContent).toBe('4 min read');
 
+    expect(container.querySelector('button')).toBeNull();
+
+    rerender(
+      <PostMeta
+        date="2026-03-01"
+        locale="en"
+        share={{
+          url: 'https://example.com/blog/a',
+          title: 'Alpha',
+          labels: { share: 'Share', copy: 'Copy link', copied: 'Copied' },
+        }}
+      />,
+    );
+
+    // On the line of the date, and out of the search's text as the line is.
+    const bar = container.querySelector('[data-slot="post-meta-bar"]');
+
+    expect([...(bar?.children ?? [])].map((child) => child.getAttribute('data-slot'))).toEqual([
+      'post-meta',
+      'post-share',
+    ]);
+    expect(within(container).getByRole('button', { name: 'Copy link' }).closest('[data-pagefind-ignore="all"]')).toBe(
+      bar,
+    );
+
     rerender(<PostMeta date="2026-03-01" updated="2026-03-01" updatedLabel="Updated March 1" locale="en" />);
     expect(container.querySelector('[data-slot="post-meta-updated"]')).toBeNull();
     expect(container.querySelector('[data-slot="post-meta-reading"]')).toBeNull();

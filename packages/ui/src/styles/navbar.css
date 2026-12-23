@@ -47,7 +47,9 @@
   color: var(--fig-border);
 }
 
+/* Taller than its text, for a finger: padding around an inline link moves nothing. */
 [data-slot='breadcrumb-link'] {
+  padding-block: 0.3rem;
   color: var(--fig-accent);
   text-decoration: none;
 }
