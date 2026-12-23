@@ -69,6 +69,7 @@ function commandFor(manager: (typeof MANAGERS)[number], command: string): string
     .replace(/^npm run /, `${run} `)
     .replace(/^npm install -D /, `${manager} add ${manager === 'bun' ? '-d' : '-D'} `)
     .replace(/^npm install /, `${manager} add `)
+    .replace(/^npm uninstall /, `${manager} remove `)
     .replace(/^npm create (\S+)@latest (\S+)(?: --)?/, `${manager} create $1 $2`);
 }
 
