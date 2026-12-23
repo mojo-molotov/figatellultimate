@@ -76,7 +76,7 @@ import {
   type RefObject,
 } from 'react';
 
-import { forget, matches, store, stored } from './browser.js';
+import { followStored, forget, matches, store, stored } from './browser.js';
 import { SITE_PALETTE_STORAGE_KEY, SITE_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type SiteAppearance } from './scripts.js';
 import { ensureStylesheet } from './stylesheets.js';
 import { DARK_MEDIA, shownBrightness, switchTo, type ShownBrightness } from './brightness.js';
@@ -239,19 +239,15 @@ const notifyBrightness = (): void => {
 const subscribeBrightness = (onChange: () => void): (() => void) => {
   brightnessListeners.add(onChange);
 
-  const onStorage = (event: StorageEvent): void => {
-    if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
-
-    if (event.newValue === null) delete document.documentElement.dataset['theme'];
+  const unfollow = followStored(THEME_STORAGE_KEY, (value) => {
+    if (value === null) delete document.documentElement.dataset['theme'];
 
     onChange();
-  };
-
-  window.addEventListener('storage', onStorage);
+  });
 
   return () => {
     brightnessListeners.delete(onChange);
-    window.removeEventListener('storage', onStorage);
+    unfollow();
   };
 };
 
