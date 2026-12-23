@@ -229,9 +229,9 @@ describe('custom report dashboards', () => {
     const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
 
     expectDashboardRules(html);
-    expect(html).toContain('Pipeline Time Share');
-    expect(html).toContain('Duration &amp; Spread');
-    expect(html).toContain('Flame Graphs');
+    expect(html).toContain('Time by tool');
+    expect(html).toContain('>Duration<');
+    expect(html).toContain('Flame graphs');
     expect(html).toContain('data-dash-theme');
     const footer = html?.split('<footer')[1]?.split('</footer>')[0];
 
@@ -285,11 +285,11 @@ describe('custom report dashboards', () => {
     expectDashboardRules(html);
     expect(html).not.toContain('Review \u2265 95%');
     expect(html).toContain('Load test (2500 posts)');
-    expect(html).toContain('Wire Navigation');
+    expect(html).toContain('Downloads');
     expect(html).toContain('1 / 1');
   });
 
-  it('keeps the Matrix Diff tab without a duplicate button when example runs differ', () => {
+  it('keeps the Compare tab without a duplicate button when example runs differ', () => {
     const markdown = ['Linux', 'Windows']
       .map((os, i) =>
         [
@@ -305,7 +305,7 @@ describe('custom report dashboards', () => {
     const html = buildFamilyDashboard({ family: 'example', markdown });
 
     expect(html).toContain('id="tab-diff"');
-    expect(html).toContain('Matrix Diff');
+    expect(html).toContain('Compare');
     expect(html).not.toContain('Compare differences');
   });
 
@@ -337,19 +337,19 @@ describe('custom report dashboards', () => {
     });
 
     expectDashboardRules(html);
-    expect(html).toContain('Architecture &amp; Dependency Explorer');
-    expect(html).toContain('Workspace Map');
+    expect(html).toContain('Architecture and dependencies');
+    expect(html).toContain('Map');
     expect(html).toContain('>Passed<');
     expect(html).toContain('id="tab-mermaid"');
-    expect(html).toContain('Mermaid Flow');
+    expect(html).toContain('Diagram');
     expect(html).toContain('Explore files');
-    expect(html).not.toContain('Open in Mermaid Flow');
+    expect(html).not.toContain('Open in Diagram');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
     expect(html).toContain('function renderMermaidLib(');
-    expect(html).toContain('Package Explorer');
-    expect(html).toContain('Coupling Matrix');
-    expect(html).not.toContain('Violations &amp; Cycles');
+    expect(html).toContain('Files');
+    expect(html).toContain('Matrix');
+    expect(html).not.toContain('Cycles and violations');
     expect(html).not.toContain('markdown.html');
     expect(html).toContain('>Architecture</button>');
     expect(html).toContain('files/architecture.md');
@@ -443,7 +443,7 @@ describe('custom report dashboards', () => {
     expect(buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
   });
 
-  it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
+  it('shows Cycles and violations tab on graphs dashboard only when violations or cycles exist', () => {
     const dir = tempDir();
 
     writeFileSync(
@@ -464,7 +464,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir });
 
-    expect(html).toContain('Violations &amp; Cycles');
+    expect(html).toContain('Cycles and violations');
     expect(html).toContain('>Failed<');
     expect(html).toContain('1 violation, 1 cycle<');
   });
@@ -767,7 +767,7 @@ describe('custom report dashboards', () => {
         '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
     });
 
-    expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    expect(lhHtml).toContain('Lighthouse');
     // The three sizes read from the report's table, the compressed ones shown together.
     expect(exHtml).toContain('30.0 KiB');
     expect(exHtml).toContain('25.0 KiB in Brotli (quality 3), 4 chunks');
@@ -790,10 +790,10 @@ describe('custom report dashboards', () => {
     expect(lhHtml).toContain('.dumb-dot.equal::after');
     expect(lhHtml).toContain('--separation');
     expect(lhHtml).not.toContain('markdown.html');
-    expect(exHtml).toContain('Example App Acceptance');
+    expect(exHtml).toContain('Example app');
     expect(exHtml).not.toContain('id="tab-diff"');
     expect(exHtml).not.toContain('markdown.html');
-    expect(rmHtml).toContain('Roadmap Portfolio');
+    expect(rmHtml).toContain('Roadmap');
     // One gutter between the board's cards, its head and its controls; each card's bar pushed to its bottom.
     expect(rmHtml).toContain('gap:var(--gutter)}');
     expect(rmHtml).toContain(
@@ -837,7 +837,7 @@ describe('custom report dashboards', () => {
       ].join('\n'),
     });
 
-    expect(scHtml).toContain('Scaffolding Matrix');
+    expect(scHtml).toContain('Scaffolding');
     expect(scHtml).toContain('pnpm, blog');
 
     for (const page of [lhHtml, exHtml, rmHtml, scHtml]) expectDashboardRules(page);
@@ -865,7 +865,7 @@ describe('custom report dashboards', () => {
     expect(scHtml).toContain('justify-content:center;min-width:64px');
     expect(scHtml).toContain('margin-bottom:12px;padding-inline:10px}');
     expect(scHtml).not.toContain('badge(step.status,');
-    expect(scHtml).toContain('Step Matrix');
+    expect(scHtml).toContain('Steps');
     expect(scHtml).toContain('All managers');
     // The filter offers the three states a scenario can be told in: one partly skipped is not under "Passed".
     expect(scHtml).toMatch(
