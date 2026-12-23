@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { COLUMNS, mergeTrain, REVIEWED, reviewProblems, type Commit } from '../train-merge.ts';
+import { COLUMNS, mergeTrain, REVIEWED, reviewProblems, startReport, type Commit } from '../train-merge.ts';
 import { ARRIVAL } from '../train-notice.ts';
 import { REQUIRED_CHECKS } from '../train.ts';
 
@@ -212,6 +212,20 @@ describe('mergeTrain', () => {
 
     expect(mergeTrain('7', SKILLS, gh).join('\n')).toContain(reason);
     expect(writes).toEqual([]);
+  });
+
+  it('starts the report a merge made out of date, and only notes that it did not', () => {
+    const calls: string[] = [];
+
+    const answer = (status: number) => (args: readonly string[]) => {
+      calls.push(args.join(' '));
+
+      return { status, stdout: '', stderr: 'no such workflow\n' };
+    };
+
+    expect(startReport(answer(0))).toBe('');
+    expect(startReport(answer(1))).toMatch(/not started.*no such workflow$/);
+    expect(new Set(calls)).toEqual(new Set(['workflow run gitflow.yml --ref dev']));
   });
 
   it('takes neither a refusal nor a success at its word', () => {

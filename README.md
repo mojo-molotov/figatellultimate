@@ -50,7 +50,7 @@ For the project architecture, visit the [dependency graphs](https://mojo-molotov
 
 ## Roadmap
 
-For milestone progress generated daily from GitHub milestones, visit the [roadmap](https://mojo-molotov.github.io/figatellultimate/roadmap/) page.
+For milestone progress generated daily from GitHub milestones, visit the [roadmap](https://mojo-molotov.github.io/figatellultimate/roadmap/) page. What each merge brought to `dev` and `main` is on the [Gitflow](https://mojo-molotov.github.io/figatellultimate/gitflow/) page.
 
 ## Contributing
 
