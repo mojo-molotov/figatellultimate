@@ -340,12 +340,16 @@ describe('planMigration: redirect tables compose across migrations', () => {
         collections,
         entries: entriesOf(CONTENT, locales),
         target: { kind: 'default-locale', locale: 'en' },
-        // An older redirect to the French docs page, which now moves to /fr/docs.
-        previous: [{ from: '/old-docs', to: '/docs' }],
+        // Older redirects to the French docs page, which now moves to /fr/docs, however its address was written.
+        previous: [
+          { from: '/old-docs', to: '/docs' },
+          { from: '/older-docs', to: '/Docs/' },
+        ],
       }),
     );
 
     expect(migration.table).toContainEqual({ from: '/old-docs', to: '/fr/docs' });
+    expect(migration.table).toContainEqual({ from: '/older-docs', to: '/fr/docs' });
     expect(migration.table).toContainEqual({ from: '/docs', to: '/fr/docs' });
   });
 
@@ -356,12 +360,22 @@ describe('planMigration: redirect tables compose across migrations', () => {
         collections,
         entries: entriesOf(CONTENT, locales),
         target: { kind: 'default-locale', locale: 'en' },
-        // `/fr/about` becomes the French about page's own URL.
-        previous: [{ from: '/fr/about', to: '/elsewhere' }],
+        // `/fr/about` becomes the French about page's own URL, which Next matches in any letter case.
+        previous: [
+          { from: '/fr/about', to: '/elsewhere' },
+          { from: '/FR/About/', to: '/elsewhere' },
+          // The source of one of this migration's redirects, written otherwise: two rules for one address.
+          { from: '/Docs', to: '/elsewhere' },
+        ],
       }),
     );
 
-    expect(migration.table.map((r) => r.from)).not.toContain('/fr/about');
+    const sources = migration.table.map((r) => r.from);
+
+    expect(sources).toContain('/docs');
+    expect(sources).not.toContain('/fr/about');
+    expect(sources).not.toContain('/FR/About/');
+    expect(sources).not.toContain('/Docs');
   });
 
   it('redirects folder pages whose URL changes and marks reused folder URLs', () => {

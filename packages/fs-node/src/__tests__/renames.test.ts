@@ -67,6 +67,20 @@ describe('readGitRenames', () => {
     ]);
   });
 
+  it('forgets a file deleted since, whatever takes its path afterwards', () => {
+    writeFileSync(join(site, 'redirects.json'), '[]\n');
+    commit();
+    rename('past.mdx', 'gone.mdx');
+    commit();
+    rmSync(join(site, 'content', 'gone.mdx'));
+    commit();
+    // Another article takes the address of the deleted one: the first never lived there.
+    rename('staged.mdx', 'gone.mdx');
+    commit();
+
+    expect(read()).toEqual([{ from: 'content/staged.mdx', to: 'content/gone.mdx' }]);
+  });
+
   it("counts from the repository's first commit when it adds the file, whatever the machine's `log.showRoot`", () => {
     rmSync(join(root, '.git'), { recursive: true, force: true });
     writeFileSync(join(site, 'redirects.json'), '[]\n');

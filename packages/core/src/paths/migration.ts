@@ -14,6 +14,7 @@ import { analyze } from './analyze.js';
 import type { EntryDescriptor } from './descriptor.js';
 import { entryPathOf, extensionOfPath } from './entry-path.js';
 import { folderPagesOf } from './folders.js';
+import { sourceOf, type MigrationRedirect } from './redirects.js';
 import { createUrlBuilder, type UrlOptions } from './url.js';
 
 /** What a migration changes: the default locale, or the notation (implicit or explicit locale folders). */
@@ -24,12 +25,6 @@ export type MigrationTarget =
 /** A file to move, inside its collection: source paths before and after. */
 export interface MigrationMove {
   readonly collection: string;
-  readonly from: string;
-  readonly to: string;
-}
-
-/** A permanent redirect from an old URL to its new one. */
-export interface MigrationRedirect {
   readonly from: string;
   readonly to: string;
 }
@@ -289,23 +284,25 @@ export function planMigration(input: MigrationInput): Result<MigrationPlan, Migr
 /**
  * An earlier table followed by this migration's redirects: earlier targets that moved follow them (one hop),
  * sources that are live URLs again are dropped (loops vanish), this migration's redirects win on a shared source.
+ * Addresses compare as Next matches them (`sourceOf`): the earlier table may be written by hand.
  */
 function compose(
   previous: readonly MigrationRedirect[],
   current: readonly MigrationRedirect[],
   live: ReadonlySet<string>,
 ): readonly MigrationRedirect[] {
-  const next = new Map(current.map((r) => [r.from, r.to]));
-  const table = new Map<string, string>();
+  const next = new Map(current.map((redirect) => [sourceOf(redirect.from), redirect]));
+  const served = new Set([...live].map(sourceOf));
+  const table = new Map<string, MigrationRedirect>();
 
-  for (const { from, to } of previous) table.set(from, next.get(to) ?? to);
+  for (const { from, to } of previous) table.set(sourceOf(from), { from, to: next.get(sourceOf(to))?.to ?? to });
 
-  for (const [from, to] of next) table.set(from, to);
+  for (const [source, redirect] of next) table.set(source, redirect);
 
   return Object.freeze(
     [...table]
-      .filter(([from, to]) => from !== to && !live.has(from))
-      .sort(([a], [b]) => byCode(a, b))
-      .map(([from, to]) => Object.freeze({ from, to })),
+      .filter(([source, { to }]) => source !== sourceOf(to) && !served.has(source))
+      .map(([, { from, to }]) => Object.freeze({ from, to }))
+      .sort((a, b) => byCode(a.from, b.from)),
   );
 }
