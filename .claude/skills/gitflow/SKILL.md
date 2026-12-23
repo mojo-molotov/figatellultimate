@@ -118,7 +118,7 @@ The command reads this table under "## Review" in the train's description, a lin
 
 Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
 
-**Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
+**Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Over 16 trains, the second found something in 14, a third as much as the first (the experiments skill's journal). Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
 
 What a finding is worth here is in the architecture-review skill ("Reviewing a change"): read it before sorting them. How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
