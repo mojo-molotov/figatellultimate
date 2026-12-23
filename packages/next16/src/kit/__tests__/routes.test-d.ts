@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
+import type { OwnFeed } from '../create-site.js';
 import type { NextErrorContextValue } from '../error-page.js';
 import type { NextLocaleDocumentProps } from '../locale-document.js';
 import type { NextArdRoutes, NextSiteAgents, NextSiteCore, SiteCoreTranslator } from '../routes.js';
@@ -25,6 +26,14 @@ describe('createNextSiteCore', () => {
     expectTypeOf<Core<undefined>['ardRoutes']>().toEqualTypeOf<undefined>();
     // @ts-expect-error -- no `agents`, no ARD route to export.
     expectTypeOf<Core<undefined>['ardRoutes']['ard']>().toBeObject();
+  });
+});
+
+describe('OwnFeed', () => {
+  it('narrows a feed by what the feed reads: another name, ignored, would give the whole blog', () => {
+    expectTypeOf<OwnFeed['terms']>().toEqualTypeOf<
+      Readonly<Partial<Record<'authors' | 'series' | 'tags', readonly string[]>>>
+    >();
   });
 });
 
