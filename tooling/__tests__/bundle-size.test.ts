@@ -70,7 +70,8 @@ describe('tooling/bundle-size', () => {
 
   it('weighs an entry with every file of its package it imports, once each, and names its dependencies', async () => {
     const [entry, shared, late] = [
-      "import { a } from './shared.js'; import { useMemo } from 'react'; import './shared.js'; import('./late.js');",
+      // The quotes of a regular expression are no string: what follows them is read too.
+      "import { a } from './shared.js'; import { useMemo } from 'react'; const r = /[`'\"]/; import('./late.js');",
       "import x from '@scope/lib/deep'; export const a = 1;",
       "export { a } from './shared.js';",
     ];

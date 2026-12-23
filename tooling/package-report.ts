@@ -11,6 +11,8 @@
  *     - It informs and never fails on what it finds: a break can be wanted, and the comparison is young. It fails only
  *       when it could not compare: npm out of reach is an error, never "nothing published".
  *     - The published side is npm's own tarball, not a tag built again: it is what users have.
+ *     - What is announced is a package's changesets and its own version: between a release prepared and npm, the
+ *       changesets are gone and the version says it.
  *     - Below 1.0.0 a minor may break, as npm's ranges read it (`^0.1.0` excludes `0.2.0`); a major from then on.
  *
  * Invariants, checked by `__tests__/package-report.test.ts`:
@@ -110,6 +112,20 @@ export function announcedBumpsOf(changesets: readonly string[]): ReadonlyMap<str
   return bumps;
 }
 
+/** The larger of two announcements. */
+const largerOf = (a: Bump | undefined, b: Bump | undefined): Bump | undefined =>
+  [...BUMPS].reverse().find((bump) => bump === a || bump === b);
+
+/** What the repository's version announces over npm's: the changesets become it when a release is prepared. */
+function bumpBetween(published: string, version: string): Bump | undefined {
+  const [old, next] = [published, version].map((text) => text.split(/[.+-]/, 3).map(Number));
+  const at = [0, 1, 2].find((index) => old?.[index] !== next?.[index]);
+
+  if (at === undefined || (next?.[at] ?? 0) < (old?.[at] ?? 0)) return undefined;
+
+  return (['major', 'minor', 'patch'] as const)[at];
+}
+
 /**
  * The bump that breaking changes ask, when what is announced is less.
  *
@@ -191,7 +207,7 @@ export function reportOf(
     const published = before === undefined ? undefined : manifestOf(before).version;
     const changes = published === undefined ? [] : all.filter(({ pkg }) => pkg === name);
     const [now, old] = [entrySizesOf(dir), before === undefined ? [] : entrySizesOf(before)];
-    const announced = bumps.get(name);
+    const announced = largerOf(bumps.get(name), published === undefined ? undefined : bumpBetween(published, version));
 
     return {
       name,
@@ -214,6 +230,9 @@ export function reportOf(
  *
  * @param reports - The report.
  * @returns The two counts.
+ *
+ * @example
+ * countsOf(reports); // { passed: 20, failed: 1 }
  */
 export function countsOf(reports: readonly PackageReport[]): { readonly passed: number; readonly failed: number } {
   const failed = reports.filter(({ expected }) => expected !== undefined).length;
@@ -221,7 +240,15 @@ export function countsOf(reports: readonly PackageReport[]): { readonly passed: 
   return { passed: reports.length - failed, failed };
 }
 
-/** The report in a few lines, one per package that has something to say. */
+/**
+ * The report in a few lines.
+ *
+ * @param reports - The report.
+ * @returns One line per package, joined.
+ *
+ * @example
+ * summaryOf(reports); // '@figatellultimate/core (npm 0.1.0): 1 breaking, 2 check, 9 compatible, announce a minor'
+ */
 export function summaryOf(reports: readonly PackageReport[]): string {
   return reports
     .map(({ name, published, expected, changes }) => {

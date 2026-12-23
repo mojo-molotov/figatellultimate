@@ -42,6 +42,18 @@ describe('package report', () => {
     },
   );
 
+  it('counts as announced the version the changesets already became, before npm has it', async () => {
+    await pack('packages/a', { name: 'a', version: '0.2.0' }, 'export {};');
+    const published = await pack('npm/a', { name: 'a', version: '0.1.9' }, 'export declare const gone: 1;');
+    const packages = publishedPackagesOf(join(fs.basePath, 'packages'));
+    const [bare] = reportOf(packages, () => published, new Map());
+
+    expect(bare).toMatchObject({ announced: 'minor', changes: [{ name: 'gone', verdict: 'breaking' }] });
+    expect(bare?.expected).toBeUndefined();
+    // A later changeset, smaller, takes nothing away.
+    expect(reportOf(packages, () => published, new Map([['a', 'patch']]))[0]?.announced).toBe('minor');
+  });
+
   it('leaves private packages out, and shows one npm does not have as new, without a change', async () => {
     await pack('packages/a', { name: 'a', version: '0.0.0' }, 'export declare const fresh: 1;');
     await pack('packages/b', { name: 'b', version: '0.0.0', private: true }, 'export {};');

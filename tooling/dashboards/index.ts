@@ -57,7 +57,18 @@ export function nextBenchmarkHistory(previous: string, assets: string, run: stri
   return benchmarkHistory(recorded, benchmarkSnapshot(readJsonFile(join(assets, 'benchmark.json')), run, published));
 }
 
-/** The packages' weights, this run's added to those already published; none without the run's report. */
+/**
+ * The packages' weights over time, this run's added to those already published.
+ *
+ * @param previous - The folder of the published dashboard's data.
+ * @param assets - The folder of this run's data.
+ * @param run - The run's id.
+ * @param published - When it is published.
+ * @returns The history; empty without the run's report.
+ *
+ * @example
+ * nextPackageHistory('previous/files', 'files', '42', '2026-12-23T10:00:00Z');
+ */
 export function nextPackageHistory(previous: string, assets: string, run: string, published: string) {
   const data = readJsonFile(join(assets, 'packages.json'));
 
