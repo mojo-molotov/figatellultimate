@@ -706,6 +706,45 @@ describe('source edits', () => {
       },
       'entry-differs',
     ],
+    [
+      'a string in double quotes that differs only by its spaces',
+      'export default { labels: { blog: "Le blog" } };\n',
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['labels'],
+        key: 'blog',
+        value: '"Leblog"',
+      },
+      'entry-differs',
+    ],
+    [
+      'a template that differs only by its spaces',
+      'export default { labels: { blog: `Le blog` } };\n',
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['labels'],
+        key: 'blog',
+        value: '`Leblog`',
+      },
+      'entry-differs',
+    ],
+    [
+      'a string that differs only by its spaces, after an escaped quote',
+      "export default { labels: { blog: 'L\\'eau douce' } };\n",
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['labels'],
+        key: 'blog',
+        value: "'L\\'eaudouce'",
+      },
+      'entry-differs',
+    ],
   ])('reports %s, the file left as it was', (_, code, edit, conflict) => {
     const source = createSourceProject().createSourceFile('config.ts', code);
 
