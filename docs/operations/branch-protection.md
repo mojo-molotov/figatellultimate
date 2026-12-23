@@ -26,6 +26,8 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 - `Joins dev on a train`, by `tooling/train-notice.ts` once CI is green, to trains and to the back-merge of `main`.
 - `Review answered`, by `tooling/train-merge.ts` just before it merges.
 
+`main` will require one more, `Ready for main`, once a first batch has received it: `tooling/main-merge.ts` gives it just before it merges, to a batch that brings `dev` alone and whose workflows are green, to a hotfix whose review is answered, to a version pull request that changes nothing else. Required before that, it would hold every batch: GitHub offers a status only after receiving it.
+
 ## Snapshots
 
 - [`.github/branch-protection/dev.json`](../../.github/branch-protection/dev.json)
