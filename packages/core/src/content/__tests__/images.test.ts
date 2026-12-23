@@ -64,8 +64,17 @@ describe('localImageReferences', () => {
     ).toBe('/img/a.png');
   });
 
+  it.each([
+    ['a bracket left open', '![Range [0, 1)](/img/a.png)'],
+    ['a pair of brackets', '![Figure [2]: a map](/img/a.png)'],
+    ['escaped brackets', String.raw`![a \[b\] c](/img/a.png)`],
+    ['an image never closed before it', '![never closed ![b](/img/a.png)'],
+  ])('reads an image whose text holds %s', (_, body) => {
+    expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)])[0]?.image).toBe('/img/a.png');
+  });
+
   // From half a second to over ten when each opening was read to the end of the text.
-  it.each(['![', '<img '])('reads a long text of “%s” at once', (opening) => {
+  it.each(['![', String.raw`!\\[`, String.raw`![\\`, '<img '])('reads a long text of “%s” at once', (opening) => {
     const text = opening.repeat(200_000 / opening.length);
     const start = Date.now();
 
