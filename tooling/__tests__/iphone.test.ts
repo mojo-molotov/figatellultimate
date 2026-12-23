@@ -78,6 +78,11 @@ describe('iphone:check, the walk', () => {
     `READER ${JSON.stringify({ kind: 'opened', by: 'next', from: 'Home', to, positions: [0, position], good: position === 0 })}`;
 
   const look = (option: string, chosen = true): string => `READER ${JSON.stringify({ kind: 'look', option, chosen })}`;
+
+  const missing = (option: string): string =>
+    `READER ${JSON.stringify({ kind: 'missing', option, look: 'Plein+Sombre' })}`;
+
+  const LOST = 'READER {"kind":"lost","why":"the page went away"}';
   const END = 'READER {"kind":"end"}';
   const expected = { steps: 4, looks: ['Plein+Sombre'] };
   const chosen = [look('Plein'), look('Sombre')];
@@ -99,30 +104,26 @@ describe('iphone:check, the walk', () => {
     expect(againOf({ ...walk, looks: ['Plein+Clair'] })).toBe(`${command} --look 'Plein+Clair'`);
   });
 
-  it('blames the dialog for no look that a stopped walk never asked for', () => {
-    const lost = 'READER {"kind":"lost","why":"the page went away"}';
-    const lines = [look('Plein'), look('Clair'), opened('A'), lost];
-
-    expect(readWalk(lines.join('\n'), { steps: 1, looks: ['Plein+Clair', 'Plein+Clair'] }).problems).toEqual([
-      expect.stringContaining('the page went away'),
-      expect.stringContaining('did not reach its end'),
-    ]);
-  });
-
-  it('counts the looks: an option found in one may be missing from another', () => {
-    const lines = [look('Plein'), look('Clair'), look('Plein'), opened('A'), opened('B'), END];
-
-    expect(readWalk(lines.join('\n'), { steps: 2, looks: ['Plein+Clair', 'Plein+Clair'] }).problems).toEqual([
-      expect.stringContaining('"Clair" was not found in the appearance dialog, 1 time(s) of 2'),
-    ]);
-  });
-
   it.each([
     ['passes when each page is at its top', [...chosen, opened('A'), opened('B'), END], []],
     ['names a page that opened elsewhere', [...chosen, opened('A'), opened('B', 6102), END], ['"B", opened by "next"']],
     ['fails without its end', [...chosen, opened('A'), opened('B')], ['did not reach its end']],
     ['fails when too few pages opened', [...chosen, opened('A'), END], ['Only 1 pages opened, 2 at least']],
-    ['fails when a look was not found', [look('Plein'), opened('A'), opened('B'), END], ['"Sombre" was not found']],
+    [
+      'fails when a look was not found',
+      [look('Plein'), missing('Sombre'), opened('A'), opened('B'), END],
+      ['"Sombre" was not found in the appearance dialog, for Plein+Sombre'],
+    ],
+    [
+      'names it when the walk stops later',
+      [look('Plein'), missing('Sombre'), opened('A'), opened('B'), LOST],
+      ['"Sombre" was not found', 'the page went away', 'its end'],
+    ],
+    [
+      'blames the dialog for no look that a stopped walk never reached',
+      [look('Plein'), opened('A'), opened('B'), LOST],
+      ['the page went away', 'its end'],
+    ],
     [
       'fails when a look was not taken',
       [look('Plein'), look('Sombre', false), opened('A'), opened('B'), END],
