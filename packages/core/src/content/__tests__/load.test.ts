@@ -364,9 +364,13 @@ describe('loadContent: frontmatter inherited between translations', () => {
       ),
   });
 
-  /** The same source, completing each file itself before its transform, with what core hands it. */
+  /**
+   * The same source, completing each file itself before its transform, with what core hands it. Core then has nothing
+   * left to complete: a source that failed to would be hidden, were core allowed to do it after.
+   */
   const completing = (documents: readonly SourceDocument[]): ContentSource => ({
     ...validating([]),
+    validate: (_collection, sourcePath) => Promise.reject(new Error(`${sourcePath} was completed by the source.`)),
     async *documents(options) {
       await Promise.resolve();
       const writtenOf = (path: string) => documents.find((one) => one.sourcePath === path)?.written?.frontmatter;
@@ -424,6 +428,66 @@ describe('loadContent: frontmatter inherited between translations', () => {
     });
     // The default locale's version, valid as written, is not validated again.
     expect(assembly.entries.find((entry) => entry.descriptor.locale === 'fr')?.data).not.toHaveProperty('validated');
+  });
+
+  // What the file writes, what the transform made of it, what the schema gives back: which one the page gets.
+  it.each<{
+    readonly title: string;
+    readonly valid: boolean;
+    readonly transformed: Readonly<Record<string, unknown>>;
+    readonly validated: Readonly<Record<string, unknown>>;
+    readonly expected: Readonly<Record<string, unknown>>;
+  }>([
+    {
+      title: 'a field the transform rewrote stays as it made it',
+      valid: true,
+      transformed: { title: 'THE LESSON' },
+      validated: { title: 'The lesson' },
+      expected: { title: 'THE LESSON' },
+    },
+    {
+      title: 'a field rewritten from a frontmatter the schema refused is the schema’s',
+      valid: false,
+      transformed: { title: 'THE LESSON' },
+      validated: { title: 'The lesson' },
+      expected: { title: 'The lesson' },
+    },
+    {
+      title: 'a field the transform dropped comes back from the schema',
+      valid: true,
+      transformed: {},
+      validated: { title: 'The lesson' },
+      expected: { title: 'The lesson' },
+    },
+    {
+      title: 'a field the transform added survives a schema that knows it as empty',
+      valid: true,
+      transformed: { title: 'The lesson', summary: 'computed' },
+      validated: { title: 'The lesson', summary: undefined },
+      expected: { title: 'The lesson', summary: 'computed' },
+    },
+    {
+      title: 'a field the transform added gives way to the schema’s default',
+      valid: true,
+      transformed: { title: 'The lesson', level: 'computed' },
+      validated: { title: 'The lesson', level: 'beginner' },
+      expected: { title: 'The lesson', level: 'beginner' },
+    },
+  ])('$title', async ({ valid, transformed, validated, expected }) => {
+    const english = { ...version('en/lesson.mdx', { title: 'The lesson' }, valid), data: transformed };
+
+    const source: ContentSource = {
+      ...validating([version('lesson.mdx', french, true), english]),
+      validate: (_collection, _sourcePath, { cover, date }) => Promise.resolve(ok({ ...validated, cover, date })),
+    };
+
+    const { entries } = await load(source, ['lesson.mdx', 'en/lesson.mdx']);
+
+    expect(entries.find((entry) => entry.descriptor.locale === 'en')?.data).toStrictEqual({
+      ...expected,
+      cover: french.cover,
+      date: french.date,
+    });
   });
 
   it('reports a required shared field with no default version to take it from, naming the locale and key', async () => {
