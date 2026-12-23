@@ -121,8 +121,9 @@ export function renderMermaidLib(
 
         if (focusId !== undefined) imported.querySelector<SVGElement>(`[data-id="${CSS.escape(focusId)}"]`)?.focus();
       })
-      .catch(() => {
-        // Keep the built-in zero-dependency SVG fallback if Mermaid fails.
+      .catch((error: unknown) => {
+        // The built-in SVG stays; why it did is said to whoever looks.
+        console.warn('Mermaid could not draw this diagram, its simpler version stays:', error);
       });
   };
 

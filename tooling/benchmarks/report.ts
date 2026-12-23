@@ -3,6 +3,7 @@ import { availableParallelism, cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
 
 import type { BenchmarkMeasurement } from './measurement.ts';
+import { hoverOnly } from '../dashboards/kit.ts';
 import { REPORT_THEME_CSS } from '../reports-index.ts';
 import { cacheRows, cacheWorth, STEPS, type BenchmarkCacheSize } from './caches.ts';
 import { copySpeedscope, type BenchmarkProfile } from './profiles.ts';
@@ -1448,7 +1449,7 @@ if (raw && inspector && svgWrap && selectionCount) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${REPORT_THEME_CSS}
+<style>${hoverOnly(`${REPORT_THEME_CSS}
 :root {
   --duration: #2563eb;
   --memory: #7c3aed;
@@ -1717,7 +1718,7 @@ thead th:first-child, tbody td.col-step, tbody td:first-child { text-align: left
   .control-block { width: 100%; }
   .control-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .ctrl-btn { padding: 0.48rem 0.35rem; font-size: 0.76rem; white-space: normal; text-align: center; line-height: 1.25; }
-}
+}`)}
 </style>
 </head>
 <body>

@@ -13,6 +13,9 @@ export interface Served {
   readonly location: string | null;
 }
 
+/** How long one page may take: stops a hang, never judges a slow machine. */
+const ANSWER_MS = 30_000;
+
 /** Fails when something already listens on the port: its answers would pass for the built site's. */
 async function assertFree(port: number): Promise<void> {
   const probe = createServer().listen(port);
@@ -30,7 +33,8 @@ async function assertFree(port: number): Promise<void> {
  * @param paths - The paths, with their query string.
  * @param port - A free port.
  * @returns Each path's answer.
- * @throws {Error} When the site does not start (not built, port taken) or does not answer within thirty seconds.
+ * @throws {Error} When the site does not start (not built, port taken), or when it or one of its pages does
+ *     not answer within thirty seconds.
  */
 export async function serve(paths: readonly string[], port: number): Promise<ReadonlyMap<string, Served>> {
   const base = `http://localhost:${String(port)}`;
@@ -46,10 +50,10 @@ export async function serve(paths: readonly string[], port: number): Promise<Rea
 
   try {
     await once(server, 'spawn');
-    const deadline = Date.now() + 30_000;
+    const deadline = Date.now() + ANSWER_MS;
 
     while (
-      !(await fetch(base).then(
+      !(await fetch(base, { signal: AbortSignal.timeout(ANSWER_MS) }).then(
         ({ ok }) => ok,
         () => false,
       ))
@@ -64,7 +68,12 @@ export async function serve(paths: readonly string[], port: number): Promise<Rea
     return new Map(
       await Promise.all(
         paths.map(async (path): Promise<[string, Served]> => {
-          const response = await fetch(`${base}${path}`, { redirect: 'manual' });
+          const response = await fetch(`${base}${path}`, {
+            redirect: 'manual',
+            signal: AbortSignal.timeout(ANSWER_MS),
+          }).catch((cause: unknown) => {
+            throw new Error(`${path} got no answer from the built site`, { cause });
+          });
 
           return [
             path,

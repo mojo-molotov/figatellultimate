@@ -56,10 +56,29 @@ export function parseMilestones(raw: unknown): readonly MilestoneInfo[] {
   return list.sort((a, b) => a.number - b.number);
 }
 
+/** Rounds the closed share to steps: the last one only when nothing is open, the first as soon as one is closed. */
+function closedSteps(closed: number, total: number, steps: number): number {
+  if (total <= 0 || closed <= 0) return 0;
+
+  return closed >= total ? steps : Math.min(steps - 1, Math.max(1, Math.round((closed / total) * steps)));
+}
+
+/**
+ * The share of closed issues as a whole percentage, which never rounds up to done nor down to not started.
+ *
+ * @param closed - How many are closed.
+ * @param total - How many there are; none gives 0.
+ * @returns 0 to 100: 100 only when every issue is closed, 0 only when none is.
+ * @example
+ * percentClosed(399, 400); // 99
+ */
+export function percentClosed(closed: number, total: number): number {
+  return closedSteps(closed, total, 100);
+}
+
 /** Renders a fixed-width Unicode progress bar for Markdown tables. */
 export function progressBar(closed: number, total: number, width = 10): string {
-  const ratio = total <= 0 ? 0 : Math.min(1, Math.max(0, closed / total));
-  const filled = Math.round(ratio * width);
+  const filled = closedSteps(closed, total, width);
 
   return `${'█'.repeat(filled)}${'░'.repeat(width - filled)}`;
 }
@@ -71,7 +90,7 @@ export function formatRoadmap(milestones: readonly MilestoneInfo[]): string {
 
   const rows = milestones.map((m) => {
     const total = m.openIssues + m.closedIssues;
-    const pct = total === 0 ? 0 : Math.round((m.closedIssues / total) * 100);
+    const pct = percentClosed(m.closedIssues, total);
     const label = m.url.length > 0 ? `[${m.title}](${m.url})` : m.title;
 
     totalOpen += m.openIssues;
@@ -81,7 +100,7 @@ export function formatRoadmap(milestones: readonly MilestoneInfo[]): string {
   });
 
   const grandTotal = totalOpen + totalClosed;
-  const grandPct = grandTotal === 0 ? 0 : Math.round((totalClosed / grandTotal) * 100);
+  const grandPct = percentClosed(totalClosed, grandTotal);
 
   const totalRow = `| **Total** | Overall roadmap progress. | \`${progressBar(totalClosed, grandTotal)}\` **${String(totalClosed)} / ${String(grandTotal)} (${String(grandPct)}%)** | **${String(totalOpen)} open** |`;
 
