@@ -184,13 +184,12 @@ export default { nav } as const;
     const files = memoryFiles({});
 
     await applyPlan(planOf(['pages']), files);
-    // The user pinned another version since.
+    // The user pinned another version since, and replaced a package by theirs.
     files.contents.set(
       'package.json',
-      (files.contents.get('package.json') ?? '').replace(
-        '"@figatellultimate/core": "0.1.0"',
-        '"@figatellultimate/core": "0.0.9"',
-      ),
+      (files.contents.get('package.json') ?? '')
+        .replace('"@figatellultimate/core": "0.1.0"', '"@figatellultimate/core": "0.0.9"')
+        .replace('"@figatellultimate/site": "0.1.0"', '"zod": "4.0.0"'),
     );
     files.writes.length = 0;
     const result = await applyPlan(planOf(['pages', 'blog']), files, { installed: ['base', 'pages'] });
@@ -201,9 +200,13 @@ export default { nav } as const;
       written: true,
     });
     expect(JSON.parse(files.contents.get('package.json') ?? '')).toMatchObject({
-      dependencies: { '@figatellultimate/core': '0.0.9', '@figatellultimate/site': '0.1.0' },
+      dependencies: { '@figatellultimate/core': '0.0.9', '@figatellultimate/site': '0.1.0', zod: '4.0.0' },
       figatellultimate: { features: ['base', 'pages', 'blog'] },
     });
+    // In the order npm and pnpm write them, the new one among the others.
+    expect(files.contents.get('package.json')).toMatch(
+      /core": "0\.0\.9",\s+"@figatellultimate\/site": "0\.1\.0",\s+"zod"/,
+    );
   });
 
   it.each<[string, (path: string, text: string) => string]>([
@@ -244,6 +247,8 @@ export default { nav } as const;
     const files = memoryFiles({});
 
     await applyPlan(planOf(['pages', 'blog']), files);
+    // Laid out by a person: nothing to add is no reason to lay it out again.
+    files.contents.set('package.json', JSON.stringify(JSON.parse(files.contents.get('package.json') ?? '')));
     const before = new Map(files.contents);
 
     files.writes.length = 0;
@@ -330,7 +335,7 @@ export default { nav } as const;
     expect(files.contents).toEqual(before);
   });
 
-  it.each<[string, SourceEdit, string]>([
+  it.each<[string, SourceEdit, string, string]>([
     [
       'an entry whose value differs',
       {
@@ -342,13 +347,21 @@ export default { nav } as const;
         value: "'Home'",
       },
       'entry-differs',
+      "home: 'Home'",
     ],
     [
       'a name imported from another module',
       { kind: 'import', file: CONFIG, from: 'elsewhere', names: ['defineConfig'] },
       'import-clash',
+      "import { defineConfig } from 'elsewhere';",
     ],
-  ])('reports %s as a conflict', async (_, edit, code) => {
+    [
+      'a type imported from another module',
+      { kind: 'import', file: CONFIG, from: 'elsewhere', names: ['defineConfig'], typeOnly: true },
+      'import-clash',
+      "import type { defineConfig } from 'elsewhere';",
+    ],
+  ])('reports %s as a conflict, with the code to add by hand', async (_, edit, code, fragment) => {
     const registry = defineFeatures([
       ...REGISTRY.list,
       defineFeature({ id: 'clash', kind: 'addon', summary: 'Clashes', requires: ['base'], edits: () => [edit] }),
@@ -363,7 +376,7 @@ export default { nav } as const;
 
     const result = await applyPlan(plan.value, files, { installed: ['base', 'pages'] });
 
-    expect(result.ok ? [] : result.errors.map((error) => error.code)).toEqual([code]);
+    expect(result.ok ? [] : result.errors.map((error) => [error.code, error.fragment])).toEqual([[code, fragment]]);
   });
 
   it('puts an object on a member per line once a new member would take it past 120 columns', async () => {

@@ -58,6 +58,34 @@ describe('gather', () => {
     expect(prompts.asked).not.toContain('Which locale is served at the root?');
   });
 
+  // Every flag of the rest, one left out at a time.
+  it.each(['origin', 'theme', 'palette', 'notation', 'search', 'llms', 'tailwind', undefined])(
+    'offers to customize the rest as long as a flag of it is missing: %s',
+    async (missing) => {
+      const flags = {
+        origin: 'https://my-site.dev',
+        theme: 'full',
+        palette: 'calanque',
+        notation: 'explicit',
+        search: true,
+        llms: false,
+        tailwind: false,
+      };
+
+      const given = Object.fromEntries(Object.entries(flags).filter(([flag]) => flag !== missing));
+      const prompts = scriptedPrompts([false]);
+
+      const gathered = await gather(
+        { directory: 'site', sections: [], locales: ['fr'], yes: false, ...given },
+        prompts,
+        CWD,
+      );
+
+      expect(gathered.kind).toBe('answers');
+      expect(prompts.asked).toEqual(missing === undefined ? [] : ['Customize the rest? (address, layout, bricks…)']);
+    },
+  );
+
   it('names the flags missing outside a terminal', async () => {
     expect(await gather({ locales: ['fr'], yes: false }, undefined, CWD)).toEqual({
       kind: 'missing',
