@@ -13,7 +13,7 @@ Some costs are read in the code, no benchmark needed: what is done for everythin
 
 ## Workflow
 
-Search the wiki first (the research-wiki skill): the figure may be there, or the attempt already dropped. Add yours at the end, the failures too.
+Search `.ai/wiki/` first (the llms-wiki skill): the figure may be there, or the attempt already dropped. Add yours at the end, the failures too.
 
 1. **Measure first:** run the relevant benchmark or profiler (`tooling/benchmarks.ts`, `pnpm bundle:size`, or Lighthouse) and record the baseline numbers, OS, Node.js version, and workload.
 2. **Form a bounded hypothesis:** state the suspected bottleneck, the expected gain, and acceptable trade-offs in complexity, memory, and bundle size.

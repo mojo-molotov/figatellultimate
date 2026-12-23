@@ -89,6 +89,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
+| `llms-wiki` | what was already measured or dropped on the subject, and whether its notes are fed and moved into the repository |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
@@ -98,7 +99,6 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `regression-first` | whether bug fixes are reproduced and guarded by meaningful regression tests |
 | `report-dashboards` | whether dashboard decisions, comparisons, accessibility and retention match the published data |
 | `report-reset` | whether report resets leave main and dev untouched and rebuild cleanly |
-| `research-wiki` | what was already measured or dropped on the subject, and whether its notes are fed and moved into the repository |
 | `scaffold-brick` | whether what the scaffolder writes follows the library |
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |

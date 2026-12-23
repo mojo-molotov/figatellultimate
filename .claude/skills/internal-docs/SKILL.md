@@ -21,7 +21,7 @@ Use this skill whenever adding, moving, or updating repository documentation for
 | `operations/` | runbooks: releases, branch protection, dependencies |
 | `guides/` | what exists and is promised or explained to users, not yet on the site |
 
-A plan or a design note goes on its issue, a decision in the header of the module it shapes, a way of working in a skill. In December 2026, 32 of 53 files were plans, general advice or copies of the site: nothing linked to most of them, and several had become false within two days. Before adding a file, name who will open it and from which link.
+Figures, dead ends and readings that only language models use go to `.ai/wiki/` (the llms-wiki skill). A plan or a design note goes on its issue, a decision in the header of the module it shapes, a way of working in a skill. In December 2026, 32 of 53 files were plans, general advice or copies of the site: nothing linked to most of them, and several had become false within two days. Before adding a file, name who will open it and from which link.
 
 ## Architecture documentation rule (never stale)
 
