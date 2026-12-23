@@ -45,5 +45,11 @@ describe('menu navigation', () => {
     first.getBoundingClientRect = () => new DOMRect(0, -30, 200, 20);
     revealNextMenuItem(keyboard(list, 'Home', first));
     expect(list.scrollTop).toBe(10);
+
+    // A shortcut of the browser's or of the system's: the menu's place is not its business.
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])
+      revealNextMenuItem({ ...keyboard(list, 'PageDown'), [modifier]: true });
+
+    expect(list.scrollTop).toBe(10);
   });
 });

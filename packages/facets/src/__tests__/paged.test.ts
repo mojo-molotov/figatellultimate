@@ -52,6 +52,7 @@ describe('a listing paginated in its path', () => {
 
   it.each([
     ['/blog/news', '', '/blog/news'],
+    ['/blog/news', '?page=1', '/blog/news'],
     ['/blog/news', '?page=2', '/blog/news/page/2'],
     ['/blog/news/', '?page=3', '/blog/news/page/3/'],
     ['/', '?page=2', '/page/2'],
