@@ -59,6 +59,7 @@ describe('reviewProblems', () => {
       [['1', `\`${HEAD}\``, '1', '#1', 'answered: a limit #9 lifts', 'none: a slip']],
     ],
     ['a fix of prose proved by a command', [found, proof('#4')]],
+    ['a fix given with the head of its wagon', [[...found.slice(0, 4), '#4 (38025c309535)', 'commits'], clean]],
   ])('accepts %s', (_, passes) => {
     expect(reviewProblems(body(...passes), HEAD, SKILLS, since)).toEqual([]);
   });

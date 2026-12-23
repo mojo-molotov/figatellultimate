@@ -93,6 +93,16 @@ describe('the repository’s skills', () => {
     expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });
   });
 
+  it('merge a pull request by the commands that check it, never by hand, as CLAUDE.md and docs/ do @allure.label.tag:docs', () => {
+    const texts = [...files].filter((path) => /^(?:CLAUDE\.md|(?:\.claude|docs)\/.+\.md)$/.test(path));
+
+    // The words of a command to run, a mention aside: what follows is a number, a placeholder or an option.
+    const byHand = /gh pr merge [<\d"$-]|--match-head-commit [<"$]/;
+
+    expect(texts.length).toBeGreaterThan(skills.length);
+    expect(texts.filter((path) => byHand.test(readFileSync(join(ROOT, path), 'utf8')))).toEqual([]);
+  });
+
   it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone @allure.label.tag:docs', () => {
     const rowsOf = (text: string, pattern: RegExp): (string | undefined)[] =>
       [...text.matchAll(pattern)].map(([, name]) => name).sort();
