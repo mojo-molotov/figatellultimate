@@ -29,6 +29,7 @@ import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
 import type { Entry } from './assemble.js';
 import { withoutCode } from './code.js';
+import { LINK, LINK_LABEL } from './labels.js';
 import { termPagesOf } from './term-pages.js';
 
 /** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */
@@ -42,9 +43,9 @@ export interface DeadLinksInput {
 }
 
 const LINKS = [
-  /(?<!!)\[[^\]]*\]\(\s*<?(\/[^)\s>]*)/g,
-  /^ {0,3}\[[^\]]+\]:\s*<?(\/[^\s>]*)/gm,
-  /\bhref=["'](\/[^"']*)["']/g,
+  new RegExp(String.raw`(?<!!)${LINK}\s*<?(?<address>\/[^)\s>]*)`, 'g'),
+  new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>\/[^\s>]*)`, 'gm'),
+  /\bhref=["'](?<address>\/[^"']*)["']/g,
 ];
 
 /** The address of a page, as compared: decoded, without query, fragment nor trailing slash; `undefined` for a file. */
@@ -146,7 +147,9 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
     const dead = new Map<string, string>();
 
     for (const pattern of LINKS) {
-      for (const [, link = ''] of prose.matchAll(pattern)) {
+      for (const { groups } of prose.matchAll(pattern)) {
+        const link = groups?.['address'] ?? '';
+
         const page = pageOf(link);
 
         if (page !== undefined && !site.answers(link) && !dead.has(page)) dead.set(page, link);
