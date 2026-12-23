@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { drawTree, drawTreeBlocks, remarkFileTrees } from '../../examples/next/lib/file-trees.ts';
+import { drawTree, remarkFileTrees } from '../../examples/next/lib/file-trees.ts';
+import { llmsMarkdownOf } from '../../packages/content-collections/src/llms.ts';
 import { catalog, resolve } from '../../packages/scaffold/src/index.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -42,9 +43,13 @@ describe('the file trees of the pages', () => {
       'app/',
       '  [[...url]]/page.tsx',
       '',
+      '',
       '$ figatellultimate build',
       '  content/blog',
       '      → write it',
+      '',
+      '    2  errors',
+      '  see above',
     ].join('\n');
 
     const drawn = [
@@ -56,24 +61,33 @@ describe('the file trees of the pages', () => {
       'app/',
       '└── [[...url]]/page.tsx',
       '',
+      '',
       '$ figatellultimate build',
       '  content/blog',
       '      → write it',
+      '',
+      '    2  errors',
+      '  see above',
     ].join('\n');
 
     expect(drawTree(list)).toBe(drawn);
 
-    // The page, and what is read from its source, get the same drawing; another block is left alone.
+    // Another block is left alone.
     const code = { type: 'code', lang: 'tree', value: list };
     const other = { type: 'code', lang: 'sh', value: list };
 
     remarkFileTrees()({ type: 'root', children: [{ type: 'listItem', children: [code] }, other] });
     expect(code).toEqual({ type: 'code', lang: 'text', value: drawn });
     expect(other).toEqual({ type: 'code', lang: 'sh', value: list });
+  });
 
-    expect(drawTreeBlocks(`Text\n\n\`\`\`tree valid\n${list}\n\`\`\`\n\n\`\`\`sh\n${list}\n\`\`\``)).toBe(
-      `Text\n\n\`\`\`text valid\n${drawn}\n\`\`\`\n\n\`\`\`sh\n${list}\n\`\`\``,
-    );
+  // Each place a block can take in a page, where a search for its first and last lines goes wrong.
+  it.each([
+    ['in a list', '- x\n\n  ```tree valid\n  a/\n    b\n  ```', '- x\n\n  ```text valid\n  a/\n  └── b\n  ```'],
+    ['empty, before a command', '```tree\n```\n\n```sh\n  ls\n```', '```text\n```\n\n```sh\n  ls\n```'],
+    ['shown in an example', '````mdx\n```tree\na/\n  b\n```\n````', '````mdx\n```tree\na/\n  b\n```\n````'],
+  ])('gives LLMs the drawing of the page, a block %s included', (_, page, markdown) => {
+    expect(llmsMarkdownOf(page, { remarkPlugins: [remarkFileTrees] })).toBe(`${markdown}\n`);
   });
 
   it.each(['a/\n    b', 'a/\n   b', '  a'])('refuses %j, which skips a level or half of one', (list) => {
@@ -109,9 +123,13 @@ describe('the file trees of the pages', () => {
   });
 
   it('are never drawn by hand, in any Markdown of the repository @allure.label.tag:docs', () => {
-    const drawn = execFileSync('git', ['ls-files', '-z', '*.md', '*.mdx'], { cwd: ROOT, encoding: 'utf8' })
+    // The files as they are on the disk: a page not added yet counts, a deleted one does not.
+    const listed = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '*.md', '*.mdx'];
+
+    const drawn = execFileSync('git', listed, { cwd: ROOT, encoding: 'utf8' })
       .split('\0')
-      .filter((file) => file !== '' && /[├└]── /.test(readFileSync(join(ROOT, file), 'utf8')));
+      .filter((file) => file !== '' && existsSync(join(ROOT, file)))
+      .filter((file) => /[├└]── /.test(readFileSync(join(ROOT, file), 'utf8')));
 
     expect(drawn, 'write them as a list in a `tree` block').toEqual([]);
   });

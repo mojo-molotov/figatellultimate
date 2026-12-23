@@ -125,6 +125,18 @@ describe('llmsMarkdownOf', () => {
     expect(markdown).toBe('1. Installer\n\n1. Configurer\n');
   });
 
+  it("applies the page's remark plugins before the components, which receive what the plugins made", () => {
+    const shout = () => (tree: { children: { type: string; children?: { value?: string | undefined }[] }[] }) => {
+      for (const { type, children = [] } of tree.children)
+        if (type === 'paragraph') for (const child of children) child.value = child.value?.toUpperCase();
+
+      tree.children.push({ type: 'thematicBreak' });
+    };
+
+    expect(llmsMarkdownOf('one\n\n<Note>two</Note>\n', { remarkPlugins: [shout] })).toBe('ONE\n\ntwo\n\n---\n');
+    expect(llmsMarkdownOf('one\n\n<Note>two</Note>\n')).toBe('one\n\ntwo\n');
+  });
+
   it('applies custom evaluation limits to text and component props', () => {
     const seen: unknown[] = [];
 
