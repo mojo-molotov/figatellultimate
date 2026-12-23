@@ -242,6 +242,9 @@ describe('reports publication', () => {
     const remote = join(root, 'remote.git');
 
     git(root, ['init', '--bare', '--quiet', remote]);
+    // Each push kept as its own pack: as loose files, two pushes write their common object at the same path at once,
+    // which Windows refuses.
+    git(remote, ['config', 'receive.unpackLimit', '1']);
 
     await Promise.all([
       publish(root, remote, 'browsers', '48'),
