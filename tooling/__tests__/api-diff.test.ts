@@ -26,6 +26,10 @@ async function changesOf(
     for (const [name, text] of Object.entries(entries)) await fs.create(`${version}/dist/${name}.d.ts`, text);
   }
 
+  // A dependency, which both versions share.
+  await fs.create('after/node_modules/dep/package.json', '{"name":"dep","types":"./index.d.ts"}');
+  await fs.create('after/node_modules/dep/index.d.ts', 'export declare const one: 1; export declare const two: 2;');
+
   // Written with their final separator: a folder is the same one however its path reads.
   const [old, next] = ['before', 'after'].map((version) => join(fs.basePath, version) + sep);
 
@@ -54,7 +58,94 @@ export { Store, KEY, type Box };`,
     expect(changes).toEqual([]);
   });
 
+  it('compares what a namespace declares, by its own name', async () => {
+    const [change, ...others] = await changesOf(
+      { index: 'export declare namespace ns { interface B { x: 1; y: 2 } }' },
+      { index: 'export declare namespace ns { interface B { x: 1 } }' },
+    );
+
+    expect(others).toEqual([]);
+    expect(change).toMatchObject({ name: 'ns.B', verdict: 'breaking', reason: 'lost y' });
+  });
+
   it.each([
+    [
+      'a type nobody can import, lost in part by what takes it',
+      'interface O { x: 1; y: 2 } export declare function a(o: O): 1; export {};',
+      'interface O { x: 1 } export declare function a(o: O): 1; export {};',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a parameter that must now be given, undefined included',
+      'export declare function a(x: 1, y?: 2): 3;',
+      'export declare function a(x: 1, y: 2 | undefined): 3;',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a method that takes less, of a type both taken and given back',
+      'interface O { m(x: string | number): void } export declare function a(o: O): O; export {};',
+      'interface O { m(x: string): void } export declare function a(o: O): O; export {};',
+      'changed',
+      'breaking',
+    ],
+    [
+      'a property that can no longer be written',
+      'export interface a { x: 1 }',
+      'export interface a { readonly x: 1 }',
+      'changed',
+      'check',
+    ],
+    [
+      'a property that a mapped type makes read-only',
+      'export type a = { x: 1 };',
+      'export type a = Readonly<{ x: 1 }>;',
+      'changed',
+      'check',
+    ],
+    [
+      'an accessor that lost its setter',
+      'export declare class a { get x(): 1; set x(value: 1); }',
+      'export declare class a { get x(): 1; }',
+      'changed',
+      'check',
+    ],
+    [
+      'a property that can now be written',
+      'export interface a { readonly x: 1 }',
+      'export interface a { x: 1 }',
+      'changed',
+      'compatible',
+    ],
+    [
+      'any key, no longer accepted',
+      'export declare const a: { [k: string]: 1; x: 1 };',
+      'export declare const a: { x: 1 };',
+      'changed',
+      'breaking',
+    ],
+    [
+      'any key, whose values lost a property',
+      'export declare const a: { [k: string]: { x: 1; y?: 2 } };',
+      'export declare const a: { [k: string]: { x: 1 } };',
+      'changed',
+      'breaking',
+    ],
+    [
+      'another export of a dependency under the same name',
+      "export { one as a } from 'dep';",
+      "export { two as a } from 'dep';",
+      'changed',
+      'breaking',
+    ],
+    [
+      'an export of a dependency that is not there',
+      "export { one as a } from 'absent';",
+      "export { two as a } from 'absent';",
+      'changed',
+      'check',
+    ],
     ['an export added', '', 'export declare const a: 1;', 'added', 'compatible'],
     ['an export removed', 'export declare const a: 1;', 'export {};', 'removed', 'breaking'],
     ['a value that is only a type', 'export declare class a {}', 'export interface a {}', 'changed', 'breaking'],
