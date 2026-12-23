@@ -206,7 +206,6 @@ export {
   type MigrationInput,
   type MigrationMove,
   type MigrationPlan,
-  type MigrationRedirect,
   type MigrationTarget,
   type MigrationWarning,
 } from './paths/migration.js';
@@ -279,4 +278,5 @@ export {
   type RedirectIssue,
   type RedirectIssueKind,
   type VercelRedirect,
+  type MigrationRedirect,
 } from './paths/redirects.js';

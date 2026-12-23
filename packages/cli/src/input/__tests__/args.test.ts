@@ -224,6 +224,8 @@ describe('parseCli', () => {
     expect(parseCli(argv)).toMatchObject({ kind: 'usage-error', message, suggestions, json: false });
     // A program that asked for JSON reads its mistakes in JSON too.
     expect(parseCli(['--json', ...argv])).toMatchObject({ kind: 'usage-error', json: true });
+    expect(parseCli(['--json=true', ...argv])).toMatchObject({ kind: 'usage-error', json: true });
+    expect(parseCli(['--json=false', ...argv])).toMatchObject({ kind: 'usage-error', json: false });
   });
 
   it('an option missing its value is a usage error too, which still names its command', () => {

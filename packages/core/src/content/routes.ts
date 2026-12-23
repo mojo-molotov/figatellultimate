@@ -146,6 +146,7 @@ export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagn
     url: string,
     collection: string,
     sourcePath: string | null,
+    taxonomy?: string,
   ): RouteShadowedDiagnostic[] => {
     const serving = servingOf(route);
 
@@ -157,7 +158,7 @@ export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagn
             severity: 'error',
             collection,
             sourcePath,
-            data: { url, route: own, shadowedBy: serving },
+            data: { url, route: own, shadowedBy: serving, ...(taxonomy === undefined ? {} : { taxonomy }) },
             suggestions: [],
           }),
         ];
@@ -191,13 +192,13 @@ export function routeShadowings(input: RouteShadowingsInput): RouteShadowedDiagn
 
       if (pages === undefined || pages === null) return [];
 
-      const checks = check(pages.base, page.route, page.url, page.taxonomy, null);
+      const checks = check(pages.base, page.route, page.url, page.taxonomy, null, page.taxonomy);
 
       if (page.page !== 1 || pages.index === undefined || page.index === undefined) return checks;
 
       const route = `/${[pages.index, page.term].join('/')}`;
 
-      return [...checks, ...check(pages.index, route, page.index, page.taxonomy, null)];
+      return [...checks, ...check(pages.index, route, page.index, page.taxonomy, null, page.taxonomy)];
     }),
   ];
 }

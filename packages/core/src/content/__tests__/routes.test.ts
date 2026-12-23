@@ -114,7 +114,13 @@ describe('routeShadowings', () => {
         d.sourcePath,
         d.data,
       ]),
-    ).toEqual([['authors', null, { url: '/authors/gustave', route: 'authors', shadowedBy: 'authors/gustave' }]]);
+    ).toEqual([
+      [
+        'authors',
+        null,
+        { url: '/authors/gustave', route: 'authors', shadowedBy: 'authors/gustave', taxonomy: 'authors' },
+      ],
+    ]);
   });
 
   it('reports folder and term indexes shadowed by a more specific route', () => {
@@ -150,6 +156,7 @@ describe('routeShadowings', () => {
       url: '/author-listing/gustave',
       route: 'author-listing',
       shadowedBy: 'author-listing/gustave',
+      taxonomy: 'authors',
     });
   });
 });

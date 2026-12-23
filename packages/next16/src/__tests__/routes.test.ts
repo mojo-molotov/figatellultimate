@@ -378,6 +378,39 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
       },
     );
 
+    it.each([
+      [404, 'which only a post marked noindex carries', {}],
+      // There the flag says nothing of the post itself: the feed of a collection left out of search engines stays.
+      [200, 'when the whole collection is left out of search engines', { indexed: false }],
+    ])('%i to a term %s', async (status, _, more) => {
+      const unlisted = post('unlisted', 'Discret', '2026-11-30', { labels: ['quiet'], authors: ['cleo'] });
+
+      const quiet = {
+        ...options,
+        index: [...index, unlisted],
+        fields: { ...options.fields, ...more },
+        urls: [
+          ...options.urls,
+          {
+            kind: 'entry' as const,
+            collection: 'blog',
+            locale: 'fr',
+            key: 'unlisted',
+            url: unlisted.url,
+            alternates: {},
+            indexed: false,
+          },
+        ],
+      };
+
+      const route = blogFeedRoute(quiet);
+      const bound = blogFeedRoute({ ...quiet, term: { field: 'labels', value: 'quiet' } });
+
+      expect((await get(bound, '/fr/feed.xml')).status).toBe(status);
+      expect((await get(route, '/fr/feed.xml?authors=cleo')).status).toBe(status);
+      expect((await get(route, '/fr/feed.xml?tags=quiet')).status).toBe(status);
+    });
+
     it.each(['?tags=corse', '?series=tour'])('404 to %s once no post has the field at all', async (search) => {
       const bare = index.map((item) => ({ ...item, terms: {} }));
 

@@ -19,6 +19,8 @@
  *     - `readGitLastModifiedMap` reads commit dates in a single `git log` invocation so large sites avoid spawning
  *       one subprocess per content file. The log names every file of every commit: it passes the 1 MiB Node keeps by
  *       default after some months of work, and every date would then be lost without a word, hence `MAX_OUTPUT`.
+ *     - Paths are read as git stores them (`-z`): without it, git quotes and escapes one that holds an accent or a
+ *       quote, a folder above the site's included, and no file under it would find its date.
  *     - Errors are contained cleanly and return `undefined` or an empty map rather than failing builds.
  *     - The CLI's build calls them, once per build: a site sets dates through its frontmatter and its clone's depth,
  *       never by calling them, so the skill published for users describes the dates and leaves these functions out.
@@ -138,18 +140,15 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
     const root = rootRaw === '' ? undefined : toPosix(rootRaw);
     const boundaries = shallow ? shallowBoundaries(run, cwd) : undefined;
     // `--root`: a commit without parents lists its files whatever the machine's `log.showRoot`.
-    const raw = run(['log', '--root', '--format=%x1e%H%x1f%cI%x1f%P', '--name-only', '--'], cwd);
+    const raw = run(['log', '--root', '--format=%x1e%H%x1f%cI%x1f%P', '--name-only', '-z', '--'], cwd);
     const dates = new Map<string, string>();
     // Each file a boundary lists, with the newest such boundary's date.
     const cutOff = new Map<string, string>();
 
     for (const chunk of raw.split('\u001e')) {
-      const trimmed = chunk.trim();
-
-      if (trimmed === '') continue;
-
-      const lines = trimmed.split(/\r?\n/);
-      const [hash = '', stamp, parents = ''] = (lines[0] ?? '').split('\u001f');
+      // The commit's own line, then its files: `<hash>…\0`, a line break, `<path>\0<path>\0`.
+      const [header = '', ...paths] = chunk.split('\0');
+      const [hash = '', stamp, parents = ''] = header.split('\u001f');
       const date = validDateString(stamp);
 
       if (date === undefined) continue;
@@ -157,12 +156,10 @@ export function readGitLastModifiedMap(cwd: string, options: GitLastModifiedOpti
       // Where the fetched history starts, not a file's change: without the file, a commit without parents.
       const cut = boundaries === undefined ? shallow && parents.trim() === '' : boundaries.has(hash.trim());
 
-      for (let i = 1; i < lines.length; i += 1) {
-        const line = lines[i]?.trim();
+      for (const [i, path] of paths.entries()) {
+        const key = toPosix(i === 0 ? path.replace(/^\n/, '') : path);
 
-        if (line === undefined || line === '') continue;
-
-        const key = toPosix(line);
+        if (key === '') continue;
 
         if (cut) {
           if (!cutOff.has(key)) cutOff.set(key, date);
