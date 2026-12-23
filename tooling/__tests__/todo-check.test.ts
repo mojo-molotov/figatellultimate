@@ -27,6 +27,12 @@ describe('the lines of the todolist that are no longer true', () => {
       ['all it names is closed'],
     ],
     ['not an empty list', '**Waiting for the user**\n\nNothing right now.\n', []],
+    ['not a step for their return', '**Waiting for the user**\n\n1. ⬜ When you are back: type /plugin', []],
+    [
+      'a step for their return which waits for something else',
+      '**Waiting for the user**\n\n1. ⬜ When you are back: once merged, tick a box',
+      ['not doable now, it belongs to its task'],
+    ],
     ['not what the user can do now', '**Waiting for the user**\n\n1. ⬜ Settings, General: untick Wikis', []],
   ])('finds %s', (_, todo, reasons) => {
     expect(staleLines(todo, CLOSED).map((line) => line.split(': ').at(-1))).toEqual(reasons);

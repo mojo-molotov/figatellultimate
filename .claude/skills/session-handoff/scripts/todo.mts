@@ -23,6 +23,9 @@ const LATER = /\b(?:later|once|after|when|until|not (?:yet )?(?:written|ready)|w
 /** A try, answered in the conversation: its line would outlive the answer. */
 const TRY = /^(?:\d+\w*\. )?(?:⬜ )?(?:try|test|check)\b/iu;
 
+/** How a step begins for someone away: theirs to do at once on their return, so it is no later step. */
+const BACK = /\bwhen you are back: /i;
+
 const WAITING = '**Waiting for the user**';
 
 /**
@@ -59,9 +62,11 @@ export function staleLines(todo: string, closed: ReadonlySet<number>): readonly 
 
       if (isOver(line)) return [`${short(line)}: all it names is closed`];
 
-      if (TRY.test(line)) return [`${short(line)}: a try, asked in the conversation`];
+      const step = line.replace(BACK, '');
 
-      return LATER.test(line) ? [`${short(line)}: not doable now, it belongs to its task`] : [];
+      if (TRY.test(step)) return [`${short(line)}: a try, asked in the conversation`];
+
+      return LATER.test(step) ? [`${short(line)}: not doable now, it belongs to its task`] : [];
     }),
   ];
 }
