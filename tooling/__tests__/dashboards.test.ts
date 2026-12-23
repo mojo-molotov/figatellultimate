@@ -260,8 +260,10 @@ describe('custom report dashboards', () => {
             url: '/',
             html: { raw: 20000, gzip: 5000, brotli: 4000 },
             scripts: { raw: 100000, gzip: 30000, brotli: 25000 },
+            ownScripts: { raw: 20000, gzip: 6000, brotli: 5000 },
           },
         ],
+        shell: { files: 12, scripts: { raw: 80000, gzip: 24000, brotli: 20000 } },
         navigation: [
           { step: 'open /', rscRequests: 2, bytes: { HTML: 5000, RSC: 4000, JS: 20000, image: 1000, other: 0 } },
         ],

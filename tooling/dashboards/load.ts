@@ -108,6 +108,50 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
 
   const sizes = rt.f(raw, 'sizes');
   const env = rt.f(raw, 'environment');
+  const shell = rt.f(raw, 'shell');
+  const transitions = rt.f(raw, 'transitions');
+
+  if (shell !== undefined || transitions !== undefined) {
+    const kib = (bytes: unknown): string => `${(rt.n(bytes) / 1024).toFixed(1)} KiB`;
+    const card = rt.el('section', 'card');
+    const tiles = rt.el('div', 'stat-grid');
+
+    card.append(
+      rt.el('h2', undefined, 'First Load and Page Changes'),
+      rt.el('p', 'card-note', 'The shell is fetched once and kept: changing page then costs what follows.'),
+    );
+
+    const items: [string, string][] = [
+      ...(shell === undefined
+        ? []
+        : ([
+            [
+              'Shell, scripts of every page (gzip)',
+              `${kib(rt.f(rt.f(shell, 'scripts'), 'gzip'))}, ${String(rt.n(rt.f(shell, 'files')))} files`,
+            ],
+          ] satisfies [string, string][])),
+      ...(transitions === undefined
+        ? []
+        : ([
+            ['A page change, median', kib(rt.f(transitions, 'medianBytes'))],
+            ['Of which JavaScript, median', kib(rt.f(transitions, 'medianScriptBytes'))],
+            [
+              `The heaviest: ${rt.s(rt.f(rt.f(transitions, 'heaviest'), 'step'))}`,
+              kib(rt.f(rt.f(transitions, 'heaviest'), 'bytes')),
+            ],
+          ] satisfies [string, string][])),
+    ];
+
+    for (const [label, value] of items) {
+      const tile = rt.el('div', 'stat-tile');
+
+      tile.append(rt.el('div', 'kpi-label', label), rt.el('div', 'mono', value));
+      tiles.append(tile);
+    }
+
+    card.append(tiles);
+    overview.append(card);
+  }
 
   if (sizes !== undefined || env !== undefined) {
     const tele = rt.el('section', 'card');
@@ -401,6 +445,7 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
     url: rt.s(rt.f(p, 'url')),
     html: rt.f(p, 'html'),
     scripts: rt.f(p, 'scripts'),
+    own: rt.f(p, 'ownScripts'),
   }));
 
   const pagesPanel = document.getElementById('panel-pages');
@@ -439,7 +484,13 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
     const drawPages = (): void => {
       for (const { key, button } of buttons) button.setAttribute('aria-pressed', String(key === mode));
 
-      const shown = pages.map((p) => ({ url: p.url, h: rt.n(rt.f(p.html, mode)), j: rt.n(rt.f(p.scripts, mode)) }));
+      const shown = pages.map((p) => ({
+        url: p.url,
+        h: rt.n(rt.f(p.html, mode)),
+        j: rt.n(rt.f(p.scripts, mode)),
+        own: rt.n(rt.f(p.own, mode)),
+      }));
+
       const maxTot = Math.max(1, ...shown.map(({ h, j }) => h + j));
 
       chartBox.textContent = '';
@@ -467,18 +518,20 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
       const thead = rt.el('thead');
       const hr = rt.el('tr');
 
-      for (const h of ['URL', 'HTML', 'Scripts', 'Total']) hr.append(rt.el('th', h === 'URL' ? undefined : 'num', h));
+      for (const h of ['URL', 'HTML', 'Scripts', 'Without the shell', 'Total'])
+        hr.append(rt.el('th', h === 'URL' ? undefined : 'num', h));
 
       thead.append(hr);
       const tbody = rt.el('tbody');
 
-      for (const { url, h, j } of shown) {
+      for (const { url, h, j, own } of shown) {
         const tr = rt.el('tr');
 
         tr.append(
           rt.el('td', 'mono', url),
           rt.el('td', 'num', kb(h)),
           rt.el('td', 'num', kb(j)),
+          rt.el('td', 'num', kb(own)),
           rt.el('td', 'num', kb(h + j)),
         );
         tbody.append(tr);

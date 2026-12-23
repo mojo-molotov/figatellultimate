@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { FileSystem } from '@japa/file-system';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { writeLoadReport, type LoadMeasurements } from '../load-report.ts';
+import { weighScripts, writeLoadReport, type LoadMeasurements } from '../load-report.ts';
 import { renderMarkdownPage } from '../reports-index.ts';
 
 const fs = new FileSystem(join(import.meta.dirname, '..', '.tmp', randomUUID()));
@@ -32,9 +32,40 @@ const measurements = {
     searchIndexBytes: 1024,
   },
   pages: [
-    { url: '/', html: { raw: 9000, gzip: 3000, brotli: 2500 }, scripts: { raw: 8000, gzip: 2000, brotli: 1500 } },
+    {
+      url: '/',
+      html: { raw: 9000, gzip: 3000, brotli: 2500 },
+      scripts: { raw: 8000, gzip: 2000, brotli: 1500 },
+      ownScripts: { raw: 1000, gzip: 512, brotli: 400 },
+    },
   ],
-  navigation: [{ step: 'open a post', rscRequests: 2, bytes: { HTML: 0, RSC: 1024, JS: 2048, image: 3072, other: 0 } }],
+  shell: { files: 2, scripts: { raw: 7000, gzip: 1536, brotli: 1100 } },
+  navigation: [
+    {
+      step: 'open the home page',
+      kind: 'load',
+      rscRequests: 0,
+      bytes: { HTML: 9216, RSC: 0, JS: 102400, image: 0, other: 0 },
+    },
+    {
+      step: 'open a post',
+      kind: 'transition',
+      rscRequests: 2,
+      bytes: { HTML: 0, RSC: 1024, JS: 2048, image: 3072, other: 0 },
+    },
+    {
+      step: 'sort',
+      kind: 'in place',
+      rscRequests: 0,
+      bytes: { HTML: 0, RSC: 0, JS: 0, image: 0, other: 51200 },
+    },
+    {
+      step: 'an author',
+      kind: 'transition',
+      rscRequests: 1,
+      bytes: { HTML: 0, RSC: 2048, JS: 0, image: 0, other: 0 },
+    },
+  ],
   pagination: {
     serverDelayMs: 300,
     listings: [
@@ -84,9 +115,35 @@ describe('the load test report', () => {
 
     expect(json).toEqual({
       ...measurements,
+      // Of the two changes of page: neither the first load, the heaviest, nor what the sort fetched.
+      transitions: {
+        count: 2,
+        medianBytes: 4096,
+        medianScriptBytes: 1024,
+        heaviest: { step: 'open a post', bytes: 6144 },
+      },
       budgets: [measurements.budgets[0], measurements.budgets[1], { label: 'missing', measured: null, atMost: 10 }],
     });
     expect(JSON.parse(read('results.json'))).toEqual({ passed: 1, failed: 2, skipped: 0 });
+  });
+
+  it('tells the scripts every page loads from those of each, none counted twice', () => {
+    const scripts = (files: Readonly<Record<string, string>>) => new Map(Object.entries(files));
+
+    const { shell, own } = weighScripts(
+      new Map([
+        ['/', scripts({ 'main.js': 'main', 'router.js': 'router' })],
+        ['/blog', scripts({ 'main.js': 'main', 'list.js': 'the list', 'router.js': 'router' })],
+        ['/docs', scripts({ 'router.js': 'router', 'main.js': 'main', 'list.js': 'the list' })],
+      ]),
+    );
+
+    expect(shell).toMatchObject({ files: 2, scripts: { raw: 'main'.length + 'router'.length } });
+    expect([...own].map(([url, { raw }]) => [url, raw])).toEqual([
+      ['/', 0],
+      ['/blog', 'the list'.length],
+      ['/docs', 'the list'.length],
+    ]);
   });
 
   it('draws each bar in proportion to its value, and one over its budget apart', () => {
@@ -95,7 +152,7 @@ describe('the load test report', () => {
 
     expect(long / short).toBeCloseTo(4, 1);
     expect(read('files/times.svg')).toContain('typecheck &lt;tsc&gt;');
-    expect(widthsOf(read('files/navigation.svg'))).toHaveLength(3);
+    expect(widthsOf(read('files/navigation.svg'))).toHaveLength(7);
     expect(budgets.match(/<path class="(\w+)"/g)).toEqual([
       '<path class="s0"',
       '<path class="over"',
