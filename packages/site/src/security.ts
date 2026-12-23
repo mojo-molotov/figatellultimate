@@ -22,7 +22,8 @@
  * Invariants, checked by `security.test.ts`:
  *     - Returned header maps are frozen and omit no required default header.
  *     - CR/LF characters, and what ends a CSP directive or the policy (`;`, `,`), throw a `RangeError`.
- *     - Both headers give the same answer on framing.
+ *     - Both headers give the same answer on framing, unless `csp` gives its own `frame-ancestors`, whose list of sites
+ *       `X-Frame-Options` cannot say: it stays as asked, for the browsers that know only it.
  */
 
 /** Supported Content-Security-Policy directives mapped to ordered source lists. */

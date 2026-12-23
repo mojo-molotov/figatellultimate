@@ -139,7 +139,9 @@ export function cspHashOf(source: string): string {
 
 function normalizeNonce(value: string, directiveName: string): string {
   if (value.length === 0 || /[\s;,'"`]/.test(value)) {
-    throw new Error(`Invalid CSP nonce for ${directiveName}: must be non-empty and free of whitespace or quotes.`);
+    throw new Error(
+      `Invalid CSP nonce for ${directiveName}: must be non-empty and free of whitespace, quotes, "," and ";".`,
+    );
   }
 
   return `'nonce-${value}'`;

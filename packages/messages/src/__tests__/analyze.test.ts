@@ -291,8 +291,8 @@ describe('analyzeMessages', () => {
     ['a number and an open choice', '{x, number}', '{x, select, 1 {A} other {B}}', { kind: 'number' }],
     ['a number and a closed choice', '{x, number}', '{x, select, 1 {A} 2 {B}}', null],
     ['a date and a text', '{x, date}', '{x}', null],
-    ['a date and a number', '{x, date}', '{x, number}', null],
-    ['a date and a plural', '{x, time}', '{x, plural, one {#} many {#} other {#}}', null],
+    ['a date and a number', '{x, date}', '{x, number}', { kind: 'number' }],
+    ['a date, a number and a text', '{x, date} {x, number}', '{x}', null],
     ['a date and a choice', '{x, date}', '{x, select, a {A} other {B}}', null],
   ])('gives one type to an argument used as %s, or refuses it', (_, first, second, expected) => {
     const fr = complete('Notes', '{count, plural, one {#} many {#} other {#}}');

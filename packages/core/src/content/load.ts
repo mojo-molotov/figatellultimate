@@ -336,7 +336,10 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
       }
     }
 
-    const entry = settle(joinEntry(descriptor, document, collection, taxonomies, environment), document);
+    const entry = settle(
+      joinEntry(descriptor, document, collection, taxonomies, environment, locales.default),
+      document,
+    );
 
     if (entry !== undefined) yield { kind: 'entry', entry };
   }
@@ -357,7 +360,10 @@ export async function* streamContent(input: LoadContentInput): AsyncGenerator<Co
       continue;
     }
 
-    const entry = settle(joinEntry(descriptor, completed.value, collection, taxonomies, environment), document);
+    const entry = settle(
+      joinEntry(descriptor, completed.value, collection, taxonomies, environment, locales.default),
+      document,
+    );
 
     if (entry !== undefined) yield { kind: 'entry', entry };
   }

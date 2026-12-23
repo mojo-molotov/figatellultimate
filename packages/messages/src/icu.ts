@@ -48,7 +48,8 @@ function syntaxProblem(error: unknown): { problem: string; offset: number } {
 function typeOfUses(uses: readonly ArgumentType[]): ArgumentType | undefined {
   const kinds = new Set(uses.map(({ kind }) => kind));
 
-  if (kinds.has('date')) return kinds.size === 1 ? DATE : undefined;
+  // A date is given as a `Date` or as its number of milliseconds: the number alone also fits a number.
+  if (kinds.has('date')) return kinds.size === 1 ? DATE : kinds.size === 2 && kinds.has('number') ? NUMBER : undefined;
 
   const selects = uses.filter((use) => use.kind === 'select');
 

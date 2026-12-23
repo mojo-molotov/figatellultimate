@@ -120,6 +120,8 @@ describe('metadataOf', () => {
 
   it.each([
     ['fr', ['en'], 'fr_FR', ['en_US']],
+    // A region of several countries, declared or likely, is no territory.
+    ['es-419', ['eo'], 'es_ES', ['eo']],
     ['pt-BR', ['pt-PT', 'en-GB'], 'pt_BR', ['pt_PT', 'en_GB']],
     ['zh-Hans', ['zh-Hant'], 'zh_CN', ['zh_TW']],
     // Two languages of the site that Open Graph writes alike: the page is not its own alternate.

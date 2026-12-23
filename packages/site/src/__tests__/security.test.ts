@@ -74,16 +74,20 @@ describe('the framing a site allows', () => {
     [undefined, undefined, "frame-ancestors 'none'"],
     ['DENY', undefined, "frame-ancestors 'none'"],
     ['SAMEORIGIN', undefined, "frame-ancestors 'self'"],
+    // The policy's own list, which the other header cannot say.
     ['SAMEORIGIN', { 'Frame-Ancestors': ['https://a.example'] }, 'frame-ancestors https://a.example'],
     ['SAMEORIGIN', { 'frame-ancestors': [] }, undefined],
-  ] as const)('is the same in both headers for %s and %j @allure.label.tag:security', (frameOptions, csp, expected) => {
-    const headers = securityHeadersOf({ frameOptions, csp });
+  ] as const)(
+    'is asked once for both headers, the policy’s own list first: %s and %j @allure.label.tag:security',
+    (frameOptions, csp, expected) => {
+      const headers = securityHeadersOf({ frameOptions, csp });
 
-    expect(headers['X-Frame-Options']).toBe(frameOptions ?? 'DENY');
-    expect(headers['Content-Security-Policy']?.split('; ').find((part) => /^frame-ancestors/i.test(part))).toBe(
-      expected,
-    );
-  });
+      expect(headers['X-Frame-Options']).toBe(frameOptions ?? 'DENY');
+      expect(headers['Content-Security-Policy']?.split('; ').find((part) => /^frame-ancestors/i.test(part))).toBe(
+        expected,
+      );
+    },
+  );
 });
 
 describe('security header host exporters', () => {

@@ -28,6 +28,7 @@
 import { parseContentDate } from '../shared/dates.js';
 import { publishedTimeOf } from './published-time.js';
 import { relatedTargetOf } from './related-key.js';
+import { INHERIT_FIELD } from '../shared/inherit-field.js';
 import { entryIndexing, type EntryIndexing } from '../shared/robots.js';
 import { unusedPatterns, type Analysis, type SourceInput } from '../paths/analyze.js';
 import { matchesReservation, type Collection } from '../declarations/collection.js';
@@ -645,14 +646,28 @@ function articleWarnings(
   ];
 }
 
-/** The texts read as metadata that are written and hold nothing: what reads them does as if they were left out. */
-function emptyFieldWarnings({ descriptor, data }: Entry, { metadata }: Collection): EmptyMetadataFieldDiagnostic[] {
+/**
+ * The texts read as metadata that are written and hold nothing: what reads them does as if they were left out. Never
+ * a field a translation may take from another version: written empty there, it refuses the other's, and one taken
+ * empty is its own file's warning.
+ */
+function emptyFieldWarnings(
+  { descriptor, data }: Entry,
+  { metadata, shared }: Collection,
+  written: Readonly<Record<string, unknown>>,
+  defaultLocale: string | undefined,
+): EmptyMetadataFieldDiagnostic[] {
+  if (Object.hasOwn(written, INHERIT_FIELD)) return [];
+
   const fields = new Set([metadata.title, metadata.metaTitle, metadata.description, metadata.image]);
 
   return [...fields].flatMap((field) => {
     const value = field === undefined ? undefined : data[field];
 
-    return field === undefined || typeof value !== 'string' || value.trim() !== ''
+    return field === undefined ||
+      typeof value !== 'string' ||
+      value.trim() !== '' ||
+      (defaultLocale !== undefined && descriptor.locale !== defaultLocale && shared.includes(field))
       ? []
       : [
           diagnostic({
@@ -684,6 +699,8 @@ export type JoinOutcome =
  * @param collection - Its collection.
  * @param taxonomies - The declared taxonomies.
  * @param environment - Whether drafts and test content are kept.
+ * @param defaultLocale - The locale whose version gives the others the collection's `shared` fields, when they do
+ *   (`streamContent`).
  * @returns The entry with its references resolved and any warnings, its exclusion (a draft, test content), or its errors.
  */
 export function joinEntry(
@@ -692,6 +709,7 @@ export function joinEntry(
   collection: Collection,
   taxonomies: Readonly<Record<string, Taxonomy>>,
   environment: Environment,
+  defaultLocale?: string,
 ): JoinOutcome {
   const references = Object.entries(collection.references).flatMap(([field, taxonomyName]) => {
     // An unknown taxonomy was already reported by `resolveTaxonomies`, before any join.
@@ -740,7 +758,10 @@ export function joinEntry(
   return {
     kind: 'entry',
     entry,
-    warnings: [...emptyFieldWarnings(entry, collection), ...articleWarnings(entry, collection, taxonomies)],
+    warnings: [
+      ...emptyFieldWarnings(entry, collection, document.written?.frontmatter ?? {}, defaultLocale),
+      ...articleWarnings(entry, collection, taxonomies),
+    ],
   };
 }
 
