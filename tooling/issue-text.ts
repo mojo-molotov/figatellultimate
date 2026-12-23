@@ -11,14 +11,15 @@
  * Invariants, checked by `issue-readiness.test.ts` and `evidence-check.test.ts`:
  *     - Both tools find the same criteria in an issue, whatever its examples and its comments hold.
  */
-import { CODE_SPAN, withoutCodeBlocks } from '../packages/core/src/content/code.ts';
+import { codeSpans, withoutCodeBlocks } from '../packages/core/src/content/code.ts';
 
 /** Where the first comment starts, in a text without its code blocks: one shown in a code span is an example. */
 function commentStart(prose: string): number | undefined {
-  for (const { 0: found, index } of prose.matchAll(new RegExp(`${CODE_SPAN.source}|<!--`, 'g')))
-    if (found === '<!--') return index;
+  const spans = codeSpans(prose);
 
-  return undefined;
+  return [...prose.matchAll(/<!--/g)]
+    .map(({ index }) => index)
+    .find((index) => !spans.some(({ start, end }) => start < index && index < end));
 }
 
 /** The text without its comments, one left open to the end. A blank takes the place of each: none makes a heading. */

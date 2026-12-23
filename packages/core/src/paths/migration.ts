@@ -299,7 +299,9 @@ function compose(
   const follow = (to: string): string => {
     const moved = next.get(sourceOf(to));
 
-    return moved === undefined ? to : `${moved.to}${/[?#].*$/.exec(to)?.[0] ?? ''}`;
+    const rest = to.search(/[?#]/);
+
+    return moved === undefined ? to : `${moved.to}${rest === -1 ? '' : to.slice(rest)}`;
   };
 
   const kept = previous
