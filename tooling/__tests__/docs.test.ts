@@ -8,7 +8,8 @@
  *         │    naming test files that exist
  *         ├──> every export: a JSDoc
  *         ├──> every exported function: one `@param` per parameter, `@returns` unless it returns nothing
- *         └──> every public function (reachable from a package entry): shown in an `@example` of its module
+ *         ├──> every public function (reachable from a package entry): shown in an `@example` of its module
+ *         └──> every example of a universal package that states a result (`f(x); // y`): run, and `y` compared
  *     docs/ ──> its folders, each file linked from its README, each relative link leading to a file
  *     every script, tests and the example included ──> no comment cites an issue or pull request number
  *
@@ -22,16 +23,21 @@
  *     - A compound component's parts are shown in their root's example (`<Pagination>` with `<PaginationLink>`):
  *       a public function counts as shown when any `@example` of its module uses it.
  *
- * Limitations: the content of a comment is not judged, only its presence and the absence of process traces and issue
- * numbers; the example app's exports are not checked.
+ *     - Only the packages forbidden any I/O have their examples run: one that writes a file would write it here.
+ *
+ * Limitations: the content of a comment is not judged, only its presence, the result its example states, and the
+ * absence of process traces and issue numbers; an example that needs a value it does not declare is not run; the
+ * example app's exports are not checked.
  */
 import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, matchesGlob, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { compileFunction } from 'node:vm';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { discoverPackages } from '../boundaries/roles.ts';
+import { discoverPackages, UNIVERSAL_ROLES } from '../boundaries/roles.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 
@@ -43,6 +49,35 @@ function sourcesUnder(dir: string): string[] {
     if (entry.isDirectory()) return entry.name === '__tests__' ? [] : sourcesUnder(path);
 
     return /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
+  });
+}
+
+/** Each result an example states after a call, on its line or the next ones: `tocTree([]); // []`. */
+function statedResults(example: string): { readonly before: string; readonly call: string; readonly value: string }[] {
+  const source = ts.createSourceFile('example.ts', example, ts.ScriptTarget.Latest, true);
+  const { statements } = source;
+
+  return statements.flatMap((statement, index) => {
+    if (!ts.isExpressionStatement(statement)) return [];
+
+    const comment = /^\s*?(?:[ \t]*\/\/.*(?:\n|$))+/.exec(
+      example.slice(statement.end, statements[index + 1]?.getStart() ?? example.length),
+    )?.[0];
+
+    if (comment === undefined) return [];
+
+    const before = statements.slice(0, index).filter((other) => !ts.isImportDeclaration(other));
+
+    return [
+      {
+        before: ts.transpile(before.map((other) => other.getText()).join('\n'), { target: ts.ScriptTarget.Latest }),
+        call: statement.expression.getText(),
+        value: comment
+          .replaceAll(/^\s*\/\/ ?/gm, '')
+          .trim()
+          .replace(/\.$/, ''),
+      },
+    ];
   });
 }
 
@@ -437,5 +472,58 @@ describe('documentation', () => {
     });
 
     expect(missing, `missing:\n${missing.join('\n')}`).toEqual([]);
+  });
+
+  it('every example gives the result it states @allure.label.tag:docs', async () => {
+    const universal = packages.filter(({ role }) => UNIVERSAL_ROLES.includes(role)).map(({ dir }) => `${dir}/`);
+    const wrong: string[] = [];
+    let run = 0;
+
+    for (const file of files.filter((path) => universal.some((dir) => path.startsWith(dir)))) {
+      const stated = exportsOf(file)
+        .flatMap(({ doc }) => (doc === undefined ? [] : tagsOf(doc, 'example')))
+        .flatMap((tag) => statedResults(ts.getTextOfJSDocComment(tag.comment) ?? ''));
+
+      if (stated.length === 0) continue;
+
+      const module: unknown = await import(pathToFileURL(join(ROOT, file)).href);
+      const names: [string, unknown][] = Object.entries(typeof module === 'object' && module !== null ? module : {});
+
+      for (const { before, call, value } of stated) {
+        let results: unknown;
+
+        try {
+          results = Reflect.apply(
+            compileFunction(
+              `{ ${before}\nreturn [(${call}\n), (${value}\n)]; }`,
+              names.map(([name]) => name),
+            ),
+            undefined,
+            names.map(([, exported]) => exported),
+          );
+        } catch (error) {
+          // Words instead of a value, or a value the example does not declare: nothing to compare.
+          if (error instanceof SyntaxError || error instanceof ReferenceError) continue;
+
+          wrong.push(`${file}: ${call} throws ${String(error)}`);
+          continue;
+        }
+
+        const both: readonly unknown[] = Array.isArray(results) ? results : [];
+        const [given, expected] = both;
+
+        run += 1;
+
+        try {
+          expect(await given).toEqual(expected);
+        } catch {
+          wrong.push(`${file}: ${call} gives ${JSON.stringify(await given)}, not ${value}`);
+        }
+      }
+    }
+
+    // Precondition: the examples are read and run, not all left aside.
+    expect(run).toBeGreaterThan(60);
+    expect(wrong, wrong.join('\n')).toEqual([]);
   });
 });
