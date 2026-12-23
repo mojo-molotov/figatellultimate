@@ -5,7 +5,7 @@
  * Criteria Explorer (click-to-sort via `rt.sortableHead` + search + area filter), and Matrix Diff (side-by-side
  * comparison across all OS / Cache Components matrix runs), plus a live Matrix Run switcher with parity indicator.
  */
-import { counted, renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
+import { counted, type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
 import { BROTLI_LABEL } from '../sizes.ts';
 
 interface ArtifactRow {
@@ -665,8 +665,7 @@ export function renderExampleDashboard(markdown: string, options: DashboardRun =
     family: 'example',
     title: 'Example App Acceptance',
     subtitle: summary,
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'artifacts', label: 'Artifacts', badge: String(first.artifacts.length) },
@@ -676,8 +675,6 @@ export function renderExampleDashboard(markdown: string, options: DashboardRun =
     kpis,
     data: { brotliLabel: BROTLI_LABEL, runs, differences },
     extraStyle: EXAMPLE_STYLE,
-    previousRuns: options.previousRuns,
-    latestRun: options.latestRun,
     clientFns: [mountExampleApp, mountExampleDiff],
   });
 }

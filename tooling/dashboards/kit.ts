@@ -113,6 +113,22 @@ export interface DashboardRun {
   readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   /** The newest run's number, given to the page of an older one only: it then says so, and leads there. */
   readonly latestRun?: string | undefined;
+  /** When the run was published, in ISO 8601. */
+  readonly published?: string | undefined;
+}
+
+/**
+ * What a dashboard hands to its page of the run it shows. Each one listed these fields by hand, and a new one reached
+ * the page of those that thought of it alone.
+ *
+ * @param options - The dashboard's options.
+ * @returns Its run, nothing else of them.
+ *
+ * @example
+ * renderDashboardPage({ family: 'load', ...runOf(options), … });
+ */
+export function runOf({ run, backRoot, previousRuns, latestRun, published }: DashboardRun): DashboardRun {
+  return { run, backRoot, previousRuns, latestRun, published };
 }
 
 export interface DashboardPageOptions extends DashboardRun {
@@ -345,6 +361,7 @@ button,input,select{font-family:inherit}
 .older-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:44px;margin-bottom:14px;padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-md)}
 .hero{margin-bottom:20px}
 .hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
+.hero-date{margin:6px 0 0;color:var(--muted);font:500 13px/1.5 var(--mono)}
 .hero-sub{margin:8px 0 0;color:var(--fg-soft);font-size:15px;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
 .kpi{position:relative;text-align:left;border:0;color:inherit}
 button.kpi{cursor:pointer}
@@ -1274,7 +1291,7 @@ const noticeHtml = ({ heading, text, action, command }: NonNullable<DashboardPag
 const olderRunHtml = (place: 'bar' | 'line', { run, latestRun }: DashboardRun): string =>
   run === undefined || latestRun === undefined
     ? ''
-    : `<a class="older-run older-${place}" href="../../"><span>Run #${escapeHtml(run)} is not the latest.</span> <strong>See run #${escapeHtml(latestRun)}<span aria-hidden="true"> →</span></strong></a>`;
+    : `<a class="older-run older-${place}" href="../../"><span>This is not the latest run.</span> <strong>Open the latest report<span aria-hidden="true"> →</span></strong></a>`;
 
 /** The file beside each dashboard's page, holding what the page embeds. */
 export const DATA_FILE = 'data.json';
@@ -1337,6 +1354,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     title: options.title,
     run: options.run,
     latestRun: options.latestRun,
+    published: options.published,
     summary: options.subtitle,
     figures: options.kpis.map(({ label, value, sub }) => ({ label, value, detail: sub })),
     notice: options.notice,
@@ -1427,6 +1445,7 @@ ${olderRunHtml('bar', options)}
   <section class="hero">
     <h1>${escapeHtml(options.title)}</h1>
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
+    ${options.published === undefined ? '' : `<p class="hero-date">Run of <time datetime="${escapeHtml(options.published)}">${escapeHtml(runDate(options.published))}</time></p>`}
   </section>
   ${
     options.notice === undefined

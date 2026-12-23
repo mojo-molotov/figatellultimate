@@ -7,7 +7,7 @@
  * thumbnails), and Trends (spacious multi-run SVG polyline chart + bars when kept runs >= 2).
  */
 import { isLighthouseImagesHeading } from '../lighthouse-images.ts';
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type DashboardRun } from './kit.ts';
+import { type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
 
 interface LighthouseRow {
   readonly mode: 'desktop' | 'mobile';
@@ -945,14 +945,11 @@ export function renderLighthouseDashboard(
       worst === undefined
         ? 'Performance scores unavailable.'
         : `Lowest performance score, ${String(worst.perf)} on ${worst.mode} for ${worst.page.split('?')[0] ?? worst.page}${worst.page.includes('?') ? ' (filtered)' : ''}.`,
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs,
     kpis,
     data: { rows, findings, images, trends },
     extraStyle: LH_STYLE,
-    previousRuns: options.previousRuns,
-    latestRun: options.latestRun,
     clientFns: [mountLhOverview, mountLhMatrix, mountLhFindings, mountLhImagesAndTrends],
   });
 }
