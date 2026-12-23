@@ -1,6 +1,9 @@
+import { Script } from 'node:vm';
+
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { breaksOf, unseenBreaks, type Break } from '../break-code.ts';
+import { breaksOf, testsReadTheBuild, unseenBreaks, type Break } from '../break-code.ts';
 
 const SOURCE = `
 /** Says true && false. */
@@ -12,7 +15,7 @@ export function last(items: readonly string[], on = true): boolean | undefined {
 
   if (names.length - 1 >= Math.max(0, items.length) || !on) return undefined;
 
-  return names.some((name) => name !== '') && (on ?? false);
+  return names.some((name) => name !== '') && (on ?? items.at(0) ?? false) && names.toString().includes('b');
 }
 `;
 
@@ -33,19 +36,33 @@ describe('breaksOf', () => {
       [11, 'some', 'every'],
       [11, '!==', '==='],
       [11, '&&', '||'],
-      [11, '??', '&&'],
+      [11, '?? items.at(0)', ''],
+      [11, '?? false', ''],
       [11, 'false', 'true'],
+      [11, '&&', '||'],
     ]);
   });
 
+  /** Refuses what a runtime would: TypeScript's own parser forgives, `a && b ?? c` for one. */
+  const parses = (text: string): Script => {
+    const { target, module } = { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.CommonJS };
+
+    return new Script(ts.transpileModule(text, { compilerOptions: { target, module } }).outputText);
+  };
+
   it('gives other code each time, that still parses', () => {
+    // Precondition: the check sees what the compiler lets through.
+    expect(() => parses('const a = 1 && 2 ?? 3;')).toThrow(SyntaxError);
     const found = breaksOf('a.ts', SOURCE);
     const texts = found.map((one) => written(SOURCE, one));
 
     expect(new Set([SOURCE, ...texts]).size).toBe(found.length + 1);
 
     // The same places are found in it, but for the one taken out and what it held.
-    for (const text of texts) expect(breaksOf('a.ts', text).length).toBeGreaterThanOrEqual(found.length - 2);
+    for (const text of texts) {
+      parses(text);
+      expect(breaksOf('a.ts', text).length).toBeGreaterThanOrEqual(found.length - 2);
+    }
   });
 
   it('reads JSX', () => {
@@ -53,6 +70,19 @@ describe('breaksOf', () => {
       '===',
     ]);
   });
+});
+
+it("knows a package whose tests read its build from turbo.json, another package's build apart", () => {
+  const turbo = `{
+    // Comments are allowed there.
+    "tasks": {
+      "build": { "outputs": ["dist/**"] },
+      "a#test": { "dependsOn": ["transit", "build"] },
+      "b#test": { "dependsOn": ["transit", "a#build"] },
+    },
+  }`;
+
+  expect(['a', 'b', 'c'].map((name) => testsReadTheBuild(turbo, name))).toEqual([true, false, false]);
 });
 
 describe('unseenBreaks', () => {

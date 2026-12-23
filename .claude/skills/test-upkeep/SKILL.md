@@ -51,7 +51,7 @@ Look at the neighbors of what you changed: a test whose every fault another one 
 
 ## Find what no test notices
 
-Coverage says that a line ran, not that a test would see it go wrong. `node tooling/break-code.ts --project <package> <file>...` breaks the code one place at a time and lists the breaks that leave every test green, one or two seconds each. Use it on a package whose tests are reviewed, before a batch to `main`, or on the module a bug came from.
+Coverage says that a line ran, not that a test would see it go wrong. `node tooling/break-code.ts --project <package> <file>...` breaks the code one place at a time and lists the breaks that leave every test green, one or two seconds each (more for a package whose tests read its build, made again each time). Use it on a package whose tests are reviewed, before a batch to `main`, or on the module a bug came from.
 
 Read its list, it is not a score. Many change nothing a user could see: a fallback the types ask for, a sort of what is sorted, a shortcut that only saves time. For each other one, find the test that should have seen it, and correct it the way this page says. `--again <list>` then tries only those left. What was missing here, by kind:
 
