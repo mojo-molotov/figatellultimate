@@ -1,4 +1,4 @@
-# Shapes of site, and journeys
+# Shapes of site, values and journeys
 
 Read before testing what a site's content, configuration or address can change: a listing, a feed, a link, a redirect, a generated file, a check of the build.
 
@@ -22,6 +22,22 @@ Our example is one shape: one blog with categories, two locales, tags and author
 | `basePath` | the address the browser shows is not the one the router gives |
 
 An entry that this build leaves out still exists: say "missing" only after looking among the drafts, the scheduled, the excluded and the generated pages.
+
+## Values and options
+
+A hunt with decision tables, in December 2026, found eight faults in functions whose tests all passed: each test held the values its author had in mind. Write the table of the values the type allows, and take these rows first.
+
+| Row | What it broke here |
+| --- | --- |
+| A text left out, `''`, then made of spaces | a blank title became the page's title, a blank image the address of the home page |
+| A list or an item with each optional field missing, then with all of them | an RSS item without a title or a description, which the format refuses |
+| One flag on top of a default that says several things | `noindex: false` dropped `max-image-preview` with the `noindex` |
+| The same thing used twice, in both orders | a message's argument typed by its first use, a date there and a number further on |
+| Two outputs that answer one question | `X-Frame-Options: SAMEORIGIN` beside `frame-ancestors 'none'`: browsers read the second alone |
+| A name the standard reads in any case, written in another one | `Default-Src` added after the default, which browsers keep |
+| Each character that separates in the format written, not only the one thought of | `;` was refused in a policy's source, `,` cut the policy in two |
+| A parameter nobody here writes in the address (`fbclid`, `utm_source`) | a shared `/page/3` opened page 1 |
+| Each value the type allows, tried in what reads it at the other end | `fr` as an Open Graph locale, which wants a territory |
 
 ## Journeys
 
