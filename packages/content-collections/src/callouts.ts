@@ -19,8 +19,8 @@
  *     - The marker's line leaves the body, and a first paragraph it empties is removed.
  *     - The title is the whole line, code and emphasis included, as text.
  *
- * Limitation: an image, an expression or a footnote's mark, which a text cannot hold, ends the title and stays in the
- * body with what follows it.
+ * Limitation: an image, an expression, a link or a footnote's mark, which a text cannot hold, ends the title and stays
+ * in the body with what follows it.
  */
 
 /** The kinds of callout, GitHub's. */
@@ -36,6 +36,9 @@ export interface CalloutNode {
   value?: string | undefined;
   properties?: Record<string, unknown> | undefined;
   children?: CalloutNode[] | undefined;
+  /** Where it is written, as Markdown's parser says. */
+  readonly position?:
+    { readonly start: { readonly line: number }; readonly end: { readonly line: number } } | undefined;
 }
 
 const MARKER = /^[ \t]*\[!([A-Za-z]+)\]([+-]?)/;
@@ -43,9 +46,13 @@ const MARKER = /^[ \t]*\[!([A-Za-z]+)\]([+-]?)/;
 const isKind = (value: string): value is CalloutKind => CALLOUT_KINDS.some((kind) => kind === value);
 const isBlank = (node: CalloutNode): boolean => node.type === 'text' && (node.value ?? '').trim() === '';
 
-/** What a title, plain text, cannot hold: an image, an expression, a footnote's mark, whose link must stay on the page. */
+/** Code written over two lines: Markdown has already made a space of its line break, which only the source still shows. */
+const goesOn = ({ tagName, position }: CalloutNode): boolean =>
+  tagName === 'code' && position !== undefined && position.start.line !== position.end.line;
+
+/** What a title, plain text, cannot hold: an image, an expression, a link, a footnote's included, which must stay one. */
 const endsTitle = (node: CalloutNode): boolean =>
-  (node.children ?? []).length === 0 || node.properties?.['dataFootnoteRef'] !== undefined;
+  (node.children ?? []).length === 0 || node.properties?.['href'] !== undefined || goesOn(node);
 
 /**
  * The first line of some inline content as text, and what follows it: `undefined` while the line has not ended. An
