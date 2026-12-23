@@ -425,6 +425,8 @@ th,td{white-space:nowrap;padding:12px 14px;text-align:left;border-bottom:1px sol
 th{background:var(--surface-alt);font:600 13px var(--sans);color:var(--muted);white-space:nowrap;user-select:none}
 th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 th.sortable{cursor:pointer}
+th.num{font-family:var(--sans)}
+td.addr{min-width:calc(20ch + 28px);max-width:44ch;white-space:normal;overflow-wrap:anywhere}
 .spoken{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 th.sortable:hover{color:var(--fg)}
 tbody tr:last-child td{border-bottom:0}

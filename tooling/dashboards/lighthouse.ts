@@ -509,7 +509,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
 
       tr.append(
         rt.el('td', 'mono', r.mode),
-        rt.el('td', 'mono', r.page),
+        rt.el('td', 'mono addr', r.page),
         rt.el('td', `num ${tone(r.perf)}`, r.perf === null ? 'n/a' : String(r.perf)),
         rt.el('td', `num ${tone(r.a11y)}`, r.a11y === null ? 'n/a' : String(r.a11y)),
         rt.el('td', `num ${tone(r.bp)}`, r.bp === null ? 'n/a' : String(r.bp)),
@@ -683,8 +683,8 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         tr.append(
           tdP,
           rt.el('td', 'mono', im.mode),
-          rt.el('td', 'mono', im.page),
-          rt.el('td', 'mono', im.file),
+          rt.el('td', 'mono addr', im.page),
+          rt.el('td', 'mono addr', im.file),
           rt.el('td', 'num', `${String(im.width)} px`),
           rt.el('td', 'mono', im.mime),
           rt.el('td', 'num', `${im.kb.toFixed(1)} KiB`),
