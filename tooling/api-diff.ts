@@ -16,11 +16,13 @@
  *       compared by their constraints only, and a type that changed one way breaks those who write it or those who
  *       read it, which its declaration does not say.
  *     - The compiler accepts more than users do: a function with a parameter less, an object without an option, a
- *       method that takes less, an `any` anywhere. Both types are therefore also walked side by side, and what is
- *       lost, narrowed or unreadable on the way is told. Rejected: a rule per case, as each one hid the next.
+ *       method that takes less, a property made read-only, a lost index signature, an `any` anywhere. Both types are
+ *       therefore also walked side by side, and what is lost, narrowed or unreadable on the way is told. Rejected: a
+ *       rule per case, as each one hid the next.
  *
  * Invariants, checked by `__tests__/api-diff.test.ts`:
  *     - An unchanged API gives no change, whatever its comments and the order of its exports.
+ *     - A break in a declaration that no entry exports is told by the exports that rely on it.
  *     - A change is compatible only when the compiler accepted it and the walk found nothing lost nor unreadable.
  *     - An entry that was not compared stops the report: it is never an entry without change.
  *
@@ -101,6 +103,52 @@ const unnumbered = (text: string): string =>
 /** Whether a type is given arguments: `Promise<A>`, `A[]`, a tuple. */
 const isReference = (type: ts.Type): type is ts.TypeReference =>
   type.flags === ts.TypeFlags.Object && 'target' in type && 'typeArguments' in type;
+
+/** Where a declaration is written: a file, a namespace's block, or the declaration it is a member of. */
+const holderOf = (node: ts.Node): ts.Node => (ts.isVariableDeclaration(node) ? node.parent.parent.parent : node.parent);
+
+/** The name of a declaration with the namespaces that hold it (`ns.Box`); none for a member, told by its holder. */
+function nameOf(node: ts.Node, name: string): string | undefined {
+  const holder = holderOf(node);
+
+  if (ts.isSourceFile(holder)) return unnumbered(name);
+
+  if (!ts.isModuleBlock(holder)) return undefined;
+
+  const outer = nameOf(holder.parent, holder.parent.name.text);
+
+  return outer === undefined ? undefined : `${outer}.${unnumbered(name)}`;
+}
+
+/** Whether a property cannot be written: by its own modifier, that of the type mapping it, or a setter it lacks. */
+function isReadonly(property: ts.Symbol, holder: ts.Type): boolean {
+  const mapped = (holder.getSymbol()?.declarations ?? []).find((node) => ts.isMappedTypeNode(node));
+
+  if (mapped?.readonlyToken !== undefined) return mapped.readonlyToken.kind !== ts.SyntaxKind.MinusToken;
+
+  const nodes = property.declarations ?? [];
+
+  return (
+    nodes.some(
+      (node) =>
+        (ts.isPropertySignature(node) || ts.isPropertyDeclaration(node)) &&
+        (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Readonly) !== 0,
+    ) ||
+    (nodes.some((node) => ts.isGetAccessorDeclaration(node)) &&
+      !nodes.some((node) => ts.isSetAccessorDeclaration(node)))
+  );
+}
+
+/** How many arguments a call must give: up to the last parameter that is not optional. */
+const requiredOf = ({ parameters }: ts.Signature): number =>
+  parameters.reduce((count, { valueDeclaration: node }, index) => {
+    const isOptional =
+      node !== undefined &&
+      ts.isParameter(node) &&
+      (node.questionToken !== undefined || node.initializer !== undefined || node.dotDotDotToken !== undefined);
+
+    return isOptional ? count : index + 1;
+  }, 0);
 
 const isRest = ({ valueDeclaration: node }: ts.Symbol): boolean =>
   node !== undefined && ts.isParameter(node) && node.dotDotDotToken !== undefined;
@@ -244,11 +292,9 @@ class Comparison {
       for (const node of target.declarations ?? []) {
         if (!this.#files.has(node.getSourceFile().fileName) || ts.isSourceFile(node)) continue;
 
-        const name = unnumbered(target.name);
+        const name = nameOf(node, target.name);
 
-        // A member is told by the declaration that holds it.
-        if (ts.isSourceFile(ts.isVariableDeclaration(node) ? node.parent.parent.parent : node.parent))
-          texts.set(name, [...(texts.get(name) ?? []), this.#print(node)]);
+        if (name !== undefined) texts.set(name, [...(texts.get(name) ?? []), this.#print(node)]);
 
         const walk = (child: ts.Node): void => {
           if (ts.isIdentifier(child)) visit(this.#checker.getSymbolAtLocation(child));
@@ -306,11 +352,14 @@ class Comparison {
    */
   #notesOn(before: ts.Type, after: ts.Type): readonly Note[] {
     const notes: Note[] = [];
-    const seen = new Map<ts.Type, Set<ts.Type>>();
+    // By direction too: a type both taken and given back is not judged the same way in both places.
+    const [given, taken] = [new Map<ts.Type, Set<ts.Type>>(), new Map<ts.Type, Set<ts.Type>>()];
     const isAny = (type: ts.Type): boolean => (type.flags & ts.TypeFlags.Any) !== 0;
 
     /** `given`: the user receives it; otherwise the user writes it, as a callback's own parameters are received. */
     const compare = (old: ts.Type, next: ts.Type, path: string, isGiven: boolean, depth: number): void => {
+      const seen = isGiven ? given : taken;
+
       if (old === next || seen.get(old)?.has(next)) return;
 
       seen.set(old, (seen.get(old) ?? new Set()).add(next));
@@ -374,15 +423,33 @@ class Comparison {
         const found = next.getProperty(property.name);
         const name = path === '' ? property.name : `${path}.${property.name}`;
 
+        if (found === undefined) {
+          notes.push({ kind: 'lost', text: name });
+          continue;
+        }
+
+        if (property.name === 'prototype') continue;
+
+        if (isGiven && !isReadonly(property, old) && isReadonly(found, next))
+          notes.push({ kind: 'unknown', text: `${name} can no longer be written` });
+
+        compare(
+          this.#checker.getTypeOfSymbol(property),
+          this.#checker.getTypeOfSymbol(found),
+          name,
+          isGiven,
+          depth + 1,
+        );
+      }
+
+      // `{ [key: string]: T }`: the compiler lets a type without it stand in for one that has it.
+      for (const { keyType, type } of this.#checker.getIndexInfosOfType(old)) {
+        const key = this.#written(keyType);
+        const found = this.#checker.getIndexInfosOfType(next).find((info) => this.#written(info.keyType) === key);
+        const name = `${path}[${key}]`;
+
         if (found === undefined) notes.push({ kind: 'lost', text: name });
-        else if (property.name !== 'prototype')
-          compare(
-            this.#checker.getTypeOfSymbol(property),
-            this.#checker.getTypeOfSymbol(found),
-            name,
-            isGiven,
-            depth + 1,
-          );
+        else compare(type, found.type, name, isGiven, depth + 1);
       }
 
       for (const [had, has, isConstructor] of [
@@ -411,6 +478,13 @@ class Comparison {
       depth: number,
     ): void => {
       const takesMore = next.parameters.some(isRest);
+      const [had, has] = [requiredOf(old), requiredOf(next)];
+
+      if (isGiven && has > had)
+        notes.push({
+          kind: 'narrowed',
+          text: `${path}(${next.parameters[has - 1]?.name ?? ''}), which must now be given`,
+        });
 
       for (const [index, parameter] of old.parameters.entries()) {
         const found = next.parameters[index];
@@ -468,7 +542,7 @@ class Comparison {
       return { verdict: 'breaking', reason: `accepts less: ${told(notes, 'narrowed')}` };
 
     return notes.length > 0
-      ? { verdict: 'check', reason: `cannot be compared: ${told(notes, 'unknown')}` }
+      ? { verdict: 'check', reason: `to read by hand: ${told(notes, 'unknown')}` }
       : { verdict: 'compatible', reason: 'still fits where it was used' };
   }
 
@@ -494,11 +568,20 @@ class Comparison {
       return { verdict: 'check', reason: `accepts less: ${told(notes, 'narrowed')}` };
 
     return notes.length > 0
-      ? { verdict: 'check', reason: `cannot be compared: ${told(notes, 'unknown')}` }
+      ? { verdict: 'check', reason: `to read by hand: ${told(notes, 'unknown')}` }
       : { verdict: 'compatible', reason: 'both versions fit each other' };
   }
 
-  findingOf(before: ts.Symbol, after: ts.Symbol): Finding | undefined {
+  /** The names of an export's own declarations, namespaces included. */
+  namesOf(symbol: ts.Symbol): readonly string[] {
+    return (symbol.declarations ?? []).flatMap((node) => nameOf(node, symbol.name) ?? []);
+  }
+
+  /** `exported`: the names of every declaration an entry exports, each with a finding of its own. */
+  findingOf(before: ts.Symbol, after: ts.Symbol, exported: ReadonlySet<string>): Finding | undefined {
+    if (before.declarations === undefined || after.declarations === undefined)
+      return { verdict: 'check', reason: 'comes from a module that could not be read' };
+
     const had = (flag: ts.SymbolFlags): boolean => (before.flags & flag) !== 0;
     const has = (flag: ts.SymbolFlags): boolean => (after.flags & flag) !== 0;
 
@@ -514,7 +597,10 @@ class Comparison {
       .filter((name) => old.texts.get(name) !== next.texts.get(name))
       .sort();
 
-    if (moved.length === 0) return undefined;
+    // An export of a dependency, which has one copy: another symbol is another export.
+    const isOutside = old.texts.size === 0 && next.texts.size === 0 && before !== after;
+
+    if (moved.length === 0 && !isOutside) return undefined;
 
     const nominal = [...old.texts.values()].some((text) => /\bunique symbol\b|#private|\bprivate /.test(text));
 
@@ -533,9 +619,11 @@ class Comparison {
     // A namespace of types alone: what it holds is compared by itself.
     if (finding === undefined) return undefined;
 
-    const isMoved = [before, after].some((symbol) => moved.includes(unnumbered(symbol.name)));
+    const isMoved = [before, after].some((symbol) => this.namesOf(symbol).some((name) => moved.includes(name)));
+    // What breaks in a declaration nobody can import is told here, or nowhere.
+    const isTold = finding.verdict !== 'breaking' || moved.every((name) => exported.has(name));
 
-    if (!isMoved && this.textOf(before) === this.textOf(after)) {
+    if (!isOutside && !isMoved && isTold && this.textOf(before) === this.textOf(after)) {
       const verdict = finding.verdict === 'compatible' ? 'compatible' : 'check';
 
       return { verdict, reason: 'same signature, what it relies on changed', via: moved };
@@ -574,6 +662,10 @@ export function compareApis(given: readonly ComparedPackage[]): readonly ApiChan
 
   const comparison = new Comparison(ts.createProgram(roots, OPTIONS, hostOf(packages)), packages);
   const changes: ApiChange[] = [];
+
+  const exported = new Set(
+    roots.flatMap((file) => [...comparison.exportsOf(file).values()].flatMap((symbol) => comparison.namesOf(symbol))),
+  );
 
   for (const { name: pkg, old, next } of known) {
     for (const entry of new Set([...old.keys(), ...next.keys()])) {
@@ -622,7 +714,7 @@ export function compareApis(given: readonly ComparedPackage[]): readonly ApiChan
             before: comparison.textOf(was),
           });
 
-        const finding = was && is && comparison.findingOf(was, is);
+        const finding = was && is && comparison.findingOf(was, is, exported);
 
         if (finding)
           changes.push({
