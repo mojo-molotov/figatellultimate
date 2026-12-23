@@ -62,6 +62,50 @@ describe('rehypeCallouts', () => {
     });
   });
 
+  // The marker's line is the title, whatever it is written with; the attribute that carries it holds text.
+  it.each([
+    [
+      'code in it',
+      [text('[!NOTE] Lire '), element('code', [text('le guide')]), text(' avant\nLe corps.')],
+      'Lire le guide avant',
+      ['Le corps.'],
+    ],
+    [
+      'emphasis first',
+      [text('[!NOTE] '), element('strong', [text('Un '), element('em', [text('mot')])]), text('\nLe corps.')],
+      'Un mot',
+      ['Le corps.'],
+    ],
+    [
+      'a hard break at its end',
+      [text('[!NOTE] Titre'), element('br', []), text('\n'), text('Le corps.')],
+      'Titre',
+      ['Le corps.'],
+    ],
+    ['nothing after it', [text('[!NOTE] Voir '), element('a', [text('ici')])], 'Voir ici', undefined],
+    [
+      'an image, which no text replaces: kept in the body',
+      [text('[!NOTE] Un logo '), element('img', []), text(' ici\nLe corps.')],
+      'Un logo',
+      [{ img: [] }, 'ici\nLe corps.'],
+    ],
+    [
+      'no title, the body opening with code',
+      [text('[!NOTE]\n'), element('code', [text('a')]), text(' fin')],
+      undefined,
+      [{ code: ['a'] }, 'fin'],
+    ],
+  ])('reads the whole line of the marker as its title: %s', (_, line, title, body) => {
+    expect(run(quote(line))).toEqual({
+      root: [
+        {
+          aside: body === undefined ? [] : [{ p: body }],
+          properties: { dataCallout: 'note', ...(title === undefined ? {} : { dataCalloutTitle: title }) },
+        },
+      ],
+    });
+  });
+
   it.each([
     ['an unknown kind', quote([text('[!DANGER]\nCareful.')])],
     ['a marker that is not first', quote([text('Read this: [!NOTE]')])],
