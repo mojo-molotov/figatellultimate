@@ -1706,7 +1706,7 @@ suite.group('Content', 'Documentation order, pager and section box');
   const order = hrefsOf(htmlOf('/docs') ?? '', 'entry-card-link');
 
   check(
-    order.slice(0, 4).join() === '/docs/overview,/docs/installation,/docs/existing-project,/docs/content',
+    order.slice(0, 4).join() === '/docs/overview,/docs/installation,/docs/existing-project,/docs/migration',
     `/docs: not in its reading order [${order.join(', ')}]`,
   );
 
