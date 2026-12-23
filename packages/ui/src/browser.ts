@@ -11,12 +11,13 @@
  *     - A followed media query is `false` on the server (`useMedia`): the prerendered page is the plain one, the
  *       desktop's look once hydrated where the query holds.
  *     - Storage never throws: private browsing, blocked or full storage keeps a choice for the visit, in memory, so
- *       that it still holds from one page to the next; the next visit alone loses it.
+ *       that it still holds from one page to the next; the next visit alone loses it, or another tab's later choice.
  *
  * Invariants, checked by the test each one names:
  *     - No sunset plays on a touch screen or with reduced motion (`appearance-picker.test.tsx`).
  *     - Without storage, a choice lasts the visit, for every component (`appearance-picker.test.tsx`,
  *       `table-of-contents.test.tsx`, `code-tabs.test.tsx`).
+ *     - A choice kept in memory gives way to the one another tab stores (`table-of-contents.test.tsx`).
  */
 export { animates, matches, REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
 
@@ -25,6 +26,12 @@ export const TOUCH_MEDIA = '(hover: none) and (pointer: coarse)';
 
 /** What storage refused, by key: remembered for this visit only. */
 const visit = new Map<string, string>();
+
+/** Drops what storage refused once another tab writes there, or clears it: the latest choice is the one stored. */
+function dropRefused({ key }: StorageEvent): void {
+  if (key === null) visit.clear();
+  else visit.delete(key);
+}
 
 /**
  * A remembered value.
@@ -56,6 +63,8 @@ export function store(key: string, value: string): void {
     visit.delete(key);
   } catch {
     visit.set(key, value);
+    // The same function each time: the page listens once.
+    window.addEventListener('storage', dropRefused);
   }
 }
 

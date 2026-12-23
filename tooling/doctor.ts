@@ -76,11 +76,20 @@ export function readRequirements(
   };
 }
 
-/** How to get the pinned pnpm: by npm, which every Node brings. Corepack left Node in version 25. */
-function pnpmFix(version: string): NonNullable<CheckResult['fix']> {
-  const command = `npm install --global pnpm@${version}`;
+/**
+ * How to get the pinned pnpm: by npm, which every Node brings. A pnpm already there may be Corepack's, part of Node until
+ * version 25: npm refuses to write over it, so it goes first.
+ */
+function pnpmFix({ nodeVersion, pnpmVersion }: EnvironmentProbe, version: string): NonNullable<CheckResult['fix']> {
+  const install = `npm install --global pnpm@${version}`;
 
-  return { macos: command, linux: command, windows: command };
+  if (pnpmVersion === undefined || (parseMajor(nodeVersion) ?? 0) >= 25)
+    return { macos: install, linux: install, windows: install };
+
+  const first = `corepack disable pnpm && ${install}`;
+
+  // PowerShell 5 knows no `&&`.
+  return { macos: first, linux: first, windows: `corepack disable pnpm, then ${install}` };
 }
 
 /** Evaluates probed tool versions against repository requirements. */
@@ -120,7 +129,7 @@ export function checkEnvironment(
       ...(probe.pnpmVersion === requirements.pnpmVersion
         ? {}
         : {
-            fix: pnpmFix(requirements.pnpmVersion),
+            fix: pnpmFix(probe, requirements.pnpmVersion),
           }),
     });
   } else {
@@ -131,7 +140,7 @@ export function checkEnvironment(
         probe.pnpmVersion === undefined
           ? `pnpm is missing; repository expects pnpm@${requirements.pnpmVersion}.`
           : `Found pnpm ${probe.pnpmVersion}; repository expects pnpm@${requirements.pnpmVersion}.`,
-      fix: pnpmFix(requirements.pnpmVersion),
+      fix: pnpmFix(probe, requirements.pnpmVersion),
     });
   }
 

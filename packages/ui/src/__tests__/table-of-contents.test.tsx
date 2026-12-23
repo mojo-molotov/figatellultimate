@@ -147,7 +147,7 @@ describe('TableOfContents', () => {
     { storage: 'allowed', prepare: () => undefined },
     { storage: 'refused', prepare: denyStorage },
   ])(
-    "on a wide screen: open by default, and the visitor's choice is remembered: storage $storage @allure.label.tag:navigation",
+    "on a wide screen: open by default, and the visitor's latest choice is remembered: storage $storage @allure.label.tag:navigation",
     async ({ storage, prepare }) => {
       prepare();
       wideScreen(true);
@@ -162,6 +162,18 @@ describe('TableOfContents', () => {
 
       expect(within(again.nav).getByRole('button', { name: '«Sur cette page»' }).getAttribute('aria-expanded')).toBe(
         'false',
+      );
+      cleanup();
+
+      // Storage works again, and another tab writes there: the latest choice is that one.
+      vi.restoreAllMocks();
+      wideScreen(true);
+      localStorage.setItem(`remember:toc-${storage}`, 'open');
+      window.dispatchEvent(new StorageEvent('storage', { key: `remember:toc-${storage}`, newValue: 'open' }));
+      const last = renderToc(`remember:toc-${storage}`);
+
+      expect(within(last.nav).getByRole('button', { name: '«Sur cette page»' }).getAttribute('aria-expanded')).toBe(
+        'true',
       );
     },
   );
