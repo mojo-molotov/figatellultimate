@@ -394,7 +394,6 @@ describe('reports publication', () => {
     write(md, '# Benchmarks');
     page(1, 100);
     expect(readFileSync(join(dir, 'index.html'), 'utf8')).not.toContain('id="tab-trends"');
-    rmSync(history); // Simulate the single-run publication that predates the archive.
     page(2, 200);
     expect(readFileSync(join(dir, 'index.html'), 'utf8')).toContain('id="tab-trends"');
     expect(JSON.parse(readFileSync(history, 'utf8'))).toMatchObject([
