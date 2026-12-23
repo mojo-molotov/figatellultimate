@@ -66,6 +66,7 @@ Behavior stays the same: the tests of every caller pass before and after. Two co
 - The warnings for an unused `reserved` and an unused `testOnly` pattern were one function under two names, in two layers of `core`. The higher layer now calls the lower one.
 - Whether a listing was opened on a page was read in its address, and also in the page it was built for. A filter moves the address through the History API and leaves the second as it was: the list stayed paginated. What the address says is read there alone.
 - Several packages had their own `isRecord`, and not the same one: some accept an array, some refuse it. A shared name hides the difference from whoever moves code between them, so compare the bodies before sharing.
+- The Gitflow page foretold what the merge command would ask, from its own copy of the rule. It said "Ready." of a hotfix that the command refuses, since a hotfix names its fix by a commit and not by a pull request. A page that foretells a refusal calls the functions that refuse.
 
 ## Report
 

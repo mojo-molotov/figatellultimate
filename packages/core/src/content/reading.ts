@@ -33,12 +33,54 @@ export interface Reading {
   readonly minutes: number;
 }
 
+/** A frontmatter, when the source still holds it. */
+const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/;
+
+/** A line after which a paragraph starts anew: empty, a heading, a rule, a tag alone, the end of a comment. */
+const BEFORE_A_BLOCK = /^\s*$|^ {0,3}#{1,6}(?:\s|$)|^ {0,3}([-*_])(?:[ \t]*\1){2,}\s*$|^\s*<.*>\s*$|\*\/\s*\}\s*$/;
+
+/** The strings and comments of a code, whose brackets do not count, then its brackets. */
+const BRACKETS = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\/|\/\/[^\n]*|[()[\]{}]/g;
+
+/** Whether each bracket of a code is closed. */
+function isClosed(code: string): boolean {
+  let depth = 0;
+
+  for (const [token] of code.matchAll(BRACKETS)) depth += '([{'.includes(token) ? 1 : ')]}'.includes(token) ? -1 : 0;
+
+  return depth <= 0;
+}
+
+/**
+ * A text without MDX's ESM: a paragraph starting with `import` or `export`, up to the empty line where its statements
+ * are whole, as MDX reads it; up to the first empty line when they never are.
+ */
+function withoutEsm(text: string): string {
+  const lines = text.split('\n');
+  const kept: string[] = [];
+  let at = 0;
+
+  while (at < lines.length) {
+    const line = lines[at] ?? '';
+
+    if (!/^(?:import|export)\b/.test(line) || !BEFORE_A_BLOCK.test(kept.at(-1) ?? '')) {
+      kept.push(line);
+      at += 1;
+      continue;
+    }
+
+    const ends = lines.flatMap((later, index) => (index > at && later.trim() === '' ? [index] : []));
+    const start = at;
+
+    at = [...ends, lines.length].find((end) => isClosed(lines.slice(start, end).join('\n'))) ?? ends[0] ?? lines.length;
+    kept.push('');
+  }
+
+  return kept.join('\n');
+}
+
 /** What is never prose once the code is out, in the order it is removed: a block before the inline syntax it may hold. */
 const NOT_PROSE: readonly (readonly [RegExp, string])[] = [
-  // A frontmatter, when the source still holds it.
-  [/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, ''],
-  // MDX's ESM: a paragraph starting with `import` or `export`, to the next empty line.
-  [/(?<=^\s*|\n[^\S\n]*\n)(?:import|export)\b(?:(?!\n[^\S\n]*(?:\n|$))[\s\S])*/g, ''],
   // MDX's comments.
   [/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, ' '],
   [/!\[[^\]]*\]\([^)]*\)/g, ''],
@@ -81,7 +123,8 @@ function segmenterFor(locale: string): Intl.Segmenter {
  * readingOf(entry.body, entry.descriptor.locale); // { words: 812, minutes: 4 }
  */
 export function readingOf(body: string, locale: string): Reading {
-  const text = NOT_PROSE.reduce((rest, [pattern, by]) => rest.replace(pattern, by), withoutCode(body));
+  const source = withoutEsm(withoutCode(body).replace(FRONTMATTER, ''));
+  const text = NOT_PROSE.reduce((rest, [pattern, by]) => rest.replace(pattern, by), source);
   let words = 0;
 
   for (const segment of segmenterFor(locale).segment(text)) if (segment.isWordLike === true) words += 1;
