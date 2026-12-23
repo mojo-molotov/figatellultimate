@@ -45,6 +45,7 @@ jobs:
       - name: Keep the rules only
         env:
           RESULTS: codeql-results/${{ matrix.language }}
+        shell: bash
         run: |
           for file in "$RESULTS"/*.sarif; do
             jq '{runs: [.runs[] | {tool: {driver: {rules: [.tool.driver.rules[]? | {id, shortDescription}]},
@@ -90,6 +91,7 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts" \
             -f state=open -f tool_name=CodeQL -f ref="$GITHUB_REF" -F per_page=100 --jq '.[].rule.id' |
