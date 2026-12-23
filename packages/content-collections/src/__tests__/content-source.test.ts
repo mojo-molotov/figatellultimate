@@ -683,6 +683,52 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     }
   });
 
+  it.each([
+    ['before the first build of a source', false],
+    ['during a run that could not list its folder', true],
+  ])('reads a file that changed %s', async (_, built) => {
+    const sourcePath = 'cat/sub/changed.mdx';
+    const path = `content/blog/${sourcePath}`;
+    const paths = { blog: [...Object.keys(CONTENT).map((file) => file.slice('content/blog/'.length)), sourcePath] };
+
+    const source = createContentCollectionsSource({
+      configPath: join(FIXTURES, 'valibot.content-collections.ts'),
+      projectRoot: FIXTURES,
+    });
+
+    await project.create(path, '---\ntitle: Before\n---\nBefore.\n');
+    let changes = 0;
+
+    const watcher = await source.watch?.(() => {
+      changes += 1;
+    });
+
+    try {
+      if (built) await load(source, { paths });
+
+      const before = changes;
+
+      await vi.waitFor(
+        async () => {
+          // Written again until seen: the native watcher takes a while after subscribing before it reports events.
+          await project.create(path, '---\ntitle: After\n---\nAfter.\n');
+          await wait(100);
+          expect(changes).toBeGreaterThan(before);
+        },
+        { timeout: 30_000, interval: 100 },
+      );
+
+      if (built) await load(source, { paths: {} });
+
+      const { documents } = await load(source, { paths });
+
+      expect(documents.find((item) => item.sourcePath === sourcePath)?.data['title']).toBe('After');
+    } finally {
+      await watcher?.stop();
+      await project.remove(path);
+    }
+  });
+
   it('signals content changes through the delegated watcher, until stopped @allure.label.severity:critical', async () => {
     const source = createContentCollectionsSource({
       configPath: join(FIXTURES, 'valibot.content-collections.ts'),

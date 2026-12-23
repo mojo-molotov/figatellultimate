@@ -88,6 +88,7 @@ Look twice at:
 - **a test changed with the code it tests**: an assertion removed, loosened or turned into a snapshot makes its pass worthless;
 - **a fix of one instance**: the same fault may be in the other language, theme, collection or package;
 - **a text that states a rule**: the skills, `CLAUDE.md` and `docs/` must not contradict one another, nor a command do something else than the sentence above it;
+- **a list emptied before it is used**: follow each early return after it, and each case the use leaves out. The watch emptied the changes reported to it, then returned when no build had run yet, and skipped a folder it could not list: both changes were lost until the next save, with nothing said. What was taken and not used goes back;
 - **a remedy larger than the fault**: a check another module already does, an option nobody asked for.
 
 A finding names a file, a line and a concrete case: these steps, then this wrong result. Without one it is a question, written as such. Leave out what CI already fails on, and backward compatibility in the reports, which have none.
