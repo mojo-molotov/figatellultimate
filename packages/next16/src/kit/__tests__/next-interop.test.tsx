@@ -146,6 +146,18 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
+  it('schedules nothing for a link to the page shown, which a filter would apply later', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    manager.commit('/blog');
+    navigate({ href: '/blog', children: 'Blog' });
+    manager.commit('/blog', '?tag=a');
+    manager.commit('/blog');
+
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('drops pending scroll when a newer navigation leaves scrolling to Next', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();
