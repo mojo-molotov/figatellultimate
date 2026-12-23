@@ -11,6 +11,7 @@ import {
   blogSectionsOf,
   blogSeriesBadgeOf,
   blogSeriesOf,
+  chunkCountOf,
   defineBlogListing,
   itemsOf,
   listingFacets,
@@ -218,6 +219,10 @@ describe('@figatellultimate/site/blog', () => {
 
     expect(index.strategy).toBe('split');
     expect(index).not.toHaveProperty('cards');
+    expect(chunkCountOf(posts.length)).toBe(Math.ceil(posts.length / CARD_CHUNK));
+    // A short one carries its cards itself.
+    expect((await listing.index(posts.slice(0, 2), 'en')).strategy).toBe('whole');
+    expect(chunkCountOf(2)).toBe(0);
 
     const [first, second] = await Promise.all([listing.chunk(posts, 'en', 0), listing.chunk(posts, 'en', 1)]);
 
@@ -309,6 +314,41 @@ describe('@figatellultimate/site/blog', () => {
     expect(xml).toContain('<category>label:news.title</category>');
     expect(xml).toContain('<category>series:intro</category>');
     expect(xml).toContain('<dc:creator>author:ada</dc:creator>');
+
+    // Each source of categories is enough by itself.
+    const post = {
+      url: '/blog/news/launch',
+      locale: 'en',
+      alternates: {},
+      reserved: false,
+      segments: { category: 'news' },
+      terms: { tags: ['release'], authors: [], series: ['intro'] },
+      load: () => Promise.resolve({ data: { title: 'Launch', date: '2026-02-01' } }),
+    };
+
+    for (const [source, category] of [
+      [{ tag: (key: string) => `tag:${key}` }, 'tag:release'],
+      [{ series: (key: string) => `series:${key}` }, 'series:intro'],
+      [
+        {
+          findFolder: () => ({ label: 'news.title' }),
+          urlOf: (_locale: string, segments: readonly string[]) => segments.join('/'),
+          label: (key: string) => `label:${key}`,
+        },
+        'label:news.title',
+      ],
+    ] as const) {
+      const feed = await blogJsonFeedOf({
+        locale: 'en',
+        index: [post],
+        fields: { title: 'title', publishedTime: 'date' },
+        site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'en' },
+        channel: { title: 'Blog', description: 'Posts', url: '/blog' },
+        ...source,
+      });
+
+      expect(feed.items[0]?.tags).toEqual([category]);
+    }
 
     const frenchSummary = 'C’est prêt\u00a0: «\u00a0bravo\u00a0»\u202f!';
     let unloadedCalled = false;
