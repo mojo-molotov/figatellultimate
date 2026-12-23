@@ -77,16 +77,23 @@ describe('defineConfig', () => {
     ['locales not made with defineLocales', { ...valid, locales: { list: ['fr'] } }],
     ['no collection', { ...valid, collections: {} }],
     ['a collection not made with defineCollection', { ...valid, collections: { pages: { entry: 'page' } } }],
+    [
+      'a frozen collection not made with defineCollection',
+      { ...valid, collections: { pages: Object.freeze({ entry: 'page' }) } },
+    ],
     ['a collection name that is not an identifier', { ...valid, collections: { 'my-pages': pages } }],
     ['a source without documents()', { ...valid, source: { directories: () => source.directories() } }],
+    ['a source without directories()', { ...valid, source: { documents: () => source.documents() } }],
+    ['no source', { ...valid, source: undefined }],
     ['an absolute output folder', { ...valid, output: '/abs' }],
     ['an output folder outside the project', { ...valid, output: '../out' }],
     ['an absolute public folder', { ...valid, publicDirectory: '/srv/public' }],
     ['a public folder outside the project', { ...valid, publicDirectory: '../public' }],
     ['a taxonomy not made with defineTaxonomy', { ...valid, taxonomies: { tags: ['a'] } }],
+    ['a frozen taxonomy not made with defineTaxonomy', { ...valid, taxonomies: { tags: Object.freeze({}) } }],
     ['no extension at all', { ...valid, extensions: [] }],
-    ['an extension without its dot', { ...valid, extensions: ['md'] }],
-    ['an extension in capitals', { ...valid, extensions: ['.MD'] }],
+    ['an extension without its dot', { ...valid, extensions: ['.mdx', 'md'] }],
+    ['an extension in capitals', { ...valid, extensions: ['.mdx', '.MD'] }],
     ['the same extension twice', { ...valid, extensions: ['.md', '.md'] }],
     ['routes chosen by a string', { ...valid, splitRoutes: 'true' }],
     ['URL options that are not an object', { ...valid, urls: 'explicit' }],
@@ -183,13 +190,18 @@ describe('defineConfig: MDX components', () => {
     { runtime: 'unknown', clientComponents: {} },
     { runtime: 'next', clientComponents: { 'Questions.Item': './components/questions' } },
     { runtime: 'next', clientComponents: { Questions: '../components/questions' } },
+    { runtime: 'next', clientComponents: { Questions: 'https://example.com/questions.js' } },
+    { runtime: 'next', clientComponents: { Questions: { export: 'Questions' } } },
     { runtime: 'next', clientComponents: { Questions: { from: './components/questions', ssr: 'false' } } },
+    { runtime: 'next', clientComponents: { Questions: { from: './components/questions', export: 'the-list' } } },
+    { runtime: 'next', clientComponents: { Questions: { from: './components/questions', export: 3 } } },
   ])('rejects invalid client module declarations (%j)', (mdx) => {
     expect(() => parseConfig({ ...valid, mdx })).toThrow(/`mdx/);
   });
 
   it('accepts isolated evaluation limits and forwards them to the content source', () => {
-    const evaluation = { timeoutMs: 200, memoryLimitMb: 64 };
+    // The least of each.
+    const evaluation = { timeoutMs: 1, memoryLimitMb: 8 };
 
     const config = defineConfig({
       ...valid,
@@ -235,6 +247,7 @@ describe('defineConfig: MDX components', () => {
     { languages: 'optimized' },
     { languages: [] },
     { languages: ['ts', ''] },
+    { languages: ['ts', ' '] },
     { languages: ['ts', 1] },
     { languages: ['ts', 'sh', 'ts'] },
   ])('rejects invalid languages for code blocks (%j)', (highlight) => {
@@ -269,8 +282,9 @@ describe('defineConfig: MDX components', () => {
     { codeGroups: [] },
     { codeGroups: { Routes: { tabs: ['one-route'] } } },
     { codeGroups: { routes: { tabs: [] } } },
+    { codeGroups: { routes: { tabs: 'one-route' } } },
     { codeGroups: { routes: { tabs: ['one-route', 'one-route'] } } },
-    { codeGroups: { routes: { tabs: ['One route'] } } },
+    { codeGroups: { routes: { tabs: ['one-route', 'One route'] } } },
     { codeGroups: { routes: { tabs: ['one-route'], remembered: 'yes' } } },
     { codeGroups: { routes: { tabs: ['npm'] }, managers: { tabs: ['pnpm', 'npm'] } } },
   ])('rejects an invalid code group declaration (%j)', (codeGroups) => {
@@ -345,7 +359,7 @@ describe('defineConfig: navigation', () => {
     ['not a list', { pages: 1 }, /list/],
     ['menus that is not a boolean', [{ collection: 'pages', depth: 1, menus: 'no' }], /menus/],
     ['exclusions that are not a list', [{ collection: 'pages', depth: 1, exclude: 'archive' }], /exclude/],
-    ['an invalid exclusion', [{ collection: 'pages', depth: 1, exclude: ['/archive'] }], /exclude/],
+    ['an invalid exclusion', [{ collection: 'pages', depth: 1, exclude: ['legal/*', '/archive'] }], /exclude/],
   ])('throws on %s', (_, navigation, message) => {
     expect(() => withNavigation(navigation)).toThrow(message);
   });

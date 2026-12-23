@@ -40,5 +40,6 @@ describe('resolveLastModified', () => {
     ).toEqual({ date: '2026-12-20T12:00:00Z', source: 'filesystem' });
 
     expect(resolveLastModified({ frontmatter: '', git: 'invalid' })).toBeUndefined();
+    expect(resolveLastModified({ git: ' 2026-11-15\n' })?.date).toBe('2026-11-15');
   });
 });

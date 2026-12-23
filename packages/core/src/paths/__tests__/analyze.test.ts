@@ -125,7 +125,13 @@ describe('analyze', () => {
     expect(entries.map((e) => e.sourcePath)).toEqual(['ok.mdx']);
   });
 
-  it('reports case-only collisions, for case-insensitive file systems', () => {
+  it('reports case-only collisions, for case-insensitive file systems, each naming the others', () => {
+    const { diagnostics } = run(src('pages', 'Foo.mdx', 'foo.mdx'));
+
+    expect(diagnostics.flatMap((d) => (d.code === 'case-collision' ? [d.data.others] : []))).toEqual([
+      ['foo.mdx'],
+      ['Foo.mdx'],
+    ]);
     expect(codesOf(src('pages', 'Foo.mdx', 'foo.mdx'))).toEqual([
       ['pages', 'Foo.mdx', 'case-collision'],
       ['pages', 'Foo.mdx', 'invalid-name'],
@@ -220,9 +226,20 @@ describe('analyze', () => {
   });
 
   it('throws when the URL builder was created with other locales (broken caller contract)', () => {
-    const other = createUrlBuilder(defineLocales({ list: ['en'], default: 'en' }));
+    // One locale only, another default, another locale: each alone is enough. A copy of the same ones is not another.
+    for (const [list, by] of [
+      [['en'], 'en'],
+      [['fr', 'en'], 'en'],
+      [['fr', 'de'], 'fr'],
+    ] as const) {
+      const other = createUrlBuilder(defineLocales({ list, default: by }));
 
-    expect(() => run(src('pages', 'x.mdx'), other)).toThrow(TypeError);
+      expect(() => run(src('pages', 'x.mdx'), other)).toThrow(TypeError);
+    }
+
+    const copy = createUrlBuilder(defineLocales({ list: ['fr', 'en'], default: 'fr' }));
+
+    expect(run(src('pages', 'x.mdx'), copy).diagnostics).toEqual([]);
   });
 
   it('ignores non-.mdx paths silently and throws on an unknown collection (broken caller contract)', () => {

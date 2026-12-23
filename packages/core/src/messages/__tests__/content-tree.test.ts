@@ -177,10 +177,13 @@ describe('contentMessageTree', () => {
     expect(result.taxonomies).toEqual({ tags: { bot: ['label'], release: ['label'] } });
   });
 
-  it('is independent of the input order (deterministic keys)', () => {
+  it('is independent of the order of the files, and of the declarations (deterministic keys)', () => {
     const paths = ['tutorials/getting-started/a.mdx', 'patch-notes/bot/b.mdx', 'patch-notes/dashboard/c.mdx'];
-    const forward = tree({ blog }, { blog: paths });
-    const backward = tree({ blog }, { blog: [...paths].reverse() });
+    const tags = (...terms: string[]) => defineTaxonomy(terms, { messages: ['label'] });
+    const files = { blog: paths, pages: ['docs/a.mdx'] };
+    const reversed = { pages: files.pages, blog: [...paths].reverse() };
+    const forward = tree({ blog, pages }, files, { series: tags('x', 'y'), tags: tags('bot', 'guide') });
+    const backward = tree({ pages, blog }, reversed, { tags: tags('guide', 'bot'), series: tags('y', 'x') });
 
     expect(JSON.stringify(backward)).toBe(JSON.stringify(forward));
   });

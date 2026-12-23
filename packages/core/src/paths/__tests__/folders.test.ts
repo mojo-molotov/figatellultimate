@@ -104,6 +104,38 @@ describe('folder-page-collision', () => {
     expect(analysis.entries.some((e) => e.sourcePath === 'news/bot/index.mdx')).toBe(false);
     expect(analysis.entries.some((e) => e.sourcePath === 'news/bot/post-01.mdx')).toBe(true);
   });
+
+  it('two collections with a folder at one URL: every entry of that folder is named, and no other', () => {
+    const levels = ['category', 'subcategory'] as const;
+    const shared = { ...blog, folderPages: { levels } } as const;
+
+    const analysis = analyze({
+      locales,
+      collections: {
+        blog: defineCollection({ ...shared, reserved: ['news/bot/hidden'] }),
+        notes: defineCollection({ ...shared, entry: 'note' }),
+      },
+      sources: [
+        // The same folder in both, in French.
+        ...src('blog', 'news/bot/a.mdx', 'news/bot/hidden.mdx'),
+        ...src('notes', 'news/bot/b.mdx'),
+        // In one of them only: another folder, and the same one in English.
+        ...src('blog', 'guides/setup/c.mdx', 'news/bot/en/a.mdx'),
+        ...src('notes', 'tips/setup/d.mdx'),
+      ],
+    });
+
+    const named = analysis.diagnostics
+      .filter((d) => d.code === 'folder-page-collision')
+      .map((d) => [d.collection, d.sourcePath, d.data.level]);
+
+    expect(named).toEqual([
+      ['blog', 'news/bot/a.mdx', 'category'],
+      ['blog', 'news/bot/a.mdx', 'subcategory'],
+      ['notes', 'news/bot/b.mdx', 'category'],
+      ['notes', 'news/bot/b.mdx', 'subcategory'],
+    ]);
+  });
 });
 
 describe('the listings’ indexes', () => {

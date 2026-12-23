@@ -49,6 +49,18 @@ Look at the neighbors of what you changed: a test whose every fault another one 
 - A test repeats the source: a stylesheet's declarations, a constant, a template's text.
 - A family replays what another one checks from closer to the user.
 
+## Find what no test notices
+
+Coverage says that a line ran, not that a test would see it go wrong. `node tooling/break-code.ts --project <package> <file>...` breaks the code one place at a time and lists the breaks that leave every test green, one or two seconds each (more for a package whose tests read its build, made again each time). Use it on a package whose tests are reviewed, before a batch to `main`, or on the module a bug came from.
+
+Read its list, it is not a score. Many change nothing a user could see: a fallback the types ask for, a sort of what is sorted, a shortcut that only saves time. For each other one, find the test that should have seen it, and correct it the way this page says. `--again <list>` then tries only those left. What was missing here, by kind:
+
+- **The answer expected is also the default one.** A syntax error was tested at position 0, which is what an error without a position says too.
+- **What should be left out was missing for another reason.** `llms.txt` was tested with a page in English, that the fake lookup did not know: the filter by language could go, and nothing failed.
+- **Another part does the work again.** A content source that completes a translation was compared with core completing it, and core completes what the source leaves: the source could stop. Make the second one refuse, in the test of the first.
+- **One wrong value among wrong ones.** Each condition of an "or" needs a case that only it refuses, the others being right.
+- **Both sides of a limit, never the limit.** The second an article is due, 23:59:59, the longest typo a suggestion takes.
+
 ## An example
 
 A file of the scaffolder's templates was renamed, not its import, and a constant was renamed, not its use: no generated site could build. The first reflex was a new test following relative imports, with the setup of `packages/scaffold/src/catalog/__tests__/catalog.test.ts`'s first test copied. That test already parsed every generated module and kept the syntax errors only. Keeping two more of the compiler's errors, a missing file and an unknown name, caught both faults without one more test; the new one would have missed the second.

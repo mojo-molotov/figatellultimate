@@ -281,6 +281,16 @@ describe('createSearch', () => {
                   filters: { collection: ['blog'] },
                 }),
             },
+            // The ends of what a control character is.
+            ...['\u001f', '\u007f'].map((control) => ({
+              data: () =>
+                Promise.resolve({
+                  url: `/safe${control}evil`,
+                  excerpt: 'x',
+                  meta: {},
+                  filters: { collection: ['blog'] },
+                }),
+            })),
             { data: () => Promise.resolve({ excerpt: 'no url' }) },
             { data: () => Promise.reject(new Error('fragment')) },
           ],

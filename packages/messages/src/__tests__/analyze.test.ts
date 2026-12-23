@@ -149,7 +149,23 @@ describe('analyzeMessages', () => {
     delete group(en, 'home')['welcome'];
     const { diagnostics } = analyzeMessages({ locales, tree: TREE, modules: { ...VALID, 'en.ts': en } });
 
-    expect(codes(diagnostics)).toEqual(['en.ts home.welcome missing-message']);
+    expect(diagnostics.map((d) => [d.file, d.key, d.code, d.data])).toEqual([
+      ['en.ts', 'home.welcome', 'missing-message', { expected: 'text' }],
+    ]);
+  });
+
+  it('says once that a key holds what no message is, or a text where a group goes', () => {
+    const en = complete('Patch notes', '{count, plural, one {# post} other {# posts}}');
+
+    group(en, 'home')['welcome'] = 3;
+    group(en, 'content', 'blog')['patch-notes'] = 'Patch notes';
+    const { diagnostics } = analyzeMessages({ locales, tree: TREE, modules: { ...VALID, 'en.ts': en } });
+
+    expect(diagnostics.map((d) => [d.key, d.code])).toEqual([
+      ['home.welcome', 'invalid-message-module'],
+      ['content.blog.patch-notes', 'missing-message'],
+    ]);
+    expect(diagnostics[1]?.data).toEqual({ expected: 'group' });
   });
 
   it('reports unknown keys against the reference or the content, with suggestions', () => {
@@ -171,11 +187,12 @@ describe('analyzeMessages', () => {
     const en = complete('Patch notes', '{count, plural, one {# post}} {count, plural, one {# draft}}');
 
     group(en, 'home')['welcome'] = 'Hello {firstName}';
-    const ar = complete('ملاحظات', '{count, plural, other {#}');
+    // Its error is not at the start, which is also what an error without a place would say.
+    const ar = complete('ملاحظات', 'لا {count, plural, other {#}');
     const { diagnostics } = analyzeMessages({ locales, tree: TREE, modules: { ...VALID, 'en.ts': en, 'ar.ts': ar } });
 
     expect(diagnostics.map((d) => [d.file, d.key, d.code, d.data])).toEqual([
-      ['ar.ts', 'home.posts', 'invalid-message-syntax', { problem: 'EXPECT_ARGUMENT_CLOSING_BRACE', offset: 0 }],
+      ['ar.ts', 'home.posts', 'invalid-message-syntax', { problem: 'EXPECT_ARGUMENT_CLOSING_BRACE', offset: 3 }],
       ['en.ts', 'home.posts', 'missing-plural-other', { argument: 'count' }],
       ['en.ts', 'home.welcome', 'message-arguments-mismatch', { expected: ['name: text'], found: ['firstName: text'] }],
     ]);

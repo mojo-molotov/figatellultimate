@@ -96,6 +96,7 @@ describe('archiveOf', () => {
       [2026, 3],
       [2025, 1],
     ]);
+    expect(splitArchiveBatches(years, 1, 'en')).toHaveLength(4);
     expect(() => splitArchiveBatches(years, 0, 'en')).toThrow(RangeError);
   });
 });

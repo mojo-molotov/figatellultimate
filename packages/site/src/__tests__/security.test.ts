@@ -98,6 +98,8 @@ describe('security header host exporters', () => {
     expect(() => formatHeadersFile({ 'X-Bad: 1': 'ok' })).toThrow(RangeError);
     expect(() => formatHeadersFile({ 'X-Ok': 'a\nb' })).toThrow(RangeError);
     expect(() => formatHeadersFile({}, '/*\n/admin')).toThrow(RangeError);
+    expect(() => formatHeadersFile({ ' ': 'ok' })).toThrow(RangeError);
+    expect(() => formatHeadersFile({}, ' ')).toThrow(RangeError);
   });
 
   it('formats frozen vercel.json header rules and rejects injection @allure.label.tag:security', () => {
@@ -110,6 +112,8 @@ describe('security header host exporters', () => {
       headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
     });
     expect(() => formatVercelHeaders({ 'X-Ok': 'a\rb' })).toThrow(RangeError);
-    expect(() => formatVercelHeaders({}, '')).toThrow(RangeError);
+    expect(() => formatVercelHeaders({ 'X-Bad: 1': 'ok' })).toThrow(RangeError);
+    expect(() => formatVercelHeaders({ ' ': 'ok' })).toThrow(RangeError);
+    expect(() => formatVercelHeaders({}, ' ')).toThrow(RangeError);
   });
 });
