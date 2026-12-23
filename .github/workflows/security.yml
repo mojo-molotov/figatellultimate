@@ -95,7 +95,9 @@ jobs:
         run: |
           gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts" \
             -f state=open -f tool_name=CodeQL -f ref="$GITHUB_REF" -F per_page=100 --jq '.[].rule.id' |
-            jq --raw-input --slurp 'split("\n") | map(select(. != ""))' > codeql-results/alerts.json
+            jq --raw-input --slurp 'split("\n") | map(select(. != ""))' > "$RUNNER_TEMP/alerts.json"
+          # In place only once read whole: refused by GitHub, the list would be empty and say that nothing is open.
+          mv "$RUNNER_TEMP/alerts.json" codeql-results/alerts.json
       - name: Read CodeQL's results
         if: always()
         run: pnpm test:codeql

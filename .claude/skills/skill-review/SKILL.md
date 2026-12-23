@@ -9,10 +9,9 @@ A skill costs its description at every session and its text each time it is read
 
 ## When
 
-- **Once a month, during a conversation.** Nothing starts it by itself, no cron nor scheduled agent: it is checked while the user is prompting. `TODO.md` holds a line, "Monthly review of the skills", with the date of each review and the next one's, a month later: that date passed, or no such line, means that a review is due. The user can ask for one sooner. When it ends, add its date to that line and set the next one. `TODO.md` is local: on another machine, the first entry of [references/changelog.md](references/changelog.md) gives the last date.
-- **With a Claude model only.** The review judges what Claude does without a rule, which another model cannot tell. Run by any other model, skip it: say so in a line, and leave the changelog untouched, so that the review stays due.
-
-- **Once at a time.** The date changes only when the review's pull request is merged: before starting, look for a line of `TODO.md` or an open pull request that already holds a review, and resume that one. Add the line when starting.
+- **Once a month, during a conversation.** Nothing starts it by itself, no cron nor scheduled agent: it is checked while the user is prompting. `TODO.md` holds a line, "Monthly review of the skills", with the date of each review and the next one's, a month later. `TODO.md` is local: without that line, the next one is a month after the first entry of [references/changelog.md](references/changelog.md). A review is due once that date has passed, or when neither gives one. The user can ask for one sooner.
+- **With a Claude model only.** The review judges what Claude does without a rule, which another model cannot tell. Run by any other model, skip it: say so in a line, and leave both dates untouched, so that the review stays due.
+- **Once at a time.** The line of `TODO.md` gets its new dates when the review's pull request is merged, not before: before starting, look for a line of `TODO.md` or an open pull request that already holds a review, and resume that one. Note there that one has started.
 
 It is not the weekly review (`CLAUDE.md`, "The weekly review of the skills"), which looks outside for what to add, and whose date is in `TODO.md`. This one looks inside for what to take away.
 
@@ -58,7 +57,7 @@ The library writes files for AI tools after conventions that keep changing. At e
 | llms.txt | https://llmstxt.org and its `changes.html` | `packages/site/src/llms.ts` |
 | Agent Skills | https://agentskills.io/specification | `examples/next/public/skills/`, `.claude/skills/` |
 | Agentic Resource Discovery (ARD) | https://agenticresourcediscovery.org/spec/ | `packages/site/src/agents.ts`, `packages/next16/src/routes.ts` |
-| AI Catalog | https://github.com/Agent-Card/ai-catalog | the same two |
+| AI Catalog | https://github.com/Agent-Card/ai-catalog, `specification/ai-catalog.md` | the same two |
 
 Look for a new convention that tools actually read, too. A difference becomes an issue that quotes the rule and links it, handled as any other: the code does not change in the review's pull request. A header names the version it follows, so that the next review has something to compare.
 

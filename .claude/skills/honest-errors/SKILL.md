@@ -7,6 +7,7 @@ description: How figatellultimate says that something failed, is missing or was 
 
 `CLAUDE.md` ("Errors") has the rules: expected failures are `Result` values with a discriminated `code`, and a diagnostic says where, why and how to fix. What they do not say, learned here:
 
+- **A command that failed says so in its exit code**, whatever it printed, and a required step that failed is never replaced by an empty list, a default or yesterday's data. A workflow's pipe kept the status of its last command: the list of open alerts could be `[]` because GitHub had refused to give it.
 - **An input that names something gone answers "not found", never everything.** The blog's filtered feed built its filters from the terms the posts still carried: once the last post of a series was gone, `?series=tour` was an unknown parameter, ignored, and subscribers would have received the whole blog. Declare what can be asked for, then check it against what exists.
 - **An address the site announces answers.** An author only documentation pages mention had a page announcing a feed that answered 404: announce a link under the same condition that serves it, and test the two together.
 - **A report tells "nothing found" from "not checked" and "no data yet"**: the three look alike once drawn, and only the first is good news.

@@ -126,8 +126,9 @@ describe('GitHub Actions', () => {
         const script = /^ +(?:- )?run:(?: [|>][+-]?$)?([\s\S]*)/m.exec(step)?.[1]?.replaceAll('||', '') ?? '';
         const name = /name: (.*)/.exec(step)?.[1] ?? step;
 
-        // Any `|` counts, one in quotes too: what is asked for is one line, and no shell has to be read.
-        return !script.includes('|') || /pipefail|^ +shell: bash$/m.test(step)
+        // Any `|` counts, one in quotes too: what is asked for is one line, and no shell has to be read. What fails
+        // inside `<(…)` is lost whatever the shell: its output is read into a variable first.
+        return !script.includes('<(') && (!script.includes('|') || /pipefail|^ +shell: bash$/m.test(step))
           ? []
           : [`${relative(ROOT, file).replaceAll('\\', '/')}: ${name}`];
       }),

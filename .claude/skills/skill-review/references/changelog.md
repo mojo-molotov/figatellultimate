@@ -16,12 +16,12 @@ Entries go under "Reviews", the newest first. The next review's date is in `TODO
 
 ## Reviews
 
-### 2026-12-22, Claude Opus 5.6, 48 → 45, 46474 → 41030, 30822 → 33435
+### 2026-12-22, Claude Opus 5.6, 51 → 48, 56160 → 51097, 34286 → 36904
 
 - Removed: `backlog-brainstorming`, general advice; its command went to `backlog-authoring`
 - Merged: `boy-scout-rule` into `scope-guard`, `developer-onboarding` into the contributing guide
-- Shortened: `docs-writing`, 7057 → 2506, its cases about code moved to a reference; `secrets-hygiene`, 428 → 253; `honest-errors`, 280 → 214; `accessible-interaction`, 203 → 147; `cross-platform`, 199 → 150; `test-integrity`, 225 → 177; `dependency-gate`, 147 → 113
+- Shortened: `docs-writing`, 7057 → 2562, its cases about code moved to a reference; `secrets-hygiene`, 476 → 301; `honest-errors`, 938 → 872; `accessible-interaction`, 403 → 318; `test-integrity`, 1141 → 1096; `dependency-gate`, 199 → 169
 - Corrected: `ci-triage`, a path that was gone; `commits`, the changeset and the trailer; `skill-review`, one comparison is not a proof
-- Compared: the six general skills, all taken away at once, one pair of agents on each of four tasks. As good without on three. On the slow function, the agent with the skills measured the load test's own data and found a fix, the other found nothing to do: `measure-before-optimizing` stays. One pair is enough to cut general advice only, so the rules born here stayed too
+- Compared: the six general skills, all taken away at once, one pair of agents on each of four tasks. As good without on three. On the slow function, the agent with the skills measured the load test's own data and found a fix, the other found nothing to do: `measure-before-optimizing` stays. One pair is enough to cut general advice only, so the rules born here stayed too (one on the focus was lost, and put back by the train's review)
 - Conventions: llms.txt → v2.1 and ARD → v1.0, issue 810; AI Catalog and Agent Skills up to date
 - Declined: shortening the five long skills that are read rarely and are specific to the repository
