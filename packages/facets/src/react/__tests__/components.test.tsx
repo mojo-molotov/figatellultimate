@@ -295,18 +295,21 @@ describe('facet options', () => {
     },
   );
 
-  it('shows the empty label when nothing matches, and "clear" only while something is selected', async () => {
-    const { user, history } = renderListing('?tags=bot');
+  it.each(['zzz', '^', '`', '\u0301'])(
+    'shows the empty label when nothing matches (%j), and "clear" only while something is selected',
+    async (typed) => {
+      const { user, history } = renderListing('?tags=bot');
 
-    await user.click(screen.getByRole('button', { name: '«déclencheur 1»' }));
-    expect(screen.getByRole('option', { name: '«effacer»' })).toBeDefined();
-    await user.keyboard('zzz');
-    expect(screen.getByText('«aucun»')).toBeDefined();
-    // "clear" is always mounted, whatever the filter; the page follows the reconciliation.
-    await user.click(screen.getByRole('option', { name: '«effacer»' }));
-    expect(history.at(-1)).toBe('?page=2');
-    expect(screen.queryByRole('option', { name: '«effacer»' })).toBeNull();
-  });
+      await user.click(screen.getByRole('button', { name: '«déclencheur 1»' }));
+      expect(screen.getByRole('option', { name: '«effacer»' })).toBeDefined();
+      await user.keyboard(typed);
+      expect(screen.getByText('«aucun»')).toBeDefined();
+      // "clear" is always mounted, whatever the filter; the page follows the reconciliation.
+      await user.click(screen.getByRole('option', { name: '«effacer»' }));
+      expect(history.at(-1)).toBe('?page=2');
+      expect(screen.queryByRole('option', { name: '«effacer»' })).toBeNull();
+    },
+  );
 
   it('keyboard: "clear" is the last option of the list, reached by the arrows, Enter clears @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?tags=bot');

@@ -231,6 +231,13 @@ export default { nav } as const;
     await applyPlan(planOf(['pages', 'blog']), own, {});
 
     expect(own.writes).toEqual([]);
+
+    // A plan may copy the project's own files, in its own style: the copy that is there is the same.
+    const plan = planOf(['pages', 'blog']);
+    const copies = plan.files.map((file) => ({ ...file, content: own.contents.get(file.path) ?? file.content }));
+    const again = await applyPlan({ ...plan, files: copies }, own, {});
+
+    expect(again.ok).toBe(true);
   });
 
   it('changes nothing when a feature is applied twice: its files and edits are there already', async () => {

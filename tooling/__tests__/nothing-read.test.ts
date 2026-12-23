@@ -3,23 +3,19 @@
  * its reason. Every tool that reads a folder it is given and ends on "none found" has its rows here.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 
+import { FileSystem } from '@japa/file-system';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-let folder = '';
+const files = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+const folder = files.basePath;
 
-beforeAll(() => {
-  folder = mkdtempSync(join(tmpdir(), 'figatellultimate-nothing-'));
-  // Files are there, none of the kind the tools read.
-  writeFileSync(join(folder, 'fr.ts'), 'export default {};');
-});
+// Files are there, none of the kind the tools read.
+beforeAll(() => files.create('fr.ts', 'export default {};'));
 
-afterAll(() => {
-  rmSync(folder, { recursive: true, force: true });
-});
+afterAll(() => files.cleanup());
 
 const run = (tool: string, args: readonly string[]) =>
   spawnSync(process.execPath, [resolve(import.meta.dirname, '..', tool), ...args], { encoding: 'utf8' });
@@ -38,9 +34,16 @@ describe('a check that read nothing', () => {
     expect(stderr).toMatch(/nothing (?:to compare|was checked)|No Markdown file/);
   });
 
-  it('a second catalog is enough to compare', () => {
-    writeFileSync(join(folder, 'en.json'), '{"home":"Home"}');
-    writeFileSync(join(folder, 'fr.json'), '{}');
+  it.each(['1', '0', '-3', '2.5'])('similarity-check.ts explains a passage of %s words instead of crashing', (size) => {
+    const draft = ['--draft', join(folder, 'fr.ts'), '--source', join(folder, 'fr.ts')];
+    const { status, stderr } = run('similarity-check.ts', [...draft, `--shingle-size=${size}`]);
+
+    expect([status, stderr]).toEqual([1, expect.stringMatching(/^--shingle-size is .*2 at least/)]);
+  });
+
+  it('a second catalog is enough to compare', async () => {
+    await files.create('en.json', '{"home":"Home"}');
+    await files.create('fr.json', '{}');
 
     const { status, stdout } = run('translations-report.ts', ['--dir', folder]);
 

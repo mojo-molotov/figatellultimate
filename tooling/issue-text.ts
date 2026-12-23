@@ -13,7 +13,9 @@ import { withoutCodeBlocks } from '../packages/core/src/content/code.ts';
 /** A code block, a code span, or a comment, closed or left open: whichever starts first. */
 const HIDING = new RegExp(
   [
-    // A block, from its fence to a fence as long, or to the end.
+    // A block in a quotation: from its fence to a fence as long, or to the end of the quotation.
+    /^(?=[^`~\n]*>)(?:[ \t]*(?:>|[-*+][ \t]|\d+[.)][ \t]))*[ \t]*(?<quoted>`{3,}(?=[^`\n]*$)|~{3,})[^\n]*(?:\n[ \t]*>(?![ \t>]*\k<quoted>[`~]*[ \t]*\r?$)[^\n]*)*(?:\n[ \t]*>[ \t>]*\k<quoted>[`~]*[ \t]*\r?$)?/,
+    // Any other, from its fence to a fence as long, or to the end.
     /^(?:[ \t]*(?:>|[-*+][ \t]|\d+[.)][ \t]))*[ \t]*(?<fence>`{3,}(?=[^`\n]*$)|~{3,})[\s\S]*?(?:^[ \t>]*\k<fence>[`~]*[ \t]*\r?$|(?![\s\S]))/,
     /(?<span>`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\k<span>(?!`)/,
     /<!--[\s\S]*?(?:-->|(?![\s\S]))/,

@@ -22,7 +22,7 @@ export interface DeadReportLink {
 }
 
 /** Every HTML file under a folder. */
-export function collectHtmlFiles(dir: string, out: string[] = []): readonly string[] {
+function collectHtmlFiles(dir: string, out: string[] = []): readonly string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     const stat = statSync(full);

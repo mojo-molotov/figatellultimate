@@ -103,7 +103,7 @@ export async function applyPlan<Id extends string>(
         ? file.content
         : await readFile(new URL(`placeholder-${file.content.cover}.jpeg`, covers), 'base64');
 
-    if (existing !== undefined && withLineFeeds(existing) !== content) {
+    if (existing !== undefined && withLineFeeds(existing) !== withLineFeeds(content)) {
       conflicts.push({
         code: 'file-exists',
         data: { feature: file.feature, file: file.path },

@@ -111,8 +111,8 @@ function main(): void {
   const size = Number(values['shingle-size']);
   const threshold = Number(values.threshold);
 
-  if (!Number.isInteger(size) || !(threshold > 0 && threshold <= 1)) {
-    process.stderr.write('--shingle-size is a whole number of words, --threshold a share between 0 and 1.\n');
+  if (!Number.isInteger(size) || size < 2 || !(threshold > 0 && threshold <= 1)) {
+    process.stderr.write('--shingle-size is a number of words, 2 at least, --threshold a share between 0 and 1.\n');
     process.exitCode = 1;
 
     return;

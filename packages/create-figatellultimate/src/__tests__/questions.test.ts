@@ -96,4 +96,11 @@ describe('gather', () => {
       input: { name: 'blog' },
     });
   });
+
+  it('takes the default it shows for an answer of blanks, never the working folder', async () => {
+    expect(await gather({ yes: false }, scriptedPrompts([' ', [], ' ', 'fr', false]), CWD)).toMatchObject({
+      directory: 'my-site',
+      input: { name: 'my-site', locales: ['fr', 'en'] },
+    });
+  });
 });
