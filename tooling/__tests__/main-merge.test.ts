@@ -22,11 +22,17 @@ const READ = `| 1 | \`${HEAD}\` | 0 | | | |`;
 interface Changed {
   readonly filename: string;
   readonly status: string;
-  readonly patch?: string | undefined;
+  readonly patch?: string | null;
 }
 
 const BUMP = '@@ -1,5 +1,5 @@\n {\n-  "version": "0.1.0",\n+  "version": "0.2.0",\n   "type": "module",';
-const manifest = (patch?: string): Changed => ({ filename: 'packages/cli/package.json', status: 'modified', patch });
+
+const manifest = (patch: string | null): Changed => ({
+  filename: 'packages/cli/package.json',
+  status: 'modified',
+  patch,
+});
+
 const MERGED_MAIN = { sha: 'd'.repeat(40), subject: "Merge branch 'main' into hotfix/blank-page" };
 
 interface Situation {
@@ -68,9 +74,14 @@ function github({
 
       if (call.startsWith('pr checks')) return ok(REQUIRED_CHECKS.map((job) => ({ name: `${job}any)`, bucket })));
 
-      // As GitHub does: every file page by page, a line each, and no more than 100 through `pr view`.
+      // As GitHub does: every file page by page, a line each, `null` for a patch it does not show (a large one, a
+      // binary file), and no more than 100 through `pr view`.
       if (call.startsWith('api --paginate') && call.includes('/pulls/7/files'))
-        return { status: 0, stdout: files.map((file) => `${JSON.stringify(file)}\n`).join(''), stderr: '' };
+        return {
+          status: 0,
+          stdout: files.map((file) => `${JSON.stringify({ patch: null, ...file })}\n`).join(''),
+          stderr: '',
+        };
 
       if (call.startsWith('pr view'))
         return ok({
@@ -210,7 +221,11 @@ describe('mergeToMain', () => {
       { head: 'release/0.2.0', files: [manifest(`${BUMP}\n+  "scripts": { "postinstall": "node a.js" },`)] },
       'packages/cli/package.json',
     ],
-    ['a manifest GitHub does not show', { head: 'release/0.2.0', files: [manifest()] }, 'packages/cli/package.json'],
+    [
+      'a manifest GitHub does not show',
+      { head: 'release/0.2.0', files: [manifest(null)] },
+      'packages/cli/package.json',
+    ],
     [
       'a changeset it adds',
       { head: 'release/0.2.0', files: [{ filename: '.changeset/late.md', status: 'added' }] },
