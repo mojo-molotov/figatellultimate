@@ -257,7 +257,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
       return btn;
     });
 
-    dh.append(rt.el('h2', undefined, 'Desktop vs Mobile Score Comparison'), ctls);
+    dh.append(rt.el('h2', undefined, 'Desktop and Mobile Scores Compared'), ctls);
     const leg = rt.el('div', 'legend-inline');
     const dLeg = rt.el('span');
     const dDotL = rt.el('span', 'legend-dot');
@@ -330,7 +330,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
   if (issues.length > 0) {
     const alertCard = rt.el('section', 'card');
 
-    alertCard.append(rt.el('h2', undefined, 'Priority Alerts (Perf / A11y / Best Practices < 90)'));
+    alertCard.append(rt.el('h2', undefined, 'Priority Alerts: Performance, Accessibility or Best Practices Below 90'));
     const box = rt.el('div');
 
     box.style.marginTop = '16px';
@@ -343,7 +343,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
         rt.el(
           'span',
           'chip chip-bad',
-          `Perf ${String(r.perf ?? 'n/a')}, A11y ${String(r.a11y ?? 'n/a')}, Best Practices ${String(r.bp ?? 'n/a')}`,
+          `Performance ${String(r.perf ?? 'n/a')}, Accessibility ${String(r.a11y ?? 'n/a')}, Best Practices ${String(r.bp ?? 'n/a')}`,
         ),
       );
 
@@ -419,14 +419,14 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
   const cols = [
     { label: 'Mode' },
     { label: 'Page', key: 'page' },
-    { label: 'Perf', key: 'perf', num: true },
-    { label: 'A11y', key: 'a11y', num: true },
+    { label: 'Performance', key: 'perf', num: true },
+    { label: 'Accessibility', key: 'a11y', num: true },
     { label: 'Best Practices', key: 'bp', num: true },
-    { label: 'SEO', key: 'seo', num: true },
-    { label: 'FCP', key: 'fcp', num: true },
-    { label: 'LCP', key: 'lcp', num: true },
-    { label: 'TBT', key: 'tbt', num: true },
-    { label: 'CLS', key: 'cls', num: true },
+    { label: 'SEO', full: 'Search Engine Optimization', key: 'seo', num: true },
+    { label: 'FCP', full: 'First Contentful Paint', key: 'fcp', num: true },
+    { label: 'LCP', full: 'Largest Contentful Paint', key: 'lcp', num: true },
+    { label: 'TBT', full: 'Total Blocking Time', key: 'tbt', num: true },
+    { label: 'CLS', full: 'Cumulative Layout Shift', key: 'cls', num: true },
     { label: 'Report' },
   ] as const;
 
@@ -447,6 +447,9 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
 
     return r.perf ?? Number.NaN;
   };
+
+  const table = rt.el('table');
+  const tbody = rt.el('tbody');
 
   const draw = (): void => {
     lowBtn.setAttribute('aria-pressed', String(onlyLow));
@@ -472,19 +475,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       return sortAsc ? cmp : -cmp;
     });
 
-    const table = rt.el('table');
-
-    const thead = rt.sortableHead(cols, sortKey, sortAsc, (key) => {
-      if (sortKey === key) sortAsc = !sortAsc;
-      else {
-        sortKey = key;
-        sortAsc = key === 'page';
-      }
-
-      draw();
-    });
-
-    const tbody = rt.el('tbody');
+    tbody.textContent = '';
 
     for (const r of filtered) {
       const tr = rt.el('tr');
@@ -518,7 +509,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
 
       tr.append(
         rt.el('td', 'mono', r.mode),
-        rt.el('td', 'mono', r.page),
+        rt.el('td', 'mono addr', r.page),
         rt.el('td', `num ${tone(r.perf)}`, r.perf === null ? 'n/a' : String(r.perf)),
         rt.el('td', `num ${tone(r.a11y)}`, r.a11y === null ? 'n/a' : String(r.a11y)),
         rt.el('td', `num ${tone(r.bp)}`, r.bp === null ? 'n/a' : String(r.bp)),
@@ -531,12 +522,16 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
       );
       tbody.append(tr);
     }
-
-    table.append(thead, tbody);
-    wrap.textContent = '';
-    wrap.append(table);
   };
 
+  const thead = rt.sortableHead(cols, { key: sortKey, asc: sortAsc }, (key, asc) => {
+    sortKey = key;
+    sortAsc = asc;
+    draw();
+  });
+
+  table.append(thead, tbody);
+  wrap.append(table);
   search.addEventListener('input', draw);
   modeSel.addEventListener('change', draw);
   lowBtn.addEventListener('click', () => {
@@ -688,8 +683,8 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         tr.append(
           tdP,
           rt.el('td', 'mono', im.mode),
-          rt.el('td', 'mono', im.page),
-          rt.el('td', 'mono', im.file),
+          rt.el('td', 'mono addr', im.page),
+          rt.el('td', 'mono addr', im.file),
           rt.el('td', 'num', `${String(im.width)} px`),
           rt.el('td', 'mono', im.mime),
           rt.el('td', 'num', `${im.kb.toFixed(1)} KiB`),
@@ -829,12 +824,12 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         drawSeries(
           ordered.map((r) => r.dPerf),
           'var(--fg)',
-          'Desktop Perf',
+          'Desktop performance',
         );
         drawSeries(
           ordered.map((r) => r.mPerf),
           'var(--accent)',
-          'Mobile Perf',
+          'Mobile performance',
         );
         wrap.replaceChildren(svg);
       };
@@ -862,7 +857,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
         rt.barRow(
           `Run #${tr.run} (Desktop)`,
           Number.isFinite(tr.dPerf) ? tr.dPerf : 0,
-          `Perf ${scoreText(tr.dPerf)}, Mobile ${scoreText(tr.mPerf)}, SEO ${scoreText(tr.dSeo)}`,
+          `Performance ${scoreText(tr.dPerf)}, Mobile ${scoreText(tr.mPerf)}, SEO ${scoreText(tr.dSeo)}`,
           !Number.isFinite(tr.dPerf) ? '' : tr.dPerf >= 90 ? 'ok' : 'warn',
         ),
       );
@@ -908,21 +903,21 @@ export function renderLighthouseDashboard(
 
   const kpis: DashboardKpi[] = [
     {
-      label: 'Avg Performance',
+      label: 'Average performance',
       tab: 'matrix',
       value: avgPerf === null ? 'n/a' : String(Math.round(avgPerf)),
       tone: avgPerf === null ? 'neutral' : avgPerf >= 90 ? 'ok' : 'warn',
       sub: 'Desktop & mobile',
     },
     {
-      label: 'Avg Accessibility',
+      label: 'Average accessibility',
       tab: 'matrix',
       value: avgA11y === null ? 'n/a' : String(Math.round(avgA11y)),
       tone: avgA11y === null ? 'neutral' : avgA11y >= 90 ? 'ok' : 'warn',
     },
     { label: 'Audited pages', tab: 'matrix', value: String(pagesCount), sub: `${String(rows.length)} total runs` },
     {
-      label: 'Perf < 90 alerts',
+      label: 'Performance below 90',
       tab: 'matrix',
       value: avgPerf === null ? 'n/a' : String(below90),
       tone: avgPerf === null ? 'neutral' : below90 === 0 ? 'ok' : 'bad',

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import * as fc from 'fast-check';
+import { Window } from 'happy-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
@@ -43,6 +44,11 @@ function expectDashboardRules(html: string | undefined): void {
   expect(html).toBeDefined();
   expect(html).not.toContain('\u2014');
   expect(html).not.toContain('\u00b7');
+
+  // A screen reader spells or mangles a shortened word: it is written whole, for everyone.
+  const own = (html ?? '').replace(/<script type="application\/json"[\s\S]*?<\/script>/g, '');
+
+  expect(own.match(/(?<=['"`>][^'"`<>\n]{0,60})\b(?:Avg|Perf|A11y|Mem|vs)\b[^'"`<>\n]{0,30}/g)).toBeNull();
 
   const css = [...(html ?? '').matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('');
   const opening = '@media (hover:hover) and (pointer:fine){';
@@ -231,7 +237,7 @@ describe('custom report dashboards', () => {
     expect(footer).not.toContain('search-hint');
     expect(footer).not.toContain('<kbd>/</kbd>');
     expect(html).toContain('search-info');
-    expect(html).toContain('Press / to focus search');
+    expect(html).toContain('Press / to focus this input field');
     expect(html).toContain('.tabs>.more-list{max-height:none;overflow:visible}');
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
@@ -527,7 +533,6 @@ describe('custom report dashboards', () => {
     expect(html).toContain('Find package or file path');
     expect(html).toContain('Filter files by full path');
     expect(html).toContain('.search-results[hidden],.search-results:empty{display:none}');
-    expect(html).toContain('Escape to dismiss');
     expect(html).toContain('Isolate');
     expect(html).toContain('Transitive');
     expect(html).toContain('Copy link');
@@ -537,6 +542,105 @@ describe('custom report dashboards', () => {
     expect(html).toContain('type-only');
     // "Explore files" opens a tab hidden until then: the package list is placed on the package once it is shown.
     expect(html).toMatch(/addEventListener\(["']dash:tab["'], placeSidebar\)/);
+  });
+
+  // Two rows whose order differs from one column to the next, so that a sort moves them.
+  it.each([
+    [
+      'lighthouse',
+      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n| `/blog` | 90 | 100 | 100 | 100 | 0.4 s | 0.6 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n',
+      'Page',
+      'Performance',
+      ['/blog', '/docs'],
+    ],
+    [
+      'roadmap',
+      '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Beta](https://example.com/m2) | Polish | `██████░░░░` 3 / 5 (60%) | 2 open |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      'Milestone',
+      'Remaining',
+      ['Alpha', 'Beta'],
+    ],
+  ])('says how the %s table is sorted and what its headers do next', async (family, markdown, text, number, sorted) => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(buildFamilyDashboard({ family, markdown }) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const buttonOf = (label: string) => {
+      const button = [...page.querySelectorAll('th button')].find((one) => one.firstChild?.textContent === label);
+
+      if (!(button instanceof window.HTMLButtonElement)) throw new Error(`a header named ${label} expected`);
+
+      return button;
+    };
+
+    const heard = (label: string) => {
+      const button = buttonOf(label);
+      const hint = page.getElementById(button.getAttribute('aria-describedby') ?? '');
+
+      // The arrow is drawn, never read: the name stays what is shown.
+      expect(button.querySelector('[aria-hidden="true"]')?.textContent.trim()).toMatch(/^[▲▼]?$/);
+
+      return [button.closest('th')?.getAttribute('aria-sort') ?? null, hint?.textContent];
+    };
+
+    const press = (label: string) => {
+      const button = buttonOf(label);
+
+      button.focus();
+      button.click();
+      expect(page.activeElement).toBe(button);
+
+      return page.querySelector('.spoken[role="status"]')?.textContent;
+    };
+
+    const rows = () => {
+      const table = buttonOf(text).closest('table');
+      const at = [...(table?.querySelectorAll('th') ?? [])].findIndex((th) => th.contains(buttonOf(text)));
+
+      return [...(table?.querySelectorAll('tbody tr') ?? [])].map((row) => row.children[at]?.textContent);
+    };
+
+    expect(heard(text)).toEqual([null, 'Not sorted. Activate to sort alphabetically.']);
+    expect(press(text)).toBe(`Sorted by ${text}, alphabetically.`);
+    expect(rows()).toEqual(sorted);
+    expect(heard(text)).toEqual([
+      'ascending',
+      'Sorted alphabetically. Activate to sort in reverse alphabetical order.',
+    ]);
+    expect(press(text)).toBe(`Sorted by ${text}, in reverse alphabetical order.`);
+    expect(rows()).toEqual([...sorted].reverse());
+    expect(heard(text)).toEqual([
+      'descending',
+      'Sorted in reverse alphabetical order. Activate to sort alphabetically.',
+    ]);
+
+    expect(heard(number)).toEqual([null, 'Not sorted. Activate to sort in descending order.']);
+    expect(press(number)).toBe(`Sorted by ${number}, in descending order.`);
+    expect(heard(number)).toEqual(['descending', 'Sorted in descending order. Activate to sort in ascending order.']);
+    expect(heard(text)[0]).toBeNull();
+
+    // An acronym stays short on the screen, and is said in full after it.
+    const acronyms = [...page.querySelectorAll('th')]
+      .map((th) => th.querySelector('button') ?? th)
+      .filter((named) => /^[A-Z]{2,}\b/.test(named.textContent))
+      .map((named) => [named.firstChild?.textContent, named.getAttribute('aria-label')]);
+
+    expect(acronyms.filter(([shown, said]) => said?.startsWith(`${shown ?? ''}, `) !== true)).toEqual([]);
+
+    if (family === 'lighthouse') {
+      expect(acronyms).toContainEqual(['LCP', 'LCP, Largest Contentful Paint']);
+      expect(press('LCP')).toBe('Sorted by Largest Contentful Paint, in descending order.');
+    }
+
+    // The "i" of a search field says one thing, not the names of the fields around it.
+    expect([...page.querySelectorAll('.search-info')].map((info) => info.getAttribute('aria-label'))).toContain(
+      'Press / to focus this input field',
+    );
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {

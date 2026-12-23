@@ -433,8 +433,11 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     wrap.tabIndex = 0;
     wrap.style.marginTop = '12px';
 
+    const table = rt.el('table');
+    const tbody = rt.el('tbody');
+
     const drawTable = (): void => {
-      wrap.textContent = '';
+      tbody.textContent = '';
 
       const rows = [...filtered()].sort((a, b) => {
         if (sortCol === 'name') return a.name.localeCompare(b.name) * sortDir;
@@ -448,47 +451,38 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
         return (a.failed - b.failed) * sortDir || a.name.localeCompare(b.name);
       });
 
-      const table = rt.el('table');
-
-      const thead = rt.sortableHead(
-        [
-          { key: 'name', label: 'Scenario' },
-          { key: 'manager', label: 'Manager' },
-          { key: 'passed', label: 'Passed' },
-          { key: 'failed', label: 'Failed' },
-          { key: 'skipped', label: 'Skipped' },
-        ],
-        sortCol,
-        sortDir === 1,
-        (nextKey) => {
-          if (sortCol === nextKey) sortDir = sortDir === 1 ? -1 : 1;
-          else {
-            sortCol = nextKey;
-            sortDir = nextKey === 'name' || nextKey === 'manager' ? 1 : -1;
-          }
-
-          drawTable();
-        },
-      );
-
-      const tbody = rt.el('tbody');
-
       for (const item of rows) {
         const tr = rt.el('tr');
 
         tr.append(
           rt.el('td', undefined, item.name),
           rt.el('td', undefined, managerOf(item)),
-          rt.el('td', undefined, String(item.passed)),
-          rt.el('td', undefined, String(item.failed)),
-          rt.el('td', undefined, String(item.skipped)),
+          rt.el('td', 'num', String(item.passed)),
+          rt.el('td', 'num', String(item.failed)),
+          rt.el('td', 'num', String(item.skipped)),
         );
         tbody.append(tr);
       }
-
-      table.append(thead, tbody);
-      wrap.append(table);
     };
+
+    const thead = rt.sortableHead(
+      [
+        { key: 'name', label: 'Scenario' },
+        { key: 'manager', label: 'Manager' },
+        { key: 'passed', label: 'Passed', num: true },
+        { key: 'failed', label: 'Failed', num: true },
+        { key: 'skipped', label: 'Skipped', num: true },
+      ],
+      { key: sortCol, asc: sortDir === 1 },
+      (key, asc) => {
+        sortCol = key;
+        sortDir = asc ? 1 : -1;
+        drawTable();
+      },
+    );
+
+    table.append(thead, tbody);
+    wrap.append(table);
 
     search.addEventListener('input', () => {
       query = search.value;
