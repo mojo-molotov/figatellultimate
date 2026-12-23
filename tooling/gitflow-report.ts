@@ -233,12 +233,12 @@ function lacksOf(pull: Pull, kind: Kind, review: Review): readonly string[] {
   const pending = named('pending').length;
 
   return [
-    ...(pull.isDraft ? ['to leave draft'] : []),
-    ...(pull.hasConflict === true ? ['a resolved conflict'] : []),
-    ...(pull.hasConflict === null ? ['to be known free of conflict'] : []),
-    ...named('failed').map((name) => `a green ${name}`),
-    ...(pending > 0 ? [`${String(pending)} running ${pending === 1 ? 'check' : 'checks'}`] : []),
-    ...(pull.checks.length === 0 ? ['its checks'] : []),
+    ...(pull.isDraft ? ['to be marked ready for review'] : []),
+    ...(pull.hasConflict === true ? ['its conflicts resolved'] : []),
+    ...(pull.hasConflict === null ? ['a check for conflicts'] : []),
+    ...named('failed').map((name) => `${name} to pass`),
+    ...(pending > 0 ? [`${String(pending)} ${pending === 1 ? 'check' : 'checks'} to finish`] : []),
+    ...(pull.checks.length === 0 ? ['its checks to run'] : []),
     ...(kind === 'train' ? reviewLacks(review, 'dev') : kind === 'hotfix' ? reviewLacks(review, 'main') : []),
   ];
 }
@@ -340,7 +340,7 @@ export function gitflowFacts(pulls: readonly Pull[], history: History, runs: Run
     const sha = shaOf.get(number) ?? null;
     const found: string[] = [];
 
-    if (kind === 'train' && review.state === 'none') found.push('A train merged without a recorded review.');
+    if (kind === 'train' && review.state === 'none') found.push('Merged without a recorded review.');
 
     if (
       base === 'dev' &&
@@ -348,11 +348,11 @@ export function gitflowFacts(pulls: readonly Pull[], history: History, runs: Run
       firstTrain !== null &&
       (mergedAt ?? '') > firstTrain
     )
-      found.push('Joined dev without a train.');
+      found.push('Merged into dev without a train.');
 
     if (method !== null && method !== METHOD[kind])
       found.push(
-        `Joined ${base} by a ${method === 'merge' ? 'merge commit' : 'squash'}, a ${kind} takes the other way.`,
+        `Merged into ${base} with a ${method === 'merge' ? 'merge commit instead of a squash' : 'squash instead of a merge commit'}.`,
       );
 
     if ((kind === 'release' || kind === 'hotfix') && base === 'main' && sha !== null && !history.dev.has(sha))
@@ -362,7 +362,7 @@ export function gitflowFacts(pulls: readonly Pull[], history: History, runs: Run
       const wagons = steps.filter((other) => other.train === number && other.kind === 'wagon').length;
 
       found.push(
-        `CI failed ${ran.failed === 1 ? 'once' : `${String(ran.failed)} times`} in ${String(ran.total)} ${ran.total === 1 ? 'run' : 'runs'}, ${wagons === 0 ? 'and no wagon' : wagons === 1 ? 'and one wagon' : `and ${String(wagons)} wagons`} boarded.`,
+        `CI failed in ${String(ran.failed)} of ${String(ran.total)} ${ran.total === 1 ? 'run' : 'runs'}, ${wagons === 0 ? 'no wagon' : wagons === 1 ? '1 wagon' : `${String(wagons)} wagons`} added.`,
       );
     }
 
@@ -388,10 +388,10 @@ export function gitflowMarkdown({ steps, oddities, spared }: GitflowFacts): stri
     '| --- | ---: |',
     `| Trains merged into dev | ${count(({ kind, state }) => kind === 'train' && state === 'merged')} |`,
     `| Batches merged into main | ${count(({ kind, state }) => kind === 'batch' && state === 'merged')} |`,
-    `| Merges into dev that trains spared | ${String(spared)} |`,
+    `| Merges into dev avoided thanks to trains | ${String(spared)} |`,
     `| Changes on dev, not on main | ${count(({ isWaiting }) => isWaiting)} |`,
     `| Open pull requests | ${count(({ state }) => state === 'open')} |`,
-    `| What stands out | ${String(oddities.length)} |`,
+    `| Exceptions | ${String(oddities.length)} |`,
     '',
   ].join('\n');
 }

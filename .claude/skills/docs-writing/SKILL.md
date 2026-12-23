@@ -110,6 +110,8 @@ The home page and landing pages follow the home-copywriting skill: what the proj
 
 ## The scanner
 
+For a label, a button, a legend, a hint or an empty state, read [references/interface-text.md](references/interface-text.md).
+
 `scripts/slop-scan.mts` reads Markdown and MDX, prose only, and reports per line the patterns of `references/anti-slop.md` a machine can find, plus every stretch of more than 150 lines without a question on a page whose Corsicamons ask some (`question-gap`).
 
 ```sh
