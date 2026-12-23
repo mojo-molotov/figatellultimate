@@ -149,7 +149,10 @@ final class Reader: XCTestCase {
 
     for option in look {
       let choice = web.switches[option].firstMatch
-      guard choice.waitForExistence(timeout: 5) else { continue }
+      guard choice.waitForExistence(timeout: 5) else {
+        say("missing", ["option": option, "look": look.joined(separator: "+")])
+        continue
+      }
       choice.tap()
       pause(0.4)
       say("look", ["option": option, "chosen": "\(choice.value ?? "")" == "1"])

@@ -15,10 +15,13 @@
  *     - A step the simulated finger missed (a link that never showed) is told apart from a page that opened at the
  *       wrong place: only the second is a fault of the site. A walk that opened too few pages proves nothing, and
  *       fails.
+ *     - The reader says itself that an option is missing. Rejected: telling it from the options it found, which cannot
+ *       tell one it looked for in vain from one that a stopped walk never reached.
  *
  * Invariants, checked by `../__tests__/iphone.test.ts`:
  *     - What is missing on the machine is said all at once, each with its command.
  *     - A walk passes only when it reached its end, opened enough pages and put each at its top.
+ *     - An option missing from the appearance dialog is named, even when the walk stops later.
  *     - The labels the reader looks for are the site's.
  *
  * Limitations:
@@ -128,6 +131,7 @@ export function missingTools({ platform, xcode, devices }: Machine): string[] {
 
 const Event = v.variant('kind', [
   v.object({ kind: v.literal('look'), option: v.string(), chosen: v.boolean() }),
+  v.object({ kind: v.literal('missing'), option: v.string(), look: v.string() }),
   v.object({
     kind: v.literal('opened'),
     by: v.string(),
@@ -178,6 +182,10 @@ export function readWalk(
         if (!event.chosen) problems.push(`"${event.option}" could not be chosen in the appearance dialog.`);
 
         break;
+      case 'missing':
+        problems.push(`"${event.option}" was not found in the appearance dialog, for ${event.look}.`);
+
+        break;
       case 'opened':
         opened += 1;
         lines.push(`${event.good ? '✓' : '✖'} ${event.by}: ${short(event.from)} → ${short(event.to)}`);
@@ -204,25 +212,7 @@ export function readWalk(
     }
   }
 
-  // Counted: found in one look, an option may be missing from another. A walk that stopped never asked for the options
-  // after the last one it found.
-  const found = events.flatMap((event) => (event.kind === 'look' ? [event.option] : []));
-  const isWhole = events.some(({ kind }) => kind === 'end');
-  const asked = expected.looks.flatMap((look) => look.split('+'));
-  const reached = found.reduce((at, option) => asked.indexOf(option, at) + 1 || at, 0);
-  const wanted = isWhole ? asked : asked.slice(0, reached);
-  const timesIn = (list: readonly string[], option: string): number => list.filter((name) => name === option).length;
-
-  for (const option of new Set(wanted)) {
-    const [times, due] = [timesIn(found, option), timesIn(wanted, option)];
-
-    if (times < due)
-      problems.push(
-        `"${option}" was not found in the appearance dialog${times === 0 ? '' : `, ${String(due - times)} time(s) of ${String(due)}`}.`,
-      );
-  }
-
-  if (!isWhole) problems.push('The walk did not reach its end.');
+  if (!events.some(({ kind }) => kind === 'end')) problems.push('The walk did not reach its end.');
 
   const enough = Math.ceil((expected.steps * expected.looks.length) / 2);
 
