@@ -120,13 +120,13 @@ describe('a declared field no file writes', () => {
     const collection = defineCollection({ entry: 'post', base: 'blog', grammar, draft: 'draft' });
 
     // A schema that strips unknown fields: the field is only in what the file writes.
-    expect(await declared({ files, collection, written: { isDraft: true } })).toEqual([
+    expect(await declared({ files, collection, written: { isDraft: true, Draft: true } })).toEqual([
       {
         code: 'unwritten-field',
         severity: 'warning',
         sourcePath: null,
         data: { option: 'draft', field: 'draft' },
-        suggestions: ['isDraft'],
+        suggestions: ['Draft', 'isDraft'],
       },
     ]);
   });
@@ -159,10 +159,13 @@ describe('a declared field no file writes', () => {
 
   it.each([
     { title: 'no field has a close name', draft: 'draft', data: { title: 'A', date: '2026-01-01' } },
+    { title: 'the close name is a value’s', draft: 'draft', data: { articles: 3, blogPostings: 1 } },
     { title: 'a file writes it', draft: 'draft', data: { draft: false, isDraft: true } },
     { title: 'the close field is declared too', draft: 'tag', data: { tags: 'cello' } },
   ])('says nothing: $title', async ({ draft, data }) => {
-    const collection = defineCollection({ entry: 'post', base: 'blog', grammar, draft, metadata: { image: 'tags' } });
+    // `type` and `schema` are values, not fields.
+    const metadata = { image: 'tags', type: 'article', schema: 'BlogPosting' } as const;
+    const collection = defineCollection({ entry: 'post', base: 'blog', grammar, draft, metadata });
 
     expect((await declared({ files, collection, data })).filter(({ code }) => code === 'unwritten-field')).toEqual([]);
   });

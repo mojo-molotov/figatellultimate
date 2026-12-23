@@ -424,9 +424,9 @@ describe('defineCollection: related', () => {
     expect(Object.isFrozen(collection.related)).toBe(true);
     expect(Object.isFrozen(collection.related?.weights)).toBe(true);
     expect(
-      defineCollection({ entry: 'post', base: '', grammar, references, related: { weights: { tags: 1 }, limit: 4 } })
+      defineCollection({ entry: 'post', base: '', grammar, references, related: { weights: { tags: 1 }, limit: 1 } })
         .related?.limit,
-    ).toBe(4);
+    ).toBe(1);
   });
 
   it('declares a manual list field without weights, or an override with automatic weights', () => {
@@ -616,7 +616,7 @@ describe('defineCollection: folderPages', () => {
 
   it.each([
     ['images that are not an object', { levels: ['category'], images: ['/a.jpeg'] }, /images/],
-    ['an empty image', { levels: ['category'], images: { news: '' } }, /images/],
+    ['an empty image', { levels: ['category'], images: { news: ' ' } }, /images/],
     ['a folder path deeper than the folders', { levels: ['category'], images: { 'a/b/c': '/a.jpeg' } }, /images/],
     ['an invalid folder name', { levels: ['category'], images: { News: '/a.jpeg' } }, /images/],
     ['an unknown segment', { levels: ['slug'] }, /unknown segment "slug"/],

@@ -85,8 +85,8 @@ describe('defineConfig', () => {
     ['a public folder outside the project', { ...valid, publicDirectory: '../public' }],
     ['a taxonomy not made with defineTaxonomy', { ...valid, taxonomies: { tags: ['a'] } }],
     ['no extension at all', { ...valid, extensions: [] }],
-    ['an extension without its dot', { ...valid, extensions: ['md'] }],
-    ['an extension in capitals', { ...valid, extensions: ['.MD'] }],
+    ['an extension without its dot', { ...valid, extensions: ['.mdx', 'md'] }],
+    ['an extension in capitals', { ...valid, extensions: ['.mdx', '.MD'] }],
     ['the same extension twice', { ...valid, extensions: ['.md', '.md'] }],
     ['routes chosen by a string', { ...valid, splitRoutes: 'true' }],
     ['URL options that are not an object', { ...valid, urls: 'explicit' }],
@@ -184,6 +184,8 @@ describe('defineConfig: MDX components', () => {
     { runtime: 'next', clientComponents: { 'Questions.Item': './components/questions' } },
     { runtime: 'next', clientComponents: { Questions: '../components/questions' } },
     { runtime: 'next', clientComponents: { Questions: { from: './components/questions', ssr: 'false' } } },
+    { runtime: 'next', clientComponents: { Questions: { from: './components/questions', export: 'the-list' } } },
+    { runtime: 'next', clientComponents: { Questions: { from: './components/questions', export: 3 } } },
   ])('rejects invalid client module declarations (%j)', (mdx) => {
     expect(() => parseConfig({ ...valid, mdx })).toThrow(/`mdx/);
   });
@@ -271,6 +273,7 @@ describe('defineConfig: MDX components', () => {
     { codeGroups: [] },
     { codeGroups: { Routes: { tabs: ['one-route'] } } },
     { codeGroups: { routes: { tabs: [] } } },
+    { codeGroups: { routes: { tabs: 'one-route' } } },
     { codeGroups: { routes: { tabs: ['one-route', 'one-route'] } } },
     { codeGroups: { routes: { tabs: ['one-route', 'One route'] } } },
     { codeGroups: { routes: { tabs: ['one-route'], remembered: 'yes' } } },

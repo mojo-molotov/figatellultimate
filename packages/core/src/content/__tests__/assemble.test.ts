@@ -252,7 +252,7 @@ describe('assemble', () => {
         hidden: false,
         canonical: 'https://example.com/elsewhere',
       }),
-      post('cat/sub/bad.mdx', { updated: 20261112, robots: 'hide', hidden: 'true', canonical: 'elsewhere' }),
+      post('cat/sub/bad.mdx', { updated: 20261112, robots: 'noindex, hide', hidden: 'true', canonical: 'elsewhere' }),
       // A day past its month's end, which `Date` would roll over to March; a port no URL can have.
       post('cat/sub/rolled.mdx', { updated: '2026-02-31', canonical: 'https://example.com:99999/page' }),
     ];

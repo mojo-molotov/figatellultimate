@@ -259,14 +259,27 @@ describe('loadContent', () => {
     expect(await run(reversed)).toEqual(await run(documents));
   });
 
-  it('ends with a summary carrying every diagnostic, including missing documents', async () => {
-    const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx', 'cat/sub/b.mdx'] });
+  it('ends with a summary carrying every diagnostic, a missing document said once, by core or by the source', async () => {
+    const paths = memoryLister({ 'content/blog': ['a', 'b', 'c', 'd'].map((name) => `cat/sub/${name}.mdx`) });
     const events: ContentEvent[] = [];
+
+    const file = { collection: 'blog', suggestions: [] };
+
+    const reported: readonly Diagnostic[] = [
+      { ...file, code: 'unreadable-source', severity: 'error', sourcePath: 'cat/sub/c.mdx', data: { message: 'no' } },
+      {
+        ...file,
+        code: 'empty-metadata-field',
+        severity: 'warning',
+        sourcePath: 'cat/sub/d.mdx',
+        data: { field: 'title' },
+      },
+    ];
 
     for await (const event of streamContent({
       ...base,
       paths,
-      source: fakeSource({ blog: 'content/blog' }, [doc('cat/sub/a.mdx')]),
+      source: fakeSource({ blog: 'content/blog' }, [doc('cat/sub/a.mdx')], reported),
     })) {
       events.push(event);
     }
@@ -277,6 +290,9 @@ describe('loadContent', () => {
     expect(last?.kind === 'summary' ? last.diagnostics.map((d) => [d.sourcePath, d.code]) : []).toEqual([
       [null, 'unused-test-only'],
       ['cat/sub/b.mdx', 'missing-document'],
+      ['cat/sub/c.mdx', 'unreadable-source'],
+      ['cat/sub/d.mdx', 'empty-metadata-field'],
+      ['cat/sub/d.mdx', 'missing-document'],
     ]);
   });
 

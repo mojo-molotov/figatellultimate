@@ -87,6 +87,8 @@ describe("defineTaxonomy: the term pages' SEO", () => {
     ['LLM exposure without the field naming a term', { messages: ['name'], pages: { base: 'authors', llms: true } }],
     ['LLM exposure that is not a boolean', { pages: { base: 'authors', llms: 'yes' } }],
     ['metadata that is not an object', { messages: ['bio'], pages: { base: 'authors', metadata: 'bio' } }],
+    ['metadata that is a list', { messages: ['bio'], pages: { base: 'authors', metadata: ['bio'] } }],
+    ['metadata that is null', { messages: ['bio'], pages: { base: 'authors', metadata: null } }],
   ])('throws InvalidTaxonomyError on %s', (_, options) => {
     // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
     expect(() => defineTaxonomy(['gustave'], options)).toThrow(InvalidTaxonomyError);
