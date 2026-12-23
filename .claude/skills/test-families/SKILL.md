@@ -20,6 +20,8 @@ description: Write figatellultimate's tests in the right family and the right sh
 | of a file other software reads: the RSS feed, the sitemap | conformance | `tooling/conformance/__tests__/feed-sitemap.conformance.test.ts` | `pnpm test:conformance`, weekly, Docker running |
 | of the example as a site: routes, metadata, navigation | example | `examples/next` scripts | `example:build`, `example:verify`, `example:browse` |
 
+**Then choose the sites it is tried on.** Our example is one shape of site, and a scenario that copies it proves that shape alone. For anything the content, the configuration or the address can change, [references/site-shapes.md](references/site-shapes.md) lists the shapes and the journeys that broke here.
+
 A behavior lives in one family. The CLI's surface is not also tested in process; a component's layout is not mocked in happy-dom and checked again by a browser test of its own: the browser family replays the same file.
 
 ## Scenarios written once
@@ -76,7 +78,7 @@ The scenarios check the XML figatellultimate writes against what we believe is r
 
 ## Tests that read the source
 
-A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A check that looks for an API name in a document reads only its code (fenced blocks, line by line as Markdown reads them, and code spans), and not the paths in it: a name found as a word of prose ("format", "ok") or as a segment of `@figatellultimate/use-intl/format` would pass for documented. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
+A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A check that looks for an API name in a document reads only its code (fenced blocks, line by line as Markdown reads them, and code spans), and not the paths in it: a name found as a word of prose ("format", "ok") or as a segment of `@figatellultimate/use-intl/format` would pass for documented. The same goes for any text with a grammar: a CSS rule moved by a regular expression lost the spaces inside `content: ' , '` and the focus style of `:is(:hover, :focus-visible)`; a Markdown fence inside another ended the block too early. Use the language's own parser, or refuse aloud the forms the pattern does not read. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
 
 ## Severity
 

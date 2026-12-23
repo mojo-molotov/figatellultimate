@@ -13,4 +13,8 @@ A change updates every text that describes the old behavior, in the same pull re
    An answer the site gives is checked in two places: `verify.ts` reads the built files at every pull request, `browse*.ts` the running site once a week. The media type of `ard.json` was updated in the first alone, and the weekly run broke on every system.
 2. Update what it finds: module headers and JSDoc, the package's `README.md`, the example's pages in both languages, `examples/next/public/skills/`, `.claude/skills/`, `CLAUDE.md`, `CONTRIBUTING.md` and `docs/`.
    An option handed to a tool means what that tool reads in it: `exclude: 'drafts'` is a whole folder to Content Collections, and was one path to our own copy of the rule. Read how the tool's own code applies it, and test the short form, a pattern that names a folder and a hidden file: the first correction covered the short form alone, and the next review found the two others.
-3. Run the tests that compare those texts with the code: `pnpm vitest run --project tooling docs readmes skills`. They check names and paths, never whether a sentence is still true: reread those.
+3. A rule you write is true everywhere on the day it lands, and found by whoever needs it.
+   "On all seven dashboards" was checked on one: other grids kept their gaps, and the shared download did what the new rule forbids. Search every place the rule covers and fix it there, or say where it stops, then add the check.
+   The tests of a hotfix had to be reviewed, said the section on batches: someone following "A hotfix" never read it. Write a step in the procedure where it is done.
+   Take no word that already names something here: "never in a batch", said of merges, seemed to forbid the `batch/<date>` branches.
+4. Run the tests that compare those texts with the code: `pnpm vitest run --project tooling docs readmes skills`. They check names and paths, never whether a sentence is still true: reread those.
