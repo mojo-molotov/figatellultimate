@@ -9,12 +9,15 @@
  *     - Nothing by default: it changes files outside the repository, which a person decides after reading what.
  *     - A copy in `~/.agent-guard/`, so that switching branch never changes the guard. Run it again to update it. Its
  *       types are removed on the way, its comments kept: any Node of the machine runs it, and a person can read it.
+ *     - Claude Code also gets `/afk`, so that the user has nothing long to remember. It runs as the user types it, and
+ *       is denied to Claude in the settings: its own flag still lets Claude start a command named in a sentence.
  *     - The tool's file is completed, never replaced: its other hooks and settings stay, a copy of it is kept beside,
  *       and one that is not plain JSON is left alone, with the lines to add by hand.
  *
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - Nothing the user had in the file is lost, and running it twice adds nothing twice.
  *     - A tool whose folder was moved by its own variable (`CODEX_HOME`…) gets the hook where it reads it.
+ *     - A command of the user's own named `afk` is never replaced.
  *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,6 +31,27 @@ import { TOOLS, type Tool } from './agent-guard.ts';
 type Json = Readonly<Record<string, unknown>>;
 
 const COPY = 'agent-guard.mjs';
+
+/** What keeps Claude from starting `/afk` itself. */
+const DENIED = ['Skill(afk)', 'Skill(afk *)'];
+
+const SWITCH = `node ~/.agent-guard/${COPY} afk`;
+
+/** The skill behind `/afk`: Claude Code runs its line before Claude reads the result. */
+const AFK_COMMAND = `---
+name: afk
+description: Switches the agent guard's AFK mode - /afk on, /afk off, or /afk alone to see its state.
+argument-hint: "[on | off]"
+disable-model-invocation: true
+allowed-tools: Bash(${SWITCH}), Bash(${SWITCH} on), Bash(${SWITCH} off)
+---
+
+The user ran this command. Its result:
+
+!\`${SWITCH} $ARGUMENTS\`
+
+Say that state in one line, then go on with the work under way. While it is on, the user is away: ask nothing, and run nothing that makes a hook ask. Never switch it yourself.
+`;
 
 const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -140,12 +164,56 @@ export function stepFor(tool: Tool, home: string, variables: Variables = {}): St
     return { file, before, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
 
   const others: readonly unknown[] = entries;
+  const guarded = JSON.stringify(others).includes(COPY);
+  const permissions = current['permissions'] ?? {};
+  const deny = isRecord(permissions) ? (permissions['deny'] ?? []) : undefined;
 
-  if (JSON.stringify(others).includes(COPY)) return { file, before, text: undefined, message: 'has the guard already' };
+  if (tool === 'claude' && (!isRecord(permissions) || !Array.isArray(deny)))
+    return { file, before, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
 
-  const next = { ...current, hooks: { ...hooks, [event]: [...others, added] } };
+  const denied: readonly unknown[] = Array.isArray(deny) ? deny : [];
+  const missing = tool === 'claude' ? DENIED.filter((name) => !denied.includes(name)) : [];
 
-  return { file, before, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets one more "${event}" hook` };
+  if (guarded && missing.length === 0) return { file, before, text: undefined, message: 'has the guard already' };
+
+  const next = {
+    ...current,
+    ...(missing.length > 0 && isRecord(permissions)
+      ? { permissions: { ...permissions, deny: [...denied, ...missing] } }
+      : {}),
+    ...(guarded ? {} : { hooks: { ...hooks, [event]: [...others, added] } }),
+  };
+
+  const gains = [
+    ...(guarded ? [] : [`one more "${event}" hook`]),
+    ...(missing.length > 0 ? ['/afk denied to Claude'] : []),
+  ];
+
+  return { file, before, text: `${JSON.stringify(next, null, 2)}\n`, message: `gets ${gains.join(', and ')}` };
+}
+
+/**
+ * The `/afk` command of Claude Code, beside its settings.
+ *
+ * @param settings - Claude Code's settings file, as `stepFor` gives it.
+ * @returns Its file, its text (`undefined` when it is there, or is the user's own) and what to say.
+ *
+ * @example
+ * afkCommandFor(stepFor('claude', homedir()).file).message;
+ */
+export function afkCommandFor(settings: string): Omit<Step, 'before'> {
+  const file = join(dirname(settings), 'skills', 'afk', 'SKILL.md');
+  const before = contentsOf(file);
+
+  if (before === AFK_COMMAND) return { file, text: undefined, message: 'is there already' };
+
+  return before === undefined || before.includes(COPY)
+    ? { file, text: AFK_COMMAND, message: 'gives you /afk on and /afk off' }
+    : {
+        file,
+        text: undefined,
+        message: `is a command of yours, left alone: type "${SWITCH} on" in a terminal instead`,
+      };
 }
 
 /**
@@ -172,7 +240,7 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
 
   return [
     `${guard} written`,
-    ...tools.map((tool) => {
+    ...tools.flatMap((tool) => {
       const { file, text, before, message } = stepFor(tool, home, variables);
 
       if (text !== undefined) {
@@ -190,7 +258,16 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
         writeFileSync(file, text);
       }
 
-      return `${file} ${message}`;
+      if (tool !== 'claude') return [`${file} ${message}`];
+
+      const command = afkCommandFor(file);
+
+      if (command.text !== undefined) {
+        mkdirSync(dirname(command.file), { recursive: true });
+        writeFileSync(command.file, command.text);
+      }
+
+      return [`${file} ${message}`, `${command.file} ${command.message}`];
     }),
   ];
 }
@@ -239,6 +316,12 @@ if (import.meta.main) {
       const { file, message } = stepFor(tool, homedir(), process.env);
 
       process.stdout.write(`${file} ${message}\n`);
+
+      if (tool === 'claude') {
+        const command = afkCommandFor(file);
+
+        process.stdout.write(`${command.file} ${command.message}\n`);
+      }
     }
 
     process.stdout.write('Nothing was written. Read tooling/agent-guard.ts, then run it again with --write.\n');

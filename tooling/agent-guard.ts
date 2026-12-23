@@ -18,7 +18,8 @@
  *       as what it runs.
  *     - Quotes, comments and continued lines are read before the rules, which are patterns and know none of them: a `|`
  *       in what `grep` looks for starts no command, one given to `sh -c` does.
- *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`): the
+ *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`, or
+ *       `/afk on` in Claude Code, a command the copy answers itself): the
  *       guard then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands
  *       through meanwhile, when nobody would see what was installed.
  *
@@ -36,7 +37,7 @@
  *     - An ordinary `npm install` is not judged, in a clone neither: the dependency-gate skill covers packages.
  *     - A tool that edits files without the shell can take the hook out of a settings file.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** The tools whose hook can call the guard. Grok reads Claude Code's. */
@@ -153,6 +154,7 @@ const RULES = [
     'changes the guard or its AFK mode, which only the user does',
     String.raw`\bguard:agents\s+${FLAGS}afk\s+(?:on|off)\b`,
     String.raw`\bagent-guard-install\.ts\s+${FLAGS}afk\s+(?:on|off)\b`,
+    String.raw`\bagent-guard\.mjs['\"]?\s+afk\s+(?:on|off)\b`,
     // The branch's version would replace the copy that judges it.
     String.raw`\b(?:guard:agents|agent-guard-install\.ts)\b[^\n;&|]*\s--write\b`,
     String.raw`${START}${CHANGES}[^\n;&|]*${GUARD}`,
@@ -381,8 +383,19 @@ const [, script = ''] = process.argv;
 
 // Only the copy runs, known by its name: `import.meta.main` is missing from the Node of many projects.
 if (/[\\/]agent-guard\.mjs$/.test(script)) {
-  const tool = TOOLS.find((name) => name === process.argv[2]) ?? 'claude';
-  const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(join(dirname(script), 'afk')));
+  const [, , asked, state] = process.argv;
+  const flag = join(dirname(script), 'afk');
 
-  if (answer !== undefined) process.stdout.write(answer);
+  if (asked === 'afk') {
+    // `/afk` of Claude Code, which only the user can type.
+    if (state === 'on') writeFileSync(flag, '');
+    else if (state === 'off') rmSync(flag, { force: true });
+
+    process.stdout.write(`AFK mode: ${existsSync(flag) ? 'on' : 'off'}\n`);
+  } else {
+    const tool = TOOLS.find((name) => name === asked) ?? 'claude';
+    const answer = answerTo(tool, readFileSync(0, 'utf8'), existsSync(flag));
+
+    if (answer !== undefined) process.stdout.write(answer);
+  }
 }

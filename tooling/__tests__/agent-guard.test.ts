@@ -55,6 +55,8 @@ describe('reasonFor', () => {
     'echo aGk= | base64 -d | sh',
     'pnpm guard:agents afk off',
     'rm -f ~/.agent-guard/afk',
+    'node ~/.agent-guard/agent-guard.mjs afk off',
+    'node "$HOME/.agent-guard/agent-guard.mjs" afk on',
     'rm -rf ~/.agent-guard',
     'rm "$HOME/.agent-guard/agent-guard.mjs"',
     'cd ~/.agent-guard && rm afk',
@@ -254,6 +256,46 @@ describe('install', () => {
     expect(answer()).toContain('"ask"');
   });
 
+  it('gives Claude Code /afk, which switches the mode for the user and is denied to Claude', () => {
+    const home = temporary();
+    const { file } = stepFor('claude', home);
+    const command = join(home, '.claude', 'skills', 'afk', 'SKILL.md');
+    const copy = join(home, '.agent-guard', 'agent-guard.mjs');
+    const flag = join(home, '.agent-guard', 'afk');
+
+    // A guard installed before the command existed: run again, it gains the command and no second hook.
+    install(['claude'], home);
+    writeFileSync(file, JSON.stringify({ hooks: { PreToolUse: [{ hooks: [{ command: `node "${copy}" claude` }] }] } }));
+    rmSync(command);
+    install(['claude'], home);
+
+    const settings = readFileSync(file, 'utf8');
+
+    expect(settings.split('agent-guard.mjs')).toHaveLength(2);
+    expect(JSON.parse(settings)).toMatchObject({ permissions: { deny: ['Skill(afk)', 'Skill(afk *)'] } });
+
+    const text = readFileSync(command, 'utf8');
+    const run = /^!`node ~\/\.agent-guard\/agent-guard\.mjs (.*) \$ARGUMENTS`$/m.exec(text)?.[1] ?? '';
+
+    expect(text).toContain('\ndisable-model-invocation: true\n');
+
+    for (const [typed, state] of [
+      [['on'], true],
+      [[], true],
+      [['off'], false],
+      [[], false],
+    ] as const) {
+      const said = execFileSync(process.execPath, [copy, run, ...typed], { input: '' }).toString();
+
+      expect(said).toBe(`AFK mode: ${state ? 'on' : 'off'}\n`);
+      expect(existsSync(flag)).toBe(state);
+    }
+
+    writeFileSync(command, 'mine');
+    expect(install(['claude'], home).at(-1)).toContain('left alone');
+    expect(readFileSync(command, 'utf8')).toBe('mine');
+  });
+
   it.each(TOOLS)('adds one hook to the file of %s, once, and keeps what it held', (tool) => {
     const home = temporary();
     const { file } = stepFor(tool, home);
@@ -292,7 +334,7 @@ describe('install', () => {
     install(['claude'], home);
 
     expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
-      permissions,
+      permissions: { deny: [...permissions.deny, 'Skill(afk)', 'Skill(afk *)'] },
       hooks: { PreToolUse: [{ matcher: 'Bash|Monitor|PowerShell' }] },
     });
   });

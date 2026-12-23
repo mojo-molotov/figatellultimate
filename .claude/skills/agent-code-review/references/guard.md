@@ -30,7 +30,7 @@ It copies the guard to `~/.agent-guard/` and adds one hook to the file of each t
 
 | Tool | File completed | When it finds something | Left for you |
 | --- | --- | --- | --- |
-| Claude Code | `~/.claude/settings.json` | asks you | nothing |
+| Claude Code | `~/.claude/settings.json`, and `skills/afk/` beside it for the `/afk` command | asks you | nothing |
 | Grok | the same: it reads Claude Code's hooks | asks you | trust the folder, or Grok runs no hook in it |
 | Codex | `~/.codex/hooks.json` | refuses, since Codex runs a command whose hook asks | approve it once: `/hooks` |
 | Gemini CLI | `~/.gemini/settings.json` | refuses: it knows no such question | nothing |
@@ -42,9 +42,11 @@ The shapes for Gemini and Copilot come from [their](https://geminicli.com/docs/h
 
 **Update it** by running the command again after a `git pull`: the copy never follows the repository by itself. It is plain JavaScript, run by the Node of the folder you are in, 20 or later. The installed guard stops an agent that updates it, since a branch could bring a weaker one: do it from `dev`, and say yes or type it yourself.
 
-**Remove it** by deleting `~/.agent-guard/` and the hook that names it in the file of each tool.
+**Remove it** by deleting `~/.agent-guard/`, the hook that names it in the file of each tool, and `~/.claude/skills/afk/` with the two `Skill(afk` lines of Claude Code's settings.
 
 ## When you are away
+
+In Claude Code, type `/afk on` before you leave and `/afk off` when you are back; `/afk` alone says where it stands. The guard's installation adds this command for you alone: Claude is denied it in your settings, even when you name it in a sentence. In any other tool, use a terminal, from the clone:
 
 ```sh
 pnpm guard:agents afk on    # before you leave

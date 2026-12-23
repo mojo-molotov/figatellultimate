@@ -50,7 +50,7 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 The user leaves, the session goes on: nobody answers a question, a prompt or a request for a click until they are back.
 
 1. **Before they go, try what the work ahead needs**: a push, `gh`, a browser, the simulator, each once and for real. Name in one message what is missing and what only they can do (a setting on GitHub, a click on a phone), as steps to follow at once. On 23 December 2026 the user waited for a setting that a check still running held back: say how long, or that they can go.
-2. **They switch the guard's mode themselves** (`pnpm guard:agents afk on`), so that it refuses rather than asks. What it refuses waits for them: never word a command otherwise to get it through.
+2. **They switch the guard's mode themselves** (`/afk on` in Claude Code, `pnpm guard:agents afk on` elsewhere), so that it refuses rather than asks. What it refuses waits for them: never word a command otherwise to get it through.
 3. **A choice that has a sound default is taken, and listed.** One that is theirs alone (a merge into `main`, a publication, a deletion, a setting) goes under "Waiting for the user" with what it needs, and the work moves on to something else.
 4. **`TODO.md` is updated at each step finished**, not at the end: the session may stop at any time.
 5. **At their return, three lists, the first one first**: what waits for them; what was done and seen working, with where; what was done and not tried, and why. A fix that a test covers and nobody opened in a browser belongs to the third.
