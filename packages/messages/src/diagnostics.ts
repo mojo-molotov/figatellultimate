@@ -95,6 +95,13 @@ export type UnknownNavigationLabelDiagnostic = MessageDiagnosticOf<
   { readonly collection: string }
 >;
 
+/** A text of a list of terms (`pages.root`: its title, its description) that is not a message of the reference locale. */
+export type UnknownTermListMessageDiagnostic = MessageDiagnosticOf<
+  'unknown-term-list-message',
+  'error',
+  { readonly taxonomy: string; readonly field: 'title' | 'description' }
+>;
+
 /** A message of the app that no code uses (warned by `check` and `build`, from the types of the app's calls). */
 export type UnusedMessageDiagnostic = MessageDiagnosticOf<
   'unused-message',
@@ -116,4 +123,5 @@ export type MessageDiagnostic =
   | MissingPluralOtherDiagnostic
   | MissingPluralCategoryDiagnostic
   | UnknownNavigationLabelDiagnostic
+  | UnknownTermListMessageDiagnostic
   | UnusedMessageDiagnostic;

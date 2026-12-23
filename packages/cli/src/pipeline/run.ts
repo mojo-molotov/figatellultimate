@@ -31,6 +31,7 @@ import {
 import {
   analyzeMessages,
   checkNavigationLabels,
+  checkTermListMessages,
   findUnusedMessages,
   referenceKeys,
   type MessageDiagnostic,
@@ -158,6 +159,7 @@ async function analyzeMessagesOf(
     ...loaded.diagnostics,
     ...analysis.diagnostics.filter((d) => !(d.code === 'missing-message-module' && (folder || unreadable.has(d.file)))),
     ...checkNavigationLabels(analysis.model, config.navigation ?? [], config.locales.default),
+    ...checkTermListMessages(analysis.model, config.taxonomies ?? {}, config.locales.default),
   ].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 
   return { model: analysis.model, diagnostics };

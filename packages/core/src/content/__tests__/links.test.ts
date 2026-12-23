@@ -73,10 +73,7 @@ describe('deadLinks', () => {
   );
 
   it.each([
-    [
-      'a page, a folder, a further page, a term, the list of the terms',
-      '/blog/news/beta /blog /blog/news /blog/news/page/2 /authors/gustave /authors',
-    ],
+    ['a page, a folder, a further page, a term', '/blog/news/beta /blog /blog/news /blog/news/page/2 /authors/gustave'],
     ['another language', '/en/blog/news/beta /en/blog'],
     ['a query, a fragment, a trailing slash, an encoded letter', '/blog?tags=a /blog#top /blog/news/ /blog/new%73'],
     ['a file', '/feed.xml /guide.pdf /blog/news/beta.md'],

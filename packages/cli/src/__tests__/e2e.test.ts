@@ -84,6 +84,11 @@ async function runIn(root: string, io: Partial<MainIo>, ...argv: string[]): Prom
 const LIST_PAGE = 'export default blog.tagListRoute.Page;\n';
 /** A page of the site's own, with a list of its own making. */
 const OWN_LIST_PAGE = "import { TagList } from '@/tag-list';\n\nexport default () => <TagList />;\n";
+
+/** Another, which reads another taxonomy's list, and names the kit's in a comment. */
+const OWN_AUTHORS_PAGE =
+  '// In place of blog.tagListRoute.\n/* tagsTermLists */\nexport default () => <List of={authorsTermLists} />;\n';
+
 /** Another, built with the kit's page. */
 const OWN_KIT_PAGE = 'export default () => <NextTagListPage terms={mine} />;\n';
 
@@ -100,6 +105,7 @@ async function buildWithTags(
     language = '[locale]',
     folder = 'app',
     english,
+    collectionBase = '',
     used = false,
   }: {
     content?: string;
@@ -109,6 +115,8 @@ async function buildWithTags(
     folder?: string;
     /** The frontmatter of the page in English, when it has one. */
     english?: string;
+    /** The base of the pages' collection. */
+    collectionBase?: string;
     used?: boolean;
   },
 ): Promise<{ code: number; output: string }> {
@@ -116,6 +124,7 @@ async function buildWithTags(
     'figatellultimate.config.ts',
     FIGATELLULTIMATE_CONFIG.replace('defineLocales,', 'defineLocales, defineTaxonomy,')
       .replace('splitRoutes: false', 'splitRoutes: true')
+      .replace("base: ''", `base: '${collectionBase}'`)
       .replace("rest('path'), slug()]", "rest('path'), slug()], draft: 'draft'")
       .replace('  source:', `  taxonomies: { tags: defineTaxonomy(['bot'], { pages: ${pages} }) },\n  source:`)
       .replace("draft: 'draft'", used ? "draft: 'draft', references: { tags: 'tags' }" : "draft: 'draft'"),
@@ -360,6 +369,21 @@ export async function rejected(): Promise<void> {
       /the site has a page/,
     ],
     [
+      "its own, naming another taxonomy's list, confirmed",
+      { app: ['tags'], page: OWN_AUTHORS_PAGE, pages: '{ base: "tags", root: "own" }' },
+      null,
+    ],
+    [
+      "the list, read from the taxonomy's own data",
+      {
+        used: true,
+        app: ['tags'],
+        page: 'export default () => tagsTermLists;\n',
+        pages: '{ base: "tags", root: "list" }',
+      },
+      null,
+    ],
+    [
       'its own, built with the kit, confirmed',
       { app: ['tags'], page: OWN_KIT_PAGE, pages: '{ base: "tags", root: "own" }' },
       null,
@@ -398,6 +422,41 @@ export async function rejected(): Promise<void> {
       else expect(output).toMatch(expected);
     },
   );
+
+  it('reads the page of an address, never what a slot or an intercepting route draws with it', async () => {
+    // Whatever the order the folders are read in: `(a)` and `@a` come before `tags`, `@z` in `tags` after it.
+    for (const beside of ['@a/tags', 'tags/@z', '(a)/@modal/(.)tags'])
+      await project.create(`app/[locale]/${beside}/page.tsx`, 'export default () => null;\n');
+
+    const { code, output } = await buildWithTags('{ base: "tags", root: "list" }', {
+      used: true,
+      app: ['tags/[...url]', 'tags'],
+      page: LIST_PAGE,
+    });
+
+    expect(code, output).toBe(EXIT.ok);
+    expect(output).not.toContain('own-root');
+  });
+
+  it('checks a base that a collection has too, unless the collection has a page there', async () => {
+    const site = { used: true, app: ['docs/[[...url]]'], collectionBase: 'docs' };
+    const pages = '{ base: "docs", root: "list" }';
+
+    expect((await buildWithTags(pages, site)).output).not.toContain('own-root');
+
+    const home = ['content/pages/index.mdx', 'content/pages/en/index.mdx'];
+
+    for (const file of home) await project.remove(file);
+
+    try {
+      const { code, output } = await buildWithTags(pages, site);
+
+      expect(code, output).toBe(EXIT.ok);
+      expect(output).toMatch(/nothing serves \/docs/);
+    } finally {
+      for (const file of home) await project.create(file, CONTENT[file] ?? '');
+    }
+  });
 
   // `app/[city]/tags`: the tags in the language `[city]`, or those of a city. Nobody but the app knows.
   it.each(['own', 'none', 'list'])(

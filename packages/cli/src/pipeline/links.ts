@@ -10,6 +10,8 @@
  * Key design decision: a route with a parameter answers everything under its fixed part, unless that part belongs to a
  * collection or a taxonomy: those addresses are the content's, and hiding them would hide the dead links too.
  *
+ * A slot (`@modal`) answers an address only where no page does, and an intercepting route (`(.)photo`) never.
+ *
  * Invariant (`e2e.test.ts`): a link to a page of the content or of the app is never reported, one to neither is.
  */
 import { readdir } from 'node:fs/promises';
@@ -91,7 +93,15 @@ export async function appRoutesOf(config: FigatellultimateConfig, directory: str
   const shapes: string[][] = [];
   const optional = new Map<string, string>();
 
-  for (const file of files.map((path) => path.replaceAll('\\', '/')).filter((path) => ROUTE.test(path))) {
+  // An intercepting route is drawn over a page, at an address its folder does not say.
+  const routes = files
+    .map((path) => path.replaceAll('\\', '/'))
+    .filter((path) => ROUTE.test(path) && !/(?:^|\/)\(\.{1,3}\)/.test(path));
+
+  const isInSlot = (path: string): boolean => /(?:^|\/)@/.test(path);
+
+  // A slot is drawn beside the page of its address: read first, so that the page, when there is one, takes its place.
+  for (const file of [...routes.filter(isInSlot), ...routes.filter((path) => !isInSlot(path))]) {
     const segments = file
       .split('/')
       .slice(0, -1)

@@ -7,12 +7,14 @@
  * Key design decisions:
  *     - A warning, not an error: an app may serve pages the content does not know. The core reads no file: the CLI
  *       leaves out the addresses the app's own routes answer.
+ *     - The lists of terms (`pages.root`) are not among the addresses: a page of the app serves them, and only the CLI
+ *       sees whether it is written. Counted here, a redirect from `/tags` was said to hide a page nobody had.
  *     - Addresses from the site's root only, read without their query, fragment and trailing slash, out of code.
  *     - An address whose last part has an extension is a file (`/feed.xml`, `/guide.pdf`, `/docs/cli.md`): not a page.
  *     - The default locale is known with and without its prefix: the one the site does not use redirects to the other.
  *
  * Invariants, checked by `links.test.ts`:
- *     - A link to an entry, a folder page, a term page or a list of terms, further pages included, is never reported.
+ *     - A link to an entry, a folder page or a term page, further pages included, is never reported.
  *     - A dead address is reported once per entry.
  *
  * Limitations: a fragment is not checked against the page's headings, nor a relative link, nor one a component builds.
@@ -27,7 +29,7 @@ import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
 import type { Entry } from './assemble.js';
 import { withoutCode } from './images.js';
-import { termListsOf, termPagesOf } from './term-pages.js';
+import { termPagesOf } from './term-pages.js';
 
 /** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */
 export interface DeadLinksInput {
@@ -80,7 +82,7 @@ export interface SiteAddresses {
 }
 
 /**
- * The addresses the content answers: its entries, its folder pages, its term pages and the lists of terms.
+ * The addresses the content answers: its entries, its folder pages and its term pages.
  *
  * @param input - The locales, the collections, the taxonomies, the URL strategy and the kept entries.
  * @returns What tells whether a link leads to one of them.
@@ -98,8 +100,7 @@ export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
 
   const folders = folderPagesOf({ locales, collections, urls, entries: mounted });
   const terms = termPagesOf({ locales, collections, taxonomies, urls, entries });
-  const lists = termListsOf({ locales, collections, taxonomies, urls, entries }, terms, folders);
-  const pages = [...mounted, ...folders, ...terms, ...lists];
+  const pages = [...mounted, ...folders, ...terms];
 
   // Each writing of a page's address, as compared, with the address the site gives it.
   const known = new Map(pages.map((page) => [pageOf(urls.url(page)) ?? '/', urls.url(page)]));

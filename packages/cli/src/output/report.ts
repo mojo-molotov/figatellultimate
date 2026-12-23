@@ -576,6 +576,13 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
         message: `the navigation label ${key} of ${quote(d.data.collection)} is not a message of this locale`,
         hint: didYouMean(d.suggestions) ?? 'add it to the messages, or change the label in figatellultimate.config.ts',
       };
+    case 'unknown-term-list-message':
+      return {
+        message: `the ${d.data.field} ${key} of the list of the ${d.data.taxonomy} is not a message of this locale`,
+        hint:
+          didYouMean(d.suggestions) ??
+          `add it to the messages, or change \`root.${d.data.field}\` in the pages of the ${d.data.taxonomy} taxonomy`,
+      };
   }
 }
 

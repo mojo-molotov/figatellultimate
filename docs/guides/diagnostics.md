@@ -119,3 +119,4 @@ Every content and message diagnostic emitted by `figatellultimate build`, `figat
 | `missing-plural-other` | An ICU plural expression omits the mandatory `other` branch. | Add an `other {…}` case. |
 | `missing-plural-category` | An ICU plural expression omits categories used by this locale. | Add the missing plural categories if those counts can occur. |
 | `unknown-navigation-label` | A navigation label key in `figatellultimate.config.ts` does not exist in a locale's messages. | Add the message key or fix the label in the config. |
+| `unknown-term-list-message` | The `title` or `description` a taxonomy's `pages.root` gives to the list of its terms does not exist in the messages. | Add the message key or fix it in the config. |
