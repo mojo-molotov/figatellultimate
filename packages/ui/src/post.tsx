@@ -1,6 +1,10 @@
 /**
- * Article/post chrome components: `PostMeta` (publication date, modification date, reading time), `RelatedPosts`
- * (compact related links list), and `PostFooter` (tags, author signature, related posts, share button).
+ * Article/post chrome components: `PostMeta` (publication date, modification date, reading time, share button),
+ * `RelatedPosts` (compact related links list), and `PostFooter` (tags, author signature, related posts).
+ *
+ * Key design decision: the share button ends the date's line, on screen as the post opens and without a row of its own,
+ * at every width. Rejected: above the tags, which it crowds at the end of the page, and alone under the text, a row
+ * lined up with nothing. `PostFooter` still takes one, for a page whose `PostMeta` has none.
  *
  * Server-safe: styled via `data-slot="post-*"` and `data-slot="related-*"` in `@figatellultimate/themes/base.css`,
  * routing links through `LinkProvider`, with only `EntryCardAuthor` and `ShareButton` hydrating on the client.

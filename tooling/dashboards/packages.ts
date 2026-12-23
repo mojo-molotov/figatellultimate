@@ -280,7 +280,15 @@ function mountPackagesSizes(rt: DashRuntime, raw: unknown): void {
     charts.append(chart);
 
     if (known.length < 2) {
-      chart.append(rt.el('p', 'card-note', 'Recorded from this run on: the next one draws the line.'));
+      chart.append(
+        rt.el(
+          'p',
+          'card-note',
+          known.length === 0
+            ? 'Not recorded yet: the next run gives its first point.'
+            : 'Recorded from this run on: the next one draws the line.',
+        ),
+      );
       continue;
     }
 
