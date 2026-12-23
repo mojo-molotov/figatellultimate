@@ -138,8 +138,8 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
   const { positionals } = parseArgs({ args: [...args], options: OPTIONS, allowPositionals: true, strict: false });
   const [name = ''] = positionals;
 
-  // `--json=true` is refused, being a flag, by someone who still wants JSON.
-  const json = args.some((arg) => arg === '--json' || arg.startsWith('--json='));
+  // `--json=true` is refused, being a flag, by someone who still wants JSON; `--json=false` by someone who does not.
+  const json = args.some((arg) => arg === '--json' || (arg.startsWith('--json=') && arg !== '--json=false'));
 
   return { ...parsed, json, ...(isCommand(name) ? { command: name } : {}) };
 }

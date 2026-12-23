@@ -93,7 +93,12 @@ export async function ownRootsOf(
 
     if (folder !== undefined && published.answers(url))
       return [
-        { code: 'route-shadowed', severity: 'error', ...where, data: { url, route: '', shadowedBy: base, folder } },
+        {
+          code: 'route-shadowed',
+          severity: 'error',
+          ...where,
+          data: { url, route: '', shadowedBy: base, folder, taxonomy },
+        },
       ];
 
     if (declared === undefined) return [];
