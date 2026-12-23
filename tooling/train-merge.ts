@@ -15,9 +15,10 @@
  *       the right to write statuses for what a command already knows.
  *     - Two passes are enough, and the last one's fixes merge without another: each more pass read only the fixes of
  *       the one before, and held finished work back for hours. So the commits since are compared with those fixes.
- *     - A proof stands for what it names, and for `dev` merged in, never for all that boarded before it: written after
- *       a merge of `dev`, it would have let through a feature that no pass had read.
- *     - `main`, merged back into `dev`, brings commits already reviewed: its checks are enough.
+ *     - A proof stands for what it names, and for the branch it joins merged in, never for all that boarded before it:
+ *       written after a merge of `dev`, it would have let through a feature that no pass had read.
+ *     - `main`, merged back into `dev`, brings commits already reviewed: its checks are enough. A hotfix is read before
+ *       it joins `main`, by the same rules (`main-merge.ts`).
  *
  * Invariants, checked by `__tests__/train-merge.test.ts`:
  *     - Every commit aboard was read by a pass, fixes a finding of the last one, or is proved by a command.
@@ -61,27 +62,34 @@ const cellsOf = (line: string): readonly string[] =>
         .map((cell) => cell.trim())
     : [];
 
-/** The pull requests a "Fixed by" cell names, those an answer mentions aside. */
-const fixesIn = (cell: string): readonly string[] =>
-  [...(cell.split(/\banswered:/i)[0] ?? '').matchAll(/#(\d+)/g)].map(([, number = '']) => number);
+/** The branch a reviewed pull request joins: `dev` takes trains, `main` takes hotfixes. */
+type Base = 'dev' | 'main';
+
+/** How "Fixed by" names a fix: a wagon, squashed, by its pull request; a hotfix's own commit by its SHA. */
+const FIX = {
+  dev: { pattern: /#\d+/g, asked: '#<n>' },
+  main: { pattern: /\b[0-9a-f]{12,40}\b/g, asked: "its commit's SHA, 12 characters at least" },
+} as const satisfies Record<Base, { readonly pattern: RegExp; readonly asked: string }>;
 
 /** The head a line of the table says was read, by 12 characters of its SHA at least. */
 const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
 
-/** The pull request a squashed commit comes from, as GitHub ends its subject. */
-const boardedBy = ({ subject }: Commit): string | undefined => /\(#(\d+)\)$/.exec(subject)?.[1];
+/** Whether one of these fixes is the commit: the pull request it was squashed from, which ends its subject, or itself. */
+const isAmong = (fixes: readonly string[], { sha, subject }: Commit): boolean =>
+  fixes.some((fix) => (fix.startsWith('#') ? subject.endsWith(`(${fix})`) : sha.startsWith(fix)));
 
-/** Whether a commit merges `dev` into the train, as `gh pr update-branch` and Git name it. */
-const mergesDev = ({ subject }: Commit): boolean =>
-  /^Merge (?:remote-tracking )?branch '(?:origin\/)?dev'/.test(subject);
+/** The branch whose merge a commit is, as `gh pr update-branch` and Git name it. */
+const mergedIn = ({ subject }: Commit): string | undefined =>
+  /^Merge (?:remote-tracking )?branch '(?:origin\/)?([^']+)'/.exec(subject)?.[1];
 
 /**
- * What the review of a train still lacks.
+ * What the review of a train or a hotfix still lacks.
  *
  * @param body - The description of its pull request.
  * @param head - The full SHA to merge.
  * @param skills - The names of the repository's skills.
- * @param since - Gives the train's own commits between a head that was read and the one to merge.
+ * @param since - Gives its own commits between a head that was read and the one to merge.
+ * @param base - The branch it joins, whose merge into it a proof covers.
  * @returns Every reason to wait; none when the review is answered.
  *
  * @example
@@ -92,7 +100,12 @@ export function reviewProblems(
   head: string,
   skills: readonly string[],
   since: (read: string) => readonly Commit[],
+  base: Base = 'dev',
 ): readonly string[] {
+  /** What a "Fixed by" cell names, an answer aside. */
+  const fixesIn = (cell: string): readonly string[] =>
+    [...(cell.split(/\banswered:/i)[0] ?? '').matchAll(FIX[base].pattern)].map(([name]) => name);
+
   const lines = body.split(/\r?\n/);
   const start = lines.findIndex((line) => /^## Review\s*$/.test(line));
 
@@ -125,15 +138,16 @@ export function reviewProblems(
 
     if (!/^\d+\b/.test(findings)) problems.push(`${name} does not say how many findings it had.`);
     else if (Number.parseInt(findings, 10) > 0) {
-      if (!/#\d+/.test(fixed) && !answered)
-        problems.push(`${name} has findings neither fixed nor answered: "Fixed by" takes #<n>, or "answered: <why>".`);
+      if (fixesIn(fixed).length === 0 && !answered)
+        problems.push(
+          `${name} has findings neither fixed nor answered: "Fixed by" takes ${FIX[base].asked}, or "answered: <why>".`,
+        );
 
       const read = headOf(cells);
-      const boarded = read === undefined ? [] : boardedSince(read).map(boardedBy);
-      const missing = fixesIn(fixed).filter((fix) => !boarded.includes(fix));
+      const boarded = read === undefined ? [] : boardedSince(read);
+      const missing = fixesIn(fixed).filter((fix) => !boarded.some((commit) => isAmong([fix], commit)));
 
-      if (missing.length > 0)
-        problems.push(`${name} has a fix that is not aboard: ${missing.map((fix) => `#${fix}`).join(', ')}.`);
+      if (missing.length > 0) problems.push(`${name} has a fix that is not aboard: ${missing.join(', ')}.`);
 
       const named = lesson.split(',').map((part) => part.replaceAll('`', '').trim());
 
@@ -159,13 +173,11 @@ export function reviewProblems(
   });
 
   const isProved = (commit: Commit): boolean =>
-    proofs.some(
-      ({ fixes, later }) => !later.has(commit.sha) && (mergesDev(commit) || fixes.includes(boardedBy(commit) ?? '')),
-    );
+    proofs.some(({ fixes, later }) => !later.has(commit.sha) && (mergedIn(commit) === base || isAmong(fixes, commit)));
 
   const fixes = fixesIn(last[4] ?? '');
   const boarded = boardedSince(read).filter((commit) => !isProved(commit));
-  const unread = boarded.filter((commit) => !fixes.includes(boardedBy(commit) ?? ''));
+  const unread = boarded.filter((commit) => !isAmong(fixes, commit));
 
   if (unread.length > 0)
     problems.push(
@@ -188,7 +200,18 @@ const pullRequest = v.object({
   body: v.string(),
 });
 
-const viewOf = (gh: Gh, number: string): v.InferOutput<typeof pullRequest> =>
+/**
+ * What GitHub says of a pull request to merge.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param number - The pull request's.
+ * @returns Its state, its branches, its head and its description.
+ * @throws When GitHub cannot be read.
+ *
+ * @example
+ * pullRequestOf(runGh, '874').state; // 'OPEN'
+ */
+export const pullRequestOf = (gh: Gh, number: string): v.InferOutput<typeof pullRequest> =>
   v.parse(
     pullRequest,
     JSON.parse(
@@ -202,8 +225,23 @@ const comparison = v.object({
   commits: v.array(v.object({ sha: v.string(), subject: v.string() })),
 });
 
-/** The commits that one reference holds and another does not, which GitHub lists up to 250, and how the two stand. */
-function commitsBetween(gh: Gh, from: string, to: string): { status: string; commits: readonly Commit[] } {
+/**
+ * The commits that one reference holds and another does not, which GitHub lists up to 250.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param from - The reference that lacks them.
+ * @param to - The one that holds them.
+ * @returns The commits, the oldest first, and how the two references stand: `ahead`, `diverged`…
+ * @throws When GitHub cannot be read, or holds back a part of the list.
+ *
+ * @example
+ * commitsBetween(runGh, 'dev', head).commits; // [{ sha: '…', subject: 'fix: one thing' }]
+ */
+export function commitsBetween(
+  gh: Gh,
+  from: string,
+  to: string,
+): { readonly status: string; readonly commits: readonly Commit[] } {
   const { status, total, commits } = v.parse(
     comparison,
     JSON.parse(
@@ -221,13 +259,26 @@ function commitsBetween(gh: Gh, from: string, to: string): { status: string; com
   return { status, commits };
 }
 
-/** What boarded a train since a head that was read, `dev`'s own commits aside: each was read on its train. */
-function boardedAfter(gh: Gh, read: string, head: string): readonly Commit[] {
+/**
+ * A branch's own commits since a head that was read: those of the branch it joins are left aside, each was read on its
+ * way there.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param base - The branch it joins.
+ * @param read - The head that a pass read.
+ * @param head - The head to merge.
+ * @returns The commits, the oldest first.
+ * @throws When GitHub cannot be read, or when the branch does not hold what was read.
+ *
+ * @example
+ * ownCommits(runGh, 'dev', '46e49cba7aef', head);
+ */
+export function ownCommits(gh: Gh, base: string, read: string, head: string): readonly Commit[] {
   const { status, commits } = commitsBetween(gh, read, head);
 
   if (status !== 'ahead') throw new Error(`a pass read ${read}, which it does not hold: review its head`);
 
-  const own = new Set(commitsBetween(gh, 'dev', head).commits.map(({ sha }) => sha));
+  const own = new Set(commitsBetween(gh, base, head).commits.map(({ sha }) => sha));
 
   return commits.filter(({ sha }) => own.has(sha));
 }
@@ -237,6 +288,86 @@ const arrivalProblems = (checks: readonly Check[]): readonly string[] =>
   checks.some(({ name, bucket }) => name === ARRIVAL && bucket === 'pass')
     ? []
     : [`GitHub has not marked it "${ARRIVAL}", which takes a minute after its CI: run this again.`];
+
+/**
+ * Gives a head its status, then merges it by a merge commit, and no other head.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param number - The pull request's.
+ * @param head - Its full SHA.
+ * @param status - The status that the branch it joins waits for.
+ * @returns Why it did not merge; nothing once it has.
+ * @throws When GitHub refuses the status, or cannot be read.
+ *
+ * @example
+ * markAndMerge(runGh, '874', head, REVIEWED); // []
+ */
+export function markAndMerge(gh: Gh, number: string, head: string, status: string): readonly string[] {
+  read(gh, [
+    'api',
+    `repos/{owner}/{repo}/statuses/${head}`,
+    '-f',
+    'state=success',
+    '-f',
+    `context=${status}`,
+    '--silent',
+  ]);
+
+  const merged = gh(['pr', 'merge', number, '--merge', '--match-head-commit', head]);
+
+  // An answer gets lost: only the pull request says whether it merged.
+  const now = pullRequestOf(gh, number).state;
+
+  if (now === 'MERGED') return [];
+
+  return [
+    merged.status === 0
+      ? `GitHub accepted the merge, and it is still ${now.toLowerCase()}: look at it.`
+      : `GitHub refused the merge: ${merged.stderr.trim()}. The status just given may take a moment to count: run this again.`,
+  ];
+}
+
+/**
+ * Runs a merge command: its arguments read, its answer written, its exit code set.
+ *
+ * @param usage - Its path and its arguments, the pull request first.
+ * @param base - The branch it merges into.
+ * @param merge - Merges a pull request, or says why not.
+ *
+ * @example
+ * runMerge('tooling/train-merge.ts <pull request>', 'dev', ([number = ''], skills) => mergeTrain(number, skills));
+ */
+export function runMerge(
+  usage: string,
+  base: Base,
+  merge: (args: readonly string[], skills: readonly string[]) => readonly string[],
+): void {
+  const args = process.argv.slice(2);
+  const [number = ''] = args;
+
+  if (!/^\d+$/.test(number) || args.length !== usage.split(' <').length - 1) {
+    process.stderr.write(`Usage: node ${usage}\n`);
+    process.exitCode = 2;
+
+    return;
+  }
+
+  try {
+    const skills = readdirSync(join(import.meta.dirname, '../.claude/skills'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => name);
+
+    const problems = merge(args, skills);
+
+    for (const problem of problems) process.stderr.write(`#${number} does not merge: ${problem}\n`);
+
+    if (problems.length > 0) process.exitCode = 1;
+    else process.stdout.write(`#${number} is in ${base}.\n`);
+  } catch (error) {
+    process.stderr.write(`#${number} may not be merged: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  }
+}
 
 /**
  * Merges a train, or the back-merge of `main`, into `dev`.
@@ -251,7 +382,7 @@ const arrivalProblems = (checks: readonly Check[]): readonly string[] =>
  * mergeTrain('874', ['gitflow']); // []
  */
 export function mergeTrain(number: string, skills: readonly string[], gh: Gh = runGh): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = viewOf(gh, number);
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
@@ -266,57 +397,12 @@ export function mergeTrain(number: string, skills: readonly string[], gh: Gh = r
   const problems = [
     ...(headRefName === 'main'
       ? []
-      : reviewProblems(body, headRefOid, skills, (last) => boardedAfter(gh, last, headRefOid))),
+      : reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid))),
     ...(late.length > 0 ? late : arrivalProblems(checks)),
   ];
 
-  if (problems.length > 0) return problems;
-
-  read(gh, [
-    'api',
-    `repos/{owner}/{repo}/statuses/${headRefOid}`,
-    '-f',
-    'state=success',
-    '-f',
-    `context=${REVIEWED}`,
-    '--silent',
-  ]);
-
-  const merged = gh(['pr', 'merge', number, '--merge', '--match-head-commit', headRefOid]);
-
-  // An answer gets lost: only the pull request says whether it merged.
-  const now = viewOf(gh, number).state;
-
-  if (now === 'MERGED') return [];
-
-  return [
-    merged.status === 0
-      ? `GitHub accepted the merge, and it is still ${now.toLowerCase()}: look at it.`
-      : `GitHub refused the merge: ${merged.stderr.trim()}. The status just given may take a moment to count: run this again.`,
-  ];
+  return problems.length > 0 ? problems : markAndMerge(gh, number, headRefOid, REVIEWED);
 }
 
-if (import.meta.main) {
-  const [number] = process.argv.slice(2);
-
-  if (number === undefined || !/^\d+$/.test(number)) {
-    process.stderr.write('Usage: node tooling/train-merge.ts <pull request>\n');
-    process.exitCode = 2;
-  } else {
-    try {
-      const skills = readdirSync(join(import.meta.dirname, '../.claude/skills'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map(({ name }) => name);
-
-      const problems = mergeTrain(number, skills);
-
-      for (const problem of problems) process.stderr.write(`#${number} does not merge: ${problem}\n`);
-
-      if (problems.length > 0) process.exitCode = 1;
-      else process.stdout.write(`#${number} is in dev.\n`);
-    } catch (error) {
-      process.stderr.write(`#${number} may not be merged: ${error instanceof Error ? error.message : String(error)}\n`);
-      process.exitCode = 1;
-    }
-  }
-}
+if (import.meta.main)
+  runMerge('tooling/train-merge.ts <pull request>', 'dev', ([number = ''], skills) => mergeTrain(number, skills));
