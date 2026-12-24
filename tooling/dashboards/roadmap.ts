@@ -112,7 +112,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   const grid = rt.el('div', 'grid-2');
   const progCard = rt.el('section', 'card');
 
-  progCard.append(rt.el('h2', undefined, 'Portfolio Completion'));
+  progCard.append(rt.el('h2', undefined, 'Overall progress'));
   const hero = rt.el('div', 'ring-hero');
 
   hero.style.marginTop = '16px';
@@ -160,7 +160,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   const quadCard = rt.el('section', 'card');
 
   quadCard.append(
-    rt.el('h2', undefined, 'Progress and Remaining Effort'),
+    rt.el('h2', undefined, 'Progress and issues left'),
     rt.el(
       'p',
       'card-note',
@@ -286,7 +286,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   if (almostDone.length > 0) {
     const qCard = rt.el('section', 'card');
 
-    qCard.append(rt.el('h2', undefined, 'Almost Done: Closest Milestones to Ship'));
+    qCard.append(rt.el('h2', undefined, 'Almost done'));
     const box = rt.el('div');
 
     box.style.marginTop = '16px';
@@ -358,7 +358,7 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
   }
 
   ctls.append(search, statusSel, sortSel);
-  head.append(rt.el('h2', undefined, 'Milestone Board'), ctls);
+  head.append(rt.el('h2', undefined, 'Milestones'), ctls);
   const grid = rt.el('div', 'board-grid');
 
   const draw = (): void => {
@@ -448,7 +448,7 @@ function mountRoadmapCompare(rt: DashRuntime, raw: unknown): void {
 
   const card = rt.el('section', 'card');
 
-  card.append(rt.el('h2', undefined, 'Completion Comparison Across All Milestones'));
+  card.append(rt.el('h2', undefined, 'Progress by milestone'));
   const bl = rt.el('div', 'bar-list');
 
   bl.style.marginTop = '16px';
@@ -484,7 +484,7 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
 
   const card = rt.el('section', 'card');
 
-  card.append(rt.el('h2', undefined, 'Sortable Milestone Table'));
+  card.append(rt.el('h2', undefined, 'Milestone list'));
   const wrap = rt.el('div', 'table-wrap');
 
   wrap.style.marginTop = '16px';
@@ -579,7 +579,7 @@ export function renderRoadmapDashboard(markdown: string, options: DashboardRun =
       tone: 'ok',
     },
     {
-      label: 'Remaining open issues',
+      label: 'Open issues',
       tab: 'board',
       value: String(remaining),
       tone: remaining === 0 ? 'ok' : 'neutral',
@@ -593,7 +593,7 @@ export function renderRoadmapDashboard(markdown: string, options: DashboardRun =
 
   return renderDashboardPage({
     family: 'roadmap',
-    title: 'Roadmap Portfolio',
+    title: 'Roadmap',
     subtitle:
       closest === undefined
         ? 'Track milestones and open issues.'

@@ -1,10 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import * as fc from 'fast-check';
 import { Window } from 'happy-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import {
@@ -14,6 +15,7 @@ import {
   nextPackageHistory,
 } from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
+import { ASYNC_TIMEOUT } from '../timeouts.ts';
 import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
@@ -37,8 +39,9 @@ afterEach(() => {
 /**
  * The rules every dashboard follows, whatever its data: no em dash and no middle dot anywhere on the page, and no
  * hover style outside the fine-pointer media query, so a phone never shows one; the page, its cards and its figures
- * have a padding which grows with the screen, never a value per breakpoint (print aside, which has none); and its data
- * linked as a file, which holds its headline figures as the page shows them.
+ * have a padding which grows with the screen, never a value per breakpoint (print aside, which has none); its data
+ * linked as a file, which holds its headline figures as the page shows them; and plain words, its title, tabs and
+ * figures in sentence case.
  */
 function expectDashboardRules(html: string | undefined): void {
   expect(html).toBeDefined();
@@ -51,6 +54,21 @@ function expectDashboardRules(html: string | undefined): void {
   expect(
     own.match(/(?<=['"`>][^'"`<>\n]{0,60})(?:\b|(?<=\\n))(?:Avg|Perf|A11y|Mem|Min|Med|Max|vs)\b[^'"`<>\n]{0,30}/g),
   ).toBeNull();
+
+  // A name that sells, or that only its author understands: each was a label here.
+  expect(
+    own.match(
+      /\b(?:Explorer|Portfolio|Telemetry|Footprint|(?!Open )\w+ Matrix|Mermaid Flow|Wire Navigation|Time Share|Sequential mean|The same in a table)\b/g,
+    ),
+  ).toBeNull();
+
+  const names = [...own.matchAll(/<h1[^>]*>([^<]+)<|role="tab"[^>]*>([^<]+)<|class="kpi-label"[^>]*>([^<]+)</g)].map(
+    ([, title, tab, figure]) => (title ?? tab ?? figure ?? '').trim(),
+  );
+
+  // Precondition: the title was found, and the tabs of a page that has a report.
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.filter((name) => / (?:& |&amp; )?(?!Gzip|Brotli)[A-Z][a-z]+/.test(name))).toEqual([]);
 
   const css = [...(html ?? '').matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('');
   const opening = '@media (hover:hover) and (pointer:fine){';
@@ -228,9 +246,9 @@ describe('custom report dashboards', () => {
     const html = buildFamilyDashboard({ family: 'benchmarks', markdown: '', assetsDir: dir });
 
     expectDashboardRules(html);
-    expect(html).toContain('Pipeline Time Share');
-    expect(html).toContain('Duration &amp; Spread');
-    expect(html).toContain('Flame Graphs');
+    expect(html).toContain('Time by tool');
+    expect(html).toContain('>Duration<');
+    expect(html).toContain('Flame graphs');
     expect(html).toContain('data-dash-theme');
     const footer = html?.split('<footer')[1]?.split('</footer>')[0];
 
@@ -284,11 +302,11 @@ describe('custom report dashboards', () => {
     expectDashboardRules(html);
     expect(html).not.toContain('Review \u2265 95%');
     expect(html).toContain('Load test (2500 posts)');
-    expect(html).toContain('Wire Navigation');
+    expect(html).toContain('>Downloads<');
     expect(html).toContain('1 / 1');
   });
 
-  it('keeps the Matrix Diff tab without a duplicate button when example runs differ', () => {
+  it('keeps the Compare tab without a duplicate button when example runs differ', () => {
     const markdown = ['Linux', 'Windows']
       .map((os, i) =>
         [
@@ -304,7 +322,7 @@ describe('custom report dashboards', () => {
     const html = buildFamilyDashboard({ family: 'example', markdown });
 
     expect(html).toContain('id="tab-diff"');
-    expect(html).toContain('Matrix Diff');
+    expect(html).toContain('>Compare<');
     expect(html).not.toContain('Compare differences');
   });
 
@@ -336,19 +354,19 @@ describe('custom report dashboards', () => {
     });
 
     expectDashboardRules(html);
-    expect(html).toContain('Architecture &amp; Dependency Explorer');
-    expect(html).toContain('Workspace Map');
+    expect(html).toContain('Architecture and dependencies');
+    expect(html).toContain('>Map<');
     expect(html).toContain('>Passed<');
     expect(html).toContain('id="tab-mermaid"');
-    expect(html).toContain('Mermaid Flow');
+    expect(html).toContain('>Diagram<');
     expect(html).toContain('Explore files');
-    expect(html).not.toContain('Open in Mermaid Flow');
+    expect(html).not.toContain('Open in Diagram');
     expect(html).toContain('mermaid@13.0.0/dist/mermaid.min.js');
     expect(html).toContain('integrity="sha384-');
     expect(html).toContain('function renderMermaidLib(');
-    expect(html).toContain('Package Explorer');
-    expect(html).toContain('Coupling Matrix');
-    expect(html).not.toContain('Violations &amp; Cycles');
+    expect(html).toContain('>Files<');
+    expect(html).toContain('>Matrix<');
+    expect(html).not.toContain('Cycles and violations');
     expect(html).not.toContain('markdown.html');
     expect(html).toContain('>Architecture</button>');
     expect(html).toContain('files/architecture.md');
@@ -442,7 +460,7 @@ describe('custom report dashboards', () => {
     expect(buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
   });
 
-  it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
+  it('shows Cycles and violations tab on graphs dashboard only when violations or cycles exist', () => {
     const dir = tempDir();
 
     writeFileSync(
@@ -463,7 +481,7 @@ describe('custom report dashboards', () => {
 
     const html = buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir });
 
-    expect(html).toContain('Violations &amp; Cycles');
+    expect(html).toContain('Cycles and violations');
     expect(html).toContain('>Failed<');
     expect(html).toContain('1 violation, 1 cycle<');
   });
@@ -544,6 +562,109 @@ describe('custom report dashboards', () => {
     expect(html).toContain('type-only');
     // "Explore files" opens a tab hidden until then: the package list is placed on the package once it is shown.
     expect(html).toMatch(/addEventListener\(["']dash:tab["'], placeSidebar\)/);
+  });
+
+  it('lets go of what is selected in each drawing of the graphs', async () => {
+    const dir = tempDir();
+    const of = (name: string) => ({ id: `packages/${name}`, label: name, group: 'kit', href: '' });
+    const arrows = [{ from: 'packages/ui', to: 'packages/core', types: false }];
+
+    const files = {
+      name: 'ui',
+      nodes: ['a', 'b'].map((one) => ({ id: `packages/ui/src/${one}.ts`, label: `${one}.ts`, href: '' })),
+      arrows: [{ from: 'packages/ui/src/a.ts', to: 'packages/ui/src/b.ts', types: false }],
+      cycles: [],
+    };
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: { nodes: [of('core'), of('ui')], arrows, cycles: [] },
+        packages: [files],
+        violations: [],
+      }),
+    );
+
+    const window = new Window({
+      // The page writes what is selected in its address.
+      url: 'https://example.com/',
+      settings: {
+        enableJavaScriptEvaluation: true,
+        suppressInsecureJavaScriptEnvironmentWarning: true,
+        disableJavaScriptFileLoading: true,
+        handleDisabledFileLoadingAsSuccess: true,
+      },
+    });
+
+    const page = window.document;
+    const markdown = '```mermaid\nflowchart LR\n  ui["ui"] --> core["core"]\n```\n';
+
+    writeFileSync(join(dir, 'architecture.md'), markdown);
+
+    // Built by Node, as in CI: Vitest renames the imports of the functions that the page carries as text.
+    const build = `import { buildFamilyDashboard } from ${JSON.stringify(new URL('../dashboards/index.ts', import.meta.url).href)};
+      process.stdout.write(buildFamilyDashboard(JSON.parse(process.argv[1])) ?? '');`;
+
+    page.write(
+      execFileSync(
+        process.execPath,
+        ['--input-type=module', '-e', build, JSON.stringify({ family: 'arch-graphs', markdown, assetsDir: dir })],
+        { encoding: 'utf8', maxBuffer: 2 ** 26 },
+      ),
+    );
+
+    const canvases = () => [...page.querySelectorAll('.svg-canvas')].filter((one) => one.querySelector('[data-id]'));
+    const selected = (at: number) => canvases()[at]?.querySelectorAll('[aria-pressed="true"]').length;
+    const node = (at: number) => canvases()[at]?.querySelector('[role="button"][data-id]');
+
+    const click = (target: ReturnType<typeof node>) =>
+      target?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+    expect(canvases()).toHaveLength(3);
+
+    for (const at of canvases().keys()) {
+      // The map opens on a package.
+      click(canvases()[at]);
+
+      for (const letGo of [
+        () => click(node(at)),
+        () => click(canvases()[at]),
+        () => node(at)?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      ]) {
+        click(node(at));
+        expect([at, selected(at)]).toEqual([at, 1]);
+        letGo();
+        expect([at, selected(at)]).toEqual([at, 0]);
+      }
+    }
+
+    // Once Mermaid has drawn, letting go keeps its drawing, and the focus on the node.
+    const drawn =
+      '<svg xmlns="http://www.w3.org/2000/svg"><g class="node" data-id="ui">ui</g><g class="node" data-id="core">core</g></svg>';
+
+    Reflect.set(window, 'mermaid', { initialize: () => undefined, render: () => Promise.resolve({ svg: drawn }) });
+    window.dispatchEvent(new window.Event('dash:theme'));
+
+    const rendered = await vi.waitFor(
+      () => {
+        const found = page.querySelector('.svg-canvas g.node[data-id="ui"]');
+
+        if (!(found instanceof window.SVGElement)) throw new Error('not drawn yet');
+
+        return found;
+      },
+      { timeout: ASYNC_TIMEOUT },
+    );
+
+    rendered.focus();
+    click(rendered);
+    expect(rendered.getAttribute('aria-pressed')).toBe('true');
+    rendered.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(rendered.getAttribute('aria-pressed')).toBe('false');
+    expect(rendered.isConnected).toBe(true);
+    expect(page.activeElement).toBe(rendered);
+
+    await window.happyDOM.close();
   });
 
   // Two rows whose order differs from one column to the next, so that a sort moves them.
@@ -689,7 +810,7 @@ describe('custom report dashboards', () => {
         '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
     });
 
-    expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    expect(lhHtml).toContain('Lighthouse');
     // The three sizes read from the report's table, the compressed ones shown together.
     expect(exHtml).toContain('30.0 KiB');
     expect(exHtml).toContain('25.0 KiB in Brotli (quality 3), 4 chunks');
@@ -712,10 +833,10 @@ describe('custom report dashboards', () => {
     expect(lhHtml).toContain('.dumb-dot.equal::after');
     expect(lhHtml).toContain('--separation');
     expect(lhHtml).not.toContain('markdown.html');
-    expect(exHtml).toContain('Example App Acceptance');
+    expect(exHtml).toContain('Example app');
     expect(exHtml).not.toContain('id="tab-diff"');
     expect(exHtml).not.toContain('markdown.html');
-    expect(rmHtml).toContain('Roadmap Portfolio');
+    expect(rmHtml).toContain('Roadmap');
     // One gutter between the board's cards, its head and its controls; each card's bar pushed to its bottom.
     expect(rmHtml).toContain('gap:var(--gutter)}');
     expect(rmHtml).toContain(
@@ -759,7 +880,7 @@ describe('custom report dashboards', () => {
       ].join('\n'),
     });
 
-    expect(scHtml).toContain('Scaffolding Matrix');
+    expect(scHtml).toContain('Scaffolding');
     expect(scHtml).toContain('pnpm, blog');
 
     for (const page of [lhHtml, exHtml, rmHtml, scHtml]) expectDashboardRules(page);
@@ -787,7 +908,7 @@ describe('custom report dashboards', () => {
     expect(scHtml).toContain('justify-content:center;min-width:64px');
     expect(scHtml).toContain('margin-bottom:12px;padding-inline:10px}');
     expect(scHtml).not.toContain('badge(step.status,');
-    expect(scHtml).toContain('Step Matrix');
+    expect(scHtml).toContain('>Steps<');
     expect(scHtml).toContain('All managers');
     // The filter offers the three states a scenario can be told in: one partly skipped is not under "Passed".
     expect(scHtml).toMatch(
