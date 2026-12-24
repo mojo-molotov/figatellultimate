@@ -56,7 +56,7 @@ The faults found most often, this project's included. The catalogue, in French a
 - an opening that restates the title or the description, a sentence that restates the snippet;
 - what the tool checks, prints or explains on screen by itself, and reassurance about errors at the end of a step;
 - what another page already says, unless the reader needs it here to act;
-- a pointer to a distant page (« Le détail est dans [X] »): link only where a word of the sentence is the natural link, or for the one onward step a page leads to;
+- a pointer to a distant page (« Le détail est dans [X] »): never between two pages of the documentation, which do not link each other; elsewhere, link only where a word of the sentence is the natural link, or for the one onward step a page leads to;
 - a spatial reference (« ci-dessous », "above"), a line about the site's own interface;
 - an internal constant or a benchmark, unless the reader sets it;
 - what a user notices by using the site: keyboard moves, animations, what collapses on a phone. A prop stays only when the developer must pass it.
