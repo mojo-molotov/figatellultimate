@@ -8,7 +8,7 @@ No single sign proves anything; Wikipedia's guide insists that its signs are des
 
 1. Structure: negative definitions, colon chains, stacked appositions, uniform shape, summing-up lines, announcements, register, filler runs, one idea read as short, code as the subject, pseudo-precision, calques and trailing clauses, impersonal answers, rule of three
 2. Words: inflation, filler, false ease, stiff verbs, jargon, figures of speech
-3. Contrasts and framing
+3. Contrasts and framing: staged contrasts, staged reveals, borrowed authority, importance claimed at the end
 4. Headings and lists
 5. Typography and mechanics
 6. Examples from this kind of documentation
@@ -157,17 +157,11 @@ Do instead: say what the user installs, writes, runs and gets. Internal design b
 
 Do instead: one plain sentence on what the page lets the reader do: « Créer un premier site avec figatellultimate. » In English, the imperative ("Create a first site with figatellultimate."), never a gerund list.
 
-### Rule of three
+### Rule of three *(scanner, for comparatives)*
 
-Adjectives, nouns or clauses grouped in threes because three sounds complete: "typed, translated and verified", "fast, flexible and fun". Sometimes all three are true and needed; often one is padding.
+Adjectives, nouns or clauses grouped in threes because three sounds complete: "typed, translated and verified", "fast, flexible and fun". Sometimes all three are true and needed; often one is padding. The scanner flags the sales line, three comparatives in a row ("Faster, smarter, cheaper."; « plus rapide, plus simple et plus sûr »), and none of the lists of nouns.
 
 Do instead: count only the items that are true and different. Two is fine. One is often better.
-
-### Vague attribution
-
-"Experts agree", "many developers", "it is widely considered", « de nombreux développeurs », « il est reconnu que ».
-
-Do instead: name the source and link it, or state the fact on your own authority.
 
 ## 2. Words
 
@@ -179,7 +173,7 @@ Do instead: the fact that would justify the word. "Robust" becomes what it survi
 
 ### Filler and intensifiers *(scanner)*
 
-really, actually, truly, very, quite, basically, essentially, fundamentally, literally, obviously, clearly, of course, indeed, in fact; vraiment, réellement, véritablement, tout à fait, en effet, bien sûr, évidemment, clairement, totalement, parfaitement, littéralement, absolument.
+really, actually, truly, very, quite, basically, essentially, fundamentally, literally, obviously, clearly, of course, indeed, in fact, honestly, at the end of the day, at its core, when it comes to, going forward, in today's; vraiment, réellement, véritablement, tout à fait, en effet, bien sûr, évidemment, clairement, totalement, parfaitement, littéralement, absolument, honnêtement, au final, au bout du compte, en fin de compte, force est de constater, quand il s’agit de, lorsqu’il s’agit de.
 
 Do instead: delete. The sentence is stronger without.
 
@@ -191,7 +185,7 @@ These are false for the reader who is stuck, and Google's style guide bans them 
 
 ### Stiff verbs and avoided copulas *(scanner)*
 
-serves as, stands as, functions as, represents, boasts, features, offers, provides (where "has" or "gives" works), utilize, facilitate, enable (chains of), allows you to, lets you (chains of); fait office de, constitue, se veut, propose (as filler), met à disposition, permet de ... qui permet de.
+serves as, stands as, functions as, has the ability to, represents, boasts, features, offers, provides (where "has" or "gives" works), utilize, facilitate, enable (chains of), allows you to, lets you (chains of); fait office de, constitue, a la capacité de, se veut, propose (as filler), met à disposition, permet de ... qui permet de.
 
 Do instead: "is", "has", "uses", "gives", « est », « a », « donne », « sert à ».
 
@@ -212,9 +206,26 @@ An idiom that is nearly right is worse than none, because the reader stops on it
 
 ## 3. Contrasts and framing *(scanner)*
 
-"Not X, but Y", "It's not just X, it's Y", "Not only X but also Y", "Y rather than X" where X was never in question, "No X. No Y. Just Z."; « Pas X, mais Y », « Ce n’est pas seulement X, c’est Y », « Non seulement X, mais aussi Y », « Plutôt que X », « Plus de X, juste Y ».
+"Not X, but Y", "It's not just X, it's Y", "Not only X but also Y", "Y rather than X" where X was never in question, "No X. No Y. Just Z.", "You don't have an X problem. You have a Y problem."; « Pas X, mais Y », « Ce n’est pas seulement X, c’est Y », « Non seulement X, mais aussi Y », « Plutôt que X », « Plus de X, juste Y », « Vous n’avez pas un problème de X ».
 
 They argue against a claim nobody made, to make a plain statement sound decisive. Do instead: state Y. If X is a real misconception readers hold, say so and say why it is wrong.
+
+### Staged reveals *(scanner)*
+
+A sentence that sells the next one: "This is the part most people miss", "Nobody talks about this", "Here's where it gets interesting", "Let me be clear", "The uncomfortable truth is", "Let that sink in", "This changes everything"; « Personne ne parle de », « C’est là que tout change », « La vérité, c’est que », « Et si je vous disais ». Two forms do it by punctuation alone: a question of a few words answered at once ("The biggest gain? The cache."), and a colon after a compliment ("The best part: it stays small.").
+
+Do instead: delete the sentence and read what is left. If nothing is lost, it carried nothing.
+
+- Before: "Here's what nobody tells you about the index. The best part? It stays small."
+- After: the size of the index, as measured, or no sentence at all.
+
+### Borrowed authority *(scanner)*
+
+"Experts agree", "Studies show", "widely considered", "many developers"; « Les études montrent », « Beaucoup pensent », « Tout le monde sait », « Il est reconnu que », « de nombreux développeurs ». The scanner knows every phrase of the list but "many developers" and « de nombreux développeurs », too common in a plain sentence, and close forms ("research suggests", "many argue"). Do instead: name the source and what it found, with its link, or cut. "Studies show" followed by the link and the figure is a finding of the scanner to leave alone.
+
+### Importance claimed at the end *(scanner)*
+
+A clause hung on a fact to say that it counts: ", highlighting its importance", ", underscoring the need for"; « , soulignant l’importance de », « , témoignant de ». Do instead: end the sentence on the fact, or write the consequence the reader can check.
 
 ## 4. Headings and lists
 

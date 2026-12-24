@@ -81,6 +81,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `dependabot` | updates and alerts waiting |
 | `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
+| `exercises` | whether what went wrong in a run of work was compared with what was foreseen, and changed a skill |
 | `experiments` | what was already tried, and what it showed |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |

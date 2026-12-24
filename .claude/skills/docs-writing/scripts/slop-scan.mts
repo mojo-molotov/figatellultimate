@@ -1,10 +1,17 @@
 #!/usr/bin/env node
 // Flags, in Markdown and MDX prose, the patterns of generated text that a machine can find (references/anti-slop.md):
-// inflated and filler words, false ease, announcements, staged contrasts, negative definitions, stiff verbs, the tics
-// of addressing the reader (chains of "you can", piled-up possessives, the French « on »), colon chains, long sentences,
-// paragraphs of sentences all the same length, runs of one-sentence paragraphs, two short sentences left on one line, em dashes, spatial references, pointers
-// to other pages, vague link text, and headings that explain, ask, count, run long, start with a French infinitive or
-// an English gerund, or use title case. An English heading may be an imperative: a tutorial's steps are.
+// inflated and filler words, false ease, announcements, staged contrasts and reveals, questions answered at once,
+// comparatives in threes, borrowed authority, negative definitions, trailing clauses that claim an importance, stiff
+// verbs, the tics of addressing the reader (chains of "you can", piled-up possessives, the French « on »), colon chains,
+// long sentences, paragraphs of sentences all the same length, runs of one-sentence paragraphs, two short sentences
+// left on one line, em dashes, spatial references, pointers to other pages, vague link text, and headings that explain,
+// ask, count, run long, start with a French infinitive or an English gerund, or use title case. An English heading may
+// be an imperative: a tutorial's steps are.
+//
+// Each rule reads one line at a time, from closed lists of words and phrases: a fault spread over two lines, or written
+// with a word the lists lack, is missed. The rules that stage a fact (reveals, questions answered at once, contrasts,
+// borrowed authority, comparatives in threes, importance claimed at the end) are checked by
+// `tooling/__tests__/slop-scan.test.ts`, each with sentences close to the fault that must pass; the older rules are not.
 //
 //   node slop-scan.mts <file-or-folder>... [--summary] [--strict] [--lang fr|en]
 //
@@ -31,6 +38,11 @@ if (targets.length === 0) {
 /** A whole word or phrase, accents included, case ignored. */
 const words = (list: readonly string[]): RegExp =>
   new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+
+/** The comparatives a sales line strings in threes ("Faster, smarter, cheaper."), and none of the nouns in -er. */
+const COMPARATIVE =
+  '(?:better|bigger|cheaper|cleaner|clearer|easier|faster|fewer|greater|harder|healthier|higher|leaner|lighter|longer|' +
+  'lower|newer|quicker|richer|safer|sharper|shorter|simpler|slimmer|smaller|smarter|smoother|sooner|stronger|tighter)';
 
 const RULES = [
   {
@@ -122,6 +134,12 @@ const RULES = [
       'of course',
       'indeed',
       'in fact',
+      'honestly',
+      'at the end of the day',
+      'at its core',
+      'when it comes to',
+      'going forward',
+      'in today’s',
     ]),
     hint: 'delete',
   },
@@ -141,6 +159,13 @@ const RULES = [
       'parfaitement',
       'littéralement',
       'absolument',
+      'honnêtement',
+      'au final',
+      'au bout du compte',
+      'en fin de compte',
+      'force est de constater',
+      'quand il s’agit de',
+      'lorsqu’il s’agit de',
     ]),
     hint: 'supprimer',
   },
@@ -205,7 +230,10 @@ const RULES = [
     lang: 'en',
     re: words([
       'not (?:just|only|merely) [^.;:]{1,60}?,? but',
-      'it(?:’s| is) not [^.;:]{1,60}?, it(?:’s| is)',
+      // Not after a condition: "If the file isn't there, it's created." says what happens.
+      '(?<!(?<![\\p{L}])(?:if|when|unless|whether) [^.;:!?]{0,60})(?:it|this|that)(?:’s| is) not [^.;:]{1,60}?[,.] it(?:’s| is)',
+      '(?<!(?<![\\p{L}])(?:if|when|unless|whether) [^.;:!?]{0,60})isn’t [^.;:]{1,60}?[,.] it’s',
+      'you don’t have an? [^.;:]{1,40}? problem',
       'rather than',
     ]),
     hint: 'state what is the case',
@@ -215,22 +243,157 @@ const RULES = [
     lang: 'fr',
     re: words([
       'non seulement',
-      'ce n’est pas (?:seulement |juste |qu’)?[^.;:]{1,60}?, c’est',
+      '(?<!(?<![\\p{L}])(?:si|s’|quand|lorsque?|lorsqu’) ?[^.;:!?]{0,60})(?:ce|il|elle) n’est pas (?:seulement |juste |qu’)?[^.;:]{1,60}?[,.] c’est',
+      'vous n’avez pas un problème d[e’]',
       'pas [^.;:]{1,40}?, mais',
       'plutôt que',
     ]),
     hint: 'dire ce qui est',
   },
   {
+    name: 'staged-reveal',
+    lang: 'en',
+    re: words([
+      'most people (?:miss|overlook|forget|get wrong)',
+      '(?:nobody|no one) (?:talks about|tells you|mentions|realizes)',
+      'here(?:’s| is) (?:the (?:kicker|catch|twist|secret)|where it gets|what i mean)',
+      'let me be (?:clear|honest)',
+      'the (?:uncomfortable|hard|simple|honest|ugly) truth',
+      'let that sink in',
+      'read that again',
+      // At a sentence's end only: "Think about it as a queue" says how to see a thing.
+      'think about it(?=[.!…])',
+      'plot twist',
+      'what if i told you',
+      'this (?:distinction|detail|part) matters(?=[.!…])',
+      'matters more than (?:it|you)',
+      'this changes everything',
+      'this is where (?:people|most) (?:get stuck|go wrong|struggle)',
+    ]),
+    hint: 'the sentence sells the next one: delete it, say the thing',
+  },
+  {
+    name: 'staged-reveal',
+    lang: 'fr',
+    re: words([
+      '(?:personne|nul) ne (?:parle|vous (?:parle|dit)|mentionne)',
+      'ce que (?:personne|la plupart des gens)',
+      'la plupart des gens (?:ignorent|oublient|ratent)',
+      'le (?:vrai )?secret,? c’est',
+      'c’est là que (?:tout|ça|cela) (?:change|devient)',
+      'la vérité,? c’est',
+      'soyons (?:clairs|honnêtes|francs)',
+      'relisez (?:bien )?cette phrase',
+      'laissez(?:-vous)? (?:infuser|décanter)',
+      'et si je vous disais',
+      'et c’est là toute',
+      'ce détail (?:compte|change tout)',
+      'cela change tout',
+      'ça change tout',
+    ]),
+    hint: 'la phrase vend la suivante : la supprimer, dire la chose',
+  },
+  {
+    // A question of a few words, without a verb, answered by the writer at once: « Le résultat ? Un site plus rapide. »
+    // Case is read: the answer starts with a capital, which `\p{Lu}` would no longer mean under the `i` flag. A question
+    // with a verb is a real one, which a troubleshooting page asks: "The build is slow? Turn on the cache."
+    name: 'staged-question',
+    lang: 'en',
+    re: /(?<=^\s*|[.!?…]\s+)(?:[Aa]nd )?[Tt]he (?!(?:[\p{L}’-]+ )*(?:is|are|was|were|has|have|had|does|do|did|can|will|won’t|isn’t|doesn’t|fails?|breaks?|stays?|looks?|seems?)\b)(?:[\p{L}’-]+ ){0,3}[\p{L}’-]+\?\s+(?=(?:The|A|An|Its|Their|Our|One|No)\b|\p{Lu}\p{L}*[.!])/gu,
+    hint: 'one plain sentence',
+  },
+  {
+    name: 'staged-question',
+    lang: 'fr',
+    re: /(?<=^\s*|[.!?…]\s+)(?:[Ee]t )?(?:[Ll]e |[Ll]a |[Ll]es |[Ll]’)(?!(?:[\p{L}’]+ )*(?:est|sont|était|a|ont|fait|peut|reste|plante|semble|marche)(?![\p{L}’]))(?:[\p{L}’]+ ){0,3}[\p{L}’]+[\s\u00a0\u202f]?\?\s+(?=(?:Le|La|Les|L’|Un|Une|Des|Son|Sa|Ses|Leur|Aucun|Aucune)(?![\p{L}])|\p{Lu}\p{L}*[.!])/gu,
+    hint: 'une seule phrase, affirmative',
+  },
+  {
+    name: 'colon-reveal',
+    lang: 'en',
+    re: words([
+      'the (?:best|real|only|clever|hard|fun|key) (?:[\\p{L}-]+ )?(?:part|advantage|trick|reason|benefit|detail|problem|difference):',
+    ]),
+    hint: 'a plain sentence; a colon is for a list, a label or a quotation',
+  },
+  {
+    name: 'colon-reveal',
+    lang: 'fr',
+    // The same closed list of nouns as in English: « La vraie valeur : 42. » is a label; « Le plus beau : » needs none.
+    re: words([
+      '(?:le|la) (?:(?:vraie?|meilleure?) (?:partie|avantage|astuce|raison|intérêt|différence|problème|secret)|plus (?:beau|belle|fort)(?: (?:partie|avantage|astuce|raison|intérêt|différence|problème|secret))?)[\\s\\u00a0\\u202f]?:',
+    ]),
+    hint: 'une phrase simple ; les deux-points servent une liste, une étiquette ou une citation',
+  },
+  {
+    name: 'borrowed-authority',
+    lang: 'en',
+    re: words([
+      'experts (?:agree|say|recommend|believe)',
+      '(?:studies|research|surveys) (?:shows?|suggests?|proves?)',
+      'many (?:argue|believe|consider)',
+      'widely (?:regarded|considered|recognized|accepted)',
+    ]),
+    hint: 'name the source and what it found, or cut',
+  },
+  {
+    name: 'borrowed-authority',
+    lang: 'fr',
+    re: words([
+      'les (?:experts|spécialistes) (?:s’accordent|recommandent|estiment|le disent)',
+      '(?:des|les|plusieurs|de nombreuses) études (?:montrent|prouvent|suggèrent)',
+      'beaucoup (?:pensent|estiment|considèrent)',
+      'largement (?:reconnue?s?|admise?s?|considérée?s?)',
+      'tout le monde (?:sait|s’accorde)',
+      'il est (?:généralement )?(?:reconnu|admis) que',
+    ]),
+    hint: 'nommer la source et ce qu’elle a trouvé, ou supprimer',
+  },
+  {
+    name: 'trailing-importance',
+    lang: 'en',
+    re: /, (?:thus |thereby )?(?:highlighting|underscoring|showcasing|cementing)(?= (?:the|its|their|how|a|an)\b)/giu,
+    hint: 'a consequence the reader can check, or nothing',
+  },
+  {
+    name: 'trailing-importance',
+    lang: 'fr',
+    re: /, (?:ainsi )?(?:soulignant|témoignant)(?= (?:ainsi |la |le |les |l’|son |sa |ses |leur |de |d’|à quel |combien ))/giu,
+    hint: 'une conséquence que le lecteur peut vérifier, ou rien',
+  },
+  {
+    name: 'comparative-triad',
+    lang: 'en',
+    // Three comparatives from a list: any word in -er would take "the linter, formatter and bundler" for one.
+    re: new RegExp(
+      `(?<!\\p{L})${COMPARATIVE}, ${COMPARATIVE},? (?:and )?(?:more \\p{L}+|${COMPARATIVE})(?!\\p{L})(?=[.!]|\\s*$)`,
+      'giu',
+    ),
+    hint: 'the one that is measured',
+  },
+  {
+    name: 'comparative-triad',
+    lang: 'fr',
+    re: words(['plus \\p{L}+, plus \\p{L}+(?:,| et) plus']),
+    hint: 'celui qui est mesuré',
+  },
+  {
     name: 'negative-definition',
     lang: 'en',
-    re: words(['never', 'nothing', 'no [\\p{L}-]+, no', 'none']),
+    re: words(['never', 'nothing', 'no [\\p{L}-]+[,.] no', 'none']),
     hint: 'say what happens; keep a negative only where the reader would assume the opposite',
   },
   {
     name: 'negative-definition',
     lang: 'fr',
-    re: words(['jamais', 'rien ne', 'rien n’', 'ni [^,.;:]{1,40}?, ni', 'aucune?']),
+    re: words([
+      'jamais',
+      'rien ne',
+      'rien n’',
+      'ni [^,.;:]{1,40}?, ni',
+      'pas d[e’] ?[^,.;:]{1,30}?[,.] pas d[e’]',
+      'aucune?',
+    ]),
     hint: 'dire ce qui se passe ; garder la négation là où le lecteur croirait l’inverse',
   },
   {
@@ -239,6 +402,7 @@ const RULES = [
     re: words([
       'serves as',
       'functions as',
+      '(?:has|have) the ability to',
       'boasts?',
       'utiliz(?:e|es|ing)',
       'facilitat(?:e|es|ing)',
@@ -251,7 +415,14 @@ const RULES = [
   {
     name: 'stiff-verb',
     lang: 'fr',
-    re: words(['fait office de', 'constitue', 'se veut', 'met à (?:votre )?disposition', 'vous permet de']),
+    re: words([
+      'fait office de',
+      'constitue',
+      'se veut',
+      'met à (?:votre )?disposition',
+      'vous permet de',
+      'a la capacité de',
+    ]),
     hint: 'est, a, donne, sert à',
   },
   {
@@ -383,7 +554,7 @@ function filesOf(target: string): string[] {
     .flatMap((name) => filesOf(join(target, name)));
 }
 
-/** A line's prose: inline code as a one-letter word (so sentences still split and count it), tags, URLs and link targets
+/** A line's prose, its straight apostrophes curled as the rules write them: inline code as a one-letter word (so sentences still split and count it), tags, URLs and link targets
  * removed, `&nbsp;` read as the space it stands for. */
 function proseOf(line: string): string {
   return line
@@ -392,7 +563,8 @@ function proseOf(line: string): string {
     .replace(/<[^>]*>/g, ' ')
     .replace(/\]\([^)]*\)/g, ']')
     .replace(/https?:\/\/\S+/g, ' ')
-    .replace(/[*_]{1,2}/g, '');
+    .replace(/[*_]{1,2}/g, '')
+    .replace(/(?<=\p{L})'(?=\p{L})/gu, '’');
 }
 
 /** The language of a file: its `en` folder, else the commoner of French and English small words. */

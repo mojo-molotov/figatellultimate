@@ -1,11 +1,21 @@
 # The page turn
 
-Notes given by the maintainer, last updated on 24 December 2026, from a page turn built on another documentation site (TypeScript, no animation library). One page turns, or several in a row when the reader jumps from page 1 to page 8. Two models were built.
-
-- **The flat fold**: in production for a while, tuned four times, never right for its reader, then dropped.
-- **The bent page**: the one in use there. Tried in Chrome and Brave on macOS; not in Safari, Firefox, on a phone or a tablet. **Its reader has not judged it yet.**
+Notes given by the maintainer, in their last version of 24 December 2026 and with the fixes that followed it, to the ends of the book then to its speed, from a page turn built on another documentation site (TypeScript, no animation library). One page turns, or several in a row when the reader jumps from page 1 to page 8.
 
 A figure is _measured_ (there, one run each), _calculated_ (by the notes, and again here unless said otherwise) or _read_ (in a source).
+
+## The way there
+
+| Model | What its reader said | What it taught |
+| --- | --- | --- |
+| **A flat fold**, in HTML | never right, over four tunings | the shape was wrong: no spacing repairs pages that nothing binds |
+| **A page bent from the spine**, in HTML | the text of a list beside it vanished during a turn | the shape was right and the tool was not: up to 144 layers for one curve |
+| **The same page, drawn with WebGL** | approved, in Brave: no flicker, nothing left to change in the movement | one canvas, one mesh, no side effect |
+| The same, turning the other way | pointed out that every page went backwards | the order had been read from the menu, never asked |
+
+Two things made it converge. Only one thing changed at a time: the shape, then the tool, with the formulas and the logic of the stack kept from one to the next. And the reader looked at each version, when the measures had already called it good: the fault of the second was never reproduced, on 788 filmed frames nor with the graphics memory limited to 32 MB, and it was believed all the same.
+
+**Starting today, start with WebGL.** The third was tried in Brave on macOS alone: not in Safari, Firefox, on a phone or a tablet.
 
 ## The flat fold, and why it failed
 
@@ -37,70 +47,140 @@ const angle = base + (free - base) * smooth((s - from) / 0.55);
 
 Walk from the spine and add up short steps in that direction: the sheet bends and never stretches. `base` ends past 90°, so the page leaves beyond the spine and nothing has to vanish.
 
-**In HTML**, cut the page into upright strips (12 for one or two pages, 8 beyond), each a shifted copy in a box that hides the rest, each starting where the last one ends. A strip from `(x0, z0)` to `(x1, z1)`, `w` px wide, seen from `(ex, ey)` at distance `d` (2.6 times the width of the page), with `transform-origin: 0 0`:
-
-```ts
-const dx = (x1 - x0) / w;
-const dz = (z1 - z0) / w;
-
-const matrix = [
-  [dx - (ex * dz) / d, (-ey * dz) / d, 0, -dz / d],
-  [0, 1, 0, 0],
-  [0, 0, 1, 0],
-  [x0 - (ex * z0) / d, (-ey * z0) / d, 0, 1 - z0 / d],
-];
-
-const transform = `matrix3d(${matrix.flat().join(', ')})`;
-```
-
-Compared here with a direct projection on 20,000 random strips: less than 1e-12 px apart.
-
-- From bottom to top: the flat page, the fronts from the last to the first, then the backs from the first to the last.
-- A strip whose projected ends have swapped shows its back.
-- Cut on whole pixels, and make each strip 1 px wider than its share, which hides the seams.
-- Turning back is the same drawing mirrored, the spine on the other side.
-
 **Spacing.** At the spine, sheets start 0 px apart (measured). An eighth of the page further out, a gap of 0.012, 0.02 and 0.03 of a turn puts them 0.4, 0.7 and about 1 px apart (calculated, medians). At the free edge the notes calculate 35, 58 and 88 px for a page of 910 px, and our own run 27, 45 and 68: they do not say over which moments they counted. Both agree on what matters: sheets touch at the spine and can be counted at the edge. There, 0.02 is in use. Show the three, and let the reader choose.
+
+## The same shape in HTML, dropped
+
+The page is cut into 8 or 12 upright strips, each side of each one an element with its copy of the article, placed by its own `matrix3d`. It works, and costs what it hides:
+
+- A gradient stretched by `scale()` stopped partway down the page, or went missing; a 64 × 1 px picture gave flat bands. Only a picture with the proportions of what it covers held.
+- The browser puts off drawing what it believes hidden, and pages arrived late, whence tricks nobody measured: `opacity: 0.001` for `0`, a paper at 99.9 %.
+- Up to 144 layers weigh on the whole page. That they made the list vanish is the best guess, not a proven cause.
+
+## The same shape in WebGL
+
+One canvas over the article, about 360 lines, no library. Each page is a picture laid on a mesh of 64 pieces that follows the curve.
+
+**An article becomes a picture** through an SVG that holds it in a `foreignObject`, loaded in an `<img>` from a `data:` URL, drawn on a 2D canvas, then sent to the card. It differed from the real page by 0.05 % of the pixels at most (measured, two pages), once this was settled:
+
+| What was wrong | Cause | Remedy |
+| --- | --- | --- |
+| No font, no picture | such an image may load nothing | put them in as `data:` URLs, only the fonts whose characters are used |
+| Wrong text color and font | they come from the parents | rebuild the chain of parents, empty, with `display: contents` |
+| Wrong accent color | an attribute of `<html>` sets it | copy these attributes onto the `<svg>`, which is `:root` there |
+| Buttons that should be hidden | an image has no mouse: `(hover: none)` applies | settle the media queries before, with `matchMedia` |
+| A name in Cyrillic 2 px too narrow | the browser waits for the main font alone | wait 60 ms more |
+
+The first picture takes 40 to 80 ms, the next ones 10 to 20 (measured, without that wait). They are prepared when the mouse enters the menu; a click that comes before gets a plain HTML copy, until the canvas has something to show.
+
+**Drawing.**
+
+- From bottom to top: the flat page, then from the last page to the first its shadow and its front, then the backs from the first to the last.
+- Front and back are one mesh drawn twice, `cullFace` keeping the side that faces the reader. The picture of the back is flipped, or it reads mirrored.
+- Mipmaps and anisotropic filtering keep the text calm at an angle. Layers of HTML offer nothing like it. A page's picture is not a power of two wide: it takes a WebGL2 context, where WebGL1 would draw it black.
+- The shade is computed for each pixel, with a noise too weak to be seen, against bands.
+- The card does the perspective: `gl_Position.w = 1 - z / eye`.
+- Whole pixels, or the picture is slightly blurred beside the real text.
+
+**What goes wrong.**
+
+- No WebGL, a drawing that fails, no real graphics card (`failIfMajorPerformanceCaveat: true`): the page simply changes.
+- `webglcontextlost` can come at any time: drop the turn, and make a new context at the next one.
+- A page takes about 16 MB on a sharp screen (calculated). Those that only pass by are drawn at half the resolution, and all is freed at the end.
+- Text fades in only where the reader sees it come: a first page that started from blank dimmed at each click.
 
 ## The shade
 
-Black on light paper, white on dark paper: a dark page shows its bend by what shines on it. Its strength follows the angle, `1 - |cos(angle)|`, on two layers per strip, one growing towards each end, so that it runs on from a strip to the next.
+Black on light paper, white on dark paper: a dark page shows its bend by what shines on it.
 
-- A small gradient enlarged by `scale()` stopped partway down the page, or went missing. A 64 × 1 px picture stretched to any size gave flat bands.
-- **What held**: a picture with the proportions of what it covers, at a quarter of its size, drawn once in a canvas. Only its `opacity` changes.
 - One light, straight above. Under the page, a wide shadow that pales as it rises and a tight one near the ground. In a stack, the first page alone casts a full one, the others 30 % of it, or everything goes black.
 - One soft fixed shadow along the spine while the book is open: little work, and much of the effect.
 
 ## Several pages
 
-The logic held from one model to the other:
+The logic held through the three models:
 
-- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one.
+- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. The exception is at the ends of the book, below.
 - Each has a position and a speed, updated at each frame. It never overtakes the one before it. A new destination adds sheets under the stack or sends some back; one on the other side closes the stack first.
-- One page takes about 1.8 s, the whole book 5.3 s (measured). Seven pages in under two seconds were too fast.
-- The book opens one page too far, slows, hangs, and that page comes back with the destination on it.
-- Past either end come a blank endpaper, the cover, then what the book lies on. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the endpaper sent the pages the wrong way after a click.
+- The time depends on how many pages turn: [how long it lasts](#how-long-it-lasts). Seven pages in under two seconds were too fast.
+- From two pages on, the book opens one page too far, slows, hangs, and that page comes back with the destination on it. A page that turns alone goes nowhere past its target.
+- Past either end, in a long jump, come a blank endpaper, the cover, then what the book lies on. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the endpaper sent the pages the wrong way after a click.
+- Meanwhile the menu is `inert` and fades to 45 %, in 300 ms. Back and Forward still work, so a turn must accept a new destination.
+
+### The ends of the book
+
+Two faults were found there once the movement had been approved, both on the first page as on the last.
+
+**The cover came out for a single page.** Going to the last article from its neighbor lifted the whole end of the book. The code asked whether the target was an end, never how many pages were turning. On the way to the first or the last page:
+
+| Pages turned | What plays |
+| --- | --- |
+| 1 | an ordinary turn |
+| 2 or 3 | one blank page too far, then back, without the cover |
+| 4 to 7 | the endpaper and the cover |
+
+The limit, 4, is a choice of the notes' author, for a book that allows seven turns: "many pages" had no figure. Give it a name, and ask the reader.
+
+**The last article showed twice in a row**, pale on the back of the sheet before it, then for real. When the turn goes past the end, that back is blank. A page that turns alone keeps the next one on its back.
+
+Both were checked on what is sent to the graphics card, over 11 turns at both ends in each language: is the cover drawn, is the target printed on two sheets in one frame? From page 1 to page 8, 259 frames of 327 had it twice before, and none after. Then 27 cases of clicks and interruptions, among them leaving while the cover is up, and changing one's mind just before or just after the last page. In Brave without a window: not in Safari nor Firefox, not in the light theme, not on the site online. One case crashed once, when the test page reloaded, and passed the five times it was run again. A later series of crashes had its cause found: a click before the scripts of the page had started.
+
+### How long it lasts
+
+The animation knew "one" and "several", never "how many": two pages took more than twice as long as one, then almost nothing changed up to seven. From the click to the real page, in Brave (measured):
+
+| Pages turned | Before | After |
+| --- | --- | --- |
+| 1 | 2.0 s | 1.3 to 1.4 s |
+| 2 | 4.8 s | 2.4 s |
+| 3 | 4.8 s | 3.0 s |
+| 4 | 5.4 s | 3.5 s |
+| 7 | 5.6 s | 4.9 s |
+
+Each page adds time, and less than the one before:
+
+```ts
+const share = (pages - 1) / (7 - 1); // 0 for one page, 1 for the whole book
+const duration = 1200 + (4700 - 1200) * share ** 0.65; // in ms
+```
+
+At a power of 1, every page adds as much. Close to 0, two pages last as long as seven, which was the fault.
+
+**The clock changes, not the movement.** Spacing, braking, pause and return depend on one another, and had taken several versions to be approved. So each frame gives the same movement a little more time than has passed:
+
+```ts
+const tempo = usualDuration / wantedDuration; // 1.16 for seven pages, 1.6 for one
+advance(turn, elapsed * tempo);
+```
+
+- The usual duration is measured: 1.95 s for one page, 4.8 s for several, 5.45 s with the cover.
+- What is not the movement stays on real time: a page that loads, a text that fades in.
+- A click halfway changes the number of pages, so the tempo slides to its new value in about 250 ms. At once, every page in the air would jerk. If nothing has lifted yet, it changes at once.
+
+Checked in Brave without a window: 21 timed jumps, 11 turns at the ends of the book, and 27 cases of clicks and interruptions, which end on the right page. Not checked: Safari, Firefox, the site online, how smooth the change of tempo looks. **Nobody had judged the feel by eye** when the notes were written, and that is what decides.
+
+**Which page is page one** is asked before the first line. The menu listed the articles newest first; the book, like its printed edition, goes by date. Both now read the date of each article, and the menu only says which ones exist.
 
 ## Flicker: what caused it
 
 | What was seen | Cause | Remedy |
 | --- | --- | --- |
 | The destination shimmers | its text is visible twice, flat and on the page passing over it | show another page underneath until the end |
+| The destination shows, pale, just before it arrives | it is also on the back of the sheet before it | leave that back blank past the end of the book |
+| Text shimmers at an angle | too few pixels for its detail | mipmaps |
 | Light and dark bands in a long turn | bright text and edges of pages that only pass by | text at 16 % on those, fainter edges |
 | A page goes pale after a click | that softening, on a page being read | soften only what is not visible yet |
 | A page stays blank after quick clicks | its text was loading when the destination changed | ask for it again |
-| Pictures pop in | lazy loading, in the copies | `loading="eager"`, `decoding="sync"` |
-| The page blinks as it lands | the page under it is not drawn yet | keep the landed one 120 ms more |
 | The page vanishes at the end | removed before it had left | let it leave past the spine |
 
-From the first page to the last, in Brave (measured, one run each, the second on a larger window):
+From the first page to the last, in Brave (measured, one run each, the dark film in WebGL in a slightly lower window):
 
-| | Flat fold | Bent page |
-| --- | --- | --- |
-| Graphics work per frame | 4.8 ms | 0.5 ms |
-| Longest graphics task | 228 ms, once | 2 ms |
-| Spots whose brightness reverses four times or more, dark and light theme | 63 % and 63 % | 24 % and 27 % |
+| | Flat fold, HTML | Bent page, HTML | Bent page, WebGL |
+| --- | --- | --- | --- |
+| Layers for the pages | not counted | up to 144 | 1 |
+| Spots whose brightness reverses four times or more, dark and light theme | 63 % and 63 % | 24 % and 27 % | 18 % and 25 % |
+| Duration | 4 s | 5.3 s | 5.6 s |
 
-**Precautions never measured there**: prepare one page per frame before it is needed, hide a side with `opacity: 0.001` rather than `0`, and give the paper 99.9 % so that the browser does not skip what lies under it.
+These durations are from before the speed followed the number of pages.
 
-**The cost**: up to 144 sides of strips for the longest turn, each with its copy of an article, and one frame of about 60 ms at the very start, when nothing moves yet (measured). If the bent page still flickers for its reader, the next model is WebGL.
+In WebGL the only slow frames, up to 0.12 s, come in the first 0.4 s, while the pages are sent to the card. **The measure compares two versions, it is no verdict**: some that scored better were still seen to flicker.
