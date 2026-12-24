@@ -79,6 +79,7 @@ Notes, a file, a text pasted in the conversation: the user often gives something
 3. **Is it finished?** A source that changed twice in a day will change again. Write the measured facts, hold the pull request open as a draft, and correct that one rather than stack another on it.
 4. **Read it whole, then read what changed** since the copy kept in `.tmp/todo-notes/`. The difference alone hides what was there and never learned; the whole alone hides what became false.
 5. **What a new version contradicts is replaced**, wherever it was written: search its words in every skill. Keep the failed attempt in a line, with what showed it wrong, so that nobody tries it again.
+6. **A contradiction is a finding, not only a text to replace.** Ask why the older version was believed, and write that cause where the next work will meet it, without waiting to be asked. On one page turn, "not perfect, but enough" had been read as an approval: it named a fault still there, and what to try next, a real side face, was the answer. Write such a remark as open. The other causes of that day are in the [animation](../animation/SKILL.md) skill, whose work they are.
 
 ## The weekly look outside
 
