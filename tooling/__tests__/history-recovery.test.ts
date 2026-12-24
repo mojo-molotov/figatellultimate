@@ -39,12 +39,17 @@ function repository() {
   );
 
   const git = (...args: string[]): string =>
-    execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgSign=false', ...args], {
-      cwd: root,
-      encoding: 'utf8',
-      env: { ...process.env, ...env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
+    // Whoever crafts a name does it on a system that takes it: Windows' git would refuse to here.
+    execFileSync(
+      'git',
+      ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgSign=false', '-c', 'core.protectNTFS=false', ...args],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, ...env },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    ).trim();
 
   const commit = (message: string, files: Readonly<Record<string, string>>): string => {
     for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);

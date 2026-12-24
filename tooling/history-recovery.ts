@@ -285,7 +285,8 @@ export function rebuild(repository: string, plan: Plan): readonly Rebuilt[] {
 
   git(
     repository,
-    ['fast-import', '--force', '--quiet', signed],
+    // Windows' git refuses a name that Windows cannot write. This copy writes no file, and the name has to be kept.
+    ['-c', 'core.protectNTFS=false', 'fast-import', '--force', '--quiet', signed],
     planned(git(repository, ['fast-export', ...options]), plan),
   );
 
