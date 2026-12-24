@@ -40,7 +40,8 @@
  * Invariants, checked by `__tests__/agent-guard.test.ts`:
  *     - A password is typed in the system's window alone, never in a terminal nor in a conversation: this script
  *       receives one word, and passes on nothing of what the system says.
- *     - A person who was not recognized, or a machine that cannot ask, leaves the mode off.
+ *     - A person who was not recognized, or a machine that cannot ask, leaves the mode as it was.
+ *     - The mode does not end because its file disappears: the guard goes on refusing, and `/afk off` says so.
  *     - What the hook cannot read is asked about, never let through in silence.
  *     - A long command is judged without a search that never ends, and one that takes too long to read is stopped: a
  *       hook that times out lets the command run.
@@ -62,6 +63,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -636,6 +638,60 @@ export function answerTo(
 /** Where the refusals made while the user was away are kept, beside the mode's file. */
 const journalOf = (flag: string): string => `${flag}.log`;
 
+/** Adds a line to the journal, dated, that the user alone can read. */
+function note(flag: string, line: Readonly<Record<string, string>>): void {
+  try {
+    appendFileSync(journalOf(flag), `${JSON.stringify({ at: new Date().toISOString(), ...line })}\n`, { mode: 0o600 });
+  } catch {
+    // What was decided stands, whether it could be kept or not.
+  }
+}
+
+/** The journal's lines, oldest first; none without a journal, and one cut short is left out. */
+function journalAt(flag: string): readonly Readonly<Record<string, unknown>>[] {
+  if (!existsSync(journalOf(flag))) return [];
+
+  return readFileSync(journalOf(flag), 'utf8')
+    .split('\n')
+    .flatMap((line) => {
+      try {
+        const kept: unknown = JSON.parse(line);
+
+        return isRecord(kept) ? [kept] : [];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/**
+ * Whether the user is away. The journal knows it as well as the mode's file: one that disappeared is put back, for
+ * only the user ends the mode.
+ *
+ * @param flag - The file whose presence means "away".
+ * @returns Whether the mode is on.
+ *
+ * @example
+ * isAwayAt(join(homedir(), '.agent-guard', 'afk'));
+ */
+export function isAwayAt(flag: string): boolean {
+  if (existsSync(flag)) return true;
+
+  const last = journalAt(flag)
+    .filter((line) => 'mode' in line)
+    .at(-1);
+
+  if (last?.['mode'] !== 'on') return false;
+
+  const since = new Date(String(last['at']));
+
+  writeFileSync(flag, '');
+  utimesSync(flag, since, since);
+  note(flag, { lost: 'the file of the mode had disappeared, and was put back' });
+
+  return true;
+}
+
 /**
  * Keeps a refusal for the user, on one line that they alone can read.
  *
@@ -647,40 +703,28 @@ const journalOf = (flag: string): string => `${flag}.log`;
  * keepRefusal(flag, 'adds an MCP server', 'claude mcp add x -- y');
  */
 export function keepRefusal(flag: string, reason: string, command: string): void {
-  const line = { at: new Date().toISOString(), why: reason, command: command.slice(0, 300) };
-
-  try {
-    appendFileSync(journalOf(flag), `${JSON.stringify(line)}\n`, { mode: 0o600 });
-  } catch {
-    // The refusal stands, whether it could be kept or not.
-  }
+  note(flag, { why: reason, command: command.slice(0, 300) });
 }
 
 /** How long the user was away and how many commands were refused; nothing for a moment without any. */
 function timeAway(flag: string): string {
   const since = statSync(flag).mtimeMs;
   const minutes = Math.floor((Date.now() - since) / 60_000);
-  let refused = 0;
-
-  try {
-    for (const line of readFileSync(journalOf(flag), 'utf8').trimEnd().split('\n')) {
-      const kept: unknown = JSON.parse(line);
-
-      // The file's own time is finer than the line's.
-      if (isRecord(kept) && Date.parse(String(kept['at'])) >= Math.floor(since)) refused += 1;
-    }
-  } catch {
-    // No journal, or a line cut short: what was counted before it stands.
-  }
+  // The file's own time is finer than the line's.
+  const lines = journalAt(flag).filter((line) => Date.parse(String(line['at'])) >= Math.floor(since));
+  const refused = lines.filter((line) => 'command' in line).length;
+  const isLost = lines.some((line) => 'lost' in line);
 
   const time =
     minutes < 60
       ? `${String(minutes)} min`
       : `${String(Math.floor(minutes / 60))} h ${String(minutes % 60).padStart(2, '0')}`;
 
-  const said = [...(minutes > 0 ? [`away ${time}`] : []), ...(refused > 0 ? [`${String(refused)} refused`] : [])].join(
-    ', ',
-  );
+  const said = [
+    ...(minutes > 0 ? [`away ${time}`] : []),
+    ...(refused > 0 ? [`${String(refused)} refused`] : []),
+    ...(isLost ? ['something had removed the file of the mode, which held'] : []),
+  ].join(', ');
 
   return said === '' ? '' : ` ${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
 }
@@ -823,7 +867,7 @@ export function switchAfk(
   flag: string,
   prove: (wanted: 'on' | 'off') => { readonly presence: Presence } = (wanted) => provePresence('ask', wanted),
 ): string {
-  const current = existsSync(flag) ? 'on' : 'off';
+  const current = isAwayAt(flag) ? 'on' : 'off';
 
   if (state !== 'on' && state !== 'off') return current === 'on' ? 'On.' : 'Off.';
 
@@ -839,6 +883,7 @@ export function switchAfk(
   if (state === 'off') {
     const said = timeAway(flag);
 
+    note(flag, { mode: 'off' });
     rmSync(flag, { force: true });
 
     return `Off.${said}`;
@@ -846,6 +891,7 @@ export function switchAfk(
 
   mkdirSync(dirname(flag), { recursive: true });
   writeFileSync(flag, '');
+  note(flag, { mode: 'on' });
 
   return 'On.';
 }
@@ -864,7 +910,7 @@ if (/[\\/]agent-guard\.mjs$/.test(script)) {
     const tool = TOOLS.find((name) => name === asked) ?? 'claude';
 
     const answer = answerTo(tool, readFileSync(0, 'utf8'), {
-      isAway: existsSync(flag),
+      isAway: isAwayAt(flag),
       onRefused: (reason, command) => {
         keepRefusal(flag, reason, command);
       },

@@ -9,7 +9,7 @@
  *     - Nothing by default: it changes files outside the repository, which a person decides after reading what.
  *     - A copy in `~/.agent-guard/`, so that switching branch never changes the guard. Run it again to update it. Its
  *       types are removed on the way, its comments kept: any Node of the machine runs it, and a person can read it.
- *     - Claude Code also gets `/afk` (`agent-guard-mod.ts`), so that the user has nothing long to remember. It is
+ *     - Claude Code also gets `/afk` (`agent-guard-mod/`), so that the user has nothing long to remember. It is
  *       written beside the guard, and loaded once they typed the line that adds it: Claude Code asks them, not us.
  *     - The tool's file is completed, never replaced: its other hooks and settings stay, a copy of it is kept beside,
  *       and one that is not plain JSON is left alone, with the lines to add by hand.
@@ -20,7 +20,7 @@
  *     - A command of the user's own named `afk` is never replaced, and is said to hold the name.
  *     - Only a hook counts as the guard being there, never a line of the file that names it.
  */
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -40,7 +40,9 @@ const MOD: Readonly<Record<string, string>> = {
   '.claude-plugin/plugin.json': `${JSON.stringify({
     name: 'afk',
     version: '1.0.0',
-    description: 'AFK mode of the agent guard, switched at once, even while Claude works',
+    description:
+      'AFK mode of the agent guard, switched at once, even while Claude works, and what waits for your return',
+    icon: './.claude-plugin/icon.png',
   })}\n`,
   '.claude-plugin/marketplace.json': `${JSON.stringify({
     name: 'agent-guard',
@@ -48,6 +50,15 @@ const MOD: Readonly<Record<string, string>> = {
     plugins: [{ name: 'afk', source: './' }],
   })}\n`,
   'hooks/hooks.json': `${JSON.stringify({ modules: ['./register.ts'] })}\n`,
+};
+
+/** Its modules, copied as they are, and its icon, by path in its folder. */
+const MODULES: Readonly<Record<string, string>> = {
+  'hooks/register.ts': 'register.ts',
+  'hooks/consider.ts': 'consider.ts',
+  'hooks/waiting.ts': 'waiting.ts',
+  'hooks/engine.ts': 'engine.ts',
+  '.claude-plugin/icon.png': 'icon.png',
 };
 
 const isRecord = (value: unknown): value is Json =>
@@ -248,12 +259,14 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
       if (tool !== 'claude') return [`${file} ${message}`];
 
       const mod = join(dirname(guard), 'claude');
-      const source = readFileSync(join(import.meta.dirname, 'agent-guard-mod.ts'), 'utf8');
 
-      for (const [name, contents] of Object.entries({ ...MOD, 'hooks/register.ts': source })) {
+      for (const [name, contents] of Object.entries(MOD)) {
         mkdirSync(dirname(join(mod, name)), { recursive: true });
         writeFileSync(join(mod, name), contents);
       }
+
+      for (const [name, source] of Object.entries(MODULES))
+        copyFileSync(join(import.meta.dirname, 'agent-guard-mod', source), join(mod, name));
 
       return [`${file} ${message}`, afkStepFor(file, home)];
     }),

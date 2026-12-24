@@ -65,10 +65,19 @@ Turning it on, and off again, asks who you are, in a window of the system: Touch
 
 Without any of these (no Windows Hello, a server, WSL), the command says so and changes nothing. In a terminal of yours, `touch ~/.agent-guard/afk` turns it on and `rm ~/.agent-guard/afk` turns it off.
 
-While it is on, the guard refuses where it would have asked, in every tool: no question waits for you, and nothing is installed meanwhile. The agent is told to write the command down for your return. Type it yourself: saying that you leave changes nothing, and an agent that tries to switch it is stopped.
+While it is on, the guard refuses where it would have asked, in every tool, and refuses as well what cannot be undone: a forced push, a publication, the deletion of a repository. The agent is told to write the command down for your return. Type it yourself: saying that you leave changes nothing, and an agent that tries to switch it is stopped. If the file of the mode disappears, the mode holds, and `/afk off` tells you.
+
+### What waits for you
+
+In Claude Code, a question or a plan to approve would have stopped the work until your return. It is refused, Claude takes the sound default, and the question waits in a file of yours, under "Waiting for the user".
+
+- **Which file**: the first `/afk` finds a to-do file at the root that git ignores, or makes an `AFK.md` and has git ignore it on your machine only. Outside a repository it is `~/.agent-guard/questions.md`. `/afk setup` changes it. A file that git tracks is refused, since your questions would be pushed.
+- **`/afk off`** says how long you were away, how many commands were refused, and how many choices wait.
+- **`/afk consider`** has Claude explain before you decide: first the command it was just stopped on, then each choice that waits, one at a time, with diagrams whose numbered parts you can ask to see closer. Say no to the guard's question first, then type it.
 
 ## When it stops you
 
+- **You do not know what to answer**: say no, then type `/afk consider` in Claude Code, or ask your agent what the command does.
 - **You were about to install something**: follow [the review](../SKILL.md#before-installing), then answer yes, or run the command yourself where the tool refused it.
 - **Nothing was being installed**: say no, and open an issue with the command. It is a case for the table of `tooling/__tests__/agent-guard.test.ts`. An agent never rewords a real install to get past the guard.
 
