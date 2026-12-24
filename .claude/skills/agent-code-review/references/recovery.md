@@ -4,6 +4,8 @@ For a repository where malware was pushed, on any branch. A cleaning that skips 
 
 An agent reads, searches and prepares. **The person alone** closes sessions, replaces tokens, changes settings, writes to GitHub's support and pushes a rebuilt history. Nothing here is run on a machine that may be infected, nor by opening an infected branch in an editor.
 
+These commands are typed on a bad day, and some cannot be undone. Give each script with the notice of [short-commands](../../short-commands/SKILL.md): how to read it first, and the offer to go through it together.
+
 ## 1. Close the doors, from a clean machine
 
 In this order, or what follows is undone while it is being done:

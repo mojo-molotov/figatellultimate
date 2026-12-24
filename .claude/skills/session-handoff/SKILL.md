@@ -52,7 +52,7 @@ After each step finished, and before an answer that names this list, `node .clau
 
 ## When the user has something to type
 
-Read **short-commands** first (`.claude/skills/short-commands/SKILL.md`): one line, the notice that says how to read the script, the command last, then stop. `scripts/todo.mts` refuses a command of more than 60 characters in the list.
+Read [short-commands](../short-commands/SKILL.md) first: one line, the notice that says how to read the script and offers to review it together, the command last, then stop. In `TODO.md`, a script that waits for them carries both as well: the command that shows it, and the offer. `scripts/todo.mts` refuses a command of more than 60 characters in the list.
 
 ## While the user is away
 

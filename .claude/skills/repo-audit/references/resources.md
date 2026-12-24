@@ -102,7 +102,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
-| `short-commands` | whether what the user has to type is short, readable first, and given last |
+| `short-commands` | whether what runs on a person's machine is shown first, short, and explained on request |
 | `single-source` | what is written twice, what disagrees |
 | `skill-review` | whether the skills still help, its changelog what past reviews changed |
 | `split-instructions` | whether `CLAUDE.md` is short, and holds only what every task needs |
