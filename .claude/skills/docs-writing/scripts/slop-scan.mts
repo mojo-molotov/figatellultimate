@@ -8,6 +8,11 @@
 // ask, count, run long, start with a French infinitive or an English gerund, or use title case. An English heading may
 // be an imperative: a tutorial's steps are.
 //
+// Each rule reads one line at a time, from closed lists of words and phrases: a fault spread over two lines, or written
+// with a word the lists lack, is missed. The rules that stage a fact (reveals, questions answered at once, contrasts,
+// borrowed authority, comparatives in threes, importance claimed at the end) are checked by
+// `tooling/__tests__/slop-scan.test.ts`, each with sentences close to the fault that must pass; the older rules are not.
+//
 //   node slop-scan.mts <file-or-folder>... [--summary] [--strict] [--lang fr|en]
 //
 // Only prose is read: frontmatter, fenced code, inline code, JSX and HTML tags, `import`/`export` lines, URLs and link
@@ -225,8 +230,9 @@ const RULES = [
     lang: 'en',
     re: words([
       'not (?:just|only|merely) [^.;:]{1,60}?,? but',
-      '(?:it|this|that)(?:’s| is) not [^.;:]{1,60}?[,.] it(?:’s| is)',
-      'isn’t [^.;:]{1,60}?[,.] it’s',
+      // Not after a condition: "If the file isn't there, it's created." says what happens.
+      '(?<!(?<![\\p{L}])(?:if|when|unless|whether) [^.;:!?]{0,60})(?:it|this|that)(?:’s| is) not [^.;:]{1,60}?[,.] it(?:’s| is)',
+      '(?<!(?<![\\p{L}])(?:if|when|unless|whether) [^.;:!?]{0,60})isn’t [^.;:]{1,60}?[,.] it’s',
       'you don’t have an? [^.;:]{1,40}? problem',
       'rather than',
     ]),
@@ -237,7 +243,7 @@ const RULES = [
     lang: 'fr',
     re: words([
       'non seulement',
-      '(?:ce|il|elle) n’est pas (?:seulement |juste |qu’)?[^.;:]{1,60}?[,.] c’est',
+      '(?<!(?<![\\p{L}])(?:si|s’|quand|lorsque?|lorsqu’) ?[^.;:!?]{0,60})(?:ce|il|elle) n’est pas (?:seulement |juste |qu’)?[^.;:]{1,60}?[,.] c’est',
       'vous n’avez pas un problème d[e’]',
       'pas [^.;:]{1,40}?, mais',
       'plutôt que',
@@ -259,7 +265,7 @@ const RULES = [
       'think about it(?=[.!…])',
       'plot twist',
       'what if i told you',
-      'this (?:distinction|detail|part) matters',
+      'this (?:distinction|detail|part) matters(?=[.!…])',
       'matters more than (?:it|you)',
       'this changes everything',
       'this is where (?:people|most) (?:get stuck|go wrong|struggle)',
@@ -293,13 +299,13 @@ const RULES = [
     // with a verb is a real one, which a troubleshooting page asks: "The build is slow? Turn on the cache."
     name: 'staged-question',
     lang: 'en',
-    re: /(?<=^\s*|[.!?…]\s+)(?:[Aa]nd )?[Tt]he (?!(?:[\p{L}-]+ )*(?:is|are|was|were|has|have|had|does|do|did|can|will|won’t|isn’t|doesn’t|fails?|breaks?|stays?|looks?|seems?)\b)(?:[\p{L}-]+ ){0,3}[\p{L}-]+\?\s+(?=\p{Lu})/gu,
+    re: /(?<=^\s*|[.!?…]\s+)(?:[Aa]nd )?[Tt]he (?!(?:[\p{L}’-]+ )*(?:is|are|was|were|has|have|had|does|do|did|can|will|won’t|isn’t|doesn’t|fails?|breaks?|stays?|looks?|seems?)\b)(?:[\p{L}’-]+ ){0,3}[\p{L}’-]+\?\s+(?=(?:The|A|An|Its|Their|Our|One|No)\b|\p{Lu}\p{L}*[.!])/gu,
     hint: 'one plain sentence',
   },
   {
     name: 'staged-question',
     lang: 'fr',
-    re: /(?<=^\s*|[.!?…]\s+)(?:[Ee]t )?(?:[Ll]e |[Ll]a |[Ll]es |[Ll]’)(?!(?:[\p{L}’]+ )*(?:est|sont|était|a|ont|fait|peut|reste|plante|semble|marche)(?![\p{L}’]))(?:[\p{L}’]+ ){0,3}[\p{L}’]+[\s\u00a0\u202f]?\?\s+(?=\p{Lu})/gu,
+    re: /(?<=^\s*|[.!?…]\s+)(?:[Ee]t )?(?:[Ll]e |[Ll]a |[Ll]es |[Ll]’)(?!(?:[\p{L}’]+ )*(?:est|sont|était|a|ont|fait|peut|reste|plante|semble|marche)(?![\p{L}’]))(?:[\p{L}’]+ ){0,3}[\p{L}’]+[\s\u00a0\u202f]?\?\s+(?=(?:Le|La|Les|L’|Un|Une|Des|Son|Sa|Ses|Leur|Aucun|Aucune)(?![\p{L}])|\p{Lu}\p{L}*[.!])/gu,
     hint: 'une seule phrase, affirmative',
   },
   {
@@ -313,7 +319,10 @@ const RULES = [
   {
     name: 'colon-reveal',
     lang: 'fr',
-    re: words(['(?:le|la) (?:vraie?|meilleure?|plus (?:beau|belle|fort)) ?(?:[\\p{L}-]+)?[\\s\\u00a0\\u202f]?:']),
+    // The same closed list of nouns as in English: « La vraie valeur : 42. » is a label; « Le plus beau : » needs none.
+    re: words([
+      '(?:le|la) (?:(?:vraie?|meilleure?) (?:partie|avantage|astuce|raison|intérêt|différence|problème|secret)|plus (?:beau|belle|fort)(?: (?:partie|avantage|astuce|raison|intérêt|différence|problème|secret))?)[\\s\\u00a0\\u202f]?:',
+    ]),
     hint: 'une phrase simple ; les deux-points servent une liste, une étiquette ou une citation',
   },
   {
@@ -343,13 +352,13 @@ const RULES = [
   {
     name: 'trailing-importance',
     lang: 'en',
-    re: /, (?:thus |thereby )?(?:highlighting|underscoring|showcasing|emphasizing|reflecting|cementing)(?= (?:the|its|their|how|a|an)\b)/giu,
+    re: /, (?:thus |thereby )?(?:highlighting|underscoring|showcasing|cementing)(?= (?:the|its|their|how|a|an)\b)/giu,
     hint: 'a consequence the reader can check, or nothing',
   },
   {
     name: 'trailing-importance',
     lang: 'fr',
-    re: /, (?:ainsi )?(?:soulignant|illustrant|témoignant|démontrant|reflétant|confirmant)(?= (?:ainsi |la |le |les |l’|son |sa |ses |leur |de |d’|à quel |combien ))/giu,
+    re: /, (?:ainsi )?(?:soulignant|témoignant)(?= (?:ainsi |la |le |les |l’|son |sa |ses |leur |de |d’|à quel |combien ))/giu,
     hint: 'une conséquence que le lecteur peut vérifier, ou rien',
   },
   {
@@ -357,7 +366,7 @@ const RULES = [
     lang: 'en',
     // Three comparatives from a list: any word in -er would take "the linter, formatter and bundler" for one.
     re: new RegExp(
-      `(?<!\\p{L})${COMPARATIVE}, ${COMPARATIVE},? (?:and )?(?:more \\p{L}+|${COMPARATIVE})(?!\\p{L})(?=[.!])`,
+      `(?<!\\p{L})${COMPARATIVE}, ${COMPARATIVE},? (?:and )?(?:more \\p{L}+|${COMPARATIVE})(?!\\p{L})(?=[.!]|\\s*$)`,
       'giu',
     ),
     hint: 'the one that is measured',
