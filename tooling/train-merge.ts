@@ -9,6 +9,8 @@
  * Key design decisions:
  *     - The lesson of a review is asked for where nobody can skip it, at the merge: a review that only fixes its
  *       findings teaches nothing, and a rule that nothing checks had been forgotten.
+ *     - A lesson may wait (`later: <the lesson>`), so that several reviews are read together and what comes back shows.
+ *       It waits for the batch at most, which `main-merge.ts` refuses while no skill holds it.
  *     - The table is read, never the text around it: a sentence saying that all is answered proves nothing.
  *     - The status `REVIEWED` is given by this command alone, just before it merges. Required on `dev`, GitHub's own
  *       button waits for it, in yellow. Rejected: a workflow started by each edit of the description, which would hold
@@ -23,7 +25,8 @@
  * Invariants, checked by `__tests__/train-merge.test.ts`:
  *     - Every commit aboard was read by a pass, fixes a finding of the last one, or is proved by a command.
  *     - The fixes that any pass asked for are aboard, and those of a first pass are read by a second.
- *     - Each pass that found something names a skill that exists, or says why nothing could be learned.
+ *     - Each pass that found something names a skill that exists, says why nothing could be learned, or, on a train,
+ *       what waits to be written.
  *     - Nothing is written on GitHub while a reason to wait remains.
  *
  * Limitations:
@@ -123,6 +126,30 @@ export const fixesIn = (cell: string, base: Base): readonly string[] =>
  */
 export const isAnswered = (cell: string): boolean => /\banswered:\s*\S/i.test(cell);
 
+/**
+ * Whether a "Lesson" cell says that something was learned, or why nothing could be.
+ *
+ * @param cell - The cell's text.
+ * @param skills - The names of the repository's skills.
+ * @returns Whether it holds the names of skills alone, or `none:` and a reason.
+ *
+ * @example
+ * isLearned('`commits`, gitflow', ['commits', 'gitflow']); // true
+ */
+export const isLearned = (cell: string, skills: readonly string[]): boolean =>
+  cell.split(',').every((part) => skills.includes(part.replaceAll('`', '').trim())) || /^none:\s*\S/i.test(cell);
+
+/**
+ * Whether a "Lesson" cell keeps the lesson for later.
+ *
+ * @param cell - The cell's text.
+ * @returns Whether it holds `later:` and the lesson.
+ *
+ * @example
+ * isKept('later: a file that two sessions write'); // true
+ */
+export const isKept = (cell: string): boolean => /^later:\s*\S/i.test(cell);
+
 /** The head a line of the table says was read, by 12 characters of its SHA at least. */
 const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
 
@@ -187,11 +214,9 @@ export function reviewProblems(
 
       if (missing.length > 0) problems.push(`${name} has a fix that is not aboard: ${missing.join(', ')}.`);
 
-      const named = lesson.split(',').map((part) => part.replaceAll('`', '').trim());
-
-      if (!named.every((part) => skills.includes(part)) && !/^none:\s*\S/i.test(lesson))
+      if (!isLearned(lesson, skills) && !(base === 'dev' && isKept(lesson)))
         problems.push(
-          `${name} names no skill it changed: "Lesson" takes their names alone, or "none: <why it is one-off>".`,
+          `${name} names no skill it changed: "Lesson" takes their names alone, or "none: <why it is one-off>"${base === 'dev' ? ', or "later: <the lesson>" until the batch' : ''}.`,
         );
     }
   }
