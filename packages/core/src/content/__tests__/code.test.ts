@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { withoutCode } from '../code.js';
-import { followsLength } from './growth.js';
+import { processorTime } from './processor-time.js';
 
 describe('withoutCode', () => {
   it.each([
@@ -57,21 +57,16 @@ describe('withoutCode', () => {
     expect(withoutCode(`a \` b\n${line}`)).toBe(`a \` b\n${line}`);
   });
 
-  // Each took seconds when its time grew with the square of the text or more.
+  // Each took seconds when its time grew with the square of the text or more; some thirty milliseconds now.
   it.each([
-    [
-      'runs of backquotes left open',
-      // Each run longer than the one before: as many as the length holds.
-      (length: number) =>
-        Array.from({ length: Math.floor(Math.sqrt(2 * length)) }, (_, index) => '`'.repeat(index + 1)).join(' x '),
-    ],
-    ['quotations in one another', (length: number) => `${'>'.repeat(length)} x`],
-  ])('reads a text of %s in a time that follows its length', (_, textOf) => {
-    const read = (text: string) => {
+    ['runs of backquotes left open', Array.from({ length: 900 }, (_, index) => '`'.repeat(index + 1)).join(' x ')],
+    ['quotations in one another', `${'>'.repeat(400_000)} x`],
+  ])('reads a long text of %s at once', (_, text) => {
+    const time = processorTime(() => {
       expect(withoutCode(text)).toBe(text);
-    };
+    });
 
-    expect(followsLength(read, textOf)).toBe(true);
+    expect(time).toBeLessThan(1_000);
   });
 
   it('leaves a mark for each character of a span when asked, none of a block', () => {

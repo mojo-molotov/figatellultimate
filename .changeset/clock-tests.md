@@ -2,4 +2,4 @@
 {}
 ---
 
-The tests of speed compare a reading with itself instead of a clock, so that a loaded machine no longer fails them.
+The tests of speed count the processor's time instead of a clock's, so that a loaded machine no longer fails them.

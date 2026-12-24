@@ -7,7 +7,7 @@ import { defineTaxonomy } from '../../declarations/taxonomy.js';
 import { analyze } from '../../paths/analyze.js';
 import { createUrlBuilder, type UrlOptions } from '../../paths/url.js';
 import { deadLinks } from '../links.js';
-import { followsLength } from './growth.js';
+import { processorTime } from './processor-time.js';
 
 const collections = {
   blog: defineCollection({
@@ -99,15 +99,14 @@ describe('deadLinks', () => {
     expect(linksOf(lines.join('\n\n'))).toEqual(['/gone', '/nowhere']);
   });
 
-  // From half a second to over ten when each opening was read to the end of the text.
-  it.each(['[', '[\n', String.raw`\\[`, String.raw`[\\`])(
-    'reads a text of “%s” in a time that follows its length',
-    (opening) => {
-      const read = (text: string) => {
-        expect(reported(text)).toEqual([]);
-      };
+  // From two seconds to over forty when each opening was read to the end of the text; some thirty milliseconds now.
+  it.each(['[', '[\n', String.raw`\\[`, String.raw`[\\`])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(400_000 / opening.length);
 
-      expect(followsLength(read, opening)).toBe(true);
-    },
-  );
+    const time = processorTime(() => {
+      expect(reported(text)).toEqual([]);
+    });
+
+    expect(time).toBeLessThan(1_000);
+  });
 });

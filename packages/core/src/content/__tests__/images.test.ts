@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { defineCollection } from '../../declarations/collection.js';
 import { locale, segment, slug } from '../../declarations/grammar.js';
 import { localImageReferences } from '../images.js';
-import { followsLength } from './growth.js';
+import { processorTime } from './processor-time.js';
 
 const blog = defineCollection({
   entry: 'blogPost',
@@ -87,15 +87,14 @@ describe('localImageReferences', () => {
     },
   );
 
-  // From half a second to over ten when each opening was read to the end of the text.
-  it.each(['![', String.raw`!\\[`, String.raw`![\\`, '<img '])(
-    'reads a text of “%s” in a time that follows its length',
-    (opening) => {
-      const read = (text: string) => {
-        expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, text)])).toEqual([]);
-      };
+  // From two seconds to over forty when each opening was read to the end of the text; some thirty milliseconds now.
+  it.each(['![', String.raw`!\\[`, String.raw`![\\`, '<img '])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(400_000 / opening.length);
 
-      expect(followsLength(read, opening)).toBe(true);
-    },
-  );
+    const time = processorTime(() => {
+      expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, text)])).toEqual([]);
+    });
+
+    expect(time).toBeLessThan(1_000);
+  });
 });
