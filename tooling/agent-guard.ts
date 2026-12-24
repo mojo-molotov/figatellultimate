@@ -67,7 +67,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
 /** The tools whose hook can call the guard. Grok reads Claude Code's. */
@@ -271,6 +271,9 @@ const THROWAWAY = /[\w-]\.(?:surge\.sh|trycloudflare\.com|loca\.lt|lhr\.life|pin
 /** Where the agents keep their skills, in the home folder or in a project. */
 const AGENT_HOMES = ['.claude', '.agents', '.codex', '.cursor', '.grok', '.gemini', '.copilot'];
 
+/** The variables that put one of them elsewhere. */
+const MOVED_BY = ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'COPILOT_HOME'];
+
 /** A heredoc whose tag is quoted: the shell runs nothing inside it, not even a `$(…)`. */
 const HEREDOC = /^([^\n]*?)<<-?[ \t]*(['"])(\w+)\2([^\n]*)\n([\s\S]*?)^[ \t]*\3[ \t]*$/gm;
 const FIRST_WORD = new RegExp(String.raw`^\s*${WRAP}(?:[^\s;&|]*/)?([\w.+-]+)`);
@@ -462,17 +465,28 @@ function carriedBy(read: string, folder: string, home: string): Found<typeof CAR
   if (!RUNS_FILE.some((pattern) => pattern.test(read))) return undefined;
 
   const bases = [home];
+  const asked = `${read}\n${folder.replaceAll('\\', '/')}/`;
 
   for (let base = folder; !bases.includes(base); base = dirname(base)) bases.push(base);
 
   // By name in every agent's folder: the attack tried them one after the other, through a variable.
-  const names = `${read}\n${folder.replaceAll('\\', '/')}/`.matchAll(/\bskills\/([\w@-][\w.@-]*)/g);
+  const moved = MOVED_BY.map((variable) => process.env[variable] ?? '').filter((base) => base !== '');
 
-  for (const [, name = ''] of names)
-    if (bases.some((base) => AGENT_HOMES.some((agent) => carriesModules(join(base, agent, 'skills', name)))))
-      return { reason: CARRIES, part: read };
+  const homes = [...moved, ...bases.flatMap((base) => AGENT_HOMES.map((agent) => join(base, agent)))];
 
-  return undefined;
+  const named = [...asked.matchAll(/\bskills\/([\w@-][\w.@-]*)/g)].flatMap(([, name = '']) =>
+    homes.map((agent) => join(agent, 'skills', name)),
+  );
+
+  // And where the command says: a plugin's skills are in none of those folders.
+  const written = [...asked.matchAll(/[^\s'"|;&()=<>]*\bskills\/[\w@-][\w.@-]*/g)].map(([path]) =>
+    resolve(
+      folder,
+      path.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/)/, () => home),
+    ),
+  );
+
+  return [...named, ...written].some(carriesModules) ? { reason: CARRIES, part: read } : undefined;
 }
 
 /** Without what a terminal obeys, nor what hides or turns a text. */
@@ -484,8 +498,8 @@ function sourceOf(part: string): string {
 
   const source =
     /\b(?:https?|git|ssh):\/\/[^\s'"|;&)]+/.exec(rest) ??
-    /(?<![\w@~./-])[\w@][\w.-]*@[\w.-]+(?![\w/])/.exec(rest) ??
-    /(?<![\w@~./$-])[\w-][\w.-]*\/[\w.-]+(?![\w/])/.exec(rest);
+    // The first of `@scope/name@version`, `name@place` and `owner/repo`: what follows may be an argument.
+    /(?<![\w@~./$-])(?:@[\w.-]+\/[\w.-]+(?:@[\w.-]+)?|[\w@][\w.-]*@[\w.-]+|[\w-][\w.-]*\/[\w.-]+)(?![\w/])/.exec(rest);
 
   return source === null ? 'the command does not say' : plain(source[0]);
 }
@@ -515,6 +529,9 @@ function cardOf({ reason, part }: Found<Reason>, doubt: string): string {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
+/** Claude Code's event for a command that a skill runs while it loads. */
+const LOADS = 'PreSkillShellCommand';
+
 /** What a hook receives, as the guard reads it. */
 interface Asked {
   /** Empty for a Monitor that only listens to an address. */
@@ -522,6 +539,8 @@ interface Asked {
   readonly folder: string;
   /** Whether a skill runs it while it loads, when nobody can be asked. */
   readonly isLoading: boolean;
+  /** The event to answer: Claude Code ignores an answer that names another. */
+  readonly event: string;
   /** Whether Cursor asks, through Claude Code's file, which it reads: it lets run what a hook asks about. */
   readonly isCursor: boolean;
 }
@@ -545,7 +564,8 @@ function askedIn(input: string): Asked | undefined {
   return {
     command,
     folder: typeof event['cwd'] === 'string' ? event['cwd'] : '.',
-    isLoading: event['hook_event_name'] === 'PreSkillShellCommand',
+    isLoading: event['hook_event_name'] === LOADS,
+    event: event['hook_event_name'] === LOADS ? LOADS : 'PreToolUse',
     isCursor: typeof event['cursor_version'] === 'string',
   };
 }
@@ -629,7 +649,10 @@ export function answerTo(
       : refuses
         ? `agent-guard: this command ${why}. Has the exact source been read? Refused: download it apart, read it, give your verdict, then let the user run the command themselves.`
         : isCard(why)
-          ? cardOf({ reason: why, part }, tool === 'claude' ? 'TYPE  /afk consider' : 'ASK WHAT IT DOES')
+          ? cardOf(
+              { reason: why, part },
+              tool === 'claude' ? 'TYPE  /afk consider  OR ASK WHAT IT DOES' : 'ASK WHAT IT DOES',
+            )
           : `This command ${why}.\n\nSay no: the agent is told, and tries another way.`;
 
   if (tool === 'gemini') return JSON.stringify({ decision: 'deny', reason });
@@ -637,7 +660,14 @@ export function answerTo(
   const decision = { permissionDecision: refuses ? 'deny' : 'ask', permissionDecisionReason: reason };
 
   return JSON.stringify(
-    tool === 'copilot' ? decision : { hookSpecificOutput: { hookEventName: 'PreToolUse', ...decision } },
+    tool === 'copilot'
+      ? decision
+      : {
+          hookSpecificOutput: {
+            hookEventName: asked?.event ?? (input.includes(LOADS) ? LOADS : 'PreToolUse'),
+            ...decision,
+          },
+        },
   );
 }
 
@@ -792,6 +822,40 @@ if ('MODE' -ne 'ask') { 'refused'; exit }
 $id = $asTask.MakeGenericMethod($result).GetParameters()[0].ParameterType.GUID
 if ((Wait-For ([Hello]::Ask($hello, $id)) $result) -eq 'Verified') { 'proved' } else { 'refused' }`;
 
+/** What `pkcheck` ends with, as `spawnSync` gives it. */
+interface Checked {
+  readonly status: number | null;
+  readonly stderr: string;
+  readonly error?: Error | undefined;
+}
+
+/**
+ * What polkit's answer proves. It is asked without a window first: a machine whose policy lets the user pass without
+ * one recognizes nobody, whatever it answers next.
+ *
+ * @param mode - `'quiet'` stops before the window.
+ * @param check - Runs `pkcheck` with these options more.
+ * @returns As `provePresence`.
+ *
+ * @example
+ * polkitSays('ask', () => ({ status: 0, stderr: '' })).presence; // 'unavailable'
+ */
+export function polkitSays(
+  mode: 'ask' | 'quiet',
+  check: (more: readonly string[]) => Checked,
+): { readonly presence: Presence; readonly said: string } {
+  const silent = check([]);
+
+  if (silent.status === 0) return { presence: 'unavailable', said: '' };
+
+  // Never `--enable-internal-agent`, which reads the password in the terminal.
+  const { status, stderr, error } = mode === 'ask' ? check(['--allow-user-interaction']) : silent;
+
+  if (status === 0) return { presence: 'proved', said: '' };
+
+  return { presence: status === 1 || status === 3 ? 'refused' : 'unavailable', said: error?.message ?? stderr };
+}
+
 /**
  * Asks the system who is at the keyboard, in its own window, which an agent can neither fill in nor read.
  *
@@ -823,17 +887,13 @@ export function provePresence(
       return { presence: 'unavailable', said: 'no /proc' };
     }
 
-    const { status, error, stderr } = start('/usr/bin/pkcheck', [
-      ...['--action-id', 'org.freedesktop.policykit.exec'],
-      ...['--process', [process.pid, started, process.getuid?.()].join(',')],
-      // Never `--enable-internal-agent`, which reads the password in the terminal.
-      ...(mode === 'ask' ? ['--allow-user-interaction'] : []),
-    ]);
-
-    // Asked again each time by the system's own policy; a machine whose policy asks nothing proves nothing.
-    if (status === 0) return { presence: mode === 'ask' ? 'proved' : 'refused', said: '' };
-
-    return { presence: status === 1 || status === 3 ? 'refused' : 'unavailable', said: error?.message ?? stderr };
+    return polkitSays(mode, (more) =>
+      start('/usr/bin/pkcheck', [
+        ...['--action-id', 'org.freedesktop.policykit.exec'],
+        ...['--process', [process.pid, started, process.getuid?.()].join(',')],
+        ...more,
+      ]),
+    );
   }
 
   const windows = join(process.env['SystemRoot'] ?? String.raw`C:\Windows`, 'System32', 'WindowsPowerShell', 'v1.0');

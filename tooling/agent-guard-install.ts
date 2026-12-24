@@ -116,6 +116,16 @@ const HOOKS: Readonly<
   },
 };
 
+/** A hook's entry without the guard; nothing when it held the guard alone. */
+function withoutGuard(entry: unknown): readonly unknown[] {
+  if (!JSON.stringify(entry).includes(COPY)) return [entry];
+
+  const hooks: unknown = isRecord(entry) ? entry['hooks'] : undefined;
+  const others = Array.isArray(hooks) ? hooks.filter((hook) => !JSON.stringify(hook).includes(COPY)) : [];
+
+  return isRecord(entry) && others.length > 0 ? [{ ...entry, hooks: others }] : [];
+}
+
 /** The environment's variables. */
 type Variables = Readonly<Record<string, string | undefined>>;
 
@@ -175,16 +185,20 @@ export function stepFor(tool: Tool, home: string, variables: Variables = {}): St
   if (!isRecord(current) || !isRecord(hooks) || events.some((event) => !Array.isArray(hooks[event] ?? [])))
     return { file, before, text: undefined, message: `has an unexpected shape, left alone: ${byHand}` };
 
-  const missing = events.filter((event) => !JSON.stringify(hooks[event] ?? []).includes(COPY));
+  const heldBy = (event: string): readonly unknown[] => {
+    const held = hooks[event];
+
+    return Array.isArray(held) ? held : [];
+  };
+
+  // As this version writes it: one left by an older version misses what was added since.
+  const missing = events.filter(
+    (event) => !heldBy(event).some((held) => JSON.stringify(held) === JSON.stringify(added)),
+  );
 
   if (missing.length === 0) return { file, before, text: undefined, message: 'has the guard already' };
 
-  const completed = missing.map((event) => {
-    const held = hooks[event];
-    const others: readonly unknown[] = Array.isArray(held) ? held : [];
-
-    return [event, [...others, added]] as const;
-  });
+  const completed = missing.map((event) => [event, [...heldBy(event).flatMap(withoutGuard), added]] as const);
 
   const next = { ...current, hooks: { ...hooks, ...Object.fromEntries(completed) } };
 

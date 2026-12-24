@@ -4,8 +4,8 @@
  *     first use ──> a to-do file that git ignores ──> or a new AFK.md, ignored ──> or one file for all
  *
  * Key design decisions:
- *     - The choice is kept per repository in `~/.agent-guard/afk.json`, and `/afk setup` changes it. A repository's
- *       worktrees share the file of the main one.
+ *     - The choice is kept in `~/.agent-guard/afk.json`, per repository, or per folder outside of one, and
+ *       `/afk setup` changes it. A repository's worktrees share the file of the main one.
  *     - Whatever is chosen, git must ignore it: a question can name private things, and must never be pushed. A new
  *       file is ignored through the repository's own `info/exclude`, which changes nothing for the others.
  *     - Paths are written with `/`, on Windows too, as git gives them.
@@ -31,7 +31,7 @@ const OBEYED = /^(?:CLAUDE(?:\.local)?|AGENTS|GEMINI|SKILL)\.md$/i;
 const ENTRY = '- When you are back, ';
 
 /** The section that receives the entries, as a heading or as a line in bold. */
-const SECTION = /^(?:#{1,6}\s+|\*\*)waiting for (?:the |you|me\b)?(?:user)?.*$/im;
+const SECTION = /^(?:#{1,6}\s+|\*\*)waiting for (?:the user|you|me)\b.*$/im;
 const NEXT_SECTION = /^(?:#{1,6}\s+\S|\*\*[^*\n]+\*\*\s*$)/m;
 
 /** The file where the choices wait. */
@@ -95,24 +95,39 @@ async function ignoredIn($: Engine, root: string): Promise<readonly string[]> {
   return found;
 }
 
-/** Makes sure that git ignores the file, and says whether it does. */
-async function keepOutOfGit($: Engine, path: string, { root }: Here): Promise<boolean> {
-  if (root === undefined || !path.startsWith(`${root}/`)) return true;
+/** The closest folder of a path that git knows, and where it stands in its repository: `''` at the root. */
+async function repositoryOf($: Engine, path: string): Promise<{ folder: string; prefix: string } | undefined> {
+  for (let end = path.lastIndexOf('/'); end > 0; end = path.lastIndexOf('/', end - 1)) {
+    const folder = path.slice(0, end);
+    const prefix = await git($, folder, ['rev-parse', '--show-prefix']);
 
-  const name = path.slice(root.length + 1);
-  const isIgnored = async () => (await git($, root, ['check-ignore', '--', name])) !== undefined;
+    if (prefix !== undefined) return { folder, prefix };
+  }
+
+  return undefined;
+}
+
+/** Makes sure that git ignores the file, in whichever repository it is, and says whether it does. */
+async function keepOutOfGit($: Engine, path: string, { root }: Here): Promise<boolean> {
+  const repository = await repositoryOf($, path);
+
+  if (repository === undefined) return root === undefined || !path.startsWith(`${root}/`);
+
+  const { folder, prefix } = repository;
+  const name = path.slice(folder.length + 1);
+  const isIgnored = async () => (await git($, folder, ['check-ignore', '--', name])) !== undefined;
 
   if (await isIgnored()) return true;
 
-  if ((await git($, root, ['ls-files', '--error-unmatch', '--', name])) !== undefined) return false;
+  if ((await git($, folder, ['ls-files', '--error-unmatch', '--', name])) !== undefined) return false;
 
-  const exclude = await git($, root, ['rev-parse', '--path-format=absolute', '--git-path', 'info/exclude']);
+  const exclude = await git($, folder, ['rev-parse', '--path-format=absolute', '--git-path', 'info/exclude']);
 
   if (exclude === undefined) return false;
 
   const former = (await $.fs.exists(exclude)) ? await $.fs.read(exclude) : '';
 
-  await $.fs.write(exclude, `${former === '' || former.endsWith('\n') ? former : `${former}\n`}/${name}\n`);
+  await $.fs.write(exclude, `${former === '' || former.endsWith('\n') ? former : `${former}\n`}/${prefix}${name}\n`);
 
   return isIgnored();
 }
@@ -128,7 +143,7 @@ async function choices($: Engine, home: string): Promise<Record<string, unknown>
 }
 
 async function keep($: Engine, here: Here, path: string): Promise<void> {
-  const kept = { ...(await choices($, here.home)), [here.root ?? 'elsewhere']: path };
+  const kept = { ...(await choices($, here.home)), [here.root ?? here.folder]: path };
 
   await $.fs.write(`${here.home}/${CONFIG}`, `${JSON.stringify(kept, undefined, 2)}\n`);
 }
@@ -144,7 +159,7 @@ async function keep($: Engine, here: Here, path: string): Promise<void> {
  */
 export async function waitingFile($: Engine): Promise<Waiting> {
   const here = await whereAmI($);
-  const chosen = (await choices($, here.home))[here.root ?? 'elsewhere'];
+  const chosen = (await choices($, here.home))[here.root ?? here.folder];
 
   if (typeof chosen === 'string' && (await keepOutOfGit($, chosen, here)))
     return { path: chosen, name: nameOf(chosen, here), isNew: false };
@@ -266,6 +281,15 @@ export const questionEntry = ({ question, options }: Question, when: string): st
  */
 export const planEntry = (when: string): string => `${ENTRY}a plan of ${when} to approve: ask Claude to show it again.`;
 
+/** What a line of the journal holds; nothing for one cut short, which hides none of the others. */
+const lineOf = (line: string): unknown => {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * The commands the guard refused since the mode was turned on, each once.
  *
@@ -280,22 +304,18 @@ export async function refusedSince($: Engine, since: number): Promise<readonly s
   const { home } = await whereAmI($);
   const entries = new Set<string>();
 
-  try {
-    for (const line of (await $.fs.read(`${home}/.agent-guard/afk.log`)).split('\n')) {
-      if (line === '') continue;
+  const journal = await $.fs.read(`${home}/.agent-guard/afk.log`).catch(() => '');
 
-      const kept: unknown = JSON.parse(line);
+  for (const line of journal.split('\n')) {
+    const kept = lineOf(line);
 
-      if (!isRecord(kept) || typeof kept['at'] !== 'string' || typeof kept['command'] !== 'string') continue;
+    if (!isRecord(kept) || typeof kept['at'] !== 'string' || typeof kept['command'] !== 'string') continue;
 
-      if (Date.parse(kept['at']) < since - 1000) continue;
+    if (Date.parse(kept['at']) < since - 1000) continue;
 
-      entries.add(
-        `${ENTRY}a refused command, it ${String(kept['why'])}: ${oneLine(kept['command']).replaceAll('`', "'")}`,
-      );
-    }
-  } catch {
-    // No journal, or a line cut short: what was read before it is kept.
+    entries.add(
+      `${ENTRY}a refused command, it ${String(kept['why'])}: ${oneLine(kept['command']).replaceAll('`', "'")}`,
+    );
   }
 
   return [...entries];
