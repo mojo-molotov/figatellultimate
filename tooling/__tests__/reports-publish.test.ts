@@ -517,7 +517,7 @@ describe('reports publication', () => {
     expect(oldHtml).toContain('href="../../../"');
     expect(() => readFileSync(join(previous, 'markdown.html'))).toThrow();
     expect(indexHtml).toContain('Ship core');
-    expect(indexHtml).toContain('Roadmap Portfolio');
+    expect(indexHtml).toContain('Roadmap');
     // Each run's data beside its page, the newest's leading to the previous one's.
     expect(readFileSync(join(previous, 'data.json'), 'utf8')).toContain('Earlier goal');
     expect(JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8'))).toMatchObject({

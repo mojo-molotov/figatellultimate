@@ -1,11 +1,11 @@
 /**
- * Dedicated mobile-first Scaffolding Matrix Dashboard (`scaffolding/index.html`).
+ * Dedicated mobile-first Scaffolding Dashboard (`scaffolding/index.html`).
  *
  * Parses the merged Markdown emitted by `.github/workflows/scaffold.yml` into structured scenario runs (package
  * manager, version, pass/fail/skip counts, step commands/results, and collapsible console logs).
  *
  * Modular tabs: Overview (step pass-rate bars + manager filter + quick failure focus), Scenarios (cards with step
- * commands and expandable logs), and Step Matrix (searchable, sortable table across every scenario and step).
+ * commands and expandable logs), and Steps (searchable, sortable table across every scenario and step).
  *
  * A scenario's "Generated project tree" log, the ASCII the workflow printed, is read back into a tree when the page
  * is written (`tree-views.ts`): after the log, the card shows it rendered by Mermaid, its Mermaid source in a nested
@@ -276,7 +276,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     const items = filtered();
     const stepCard = rt.el('section', 'card');
 
-    stepCard.append(rt.el('h2', undefined, 'Pass Rate by Step'));
+    stepCard.append(rt.el('h2', undefined, 'Passed by step'));
     const barList = rt.el('div', 'bar-list');
 
     barList.style.marginTop = '14px';
@@ -311,7 +311,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
     const summaryCard = rt.el('section', 'card');
 
-    summaryCard.append(rt.el('h2', undefined, 'Scenario Health'));
+    summaryCard.append(rt.el('h2', undefined, 'Results by scenario'));
     const wrap = rt.el('div', 'table-wrap');
 
     wrap.tabIndex = 0;
@@ -550,20 +550,20 @@ export function renderScaffoldingDashboard(markdown: string, options: DashboardR
       tab: 'scenarios',
     },
     {
-      label: 'Steps Passed',
+      label: 'Steps passed',
       value: String(totalPassed),
       tone: totalPassed > 0 && totalFailed === 0 ? 'ok' : 'neutral',
       tab: 'overview',
     },
     {
-      label: 'Steps Failed',
+      label: 'Steps failed',
       value: String(totalFailed),
       sub: failingScenarios > 0 ? `${String(failingScenarios)} scenario(s)` : 'All clear',
       tone: totalFailed > 0 ? 'bad' : 'ok',
       tab: 'scenarios',
     },
     {
-      label: 'Steps Skipped',
+      label: 'Steps skipped',
       value: String(totalSkipped),
       tone: totalSkipped > 0 ? 'warn' : 'neutral',
       tab: 'matrix',
@@ -572,18 +572,18 @@ export function renderScaffoldingDashboard(markdown: string, options: DashboardR
 
   return renderDashboardPage({
     family: 'scaffolding',
-    title: 'Scaffolding Matrix',
+    title: 'Scaffolding',
     subtitle:
       totalFailed > 0
         ? `${String(failingScenarios)} scenario(s) failed. Inspect the failing steps and their console output.`
-        : 'All verified package manager and preset combinations.',
+        : 'No failed scenarios.',
     ...runOf(options),
     extraStyle: SCAFFOLD_STYLE,
     kpis,
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'scenarios', label: 'Scenarios', badge: String(scenarios.length) },
-      { id: 'matrix', label: 'Step Matrix' },
+      { id: 'matrix', label: 'Steps' },
     ],
     data: { scenarios },
     externalScripts: [MERMAID_SCRIPT],

@@ -33,8 +33,12 @@ Take each text out of the page and say it to someone who knows the subject but n
 | How many passes its review had | Review passes |
 | It lacks a green Lint | Still needs Lint to pass |
 | Nothing: every merge took its way | No exceptions |
+| Pipeline Time Share | Time by tool |
+| Effective cores used (CPU time ÷ wall median). Higher = better worker utilization. | CPU time divided by the median duration. More cores means more work done in parallel. |
+| Optimized /_next/image requests (heaviest first) | Optimized images, heaviest first |
+| Completion Comparison Across All Milestones | Progress by milestone |
 
-They share one fault: each was written by someone describing their own code, not by someone looking at the page.
+They share one fault: each was written by someone describing their own code, not by someone looking at the page. The other sign is a heading that sells: Explorer, Matrix, Footprint, Telemetry, Portfolio say nothing a plain noun does not.
 
 ## Sources
 
