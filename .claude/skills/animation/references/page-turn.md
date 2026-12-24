@@ -1,6 +1,6 @@
 # The page turn
 
-Notes given by the maintainer, in their last version of 24 December 2026 and with the two fixes that followed it, from a page turn built on another documentation site (TypeScript, no animation library). One page turns, or several in a row when the reader jumps from page 1 to page 8.
+Notes given by the maintainer, in their last version of 24 December 2026 and with the fixes that followed it, to the ends of the book then to its speed, from a page turn built on another documentation site (TypeScript, no animation library). One page turns, or several in a row when the reader jumps from page 1 to page 8.
 
 A figure is _measured_ (there, one run each), _calculated_ (by the notes, and again here unless said otherwise) or _read_ (in a source).
 
@@ -102,7 +102,7 @@ The logic held through the three models:
 
 - Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. The exception is at the ends of the book, below.
 - Each has a position and a speed, updated at each frame. It never overtakes the one before it. A new destination adds sheets under the stack or sends some back; one on the other side closes the stack first.
-- One page takes about 1.8 s, the whole book 5.6 s (measured). Seven pages in under two seconds were too fast.
+- The time depends on how many pages turn: [how long it lasts](#how-long-it-lasts). Seven pages in under two seconds were too fast.
 - From two pages on, the book opens one page too far, slows, hangs, and that page comes back with the destination on it. A page that turns alone goes nowhere past its target.
 - Past either end, in a long jump, come a blank endpaper, the cover, then what the book lies on. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the endpaper sent the pages the wrong way after a click.
 - Meanwhile the menu is `inert` and fades to 45 %, in 300 ms. Back and Forward still work, so a turn must accept a new destination.
@@ -111,19 +111,53 @@ The logic held through the three models:
 
 Two faults were found there once the movement had been approved, both on the first page as on the last.
 
-**The cover came out for a single page.** Going to the last article from its neighbor lifted the whole end of the book. The code asked whether the target was an end, never how many pages were turning. On the way to the first or the last page (measured):
+**The cover came out for a single page.** Going to the last article from its neighbor lifted the whole end of the book. The code asked whether the target was an end, never how many pages were turning. On the way to the first or the last page:
 
-| Pages turned | What plays | Duration | Before |
-| --- | --- | --- | --- |
-| 1 | an ordinary turn | 2.1 s | 3.2 s |
-| 2 or 3 | one blank page too far, then back, without the cover | 4.8 s | 5.4 s |
-| 4 to 7 | the endpaper and the cover | 5.5 s | the same |
+| Pages turned | What plays |
+| --- | --- |
+| 1 | an ordinary turn |
+| 2 or 3 | one blank page too far, then back, without the cover |
+| 4 to 7 | the endpaper and the cover |
 
 The limit, 4, is a choice of the notes' author, for a book that allows seven turns: "many pages" had no figure. Give it a name, and ask the reader.
 
 **The last article showed twice in a row**, pale on the back of the sheet before it, then for real. When the turn goes past the end, that back is blank. A page that turns alone keeps the next one on its back.
 
-Both were checked on what is sent to the graphics card, over 11 turns at both ends in each language: is the cover drawn, is the target printed on two sheets in one frame? From page 1 to page 8, 259 frames of 327 had it twice before, and none after. Then 27 cases of clicks and interruptions, among them leaving while the cover is up, and changing one's mind just before or just after the last page. In Brave without a window: not in Safari nor Firefox, not in the light theme, not on the site online. One case crashed once, when the test page reloaded for a reason nobody found, and passed the five times it was run again.
+Both were checked on what is sent to the graphics card, over 11 turns at both ends in each language: is the cover drawn, is the target printed on two sheets in one frame? From page 1 to page 8, 259 frames of 327 had it twice before, and none after. Then 27 cases of clicks and interruptions, among them leaving while the cover is up, and changing one's mind just before or just after the last page. In Brave without a window: not in Safari nor Firefox, not in the light theme, not on the site online. One case crashed once, when the test page reloaded, and passed the five times it was run again. A later series of crashes had its cause found: a click before the scripts of the page had started.
+
+### How long it lasts
+
+The animation knew "one" and "several", never "how many": two pages took more than twice as long as one, then almost nothing changed up to seven. From the click to the real page, in Brave (measured):
+
+| Pages turned | Before | After |
+| --- | --- | --- |
+| 1 | 2.0 s | 1.3 to 1.4 s |
+| 2 | 4.8 s | 2.4 s |
+| 3 | 4.8 s | 3.0 s |
+| 4 | 5.4 s | 3.5 s |
+| 7 | 5.6 s | 4.9 s |
+
+Each page adds time, and less than the one before:
+
+```ts
+const share = (pages - 1) / (7 - 1); // 0 for one page, 1 for the whole book
+const duration = 1200 + (4700 - 1200) * share ** 0.65; // in ms
+```
+
+At a power of 1, every page adds as much. Close to 0, two pages last as long as seven, which was the fault.
+
+**The clock changes, not the movement.** Spacing, braking, pause and return depend on one another, and had taken several versions to be approved. So each frame gives the same movement a little more time than has passed:
+
+```ts
+const tempo = usualDuration / wantedDuration; // 1.16 for seven pages, 1.6 for one
+advance(turn, elapsed * tempo);
+```
+
+- The usual duration is measured: 1.95 s for one page, 4.8 s for several, 5.45 s with the cover.
+- What is not the movement stays on real time: a page that loads, a text that fades in.
+- A click halfway changes the number of pages, so the tempo slides to its new value in about 250 ms. At once, every page in the air would jerk. If nothing has lifted yet, it changes at once.
+
+Checked in Brave without a window: 21 timed jumps, 11 turns at the ends of the book, and 27 cases of clicks and interruptions, which end on the right page. Not checked: Safari, Firefox, the site online, how smooth the change of tempo looks. **Nobody had judged the feel by eye** when the notes were written, and that is what decides.
 
 **Which page is page one** is asked before the first line. The menu listed the articles newest first; the book, like its printed edition, goes by date. Both now read the date of each article, and the menu only says which ones exist.
 
@@ -146,5 +180,7 @@ From the first page to the last, in Brave (measured, one run each, the dark film
 | Layers for the pages | not counted | up to 144 | 1 |
 | Spots whose brightness reverses four times or more, dark and light theme | 63 % and 63 % | 24 % and 27 % | 18 % and 25 % |
 | Duration | 4 s | 5.3 s | 5.6 s |
+
+These durations are from before the speed followed the number of pages.
 
 In WebGL the only slow frames, up to 0.12 s, come in the first 0.4 s, while the pages are sent to the card. **The measure compares two versions, it is no verdict**: some that scored better were still seen to flicker.
