@@ -48,7 +48,7 @@ Ask one question: **if this changes, must the other change too?**
 
 Two copies that must stay equal are enough to act. Do not wait for a third.
 
-**Which one holds the truth is asked before the first line, and what the screen shows is often not it.** On another site of the maintainer's, every page of a book turned the wrong way: its order had been read from the menu, sorted newest first for comfort, when the printed edition already went by the date of each chapter. When two places disagree, ask which one decides, or find the third that settled it. Then ask what would have to change elsewhere for the code to break: reading the menu backwards passed all 18 tests, and would have broken the day it was sorted otherwise. The answer goes into the module's header, or the next session makes the same mistake.
+**Which one holds the truth is asked before the first line, and what the screen shows is often not it.** On another site of the maintainer's, every page of a book turned the wrong way: its order had been read from the menu, sorted newest first for comfort, when the printed edition already went by the date of each chapter. When two places disagree, ask which one decides, or find the third that settled it. Then ask what would have to change elsewhere for the code to break: reading the menu backwards passed every test, and would have broken the day it was sorted otherwise. The answer goes into the module's header, or the next session makes the same mistake.
 
 ## Make one true
 

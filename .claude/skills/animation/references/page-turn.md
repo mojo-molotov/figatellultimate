@@ -77,7 +77,7 @@ The first picture takes 40 to 80 ms, the next ones 10 to 20 (measured, without t
 
 - From bottom to top: the flat page, then from the last page to the first its shadow and its front, then the backs from the first to the last.
 - Front and back are one mesh drawn twice, `cullFace` keeping the side that faces the reader. The picture of the back is flipped, or it reads mirrored.
-- Mipmaps and anisotropic filtering keep the text calm at an angle. Layers of HTML offer nothing like it.
+- Mipmaps and anisotropic filtering keep the text calm at an angle. Layers of HTML offer nothing like it. A page's picture is not a power of two wide: it takes a WebGL2 context, where WebGL1 would draw it black.
 - The shade is computed for each pixel, with a noise too weak to be seen, against bands.
 - The card does the perspective: `gl_Position.w = 1 - z / eye`.
 - Whole pixels, or the picture is slightly blurred beside the real text.

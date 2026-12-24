@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Flags, in Markdown and MDX prose, the patterns of generated text that a machine can find (references/anti-slop.md):
-// inflated and filler words, false ease, announcements, staged contrasts and reveals, borrowed authority, negative
-// definitions, trailing clauses that claim an importance, stiff verbs, the tics of addressing the reader (chains of
-// "you can", piled-up possessives, the French « on »), colon chains, long sentences, paragraphs of sentences all the
-// same length, runs of one-sentence paragraphs, two short sentences left on one line, em dashes, spatial references,
-// pointers to other pages, vague link text, and headings that explain, ask, count, run long, start with a French
-// infinitive or an English gerund, or use title case. An English heading may be an imperative: a tutorial's steps are.
+// inflated and filler words, false ease, announcements, staged contrasts and reveals, questions answered at once,
+// comparatives in threes, borrowed authority, negative definitions, trailing clauses that claim an importance, stiff
+// verbs, the tics of addressing the reader (chains of "you can", piled-up possessives, the French « on »), colon chains,
+// long sentences, paragraphs of sentences all the same length, runs of one-sentence paragraphs, two short sentences
+// left on one line, em dashes, spatial references, pointers to other pages, vague link text, and headings that explain,
+// ask, count, run long, start with a French infinitive or an English gerund, or use title case. An English heading may
+// be an imperative: a tutorial's steps are.
 //
 //   node slop-scan.mts <file-or-folder>... [--summary] [--strict] [--lang fr|en]
 //
@@ -32,6 +33,11 @@ if (targets.length === 0) {
 /** A whole word or phrase, accents included, case ignored. */
 const words = (list: readonly string[]): RegExp =>
   new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+
+/** The comparatives a sales line strings in threes ("Faster, smarter, cheaper."), and none of the nouns in -er. */
+const COMPARATIVE =
+  '(?:better|bigger|cheaper|cleaner|clearer|easier|faster|fewer|greater|harder|healthier|higher|leaner|lighter|longer|' +
+  'lower|newer|quicker|richer|safer|sharper|shorter|simpler|slimmer|smaller|smarter|smoother|sooner|stronger|tighter)';
 
 const RULES = [
   {
@@ -155,7 +161,6 @@ const RULES = [
       'force est de constater',
       'quand il s’agit de',
       'lorsqu’il s’agit de',
-      'à l’heure où',
     ]),
     hint: 'supprimer',
   },
@@ -245,12 +250,13 @@ const RULES = [
     re: words([
       'most people (?:miss|overlook|forget|get wrong)',
       '(?:nobody|no one) (?:talks about|tells you|mentions|realizes)',
-      'here(?:’s| is) (?:the (?:kicker|catch|twist|part|secret)|where it gets|what i mean)',
+      'here(?:’s| is) (?:the (?:kicker|catch|twist|secret)|where it gets|what i mean)',
       'let me be (?:clear|honest)',
       'the (?:uncomfortable|hard|simple|honest|ugly) truth',
       'let that sink in',
       'read that again',
-      'think about it',
+      // At a sentence's end only: "Think about it as a queue" says how to see a thing.
+      'think about it(?=[.!…])',
       'plot twist',
       'what if i told you',
       'this (?:distinction|detail|part) matters',
@@ -283,15 +289,17 @@ const RULES = [
   },
   {
     // A question of a few words, without a verb, answered by the writer at once: « Le résultat ? Un site plus rapide. »
+    // Case is read: the answer starts with a capital, which `\p{Lu}` would no longer mean under the `i` flag. A question
+    // with a verb is a real one, which a troubleshooting page asks: "The build is slow? Turn on the cache."
     name: 'staged-question',
     lang: 'en',
-    re: /(?<=^\s*|[.!?…]\s+)(?:and )?the (?:[\p{L}-]+ ){0,6}[\p{L}-]+\?\s+(?=\p{Lu})/giu,
+    re: /(?<=^\s*|[.!?…]\s+)(?:[Aa]nd )?[Tt]he (?!(?:[\p{L}-]+ )*(?:is|are|was|were|has|have|had|does|do|did|can|will|won’t|isn’t|doesn’t|fails?|breaks?|stays?|looks?|seems?)\b)(?:[\p{L}-]+ ){0,3}[\p{L}-]+\?\s+(?=\p{Lu})/gu,
     hint: 'one plain sentence',
   },
   {
     name: 'staged-question',
     lang: 'fr',
-    re: /(?<=^\s*|[.!?…]\s+)(?:et )?(?:le |la |les |l’)(?:[\p{L}’]+ ){0,6}[\p{L}’]+[\s\u00a0\u202f]?\?\s+(?=\p{Lu})/giu,
+    re: /(?<=^\s*|[.!?…]\s+)(?:[Ee]t )?(?:[Ll]e |[Ll]a |[Ll]es |[Ll]’)(?!(?:[\p{L}’]+ )*(?:est|sont|était|a|ont|fait|peut|reste|plante|semble|marche)(?![\p{L}’]))(?:[\p{L}’]+ ){0,3}[\p{L}’]+[\s\u00a0\u202f]?\?\s+(?=\p{Lu})/gu,
     hint: 'une seule phrase, affirmative',
   },
   {
@@ -328,6 +336,7 @@ const RULES = [
       'beaucoup (?:pensent|estiment|considèrent)',
       'largement (?:reconnue?s?|admise?s?|considérée?s?)',
       'tout le monde (?:sait|s’accorde)',
+      'il est (?:généralement )?(?:reconnu|admis) que',
     ]),
     hint: 'nommer la source et ce qu’elle a trouvé, ou supprimer',
   },
@@ -346,7 +355,11 @@ const RULES = [
   {
     name: 'comparative-triad',
     lang: 'en',
-    re: /(?<!\p{L})(?!(?:number|order|user|server|layer|header|footer|folder|over|under|other|either|never|after)\b)\p{L}{3,}er, \p{L}{3,}er,? (?:and )?(?:more \p{L}+|\p{L}{3,}er)(?!\p{L})(?=[.!])/giu,
+    // Three comparatives from a list: any word in -er would take "the linter, formatter and bundler" for one.
+    re: new RegExp(
+      `(?<!\\p{L})${COMPARATIVE}, ${COMPARATIVE},? (?:and )?(?:more \\p{L}+|${COMPARATIVE})(?!\\p{L})(?=[.!])`,
+      'giu',
+    ),
     hint: 'the one that is measured',
   },
   {
