@@ -34,10 +34,13 @@
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { hostname, networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import * as v from 'valibot';
+
+import { ASYNC_TIMEOUT } from '../timeouts.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const OUT = join(ROOT, '.tmp', 'iphone');
@@ -261,21 +264,58 @@ export function isSite(text: string): boolean {
   return URL.canParse(text) && /^https?:$/.test(new URL(text).protocol);
 }
 
-const isHere = (site: string): boolean => /^(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(new URL(site).hostname);
+/** This machine as an address can name it: its name, and the addresses of its network interfaces. */
+export interface Host {
+  readonly name: string;
+  readonly addresses: readonly string[];
+}
+
+const thisHost = (): Host => ({
+  name: hostname(),
+  addresses: Object.values(networkInterfaces()).flatMap((interfaces = []) => interfaces.map(({ address }) => address)),
+});
+
+/** A host name without its Bonjour suffix, lowercase: `Studio.local` and `studio` name the same machine. */
+const bare = (host: string): string => host.toLowerCase().replace(/\.local$/, '');
+
+/**
+ * Whether an address is served by this machine, whose build must then be the one served: its loopback, every address
+ * at once (`0.0.0.0`, `[::]`, which a server started with `-H 0.0.0.0` listens on), one of its own addresses (the
+ * `Network:` line Next prints), or its name, with or without `.local`.
+ *
+ * @param site - An address, as `isSite` accepts it.
+ * @param host - This machine; the one the command runs on unless a test gives another.
+ * @returns `true` when the server runs here.
+ *
+ * @example
+ * isHere('http://0.0.0.0:3000'); // true
+ */
+export function isHere(site: string, host: Host = thisHost()): boolean {
+  const name = new URL(site).hostname.toLowerCase();
+  const address = name.replace(/^\[(.*)\]$/, '$1');
+
+  return (
+    /^(?:localhost|127\.\d+\.\d+\.\d+|::1|0\.0\.0\.0|::)$/.test(address) ||
+    host.addresses.some((own) => own.toLowerCase() === address) ||
+    bare(name) === bare(host.name)
+  );
+}
 
 /**
  * Why a server is not the one to walk.
  *
  * @param site - Its address.
  * @param folder - The example's `.next`, whose build must be the one served.
+ * @param wait - How long an answer is waited for, in milliseconds; a seam for the tests, generous by default.
  * @returns What to print, `undefined` when the site serves that build, or is on another machine.
  *
  * @example
  * await wrongServer('http://localhost:3000', 'examples/next/.next'); // undefined
  */
-export async function wrongServer(site: string, folder: string): Promise<string | undefined> {
+export async function wrongServer(site: string, folder: string, wait = ASYNC_TIMEOUT): Promise<string | undefined> {
   const status = (address: URL | string): Promise<number> =>
-    fetch(address).then(
+    // A server that takes the connection and never answers (a process suspended) counts as one that does not answer.
+    fetch(address, { signal: AbortSignal.timeout(wait) }).then(
       (response) => response.status,
       () => 0,
     );
