@@ -61,7 +61,7 @@ In React, reach the nodes through refs, and keep the copies out of the tree that
 
 **When the reader and the measurement disagree, believe the reader.** Positions were right, final screenshots too, and it still flickered.
 
-1. **Film it**, frame by frame, beside a log of each position. Sort the frames by their timestamp: some arrived out of order, and flashes were chased that existed in the recording alone. Read at each frame what must not happen: an overlap, a step away from the goal, a jump.
+1. **Film it**, frame by frame, beside a log of each position. Sort the frames by their timestamp: some arrived out of order, and flashes were chased that existed in the recording alone. Read at each frame what must not happen: an overlap, a step away from the goal, a jump. A page stopped to take its picture shows gaps that the movement never had, and a hidden tab runs slowly: one visible tab per browser.
 2. **Plant one wrong frame** and see that the check finds it. A search for missing text found nothing in three frames whose text had been erased: it compared whole pages, where a small loss drowns, and caught it once it looked area by area. Check as well that the movement took place: a run without a fault was one where nothing had moved.
 3. **Compare the last frame with the real page**, pixel by pixel.
 4. **Read a performance trace** while it moves: no repeated `Paint` for what should only be composited, no long task. Measure alone: several browsers at once make slow frames that nobody sees.

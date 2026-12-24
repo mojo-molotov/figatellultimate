@@ -158,6 +158,8 @@ const duration = 1200 + (4700 - 1200) * share ** 0.65; // in ms
 
 At a power of 1, every page adds as much. Close to 0, two pages last as long as seven, which was the fault.
 
+**Look at the steps, not only at the durations.** With the pages already loaded, one to seven take 1.1, 2.2, 2.9, 3.3, 3.8, 4.2 and 4.6 s (measured): 1.1 s more, then 0.7, then about 0.4 each.
+
 **The clock changes, not the movement.** Spacing, braking, pause and return depend on one another, and had taken several versions to be approved. So each frame gives the same movement a little more time than has passed:
 
 ```ts
@@ -168,6 +170,7 @@ advance(turn, elapsed * tempo);
 - The usual duration is measured: 1.95 s for one page, 4.8 s for several. Towards an end of the book it was set from the measured result, 5.7 s with the cover and 4.9 s without.
 - What is not the movement stays on real time: a page that loads, a text that fades in.
 - A click halfway changes the number of pages, so the tempo slides to its new value in about 250 ms. At once, every page in the air would jerk. If nothing has lifted yet, it changes at once.
+- **The settings of the time have names of their own**: one page, the longest jump, the growth between them, the slide after a click. Those of the movement are left alone, since the usual duration is measured from them.
 
 Checked in Brave without a window: 21 timed jumps, 11 turns at the ends of the book, and 27 cases of clicks and interruptions, which end on the right page. Not checked: Safari, Firefox, the site online, how smooth the change of tempo looks. Its reader then judged it by eye and found it perfect, and that is what decides.
 
@@ -195,4 +198,4 @@ From the first page to the last, in Brave (measured, one run each, the dark film
 
 These durations are from before the speed followed the number of pages.
 
-In WebGL the only slow frames, up to 0.12 s, come in the first 0.4 s, while the pages are sent to the card. **The measure compares two versions, it is no verdict**: some that scored better were still seen to flicker.
+In WebGL the only slow frames, up to 0.12 s, come in the first 0.4 s, while the pages are sent to the card. **The measure compares two versions, it is no verdict**: it adds up over time, so compare turns that last as long, or divide by the duration; and some that scored better were still seen to flicker.
