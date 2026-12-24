@@ -20,9 +20,9 @@
  *     - Each step waits for what a scroll starts (images loaded on the way, a bar that turns opaque), and the page's
  *       height is read again: what it adds is reached too.
  *
- * Invariants, checked by the scenarios of `browse.ts`: "Code contrast across themes" (both measures agree where axe
- * could tell, on more than a hundred texts) and "Full pages pass axe" (every text axe left out is measured, and
- * passes).
+ * Invariants, checked by the scenarios of `browse.ts`:
+ *     - Both measures agree where axe could tell, on more than a hundred texts ("Code contrast across themes").
+ *     - Every text axe left out is measured, and passes ("Full pages pass axe").
  *
  * Limitation: what moves is measured where it stands, and a text cut out of its own background (`background-clip`) has
  * no single ink: it is returned as unseen.
