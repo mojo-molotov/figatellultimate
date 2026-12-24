@@ -12,7 +12,7 @@
  *
  * Invariants, checked by `tooling/__tests__/agent-guard-mod.test.ts`:
  *     - No file that git tracks, and none that agents obey, ever receives a question.
- *     - What the file held is kept, and nothing is written in it twice.
+ *     - What the file held is kept, what another session writes at the same moment too, and nothing is written twice.
  *
  * Limitation: a file that git already tracks is refused, since ignoring it would have no effect.
  */
@@ -321,8 +321,23 @@ export async function refusedSince($: Engine, since: number): Promise<readonly s
   return [...entries];
 }
 
+/** How many times a write starts again when another session wrote meanwhile. */
+const TURNS = 20;
+
+/** The version a file stands at, 0 without one, and its own path where a link leads to it: a link is not written. */
+async function standing($: Engine, path: string): Promise<{ path: string; version: number | undefined }> {
+  const found = await $.fs.stat(path, { resolve: true }).catch(() => undefined);
+
+  if (found === undefined) return { path, version: 0 };
+
+  if (!found.isLink || found.realPath === undefined) return { path, version: found.version };
+
+  return { path: found.realPath, version: (await $.fs.stat(found.realPath)).version };
+}
+
 /**
- * Writes the entries that the file does not have yet.
+ * Writes the entries that the file does not have yet. Two sessions can write at the same moment: each writes only on
+ * the text it read, or reads again.
  *
  * @param $ - The engine.
  * @param entries - The entries.
@@ -333,12 +348,26 @@ export async function refusedSince($: Engine, since: number): Promise<readonly s
  */
 export async function write($: Engine, entries: readonly string[]): Promise<Waiting> {
   const file = await waitingFile($);
-  const text = (await $.fs.exists(file.path)) ? await $.fs.read(file.path) : '';
-  const missing = entries.filter((entry) => !text.includes(entry));
 
-  if (missing.length > 0) await $.fs.write(file.path, withEntries(text, missing));
+  for (let turn = 0; turn < TURNS; turn += 1) {
+    const { version, path } = await standing($, file.path);
+    const text = version === 0 ? '' : await $.fs.read(path);
+    // To the end of its line: a command can be the start of another.
+    const lines = `${text.replaceAll('\r\n', '\n')}\n`;
+    const missing = entries.filter((entry) => !lines.includes(`${entry}\n`));
 
-  return file;
+    if (missing.length === 0) return file;
+
+    const next = withEntries(text, missing);
+
+    const written = await (version === undefined
+      ? $.fs.write(path, next)
+      : $.fs.write(path, next, { ifVersion: version }));
+
+    if (written?.isSet !== false) return file;
+  }
+
+  throw new Error(`${file.path} changes too often to be written`);
 }
 
 /**

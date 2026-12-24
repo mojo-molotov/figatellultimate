@@ -44,6 +44,8 @@ function machine({
   canStart = true,
 }: World = {}) {
   const files = new Map(Object.entries(held));
+  const versions = new Map<string, number>();
+  const versionOf = (path: string): number => versions.get(path) ?? (files.has(path) ? 1 : 0);
 
   const seen: Seen = { guard: [], toasts: [], reminders: [], commands: [], choices: [], prompts: [] };
 
@@ -95,10 +97,23 @@ function machine({
 
         return text === undefined ? Promise.reject(new Error('ENOENT')) : Promise.resolve(text);
       },
-      write: (path, text) => Promise.resolve(files.set(path, text)),
+      write: (path, text, options) => {
+        const isSet = options === undefined || options.ifVersion === versionOf(path);
+
+        if (isSet) {
+          files.set(path, text);
+          versions.set(path, versionOf(path) + 1);
+        }
+
+        return Promise.resolve({ isSet });
+      },
       stat: (path) =>
         files.has(path.replaceAll('\\', '/'))
-          ? Promise.resolve({ mtimeMs: new Date(2026, 11, 23, 20, 0).getTime() })
+          ? Promise.resolve({
+              mtimeMs: new Date(2026, 11, 23, 20, 0).getTime(),
+              version: versionOf(path),
+              isLink: false,
+            })
           : Promise.reject(new Error('ENOENT')),
     },
     process: {
@@ -262,6 +277,30 @@ describe('/afk', () => {
     expect(seen.prompts.join('')).toMatch(
       /THE DANGER FIRST[\s\S]*proposed one from the internet[\s\S]*Do not run it[\s\S]*THE CHOICES THAT WAIT[\s\S]*site\/TODO\.md[\s\S]*in the left margin[\s\S]*ZOOM IN[\s\S]*where to find it[\s\S]*is it safe\?/,
     );
+  });
+
+  it('keeps every question asked at the same moment, and a refused command that starts another', async () => {
+    const kept = '- When you are back, a refused command, it does what cannot be undone: npm publish --tag next';
+    const line = { at: '2026-12-23T21:00:00', why: 'does what cannot be undone', command: 'npm publish' };
+
+    const { files, ask, type } = machine({
+      files: {
+        [TODO]: `## Waiting for the user\n\n${kept}\n`,
+        [FLAG]: '',
+        [`${FLAG}.log`]: JSON.stringify(line),
+        [CONFIG]: JSON.stringify({ [REPO]: TODO }),
+      },
+      ignored: ['TODO.md'],
+    });
+
+    const questions = ['One?', 'Two?', 'Three?'];
+
+    await Promise.all(questions.map((question) => ask({ question, options: [] })));
+
+    for (const question of questions) expect(files.get(TODO)).toContain(question);
+
+    await expect(type('off')).resolves.toMatchObject({ text: 'Off. 5 waiting in TODO.md: type /afk consider.' });
+    expect(files.get(TODO)).toContain('it does what cannot be undone: npm publish\n');
   });
 
   it('gives the request to Claude with the next message, where no turn can start', async () => {

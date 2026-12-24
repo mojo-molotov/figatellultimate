@@ -340,8 +340,15 @@ export function pipelineAt<
         train,
         cars: changes.filter((step) => step.train === train.number && isPast(step.mergedAt)),
       })),
-    // Aboard a train that has no pull request yet: known of the present alone.
-    aboard: when === '9' ? changes.filter(({ aboard }) => aboard !== '') : [],
+    // Aboard a train that has no pull request yet, or had none at that moment, by its branch.
+    aboard: changes.flatMap((step) => {
+      const openedAt = steps.find(({ number }) => number === step.train)?.openedAt;
+
+      if (openedAt !== undefined)
+        return isPast(step.mergedAt) && !isPast(openedAt) ? [{ ...step, aboard: step.base }] : [];
+
+      return step.aboard !== '' && isPast(step.mergedAt) ? [step] : [];
+    }),
     // One that reached main outside a batch, before there were any, never waited there.
     onDev: changes.filter(
       (step) =>
@@ -351,6 +358,8 @@ export function pipelineAt<
     ),
     toMain: steps.filter((step) => step.base === 'main' && isOpen(step)),
     batches: steps.filter((step) => step.kind === 'batch' && isPast(step.mergedAt)),
+    // By a batch, a release or a hotfix: each brings changes to main.
+    delivered: steps.filter(({ kind, batch }) => !['train', 'back-merge'].includes(kind) && isMerged(batch)),
   };
 }
 
@@ -772,9 +781,13 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
   const draw = (at: number): void => {
     const isNow = at >= moments.length - 1;
-    const { toBoard, trains, aboard, onDev, toMain, batches } = pipelineAt(steps, isNow ? undefined : moments[at]);
+
+    const { toBoard, trains, aboard, onDev, toMain, batches, delivered } = pipelineAt(
+      steps,
+      isNow ? undefined : moments[at],
+    );
+
     const lastBatch = batches.at(-1);
-    const delivered = new Set(batches.map(({ number }) => number));
     const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
 
     stages.textContent = '';
@@ -834,27 +847,20 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
               ];
         }),
       ),
-      stage(
-        'Merged into main',
-        steps.filter(
-          ({ kind, batch }) => !['train', 'back-merge'].includes(kind) && batch !== null && delivered.has(batch),
-        ).length,
-        'No batches yet',
-        [
-          ...(toMain.length === 0 ? [] : [flowList(rt, toMain, isNow ? needs : () => 'Open')]),
-          ...(lastBatch === undefined
-            ? []
-            : [
-                group(
-                  'main',
-                  `Batches ${String(batches.length)}`,
-                  [marks(batches, 'pipe-parcel')],
-                  [flowList(rt, [...batches].reverse(), ({ mergedAt }) => mergedAt.slice(0, 10))],
-                ),
-                rt.el('p', 'card-note', `Latest: ${lastBatch.mergedAt.slice(0, 10)}`),
-              ]),
-        ],
-      ),
+      stage('Merged into main', delivered.length, 'No batches yet', [
+        ...(toMain.length === 0 ? [] : [flowList(rt, toMain, isNow ? needs : () => 'Open')]),
+        ...(lastBatch === undefined
+          ? []
+          : [
+              group(
+                'main',
+                `Batches ${String(batches.length)}`,
+                [marks(batches, 'pipe-parcel')],
+                [flowList(rt, [...batches].reverse(), ({ mergedAt }) => mergedAt.slice(0, 10))],
+              ),
+              rt.el('p', 'card-note', `Latest: ${lastBatch.mergedAt.slice(0, 10)}`),
+            ]),
+      ]),
     );
 
     for (const { number } of [...toBoard, ...trains.flatMap(({ cars }) => cars), ...onDev, ...batches])
