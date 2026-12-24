@@ -70,6 +70,16 @@ Look for a new convention that tools actually read, too. A difference becomes an
 3. **Leave the reason of each rule removed** in `.ai/wiki/dead-ends.md` (the llms-wiki skill), so that nobody writes it again.
 4. **Write the report** in the same pull request: an entry in [references/changelog.md](references/changelog.md), even when nothing changed. A line per change, no prose, no findings that led nowhere.
 
+## A source the user gives
+
+Notes, a file, a text pasted in the conversation: the user often gives something to learn from. Three pull requests taught the same page turn in one day, and the first two carried a fix that its own reader had refused by the evening.
+
+1. **Whose words are they?** Notes come from another person or another agent, whose "I", "my attempts" and "you approved" speak of another conversation. Say in the answer who speaks, and never take an approval written there for one given here.
+2. **Has the one who decides seen it?** For what is judged by eye, by ear or by use, tests that pass are no approval. The notes said "Nobody has judged the feel by eye yet", and the fix was already a rule here. Until then it enters as an attempt, named as such, or it waits.
+3. **Is it finished?** A source that changed twice in a day will change again. Write the measured facts, hold the pull request open as a draft, and correct that one rather than stack another on it.
+4. **Read it whole, then read what changed** since the copy kept in `.tmp/todo-notes/`. The difference alone hides what was there and never learned; the whole alone hides what became false.
+5. **What a new version contradicts is replaced**, wherever it was written: search its words in every skill. Keep the failed attempt in a line, with what showed it wrong, so that nobody tries it again.
+
 ## The weekly look outside
 
 Once a week, on Monday, look for what could enrich these skills, with the `find-skills` skill where it is installed. When nobody worked on Monday, the first session of the week does it, whatever its day: `TODO.md` holds the date of the last one ("Last review of the skills"), and one dated before this week's Monday means that it is due.
