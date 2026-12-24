@@ -2,7 +2,7 @@
  * Dedicated mobile-first Core Web Vitals & Audit Observatory (`lighthouse/index.html`).
  *
  * Modular tabs: Overview (Desktop & Mobile large hairline rings, metric-switchable `Perf | A11y | Best Practices | SEO`
- * Desktop vs Mobile paired dumbbell chart, priority alerts), Vitals Matrix (all-column click-to-sort heatmap via
+ * Desktop vs Mobile paired dumbbell chart, priority alerts), Pages (all-column click-to-sort heatmap via
  * `rt.sortableHead`), Findings (root causes grouped by audit), Images (downloaded `/_next/image` weight audit with
  * thumbnails), and Trends (spacious multi-run SVG polyline chart + bars when kept runs >= 2).
  */
@@ -215,7 +215,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
     const card = rt.el('section', 'card');
 
     card.append(
-      rt.el('h2', undefined, `${mode === 'desktop' ? 'Desktop' : 'Mobile'} Averages (${String(sub.length)} pages)`),
+      rt.el('h2', undefined, `${mode === 'desktop' ? 'Desktop' : 'Mobile'} averages (${String(sub.length)} pages)`),
     );
     const rings = rt.el('div', 'rings');
 
@@ -257,7 +257,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
       return btn;
     });
 
-    dh.append(rt.el('h2', undefined, 'Desktop and Mobile Scores Compared'), ctls);
+    dh.append(rt.el('h2', undefined, 'Desktop and mobile scores'), ctls);
     const leg = rt.el('div', 'legend-inline');
     const dLeg = rt.el('span');
     const dDotL = rt.el('span', 'legend-dot');
@@ -330,7 +330,7 @@ function mountLhOverview(rt: DashRuntime, raw: unknown): void {
   if (issues.length > 0) {
     const alertCard = rt.el('section', 'card');
 
-    alertCard.append(rt.el('h2', undefined, 'Priority Alerts: Performance, Accessibility or Best Practices Below 90'));
+    alertCard.append(rt.el('h2', undefined, 'Performance, accessibility or best practices below 90'));
     const box = rt.el('div');
 
     box.style.marginTop = '16px';
@@ -410,7 +410,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
   }
 
   ctls.append(search, modeSel, lowBtn);
-  head.append(rt.el('h2', undefined, 'Core Web Vitals Matrix'), ctls);
+  head.append(rt.el('h2', undefined, 'Scores and Web Vitals by page'), ctls);
   const wrap = rt.el('div', 'table-wrap');
   let onlyLow = false;
   let sortKey = 'perf';
@@ -559,10 +559,10 @@ function mountLhFindings(rt: DashRuntime, raw: unknown): void {
 
   const card = rt.el('section', 'card');
 
-  card.append(rt.el('h2', undefined, 'Root-Cause Findings (grouped by audit)'));
+  card.append(rt.el('h2', undefined, 'Findings by audit'));
 
   if (findings.length === 0) {
-    card.append(rt.el('div', 'empty', 'No non-perfect audits recorded.'));
+    card.append(rt.el('div', 'empty', 'No findings recorded'));
   } else {
     const grouped = new Map<string, { category: string; score: number; items: typeof findings }>();
 
@@ -636,7 +636,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
     const head = rt.el('div', 'card-head');
     const search = rt.search('Filter images');
 
-    head.append(rt.el('h2', undefined, 'Optimized /_next/image requests (heaviest first)'), search);
+    head.append(rt.el('h2', undefined, 'Optimized images, heaviest first'), search);
     const wrap = rt.el('div', 'table-wrap');
 
     if (images.some((im) => /^https?:/.test(im.previewSrc))) {
@@ -718,7 +718,7 @@ function mountLhImagesAndTrends(rt: DashRuntime, raw: unknown): void {
     const card = rt.el('section', 'card');
 
     card.append(
-      rt.el('h2', undefined, 'Multi-Run Performance & SEO Trends'),
+      rt.el('h2', undefined, 'Performance and SEO over time'),
       rt.legend([
         { color: 'var(--fg)', label: 'Desktop performance', shape: 'line' },
         { color: 'var(--accent)', label: 'Mobile performance', shape: 'line' },
@@ -927,7 +927,7 @@ export function renderLighthouseDashboard(
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
-    { id: 'matrix', label: 'Vitals Matrix', badge: String(rows.length) },
+    { id: 'matrix', label: 'Pages', badge: String(rows.length) },
     { id: 'findings', label: 'Findings', badge: String(findings.length) },
     ...(images.length > 0 ? [{ id: 'images', label: 'Images', badge: String(images.length) }] : []),
     ...(trends.length >= 2 ? [{ id: 'trends', label: 'Trends', badge: String(trends.length) }] : []),
@@ -935,7 +935,7 @@ export function renderLighthouseDashboard(
 
   return renderDashboardPage({
     family: 'lighthouse',
-    title: 'Lighthouse Core Web Vitals',
+    title: 'Lighthouse',
     subtitle:
       worst === undefined
         ? 'Performance scores unavailable.'

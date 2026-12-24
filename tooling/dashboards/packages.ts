@@ -240,7 +240,7 @@ function mountPackagesSizes(rt: DashRuntime, raw: unknown): void {
   const history = rt.arr(rt.f(raw, 'history'));
   const trend = rt.el('section', 'card');
 
-  trend.append(rt.el('h2', undefined, 'Weight of all the packages, run after run'));
+  trend.append(rt.el('h2', undefined, 'Weight of all the packages over time'));
   panel.append(trend);
 
   if (history.length < 2) {

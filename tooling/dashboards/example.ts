@@ -1,8 +1,8 @@
 /**
- * Dedicated mobile-first Example App Acceptance Studio (`example/index.html`).
+ * Dedicated mobile-first Example app Studio (`example/index.html`).
  *
  * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (overlaid Raw, Gzip and Brotli bars + table),
- * Criteria Explorer (click-to-sort via `rt.sortableHead` + search + area filter), and Matrix Diff (side-by-side
+ * Criteria (click-to-sort via `rt.sortableHead` + search + area filter), and Compare (side-by-side
  * comparison across all OS / Cache Components matrix runs), plus a live Matrix Run switcher with parity indicator.
  */
 import { counted, type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
@@ -253,7 +253,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const grid = rt.el('div', 'grid-2');
       const aCard = rt.el('section', 'card');
 
-      aCard.append(rt.el('h2', undefined, `Assertions by Area (${run.label})`));
+      aCard.append(rt.el('h2', undefined, `Assertions by area (${run.label})`));
       const aList = rt.el('div', 'bar-list');
       const sortedA = [...areas.entries()].sort((a, b) => b[1].checks - a[1].checks);
       const maxC = Math.max(1, ...sortedA.map(([, v]) => v.checks));
@@ -274,7 +274,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
       const lCard = rt.el('section', 'card');
 
-      lCard.append(rt.el('h2', undefined, 'Mounted URLs by Locale'));
+      lCard.append(rt.el('h2', undefined, 'Mounted URLs by locale'));
       const lList = rt.el('div', 'bar-list');
       const maxU = Math.max(1, ...run.locales.map((l) => l.urls));
 
@@ -302,7 +302,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const card = rt.el('section', 'card');
 
       card.append(
-        rt.el('h2', undefined, 'Generated Artifacts (Raw, Gzip, Brotli)'),
+        rt.el('h2', undefined, 'Size of the generated files'),
         rt.el(
           'p',
           'card-note',
@@ -413,7 +413,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       }
 
       ctls.append(search, areaSel);
-      head.append(rt.el('h2', undefined, 'Acceptance Criteria Explorer'), ctls);
+      head.append(rt.el('h2', undefined, 'Acceptance criteria'), ctls);
       const wrap = rt.el('div', 'table-wrap');
       let sortCol = 'checks';
       let sortAsc = false;
@@ -505,7 +505,7 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
 
   const card = rt.el('section', 'card');
 
-  card.append(rt.el('h2', undefined, 'Cross-Matrix Comparison (OS × Cache Components)'));
+  card.append(rt.el('h2', undefined, 'All runs'));
   const wrap = rt.el('div', 'table-wrap');
 
   wrap.style.marginTop = '16px';
@@ -573,7 +573,7 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
     }
 
     container.append(diff);
-    card.append(rt.el('h3', undefined, 'Differences by metric'), container);
+    card.append(rt.el('h3', undefined, 'Differences between runs'), container);
   }
 
   panel.append(card);
@@ -606,7 +606,7 @@ function matrixDifferences(runs: readonly ExampleRun[]) {
     .filter((row) => new Set(row.values).size > 1);
 }
 
-/** Renders the interactive Example App Acceptance Studio HTML from concatenated matrix Markdown. */
+/** Renders the interactive Example app Studio HTML from concatenated matrix Markdown. */
 export function renderExampleDashboard(markdown: string, options: DashboardRun = {}): string | undefined {
   const runs = parseExampleRuns(markdown);
   const first = runs[0];
@@ -638,7 +638,7 @@ export function renderExampleDashboard(markdown: string, options: DashboardRun =
       value: `${String(passed)} / ${String(first.criteria.length)}`,
       tone: passed === first.criteria.length ? 'ok' : 'bad',
     },
-    { label: 'Total assertions', tab: 'diff', value: totalChecks.toLocaleString() },
+    { label: 'Assertions', tab: 'diff', value: totalChecks.toLocaleString() },
     {
       label: 'Mounted URLs',
       tab: 'overview',
@@ -659,14 +659,14 @@ export function renderExampleDashboard(markdown: string, options: DashboardRun =
 
   return renderDashboardPage({
     family: 'example',
-    title: 'Example App Acceptance',
+    title: 'Example app',
     subtitle: summary,
     ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'artifacts', label: 'Artifacts', badge: String(first.artifacts.length) },
-      { id: 'criteria', label: 'Criteria Explorer', badge: String(first.criteria.length) },
-      ...(runs.length > 1 ? [{ id: 'diff', label: 'Matrix Diff', badge: String(runs.length) }] : []),
+      { id: 'criteria', label: 'Criteria', badge: String(first.criteria.length) },
+      ...(runs.length > 1 ? [{ id: 'diff', label: 'Compare', badge: String(runs.length) }] : []),
     ],
     kpis,
     data: { brotliLabel: BROTLI_LABEL, runs, differences },
