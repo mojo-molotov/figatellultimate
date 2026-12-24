@@ -33,6 +33,7 @@
  *     - Over the page's color, a light tile (`assets/reports-tile.avif`, copied beside `index.html`) drifts left by
  *       exactly its width each loop, so the loop has no seam; it stands still under `prefers-reduced-motion`. Moved by
  *       a transform: `background-position` advances by whole pixels, a jerk at this speed, and repaints the page.
+ *       The button under the table stops it, as on the other reports (`report-motion.ts`): the page's one script.
  *     - Markdown reports are rendered here for their subset (headings, lists, tables, code, images, links and bold),
  *       escaped, in the same look. The page's own images, alone on their lines, are figures: one is shown whole,
  *       several are a gallery, and a click enlarges them (`image-viewer.ts`). A report's results are the counts its
@@ -88,6 +89,7 @@ import { roadmapCompletion } from './dashboards/roadmap.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
+import { initReportMotion, motionStyle } from './report-motion.ts';
 import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
 import { ROADMAP_HTML, ROADMAP_STYLE } from './roadmap.ts';
 import {
@@ -276,6 +278,9 @@ body::before { content: ''; position: fixed; inset: 0 -600px 0 0; z-index: -1; p
 @keyframes tile-drift { to { transform: translateX(-600px); } }
 @media (prefers-color-scheme: dark) { body::before { opacity: .12; } }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+${motionStyle(['body::before'])}
+[data-report-motion] { padding: 0; border: 0; background: none; color: var(--link); font: inherit; cursor: pointer; }
+[data-report-motion]:hover, [data-report-motion]:focus-visible { text-decoration: underline; }
 `;
 
 const gaugeStyle = (theme: keyof typeof GAUGE_COLORS): string =>
@@ -745,7 +750,9 @@ export function renderIndex(reports: readonly ReportMeta[]): string {
 ${rows.join('\n')}
 </tbody>
 </table>
-</div>`,
+</div>
+<p><button type="button" data-report-motion hidden></button></p>
+<script>(${initReportMotion.toString()})();</script>`,
     FOOTER_HTML,
     `${INDEX_STYLE}${INDEX_ICONS_STYLE}.kind-allure { background-image: ${icon('allure-logo.svg')}; }\n.kind-dashboard { background-image: ${icon('dashboard-gauge.svg')}; }`,
     `\n<link rel="alternate" type="application/json" href="${REPORTS_FILE}">`,

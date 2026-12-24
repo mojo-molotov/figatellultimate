@@ -22,7 +22,8 @@
  *     - What moves is scenery, slow and in loops: the sleepers, hills and clouds pass, the cars tremble by a pixel,
  *       each on its own beat, and the parcels never leave their place on the belt. Styles do it, by `transform` and
  *       `opacity` alone, for the marks in view only; the script changes no more than the speed, when a reader
- *       scrolls.
+ *       scrolls. The dashes of what is on its way climb to the arrow's head: the few that are open, drawn again as
+ *       they go. One button stops all of it (`../report-motion.ts`).
  *     - The overview is a pipeline, one mark per pull request, and a slider that takes it back to any merge: how work
  *       piles up and leaves is seen, where a figure gives one moment. It moves only when asked, and `Pause` stops it.
  *     - A review is a dot per finding, pass by pass. Rejected: a bar of its passes, two for nearly every train.
@@ -37,6 +38,7 @@
  *     - Nothing moves when the browser asks for less movement, and a loop ends where it began.
  *     - A station gives the commit its train left on `dev`, or says that the train has not arrived.
  */
+import { initReportMotion, motionStyle } from '../report-motion.ts';
 import { arr, f, num, renderDashboardPage, type DashboardRun, type DashRuntime } from './kit.ts';
 
 /** A pull request as the drawing needs it. */
@@ -121,6 +123,9 @@ const ROLLERS = tile(
 const WINDOWS = tile(320, 60, 'M60 50V10h70V50ZM95 10V50M60 30h70M220 50V10h70V50ZM255 10V50M220 30h70');
 const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
 
+/** All that loops on this page, which its button pauses. */
+const LOOPS = ['.flow-scene i', '.flow-ground i', '.flow-ride', '.flow-spokes', '.flow-puff', '.flow-arrow.open'];
+
 const GITFLOW_STYLE = `
 .flow-frame{display:flex;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:hidden}
 .flow-lanes{flex:none;border-right:1px solid var(--border-soft);background:var(--surface)}
@@ -149,7 +154,7 @@ const GITFLOW_STYLE = `
 .flow-lane{stroke:var(--border-soft);stroke-width:1}
 .flow-arrow{fill:none;stroke:var(--border);stroke-width:1.5}
 .flow-arrow.on{stroke:var(--accent);stroke-width:2.5}
-.flow-arrow.open{stroke-dasharray:4 4}
+.flow-arrow.open{stroke-dasharray:4 4;stroke-dashoffset:var(--dash)}
 .flow-node{cursor:pointer;outline:none}
 .flow-node .shape{fill:var(--surface);stroke:var(--fg-soft);stroke-width:1.5}
 .flow-node.open .shape{stroke-dasharray:4 3}
@@ -235,6 +240,8 @@ const GITFLOW_STYLE = `
 .rides .flow-ride{animation:flow-ride var(--beat,1.2s) ease-in-out var(--from,0s) infinite}
 .rides .flow-spokes{animation:flow-turn var(--turn,1.6s) linear infinite}
 .rides .flow-puff{animation:flow-puff 3.6s ease-out var(--from,0s) infinite}
+.flow-arrow.open{animation:flow-climb .9s linear infinite}
+@keyframes flow-climb{to{stroke-dashoffset:calc(var(--dash) - 8px)}}
 @keyframes flow-pass{to{transform:translateX(calc(-1*var(--tile)))}}
 @keyframes flow-roll{to{transform:translateY(-80px)}}
 @keyframes flow-ride{0%,46%,100%{transform:none}18%{transform:translateY(-1px)}30%{transform:translateY(.4px)}64%{transform:translateY(-.6px)}}
@@ -946,6 +953,16 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   panel.append(card, exceptions);
 }
 
+/** The button that stops what moves in a drawing, the same beside each: `initReportMotion` gives it its words. */
+function flowMotion(rt: DashRuntime): HTMLButtonElement {
+  const button = rt.el('button', 'ctl-btn');
+
+  button.type = 'button';
+  button.dataset['reportMotion'] = '';
+
+  return button;
+}
+
 /**
  * What each mark of a drawing answers to: a click, the pointer, and the keys. One is reached by Tab, the others by
  * arrows. What is selected is let go by a second click, by Escape, or by a click where nothing is drawn.
@@ -1112,7 +1129,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
 
       // Dashes counted back from the arrow's head: on a stem that several share, theirs fall in the same places.
       if (isOpen && line instanceof SVGPathElement)
-        line.setAttribute('stroke-dashoffset', String(-(line.getTotalLength() % 8)));
+        line.style.setProperty('--dash', `${String(-(line.getTotalLength() % 8))}px`);
 
       return { from, line };
     });
@@ -1281,7 +1298,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
 
   window.addEventListener('dash:tab', toLatest);
   requestAnimationFrame(toLatest);
-  ctls.append(amount);
+  ctls.append(amount, flowMotion(rt));
   head.append(rt.el('h2', undefined, 'Flow'), ctls);
   more.append(rt.el('summary', undefined, 'Pull request list'), table);
   draw();
@@ -1580,7 +1597,7 @@ function flowStrip(
   box.tabIndex = -1;
   inspector.setAttribute('aria-live', 'polite');
   text.append(rt.el('h2', undefined, strip.heading), rt.el('p', 'card-note', strip.note));
-  ctls.append(choice);
+  ctls.append(choice, flowMotion(rt));
   head.append(text, ctls);
   const scene = rt.el('div', 'flow-scene');
 
@@ -2059,7 +2076,7 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
       { label: 'Exceptions', tab: 'overview', value: String(oddities) },
     ],
     data,
-    extraStyle: GITFLOW_STYLE,
+    extraStyle: `${GITFLOW_STYLE}${motionStyle(LOOPS)}`,
     clientHelpers: [
       flowSteps,
       carriedBy,
@@ -2075,12 +2092,13 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
       flowStation,
       flowDetails,
       flowKeys,
+      flowMotion,
       flowStrip,
       flowLengths,
       carOf,
       trainLayout,
       parcelLayout,
     ],
-    clientFns: [mountFlowOverview, mountFlow, mountFlowTrains, mountFlowBatches, mountFlowReviews],
+    clientFns: [mountFlowOverview, mountFlow, mountFlowTrains, mountFlowBatches, mountFlowReviews, initReportMotion],
   });
 }

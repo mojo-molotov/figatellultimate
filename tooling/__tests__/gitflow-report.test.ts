@@ -550,7 +550,7 @@ describe('the gitflow dashboard', () => {
     const loops = [...style.matchAll(/animation:flow-(\w+)/g)].map(([, name]) => name);
     const drawings = [...style.matchAll(/--tile:(\d+)px;--drawn:url\([^)]*\) 0 0\/(\d+)px/g)];
 
-    expect(new Set(loops)).toEqual(new Set(['pass', 'roll', 'ride', 'turn', 'puff']));
+    expect(new Set(loops)).toEqual(new Set(['pass', 'roll', 'ride', 'turn', 'puff', 'climb']));
     // Before the first of these blocks, a style may give a duration or a direction, never a movement.
     expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
     // What passes goes on by the width of its own tile: any other width would show as a jump.
