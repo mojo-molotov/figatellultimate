@@ -12,6 +12,7 @@
  * Key design decisions:
  *     - A batch is not reviewed again: every commit it brings was read on its train. What is asked is what only the
  *       batch can get wrong, a commit added on the way, or a workflow that no pull request runs.
+ *     - The lessons that its trains kept for later are asked for here: put off once more, they would be forgotten.
  *     - A hotfix is the risk: it takes no train, so nothing else would ask for its review.
  *     - A workflow that is not green may be set aside, by its name and a reason in the description: a batch had been
  *       merged with two of them running, and only the red one was said.
@@ -23,6 +24,7 @@
  *     - Nothing is written on GitHub while a reason to wait remains.
  *     - The head that joins `main` is the one that was read.
  *     - A version pull request changes versions, changelogs and changesets, however many files it has.
+ *     - A lesson kept by a train is in a skill, or said to teach nothing, before `main` holds that train.
  *     - A workflow counts by its last run on the very commit that joins `main`.
  *     - A fork's branch never joins, whatever its name.
  *
@@ -33,8 +35,18 @@
  */
 import * as v from 'valibot';
 
-import { gitflowProblem } from './gitflow.ts';
-import { commitsBetween, markAndMerge, ownCommits, pullRequestOf, reviewProblems, runMerge } from './train-merge.ts';
+import { gitflowProblem, isTrain } from './gitflow.ts';
+import {
+  commitsBetween,
+  isKept,
+  isLearned,
+  markAndMerge,
+  ownCommits,
+  pullRequestOf,
+  reviewProblems,
+  reviewTable,
+  runMerge,
+} from './train-merge.ts';
 import { checkProblems, checksOf, read, runGh, type Gh } from './train.ts';
 
 /** The status of a head that may join `main`. */
@@ -93,7 +105,60 @@ function stateOf(gh: Gh, workflow: string, head: string): string {
   return last.status === 'completed' ? (last.conclusion ?? 'no conclusion') : last.status;
 }
 
-function batchProblems(gh: Gh, body: string, head: string): readonly string[] {
+const mergedTrains = v.array(
+  v.object({
+    number: v.number(),
+    headRefName: v.string(),
+    body: v.string(),
+    mergeCommit: v.object({ oid: v.string() }),
+  }),
+);
+
+/** The lessons that the trains `main` does not hold yet kept for later, and that no line of the batch says learned. */
+function lessonProblems(gh: Gh, body: string, skills: readonly string[]): readonly string[] {
+  const learned = new Map(
+    sectionOf(body, 'Lessons').flatMap((line) => {
+      const [, number = '', said = ''] = /^(?:[-*] )?#(\d+):\s*(.+)$/.exec(line) ?? [];
+
+      return isLearned(said, skills) ? [[Number(number), said] as const] : [];
+    }),
+  );
+
+  const trains = v
+    .parse(
+      mergedTrains,
+      JSON.parse(
+        read(gh, [
+          ...['pr', 'list', '--base', 'dev', '--state', 'merged', '--limit', '100'],
+          ...['--json', 'number,headRefName,body,mergeCommit'],
+        ]),
+      ),
+    )
+    .filter(({ headRefName }) => isTrain(headRefName));
+
+  return trains.flatMap(({ number, body: review, mergeCommit }) => {
+    const passes = reviewTable(review);
+    const kept = typeof passes === 'string' ? [] : passes.map((cells) => cells[5] ?? '').filter(isKept);
+
+    // `behind` or `identical`: `main` holds that train, and an earlier batch answered for it.
+    if (kept.length === 0 || learned.has(number) || !isAhead(gh, mergeCommit.oid)) return [];
+
+    return [
+      `Train #${String(number)} kept a lesson (${kept.join('; ')}): write it, then give it a line under "## Lessons", \`- #${String(number)}: <skills>\`, or \`none: <why>\`.`,
+    ];
+  });
+}
+
+/** Whether `main` lacks a commit. */
+const isAhead = (gh: Gh, commit: string): boolean =>
+  !['behind', 'identical'].includes(
+    v.parse(
+      v.string(),
+      JSON.parse(read(gh, ['api', `repos/{owner}/{repo}/compare/main...${commit}`, '--jq', '.status | tojson'])),
+    ),
+  );
+
+function batchProblems(gh: Gh, body: string, head: string, skills: readonly string[]): readonly string[] {
   const added = commitsBetween(gh, 'dev', head).commits;
   const aside = sectionOf(body, 'Not green').flatMap((line) => /^(?:[-*] )?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
 
@@ -110,6 +175,7 @@ function batchProblems(gh: Gh, body: string, head: string): readonly string[] {
     ...(sectionOf(body, 'Tests reviewed').length > 0
       ? []
       : ['Its description says nothing under "## Tests reviewed": go through the tests changed since the last batch.']),
+    ...lessonProblems(gh, body, skills),
     ...(late.length === 0
       ? []
       : [
@@ -143,7 +209,7 @@ function versionProblems(gh: Gh, number: string): readonly string[] {
  *
  * @param number - The pull request's.
  * @param seen - The head that was read, by 12 characters of its SHA at least.
- * @param skills - The names of the repository's skills, which a hotfix's review may name.
+ * @param skills - The names of the repository's skills, which a hotfix's review and a batch's lessons may name.
  * @param gh - Runs GitHub's command line: a seam for the tests.
  * @returns Why it did not merge; nothing once it is in `main`.
  * @throws When GitHub cannot be read, or refuses the status.
@@ -176,7 +242,7 @@ export function mergeToMain(
 
   const problems = [
     ...(headRefName.startsWith('batch/')
-      ? batchProblems(gh, body, headRefOid)
+      ? batchProblems(gh, body, headRefOid, skills)
       : headRefName.startsWith('hotfix/')
         ? reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'main', last, headRefOid), 'main')
         : versionProblems(gh, number)),

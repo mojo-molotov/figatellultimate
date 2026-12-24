@@ -59,6 +59,7 @@ describe('reviewProblems', () => {
       [['1', `\`${HEAD}\``, '1', '#1', 'answered: a limit #9 lifts', 'none: a slip']],
     ],
     ['a fix of prose proved by a command', [found, proof('#4')]],
+    ['a lesson kept for a lot of reviews', [[...found.slice(0, 5), 'later: compare what is read back'], clean]],
     ['a fix given with the head of its wagon', [[...found.slice(0, 4), '#4 (38025c309535)', 'commits'], clean]],
   ])('accepts %s', (_, passes) => {
     expect(reviewProblems(body(...passes), HEAD, SKILLS, since)).toEqual([]);
@@ -87,6 +88,7 @@ describe('reviewProblems', () => {
       body([...found.slice(0, 4), 'answered:', 'honest-errors'], clean),
       'neither fixed',
     ],
+    ['a lesson kept without being said', body([...found.slice(0, 5), 'later:'], clean), 'names no skill'],
     ['no lesson', body([...found.slice(0, 5), ''], clean), 'names no skill'],
     ['a lesson in no skill of ours', body([...found.slice(0, 5), 'be careful'], clean), 'names no skill'],
     [

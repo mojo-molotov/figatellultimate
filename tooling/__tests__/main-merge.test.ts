@@ -48,6 +48,8 @@ interface Situation {
   /** How a workflow stands on the head; green when it is not said. */
   readonly runs?: Readonly<Record<string, readonly (readonly [status: string, conclusion: string | null])[]>>;
   readonly files?: readonly Changed[];
+  /** Trains merged into `dev`: what their review learned, and how `main` stands to them. */
+  readonly trains?: readonly { readonly lesson: string; readonly status: string }[];
   /** The head that was read; the one to merge when it is not said. */
   readonly seen?: string;
 }
@@ -63,6 +65,7 @@ function github({
   runs = {},
   files = [],
   since = [FIX],
+  trains = [],
 }: Situation = {}) {
   const writes: string[] = [];
 
@@ -71,6 +74,20 @@ function github({
     gh: (args: readonly string[]) => {
       const ok = (value: unknown) => ({ status: 0, stdout: JSON.stringify(value), stderr: '' });
       const call = args.join(' ');
+
+      if (call.startsWith('pr list'))
+        return ok(
+          trains.map(({ lesson }, at) => ({
+            number: 50 + at,
+            headRefName: `train/2026-12-2${String(at)}`,
+            body: table(`| 1 | \`${OLDER}\` | 2 | #4 | #5 | ${lesson} |`),
+            mergeCommit: { oid: `train-${String(at)}` },
+          })),
+        );
+
+      const [, train] = /compare\/main\.\.\.train-(\d)/.exec(call) ?? [];
+
+      if (train !== undefined) return ok(trains[Number(train)]?.status);
 
       if (call.startsWith('pr checks')) return ok(REQUIRED_CHECKS.map((job) => ({ name: `${job}any)`, bucket })));
 
@@ -140,6 +157,18 @@ describe('mergeToMain', () => {
         body: `${BATCH_BODY}\n\n## Not green\n\n\`macos.yml\`: GitHub gives no runner`,
       },
     ],
+    [
+      'a batch whose trains kept lessons, now written, and one that an earlier batch answered for',
+      {
+        trains: [
+          { lesson: 'later: count what is left', status: 'ahead' },
+          { lesson: 'later: a slip after all', status: 'diverged' },
+          { lesson: 'later: long since written', status: 'behind' },
+          { lesson: 'test-integrity', status: 'ahead' },
+        ],
+        body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: \`test-integrity\`\n- #51: none: a name typed wrong`,
+      },
+    ],
     ['a hotfix that was read', { head: 'hotfix/blank-page', body: table(READ) }],
     [
       'a hotfix that took main in since, proved by a command',
@@ -186,6 +215,20 @@ describe('mergeToMain', () => {
     ['a hotfix read before its last commit', { head: 'hotfix/a', body: table(READ.replace(HEAD, OLDER)) }, FIX.subject],
     ['a batch with a commit of its own', { added: [FIX] }, FIX.subject],
     ['a batch whose tests nobody went through', { body: '## Tests reviewed\n\n## Not green' }, 'Tests reviewed'],
+    ['a batch whose train kept a lesson', { trains: [{ lesson: 'later: count', status: 'ahead' }] }, 'Train #50 kept'],
+    [
+      'a batch that names no skill for a lesson kept',
+      { trains: [{ lesson: 'later: count', status: 'ahead' }], body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: done` },
+      'Train #50 kept',
+    ],
+    [
+      'a hotfix that keeps its lesson for later',
+      {
+        head: 'hotfix/a',
+        body: table(`| 1 | \`${OLDER}\` | 1 | a date | \`${FIX.sha.slice(0, 12)}\` | later: dates |`, READ),
+      },
+      'names no skill',
+    ],
     ['a workflow that never ran on it', { runs: { 'security.yml': [] } }, 'security.yml: not run'],
     ['a workflow still running', { runs: { 'example.yml': [['in_progress', null]] } }, 'example.yml: in_progress'],
     [
@@ -253,5 +296,6 @@ describe('mergeToMain', () => {
 it('the gitflow skill starts the workflows a batch waits for, and names what its description holds', () => {
   const skill = readFileSync(join(import.meta.dirname, '../../.claude/skills/gitflow/SKILL.md'), 'utf8');
 
-  for (const said of [...BATCH_WORKFLOWS, '## Tests reviewed', '## Not green']) expect(skill).toContain(`\`${said}\``);
+  for (const said of [...BATCH_WORKFLOWS, '## Tests reviewed', '## Lessons', '## Not green'])
+    expect(skill).toContain(`\`${said}\``);
 });

@@ -95,9 +95,9 @@ Write GitHub issues, pull requests and **all comments** on them in **English**. 
 
 ### After a review
 
-Each finding of a review or an audit, and **each mistake the user points out**, is sorted without waiting to be asked: a slip in this diff, or a fault the next change could make again. One that could come back goes into the skill whose work would have avoided it, and into a test or a lint rule where one can catch it, in the same pull request or the next. "Learn from it" means that a file changes, and the answer names it.
+Each finding of a review or an audit, and **each mistake the user points out**, is sorted without waiting to be asked: a slip in this diff, or a fault the next change could make again. One that could come back goes into the skill whose work would have avoided it, and into a test or a lint rule where one can catch it, in the same pull request or the next, or in lots: when many reviews are coming, their findings are kept, then gone through together (the gitflow skill). "Learn from it" means that a file changes, and the answer names it.
 
-- **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons.
+- **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons, and `tooling/main-merge.ts` a batch while one that was kept for later is not written.
 - A rule enters a skill once a finding has shown it here, written with its case, never as generic advice ahead of a fault. One that a later finding contradicts is corrected, not stacked with another; one that did not prevent a repeat is rewritten.
 
 ## Branches
