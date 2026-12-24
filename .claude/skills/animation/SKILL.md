@@ -5,7 +5,7 @@ description: Design, correct and check something that moves on a page, so that i
 
 # Animation
 
-Most of it was learned on two animations built for another documentation site. Read the one that is close to yours, with its formulas, its figures and what nobody has seen yet:
+Most of it was learned on two animations built for another documentation site, from notes the maintainer asked to keep here: what a fault of ours showed says so. Read the one that is close to yours, with its formulas, its figures and what nobody has seen yet:
 
 - [references/page-turn.md](references/page-turn.md): anything that bends, folds or stacks. Its reader still saw it flicker once everything measured well, and it took a second model.
 - [references/paged-list.md](references/paged-list.md): what leaves while something else arrives, controls that travel, a scroll that moves meanwhile.

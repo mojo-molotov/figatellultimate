@@ -88,6 +88,11 @@ describe('reviewProblems', () => {
       body([...found.slice(0, 4), 'answered:', 'honest-errors'], clean),
       'neither fixed',
     ],
+    [
+      'a lesson kept without being said, after a one-off',
+      body([...found.slice(0, 5), 'none: a slip; later:'], clean),
+      'names no skill',
+    ],
     ['a lesson kept without being said', body([...found.slice(0, 5), 'later:'], clean), 'names no skill'],
     ['no lesson', body([...found.slice(0, 5), ''], clean), 'names no skill'],
     ['a lesson in no skill of ours', body([...found.slice(0, 5), 'be careful'], clean), 'names no skill'],
