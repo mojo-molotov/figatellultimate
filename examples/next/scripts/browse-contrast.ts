@@ -23,7 +23,13 @@ declare global {
   // axe-core, injected into a page for its checks, and the texts it left to be measured on a picture.
   interface Window {
     readonly axe: { run: (context: ElementContext, options: RunOptions) => Promise<AxeResults> };
-    __texts?: { readonly element: HTMLElement; worst: number | undefined; readonly axe: number | undefined }[];
+    __texts?: {
+      readonly element: HTMLElement;
+      worst: number | undefined;
+      readonly axe: number | undefined;
+      /** Its color when axe read it. */
+      readonly color: string;
+    }[];
   }
 }
 
@@ -77,7 +83,14 @@ export async function contrastsOf(
           const ratio = typeof data === 'object' && data !== null && 'contrastRatio' in data ? data.contrastRatio : 0;
 
           return element instanceof HTMLElement
-            ? [{ element, worst: undefined, axe: typeof ratio === 'number' && ratio > 0 ? ratio : undefined }]
+            ? [
+                {
+                  element,
+                  worst: undefined,
+                  axe: typeof ratio === 'number' && ratio > 0 ? ratio : undefined,
+                  color: getComputedStyle(element).color,
+                },
+              ]
             : [];
         });
 
@@ -176,6 +189,9 @@ async function readPicture(picture: string): Promise<void> {
     const style = getComputedStyle(element);
 
     if (entry.worst !== undefined || style.backgroundClip.includes('text')) continue;
+
+    // A table of contents lights the section on screen: scrolled, its link is no longer what axe compared.
+    if (entry.axe !== undefined && style.color !== entry.color) continue;
 
     // Any color a stylesheet can write, as the screen draws it.
     ink.clearRect(0, 0, 1, 1);
