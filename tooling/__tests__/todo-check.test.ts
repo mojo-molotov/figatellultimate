@@ -69,6 +69,12 @@ describe('what an edit of the todolist loses', () => {
       ['3. ⬜ Tabs: open in the last copy, gone'],
     ],
     [
+      'a task whose number went to one that shares a word',
+      '3. ⬜ Compare the menus with Radix',
+      '3. ⬜ Start a page with search',
+      ['3. ⬜ Compare the menus with Radix: open in the last copy, gone'],
+    ],
+    [
       'a task whose number went to a new one',
       '3. ⬜ Tabs',
       '3. ⬜ Search',

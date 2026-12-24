@@ -31,6 +31,7 @@
  * Invariants, checked by `__tests__/agent-code.test.ts`:
  *     - A file that cannot be read as text is a finding, never skipped, and refused in this repository.
  *     - What is printed holds no character that a terminal would interpret.
+ *     - A file that git holds and this disk cannot show is refused, in this repository too.
  *     - A download runs nothing, and a source that is not exactly `<owner>/<repo>` never reaches git.
  *
  * Limitation: a picture that a shell would run is not recognized by its content, only by the command that runs it.
@@ -42,6 +43,8 @@ import { join, relative } from 'node:path';
 import { Script } from 'node:vm';
 
 import ts from 'typescript';
+
+import { areHooksOurs } from './git-hooks.ts';
 
 /** A line to refuse (`stop`) or to read (`look`). */
 export interface Finding {
@@ -184,19 +187,20 @@ const OUT_OF_SIGHT = 'code pushed out of sight by a long run of spaces';
 
 /** What hides code from whoever reads it, or starts it for them: looked for in every file, ours included. */
 const HIDDEN: readonly Rule[] = [
-  ['stop', 'code', OUT_OF_SIGHT, /(?<=^.{20,}[^\S\r\n]{100})\S/],
+  // JavaScript ends a line where an editor may not: only `\n` counts here.
+  ['stop', 'code', OUT_OF_SIGHT, /(?<=^[^\n]{20,}[^\S\n]{100})\S/],
   [
     'stop',
     'text',
     OUT_OF_SIGHT,
     // The rows of a table are padded as far, up to a bar; what a page computes is between braces.
-    /(?<=^(?!\s*\|).{20,}[^\S\r\n]{100})\S|(?<=^.{20,}[^\S\r\n]{100})(?:[^\s|]|\|[^|]*\{)/,
+    /(?<=^(?!\s*\|)[^\n]{20,}[^\S\n]{100})\S|(?<=^[^\n]{20,}[^\S\n]{100})(?:[^\s|]|\|[^|]*\{)/,
   ],
   [
     'stop',
     'all',
     'a font or a picture given to a program that runs scripts',
-    /\b(?:node|bun|deno|(?:ba|z|da)?sh|python[\d.]*|perl|ruby|source)\s+(?:-\S+\s+)*["']?[\w./@~-]+\.(?:woff2?|[ot]tf|eot|png|jpe?g|gif|webp|avif|ico)\b/i,
+    /\b(?:node|bun|deno|(?:ba|z|da)?sh|python[\d.]*|perl|ruby|source)\s+(?:-\S+(?:\s+[^\s-]\S*)?\s+)*(?:-[\w-]+=)?["']?[\w./@~-]+\.(?:woff2?|[ot]tf|eot|png|jpe?g|gif|webp|avif|ico)\b/i,
   ],
   [
     'stop',
@@ -518,7 +522,10 @@ export function scanRepository(root: string): { readonly files: number; readonly
       .map((finding) => ({ ...finding, level: 'stop' }));
   });
 
-  return { files: paths.length, findings };
+  const refused = new Set(findings.map(({ path }) => path));
+  const unread = unreadIn(listedIn(root)).filter(({ path }) => !refused.has(path));
+
+  return { files: paths.length, findings: [...findings, ...unread] };
 }
 
 /**
@@ -587,27 +594,40 @@ export function pullSteps(pull: string, folder: string): readonly (readonly stri
 }
 
 /**
- * The links and submodules of a download: git writes the first as plain files, and leaves the second out.
+ * What a reading of the files on this disk misses in what git holds: a link, which a download writes as a plain file; a
+ * submodule, left out; two names that macOS and Windows take for one, of which a single file is written.
  *
  * @param listed - What `git ls-files -s -z` prints.
  * @returns A finding for each.
  *
  * @example
- * linksIn(`120000 ${sha} 0\tskills/a/data\0`); // [{ level: 'stop', path: 'skills/a/data', … }]
+ * unreadIn(`120000 ${sha} 0\tskills/a/data\0`); // [{ level: 'stop', path: 'skills/a/data', … }]
  */
-export const linksIn = (listed: string): readonly Finding[] =>
-  listed.split('\0').flatMap((entry): readonly Finding[] => {
-    const [, mode, path = ''] = /^(120000|160000) \S+ \d\t([\s\S]+)$/.exec(entry) ?? [];
+export function unreadIn(listed: string): readonly Finding[] {
+  const written = new Set<string>();
+
+  return listed.split('\0').flatMap((entry): readonly Finding[] => {
+    const [, mode, path = ''] = /^(\d{6}) \S+ \d\t([\s\S]+)$/.exec(entry) ?? [];
 
     if (mode === undefined) return [];
 
-    const reason =
-      mode === '120000'
-        ? 'a link, which an install would create: its target may be outside the repository'
-        : 'another repository, not downloaded nor read';
+    const stop = (reason: string): readonly Finding[] => [{ level: 'stop', path, line: 0, reason }];
+    const name = path.normalize('NFC').toLowerCase();
 
-    return [{ level: 'stop', path, line: 0, reason }];
+    if (written.has(name)) return stop('another file has this name in other letters: one of the two is not read here');
+
+    written.add(name);
+
+    if (mode === '120000')
+      return stop('a link, which an install would create: its target may be outside the repository');
+
+    return mode === '160000' ? stop('another repository, not downloaded nor read') : [];
   });
+}
+
+/** The files that git holds in a folder, as `unreadIn` reads them. */
+const listedIn = (folder: string): string =>
+  execFileSync('git', ['-C', folder, 'ls-files', '-s', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 const isPull = (source: string): boolean => source.startsWith('pull/');
 
@@ -638,15 +658,7 @@ if (import.meta.main) {
       : scanFolder(folder, folder !== target);
 
   // Only in our own download: git obeys the configuration of a folder, which anyone may have written elsewhere.
-  const links =
-    folder === undefined || folder === target
-      ? []
-      : linksIn(
-          execFileSync('git', ['-C', folder, 'ls-files', '-s', '-z'], {
-            encoding: 'utf8',
-            maxBuffer: 64 * 1024 * 1024,
-          }),
-        );
+  const links = folder === undefined || folder === target || isPull(target ?? '') ? [] : unreadIn(listedIn(folder));
 
   const findings = [...read, ...links];
   const refused = findings.filter(({ level }) => level === 'stop').length;
@@ -656,6 +668,12 @@ if (import.meta.main) {
   process.stdout.write(
     `${String(files)} files read: ${String(refused)} to refuse, ${String(findings.length - refused)} to read. A clean scan does not prove a file safe.\n`,
   );
+
+  // Who reads a pull request may check it out next.
+  if (isPull(target ?? '') && !areHooksOurs(process.cwd()))
+    process.stdout.write(
+      'Do not check it out here: git reads its hooks where a branch can write them. Run pnpm install on dev first.\n',
+    );
 
   // Nothing read proves nothing.
   if (refused > 0 || files === 0) process.exitCode = 1;

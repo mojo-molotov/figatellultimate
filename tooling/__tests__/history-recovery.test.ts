@@ -39,12 +39,17 @@ function repository() {
   );
 
   const git = (...args: string[]): string =>
-    execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgSign=false', ...args], {
-      cwd: root,
-      encoding: 'utf8',
-      env: { ...process.env, ...env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
+    // Whoever crafts a name does it on a system that takes it: Windows' git would refuse to here.
+    execFileSync(
+      'git',
+      ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgSign=false', '-c', 'core.protectNTFS=false', ...args],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, ...env },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    ).trim();
 
   const commit = (message: string, files: Readonly<Record<string, string>>): string => {
     for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
@@ -83,6 +88,13 @@ it('finds the malware on every branch, then rebuilds a history that no longer ho
   git('merge', '--quiet', '--no-commit', 'dev');
   commit('merge', { 'merged.js': `a();${HIDDEN}` });
   git('tag', 'v1');
+
+  // A file named like the line of a commit, as git lists them, on a branch of its own.
+  const honest = git('rev-parse', 'dev:a.txt');
+
+  git('read-tree', '--empty');
+  git('update-index', '--add', '--cacheinfo', `100644,${honest},\u0001zz`);
+  git('update-ref', 'refs/heads/named', git('commit-tree', '-m', 'named', git('write-tree')));
 
   const found = hiddenVersions(root);
   const names = (path: string) => found.filter((version) => version.path === path);
