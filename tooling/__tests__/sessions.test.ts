@@ -37,6 +37,7 @@ describe('the user’s messages', () => {
       ]),
     ],
     ['followed by a reminder', typed('Add some air\n<system-reminder>Be brief</system-reminder>')],
+    ['after a slash command', typed('<command-name>/review</command-name><command-args></command-args>Add some air')],
   ])('keeps a message %s', (_, line) => {
     expect(said(line)).toEqual(['Add some air']);
   });
@@ -53,18 +54,31 @@ describe('the user’s messages', () => {
     ['a continuation Claude Code sends', queued('Continue the task', at(1), 'auto-continuation')],
     ['a note of a hook', typed('Session context', at(1), { isMeta: true })],
     ['a reminder alone', typed('<system-reminder>Be brief</system-reminder>')],
+    ['what a local command printed', typed('<local-command-stdout>Compacted</local-command-stdout>')],
+    [
+      'a summary of a compacted conversation',
+      typed('This session is being continued', at(1), { isCompactSummary: true }),
+    ],
     ['a line cut short', typed('Add some air').slice(0, -4)],
   ])('leaves out %s', (_, line) => {
     expect(said(typed('Stop'), line)).toEqual(['Stop']);
   });
 
-  it('counts once what a resumed session repeats, at its first date', () => {
-    const { messages } = signals([typed('Stop', at(3)), queued('Stop', at(2)), typed('Go on', at(1))]);
+  it('counts once what a resumed session repeats, at its first time', () => {
+    const { messages } = signals([typed('Stop', at(2, 11)), queued('Stop', at(2)), typed('Stop', at(2, 11))]);
 
-    expect(messages.map((message) => [message.at.slice(0, 10), message.text])).toEqual([
-      ['2026-12-01', 'Go on'],
-      ['2026-12-02', 'Stop'],
-    ]);
+    expect(messages.map((message) => [message.at.slice(0, 13), message.text])).toEqual([['2026-12-02T10', 'Stop']]);
+  });
+
+  it('counts again the same words asked on another day, after the day asked too', () => {
+    const lines = [typed('Delete the merged branches', at(1)), typed('Delete the merged branches', at(9))];
+
+    expect(signals(lines).messages.map(({ at: when }) => when.slice(0, 10))).toEqual(['2026-12-01', '2026-12-09']);
+    expect(signals(lines, '2026-12-08').messages.map(({ text }) => text)).toEqual(['Delete the merged branches']);
+  });
+
+  it('tells apart messages written in another script', () => {
+    expect(said(typed('Удали ветки', at(1)), typed('Слей поезд', at(1, 11)))).toEqual(['Удали ветки', 'Слей поезд']);
   });
 });
 
@@ -97,10 +111,11 @@ describe('what comes back', () => {
       called('Skill', { skill: 'gitflow' }, 'a'),
       called('Bash', { command: 'cat .claude/skills/gitflow/SKILL.md .claude/skills/commits/SKILL.md' }, 'b', at(2)),
       called('Edit', { file_path: '.claude/skills/experiments/SKILL.md' }, 'c'),
+      called('Read', { file_path: 'D:\\repo\\.claude\\skills\\gitflow\\SKILL.md' }, 'd', at(3)),
     ]);
 
     expect(skills.map(({ text, times }) => [text, times])).toEqual([
-      ['gitflow', 2],
+      ['gitflow', 3],
       ['commits', 1],
     ]);
   });
