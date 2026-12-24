@@ -112,7 +112,7 @@ The command reads this table under "## Review" in the train's description, a lin
 ```
 
 - **Fixed by**: the wagon, or `answered: <why it stays>`.
-- **Lesson**: the skill changed, `none: <why it cannot come back>`, or `later: <the lesson, in a few words>`. A lesson that did not prevent a repeat is rewritten, not added to.
+- **Lesson**: the skill changed, `none: <why it cannot come back>`, `none: seen once, <the fault>` (the skill-review skill), or `later: <the lesson, in a few words>`.
 - **Learn in lots when many reviews are coming, as they come when there are few.** Count them before the first: a train has two, so three trains to leave are six. From five on, work in lots:
   1. Keep the findings of each review whole, as it gave them, in `.tmp/reviews/<train>-<pass>.json`, and write `later:` in its line. Its faults are fixed at once all the same: only the lesson waits.
   2. Once some five are there, or after the last, read them side by side and group them by kind of fault, whichever train they come from: what comes back shows there, and nowhere in a single review.

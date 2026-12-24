@@ -334,6 +334,8 @@ describe('.claude/settings.json, the one settings file committed', () => {
   const settings = readFileSync(join(import.meta.dirname, '../../.claude/settings.json'), 'utf8');
 
   // As Anthropic's page on permissions says: `*` is any text, and a last ` *` alone matches the bare command too.
+  // A list of denials cannot refuse every spelling: the branch protection of `main` and `dev`, and npm's trusted
+  // publishing, stay the real stops. These rows are the spellings this repository's work uses.
   const rules = [...settings.matchAll(/"Bash\((.+)\)"/g)].map(([, rule = '']) => {
     const pattern = rule.split('*').map((part) => part.replaceAll(/[.+?^${}()|[\]\\]/g, String.raw`\$&`));
 
@@ -348,6 +350,8 @@ describe('.claude/settings.json, the one settings file committed', () => {
       'git push -f origin feature/a',
       'git push origin feature/a --force',
       'git push origin +feature/a',
+      'git push -fu origin feature/a',
+      'git push --mirror origin',
       ...['main', 'dev'].flatMap((branch) => [
         `git push origin ${branch}`,
         `git push -u origin ${branch} --no-verify`,
@@ -358,6 +362,10 @@ describe('.claude/settings.json, the one settings file committed', () => {
       'npm publish',
       'npm publish --access public',
       'pnpm publish --no-git-checks',
+      'pnpm -r publish --no-git-checks',
+      'pnpm --filter @figatellultimate/core publish --access public',
+      'npm -w packages/core publish',
+      'npm stage publish --tag next',
       'pnpm exec changeset publish',
     ];
 
