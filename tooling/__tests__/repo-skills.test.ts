@@ -22,6 +22,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { format } from 'prettier';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
@@ -97,10 +98,12 @@ describe('the repository’s skills', () => {
 
   it.each(skills)(
     '$name: a frontmatter named after its folder, its description saying when to use it @allure.label.tag:docs',
-    (skill) => {
+    async (skill) => {
       const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill.main)?.[1] ?? '';
       const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1] ?? '';
 
+      // Parsed as a tool does: a second colon, plain to read, had made one of them no YAML at all.
+      await expect(format(frontmatter, { parser: 'yaml' })).resolves.toContain('description:');
       expect(/^name:\s*(.+)$/m.exec(frontmatter)?.[1]).toBe(skill.name);
       expect(description).toContain('Use this skill whenever');
       // The Agent Skills format's limit.

@@ -47,6 +47,7 @@ After each step finished, and before an answer that names this list, `node .clau
 3. Stop your own background tasks, or say which one still runs and what it will do: a script waiting for green checks merges after you left.
 4. For each branch, write its issue, its head's SHA, the last check **run on that SHA** and its result, then the exact next command. "Checked before the rebase" is not "checked".
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.
+   Say what was never explained too: a fault that went away without a cause is not solved, and the next session would take it for so. And for the first step, what to do if it fails.
 6. Copy the user's open questions and standing requests word for word. An approval covers the action it was given for: do not hand it over as a general one.
 7. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
 

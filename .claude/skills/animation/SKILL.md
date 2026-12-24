@@ -7,7 +7,7 @@ description: Design, correct and check something that moves on a page, so that i
 
 Most of it was learned on two animations built for another documentation site, from notes the maintainer asked to keep here: what a fault of ours showed says so. Read the one that is close to yours, with its formulas, its figures and what nobody has seen yet:
 
-- [references/page-turn.md](references/page-turn.md): anything that bends, folds or stacks. Its reader still saw it flicker once everything measured well, and it took a second model.
+- [references/page-turn.md](references/page-turn.md): anything that bends, folds or stacks. It took three models before its reader approved it, and each was dropped for a reason worth reading.
 - [references/paged-list.md](references/paged-list.md): what leaves while something else arrives, controls that travel, a scroll that moves meanwhile.
 
 ## Before any code: the model
@@ -15,9 +15,11 @@ Most of it was learned on two animations built for another documentation site, f
 1. **Name the real thing, and what holds it.** Sheets are held by a spine, a door by its hinge, a drawer by its rails. What is fixed is drawn first: pages that each folded along their own line never looked bound, whatever the space between them.
 2. **Look for how it really moves**, in a source that measured it, and note what you opened and what you did not.
 3. **When the same remark comes back after each new setting, the setting is not the problem: the model is.** Four spacings were tried, from "too tight" to "too wide", before the shared line was found missing. Two tunings that fail are enough to stop tuning.
-4. **Know the end before the start.** Load what arrives, hidden, and measure where everything will stop. A place that was estimated is corrected on the way, and that shows.
-5. **What crosses is timed together.** Two movements can each be right and collide. Calculate when one leaves the other's way: a delay adjusted by eye holds for one window size.
-6. **Show it early.** One element, one movement, then three values side by side for the user to choose. Speed comes last.
+4. **Choose the tool by the shape.** What slides, fades or scales is HTML: `transform` and `opacity` on the real elements, and text, links and focus keep working. What bends is a mesh on one canvas: imitated with strips of HTML, one curve took 144 layers, and a list beside it lost its text during the turn. **Side effects that keep coming are an answer**: the technique changed before their cause was found.
+5. **Ask which way it goes, and what decides it.** A movement that says "forward" needs the real order. The pages turned the wrong way for three versions, because the menu, newest first, was read as the order of the book. What the screen shows may be a choice of display: look for the field that decides (there, the date of each article). Reading the menu backwards passed every test too, until the day someone sorts it otherwise.
+6. **Know the end before the start.** Load what arrives, hidden, and measure where everything will stop. A place that was estimated is corrected on the way, and that shows.
+7. **What crosses is timed together.** Two movements can each be right and collide. Calculate when one leaves the other's way: a delay adjusted by eye holds for one window size.
+8. **Show it early.** One element, one movement, then three values side by side for the user to choose. Speed comes last.
 
 ## While it moves
 
@@ -25,10 +27,10 @@ Most of it was learned on two animations built for another documentation site, f
 - **Draw once, before the start.** What is measured, cloned or loaded during the movement drops frames. Layers cost memory: build the ones in view.
 - **A click halfway is ordinary use.** Keep a position and a speed for each thing, updated at each frame, rather than a timeline that has to finish. A new destination changes the target. A movement sent back brakes, waits, then leaves: reversed at once, it reads as a bug.
 - **One clock for what moves together.** A height and a scroll that add up on the screen are set in the same frame, from the place the reader must see.
-- **Lock what must not be clicked, all of it**: `inert` on the whole block, not two buttons, or the keyboard still reaches the rest. Give it back when the movement looks finished, not when the last timer ends, with the focus where it was.
+- **Lock what must not be clicked, all of it**: `inert` on the whole block, not two buttons nor a faded look, or the keyboard still reaches the rest. Give it back when the movement looks finished, not when the last timer ends, with the focus where it was.
 - **Never show the same content twice**, still in one place and moving over itself in another: it seems to shimmer.
 - **The last frame is the real page.** Same nodes, same pixels: move what is there rather than draw it again on arrival, and remove a moving part only once nothing of it, nor of its shadow, is visible.
-- **A window that resizes, a menu that opens, a page left with Back**: drop the movement and show its end.
+- **A window that resizes, a menu that opens, a theme that changes, a page left with Back**: drop the movement and show its end. The same when the drawing fails once, or the graphics card is taken away.
 
 ## When it does not play
 
@@ -60,6 +62,8 @@ In React, reach the nodes through refs, and keep the copies out of the tree that
 4. **Read a performance trace** while it moves: no repeated `Paint` for what should only be composited, no long task. Measure alone: several browsers at once make slow frames that nobody sees.
 5. **Try the reader's browser**, then the three engines. A decor of the reports jerked in WebKit alone.
 6. **Go through the cases**: once, several in a row, both directions, both themes, both languages, a phone's width, a click that goes further, one that goes back, three quick clicks, Back and Forward, leaving halfway, the first and the last. **A fault reported in one direction is looked for in the other before answering**: it was there, for a few frames, and nobody had said so.
-7. **Say what was not seen**: a phone, a browser, a real reader. A formula that was calculated is not an animation that was watched.
+7. **Beside each check, write what it does not look at.** Twenty-three cases passed while every page turned the wrong way: they saw that a turn played and ended on the right page, and nobody had written that they ignored its direction. That needs no film: read the value the code gives to what it draws, and shuffle the menu, which must change nothing.
+8. **Click with a real mouse too**: a script clicks a locked link. And check that the version on the screen is the one just built: an old log and a cached page were each read for the new one.
+9. **Say what was not seen**: a phone, a browser, a real reader. A formula that was calculated is not an animation that was watched.
 
 A test keeps the logic (the target after a click, the end state, reduced motion), through what the page shows. How it looks is judged by eye, and the user has the last word.
