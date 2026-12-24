@@ -12,6 +12,9 @@
  *     - `stop` is refused unless a person reads the line and says why it is harmless; `look` is ordinary in a script,
  *       to be read. This repository holds no `stop`, and no file that a tool runs by itself (`runsByItself`): whoever
  *       clones it, whatever their agent, starts nothing by opening it.
+ *     - One exception, `.claude/settings.json`, as long as it holds blocks alone (`onlyBlocks`): Anthropic advises them
+ *       for what cannot be undone, and a block starts nothing and allows nothing. It is no boundary: Claude Code alone
+ *       reads it, and a command written another way (`git -C . push`) passes. GitHub's rules are what protect.
  *     - A plain search in files: it starts no agent and asks no model, so that CI can run it, where neither ever runs.
  *     - Patterns, not a verdict: an attacker who knows them writes around them. The agent-code-review skill says what
  *       to read besides, and a clean scan says so.
@@ -32,6 +35,8 @@
  *     - A file that cannot be read as text is a finding, never skipped, and refused in this repository.
  *     - What is printed holds no character that a terminal would interpret.
  *     - A file that git holds and this disk cannot show is refused, in this repository too.
+ *     - `.claude/settings.json` stops a forced push, a push to `main` or `dev` and a publication, and none of the
+ *       pushes the workflow needs.
  *     - A download runs nothing, and a source that is not exactly `<owner>/<repo>` never reaches git.
  *
  * Limitation: a picture that a shell would run is not recognized by its content, only by the command that runs it.
@@ -387,6 +392,34 @@ const INSTRUCTIONS =
  */
 export const runsByItself = (path: string): boolean => RUNS_BY_ITSELF.test(path);
 
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Whether Claude Code's settings hold blocks (`permissions.deny`) and nothing else.
+ *
+ * @param settings - The file's text.
+ * @returns `false` for any other key, whatever its value, and for a text that is not JSON.
+ *
+ * @example
+ * onlyBlocks('{ "permissions": { "deny": ["Bash(npm publish *)"] } }'); // true
+ */
+export function onlyBlocks(settings: string): boolean {
+  let read: unknown;
+
+  try {
+    read = JSON.parse(settings);
+  } catch {
+    return false;
+  }
+
+  if (!isRecord(read) || Object.keys(read).join() !== 'permissions') return false;
+
+  const { permissions } = read;
+
+  return isRecord(permissions) && Object.keys(permissions).join() === 'deny' && Array.isArray(permissions['deny']);
+}
+
 /**
  * What to refuse or to read in a file.
  *
@@ -485,8 +518,8 @@ export function scanFolder(
 }
 
 /**
- * What this repository must not hold: a `stop` in the instructions agents read, a file a tool runs by itself, a
- * package committed in a `node_modules`, or code hidden in any other file.
+ * What this repository must not hold: a `stop` in the instructions agents read, a file a tool runs by itself (settings
+ * that only block aside), a package committed in a `node_modules`, or code hidden in any other file.
  *
  * @param root - The repository's root.
  * @returns The files read, what to remove, and what to read in a file that no agent obeys.
@@ -514,7 +547,7 @@ export function scanRepository(root: string): { readonly files: number; readonly
     if (BUNDLED.test(path))
       return [{ level: 'stop', path, line: 0, reason: 'a package committed, not reviewed by anyone' }];
 
-    if (runsByItself(path))
+    if (runsByItself(path) && !(path === '.claude/settings.json' && onlyBlocks(readFileSync(join(root, path), 'utf8'))))
       return [{ level: 'stop', path, line: 0, reason: 'a tool runs it by itself for whoever opens the repository' }];
 
     return findingsIn(path, readFileSync(join(root, path)))

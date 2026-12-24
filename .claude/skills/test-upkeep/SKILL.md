@@ -21,6 +21,7 @@ Do this before writing, and again before committing a test written in a hurry.
 | What you found | Do |
 |---|---|
 | A test of this behavior, whose assertion is too weak | strengthen its assertion |
+| A test you have to change for your code to pass | put its assertions side by side, before and after: each one gone or looser has a reason written in the pull request |
 | A test with the same setup, checking a neighboring fact of the same result | add the fact to it, and widen its title |
 | The same steps with other inputs | add a row to its table (`it.each`) |
 | An invariant tested on a few hand-picked cases | a property, the cases as its `examples` |

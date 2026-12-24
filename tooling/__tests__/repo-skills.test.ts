@@ -5,6 +5,7 @@
  *
  *     CLAUDE.md, "Skills" ──> one row per skill                  <──> .claude/skills/<name>/SKILL.md
  *     CLAUDE.md, whole    ──> its size, its sections             <──> the texts that quote one
+ *     REVIEW.md           ──> its size, its links                <──> AGENTS.md, the gitflow skill
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
@@ -16,7 +17,7 @@
  * missing: a tool may have generated it here, a fresh clone has none.
  *
  * `CLAUDE.md` is limited in lines, as Anthropic advises, and in characters: longer lines would meet the first limit
- * alone.
+ * alone. A `SKILL.md` too, read whole each time its work comes up: what few tasks need goes into its `references/`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -88,16 +89,21 @@ describe('the repository’s skills', () => {
     expect(quoted.filter(({ title }) => !titles.includes(title))).toEqual([]);
   });
 
-  it('are reached from AGENTS.md, for the tools that do not read CLAUDE.md @allure.label.tag:docs', () => {
-    const guide = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8');
-    const links = [...guide.matchAll(/\]\(([^)]+)\)/g)].map(([, path]) => path ?? '');
+  it('are reached from AGENTS.md, for the tools that do not read CLAUDE.md, as REVIEW.md is @allure.label.tag:docs', () => {
+    const linksOf = (path: string) =>
+      [...readFileSync(join(ROOT, path), 'utf8').matchAll(/\]\(([^)]+)\)/g)].map(([, link]) => link ?? '');
 
-    expect(links).toContain('CLAUDE.md');
-    expect(links.filter((path) => !files.has(path))).toEqual([]);
+    const links = linksOf('AGENTS.md');
+
+    expect(links).toEqual(expect.arrayContaining(['CLAUDE.md', 'REVIEW.md']));
+    expect([...links, ...linksOf('REVIEW.md')].filter((path) => !files.has(path))).toEqual([]);
+    expect(linksOf('.claude/skills/gitflow/SKILL.md')).toContain('../../../REVIEW.md');
+    // A review reads it beside the diff: long, it would dilute what matters.
+    expect(readFileSync(join(ROOT, 'REVIEW.md'), 'utf8').length).toBeLessThan(4_000);
   });
 
   it.each(skills)(
-    '$name: a frontmatter named after its folder, its description saying when to use it @allure.label.tag:docs',
+    '$name: named after its folder, its description saying when to use it, short enough to read whole @allure.label.tag:docs',
     async (skill) => {
       const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill.main)?.[1] ?? '';
       const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1] ?? '';
@@ -108,6 +114,7 @@ describe('the repository’s skills', () => {
       expect(description).toContain('Use this skill whenever');
       // The Agent Skills format's limit.
       expect(description.length).toBeLessThanOrEqual(1024);
+      expect(skill.main.length, 'move what few tasks need into its references/').toBeLessThan(20_000);
     },
   );
 
