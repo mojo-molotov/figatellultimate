@@ -41,3 +41,39 @@
 - evidence: a browser test clicked the breadcrumb of the previous page and waited for ever.
 - consequence: every locator asks for what is visible (Playwright: `.filter({ visible: true })`).
 - stale when: Next.js is upgraded to a new major, or the site drops Cache Components.
+
+## GitHub: changing the base of a pull request starts no run
+- date: 2026-12-24
+- evidence: a check read the base from its event and failed. `gh pr edit --base` started nothing. Closing then reopening the pull request gave a run with the new base.
+- consequence: running the failed job again would keep the event, and so the former base.
+- stale when: a workflow here listens to `edited`.
+
+## git: `fast-export` gives the inner tag of a tag of a tag the outer's name
+- date: 2026-12-24
+- evidence: git 2.54, `--mark-tags --signed-tags=verbatim`: the two tags come out as `v1-again`, so the outer one changes its SHA on import. Without `--mark-tags` the export stops.
+- consequence: a history with such a tag is never rebuilt SHA for SHA.
+- stale when: git upgrades `fast-export`.
+
+## git: a hook of the working tree runs at the checkout that brings it
+- date: 2026-12-24
+- evidence: with `core.hooksPath` inside the working tree, as husky sets it (`.husky/_`), a branch that commits `.husky/_/post-checkout` has it run by `git switch`, its `.gitignore` notwithstanding (`git add -f`).
+- consequence: only a folder inside `.git` is out of a branch's reach (`tooling/git-hooks.ts`).
+- stale when: git refuses a hook that a branch tracks.
+
+## Files: the first bytes do not tell a font from a script
+- date: 2026-12-24
+- evidence: `wOF2=/*…*/0;run()` starts as a WOFF2 and runs in Node. `wOFF`, `OTTO`, `true`, `ttcf`, `RIFF`, `GIF89a` are plain letters too, and a comment holds any byte, NUL included.
+- consequence: `tooling/agent-code.ts` also asks whether the whole file parses as JavaScript.
+- stale when: never for these formats.
+
+## Cursor: a hook's question is not enforced
+- date: 2026-12-24
+- evidence: [its page on hooks](https://cursor.com/docs/agent/hooks): `ask` is accepted for `preToolUse` and not enforced. It also reads the hooks written for Claude Code. Read, not tried in the tool.
+- consequence: only a refusal protects there. Codex and Gemini do not know the question either.
+- stale when: that page changes.
+
+## Node: `process.cpuUsage()` leaves a loaded machine out of a measure
+- date: 2026-12-24
+- evidence: under four times the load, a linear parser's long run took up to 18 times its short one by the clock, and under 80 ms of processor time for 400,000 characters.
+- consequence: a test of speed that reads the clock, or a ratio of two clocks, fails on a busy runner for no fault of the code.
+- stale when: tests run on a machine of their own.
