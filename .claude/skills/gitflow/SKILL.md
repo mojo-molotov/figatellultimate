@@ -230,13 +230,13 @@ Look after each merge, and from time to time even when nothing was merged, since
 
 ```sh
 git fetch --prune
-git branch -vv | grep ': gone]'          # local branches whose remote is gone
-git ls-remote --heads origin             # what GitHub still holds
+pnpm branches            # what is dead, what is to look at, on the machine and on GitHub
+pnpm branches --delete   # deletes the dead ones alone
 git worktree list
 ```
 
-- A squashed branch (`feature/*`, `fix/*`, `wagon/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
-- A remote leftover: the same check, then `git push origin --delete <branch>`.
+- **Dead** means that a merged pull request holds the branch's last commit. A squash leaves nothing else to compare: `git branch -d` refuses such a branch, and its name proves nothing.
+- **To look at**: a commit made after the merge, a pull request closed without being merged, a branch never published, or one checked out in a worktree (remove the worktree first, once `git status` is clean there). Say what it holds, open its pull request when it is work to keep, and ask before dropping any.
 - Stay: `main`, `dev`, the branches of open work, and `reports/*`, which hold the published reports.
 
 ## When a commit is on the wrong branch
