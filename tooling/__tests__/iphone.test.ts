@@ -1,11 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 
-import { againOf, isSite, LABELS, LOOKS, missingTools, pickDevice, readWalk } from '../iphone/check.ts';
+import { againOf, isSite, LABELS, LOOKS, missingTools, pickDevice, readWalk, wrongServer } from '../iphone/check.ts';
 import { createRelay, openings, type Recording } from '../iphone/record.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
@@ -70,6 +71,59 @@ describe('iphone:check, the machine', () => {
 
     for (const label of [...Object.values(LABELS), ...LOOKS.flatMap((look) => look.split('+'))])
       expect(shown).toContain(label);
+  });
+});
+
+describe('iphone:check, the server', () => {
+  // As Next does: the pages, and the files of its own build alone.
+  const serve = async (build: string): Promise<string> => {
+    const server = createServer(({ url = '' }, response) => {
+      response.writeHead(url === '/' || url.startsWith(`/_next/static/${build}/`) ? 200 : 404).end();
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => void server.close());
+
+    const address = server.address();
+
+    return `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : address)}`;
+  };
+
+  const folder = (build?: string): string => {
+    const path = mkdtempSync(join(tmpdir(), 'iphone-'));
+
+    onTestFinished(() => {
+      rmSync(path, { recursive: true, force: true });
+    });
+
+    if (build !== undefined) writeFileSync(join(path, 'BUILD_ID'), `${build}\n`);
+
+    return path;
+  };
+
+  it.each([
+    ['takes the build of this checkout', 'mine', 'mine', undefined],
+    ['refuses another build', 'older', 'mine', 'serves another build'],
+    ['refuses a server when nothing was built here', 'older', undefined, 'no build to compare it with'],
+  ])('%s', async (_, served, built, reason) => {
+    const wrong = await wrongServer(await serve(served), folder(built));
+
+    if (reason === undefined) expect(wrong).toBeUndefined();
+    else expect(wrong).toContain(reason);
+  });
+
+  it('says that nothing answers', async () => {
+    // A port the system gave, then took back.
+    const server = createServer();
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    const address = server.address();
+    const port = String(typeof address === 'object' ? address?.port : address);
+
+    await new Promise((resolve) => server.close(resolve));
+
+    expect(await wrongServer(`http://127.0.0.1:${port}`, folder('mine'))).toContain('does not answer');
   });
 });
 
