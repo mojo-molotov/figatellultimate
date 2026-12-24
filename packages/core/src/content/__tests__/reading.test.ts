@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { readingOf, WORDS_PER_MINUTE } from '../reading.js';
+import { processorTime } from './processor-time.js';
 
 /** `n` distinct-looking prose words. */
 const prose = (n: number): string => Array.from({ length: n }, (_, index) => `mot${String(index)}`).join(' ');
@@ -67,12 +68,14 @@ describe('readingOf', () => {
     expect(words).toBeGreaterThan(1);
   });
 
-  // From half a second to over ten when each opening was read to the end of the text.
+  // From two seconds to over forty when each opening was read to the end of the text; some thirty milliseconds now.
   it.each(['![](', '[', '[a](b "', '[a](b(', 'a.'])('reads a long text of “%s” at once', (opening) => {
-    const text = opening.repeat(200_000 / opening.length);
-    const start = Date.now();
+    const text = opening.repeat(400_000 / opening.length);
 
-    expect(readingOf(text, 'en').minutes).toBeGreaterThan(0);
-    expect(Date.now() - start).toBeLessThan(1_000);
+    const time = processorTime(() => {
+      expect(readingOf(text, 'en').minutes).toBeGreaterThan(0);
+    });
+
+    expect(time).toBeLessThan(1_000);
   });
 });

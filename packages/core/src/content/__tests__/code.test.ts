@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { withoutCode } from '../code.js';
+import { processorTime } from './processor-time.js';
 
 describe('withoutCode', () => {
   it.each([
@@ -56,15 +57,16 @@ describe('withoutCode', () => {
     expect(withoutCode(`a \` b\n${line}`)).toBe(`a \` b\n${line}`);
   });
 
-  // Each took seconds when its time grew with the square of the text or more; milliseconds are enough.
+  // Each took seconds when its time grew with the square of the text or more; some thirty milliseconds now.
   it.each([
-    ['runs of backquotes left open', Array.from({ length: 500 }, (_, index) => '`'.repeat(index + 1)).join(' x ')],
-    ['quotations in one another', `${'>'.repeat(100_000)} x`],
+    ['runs of backquotes left open', Array.from({ length: 900 }, (_, index) => '`'.repeat(index + 1)).join(' x ')],
+    ['quotations in one another', `${'>'.repeat(400_000)} x`],
   ])('reads a long text of %s at once', (_, text) => {
-    const start = Date.now();
+    const time = processorTime(() => {
+      expect(withoutCode(text)).toBe(text);
+    });
 
-    expect(withoutCode(text)).toBe(text);
-    expect(Date.now() - start).toBeLessThan(1_000);
+    expect(time).toBeLessThan(1_000);
   });
 
   it('leaves a mark for each character of a span when asked, none of a block', () => {
