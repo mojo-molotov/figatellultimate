@@ -34,6 +34,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -261,7 +262,22 @@ export function isSite(text: string): boolean {
   return URL.canParse(text) && /^https?:$/.test(new URL(text).protocol);
 }
 
-const isHere = (site: string): boolean => /^(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(new URL(site).hostname);
+/**
+ * Whether an address is served by this machine, whose build must then be the one served: its loopback, every address
+ * at once (`0.0.0.0`, `[::]`, which a server started with `-H 0.0.0.0` prints), or the machine's own name.
+ *
+ * @param site - An address, as `isSite` accepts it.
+ * @param machine - The machine's name; `os.hostname()` unless a test gives another.
+ * @returns `true` when the server runs here.
+ *
+ * @example
+ * isHere('http://0.0.0.0:3000'); // true
+ */
+export function isHere(site: string, machine = hostname()): boolean {
+  const host = new URL(site).hostname.toLowerCase();
+
+  return /^(?:localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0|\[::\])$/.test(host) || host === machine.toLowerCase();
+}
 
 /**
  * Why a server is not the one to walk.

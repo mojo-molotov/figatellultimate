@@ -7,7 +7,17 @@ import { Script } from 'node:vm';
 import { FileSystem } from '@japa/file-system';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 
-import { againOf, isSite, LABELS, LOOKS, missingTools, pickDevice, readWalk, wrongServer } from '../iphone/check.ts';
+import {
+  againOf,
+  isHere,
+  isSite,
+  LABELS,
+  LOOKS,
+  missingTools,
+  pickDevice,
+  readWalk,
+  wrongServer,
+} from '../iphone/check.ts';
 import { createRelay, openings, type Recording } from '../iphone/record.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
@@ -112,6 +122,19 @@ describe('iphone:check, the server', () => {
 
     if (reason === undefined) expect(wrong).toBeUndefined();
     else expect(wrong).toContain(reason);
+  });
+
+  it.each([
+    ['http://localhost:3000', true],
+    ['http://127.0.0.1:3000', true],
+    ['http://[::1]:3000', true],
+    ['http://0.0.0.0:3000', true],
+    ['http://[::]:3000', true],
+    ['http://Studio.local:3000', true],
+    ['http://192.168.1.20:3000', false],
+    ['https://example.com', false],
+  ])('takes %s for this machine: %s', (site, expected) => {
+    expect(isHere(site, 'studio.local')).toBe(expected);
   });
 
   it('says that nothing answers', async () => {

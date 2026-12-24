@@ -18,7 +18,8 @@ const PRIVATE: readonly (readonly [string, RegExp])[] = [
   ['a home folder', /(?<![\w.-])\/(?:Users|home)\/(?!runner\b)[\w.-]+|[A-Z]:\\Users\\/],
   ['a temporary folder', /\/private\/(?:tmp|var)\//],
   ['an email address', /[\w.+-]+@[\w-]+\.[a-z]{2,}/i],
-  ['a key', /\b(?:gh[opsu]_|github_pat_|npm_|sk-|AKIA)\w{12,}/],
+  // Anthropic's and OpenAI's keys carry a hyphen of their own: `sk-ant-api03-…`, `sk-proj-…`.
+  ['a key', /\b(?:(?:gh[opsu]_|github_pat_|npm_|AKIA)\w{12,}|sk-[\w-]{12,})/],
 ];
 
 /** The date a text gives, as written (`2026-12` or `2026-12-23`): `undefined` when it gives none. */
@@ -86,6 +87,14 @@ describe('the research notes', () => {
       expect(faultsOf(readFileSync(join(NOTES, page), 'utf8'), latestToday()), page).toEqual([]);
   });
 
+  it('keep their index and their schema publishable too @allure.label.tag:docs', () => {
+    const others = [join(NOTES, 'index.md'), join(NOTES, '..', 'schema.md')].map((path) => readFileSync(path, 'utf8'));
+
+    expect(others.flatMap((text) => PRIVATE.filter(([, pattern]) => pattern.test(text)).map(([what]) => what))).toEqual(
+      [],
+    );
+  });
+
   it('are all in the index, and link to pages that exist @allure.label.tag:docs', () => {
     const pages = pagesOf();
 
@@ -118,6 +127,7 @@ describe('the research notes', () => {
     ['nothing in the path of an address', `${ENTRY}- See [it](https://example.org/home/start).\n`, []],
     ['an email address', `${ENTRY}- redo: ask ada@example.com\n`, ['holds an email address']],
     ['a key', `${ENTRY}- redo: ghp_${'a1'.repeat(12)}\n`, ['holds a key']],
+    ['an Anthropic key', `${ENTRY}- redo: sk-ant-api03-${'a1'.repeat(12)}\n`, ['holds a key']],
     ['a missing date', ENTRY.replace(/- date.*\n/, ''), ['A menu weighs 2 kB: no date']],
     ['nothing in an entry dated today', ENTRY.replace('2026-12-20', TODAY), []],
     ['a date to come', ENTRY.replace('2026-12-20', '2027-01-02'), ['A menu weighs 2 kB: dated after today']],
