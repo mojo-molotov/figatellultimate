@@ -135,6 +135,21 @@ The sheet of the article leaves with the others, blank on both sides, or the art
 
 **The test that passed on the wrong fix** looked for the double on long jumps alone, and never at the order of what is seen. It now asks, on what is sent to the graphics card, whether the text of the target can be seen in two places in one frame: never, over 11 turns at both ends, and in 82 frames of 284 on an unfinished version, which shows that it can fail. With it, 27 cases of clicks and interruptions. In Brave without a window, the last version in English only: not in Safari nor Firefox, not in the light theme, not on the site online.
 
+### The thickness of the cover
+
+Its reader found that the cover had lost its thickness on long jumps. The cover is one sheet, without volume: its thickness is a flat band of color along the free edge, painted by the shader.
+
+| | Before | After |
+| --- | --- | --- |
+| Width of the band, in page pixels | 3 | 42, after a try at 14 |
+| Its color | `[0.15, 0.15, 0.155]` | `[0.227, 0.227, 0.239]`, `#3a3a3d` |
+
+- **The band was drawn as intended, and could hardly be seen**: 3 px of dark gray on a black cover.
+- **The first explanation was incomplete.** The code showed that the cover comes out from 4 pages on, which says nothing of a thickness missing on a long jump. Frames of the old and the new version, side by side, did.
+- Only the sheet of the cover uses these two values: neither the time nor the order of the pages moved.
+
+Its reader accepted it as "not perfect, but enough". A real side face, with its own light, was not tried: it comes next if the band looks too flat. Not checked: the light theme, Safari, Firefox, a phone, a tablet. At 42 px, only a frame of the front cover was looked at, and the turns at the ends of the book were last run at 14 px.
+
 ### How long it lasts
 
 The animation knew "one" and "several", never "how many": two pages took more than twice as long as one, then almost nothing changed up to seven. From the click to the real page, in Brave (measured):
