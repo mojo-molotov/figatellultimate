@@ -20,7 +20,7 @@ There are no architecture, spec, roadmap or decision documents: **the code and t
 
 ## Skills
 
-A task one of these covers starts by reading its skill, `.claude/skills/<name>/SKILL.md`: this file says what the rules are, a skill says how to do the work, and holds the rules of that work alone. `tooling/__tests__/repo-skills.test.ts` checks that this table lists them all, and that the files they name exist.
+A task one of these covers starts by reading its skill, `.claude/skills/<name>/SKILL.md`: this file says what the rules are, a skill says how to do the work, and holds the rules of that work alone. A skill written for this work lives there, never in a personal folder, even when it is "for Claude". `tooling/__tests__/repo-skills.test.ts` checks that this table lists them all, and that the files they name exist.
 
 | Skill | Read it to |
 | --- | --- |
