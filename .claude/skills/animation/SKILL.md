@@ -28,9 +28,10 @@ Most of it was learned on two animations built for another documentation site, f
 - **A click halfway is ordinary use.** Keep a position and a speed for each thing, updated at each frame, rather than a timeline that has to finish. A new destination changes the target. A movement sent back brakes, waits, then leaves: reversed at once, it reads as a bug.
 - **One clock for what moves together.** A height and a scroll that add up on the screen are set in the same frame, from the place the reader must see.
 - **Lock what must not be clicked, all of it**: `inert` on the whole block, not two buttons nor a faded look, or the keyboard still reaches the rest. Give it back when the movement looks finished, not when the last timer ends, with the focus where it was.
-- **Never show the same content twice**, still in one place and moving over itself in another: it seems to shimmer.
+- **Never show the same content twice**, still in one place and moving over itself in another, or pale on one part just before it arrives on the next: it seems to shimmer, or to come twice.
 - **The last frame is the real page.** Same nodes, same pixels: move what is there rather than draw it again on arrival, and remove a moving part only once nothing of it, nor of its shadow, is visible.
 - **A window that resizes, a menu that opens, a theme that changes, a page left with Back**: drop the movement and show its end. The same when the drawing fails once, or the graphics card is taken away.
+- **A flourish is earned by the distance, not by the destination.** A book that shows its cover on the way to its last page is right from the first one, and absurd from the page beside it: the code asked where the turn ended, never how far it went. Give the limit a name and a figure.
 
 ## When it does not play
 
@@ -61,9 +62,9 @@ In React, reach the nodes through refs, and keep the copies out of the tree that
 3. **Compare the last frame with the real page**, pixel by pixel.
 4. **Read a performance trace** while it moves: no repeated `Paint` for what should only be composited, no long task. Measure alone: several browsers at once make slow frames that nobody sees.
 5. **Try the reader's browser**, then the three engines. A decor of the reports jerked in WebKit alone.
-6. **Go through the cases**: once, several in a row, both directions, both themes, both languages, a phone's width, a click that goes further, one that goes back, three quick clicks, Back and Forward, leaving halfway, the first and the last. **A fault reported in one direction is looked for in the other before answering**: it was there, for a few frames, and nobody had said so.
-7. **Beside each check, write what it does not look at.** Twenty-three cases passed while every page turned the wrong way: they saw that a turn played and ended on the right page, and nobody had written that they ignored its direction. That needs no film: read the value the code gives to what it draws, and shuffle the menu, which must change nothing.
-8. **Click with a real mouse too**: a script clicks a locked link. And check that the version on the screen is the one just built: an old log and a cached page were each read for the new one.
+6. **Go through the cases**: once, several in a row, both directions, both themes, both languages, a phone's width, a click that goes further, one that goes back, three quick clicks, Back and Forward, leaving halfway, the first and the last. **Go to a special place by the short way too**: the end of the book had been designed and judged on the jump from the first page to the last, and its neighbor was the one that looked wrong. **A fault reported in one direction is looked for in the other before answering**: it was there, for a few frames, and nobody had said so.
+7. **Beside each check, write what it does not look at.** Twenty-three cases passed while every page turned the wrong way: they saw that a turn played and ended on the right page, and nobody had written that they ignored its direction. That needs no film: read the value the code gives to what it draws, and shuffle the menu, which must change nothing. Count the frames where the fault is there, before the fix and after it.
+8. **Click with a real mouse too**: a script clicks a locked link. And check that the version on the screen is the one just built, with a new browser profile after each build: an old log and a cached page were each read for the new one. **A figure that a fix leaves exactly as it was** is first a sign of that.
 9. **Say what was not seen**: a phone, a browser, a real reader. A formula that was calculated is not an animation that was watched.
 
 A test keeps the logic (the target after a click, the end state, reduced motion), through what the page shows. How it looks is judged by eye, and the user has the last word.
