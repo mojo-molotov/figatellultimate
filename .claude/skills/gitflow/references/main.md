@@ -15,6 +15,7 @@ Read whole before a batch, a release or a hotfix. The branches, the trains and t
 A batch is ready when, on the very commit of `dev` it takes:
 
 - every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. Say what it gave in the batch's description, under `## Tests reviewed`. A hotfix does not wait for this: only the tests it touches are reviewed;
+- the lessons its trains kept are in the skills, a line for each under `## Lessons`;
 - CI is green;
 - on a Mac with Xcode, `pnpm iphone:check` passes on the example built from that commit; elsewhere, the batch's pull request says it was not run;
 - the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
@@ -46,7 +47,7 @@ When the user asks to merge before all this is done, name each workflow that is 
 
    Vercel deploys a preview of the `batch/*` branch: check the pages the batch changes there.
 
-4. Note the head whose checks and pages you read, at the time you read them (`gh pr view <n> --json headRefOid --jq .headRefOid`). Once the user agrees, merge that one with `node tooling/main-merge.ts <n> <head read>`, never by hand: it refuses a head pushed since, a commit that `dev` does not hold, a workflow not green on that very commit, and says why. It marks the head `Ready for main`, then merges it by **merge commit**. It asks for no review of the code: each commit was read on its train.
+4. Note the head whose checks and pages you read, at the time you read them (`gh pr view <n> --json headRefOid --jq .headRefOid`). Once the user agrees, merge that one with `node tooling/main-merge.ts <n> <head read>`, never by hand: it refuses a head pushed since, a commit that `dev` does not hold, a lesson that one of its trains kept and no line under `## Lessons` answers, a workflow not green on that very commit, and says why. It marks the head `Ready for main`, then merges it by **merge commit**. It asks for no review of the code: each commit was read on its train.
 
    Then delete its branch, and check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
 

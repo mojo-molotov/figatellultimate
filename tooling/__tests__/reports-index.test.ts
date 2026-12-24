@@ -302,7 +302,8 @@ describe('renderIndex', () => {
   it('escapes every text it writes @allure.label.tag:security', () => {
     const html = renderIndex([{ family: 'x"><script>', title: 't', frequency: '<b>&</b>' }]);
 
-    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('x"><script>');
+    expect(html).toContain('x&quot;&gt;&lt;script&gt;');
     expect(html).not.toContain('<b>&</b>');
     expect(html).toContain('&lt;b&gt;&amp;&lt;/b&gt;');
   });

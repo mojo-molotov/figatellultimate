@@ -1,6 +1,6 @@
 ---
 name: docs-writing
-description: Write and edit the prose people read on a project's site, in French and English, so that it reads as written by a careful person and not generated - technical documentation pages (tutorials, how-to guides, reference, explanations), the home page and other editorial pages (landing, about, announcements), the troubleshooting page. Covers page type, headings, openings, sentence shape, the "slop" tells of generated text and their fixes, a scanner that flags them, and the site's mascots (the Corsicamons: which one, which mood, where, and how rarely). Use this skill whenever the user asks to write, rewrite, edit, review, shorten or "de-slop" a documentation page, a README section meant for readers, the home page or a landing page, adds or moves a Corsicamon or a speech bubble, documents an error or a fix, or complains that the site's text sounds generated, flat, pompous, dense or "slop", even if they only say "this page is bad" or "rewrite the intro".
+description: Write and edit the prose people read on a project's site, in French and English, so that it reads as written by a careful person and not generated - technical documentation pages (tutorials, how-to guides, reference, explanations), the home page and other editorial pages (landing, about, announcements), the troubleshooting page. Covers page type, headings, openings, sentence shape, the "slop" tells of generated text and their fixes, a scanner that flags them, and the site's mascots (the Corsicamons - which one, which mood, where, and how rarely). Use this skill whenever the user asks to write, rewrite, edit, review, shorten or "de-slop" a documentation page, a README section meant for readers, the home page or a landing page, adds or moves a Corsicamon or a speech bubble, documents an error or a fix, or complains that the site's text sounds generated, flat, pompous, dense or "slop", even if they only say "this page is bad" or "rewrite the intro".
 ---
 
 # Writing documentation and site pages
@@ -56,7 +56,7 @@ The faults found most often, this project's included. The catalogue, in French a
 - an opening that restates the title or the description, a sentence that restates the snippet;
 - what the tool checks, prints or explains on screen by itself, and reassurance about errors at the end of a step;
 - what another page already says, unless the reader needs it here to act;
-- a pointer to a distant page (« Le détail est dans [X] »): link only where a word of the sentence is the natural link, or for the one onward step a page leads to;
+- a pointer to a distant page (« Le détail est dans [X] »): never between two pages of the documentation, which do not link each other; elsewhere, link only where a word of the sentence is the natural link, or for the one onward step a page leads to;
 - a spatial reference (« ci-dessous », "above"), a line about the site's own interface;
 - an internal constant or a benchmark, unless the reader sets it;
 - what a user notices by using the site: keyboard moves, animations, what collapses on a phone. A prop stays only when the developer must pass it.

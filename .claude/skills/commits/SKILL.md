@@ -1,6 +1,6 @@
 ---
 name: commits
-description: Write figatellultimate's commit messages so that commitlint accepts them the first time, and split work into commits without losing or mixing changes - the Conventional Commits types and scopes used here, the 100-character limit on every line, the body and trailer, checking a message before committing, and recovering when a commit is refused. Use this skill whenever you are about to run git commit, write or propose a commit message, split changes into several commits, or when commitlint or the husky commit-msg hook refuses a commit, even if the user only says "commit", "commit and push" or "propose a message".
+description: Write figatellultimate's commit messages so that commitlint accepts them the first time, and split work into commits without losing or mixing changes - the Conventional Commits types and scopes used here, the 100-character limit on every line, the body and trailer, checking a message before committing, and recovering when a commit is refused. Use this skill whenever you are about to run git commit, write or propose a commit message, split changes into several commits, or when commitlint or the commit-msg hook refuses a commit, even if the user only says "commit", "commit and push" or "propose a message".
 ---
 
 # Commits
@@ -9,7 +9,7 @@ A refused commit costs a round trip, and a refused commit in a chain of commits 
 
 ## The rules commitlint enforces
 
-`commitlint.config.js` extends `@commitlint/config-conventional`; the husky `commit-msg` hook runs it on every commit.
+`commitlint.config.js` extends `@commitlint/config-conventional`; the `commit-msg` hook (`.husky/`) runs it on every commit.
 
 | Part | Rule |
 |---|---|
@@ -32,7 +32,7 @@ The 100-character limit on body lines is the one most often broken: a paragraph 
 ## Writing the message
 
 - **Subject**: what the commit does, imperative and lowercase, about 50 to 80 characters: `fix(next16): lay out a locale's home page without a table of contents`. Product names keep their case inside the subject (`Next.js`, `Tailwind`), but never as its first word.
-- **Body**: why, and what a reviewer would not guess from the diff, in two to five wrapped lines. No ids, no ticket numbers, no process traces ("as asked").
+- **Body**: why, and what a reviewer would not guess from the diff, in two to five wrapped lines. No process traces ("as asked"), and no ids nor ticket numbers in the sentences: an issue is named in the footer alone, `Refs #<n>` while its proof is pending (**issue-delivery**).
 - **Trailer**: the attribution line the session gives, after a blank line, copied as it is given: it names the model at work.
 - **Changeset**: a change to a package goes with one (the npm-release skill says how to write it).
 
@@ -55,7 +55,7 @@ Check the code after its last edit, a formatter's included: Prettier, then `esli
 3. Commit, and stop the chain if it fails: join the steps with `&&`, never with `;`, so that a refused commit leaves the next `git add` and `git commit` unrun.
 4. Next group.
 
-Never commit the `AGENTS.md` that Next generates beside the example. Commit and push only when the user asks.
+Never commit the `AGENTS.md` that Next generates beside the example. Finished work is committed and pushed without asking each time, on its branch and with its pull request, never on `main` nor `dev`.
 
 ## When a commit is refused
 

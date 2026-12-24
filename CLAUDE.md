@@ -20,7 +20,7 @@ There are no architecture, spec, roadmap or decision documents: **the code and t
 
 ## Skills
 
-A task one of these covers starts by reading its skill, `.claude/skills/<name>/SKILL.md`: this file says what the rules are, a skill says how to do the work, and holds the rules of that work alone. `tooling/__tests__/repo-skills.test.ts` checks that this table lists them all, and that the files they name exist.
+A task one of these covers starts by reading its skill, `.claude/skills/<name>/SKILL.md`: this file says what the rules are, a skill says how to do the work, and holds the rules of that work alone. A skill written for this work lives there, never in a personal folder, even when it is "for Claude". `tooling/__tests__/repo-skills.test.ts` checks that this table lists them all, and that the files they name exist.
 
 | Skill | Read it to |
 | --- | --- |
@@ -28,6 +28,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `accessible-interaction` | build or change a component or an interactive report |
 | `agent-code-review` | review a skill, a plugin, an MCP server or a hook before installing it, or a suspicious pull request when asked |
 | `agent-loops` | choose a loop, its proof, its stop and its cap before repeating work |
+| `animation` | make something move on a page, or find why it flickers, jerks or jumps at its end |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
 | `backlog-consolidation` | organize tracking epics, waves, cross-references, and duplicate closures |
@@ -41,6 +42,8 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `dependabot` | merge Dependabot's pull requests on trains of their own, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
 | `docs-writing` | write the documentation and any prose of the example site |
+| `exercises` | cut a plan or a run of tasks into exercises, do them, correct them, put what they taught into the skills |
+| `experiments` | keep a backlog of research, try an idea small, judge it and learn from it |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
 | `home-copywriting` | write the home page or a landing page |
@@ -50,6 +53,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
+| `llms-wiki` | search and feed `.ai/wiki/`, where language models keep figures, dead ends and readings |
 | `measure-before-optimizing` | propose or implement a performance optimization |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
@@ -64,6 +68,8 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `session-handoff` | stop a work session or resume one without losing or repeating work; write `TODO.md`, sort its raw notes |
+| `session-lessons` | reread past sessions: what the user had to repeat, which rules did not hold, which notes became false |
+| `short-commands` | give the user a command to type or a text to copy, or start a script from the internet: the notice to read it first, the review together |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `skill-review` | search the web each week for what could enrich the skills; review each month whether they still help: too long, repeated, or holding Claude back; and whether the AI conventions the library follows have changed |
 | `split-instructions` | split a `CLAUDE.md` grown too long: what stays, what moves into a skill, the proof that nothing was lost |
@@ -75,19 +81,19 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `verify` | try a change by running the project as a user does, before calling it done |
 | `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
 
-**Two reviews of the skills come due by date**, and nothing else starts them. At the start of a session, compare the two dates kept in `TODO.md` with today's: each week, from Monday, what the web could add to them; each month, what to take away from them, with a Claude model only. Both are in the skill-review skill.
+**Two reviews of the skills come due by date**, and nothing else starts them. At the start of a session, compare the two dates kept in `TODO.md` with today's: each week, from Monday, what the web could add to them; each month, what to take away from them, with a Claude model only. Both are in the skill-review skill, and the weekly one comes with a pass of session-lessons.
 
 ## Workflow
 
 Write GitHub issues, pull requests and **all comments** on them in **English**. An issue goes from issue-pickup to issue-delivery, through gitflow, commits and ci-triage.
 
-1. **Questions**: an open design decision is asked with AskUserQuestion, at most 4 questions of 2 to 4 options, the recommended one first and marked. Each question recalls its context, with a `preview` when variants need to be compared. If the user answers outside the options or postpones, follow their answer without insisting. What has an obvious conventional answer is not asked: choose, and say so.
+1. **Questions**: one from the user is answered in the first line of the next text, before any more work. An open design decision is asked with AskUserQuestion, at most 4 questions of 2 to 4 options, the recommended one first and marked. Each question recalls its context, with a `preview` when variants need to be compared. If the user answers outside the options or postpones, follow their answer without insisting. What has an obvious conventional answer is not asked: choose, and say so. **A command the user has to type, or a text they asked to copy, is short, given alone, and ends the turn; a script, theirs to run or yours to start from the internet, comes with the notice to read it first** (the short-commands skill).
 2. **Existing tests first**: before writing any test, a tooling one included, follow the test-upkeep skill: strengthen, widen or add a row to a test that exists. A new test is the last resort, and the commit's body says why none could be widened.
 3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
 4. **Implement** the smallest increment that makes the tests pass, one module at a time.
 5. **Document in the code**, as above; the README only if the usage example changes.
 6. **Check**: the tests of what changed as you go, `pnpm check` once at the end, then the change itself, run as a user would (the verify skill).
-7. **Prepare the review**: a changeset for changed packages, the result summarized, a Conventional Commit message proposed. **Commit only on request**, push only on request.
+7. **Prepare the review**: a changeset for changed packages, the result summarized, a Conventional Commit message proposed. **Finished work is committed and pushed without asking**, on its own branch, with its pull request; a merge into `main` and a publication wait for the user's word.
 
 ### The todolist
 
@@ -95,10 +101,10 @@ Write GitHub issues, pull requests and **all comments** on them in **English**. 
 
 ### After a review
 
-Each finding of a review or an audit, and **each mistake the user points out**, is sorted without waiting to be asked: a slip in this diff, or a fault the next change could make again. For one that could come back, look for the same fault elsewhere in the repository, fix each place, then keep it from returning: a test or a lint rule where one can catch it, else the skill whose work would have avoided it, in the same pull request or the next. "Learn from it" means that a file changes, and the answer names it.
+Each finding of a review or an audit, and **each mistake the user points out**, is sorted without waiting to be asked: a slip in this diff, or a fault the next change could make again. For one that could come back, look for the same fault elsewhere in the repository, fix each place, then keep it from returning: a test or a lint rule where one can catch it, else the skill whose work would have avoided it, in the same pull request or the next, or in lots when many reviews are coming (the gitflow skill). "Learn from it" means that a file changes, and the answer names it.
 
-- **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons.
-- A rule enters a skill once two pull requests have shown the fault, or the user has pointed it out, never as generic advice. Seen once, it is fixed, looked for elsewhere and tested, and the review says `none: seen once`. A rule says why, with **one** case, the most telling: a list of cases buries the rule. A new case replaces a weaker one, or goes into the skill's `references/`. A rule that a later finding contradicts is corrected; one that did not prevent a repeat is rewritten, or becomes a test.
+- **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons, and `tooling/main-merge.ts` a batch while one is still to write.
+- A rule enters a skill once two pull requests have shown the fault, or the user has pointed it out or gives a source to learn from, named as such; never as generic advice. A fault seen once, and how a rule is written, are in the skill-review skill.
 - **Anthropic's official guidance wins** over a rule written here, the most recent article first, and is applied without asking. Two exceptions: no agent in CI, ever, and nothing that costs API usage.
 
 ## Branches

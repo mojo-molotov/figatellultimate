@@ -12,7 +12,7 @@ pnpm --filter figatellultimate-example-next example:build
 pnpm iphone:check
 ```
 
-`--site <url>` reads another site, `--look Plein+Clair` another look, `--steps 15` walks longer. The walk is drawn at random: `--seed <number>`, printed with each result, plays the same one again. Leave the simulator alone meanwhile, a click in it counts as a touch.
+It refuses a server on this machine that serves another build than this checkout's. `--site <url>` reads another site, `--look Plein+Clair` another look, `--steps 15` walks longer. The walk is drawn at random: `--seed <number>`, printed with each result, plays the same one again. Leave the simulator alone meanwhile, a click in it counts as a touch.
 
 ## On a real phone
 

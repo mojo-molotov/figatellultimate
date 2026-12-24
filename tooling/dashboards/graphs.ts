@@ -1,10 +1,10 @@
 /**
- * Dedicated mobile-first Architecture & Dependency Explorer (`arch-graphs/index.html`).
+ * Dedicated mobile-first Architecture and dependencies (`arch-graphs/index.html`).
  *
- * Modular tabs: Workspace Map (full-width spacious layered SVG with port-distributed arrows & tiered arcs + Direct /
+ * Modular tabs: Map (full-width spacious layered SVG with port-distributed arrows & tiered arcs + Direct /
  * Transitive blast radius + Shortest Path A -> B tracer + zoom + SVG export + multi-column inspector), Package
- * Explorer (mobile select + desktop rail + full-width airy file-dependency SVG + table), Coupling Matrix (spacious
- * cross-highlighted heatmap + Instability Index), Violations & Cycles (shown only when non-empty), and Rendered/Raw
+ * Explorer (mobile select + desktop rail + full-width airy file-dependency SVG + table), Matrix (spacious
+ * cross-highlighted heatmap + Instability), Cycles and violations (shown only when non-empty), and Rendered/Raw
  * `architecture.md`.
  */
 import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
@@ -556,6 +556,23 @@ function bindFlowNode(node: SVGElement, label: string, pick: () => void): void {
   });
 }
 
+/** Lets go of what is selected in a drawing: by a click where nothing is drawn, or by Escape, the focus kept. */
+function bindLetGo(canvas: HTMLElement, clear: () => void): void {
+  canvas.addEventListener('click', clear);
+  canvas.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    const node = document.activeElement;
+    const id = node instanceof SVGElement ? node.dataset['id'] : undefined;
+    const panel = canvas.closest('[role="tabpanel"]');
+
+    clear();
+
+    if (node?.isConnected === false && id !== undefined)
+      panel?.querySelector<SVGElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
+  });
+}
+
 function drawMermaidFlowchartSvg(
   rt: DashRuntime,
   code: string,
@@ -725,6 +742,14 @@ function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) 
     highlight('');
     onSelect('');
   });
+  // Here rather than by a redraw, which would take the focused node away.
+  svg.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    event.stopPropagation();
+    highlight('');
+    onSelect('');
+  });
   highlight(selected);
 }
 
@@ -752,8 +777,8 @@ function renderWorkspaceInspector(
 
   if (sel === undefined) {
     inspector.append(
-      rt.el('h3', undefined, 'All workspace packages'),
-      rt.el('p', 'card-note', 'Tap any package node above to inspect its dependencies, blast radius, or trace a path.'),
+      rt.el('h3', undefined, 'All packages'),
+      rt.el('p', 'card-note', 'Select a package above to see its dependencies, or the path to another one.'),
     );
 
     return;
@@ -1465,11 +1490,11 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const left = rt.el('div');
 
   left.append(
-    rt.el('h2', undefined, 'Workspace Dependency Architecture'),
+    rt.el('h2', undefined, 'Dependencies between packages'),
     rt.el(
       'p',
       'card-note',
-      'Tap a package to inspect its fan-out and fan-in, toggle Transitive for full blast radius, or search any package or file path.',
+      'Select a package to see what it imports and what imports it. Transitive adds the indirect ones.',
     ),
   );
   const toolbar = rt.el('div', 'controls');
@@ -1537,7 +1562,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   let targetId = '';
   let latestSvg: SVGElement | undefined;
 
-  const panHint = rt.el('p', 'pan-hint', 'Swipe horizontally to pan the full diagram. Tap any node to focus.');
+  const panHint = rt.el('p', 'pan-hint', 'Swipe sideways to see the whole diagram.');
   const inspector = rt.el('aside', 'inspector');
   const adjContainer = rt.el('div');
 
@@ -1774,7 +1799,7 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
     layerBar.append(btn);
   }
 
-  canvas.addEventListener('click', () => {
+  bindLetGo(canvas, () => {
     if (selectedId === '') return;
 
     selectedId = '';
@@ -1897,7 +1922,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   const isolateBtn = rt.el('button', 'ctl-btn', 'Isolate');
 
   headCtls.append(fileSearch, transitiveBtn, isolateBtn, copyLinkBtn);
-  head.append(rt.el('h2', undefined, 'Internal Package File Explorer'), headCtls);
+  head.append(rt.el('h2', undefined, 'Files of a package'), headCtls);
 
   const searchHitsBox = rt.el('div', 'search-results');
 
@@ -2098,7 +2123,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     );
     const pkgCanvas = rt.el('div', 'svg-canvas compact');
 
-    pkgCanvas.addEventListener('click', () => {
+    bindLetGo(pkgCanvas, () => {
       if (selectedFile === '') return;
 
       selectedFile = '';
@@ -2348,8 +2373,8 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     const card = rt.el('section', 'card');
 
     card.append(
-      rt.el('h2', undefined, 'Workspace Coupling Matrix'),
-      rt.el('p', 'card-note', 'Row imports column. Hover or tap any cell to cross-highlight row and column.'),
+      rt.el('h2', undefined, 'Imports between packages'),
+      rt.el('p', 'card-note', 'The package of the row imports the package of the column.'),
     );
     const wrap = rt.el('div', 'table-wrap');
 
@@ -2419,7 +2444,7 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     const instCard = rt.el('section', 'card');
 
     instCard.append(
-      rt.el('h2', undefined, 'Instability Index'),
+      rt.el('h2', undefined, 'Instability'),
       rt.el(
         'p',
         'card-note',
@@ -2463,7 +2488,7 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     const card = rt.el('section', 'card');
 
     card.append(
-      rt.el('h2', undefined, 'Cycles & Boundary Violations'),
+      rt.el('h2', undefined, 'Cycles and boundary violations'),
       rt.el('pre', 'doc-pre', JSON.stringify({ cycles, violations }, null, 2)),
     );
     healthPanel.append(card);
@@ -2518,8 +2543,8 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
     let latestSvg: SVGElement | undefined;
 
     left.append(
-      rt.el('h2', undefined, blocks.length === 1 ? 'Mermaid Dependency Flow' : `Mermaid Diagram #${String(bIdx + 1)}`),
-      rt.el('p', 'card-note', 'Rendered live from architecture.md. Select a box to trace what it reaches.'),
+      rt.el('h2', undefined, blocks.length === 1 ? 'Dependency diagram' : `Mermaid Diagram #${String(bIdx + 1)}`),
+      rt.el('p', 'card-note', 'Drawn from architecture.md. Select a box to see what it leads to.'),
       rt.legend([
         { color: 'var(--fg-soft)', label: 'Runtime import', shape: 'line' },
         { color: 'var(--fg-soft)', label: 'Type-only import', shape: 'dash' },
@@ -2544,7 +2569,7 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
     );
     head.append(left, ctls);
 
-    const hint = rt.el('p', 'pan-hint', 'Swipe horizontally to pan the flowchart. Tap any node to highlight arrows.');
+    const hint = rt.el('p', 'pan-hint', 'Swipe sideways to see the whole diagram.');
 
     const draw = (): void => {
       lrBtn.setAttribute('aria-pressed', String(dir === 'LR'));
@@ -2595,6 +2620,12 @@ function mountMermaidTab(rt: DashRuntime, raw: unknown): void {
     const details = rt.el('details', 'mermaid-details');
 
     details.append(rt.el('summary', undefined, 'View Mermaid source'), rt.el('pre', 'doc-pre', code));
+    bindLetGo(canvas, () => {
+      if (selectedId === '') return;
+
+      selectedId = '';
+      draw();
+    });
     draw();
     card.append(head, canvas, hint, details);
     panel.append(card);
@@ -2773,7 +2804,7 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
   panel.append(card);
 }
 
-/** Renders the interactive Architecture & Dependency Explorer HTML from `files/graphs.json`. */
+/** Renders the interactive Architecture and dependencies HTML from `files/graphs.json`. */
 export function renderGraphsDashboard(
   rawJson: unknown,
   options: DashboardRun & {
@@ -2830,7 +2861,7 @@ export function renderGraphsDashboard(
 
   return renderDashboardPage({
     family: 'arch-graphs',
-    title: 'Architecture & Dependency Explorer',
+    title: 'Architecture and dependencies',
     subtitle: hasProblems
       ? 'Open the failed check to locate the packages and files involved.'
       : complete
@@ -2838,12 +2869,12 @@ export function renderGraphsDashboard(
         : 'Some check results are missing. Inspect the raw graph before drawing conclusions.',
     ...runOf(options),
     tabs: [
-      { id: 'map', label: 'Workspace Map', badge: String(nodesCount) },
-      { id: 'mermaid', label: 'Mermaid Flow' },
-      { id: 'explorer', label: 'Package Explorer', badge: String(pkgsCount) },
-      { id: 'matrix', label: 'Coupling Matrix' },
+      { id: 'map', label: 'Map', badge: String(nodesCount) },
+      { id: 'mermaid', label: 'Diagram' },
+      { id: 'explorer', label: 'Files', badge: String(pkgsCount) },
+      { id: 'matrix', label: 'Matrix' },
       ...(hasProblems
-        ? [{ id: 'health', label: 'Violations & Cycles', badge: String(cyclesCount + violationsCount) }]
+        ? [{ id: 'health', label: 'Cycles and violations', badge: String(cyclesCount + violationsCount) }]
         : []),
       { id: 'arch', label: 'Architecture' },
       { id: 'compare', label: 'Compare' },
@@ -2866,6 +2897,7 @@ export function renderGraphsDashboard(
       layoutMermaidNodes,
       graphZoom,
       bindFlowNode,
+      bindLetGo,
       graphUrlParams,
       setGraphUrlParams,
       bindSearchListKeys,

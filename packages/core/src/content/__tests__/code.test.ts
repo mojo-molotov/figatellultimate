@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { withoutCode } from '../code.js';
+import { processorTime } from './processor-time.js';
 
 describe('withoutCode', () => {
   it.each([
@@ -40,10 +41,32 @@ describe('withoutCode', () => {
   it('runs an open block to the end, and leaves an open span as text', () => {
     expect(withoutCode('before\n```sh\nHIDDEN\n\nHIDDEN')).toBe('before\n\n\n\n');
     expect(withoutCode('a ` b\n\nc ` d')).toBe('a ` b\n\nc ` d');
+    expect(withoutCode('a ```b`` c `HIDDEN` d')).toBe('a ```b`` c  d');
+  });
+
+  it.each([
+    ['opens no span', 'a \\`b` c', 'a \\`b` c'],
+    ['stays before the span that follows it', 'a \\``HIDDEN` b', 'a \\` b'],
+    ['is an ordinary one after an escaped backslash', 'a \\\\`HIDDEN` b', 'a \\\\ b'],
+    ['closes a span all the same, where a backslash is text', 'a `HIDDEN\\` b', 'a  b'],
+  ])('knows that an escaped backquote %s', (_, text, prose) => {
+    expect(withoutCode(text)).toBe(prose);
   });
 
   it.each(['## c ` d', '- c ` d', '2. c ` d', '> - c ` d'])('never takes “%s” into a span opened above it', (line) => {
     expect(withoutCode(`a \` b\n${line}`)).toBe(`a \` b\n${line}`);
+  });
+
+  // Each took seconds when its time grew with the square of the text or more; some thirty milliseconds now.
+  it.each([
+    ['runs of backquotes left open', Array.from({ length: 900 }, (_, index) => '`'.repeat(index + 1)).join(' x ')],
+    ['quotations in one another', `${'>'.repeat(400_000)} x`],
+  ])('reads a long text of %s at once', (_, text) => {
+    const time = processorTime(() => {
+      expect(withoutCode(text)).toBe(text);
+    });
+
+    expect(time).toBeLessThan(1_000);
   });
 
   it('leaves a mark for each character of a span when asked, none of a block', () => {

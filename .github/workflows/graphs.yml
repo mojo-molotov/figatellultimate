@@ -56,7 +56,7 @@ jobs:
           node --input-type=module -e "
             import counts from './dependency-graphs/counts.json' with { type: 'json' };
             if (counts.passed !== 1) {
-              console.error('::error::Architecture check failed. Inspect Violations & Cycles in the published graphs report.');
+              console.error('::error::Architecture check failed. Open the tab Cycles and violations of the published graphs report.');
               process.exit(1);
             }
           "

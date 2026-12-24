@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { defineCollection } from '../../declarations/collection.js';
 import { locale, segment, slug } from '../../declarations/grammar.js';
 import { localImageReferences } from '../images.js';
+import { processorTime } from './processor-time.js';
 
 const blog = defineCollection({
   entry: 'blogPost',
@@ -62,5 +63,38 @@ describe('localImageReferences', () => {
     expect(
       localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, '![Versioned](/img/a.png?v=2)')])[0]?.image,
     ).toBe('/img/a.png');
+  });
+
+  it.each([
+    ['a pair of brackets', '![Figure [2]: a map](/img/a.png)'],
+    ['a pair of brackets at its end', '![Figure [2]](/img/a.png)'],
+    ['a link', '![A [map](/map) of it](/img/a.png)'],
+    ['escaped brackets', String.raw`![a \[b\] c](/img/a.png)`],
+    ['an image never closed before it', '![never closed ![b](/img/a.png)'],
+  ])('reads an image whose text holds %s, whatever follows it', (_, body) => {
+    for (const after of ['', ' then [a link](/page) and prose']) {
+      const found = localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body + after)]);
+
+      expect(found.map(({ image }) => image)).toEqual(['/img/a.png']);
+    }
+  });
+
+  // Markdown pairs the brackets: what follows the opening left alone is a link, and the page shows no image.
+  it.each(['![Range [0, 1)](/a.png) then [a link](/page) end', 'Wow![ one [a](/x) two [b](/y) three'])(
+    'takes no later link for an image in “%s”',
+    (body) => {
+      expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)])).toEqual([]);
+    },
+  );
+
+  // From two seconds to over forty when each opening was read to the end of the text; some thirty milliseconds now.
+  it.each(['![', String.raw`!\\[`, String.raw`![\\`, '<img '])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(400_000 / opening.length);
+
+    const time = processorTime(() => {
+      expect(localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, text)])).toEqual([]);
+    });
+
+    expect(time).toBeLessThan(1_000);
   });
 });

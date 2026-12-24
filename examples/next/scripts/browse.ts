@@ -10,13 +10,13 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { AxeResults, ElementContext, RunOptions } from 'axe-core';
 import { chromium, type Page } from 'playwright';
 
 import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 
 import { AUTHOR_PER_PAGE } from '../demo-data.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
+import { contrastsOf } from './browse-contrast.ts';
 import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
 import { checkReaders } from './browse-readers.ts';
@@ -24,9 +24,7 @@ import { createBrowseScenarios } from './browse-scenarios.ts';
 import { frames, settled, until } from './browse-waits.ts';
 
 declare global {
-  // axe-core, injected into a page for its contrast check.
   interface Window {
-    readonly axe: { run: (context: ElementContext, options: RunOptions) => Promise<AxeResults> };
     __scrollFrames?: { path: string; y: number }[];
     __stopScrollFrames?: () => void;
   }
@@ -510,14 +508,16 @@ scenario('Navigation', 'A post, its tag and the list of the tags', async (browse
     ['breadcrumb-link', /\/tags$/],
     ['term-list-link', /\/tags\/[^/]+$/],
   ] as const) {
-    const link = page.locator(`[data-slot="${slot}"]`)[slot === 'breadcrumb-link' ? 'last' : 'first']();
+    // With Cache Components, the page just left stays in the document, hidden.
+    const links = page.locator(`[data-slot="${slot}"]`).filter({ visible: true });
+    const link = slot === 'breadcrumb-link' ? links.last() : links.first();
     const box = await link.boundingBox();
 
     check(box !== null && box.height >= 24 && box.x >= 0 && box.x + box.width <= 390, `${slot}: out of reach`);
     await link.click();
     await page.waitForURL(place, { timeout: 10_000 }).catch(() => undefined);
     check(place.test(new URL(page.url()).pathname), `${slot}: leads to ${page.url()}`);
-    await page.locator('h1').first().waitFor();
+    await page.locator('h1').filter({ visible: true }).first().waitFor();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
@@ -2698,10 +2698,13 @@ scenario('Search', 'Closing search preserves reading position', async (browser) 
 // A section's desktop pagination (`/docs`), a chunk of its own: fetched on a desktop, never on a phone, which
 // scrolls through the batches instead and hides the pagination its HTML holds.
 scenario('Listings', 'Desktop-only pagination code', async (browser) => {
-  for (const [device, viewport, expected] of [
-    ['phone', { width: 390, height: 844 }, false],
-    ['desktop', { width: 1280, height: 800 }, true],
-  ] as const) {
+  for (const [url, device, viewport, expected] of ['/docs', LISTING].flatMap(
+    (path) =>
+      [
+        [path, 'phone', { width: 390, height: 844 }, false],
+        [path, 'desktop', { width: 1280, height: 800 }, true],
+      ] as const,
+  )) {
     const page = await browser.newPage({ viewport, isMobile: device === 'phone', hasTouch: device === 'phone' });
     const fetched: Promise<boolean>[] = [];
 
@@ -2714,12 +2717,12 @@ scenario('Listings', 'Desktop-only pagination code', async (browser) => {
           ),
         );
     });
-    await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
     const pagination = (await Promise.all(fetched)).some(Boolean);
 
     check(
       pagination === expected,
-      `/docs on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
+      `${url} on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
     );
     await page.close();
   }
@@ -4112,7 +4115,7 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
 // Whole pages pass axe (WCAG 2.1 A and AA, and its best practices), as a reader meets them: every kind of page in
 // the default theme, and an article and the documentation's callouts in every site theme, light and dark. Each
 // component passes on its own; this catches what breaks once they are put together (landmarks, headings, a theme's
-// real contrast).
+// real contrast). Over a blur or a gradient axe cannot tell a contrast: those texts are measured on the page's picture.
 scenario('Accessibility', 'Full pages pass axe', async (browser) => {
   const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
   const article = '/blog/academy/linting/rule-written-then-checked';
@@ -4133,6 +4136,8 @@ scenario('Accessibility', 'Full pages pass axe', async (browser) => {
       '/series/type-discipline',
       '/no-such-page',
     ].map((url) => [url, ['maquis', 'maquis'], 'light'] as const),
+    // The glass theme, where axe can tell the contrast of almost no text.
+    ...['/', '/blog', '/archive'].map((url) => [url, ['scandola', 'scandola'], 'dark'] as const),
     // Every layout with every palette, light and dark: any combination a visitor can pick.
     ...(['maquis', 'scandola'] as const).flatMap((layout) =>
       (['maquis', 'calanque', 'scandola'] as const).flatMap((palette) =>
@@ -4184,12 +4189,26 @@ scenario('Accessibility', 'Full pages pass axe', async (browser) => {
 
     check(passed > 0, `${url}, ${site} ${scheme}: axe checked nothing`);
     check(violations.length === 0, `${url}, ${site} ${scheme}: ${violations.join('; ')}`);
+
+    const { measured, unseen } = await contrastsOf(page);
+    const faint = measured.filter(({ ratio, needed }) => ratio < needed);
+
+    check(
+      faint.length === 0,
+      `${url}, ${site} ${scheme}: below AA contrast on the page as drawn: ${faint
+        .map(({ text, ratio, needed }) => `"${text}" ${String(ratio)}, ${String(needed)} needed`)
+        .join('; ')}`,
+    );
+    check(unseen.length === 0, `${url}, ${site} ${scheme}: contrast not measured: ${unseen.join('; ')}`);
     await page.close();
   }
 });
 
 // The code readable in every site theme, light and dark: axe's color contrast (WCAG AA) on every token of the code
-// blocks. A highlighter's palette drawn for white once fell below it on a theme's tinted surface.
+// blocks, and on the page's picture for those it cannot tell. A highlighter's palette drawn for white once fell below
+// it on a theme's tinted surface.
+const CODE = '[data-slot="code-block-pre"]';
+
 scenario('Accessibility', 'Code contrast across themes', async (browser) => {
   // The policy bypassed for axe's injected script: the policy has its own check, on the pages as served.
   const code = await browser.newPage({
@@ -4201,54 +4220,54 @@ scenario('Accessibility', 'Code contrast across themes', async (browser) => {
   await code.goto(`${base}/docs/installation`, { waitUntil: 'load' });
   await code.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
 
-  await code.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // The two measures agree where axe can tell, or the one on the picture proves nothing elsewhere.
+  const known = await contrastsOf(code, { calibrate: true });
+  const apart = known.measured.filter(({ ratio, axe }) => axe !== undefined && Math.abs(ratio - axe) > 0.3);
+
+  check(known.measured.length > 100, `/docs/installation: ${String(known.measured.length)} texts measured twice`);
+  check(
+    apart.length === 0,
+    `/docs/installation: the contrast on the picture is not axe's: ${apart
+      .map(({ text, ratio, axe }) => `"${text}" ${String(ratio)}, axe ${String(axe)}`)
+      .join('; ')}`,
+  );
 
   for (const site of ['maquis', 'calanque', 'scandola'] as const) {
     if (site !== 'maquis') await pick(code, site);
 
     for (const theme of ['light', 'dark'] as const) {
-      const { checked, failing, unmeasured } = await code.evaluate(async (colorTheme) => {
-        // The look picked above: only the brightness set here.
-        document.documentElement.dataset['theme'] = colorTheme;
+      // The look picked above, in the system's brightness: the site puts back an attribute written by hand.
+      await code.emulateMedia({ colorScheme: theme });
+      await code.waitForFunction((scheme) => document.documentElement.dataset['theme'] === scheme, theme);
 
-        const results = await window.axe.run(
-          { include: [['[data-slot="code-block-pre"]']] },
-          { runOnly: ['color-contrast'] },
-        );
+      const { checked, failing } = await code.evaluate(async (selector) => {
+        const results = await window.axe.run({ include: [[selector]] }, { runOnly: ['color-contrast'] });
 
         return {
           checked: results.passes.reduce((count, rule) => count + rule.nodes.length, 0),
           failing: results.violations.flatMap((rule) =>
             rule.nodes.map((node) => `${node.html.slice(0, 60)} (${node.any[0]?.message ?? ''})`),
           ),
-          // Why axe could not measure a token, by its message key (`bgGradient`: a gradient seen through it).
-          unmeasured: [
-            ...new Set(
-              results.incomplete.flatMap((rule) =>
-                rule.nodes.map((node) => {
-                  const data: unknown = node.any[0]?.data;
-
-                  return typeof data === 'object' && data !== null && 'messageKey' in data
-                    ? String(data.messageKey)
-                    : 'unknown';
-                }),
-              ),
-            ),
-          ],
         };
-      }, theme);
+      }, CODE);
 
-      // Scandola's dark code blocks are blurred glass over the page's gradient, its cursor glow showing through: a
-      // background axe cannot measure, kept for its look. Their contrast goes unchecked there; anything else axe
-      // cannot measure, or a token below AA, still fails.
-      const glass = site === 'scandola' && theme === 'dark';
+      // Scandola's dark code blocks are blurred glass over the page's gradient, which axe leaves out.
+      const { measured, unseen } = await contrastsOf(code, { within: CODE });
 
-      if (glass)
-        check(
-          unmeasured.every((reason) => reason === 'bgGradient' || reason === 'shortTextContent'),
-          `/docs/installation, scandola dark: code unmeasured for another reason than its glass: ${unmeasured.join(', ')}`,
-        );
-      else check(checked > 0, `/docs/installation: no code token checked for contrast (${site}, ${theme})`);
+      const faint = measured
+        .filter(({ ratio, needed }) => ratio < needed)
+        .map(({ text, ratio }) => `${text} (${String(ratio)} on the page as drawn)`);
+
+      failing.push(...faint);
+      check(
+        checked + measured.length > 0,
+        `/docs/installation: no code token checked for contrast (${site}, ${theme})`,
+      );
+      check(unseen.length === 0, `/docs/installation, ${site} ${theme}: contrast not measured: ${unseen.join('; ')}`);
+      check(
+        (await code.evaluate(() => document.documentElement.dataset['theme'])) === theme,
+        `/docs/installation, ${site} ${theme}: the brightness changed during the measure`,
+      );
 
       check(
         failing.length === 0,

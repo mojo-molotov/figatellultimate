@@ -123,7 +123,7 @@ Its rules (pinned actions, no cache, no npm token in `publish`, least permission
 
 ## Step 8 — npm registry setup (the user does these; give them the exact list)
 
-Read `references/npm-setup.md` and turn it into a checklist for the user. In short:
+Read `references/npm-setup.md` and turn it into a checklist for the user, one command at a time. When several commands go into a script, give it with the notice of [short-commands](../short-commands/SKILL.md): they publish under their own name, and must be able to read it first or review it with you. In short:
 
 - **First publish of a package npm does not know**: by the maintainer, from the verified tarballs, or staged; trust is configured after (section 2).
 - **A trusted publisher per package**, direct publish allowed, its first successful publish within 2 days or it expires (section 3).

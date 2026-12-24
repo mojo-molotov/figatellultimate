@@ -4,6 +4,7 @@
     "contexts": [
       "Checks (lint, boundaries, dead code, packages)",
       "Gitflow (branch rules)",
+      "Ready for main",
       "Security scan (code, workflows, packages)",
       "Test (ubuntu-latest, Node 24)",
       "Test (ubuntu-latest, Node 26)",
