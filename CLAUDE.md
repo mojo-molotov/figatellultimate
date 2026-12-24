@@ -64,6 +64,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `scope-guard` | keep a change focused on the requested task and surface extra edits |
 | `secrets-hygiene` | prevent secrets and private paths from leaking into logs, artifacts, reports, or packages |
 | `session-handoff` | stop a work session or resume one without losing or repeating work; write `TODO.md`, sort its raw notes |
+| `short-commands` | give the user a command to type or a text to copy, or start a script from the internet: the notice to read it first, the review together |
 | `single-source` | find what is written twice, choose the one that holds the truth |
 | `skill-review` | search the web each week for what could enrich the skills; review each month whether they still help: too long, repeated, or holding Claude back; and whether the AI conventions the library follows have changed |
 | `split-instructions` | split a `CLAUDE.md` grown too long: what stays, what moves into a skill, the proof that nothing was lost |
@@ -80,7 +81,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 
 Write GitHub issues, pull requests and **all comments** on them in **English**. An issue goes from issue-pickup to issue-delivery, through gitflow, commits and ci-triage.
 
-1. **Questions**: an open design decision is asked with AskUserQuestion, at most 4 questions of 2 to 4 options, the recommended one first and marked. Each question recalls its context, with a `preview` when variants need to be compared. If the user answers outside the options or postpones, follow their answer without insisting. What has an obvious conventional answer is not asked: choose, and say so. **A command the user has to type, or a text they asked to copy, is short, given alone, and ends the turn** (the session-handoff skill).
+1. **Questions**: an open design decision is asked with AskUserQuestion, at most 4 questions of 2 to 4 options, the recommended one first and marked. Each question recalls its context, with a `preview` when variants need to be compared. If the user answers outside the options or postpones, follow their answer without insisting. What has an obvious conventional answer is not asked: choose, and say so. **A command the user has to type, or a text they asked to copy, is short, given alone, and ends the turn; a script, theirs to run or yours to start from the internet, comes with the notice to read it first** (the short-commands skill).
 2. **Existing tests first**: before writing any test, a tooling one included, follow the test-upkeep skill: strengthen, widen or add a row to a test that exists. A new test is the last resort, and the commit's body says why none could be widened.
 3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
 4. **Implement** the smallest increment that makes the tests pass, one module at a time.

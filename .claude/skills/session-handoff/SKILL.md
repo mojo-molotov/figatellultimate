@@ -52,9 +52,7 @@ After each step finished, and before an answer that names this list, `node .clau
 
 ## When the user has something to type
 
-**The message is the command, and it ends the turn.** What they type waits in the queue while the work goes on, and a command placed in the middle of a progress report is not seen. On 23 December 2026 one was given that way: the user, there and ready, had to ask for it a second time. The same evening a prompt they had asked for, to copy elsewhere, was followed by more work in the same turn: it went out of sight, and they had to ask again. A text to copy follows the same rule. So: the command first, in a block of its own, one line on what it does, nothing on the rest, then stop. The work resumes at their answer, or when a task in the background ends. Never write that a command is coming.
-
-**It is short: 60 characters at most, on one line.** Longer, it goes into a script under `.tmp/`, which git ignores and which is never pushed, and the user types that name: `! sh .tmp/afk.sh`. A command of 170 characters, with two whole paths, made a scrolling box in the terminal, and could not be copied. `scripts/todo.mts` refuses a longer one in the list.
+Read [short-commands](../short-commands/SKILL.md) first: one line, the notice that says how to read the script and offers to review it together, the command last, then stop. In `TODO.md`, a script that waits for them carries both as well: the command that shows it, and the offer. `scripts/todo.mts` refuses a command of more than 60 characters in the list.
 
 ## While the user is away
 

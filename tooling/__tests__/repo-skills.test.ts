@@ -8,6 +8,7 @@
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
+ *     a notice before a script ──> how to read it, the offer to review it, in the skills that lead to one
  *     repo-audit's tables ──> one row per workflow, skill, check <──> the same, and package.json's scripts
  *
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
@@ -142,6 +143,25 @@ describe('the repository’s skills', () => {
 
     expect(texts.length).toBeGreaterThan(skills.length);
     expect(texts.filter((path) => byHand.test(readFileSync(join(ROOT, path), 'utf8')))).toEqual([]);
+  });
+
+  it('show a script before it runs, with the way to read it and the offer to review it, wherever they lead to one @allure.label.tag:docs', () => {
+    const texts = [...files]
+      .filter((path) => path.endsWith('.md') && existsSync(join(ROOT, path)))
+      .map((path) => ({ path, text: readFileSync(join(ROOT, path), 'utf8') }));
+
+    const shown = texts.flatMap(({ path, text }) =>
+      [...text.matchAll(/\| ℹ️ \*\*READ IT FIRST\*\* \|\n(?:.*\|.*\n)*/g)].map(([notice]) => ({ path, notice })),
+    );
+
+    const leading = ['agent-code-review', 'dependency-gate', 'npm-release', 'session-handoff'];
+
+    expect(shown.length).toBeGreaterThan(1);
+    expect(shown.filter(({ notice }) => !/`cat [^`]+`[\s\S]*"review it with me"/.test(notice))).toEqual([]);
+
+    expect(
+      leading.filter((name) => !skills.some((skill) => skill.name === name && skill.main.includes('/short-commands/'))),
+    ).toEqual([]);
   });
 
   it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone @allure.label.tag:docs', () => {
