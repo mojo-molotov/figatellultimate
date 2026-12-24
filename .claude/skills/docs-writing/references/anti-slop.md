@@ -221,7 +221,7 @@ Do instead: delete the sentence and read what is left. If nothing is lost, it ca
 
 ### Borrowed authority *(scanner)*
 
-"Experts agree", "Studies show", "widely considered", "many developers"; « Les études montrent », « Beaucoup pensent », « Tout le monde sait », « Il est reconnu que », « de nombreux développeurs ». The scanner knows the first of each language's list; "many developers" and « de nombreux développeurs » are left to the reader, too common in a plain sentence. Do instead: name the source and what it found, with its link, or cut. "Studies show" followed by the link and the figure is a finding of the scanner to leave alone.
+"Experts agree", "Studies show", "widely considered", "many developers"; « Les études montrent », « Beaucoup pensent », « Tout le monde sait », « Il est reconnu que », « de nombreux développeurs ». The scanner knows every phrase of the list but "many developers" and « de nombreux développeurs », too common in a plain sentence, and close forms ("research suggests", "many argue"). Do instead: name the source and what it found, with its link, or cut. "Studies show" followed by the link and the figure is a finding of the scanner to leave alone.
 
 ### Importance claimed at the end *(scanner)*
 
