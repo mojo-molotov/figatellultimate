@@ -46,6 +46,8 @@ git log --since=<date of the last review> --stat --format='%h %s' -- .claude/ski
 
    When the results are as good, the rule goes.
 
+**A procedure is tried by someone who knows nothing of it.** The instructions to make two books were given to an agent that had seen none of the work, with one more question: what was unclear? It made the right books, and found five holes that their author had read past, an old file taken for the new one among them. Do it for a skill of steps (a release, a recovery) when the user agrees to an agent.
+
 A long skill that is read rarely and changes the result is fine: length alone is no fault.
 
 ## The AI conventions
