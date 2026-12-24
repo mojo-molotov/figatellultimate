@@ -135,6 +135,27 @@ The sheet of the article leaves with the others, blank on both sides, or the art
 
 **The test that passed on the wrong fix** looked for the double on long jumps alone, and never at the order of what is seen. It now asks, on what is sent to the graphics card, whether the text of the target can be seen in two places in one frame: never, over 11 turns at both ends, and in 82 frames of 284 on an unfinished version, which shows that it can fail. With it, 27 cases of clicks and interruptions. In Brave without a window, the last version in English only: not in Safari nor Firefox, not in the light theme, not on the site online.
 
+### The thickness of the cover
+
+**A thickness is a face, not a painted band.** The cover is one sheet, and its thickness was first a band of color painted on it, along the free edge. Its reader found it lost at 3 px (dark gray on black), "not perfect, but enough" at 42, then not constant: it seemed to shrink as the cover turned.
+
+A painted band narrows with the face that carries it, as `|cos(angle)|`. The side of a real board is square to that face, and goes as `|sin(angle)|`: the exact reverse. The band of 42 px on the screen, for a page of 700 px (calculated by the notes):
+
+| Progress of the turn | 0 % | 20 % | 30 % | 50 % | 80 % |
+| --- | --- | --- | --- | --- | --- |
+| Painted band | 42 px | 30 px | about 3 px | 47 px | 53 px |
+
+Widest with the cover flat, where no side should show, and nearly gone with the cover upright, where it should show most. A wider band only made the fault easier to see.
+
+Now a small four-sided face stands at the free edge. With `t` the thickness and `a` the angle of the paper there:
+
+- It goes from the edge `(x, z)` to `(x + t·sin a, z − t·cos a)`. The perspective gives its width: no formula for it.
+- It is drawn only when it faces the eye: `cos a·(eyeX − x) + sin a·(eyeZ − z) > 0`.
+- It uses the shader of the page, with two points in place of the whole curve, painted entirely as edge.
+- The painted band is gone: a cover that lies flat shows no edge.
+
+Neither the time nor the order of the pages moved. The notes had not looked at it in a browser; the maintainer then found it perfect. Nobody has reported on the light theme, Safari, Firefox, a phone or a tablet.
+
 ### How long it lasts
 
 The animation knew "one" and "several", never "how many": two pages took more than twice as long as one, then almost nothing changed up to seven. From the click to the real page, in Brave (measured):

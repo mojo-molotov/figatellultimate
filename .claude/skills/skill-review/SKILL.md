@@ -80,6 +80,16 @@ Notes, a file, a text pasted in the conversation: the user often gives something
 4. **Read it whole, then read what changed** since the copy kept in `.tmp/todo-notes/`. The difference alone hides what was there and never learned; the whole alone hides what became false.
 5. **What a new version contradicts is replaced**, wherever it was written: search its words in every skill. Keep the failed attempt in a line, with what showed it wrong, so that nobody tries it again.
 
+6. **A contradiction is a finding, not only a text to replace.** Ask why the older version was believed, and write that cause where the next work will meet it, without waiting to be asked: the user had to say it. Three were found in one day, on one page turn:
+
+   | What was believed | Why | What it teaches |
+   | --- | --- | --- |
+   | a blank back repairs the page seen twice | the test looked at long jumps alone, never at the order | a check is worth the question it asks |
+   | a wider band gives a cover its thickness | it was judged on a still frame | ask how a detail changes during the movement |
+   | "not perfect, but enough" closes the subject | it was read as an approval | it names a fault that is still there: write it as open, with what to try next |
+
+   The third had said what to try next, a real side face, and that was the answer.
+
 ## The weekly look outside
 
 Once a week, on Monday, look for what could enrich these skills, with the `find-skills` skill where it is installed. When nobody worked on Monday, the first session of the week does it, whatever its day: `TODO.md` holds the date of the last one ("Last review of the skills"), and one dated before this week's Monday means that it is due.
