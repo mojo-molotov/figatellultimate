@@ -14,6 +14,7 @@
  *     - A listing loads on scroll on a phone, filtered or not, as folders do. An address that holds a page keeps the
  *       pagination there: it was shared or kept for that page, which a list starting over would lose. Its links back to
  *       the first page keep it too: a control that leaves as it is used takes the keyboard focus with it.
+ *     - The menus of the pagination load on demand, its links drawn at once: a phone that scrolls never needs them.
  *     - What scrolling adds comes from the files the pages already use, by the same loaders and their cache: nothing is
  *       built nor fetched twice.
  *
@@ -38,9 +39,9 @@ import {
   BatchStatus,
   FacetOptions,
   FacetsReset,
+  LazyPageSelect,
+  LazyPagination,
   ListingOptions,
-  PageSelect,
-  Pagination,
   SortSelect,
   useIndexChunks,
   usePagedCollection,
@@ -377,7 +378,7 @@ export function BlogListingView({
     >
       <div data-slot="listing-toolbar">
         {heading}
-        {scrolls ? null : <PageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />}
+        {scrolls ? null : <LazyPageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />}
       </div>
       <div data-slot="listing-controls" onPointerEnter={prefetch} onFocus={prefetch}>
         <p data-slot="listing-total" role="status" aria-busy={paged !== undefined && !ready}>
@@ -434,7 +435,13 @@ export function BlogListingView({
         <BatchFailure labels={labels.failure} onRetry={focus.onRetry} retryRef={focus.retryRef} />
       ) : null}
       {scrolls ? null : (
-        <Pagination binding={binding} labels={labels.pagination} locale={locale} dir={dir} icons={paginationIcons} />
+        <LazyPagination
+          binding={binding}
+          labels={labels.pagination}
+          locale={locale}
+          dir={dir}
+          icons={paginationIcons}
+        />
       )}
     </section>
   );
@@ -608,7 +615,7 @@ export function BlogFolderSectionsView({
   });
 
   const pagination = scrollMode ? null : (
-    <Pagination binding={binding} labels={labels.pagination} locale={locale} dir={dir} icons={paginationIcons} />
+    <LazyPagination binding={binding} labels={labels.pagination} locale={locale} dir={dir} icons={paginationIcons} />
   );
 
   const sentinel =
@@ -632,7 +639,7 @@ export function BlogFolderSectionsView({
   const withPageSelect = (heading: ReactNode): ReactNode => (
     <div data-slot="folder-heading">
       {heading}
-      {scrollMode ? null : <PageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />}
+      {scrollMode ? null : <LazyPageSelect binding={binding} labels={labels.pageSelect} locale={locale} dir={dir} />}
     </div>
   );
 

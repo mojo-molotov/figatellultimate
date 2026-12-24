@@ -41,6 +41,10 @@ describe('readingOf', () => {
     ['a frontmatter', '---\ntitle: Ignored title words\n---\nUn deux trois.'],
     ['an image', 'Un ![a long alternative text](/images/picture.png) deux trois.'],
     ['a link’s address, its text kept', 'Un [deux](https://example.com/some/long/path) trois.'],
+    ['an address holding pairs of parentheses', 'Un [deux](/a_(b_(c))) ![d](/e_(f).png) trois.'],
+    ['a title holding a parenthesis', 'Un [deux](/a "smile :(") trois.'],
+    ['an image whose text holds brackets', 'Un ![a [b, c]](/d.png) deux [trois](/e).'],
+    ['no image in an opening left alone', '![ [Un](/a) deux [trois](/b)'],
     ['a bare URL', 'Un deux trois https://example.com/a/b/c.'],
     ['JSX and HTML tags, their text kept', 'Un <Callout kind="note" title="x">deux</Callout> <br /> trois.'],
     ['Markdown punctuation', '# Un\n\n- **deux**\n- _trois_'],
@@ -52,10 +56,23 @@ describe('readingOf', () => {
     expect(readingOf('Un deux\nexport trois quatre.', 'fr').words).toBe(5);
   });
 
+  it('keeps the prose that follows a link, up to a later parenthesis', () => {
+    expect(readingOf('Un [deux](/a "1( b") trois quatre (cinq) six) sept', 'fr').words).toBe(7);
+  });
+
   it('segments words by the entry’s language, a script without spaces included', () => {
     // Japanese writes no space between words: a naive split would read the sentence as one word.
     const { words } = readingOf('私は猫が好きです。', 'ja');
 
     expect(words).toBeGreaterThan(1);
+  });
+
+  // From half a second to over ten when each opening was read to the end of the text.
+  it.each(['![](', '[', '[a](b "', '[a](b(', 'a.'])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(200_000 / opening.length);
+    const start = Date.now();
+
+    expect(readingOf(text, 'en').minutes).toBeGreaterThan(0);
+    expect(Date.now() - start).toBeLessThan(1_000);
   });
 });
