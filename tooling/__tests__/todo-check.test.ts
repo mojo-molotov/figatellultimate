@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { staleLines } from '../../.claude/skills/session-handoff/scripts/todo.mts';
+import { lostLines, staleLines } from '../../.claude/skills/session-handoff/scripts/todo.mts';
 
 const CLOSED = new Set([12, 13]);
 
@@ -41,5 +41,28 @@ describe('the lines of the todolist that are no longer true', () => {
     ['not what the user can do now', '**Waiting for the user**\n\n1. ⬜ Settings, General: untick Wikis', []],
   ])('finds %s', (_, todo, reasons) => {
     expect(staleLines(todo, CLOSED).map((line) => line.split(': ').at(-1))).toEqual(reasons);
+  });
+});
+
+describe('what an edit of the todolist loses', () => {
+  it.each([
+    ['an open task taken away', '1. ⬜ Menus\n2. 🔄 Tabs', '1. ⬜ Menus', ['2. 🔄 Tabs: open in the last copy, gone']],
+    ['not a task that was done', '1. ✅ Menus\n2. ⬜ Tabs', '2. ⬜ Tabs', []],
+    ['not a task whose state or words changed', '1. ⬜ Menus', '1. 🔄 The menus, #14', []],
+    [
+      'a link of a raw note that no task took',
+      '1. ⬜ Menus\nRead https://example.com/scan.',
+      '1. ⬜ Menus',
+      ['https://example.com/scan: named in the last copy, gone'],
+    ],
+    [
+      'not a link that a task took',
+      'Read https://example.com/scan, then tell me',
+      '3. ⬜ Learn from (https://example.com/scan)',
+      [],
+    ],
+    ['a number given to two tasks', '', '7. ⬜ Menus\n7. ⬜ Tabs', ['7: given to two tasks']],
+  ])('finds %s', (_, before, now, lost) => {
+    expect(lostLines(before, now)).toEqual(lost);
   });
 });

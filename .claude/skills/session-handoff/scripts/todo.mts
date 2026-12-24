@@ -2,7 +2,11 @@
  * Finds the lines of `TODO.md` that say something no longer true: what the user is told to do and cannot do yet, and a
  * task still open whose pull requests and issues are all closed.
  *
- *     node .claude/skills/session-handoff/scripts/todo.mts   (from the checkout that holds TODO.md)
+ *     node .claude/skills/session-handoff/scripts/todo.mts          (from the checkout that holds TODO.md)
+ *     node .claude/skills/session-handoff/scripts/todo.mts --copy   (before and after each edit)
+ *
+ * With `--copy`, it keeps a copy in `.tmp/todo-copies/` and names what the last edit lost: Git keeps no history of
+ * this file, and a request folded into another task's line, then removed with it, is seen by nobody.
  *
  * Key design decisions:
  *     - It names, it never corrects: a closed pull request can be one step of a task that goes on.
@@ -13,9 +17,14 @@
  *     - Nothing under "Waiting for the user" is done, depends on something to come, or is a try, which the conversation
  *       asks; a line without a number is read too. A command to type there fits on one line of a terminal.
  *     - A task that names no pull request nor issue is never called finished.
+ *     - An open task or a link of the last copy is either still in the list, or named as lost.
+ *
+ * Limitations:
+ *     - A request that never became a line, nor named a link, is not seen: rereading the messages is the only way.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** What a line says when the user cannot act on it yet. */
 const LATER = /\b(?:later|once|after|when|until|not (?:yet )?(?:written|ready)|will be)\b/i;
@@ -30,6 +39,14 @@ const BACK = /\bwhen you are back: /i;
 const TYPED = 60;
 
 const WAITING = '**Waiting for the user**';
+
+/** Where the copies go, ignored by git, and how many are kept: the oldest leave by themselves. */
+const COPIES = '.tmp/todo-copies';
+
+const KEPT = 40;
+
+/** Where the lines of finished tasks go when they leave the list. */
+const DONE = '.tmp/todo-notes/done.md';
 
 /**
  * Reads the list for lines that are no longer true.
@@ -77,7 +94,67 @@ export function staleLines(todo: string, closed: ReadonlySet<number>): readonly 
   ];
 }
 
-if (import.meta.main) {
+/**
+ * Compares the list with its last copy.
+ *
+ * @param before - The last copy.
+ * @param now - The list, followed by the lines of the finished tasks taken out of it.
+ * @returns A sentence per open task or link that is nowhere any more, then per number given twice.
+ *
+ * @example
+ * lostLines('1. ⬜ Menus', ''); // ['1. ⬜ Menus: open in the last copy, gone']
+ */
+export function lostLines(before: string, now: string): readonly string[] {
+  const numbers = [...now.matchAll(/^(\d+\w*)\. (?:⬜|🔄|✅)/gmu)].map(([, number]) => number);
+  const links = (text: string): string[] =>
+    [...text.matchAll(/https?:\/\/[^\s)>`"'’”]+/g)].map(([link]) => link.replace(/[.,;:]+$/, ''));
+
+  const kept = new Set(links(now));
+
+  return [
+    ...[...before.matchAll(/^(\d+\w*)\. (?:⬜|🔄).*$/gmu)]
+      .filter(([, number]) => !numbers.includes(number))
+      .map(([line]) => `${line.slice(0, 100)}: open in the last copy, gone`),
+    ...[...new Set(links(before))]
+      .filter((link) => !kept.has(link))
+      .map((link) => `${link}: named in the last copy, gone`),
+    ...[...new Set(numbers.filter((number, index) => numbers.indexOf(number) !== index))].map(
+      (number) => `${String(number)}: given to two tasks`,
+    ),
+  ];
+}
+
+/** Keeps a copy of the list, and says what it lost since the last one. */
+function copy(): void {
+  mkdirSync(COPIES, { recursive: true });
+
+  const read = (path: string): string => {
+    try {
+      return readFileSync(path, 'utf8');
+    } catch {
+      return '';
+    }
+  };
+
+  const copies = readdirSync(COPIES)
+    .filter((name) => /^\d{4}-\d{2}-\d{2}T/.test(name))
+    .sort();
+
+  const todo = readFileSync('TODO.md', 'utf8');
+  const last = read(join(COPIES, copies.at(-1) ?? 'none'));
+  const lost = lostLines(last, `${todo}\n${read(DONE)}`);
+
+  for (const line of lost) console.log(line);
+
+  if (last !== todo) writeFileSync(join(COPIES, `${new Date().toISOString().replaceAll(':', '-')}.md`), todo);
+
+  for (const name of copies.slice(0, Math.max(0, copies.length + 1 - KEPT))) rmSync(join(COPIES, name));
+
+  console.log(`${String(lost.length)} lost since the last copy${last === '' ? ', the first one' : ''}.`);
+}
+
+if (import.meta.main && process.argv.includes('--copy')) copy();
+else if (import.meta.main) {
   const closed = new Set(
     ['pr', 'issue'].flatMap((kind) =>
       execFileSync(
