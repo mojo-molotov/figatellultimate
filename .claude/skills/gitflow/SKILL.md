@@ -215,6 +215,8 @@ Deployments are counted, and each one builds the whole site. Only `main`, the pu
 
 ## No dead branch
 
+An older branch brings its older tools: `pnpm install` in a worktree that lacks `tooling/git-hooks.ts` gave `core.hooksPath` back to a folder of husky, for the whole repository. Merge `dev` into such a branch before installing there, and read `git config core.hooksPath` after.
+
 A merged branch is deleted at once, always: on GitHub, where the repository does it and `--delete-branch` makes sure of it, and on the machine, its worktree included. A branch whose pull request is closed without being merged goes too, once the user has agreed to drop its work.
 
 Look after each merge, and from time to time even when nothing was merged, since a branch can die unnoticed (a pull request closed on GitHub, one Dependabot replaced, a trial left on the machine): when starting a feature, before each batch, and when the user asks where things stand. Say what was deleted, or that nothing was dead.
