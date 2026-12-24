@@ -89,7 +89,7 @@ import { roadmapCompletion } from './dashboards/roadmap.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
-import { initReportMotion, motionStyle } from './report-motion.ts';
+import { motionStyle, REPORT_MOTION_LINE } from './report-motion.ts';
 import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
 import { ROADMAP_HTML, ROADMAP_STYLE } from './roadmap.ts';
 import {
@@ -751,8 +751,7 @@ ${rows.join('\n')}
 </tbody>
 </table>
 </div>
-<p><button type="button" data-report-motion hidden></button></p>
-<script>(${initReportMotion.toString()})();</script>`,
+${REPORT_MOTION_LINE}`,
     FOOTER_HTML,
     `${INDEX_STYLE}${INDEX_ICONS_STYLE}.kind-allure { background-image: ${icon('allure-logo.svg')}; }\n.kind-dashboard { background-image: ${icon('dashboard-gauge.svg')}; }`,
     `\n<link rel="alternate" type="application/json" href="${REPORTS_FILE}">`,

@@ -72,3 +72,7 @@ export function initReportMotion(): void {
     }
   });
 }
+
+/** The button on a line of its own and its script, for a page that has no other. */
+export const REPORT_MOTION_LINE = `<p><button type="button" data-report-motion hidden></button></p>
+<script>(${initReportMotion.toString()})();</script>`;
