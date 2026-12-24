@@ -112,6 +112,7 @@ Present the project; do not push it. A reader who leaves because it is not for t
 
 ## Checklist
 
+- [ ] Read cold, before going back to the plan: scroll the built page once and write one word per section, what it makes a newcomer feel or understand. A section whose word is not the one it was written for is rewritten; two in a row with the same word are one section.
 - [ ] The headline says what the project is, as a category and a difference.
 - [ ] No lead and no button under the headline; the first call to action closes the why section.
 - [ ] No command, code, file tree or configuration anywhere on the page; no table of contents.
