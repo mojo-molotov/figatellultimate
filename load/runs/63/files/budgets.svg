@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 724" role="img"><title>Share of each budget used</title><style>
+:root { color-scheme: light dark; --ink: #0f172a; --muted: #475569; --grid: #e2e8f0; --s0: #257de0; --s1: #f47230; --s2: #00b894; --s3: #f2a600; --s4: #ee7fac; --over: #dc2626; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e2e8f0; --muted: #94a3b8; --grid: #252b3b; --s0: #338ced; --s1: #e76624; --s2: #00a888; --s3: #d28e05; --s4: #e24d8b; --over: #f87171; } }
+text { font: 13px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink); }
+.muted { fill: var(--muted); font-size: 12px; }
+.grid { stroke: var(--grid); }
+.limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.s0 { fill: var(--s0); } .s1 { fill: var(--s1); } .s2 { fill: var(--s2); } .s3 { fill: var(--s3); } .s4 { fill: var(--s4); } .over { fill: var(--over); }
+</style>
+<line class="grid" x1="434.0" x2="434.0" y1="28" y2="696"/><text class="muted" x="434.0" y="714" text-anchor="middle">0 %</text>
+<line class="grid" x1="528.6" x2="528.6" y1="28" y2="696"/><text class="muted" x="528.6" y="714" text-anchor="middle">20 %</text>
+<line class="grid" x1="623.2" x2="623.2" y1="28" y2="696"/><text class="muted" x="623.2" y="714" text-anchor="middle">40 %</text>
+<line class="grid" x1="717.8" x2="717.8" y1="28" y2="696"/><text class="muted" x="717.8" y="714" text-anchor="middle">60 %</text>
+<line class="grid" x1="812.4" x2="812.4" y1="28" y2="696"/><text class="muted" x="812.4" y="714" text-anchor="middle">80 %</text>
+<line class="grid" x1="907.0" x2="907.0" y1="28" y2="696"/><text class="muted" x="907.0" y="714" text-anchor="middle">100 %</text>
+<text x="422" y="44" text-anchor="end" dominant-baseline="central">typecheck (s)</text>
+<path class="s0" d="M434.0 36h260.9q4 0 4 4v8q0 4 -4 4h-260.9z"/>
+<text x="706.9" y="44" dominant-baseline="central">56 %</text>
+<text x="422" y="74" text-anchor="end" dominant-baseline="central">JS gzip of / (kB)</text>
+<path class="s0" d="M434.0 66h459.5q4 0 4 4v8q0 4 -4 4h-459.5z"/>
+<text x="915.0" y="74" dominant-baseline="central">98 %</text>
+<text x="422" y="104" text-anchor="end" dominant-baseline="central">JS gzip of /blog (kB)</text>
+<path class="s0" d="M434.0 96h464.3q4 0 4 4v8q0 4 -4 4h-464.3z"/>
+<text x="915.0" y="104" dominant-baseline="central">99 %</text>
+<text x="422" y="134" text-anchor="end" dominant-baseline="central">JS gzip of /blog/empire (kB)</text>
+<path class="s0" d="M434.0 126h464.3q4 0 4 4v8q0 4 -4 4h-464.3z"/>
+<text x="915.0" y="134" dominant-baseline="central">99 %</text>
+<text x="422" y="164" text-anchor="end" dominant-baseline="central">JS gzip of /blog/empire/decrees (kB)</text>
+<path class="s0" d="M434.0 156h464.3q4 0 4 4v8q0 4 -4 4h-464.3z"/>
+<text x="915.0" y="164" dominant-baseline="central">99 %</text>
+<text x="422" y="194" text-anchor="end" dominant-baseline="central">JS gzip of /authors/igor (kB)</text>
+<path class="s0" d="M434.0 186h464.3q4 0 4 4v8q0 4 -4 4h-464.3z"/>
+<text x="915.0" y="194" dominant-baseline="central">99 %</text>
+<text x="422" y="224" text-anchor="end" dominant-baseline="central">JS gzip of /docs (kB)</text>
+<path class="s0" d="M434.0 216h459.5q4 0 4 4v8q0 4 -4 4h-459.5z"/>
+<text x="915.0" y="224" dominant-baseline="central">98 %</text>
+<text x="422" y="254" text-anchor="end" dominant-baseline="central">JS gzip of /blog/empire/decrees/load-00000 (kB)</text>
+<path class="s0" d="M434.0 246h450.1q4 0 4 4v8q0 4 -4 4h-450.1z"/>
+<text x="915.0" y="254" dominant-baseline="central">96 %</text>
+<text x="422" y="284" text-anchor="end" dominant-baseline="central">HTML gzip of / (kB)</text>
+<path class="s0" d="M434.0 276h431.2q4 0 4 4v8q0 4 -4 4h-431.2z"/>
+<text x="877.2" y="284" dominant-baseline="central">92 %</text>
+<text x="422" y="314" text-anchor="end" dominant-baseline="central">HTML gzip of /blog (kB)</text>
+<path class="s0" d="M434.0 306h454.8q4 0 4 4v8q0 4 -4 4h-454.8z"/>
+<text x="915.0" y="314" dominant-baseline="central">97 %</text>
+<text x="422" y="344" text-anchor="end" dominant-baseline="central">HTML gzip of /docs (kB)</text>
+<path class="s0" d="M434.0 336h459.5q4 0 4 4v8q0 4 -4 4h-459.5z"/>
+<text x="915.0" y="344" dominant-baseline="central">98 %</text>
+<text x="422" y="374" text-anchor="end" dominant-baseline="central">HTML gzip of a post (kB)</text>
+<path class="s0" d="M434.0 366h341.3q4 0 4 4v8q0 4 -4 4h-341.3z"/>
+<text x="787.3" y="374" dominant-baseline="central">73 %</text>
+<text x="422" y="404" text-anchor="end" dominant-baseline="central">HTML gzip of /blog/empire/decrees (kB)</text>
+<path class="s0" d="M434.0 396h308.2q4 0 4 4v8q0 4 -4 4h-308.2z"/>
+<text x="754.2" y="404" dominant-baseline="central">66 %</text>
+<text x="422" y="434" text-anchor="end" dominant-baseline="central">index gzip per listed post on /blog/empire/decrees (bytes)</text>
+<path class="s0" d="M434.0 426h33.8q4 0 4 4v8q0 4 -4 4h-33.8z"/>
+<text x="479.8" y="434" dominant-baseline="central">8 %</text>
+<text x="422" y="464" text-anchor="end" dominant-baseline="central">HTML gzip of /authors/igor (kB)</text>
+<path class="s0" d="M434.0 456h383.9q4 0 4 4v8q0 4 -4 4h-383.9z"/>
+<text x="829.9" y="464" dominant-baseline="central">82 %</text>
+<text x="422" y="494" text-anchor="end" dominant-baseline="central">index gzip per listed post on /authors/igor (bytes)</text>
+<path class="s0" d="M434.0 486h38.6q4 0 4 4v8q0 4 -4 4h-38.6z"/>
+<text x="484.6" y="494" dominant-baseline="central">9 %</text>
+<text x="422" y="524" text-anchor="end" dominant-baseline="central">opening a post (kB on the wire)</text>
+<path class="s0" d="M434.0 516h360.2q4 0 4 4v8q0 4 -4 4h-360.2z"/>
+<text x="806.2" y="524" dominant-baseline="central">77 %</text>
+<text x="422" y="554" text-anchor="end" dominant-baseline="central">next on /blog/empire/decrees, the median click (ms)</text>
+<path class="s0" d="M434.0 546h308.2q4 0 4 4v8q0 4 -4 4h-308.2z"/>
+<text x="754.2" y="554" dominant-baseline="central">66 %</text>
+<text x="422" y="584" text-anchor="end" dominant-baseline="central">next on /blog/empire/decrees, the worst click (ms)</text>
+<path class="s0" d="M434.0 576h175.7q4 0 4 4v8q0 4 -4 4h-175.7z"/>
+<text x="621.7" y="584" dominant-baseline="central">38 %</text>
+<text x="422" y="614" text-anchor="end" dominant-baseline="central">next on /authors/igor, the median click (ms)</text>
+<path class="s0" d="M434.0 606h294.0q4 0 4 4v8q0 4 -4 4h-294.0z"/>
+<text x="740.0" y="614" dominant-baseline="central">63 %</text>
+<text x="422" y="644" text-anchor="end" dominant-baseline="central">next on /authors/igor, the worst click (ms)</text>
+<path class="s0" d="M434.0 636h189.9q4 0 4 4v8q0 4 -4 4h-189.9z"/>
+<text x="635.9" y="644" dominant-baseline="central">41 %</text>
+<text x="422" y="674" text-anchor="end" dominant-baseline="central">a batch gzip (kB)</text>
+<path class="s0" d="M434.0 666h90.6q4 0 4 4v8q0 4 -4 4h-90.6z"/>
+<text x="536.6" y="674" dominant-baseline="central">20 %</text>
+<line class="limit" x1="907.0" x2="907.0" y1="24" y2="696"/><text class="muted" x="907.0" y="16" text-anchor="middle">budget, 100 %</text>
+</svg>

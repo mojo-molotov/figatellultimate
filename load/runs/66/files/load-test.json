@@ -1,0 +1,509 @@
+{
+  "measuredAt": "2026-12-23T21:02:03.955Z",
+  "posts": 2500,
+  "environment": {
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "cpuCores": 4,
+    "totalMemoryBytes": 16759402496,
+    "nodeVersion": "v26.15.0",
+    "platform": "linux-x64"
+  },
+  "times": [
+    {
+      "step": "figatellultimate build",
+      "seconds": 39.079855642
+    },
+    {
+      "step": "figatellultimate build (--no-workers)",
+      "seconds": 51.895506107
+    },
+    {
+      "step": "next typegen",
+      "seconds": 7.539948646
+    },
+    {
+      "step": "typecheck (tsc)",
+      "seconds": 5.85762907
+    },
+    {
+      "step": "next build",
+      "seconds": 250.024891722
+    },
+    {
+      "step": "figatellultimate search",
+      "seconds": 17.867620262
+    }
+  ],
+  "sizes": {
+    "typedGetterCalls": 5000,
+    "blogFiles": 6481,
+    "generatedBytes": 76480181,
+    "clientScripts": {
+      "files": 45,
+      "bytes": 1103720
+    },
+    "searchIndexBytes": 14912055
+  },
+  "pages": [
+    {
+      "url": "/",
+      "html": {
+        "raw": 137726,
+        "gzip": 25617,
+        "brotli": 20281
+      },
+      "scripts": {
+        "raw": 728331,
+        "gzip": 230999,
+        "brotli": 237628
+      },
+      "ownScripts": {
+        "raw": 28990,
+        "gzip": 9619,
+        "brotli": 9905
+      }
+    },
+    {
+      "url": "/blog",
+      "html": {
+        "raw": 72055,
+        "gzip": 13797,
+        "brotli": 14079
+      },
+      "scripts": {
+        "raw": 779799,
+        "gzip": 249804,
+        "brotli": 257303
+      },
+      "ownScripts": {
+        "raw": 80458,
+        "gzip": 28424,
+        "brotli": 29580
+      }
+    },
+    {
+      "url": "/blog/empire",
+      "html": {
+        "raw": 82433,
+        "gzip": 14741,
+        "brotli": 14754
+      },
+      "scripts": {
+        "raw": 779799,
+        "gzip": 249804,
+        "brotli": 257303
+      },
+      "ownScripts": {
+        "raw": 80458,
+        "gzip": 28424,
+        "brotli": 29580
+      }
+    },
+    {
+      "url": "/blog/empire/decrees",
+      "html": {
+        "raw": 94699,
+        "gzip": 17141,
+        "brotli": 16281
+      },
+      "scripts": {
+        "raw": 779799,
+        "gzip": 249804,
+        "brotli": 257303
+      },
+      "ownScripts": {
+        "raw": 80458,
+        "gzip": 28424,
+        "brotli": 29580
+      }
+    },
+    {
+      "url": "/authors/igor",
+      "html": {
+        "raw": 123000,
+        "gzip": 21191,
+        "brotli": 18334
+      },
+      "scripts": {
+        "raw": 779799,
+        "gzip": 249804,
+        "brotli": 257303
+      },
+      "ownScripts": {
+        "raw": 80458,
+        "gzip": 28424,
+        "brotli": 29580
+      }
+    },
+    {
+      "url": "/docs",
+      "html": {
+        "raw": 70121,
+        "gzip": 13737,
+        "brotli": 13655
+      },
+      "scripts": {
+        "raw": 732852,
+        "gzip": 232606,
+        "brotli": 239355
+      },
+      "ownScripts": {
+        "raw": 33511,
+        "gzip": 11226,
+        "brotli": 11632
+      }
+    },
+    {
+      "url": "/blog/empire/decrees/load-00000",
+      "html": {
+        "raw": 82159,
+        "gzip": 18832,
+        "brotli": 17469
+      },
+      "scripts": {
+        "raw": 719538,
+        "gzip": 227860,
+        "brotli": 234364
+      },
+      "ownScripts": {
+        "raw": 20197,
+        "gzip": 6480,
+        "brotli": 6641
+      }
+    }
+  ],
+  "shell": {
+    "files": 18,
+    "scripts": {
+      "raw": 699341,
+      "gzip": 221380,
+      "brotli": 227723
+    }
+  },
+  "navigation": [
+    {
+      "step": "open the home page",
+      "kind": "load",
+      "rscRequests": 7,
+      "bytes": {
+        "HTML": 26791,
+        "RSC": 40685,
+        "JS": 269607,
+        "image": 68889,
+        "other": 22873
+      }
+    },
+    {
+      "step": "go to the blog",
+      "kind": "transition",
+      "rscRequests": 14,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 63252,
+        "JS": 25465,
+        "image": 72449,
+        "other": 1473
+      }
+    },
+    {
+      "step": "go to a category",
+      "kind": "transition",
+      "rscRequests": 23,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 115439,
+        "JS": 0,
+        "image": 59473,
+        "other": 2884
+      }
+    },
+    {
+      "step": "go to a subcategory",
+      "kind": "transition",
+      "rscRequests": 10,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 50011,
+        "JS": 0,
+        "image": 60319,
+        "other": 3702
+      }
+    },
+    {
+      "step": "page 2",
+      "kind": "in place",
+      "rscRequests": 12,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 54903,
+        "JS": 0,
+        "image": 25818,
+        "other": 0
+      }
+    },
+    {
+      "step": "sort oldest first",
+      "kind": "in place",
+      "rscRequests": 12,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 64255,
+        "JS": 0,
+        "image": 41186,
+        "other": 13251
+      }
+    },
+    {
+      "step": "open a post",
+      "kind": "transition",
+      "rscRequests": 0,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 0,
+        "JS": 7742,
+        "image": 130597,
+        "other": 0
+      }
+    },
+    {
+      "step": "back to the list",
+      "kind": "transition",
+      "rscRequests": 0,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 0,
+        "JS": 0,
+        "image": 0,
+        "other": 0
+      }
+    },
+    {
+      "step": "an author page",
+      "kind": "transition",
+      "rscRequests": 12,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 62817,
+        "JS": 0,
+        "image": 101260,
+        "other": 6196
+      }
+    },
+    {
+      "step": "search \"migrations\"",
+      "kind": "in place",
+      "rscRequests": 2,
+      "bytes": {
+        "HTML": 0,
+        "RSC": 12143,
+        "JS": 43361,
+        "image": 0,
+        "other": 118810
+      }
+    }
+  ],
+  "pagination": {
+    "serverDelayMs": 300,
+    "listings": [
+      {
+        "url": "/blog/empire/decrees",
+        "withoutBatches": {
+          "medianMs": 377.31087300000945,
+          "worstMs": 404.0667169999797,
+          "clicksMs": [
+            123.77994899998885,
+            96.84947800001828,
+            118.3643630000297,
+            402.1515289999661,
+            375.23866899998393,
+            404.0667169999797,
+            377.31087300000945,
+            370.68216000002576,
+            391.08871199999703,
+            397.59117499995045,
+            374.9340809999849,
+            379.5452720000176
+          ]
+        },
+        "withBatches": {
+          "medianMs": 48.5005339999916,
+          "worstMs": 97.72296400001505,
+          "clicksMs": [
+            76.04365700000199,
+            51.48446000000695,
+            97.72296400001505,
+            46.255229000002146,
+            45.021154000016395,
+            72.16496600001119,
+            39.73913400003221,
+            46.38882100000046,
+            48.5005339999916,
+            85.23358000000007,
+            41.22730100003537,
+            47.476425000000745
+          ]
+        }
+      },
+      {
+        "url": "/authors/igor",
+        "withoutBatches": {
+          "medianMs": 401.0848469999619,
+          "worstMs": 448.5342609999934,
+          "clicksMs": [
+            113.11190099996747,
+            133.01898100000108,
+            119.92561199999182,
+            397.02994900004705,
+            408.9070420000353,
+            448.5342609999934,
+            414.9898539999849,
+            413.40826999995625,
+            413.269981999998,
+            401.0848469999619,
+            400.46310499997344,
+            387.48467600002186
+          ]
+        },
+        "withBatches": {
+          "medianMs": 63.94051500002388,
+          "worstMs": 92.84503799997037,
+          "clicksMs": [
+            79.21087200002512,
+            63.542557000007946,
+            56.439660000032745,
+            92.84503799997037,
+            54.675436999998055,
+            84.79521700000623,
+            53.054169000010006,
+            67.12783599999966,
+            63.94051500002388,
+            61.308958999987226,
+            79.42921900004148,
+            58.469951000006404
+          ]
+        }
+      }
+    ]
+  },
+  "budgets": [
+    {
+      "label": "typecheck (s)",
+      "measured": 5.85762907,
+      "atMost": 10
+    },
+    {
+      "label": "JS gzip of / (kB)",
+      "measured": 225.5849609375,
+      "atMost": 228
+    },
+    {
+      "label": "JS gzip of /blog (kB)",
+      "measured": 243.94921875,
+      "atMost": 244
+    },
+    {
+      "label": "JS gzip of /blog/empire (kB)",
+      "measured": 243.94921875,
+      "atMost": 244
+    },
+    {
+      "label": "JS gzip of /blog/empire/decrees (kB)",
+      "measured": 243.94921875,
+      "atMost": 244
+    },
+    {
+      "label": "JS gzip of /authors/igor (kB)",
+      "measured": 243.94921875,
+      "atMost": 244
+    },
+    {
+      "label": "JS gzip of /docs (kB)",
+      "measured": 227.154296875,
+      "atMost": 228
+    },
+    {
+      "label": "JS gzip of /blog/empire/decrees/load-00000 (kB)",
+      "measured": 222.51953125,
+      "atMost": 228
+    },
+    {
+      "label": "HTML gzip of / (kB)",
+      "measured": 25.0166015625,
+      "atMost": 27
+    },
+    {
+      "label": "HTML gzip of /blog (kB)",
+      "measured": 13.4736328125,
+      "atMost": 14
+    },
+    {
+      "label": "HTML gzip of /docs (kB)",
+      "measured": 13.4150390625,
+      "atMost": 14
+    },
+    {
+      "label": "HTML gzip of a post (kB)",
+      "measured": 18.390625,
+      "atMost": 25
+    },
+    {
+      "label": "HTML gzip of /blog/empire/decrees (kB)",
+      "measured": 16.7392578125,
+      "atMost": 25
+    },
+    {
+      "label": "index gzip per listed post on /blog/empire/decrees (bytes)",
+      "measured": 10.171851851851851,
+      "atMost": 120
+    },
+    {
+      "label": "HTML gzip of /authors/igor (kB)",
+      "measured": 20.6943359375,
+      "atMost": 25
+    },
+    {
+      "label": "index gzip per listed post on /authors/igor (bytes)",
+      "measured": 11.679980516317585,
+      "atMost": 120
+    },
+    {
+      "label": "opening a post (kB on the wire)",
+      "measured": 135.0966796875,
+      "atMost": 175
+    },
+    {
+      "label": "next on /blog/empire/decrees, the median click (ms)",
+      "measured": 48.5005339999916,
+      "atMost": 100
+    },
+    {
+      "label": "next on /blog/empire/decrees, the worst click (ms)",
+      "measured": 97.72296400001505,
+      "atMost": 250
+    },
+    {
+      "label": "next on /authors/igor, the median click (ms)",
+      "measured": 63.94051500002388,
+      "atMost": 100
+    },
+    {
+      "label": "next on /authors/igor, the worst click (ms)",
+      "measured": 92.84503799997037,
+      "atMost": 250
+    },
+    {
+      "label": "a batch gzip (kB)",
+      "measured": 2.0791015625,
+      "atMost": 10
+    }
+  ],
+  "transitions": {
+    "count": 6,
+    "medianBytes": 150489,
+    "medianScriptBytes": 0,
+    "heaviest": {
+      "step": "go to a category",
+      "bytes": 177796
+    }
+  }
+}
