@@ -51,6 +51,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
+| `llms-wiki` | search and feed `.ai/wiki/`, where language models keep figures, dead ends and readings |
 | `measure-before-optimizing` | propose or implement a performance optimization |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
