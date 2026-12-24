@@ -250,7 +250,9 @@ const RULES: readonly (readonly [reason: Reason, patterns: readonly RegExp[]])[]
 const UNDONE = rule(
   'does what cannot be undone',
   String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*\s(?:-\w*f\w*|--force(?:-with-lease)?(?:=\S+)?|--mirror|\+\S+)(?=$|[\s;&|)])`,
-  String.raw`${START}(?:npm|pnpm|yarn|bun)\s+${FLAGS}(?:npm\s+)?(?:publish|unpublish)\b`,
+  String.raw`${START}(?:npm|pnpm|yarn|bun)\s+${FLAGS}(?:(?:npm|stage)\s+)?(?:publish|unpublish)\b`,
+  // The versions' tool publishes every package at once, by its own command or through any runner.
+  String.raw`${START}(?:${RUNNER}|(?:pnpm|yarn|bun)\s+${FLAGS}(?:(?:exec|run)\s+)?)?(?:changeset|@changesets/cli(?:@\S+)?)\s+publish(?=$|[\s;&|)])`,
   String.raw`${START}gh\s+(?:repo\s+(?:delete|archive|rename)|release\s+delete)\b`,
 );
 
@@ -498,8 +500,11 @@ function sourceOf(part: string): string {
 
   const source =
     /\b(?:https?|git|ssh):\/\/[^\s'"|;&)]+/.exec(rest) ??
-    // The first of `@scope/name@version`, `name@place` and `owner/repo`: what follows may be an argument.
-    /(?<![\w@~./$-])(?:@[\w.-]+\/[\w.-]+(?:@[\w.-]+)?|[\w@][\w.-]*@[\w.-]+|[\w-][\w.-]*\/[\w.-]+)(?![\w/])/.exec(rest);
+    // The first of `user@host:owner/repo`, `@scope/name@version`, `name@place` and `owner/repo/folder`: what follows
+    // may be an argument.
+    /(?<![\w@~./$-])(?:[\w.-]+@[\w.-]+:[\w.~/-]+|@[\w.-]+\/[\w.-]+(?:@[\w.-]+)?|[\w@][\w.-]*@[\w.-]+|[\w-][\w.-]*(?:\/[\w.-]+)+)(?![\w/])/.exec(
+      rest,
+    );
 
   return source === null ? 'the command does not say' : plain(source[0]);
 }
@@ -700,6 +705,12 @@ function journalAt(flag: string): readonly Readonly<Record<string, unknown>>[] {
     });
 }
 
+/** The last line of the journal that switched the mode. */
+const lastModeAt = (flag: string) =>
+  journalAt(flag)
+    .filter((line) => 'mode' in line)
+    .at(-1);
+
 /**
  * Whether the user is away. The journal knows it as well as the mode's file: one that disappeared is put back, for
  * only the user ends the mode.
@@ -713,9 +724,7 @@ function journalAt(flag: string): readonly Readonly<Record<string, unknown>>[] {
 function isAwayAt(flag: string): boolean {
   if (existsSync(flag)) return true;
 
-  const last = journalAt(flag)
-    .filter((line) => 'mode' in line)
-    .at(-1);
+  const last = lastModeAt(flag);
 
   if (last?.['mode'] !== 'on') return false;
 
@@ -950,6 +959,11 @@ export function switchAfk(
     const said = timeAway(flag);
 
     note(flag, { mode: 'off' });
+
+    // The journal would put the file back at the next command, after an answer that said "Off.".
+    if (lastModeAt(flag)?.['mode'] === 'on')
+      return `Still on: ${journalOf(flag)} cannot be written. Make some room, or remove it, then ask again.`;
+
     rmSync(flag, { force: true });
 
     return `Off.${said}`;

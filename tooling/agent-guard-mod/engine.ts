@@ -13,8 +13,23 @@ export interface Engine {
   readonly fs: {
     readonly exists: (path: string) => Promise<boolean>;
     readonly read: (path: string) => Promise<string>;
-    readonly write: (path: string, text: string) => Promise<unknown>;
-    readonly stat: (path: string) => Promise<{ readonly mtimeMs: number }>;
+    /** With `ifVersion`, writes only while the file stands at that version, 0 for one that does not exist. */
+    readonly write: (
+      path: string,
+      text: string,
+      options?: { readonly ifVersion: number },
+    ) => Promise<{ readonly isSet: boolean } | undefined>;
+    /** Follows a link, and says where it leads when asked to resolve it. */
+    readonly stat: (
+      path: string,
+      options?: { readonly resolve: boolean },
+    ) => Promise<{
+      readonly mtimeMs: number;
+      /** Of the name itself: a link's is its own. Absent where Claude Code cannot tell. */
+      readonly version?: number;
+      readonly isLink: boolean;
+      readonly realPath?: string;
+    }>;
   };
   readonly process: {
     readonly run: (

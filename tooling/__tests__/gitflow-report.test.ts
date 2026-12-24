@@ -437,6 +437,19 @@ describe('the gitflow dashboard', () => {
 
     const merged = (number: number): string => steps.find((one) => one.number === number)?.mergedAt ?? '';
 
+    // Merged into its train before the train had a pull request of its own: aboard, by the train's branch.
+    expect(pipelineAt(steps, merged(4)).aboard.map(({ number, aboard }) => [number, aboard])).toEqual([
+      [4, 'train/2026-01-07'],
+    ]);
+    expect(pipelineAt(steps, merged(7)).aboard).toEqual([]);
+
+    // What a release brought is on main, as what a batch did.
+    const released = steps.map((one) => (one.number === 3 ? { ...one, kind: 'release' } : one));
+    const onMain = numbers(pipelineAt(steps, merged(3)).delivered);
+
+    expect(onMain).toContain(2);
+    expect(numbers(pipelineAt(released, merged(3)).delivered)).toEqual(onMain);
+
     // Aboard its train, not on dev before the train is; then on dev, until a batch takes it.
     expect(merged(4) < merged(7)).toBe(true);
     expect(numbers(pipelineAt(steps, merged(4)).onDev)).not.toContain(4);

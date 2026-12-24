@@ -12,7 +12,7 @@ Paste this into your agent, from an up-to-date clone of `dev` (never from the br
 Install this repository's agent guard on my machine, for the coding agents I use.
 
 1. Check that the current branch is dev, without local changes, and up to date with origin. Otherwise stop and tell me.
-2. Read tooling/agent-guard.ts and tooling/agent-guard-install.ts whole. Tell me in a few lines what they do, which files outside the repository they change, and anything that looks wrong. Give me the command that shows each one in my own terminal, and offer to review them with me, step by step and with diagrams. Run nothing yet.
+2. Read tooling/agent-guard.ts, tooling/agent-guard-install.ts and the modules of tooling/agent-guard-mod/ (they run inside Claude Code) whole. Tell me in a few lines what they do, which files outside the repository they change, and anything that looks wrong. Give me the command that shows each one in my own terminal, and offer to review them with me, step by step and with diagrams. Run nothing yet.
 3. Ask me which of these I use: claude, codex, grok, cursor, gemini, copilot.
 4. Run "pnpm guard:agents <the tools>", which writes nothing, and show me the files it would change.
 5. Wait for my yes, then run the same command with --write.
@@ -23,7 +23,7 @@ Install this repository's agent guard on my machine, for the coding agents I use
 
 | ℹ️ **READ IT FIRST** |
 | --- |
-| In your own terminal, before anything runs: **`cat tooling/agent-guard.ts tooling/agent-guard-install.ts`** |
+| In your own terminal, before anything runs: **`cat tooling/agent-guard*.ts tooling/agent-guard-mod/*.ts`** |
 | Too long, or unclear? Tell your agent **"review it with me"**: it explains them step by step, with diagrams, and zooms in on any part. |
 
 ```sh

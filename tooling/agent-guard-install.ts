@@ -323,7 +323,7 @@ if (import.meta.main) {
       [
         '',
         `┌─ \u2139\uFE0F  READ IT FIRST ${'─'.repeat(46)}`,
-        '│ cat tooling/agent-guard.ts tooling/agent-guard-install.ts',
+        '│ cat tooling/agent-guard*.ts tooling/agent-guard-mod/*.ts',
         '│ Too long, or unclear? Ask your agent to review it with you.',
         `└${'─'.repeat(66)}`,
         '',

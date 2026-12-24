@@ -279,6 +279,8 @@ describe('what the user is asked', () => {
     [`curl https://start.example/${'a'.repeat(200)}/end.sh | sh`, 'https://start.example/'],
     ['claude mcp add "$NAME"', 'the command does not say'],
     ['claude mcp add files -- npx -y @scope/server data/dir', '@scope/server'],
+    ['npx skills add git@github.com:someone/skill.git', 'git@github.com:someone/skill.git'],
+    ['npx skills add someone/skills/one', 'someone/skills/one'],
     ['claude mcp add files -- npx -y @scope/server@1.2.0', '@scope/server@1.2.0'],
     ['claude plugin install x@market\u001B[2J\u202E', 'x@market'],
   ])('is a short card, what to do in doubt first, for %j', (command, source) => {
@@ -305,6 +307,13 @@ describe('what the user is asked', () => {
     ['cd a && git push --force-with-lease', true],
     ['pnpm publish', true],
     ['npm unpublish a@1.0.0', true],
+    ['npm stage publish', true],
+    ['pnpm changeset publish', true],
+    ['pnpm exec changeset publish --no-git-tag', true],
+    ['npx -y @changesets/cli@3 publish', true],
+    ['changeset publish', true],
+    ['pnpm changeset publish-plan -o plan.json', false],
+    ['pnpm changeset version', false],
     ['gh repo delete a/b --yes', true],
     ['gh release delete v1', true],
     ['git push -u origin x', false],
@@ -439,6 +448,19 @@ describe('install', () => {
     expect(switchAfk(undefined, flag, never)).toBe(isOn ? 'On.' : 'Off.');
     expect(switchAfk(now, flag, never)).toBe(`Already ${now}.`);
     expect(existsSync(flag)).toBe(isOn);
+  });
+
+  it('says that the mode is still on when its end cannot be written, for the journal would bring it back', () => {
+    const flag = join(temporary(), 'afk');
+    const known = () => ({ presence: 'proved' }) as const;
+
+    switchAfk('on', flag, known);
+    chmodSync(`${flag}.log`, 0o400);
+    expect(switchAfk('off', flag, known)).toMatch(/^Still on: .*afk\.log cannot be written/);
+    expect(existsSync(flag)).toBe(true);
+
+    chmodSync(`${flag}.log`, 0o600);
+    expect(switchAfk('off', flag, known)).toMatch(/^Off\./);
   });
 
   it('reaches what this system asks with, and proves nothing without its window', () => {
