@@ -7,7 +7,7 @@ date: 2026-12-23. Each claim is a paraphrase from a full read; open the source b
 - A skill stays under 500 lines or 5,000 tokens; the rest goes to reference files one level deep. [building-agents-with-skills-equipping-agents-for-specialized-work](https://claude.com/resources/articles/building-agents-with-skills-equipping-agents-for-specialized-work)
 - A skill says whether a script is to be run or to be read. Its evaluation starts from a failure seen without it. [equipping-agents-for-the-real-world-with-agent-skills](https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills)
 - "Rethinking Claude Code best practices" (2026-12-16): `CLAUDE.md` holds what the code does not show, each rule with its reason; a fault seen once does not make a rule; corrections written for an older model are removed.
-- "Steering Claude Code" (2026-06-18): `CLAUDE.md` under 200 lines; a rule for some files goes in `.claude/rules/` with `paths:`; a procedure is a skill; what must never happen is a hook or a permission, not a sentence.
+- [Steering Claude Code](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more) (2026-06-18): `CLAUDE.md` under 200 lines; a rule for some files goes in `.claude/rules/` with `paths:`; a procedure is a skill; what must never happen is a hook or a permission, not a sentence.
 
 ## Reviews and tests
 - Fresh eyes find faults, and can also push toward over-engineering against hypothetical dangers. [redesigning-source-control](https://www.anthropic.com/research/redesigning-source-control)

@@ -9,9 +9,11 @@ const pull = (
   state: Pull['state'],
   headRefOid = 'last',
   isCrossRepository = false,
+  baseRefName = 'dev',
 ) => ({
   number,
   headRefName,
+  baseRefName,
   headRefOid,
   state,
   isCrossRepository,
@@ -75,5 +77,10 @@ describe('judgeBranches', () => {
     for (const { headRefName } of merged) expect(judge(branch(headRefName), ...merged)).toEqual([]);
 
     expect(judge(branch('fix/a'), pull(4, 'fix/a', 'MERGED'), pull(9, 'fix/a', 'OPEN', 'more'))).toEqual([]);
+
+    // A train merged into dev, which a late wagon still targets: deleting it would close the wagon's pull request.
+    const wagon = pull(12, 'wagon/b', 'OPEN', 'w', false, 'train/x');
+
+    expect(judge(branch('train/x'), pull(11, 'train/x', 'MERGED'), wagon)).toEqual([]);
   });
 });
