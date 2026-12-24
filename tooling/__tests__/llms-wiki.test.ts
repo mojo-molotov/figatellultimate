@@ -15,7 +15,8 @@ const LONGEST_PAGE = 12_000;
 
 const PRIVATE: readonly (readonly [string, RegExp])[] = [
   // A path, not the path of an address: `https://example.org/home/start` names nobody's folder.
-  ['a home folder', /(?<![\w.-])\/(?:Users|home)\/(?!runner\b)[\w.-]+|[A-Z]:\\Users\\/],
+  // Windows reads its paths in any case: `c:\users\` is the same folder.
+  ['a home folder', /(?<![\w.-])\/(?:Users|home)\/(?!runner\b)[\w.-]+|[A-Z]:\\Users\\/i],
   ['a temporary folder', /\/private\/(?:tmp|var)\//],
   ['an email address', /[\w.+-]+@[\w-]+\.[a-z]{2,}/i],
   // Anthropic's and OpenAI's keys carry a hyphen of their own: `sk-ant-api03-…`, `sk-proj-…`.
@@ -69,13 +70,10 @@ function faultsOf(page: string, today: string): readonly string[] {
 }
 
 /**
- * The pages of notes, as git tracks them: the folder of an editor opened on the wiki (`.obsidian/`, which
- * `.gitignore` leaves out with `.ai/wiki/.*`) is no page.
+ * The entries of the wiki's folder, but the hidden ones (`.obsidian/`, which `.gitignore` leaves out with
+ * `.ai/wiki/.*`): a file of another kind, a `graph.json` an editor wrote, is no page, and the index test names it.
  */
-const pagesOf = (): readonly string[] =>
-  readdirSync(NOTES, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && !entry.name.startsWith('.'))
-    .map(({ name }) => name);
+const pagesOf = (): readonly string[] => readdirSync(NOTES).filter((name) => !name.startsWith('.'));
 
 describe('the research notes', () => {
   it('are dated, backed, short and publishable @allure.label.tag:docs', () => {
@@ -124,6 +122,7 @@ describe('the research notes', () => {
     ],
     ['a home folder', `${ENTRY}- redo: /Users/ada/site\n`, ['holds a home folder']],
     ['a home folder of Windows', `${ENTRY}- redo: C:\\Users\\ada\n`, ['holds a home folder']],
+    ['the same in lowercase', `${ENTRY}- redo: c:\\users\\ada\n`, ['holds a home folder']],
     ['nothing in the path of an address', `${ENTRY}- See [it](https://example.org/home/start).\n`, []],
     ['an email address', `${ENTRY}- redo: ask ada@example.com\n`, ['holds an email address']],
     ['a key', `${ENTRY}- redo: ghp_${'a1'.repeat(12)}\n`, ['holds a key']],

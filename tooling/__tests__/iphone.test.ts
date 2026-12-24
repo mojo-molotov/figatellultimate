@@ -131,10 +131,30 @@ describe('iphone:check, the server', () => {
     ['http://0.0.0.0:3000', true],
     ['http://[::]:3000', true],
     ['http://Studio.local:3000', true],
-    ['http://192.168.1.20:3000', false],
+    ['http://studio:3000', true],
+    ['http://192.168.1.20:3000', true],
+    ['http://[fe80::1]:3000', true],
+    ['http://192.168.1.21:3000', false],
     ['https://example.com', false],
   ])('takes %s for this machine: %s', (site, expected) => {
-    expect(isHere(site, 'studio.local')).toBe(expected);
+    expect(isHere(site, { name: 'Studio.local', addresses: ['127.0.0.1', '192.168.1.20', 'fe80::1'] })).toBe(expected);
+  });
+
+  it('says that nothing answers when a server takes the connection and stays silent', async () => {
+    const silent = createServer(() => {
+      // Never answers, as a server suspended with Ctrl+Z.
+    });
+
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => {
+      silent.closeAllConnections();
+      silent.close();
+    });
+
+    const address = silent.address();
+    const port = String(typeof address === 'object' ? address?.port : address);
+
+    expect(await wrongServer(`http://127.0.0.1:${port}`, await folder('mine'), 200)).toContain('does not answer');
   });
 
   it('says that nothing answers', async () => {
