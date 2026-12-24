@@ -335,7 +335,8 @@ describe('.claude/settings.json, the one settings file committed', () => {
 
   // As Anthropic's page on permissions says: `*` is any text, and a last ` *` alone matches the bare command too.
   // A list of denials cannot refuse every spelling: the branch protection of `main` and `dev`, and npm's trusted
-  // publishing, stay the real stops. These rows are the spellings this repository's work uses.
+  // publishing, stay the real stops. These rows are the spellings this repository's work uses. The rules are Bash's:
+  // a command sent through Claude Code's PowerShell tool is not matched by them.
   const rules = [...settings.matchAll(/"Bash\((.+)\)"/g)].map(([, rule = '']) => {
     const pattern = rule.split('*').map((part) => part.replaceAll(/[.+?^${}()|[\]\\]/g, String.raw`\$&`));
 
@@ -366,6 +367,13 @@ describe('.claude/settings.json, the one settings file committed', () => {
       'pnpm --filter @figatellultimate/core publish --access public',
       'npm -w packages/core publish',
       'npm stage publish --tag next',
+      'npm stage approve 1234',
+      'npm unpublish @figatellultimate/core@0.2.0',
+      'npm deprecate @figatellultimate/core@0.2.0 "use 0.2.1"',
+      'npm dist-tag add @figatellultimate/core@0.2.0 latest',
+      'pnpm -r publish --no-git-checks --access public',
+      'pnpm -r publish --tag next',
+      'pnpm --recursive publish',
       'pnpm exec changeset publish',
     ];
 
@@ -379,6 +387,7 @@ describe('.claude/settings.json, the one settings file committed', () => {
       'git push --tags',
       'pnpm changeset publish-plan -o plan.json',
       'pnpm -r publish --dry-run --no-git-checks',
+      'npm dist-tag ls @figatellultimate/core',
     ];
 
     expect(refused.filter((command) => !stopped(command))).toEqual([]);

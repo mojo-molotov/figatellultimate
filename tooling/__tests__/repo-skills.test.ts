@@ -21,7 +21,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { format } from 'prettier';
 import * as v from 'valibot';
@@ -35,11 +35,16 @@ const skills = readdirSync(SKILLS, { withFileTypes: true })
   .map((entry) => {
     const folder = join(SKILLS, entry.name);
 
-    const files = readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    const pages = readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((path) => path.endsWith('.md'))
-      .map((path) => readFileSync(join(folder, path), 'utf8'));
+      .map((path) => ({ path: join(folder, path), text: readFileSync(join(folder, path), 'utf8') }));
 
-    return { name: entry.name, main: readFileSync(join(folder, 'SKILL.md'), 'utf8'), text: files.join('\n') };
+    return {
+      name: entry.name,
+      main: readFileSync(join(folder, 'SKILL.md'), 'utf8'),
+      pages,
+      text: pages.map(({ text }) => text).join('\n'),
+    };
   });
 
 /** A path to a file, whole: no pattern, no placeholder. */
@@ -118,20 +123,33 @@ describe('the repository’s skills', () => {
     },
   );
 
-  it.each(skills)('$name: every file it names exists @allure.label.tag:docs', ({ name, main, text }) => {
-    const own = [...main.matchAll(/(?<![\w/])((?:references|scripts)\/[\w-]+\.(?:md|m?[jt]s))/g)].map(
-      ([, path]) => path ?? '',
-    );
+  it.each(skills)(
+    '$name: every file it names or links to exists @allure.label.tag:docs',
+    ({ name, main, pages, text }) => {
+      const own = [...main.matchAll(/(?<![\w/])((?:references|scripts)\/[\w-]+\.(?:md|m?[jt]s))/g)].map(
+        ([, path]) => path ?? '',
+      );
 
-    const repository = [...text.matchAll(FILE)].map(([, path]) => path ?? '');
+      const repository = [...text.matchAll(FILE)].map(([, path]) => path ?? '');
 
-    const missing = [
-      ...own.filter((path) => !skills.some((skill) => existsSync(join(SKILLS, skill.name, path)))),
-      ...repository.filter((path) => !files.has(path) || !existsSync(join(ROOT, path))),
-    ];
+      // A link is read from the page that holds it: a line moved into `references/` keeps a path that no longer leads.
+      const linked = pages.flatMap(({ path, text: page }) =>
+        [...page.matchAll(/\]\((\.{1,2}\/[^)#\s]+)/g)].flatMap(([, link = '']) =>
+          existsSync(join(dirname(path), link))
+            ? []
+            : [`${path.slice(SKILLS.length + 1).replaceAll('\\', '/')} -> ${link}`],
+        ),
+      );
 
-    expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });
-  });
+      const missing = [
+        ...linked,
+        ...own.filter((path) => !skills.some((skill) => existsSync(join(SKILLS, skill.name, path)))),
+        ...repository.filter((path) => !files.has(path) || !existsSync(join(ROOT, path))),
+      ];
+
+      expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });
+    },
+  );
 
   it('dates every skill review, the newest first, with its model and figures @allure.label.tag:docs', () => {
     const changelog = readFileSync(join(SKILLS, 'skill-review', 'references', 'changelog.md'), 'utf8');
