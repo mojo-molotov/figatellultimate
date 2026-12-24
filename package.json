@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "prepare": "husky",
+    "prepare": "husky && node tooling/git-hooks.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "doctor": "node tooling/doctor.ts",
