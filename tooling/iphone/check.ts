@@ -17,19 +17,23 @@
  *       fails.
  *     - The reader says itself that an option is missing. Rejected: telling it from the options it found, which cannot
  *       tell one it looked for in vain from one that a stopped walk never reached.
+ *     - A server on this machine must serve the build of this checkout: one left running, or another checkout's, once
+ *       took the port and was walked in its place. Next serves a file under the name of its build and of no other.
  *
  * Invariants, checked by `../__tests__/iphone.test.ts`:
  *     - What is missing on the machine is said all at once, each with its command.
  *     - A walk passes only when it reached its end, opened enough pages and put each at its top.
  *     - An option missing from the appearance dialog is named, even when the walk stops later.
  *     - The labels the reader looks for are the site's.
+ *     - A server of this machine that serves another build is refused before the walk.
  *
  * Limitations:
  *     - Safari alone: Brave and Chrome publish no version for the simulator. `record.ts` is for a real phone.
+ *     - A site elsewhere is walked whatever its build, and the result says that it was not compared.
  *     - Where Back lands is reported, never judged: the page still glides when it is left. `browse.ts` checks Back.
  */
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -257,6 +261,43 @@ export function isSite(text: string): boolean {
   return URL.canParse(text) && /^https?:$/.test(new URL(text).protocol);
 }
 
+const isHere = (site: string): boolean => /^(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(new URL(site).hostname);
+
+/**
+ * Why a server is not the one to walk.
+ *
+ * @param site - Its address.
+ * @param folder - The example's `.next`, whose build must be the one served.
+ * @returns What to print, `undefined` when the site serves that build, or is on another machine.
+ *
+ * @example
+ * await wrongServer('http://localhost:3000', 'examples/next/.next'); // undefined
+ */
+export async function wrongServer(site: string, folder: string): Promise<string | undefined> {
+  const status = (address: URL | string): Promise<number> =>
+    fetch(address).then(
+      (response) => response.status,
+      () => 0,
+    );
+
+  const start = 'In examples/next, run "pnpm example:build", then "pnpm exec next start"';
+  const home = await status(site);
+
+  if (home < 200 || home > 299) return `${site} does not answer. ${start}.`;
+
+  if (!isHere(site)) return undefined;
+
+  const file = join(folder, 'BUILD_ID');
+
+  if (!existsSync(file)) return `${site} answers, but this checkout has no build to compare it with. ${start}.`;
+
+  const build = readFileSync(file, 'utf8').trim();
+
+  return (await status(new URL(`/_next/static/${build}/_buildManifest.js`, site))) === 200
+    ? undefined
+    : `${site} serves another build than ${folder} (${build}): a server left running, or another checkout's. Stop it, or give --site another port. ${start}.`;
+}
+
 /** Runs a command; its output, or `undefined` when it failed. */
 function output(command: string, args: readonly string[]): string | undefined {
   const { status, stdout } = spawnSync(command, args, { encoding: 'utf8' });
@@ -374,20 +415,17 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const answers = await fetch(site).then(
-    ({ ok }) => ok,
-    () => false,
-  );
+  const wrong = await wrongServer(site, join(ROOT, 'examples', 'next', '.next'));
 
-  if (!answers) {
-    process.stderr.write(
-      `${site} does not answer. In examples/next, run "pnpm example:build", then "pnpm exec next start".\n`,
-    );
+  if (wrong !== undefined) {
+    process.stderr.write(`${wrong}\n`);
 
     return 2;
   }
 
   process.stdout.write(`${device.name}, ${site}, seed ${seed}: some 40 seconds per look\n`);
+
+  if (!isHere(site)) process.stdout.write('Not compared with the build of this checkout: the site is elsewhere.\n');
 
   try {
     must('xcrun', ['simctl', 'bootstatus', device.udid, '-b']);

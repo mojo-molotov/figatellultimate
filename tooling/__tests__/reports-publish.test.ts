@@ -277,6 +277,7 @@ describe('reports publication', () => {
     cpSync(join(ROOT, 'tooling', 'lighthouse-history.ts'), join(site, 'tooling', 'lighthouse-history.ts'));
     cpSync(join(ROOT, 'tooling', 'lighthouse-images.ts'), join(site, 'tooling', 'lighthouse-images.ts'));
     cpSync(join(ROOT, 'tooling', 'report-shell.ts'), join(site, 'tooling', 'report-shell.ts'));
+    cpSync(join(ROOT, 'tooling', 'report-motion.ts'), join(site, 'tooling', 'report-motion.ts'));
     cpSync(join(ROOT, 'tooling', 'report-theme.ts'), join(site, 'tooling', 'report-theme.ts'));
     cpSync(join(ROOT, 'tooling', 'roadmap.ts'), join(site, 'tooling', 'roadmap.ts'));
     cpSync(join(ROOT, 'tooling', 'sizes.ts'), join(site, 'tooling', 'sizes.ts'));
@@ -516,7 +517,7 @@ describe('reports publication', () => {
     expect(oldHtml).toContain('href="../../../"');
     expect(() => readFileSync(join(previous, 'markdown.html'))).toThrow();
     expect(indexHtml).toContain('Ship core');
-    expect(indexHtml).toContain('Roadmap Portfolio');
+    expect(indexHtml).toContain('Roadmap');
     // Each run's data beside its page, the newest's leading to the previous one's.
     expect(readFileSync(join(previous, 'data.json'), 'utf8')).toContain('Earlier goal');
     expect(JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8'))).toMatchObject({

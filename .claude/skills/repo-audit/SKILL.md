@@ -72,7 +72,7 @@ Compare the grade with the previous one and explain whether the change comes fro
 
 1. **Wait for the user's choice** before fixing anything the audit was not asked to fix.
 2. **Update the skills**: each finding that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script. A wrong or outdated instruction met on the way is corrected. Where a test or a lint rule can catch the fault, it is written too (`test-upkeep` first).
-3. **List the skills changed** in the report, or say why none was: one line per finding, with the skill, test or lint rule that now holds its lesson, or "one-off" and why. A finding tracked by an issue is not a lesson learned: the audit of 21 December 2026 opened thirteen issues, and its main lesson, code delivered where nothing runs it, had a test the same day but no skill to avoid the fault before the code is written. A test catches it, a skill avoids it: say which of the two is missing.
+3. **List the skills changed** in the report, or say why none was: one line per finding, with the skill, test or lint rule that now holds its lesson, or "one-off" and why. A finding tracked by an issue is not a lesson learned: one audit opened thirteen issues, and its main lesson, code delivered where nothing runs it, had a test the same day but no skill to avoid the fault before the code is written. A test catches it, a skill avoids it: say which of the two is missing.
 
 ## Growing
 

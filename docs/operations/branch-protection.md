@@ -26,7 +26,7 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 - `Joins dev on a train`, by `tooling/train-notice.ts` once CI is green, to trains and to the back-merge of `main`.
 - `Review answered`, by `tooling/train-merge.ts` just before it merges.
 
-`main` will require one more, `Ready for main`, once a first batch has received it: `tooling/main-merge.ts` gives it just before it merges, to a batch that brings `dev` alone and whose workflows are green, to a hotfix whose review is answered, to a version pull request that changes nothing else. Required before that, it would hold every batch: GitHub offers a status only after receiving it.
+`main` requires one more, `Ready for main`: `tooling/main-merge.ts` gives it just before it merges, to a batch that brings `dev` alone and whose workflows are green, to a hotfix whose review is answered, to a version pull request that changes nothing else.
 
 ## Snapshots
 
@@ -41,7 +41,7 @@ Note: `required_status_checks.strict` is `false` so independent pull requests ca
 2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request.
 3. A maintainer applies the change, by hand, in **Settings → Branches**, once the pull request is merged. An agent never does: it reads the live state, says which page to open and what to click, then checks the result with step 4. The rules of both branches were once set through the API by an agent, and the maintainer found out a week later.
 
-   A status can be selected there only after GitHub has received it once: `Review answered` waits for the first train merged by its command.
+   A status can be selected there only after GitHub has received it once: `Review answered` and `Ready for main` each waited for the first merge made by its command.
 
    To restore a whole snapshot, the maintainer runs:
 

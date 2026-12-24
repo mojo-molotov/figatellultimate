@@ -1,0 +1,11 @@
+# Journal of the experiments
+
+The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
+
+## 2026-12-23: what does a second review pass of a train bring?
+
+- **Predicted**: about 30% of what the first finds, and something in at least 6 trains out of 10. Wrong if above half, or in fewer than 3 out of 10.
+- **Measured**, on the "## Review" tables of the merged trains (`gh pr list --state merged --base dev --json number,body`): 16 trains with two passes, 157 findings at the first, 48 at the second (31%), something in 14 of them, never more than the first.
+- **Limits**: counts, not severity; the first pass also reports nits, the second does not. 23 older trains have no table that can be read.
+- **On the way**: the second pass found half as much as the first, or more, in four trains (#874, #916, #940, #955). The two whose concerns were looked at, a guard on commands and a comparison of public types, read or compare text.
+- **Verdict: adopt**, the rule as it is, now with its figure in the gitflow skill. New question in the backlog: do generated inputs, tried before the first pass, empty the second for that kind of code?

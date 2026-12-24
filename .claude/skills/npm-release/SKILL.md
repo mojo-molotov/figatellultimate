@@ -132,7 +132,7 @@ Rules that matter:
 
 ## Step 8 — npm registry setup (the user does these; give them the exact list)
 
-Read `references/npm-setup.md` and turn it into a checklist for the user. In short:
+Read `references/npm-setup.md` and turn it into a checklist for the user, one command at a time. When several commands go into a script, give it with the notice of [short-commands](../short-commands/SKILL.md): they publish under their own name, and must be able to read it first or review it with you. In short:
 
 - **First publish of a package that doesn't exist yet**: `npm trust` requires the package to exist. Either (a) the maintainer publishes the verified tarballs once from their machine with 2FA (`npm publish <file>.tgz --access public`), or (b) uses staged publishing, which can create a new package (a public `0.0.0-stage` placeholder appears until approval). Then configure trust.
 - **Trusted publisher per package**: on npmjs.com or `npm trust github <pkg> --file <workflow>.yml --repo <owner/repo> [--env <environment>] --allow-publish` (or `--allow-stage-publish` only). Since 2026-09-03 new configurations allow only `npm stage publish` unless direct publish is ticked. A new configuration must see its first successful publish within 2 days or it expires. npm doesn't validate it on save: errors appear at publish time (workflow filename and environment must match exactly).

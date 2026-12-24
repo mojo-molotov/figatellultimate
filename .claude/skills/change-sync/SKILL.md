@@ -19,5 +19,6 @@ A change updates every text that describes the old behavior, in the same pull re
 3. A rule you write is true everywhere on the day it lands, and found by whoever needs it.
    "On all seven dashboards" was checked on one: other grids kept their gaps, and the shared download did what the new rule forbids. Search every place the rule covers and fix it there, or say where it stops, then add the check.
    The tests of a hotfix had to be reviewed, said the section on batches: someone following "A hotfix" never read it. Write a step in the procedure where it is done.
+   A rule changed in one skill is searched in all: lessons could wait for a lot in gitflow, and issue-delivery still asked for them at once; pushing had become the default, and the handoff still kept the work on the machine.
    Take no word that already names something here: "never in a batch", said of merges, seemed to forbid the `batch/<date>` branches.
 4. Run the tests that compare those texts with the code: `pnpm vitest run --project tooling docs readmes skills`. They check names and paths, never whether a sentence is still true: reread those.

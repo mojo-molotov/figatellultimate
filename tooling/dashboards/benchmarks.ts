@@ -1,10 +1,10 @@
 /**
  * Dedicated mobile-first Performance & Profiling Studio (`benchmarks/index.html`).
  *
- * Modular tabs: Overview (Pipeline Time Share bar, airy Duration vs Peak Memory scatter with Log/Linear + Focus zoom
- * + SVG export, CPU parallelism), Duration & Spread (Step A vs B comparator, mobile-first Min–IQR–Median–Max whisker
- * plot with numbered hyperfine run dots `timesMs`, full table), Attribution & Savings (baseline, workers, caches,
- * runner hardware), Memory, and Speedscope Flame Graphs.
+ * Modular tabs: Overview (Time by tool bar, airy Duration vs Peak Memory scatter with Log/Linear + Focus zoom
+ * + SVG export, CPU parallelism), Duration (Step A vs B comparator, mobile-first Min–IQR–Median–Max whisker
+ * plot with numbered hyperfine run dots `timesMs`, full table), Speedups (baseline, workers, caches,
+ * runner hardware), Memory, and Speedscope Flame graphs.
  */
 import type { Snapshot } from './benchmark-history.ts';
 import {
@@ -127,8 +127,8 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   const shareCard = rt.el('section', 'card');
 
   shareCard.append(
-    rt.el('h2', undefined, 'Pipeline Time Share'),
-    rt.el('p', 'card-note', 'Proportional share of total sequential mean time across tool families.'),
+    rt.el('h2', undefined, 'Time by tool'),
+    rt.el('p', 'card-note', 'Mean time of each tool, as a share of all the steps run one after the other.'),
   );
   const shareBar = rt.el('div', 'share-bar');
   const shareLegend = rt.el('div', 'share-legend');
@@ -173,7 +173,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
   for (const b of [logBtn, zoomBtn, expBtn]) b.type = 'button';
 
   sCtls.append(logBtn, zoomBtn, expBtn);
-  sHead.append(rt.el('h2', undefined, 'Duration and Peak Memory'), sCtls);
+  sHead.append(rt.el('h2', undefined, 'Duration and peak memory'), sCtls);
   const svgWrap = rt.el('div', 'chart-scroll');
 
   const drawScatter = (): void => {
@@ -299,7 +299,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
 
   const cpuCard = rt.el('section', 'card');
 
-  cpuCard.append(rt.el('h2', undefined, 'Parallelism & CPU Efficiency'));
+  cpuCard.append(rt.el('h2', undefined, 'CPU cores used'));
   const barList = rt.el('div', 'bar-list');
 
   barList.style.marginTop = '16px';
@@ -331,7 +331,7 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
 
   cpuCard.append(
     barList,
-    rt.el('p', 'card-note', 'Effective cores used (CPU time ÷ wall median). Higher = better worker utilization.'),
+    rt.el('p', 'card-note', 'CPU time divided by the median duration. More cores means more work done in parallel.'),
   );
   grid.append(sCard, cpuCard);
   panel.append(grid);
@@ -382,7 +382,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     selA.value = '0';
     selB.value = String(Math.min(1, steps.length - 1));
     cmpCtls.append(selA, rt.el('span', 'muted', 'against'), selB);
-    cmpHead.append(rt.el('h2', undefined, 'Step Comparator'), cmpCtls);
+    cmpHead.append(rt.el('h2', undefined, 'Compare two steps'), cmpCtls);
     const cmpGrid = rt.el('div', 'cmp-grid');
 
     const drawCmp = (): void => {
@@ -406,20 +406,20 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
           ratio === undefined
             ? 'Timing unavailable'
             : overlapping
-              ? 'Observed ranges overlap'
+              ? 'Their ranges overlap'
               : ratio < 1
-                ? 'A has lower median'
-                : 'B has lower median',
+                ? 'A is faster'
+                : 'B is faster',
           'neutral',
         ],
         [
-          'Median delta (A − B)',
+          'Median difference (A − B)',
           ratio === undefined ? 'n/a' : `${dMs >= 0 ? '+' : '−'}${fmtS(Math.abs(dMs))}`,
           ratio === undefined ? 'Timing unavailable' : `${fmtS(a.medianMs)} against ${fmtS(b.medianMs)}`,
           'neutral',
         ],
         [
-          'Peak memory delta',
+          'Peak memory difference',
           memoryAvailable ? `${dMem >= 0 ? '+' : '−'}${fmtM(Math.abs(dMem))}` : 'n/a',
           memoryAvailable ? `${fmtM(a.peakBytes)} against ${fmtM(b.peakBytes)}` : 'Memory unavailable',
           'neutral',
@@ -446,7 +446,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
         rt.el(
           'p',
           'card-note',
-          'Runner configurations differ across shards. Compare timings within a shard. See Attribution & Savings for CPU and Node versions.',
+          'The shards ran on different machines, listed in the Speedups tab: compare times within one shard only.',
         ),
       );
 
@@ -467,7 +467,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   zoomBtn.type = 'button';
 
   for (const [v, l] of [
-    ['order', 'Sort: Canonical'],
+    ['order', 'Sort: Default'],
     ['slow', 'Sort: Slowest'],
     ['fast', 'Sort: Fastest'],
     ['spread', 'Sort: Most variable'],
@@ -479,7 +479,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   }
 
   ctls.append(search, sortSel, zoomBtn);
-  head.append(rt.el('h2', undefined, 'Spread of the Runs, Minimum to Maximum'), ctls);
+  head.append(rt.el('h2', undefined, 'Variation between runs'), ctls);
   const whiskerBox = rt.el('div');
   const tableWrap = rt.el('div', 'table-wrap');
 
@@ -717,7 +717,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
     const c = rt.el('div', 'insight-card');
 
     c.append(
-      rt.el('div', 'kpi-label', 'Wrapper attribution (next build against its baseline)'),
+      rt.el('div', 'kpi-label', 'Wrapper overhead (next build with and without it)'),
       rt.el('div', 'insight-val', `${diff >= 0 ? '+' : '−'}${fmtS(Math.abs(diff))}`),
       rt.el(
         'span',
@@ -761,7 +761,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
 
   const card = rt.el('section', 'card');
 
-  card.append(rt.el('h2', undefined, 'Key Attribution & Cache Savings'));
+  card.append(rt.el('h2', undefined, 'Speedups and overhead'));
   grid.style.marginTop = '16px';
   card.append(grid);
   attrPanel.append(card);
@@ -769,7 +769,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
   if (caches.length > 0) {
     const cc = rt.el('section', 'card');
 
-    cc.append(rt.el('h2', undefined, 'Tracked Build Cache Footprint'));
+    cc.append(rt.el('h2', undefined, 'Build cache size'));
     const maxB = Math.max(1, ...caches.map((c) => c.bytes));
     const bl = rt.el('div', 'bar-list');
 
@@ -790,7 +790,7 @@ function mountBenchAttribution(rt: DashRuntime, raw: unknown): void {
     const eh = rt.el('div', 'card-head');
 
     eh.append(
-      rt.el('h2', undefined, 'Runner Hardware & Shard Environments'),
+      rt.el('h2', undefined, 'Machines used'),
       rt.el(
         'span',
         `chip ${cpus.size > 1 ? 'chip-warn' : 'chip-ok'}`,
@@ -847,7 +847,7 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
   if (memPanel !== null) {
     const card = rt.el('section', 'card');
 
-    card.append(rt.el('h2', undefined, 'Peak Memory Footprint by Step'));
+    card.append(rt.el('h2', undefined, 'Peak memory by step'));
     const byM = [...steps].sort((a, b) => b.peakBytes - a.peakBytes);
     const maxM = Math.max(1, ...byM.map((x) => x.peakBytes));
     const bl = rt.el('div', 'bar-list');
@@ -886,7 +886,7 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
       return b;
     });
 
-    head.append(rt.el('h2', undefined, 'Interactive V8 Flame Graphs (Speedscope)'), ctls);
+    head.append(rt.el('h2', undefined, 'Flame graphs'), ctls);
     const grid = rt.el('div', 'profile-grid');
 
     const drawProfs = (): void => {
@@ -998,7 +998,7 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
     const observed = values.filter((v) => v >= 0);
 
     if (observed.length < 2) {
-      card.append(rt.el('p', 'card-note', 'Waiting for comparable measurements.'));
+      card.append(rt.el('p', 'card-note', 'No comparable runs yet.'));
       continue;
     }
 
@@ -1091,7 +1091,7 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
 
   archive.append(
     rt.el('h2', undefined, 'Run history'),
-    rt.el('p', 'card-note', 'Up to 10 summaries. Profiles and raw samples are available for the latest run only.'),
+    rt.el('p', 'card-note', 'The last 10 runs at most. Profiles and raw samples are kept for the latest one only.'),
     wrap,
   );
   panel.append(
@@ -1191,7 +1191,7 @@ export function renderBenchmarksDashboard(
 
   const kpis: DashboardKpi[] = [
     {
-      label: 'Sequential mean',
+      label: 'Time of all steps',
       tab: 'duration',
       value: totalMs > 0 ? fmtSec(totalMs) : 'n/a',
       sub: `${String(steps.length)} steps`,
@@ -1202,7 +1202,7 @@ export function renderBenchmarksDashboard(
       value: figCold === undefined || figCold.medianMs <= 0 ? 'n/a' : fmtSec(figCold.medianMs),
       sub: 'Cold median',
     },
-    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : 'n/a', sub: 'Highest step peak' },
+    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : 'n/a', sub: 'Highest of all steps' },
     {
       label: 'V8 profiles',
       tab: 'profiles',
@@ -1216,16 +1216,16 @@ export function renderBenchmarksDashboard(
     title,
     subtitle:
       totalMs > 0
-        ? `${slowest.label} accounts for ${String(Math.round((100 * slowest.meanMs) / totalMs))}% of sequential time.${mixedRunners ? ' Runner configurations vary across shards.' : ''}`
+        ? `${slowest.label} takes ${String(Math.round((100 * slowest.meanMs) / totalMs))}% of the total time.${mixedRunners ? ' The shards ran on different machines.' : ''}`
         : 'Step timing unavailable.',
     ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
-      { id: 'duration', label: 'Duration & Spread', badge: String(steps.length) },
-      { id: 'attribution', label: 'Attribution & Savings' },
+      { id: 'duration', label: 'Duration', badge: String(steps.length) },
+      { id: 'attribution', label: 'Speedups' },
       { id: 'memory', label: 'Memory' },
       ...(history.length >= 2 ? [{ id: 'trends', label: 'Trends', badge: String(history.length) }] : []),
-      { id: 'profiles', label: 'Flame Graphs', badge: String(profiles.length) },
+      { id: 'profiles', label: 'Flame graphs', badge: String(profiles.length) },
     ],
     kpis,
     data: { steps, baseline, caches, envs, profiles, history, mixedRunners, run: options.run },
