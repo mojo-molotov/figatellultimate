@@ -67,6 +67,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
 | `agent-code-review` | whether what agents obey or run was reviewed, ours and third-party |
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
+| `animation` | whether what moves survives a click halfway, ends without a jump, and stops when asked |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
 | `backlog-consolidation` | whether tracking issues, waves, and duplicate closures keep the backlog coherent |
@@ -102,6 +103,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
+| `short-commands` | whether what runs on a person's machine is shown first, short, and explained on request |
 | `single-source` | what is written twice, what disagrees |
 | `skill-review` | whether the skills still help, its changelog what past reviews changed |
 | `split-instructions` | whether `CLAUDE.md` is short, and holds only what every task needs |

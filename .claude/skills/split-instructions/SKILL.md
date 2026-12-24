@@ -5,7 +5,7 @@ description: Split a CLAUDE.md that has grown too long - measure it, list its ru
 
 # Splitting CLAUDE.md
 
-It is loaded whole at every session, whatever the task, and by every tool `AGENTS.md` sends to it. [Anthropic's guidance](https://code.claude.com/docs/en/memory) is to stay under 200 lines: past that, it costs context and its rules are followed less. In December 2026 it held 213 lines and 32,000 characters, half of them procedures that most tasks never use: the layout of the todolist, the week's search for skills, the branches told twice. Split this way, it came down to under 160 lines and 18,000 characters.
+It is loaded whole at every session, whatever the task, and by every tool `AGENTS.md` sends to it. [Anthropic's guidance](https://code.claude.com/docs/en/memory) is to stay under 200 lines: past that, it costs context and its rules are followed less. What makes it grow is procedures that most tasks never use: the layout of the todolist, the week's search for skills, the branches told twice. `tooling/__tests__/repo-skills.test.ts` holds its limits.
 
 To add one rule, read "What stays" and step 4 alone. To split the file, do every step, on a branch of its own.
 

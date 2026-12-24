@@ -22,7 +22,7 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 
 - after those two lines, "Ultra reviews you can start": a line per train large enough for one (the gitflow skill says which), with its pull requests, its size and the exact command, `/code-review ultra <n>`. It is information, nothing waits for it, and it is never asked as a question. A line stays after the train's merge, so that the user can still start the review afterwards, and goes once the review is run or the user drops it; the findings of a late one are fixed on a new branch;
 - sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
-- a line per task: its number, its state (🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request when it has one. **A task done leaves the list** the moment its pull request is in `dev`, for `.tmp/todo-notes/done.md`: on 24 December 2026, 116 lines of 285 were done, and the user could no longer find what they had asked for;
+- a line per task: its number, its state (🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request when it has one. **A task done leaves the list** the moment its pull request is in `dev`, for `.tmp/todo-notes/done.md`: with the done ones kept in, the user could no longer find what they had asked for;
 - **one request, one line, with its link.** What the user asks is never folded into another task's line, even when that task will answer it: they looked for the repository they had named, https://github.com/snyk/agent-scan, and did not see it at the end of a sub-line marked done; a pull request on a wiki had no line at all;
 - audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
 - last, "Waiting for the user": **only what they can do now**, each with its exact steps, or that nothing waits. What comes later stays in its task and enters this list the moment it can be done. **What the conversation asks already does not enter it**, a try above all: they answer there, and the line outlives the answer. **Read the list again at each message of theirs, before replying**: what the message settles leaves it in the same turn. Three times in one day they reread there something settled or not ready: "One command that installs the new version of the hook" named a command nobody had written, and they asked whether it was not done already; "try `/afk on`" was still there once they had tried it twice, beside a review of a train merged the day before.
@@ -37,13 +37,13 @@ After each step finished, and before an answer that names this list, `node .clau
 
 `TODO.md` is what the work resumes from. A handoff file exists in two cases only:
 
-- **The user asks for one.** A single file outside the repository, named in `TODO.md`. On 22 December 2026 two were left, one at the root and one beside the repository, six hours apart, and the older still asked for work already merged.
+- **The user asks for one.** A single file outside the repository, named in `TODO.md`. Two were once left, one at the root and one beside the repository, and the older still asked for work already merged.
 - **A subagent needs context** that a few lines of prompt cannot hold, or that several of them share. It is a temporary file in the session's scratchpad, never in the repository, holding the brief of [agent-delegation](../../../docs/contributing/agent-delegation.md) plus what the agent cannot find by itself: decisions already taken, dead ends, facts with the command that proved them. The prompt gives its absolute path. The need for an agent comes first: wanting to try a handoff is no reason to start one.
 
 ## Handing over
 
 1. Stop starting things. Finish or park the current step; an issue barely begun is released (**issue-pickup**), not left half built.
-2. Push the branches of the work the user asked to deliver, and list those without a pull request. One they never asked to push stays local: name it, with its worktree, under "Waiting for the user".
+2. Push every finished branch, with its pull request. An unfinished one is committed and pushed too, without a pull request, so that it does not live on one machine alone: name it in `TODO.md`, with its worktree and what it lacks.
 3. Stop your own background tasks, or say which one still runs and what it will do: a script waiting for green checks merges after you left.
 4. For each branch, write its issue, its head's SHA, the last check **run on that SHA** and its result, then the exact next command. "Checked before the rebase" is not "checked".
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.
@@ -52,9 +52,7 @@ After each step finished, and before an answer that names this list, `node .clau
 
 ## When the user has something to type
 
-**The message is the command, and it ends the turn.** What they type waits in the queue while the work goes on, and a command placed in the middle of a progress report is not seen. On 23 December 2026 one was given that way: the user, there and ready, had to ask for it a second time. The same evening a prompt they had asked for, to copy elsewhere, was followed by more work in the same turn: it went out of sight, and they had to ask again. A text to copy follows the same rule. So: the command first, in a block of its own, one line on what it does, nothing on the rest, then stop. The work resumes at their answer, or when a task in the background ends. Never write that a command is coming.
-
-**It is short: 60 characters at most, on one line.** Longer, it goes into a script under `.tmp/`, which git ignores and which is never pushed, and the user types that name: `! sh .tmp/afk.sh`. A command of 170 characters, with two whole paths, made a scrolling box in the terminal, and could not be copied. `scripts/todo.mts` refuses a longer one in the list.
+Read [short-commands](../short-commands/SKILL.md) first: one line, the notice that says how to read the script and offers to review it together, the command last, then stop. In `TODO.md`, a script that waits for them carries both as well: the command that shows it, and the offer. `scripts/todo.mts` refuses a command of more than 60 characters in the list.
 
 ## While the user is away
 

@@ -8,7 +8,7 @@ description: What a dependency of figatellultimate must pass before it is added,
 A published package's dependency reaches every user of the library, and `@figatellultimate/core` has none: adding one there needs a measured reason.
 
 - **No `pnpm.overrides`**, nor any equivalent, to silence an advisory or force a transitive version: wait for upstream and Dependabot.
-- **Build scripts are reviewed one by one:** `allowBuilds` in `pnpm-workspace.yaml` lists each with its reason, and only `isolated-vm` may run. A new one is never allowed to make an install pass.
+- **Build scripts are reviewed one by one:** `allowBuilds` in `pnpm-workspace.yaml` lists each with its reason, and only `isolated-vm` may run. A new one is never allowed to make an install pass. Before it runs on anyone's machine, show the script with the notice of [short-commands](../short-commands/SKILL.md) and wait for a yes.
 - **License:** `tooling/licenses.ts`.
 - **What ships:** `tooling/release/check-tarballs.mts` and `tooling/release/smoke-consumer.mts`, when a package's or a generated project's dependencies change.
 - **Versions** are Dependabot's to raise (the dependabot skill).
