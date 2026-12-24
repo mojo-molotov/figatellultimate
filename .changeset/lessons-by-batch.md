@@ -2,4 +2,4 @@
 {}
 ---
 
-The lessons of several reviews can be written together: a train says `later: <the lesson>`, and the batch that takes it to `main` waits until a skill holds it.
+When many reviews follow one another, their lessons are drawn in lots: a train says `later: <the lesson>`, and no batch joins `main` while one of them is in no skill.

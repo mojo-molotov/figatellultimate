@@ -113,7 +113,12 @@ The command reads this table under "## Review" in the train's description, a lin
 
 - **Fixed by**: the wagon, or `answered: <why it stays>`.
 - **Lesson**: the skill changed, `none: <why it cannot come back>`, or `later: <the lesson, in a few words>`. A lesson that did not prevent a repeat is rewritten, not added to.
-- **Several reviews ahead: keep their lessons, and write them together.** Before the first one, when more than one train is about to leave, choose `later:` for all. After the last, read every finding side by side, group those of the same kind, and write one rule for each kind, in one pull request: what comes back twice shows there, and nowhere in a single review. They wait for the batch at the latest, which is refused until each train that kept one has its line under `## Lessons` (`- #1057: honest-errors, test-integrity`). A review alone, a hotfix, or a lesson the next train needs, is written at once.
+- **Learn in lots when many reviews are coming, as they come when there are few.** Count them before the first: a train has two, so three trains to leave are six. From five on, work in lots:
+  1. Keep the findings of each review whole, as it gave them, in `.tmp/reviews/<train>-<pass>.json`, and write `later:` in its line. Its faults are fixed at once all the same: only the lesson waits.
+  2. Once some five reviews are there, or after the last, read them all side by side. Group the findings by the kind of fault, whichever train they come from: what comes back shows there, and nowhere in a single review.
+  3. Write one rule for each kind in the skill whose work would have avoided it, or correct the one that did not prevent it, and a test or a lint rule where one can catch it. One pull request for the lot.
+
+  With fewer, and for a hotfix, the lesson is written at once. The batch to `main` is only the net under this: it is refused until each train that said `later:` has its line under `## Lessons` (`- #1057: honest-errors, test-integrity`).
 - **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
 - **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, the command under Concerns, and under "Fixed by" the fix it proves. It stands for that fix and the merge of `dev` alone: anything else that boarded still has to be read.
 

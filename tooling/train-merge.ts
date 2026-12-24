@@ -9,8 +9,8 @@
  * Key design decisions:
  *     - The lesson of a review is asked for where nobody can skip it, at the merge: a review that only fixes its
  *       findings teaches nothing, and a rule that nothing checks had been forgotten.
- *     - A lesson may wait (`later: <the lesson>`), so that several reviews are read together and what comes back shows.
- *       It waits for the batch at most, which `main-merge.ts` refuses while no skill holds it.
+ *     - A lesson may wait (`later: <the lesson>`): when many reviews follow one another, they are gone through in lots,
+ *       where what comes back shows. `main-merge.ts` is the net: it refuses a batch while one is in no skill.
  *     - The table is read, never the text around it: a sentence saying that all is answered proves nothing.
  *     - The status `REVIEWED` is given by this command alone, just before it merges. Required on `dev`, GitHub's own
  *       button waits for it, in yellow. Rejected: a workflow started by each edit of the description, which would hold
@@ -216,7 +216,7 @@ export function reviewProblems(
 
       if (!isLearned(lesson, skills) && !(base === 'dev' && isKept(lesson)))
         problems.push(
-          `${name} names no skill it changed: "Lesson" takes their names alone, or "none: <why it is one-off>"${base === 'dev' ? ', or "later: <the lesson>" until the batch' : ''}.`,
+          `${name} names no skill it changed: "Lesson" takes their names alone, or "none: <why it is one-off>"${base === 'dev' ? ', or "later: <the lesson>" for a lot of reviews' : ''}.`,
         );
     }
   }
