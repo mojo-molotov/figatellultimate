@@ -6,9 +6,20 @@ import { join } from 'node:path';
 
 import { expect, it, onTestFinished } from 'vitest';
 
-import { hiddenVersions, rebuild } from '../history-recovery.ts';
+import { copyOf, hiddenVersions, rebuild } from '../history-recovery.ts';
 
 const HIDDEN = `${'\t'.repeat(300)}run();`;
+
+/** The copy that the command makes, removed once the test is over. */
+function copied(root: string): string {
+  const copy = copyOf(root);
+
+  onTestFinished(() => {
+    rmSync(copy, { recursive: true, force: true });
+  });
+
+  return copy;
+}
 
 /** A repository of the test's own, whose commits only depend on what is written here. */
 function repository() {
@@ -92,30 +103,52 @@ it('finds the malware on every branch, then rebuilds a history that no longer ho
     [later]: clean('dev'),
   };
 
-  expect(rebuild(root, plan)).toEqual(['refs/heads/dev', 'refs/heads/forgotten', 'refs/heads/side', 'refs/tags/v1']);
+  // The clone someone works in is never rebuilt.
+  expect(() => rebuild(root, plan)).toThrow('not a copy');
+  expect(git('rev-parse', 'dev~4')).toBe(healthy);
 
-  expect(hiddenVersions(root)).toEqual([]);
-  expect(git('cat-file', '--batch-all-objects', '--batch-check=%(objectname)').split('\n')).not.toEqual(
+  const copy = copied(root);
+
+  expect(rebuild(copy, plan)).toEqual([
+    { ref: 'refs/heads/dev', files: [] },
+    { ref: 'refs/heads/forgotten', files: ['next.config.js', 'solid.woff2'] },
+    { ref: 'refs/heads/side', files: ['merged.js'] },
+    { ref: 'refs/tags/v1', files: ['merged.js'] },
+  ]);
+
+  const inCopy = (...args: string[]) => git('-C', copy, ...args);
+
+  expect(hiddenVersions(copy)).toEqual([]);
+  expect(inCopy('cat-file', '--batch-all-objects', '--batch-check=%(objectname)').split('\n')).not.toEqual(
     expect.arrayContaining([later]),
   );
   // What came before keeps its name, and what came after keeps its work.
-  expect(git('rev-parse', 'dev~4')).toBe(healthy);
-  expect(git('show', 'dev:a.txt')).toBe('b');
-  expect(git('show', 'dev:next.config.js')).toBe('export default { a: 1 };');
-  expect(git('show', 'forgotten:next.config.js')).toBe('export default {};');
-  expect(git('log', '-1', '--format=%B', 'forgotten')).toContain('data 3');
+  expect(inCopy('rev-parse', 'dev~4')).toBe(healthy);
+  expect(inCopy('show', 'dev:a.txt')).toBe('b');
+  expect(inCopy('show', 'dev:next.config.js')).toBe('export default { a: 1 };');
+  expect(inCopy('show', 'forgotten:next.config.js')).toBe('export default {};');
+  expect(inCopy('log', '-1', '--format=%B', 'forgotten')).toContain('data 3');
 });
 
 it('makes a healthy history again SHA for SHA, and refuses a plan it does not understand', () => {
   const { root, git, commit } = repository();
 
   commit('one', { 'à b.txt': 'é' });
-  git('tag', '--annotate', '--message=first', 'v1');
 
-  // Signatures of both shapes met in a history, a person's and GitHub's: no key is needed to carry them.
+  // A tag of a tag, and one signed: no key is needed to carry a signature.
+  const tag = (name: string, message: string): void => {
+    git('tag', '--annotate', `--message=${message}`, name);
+  };
+
+  const signature = '-----BEGIN PGP SIGNATURE-----\n\naGVsbG8=\n-----END PGP SIGNATURE-----';
+
+  tag('v1', `first\n\n${signature}`);
+  git('tag', '--annotate', '--message=again', 'v1-again', 'v1');
+
+  // Signatures of both shapes met in a history, a person's and GitHub's.
   const sign = (end: string): void => {
-    const signature = `gpgsig -----BEGIN PGP SIGNATURE-----\n \n aGVsbG8=\n -----END PGP SIGNATURE-----\n${end}`;
-    const signed = git('cat-file', 'commit', 'HEAD').replace(/^(committer .*\n)/m, `$1${signature}`);
+    const header = `gpgsig -----BEGIN PGP SIGNATURE-----\n \n aGVsbG8=\n -----END PGP SIGNATURE-----\n${end}`;
+    const signed = git('cat-file', 'commit', 'HEAD').replace(/^(committer .*\n)/m, `$1${header}`);
 
     writeFileSync(join(root, '.git/signed'), `${signed}\n`);
     git('update-ref', 'refs/heads/dev', git('hash-object', '-t', 'commit', '-w', '.git/signed'));
@@ -130,18 +163,28 @@ it('makes a healthy history again SHA for SHA, and refuses a plan it does not un
   commit('three', { 'd.txt': 'd' });
   sign('');
 
-  const planted = 'dev~1';
+  tag('v3', `third\n\n${signature}`);
 
-  expect(rebuild(root, {})).toEqual([]);
+  const planted = git('rev-parse', 'dev~1:c.txt');
+  const copy = copied(root);
+  const inCopy = (...args: string[]) => git('-C', copy, ...args);
+
+  // Git names the inner tag after the outer: that one alone is made again.
+  expect(rebuild(copy, {})).toEqual([{ ref: 'refs/tags/v1-again', files: [] }]);
 
   // The commit that changes is made again, the signed one before it is not.
-  expect(rebuild(root, { [git('rev-parse', `${planted}:c.txt`)]: 'remove' })).toEqual(['refs/heads/dev']);
-  expect(git('rev-parse', 'dev~2')).toBe(held);
-  expect(git('log', '--format=%s', 'dev')).toBe('three\ntwo\none');
-  expect([0, 1, 2].map((back) => git('cat-file', 'commit', `dev~${String(back)}`).includes('gpgsig'))).toEqual([
+  expect(rebuild(copy, { [planted]: 'remove' })).toEqual([
+    { ref: 'refs/heads/dev', files: ['c.txt'] },
+    { ref: 'refs/tags/v3', files: ['c.txt'] },
+  ]);
+  expect(inCopy('rev-parse', 'dev~2')).toBe(held);
+  expect(inCopy('log', '--format=%s', 'dev')).toBe('three\ntwo\none');
+  expect([0, 1, 2].map((back) => inCopy('cat-file', 'commit', `dev~${String(back)}`).includes('gpgsig'))).toEqual([
     false,
     false,
     true,
   ]);
-  expect(() => rebuild(root, { abc: 'remove' })).toThrow('whole object name');
+  expect(['v1', 'v3'].map((name) => inCopy('cat-file', 'tag', name).includes('BEGIN PGP'))).toEqual([true, false]);
+  expect(inCopy('cat-file', 'tag', 'v3')).toContain('third');
+  expect(() => rebuild(copy, { abc: 'remove' })).toThrow('whole object name');
 });

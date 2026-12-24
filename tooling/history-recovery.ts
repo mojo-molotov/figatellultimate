@@ -11,6 +11,8 @@
  *       cutting the payload out by itself, since the commit that brought it may hold honest work on the same file.
  *     - Git alone rebuilds, by `fast-export` and `fast-import`: nothing to install in the middle of an incident.
  *       A commit made before the first bad one keeps its SHA, which shows what was not touched.
+ *     - Only a copy made here is rebuilt, told by a mark in its configuration: the former commits are lost for good,
+ *       and a clone named by mistake would lose the work of whoever typed it.
  *     - Nothing is ever pushed: the copy is compared first, and a person pushes it. The order of the whole recovery is
  *       in the agent-code-review skill (`references/recovery.md`): a clean history does not hold while a stolen token
  *       or an infected machine can still push.
@@ -18,13 +20,15 @@
  * Invariants, checked by `__tests__/history-recovery.test.ts`:
  *     - A bad file is found on a branch nobody merged, in a merge itself, and in a commit that a later one repaired.
  *     - After a rebuild, the copy holds no object of a bad file, and honest work done after it is still there.
- *     - A history with nothing to replace is rebuilt commit for commit, SHA for SHA, its signatures included.
+ *     - A history with nothing to replace is rebuilt commit for commit, SHA for SHA, the signatures of its commits and
+ *       of its tags included.
  *
  * Limitations:
  *     - The patterns are those of `agent-code.ts`: a loader written otherwise is not found, and the plan accepts any
  *       other version of a file that a person recognized.
- *     - A commit made again loses its signature, which said something else; so does every signed tag. The rebuild asks
- *       for a git that carries signatures (tried with 2.54), and an older one refuses the option.
+ *     - A commit or a tag made again loses its signature, which said something else. The rebuild asks for a git that
+ *       carries signatures (tried with 2.54), and an older one refuses the option.
+ *     - A tag of a tag is always made again: git gives the inner one the name of the outer when it tells them.
  *     - GitHub keeps a pull request's commits, and forks and clones keep theirs: none of them is cleaned from here.
  */
 import { execFileSync } from 'node:child_process';
@@ -46,6 +50,13 @@ export interface HiddenVersion {
   readonly present: readonly string[];
   /** Those that hold it in their past. */
   readonly past: readonly string[];
+}
+
+/** A branch, a tag or a pull request made again. */
+export interface Rebuilt {
+  readonly ref: string;
+  /** The files that differ at its head, none when only its past held a bad one. */
+  readonly files: readonly string[];
 }
 
 /** For each bad object, the one that replaces it, or `remove`. */
@@ -121,7 +132,8 @@ export function hiddenVersions(repository: string): readonly HiddenVersion[] {
 
   for (const [blob, content] of contentsOf(repository, [...versions.keys()]))
     for (const [path, commits] of versions.get(blob) ?? []) {
-      const reasons = [...new Set(hiddenIn(path, content).map(({ reason }) => reason))];
+      const refused = hiddenIn(path, content).filter(({ level }) => level === 'stop');
+      const reasons = [...new Set(refused.map(({ reason }) => reason))];
 
       if (reasons.length === 0) continue;
 
@@ -165,9 +177,22 @@ function* stepsOf(history: Buffer): Generator<Step> {
   }
 }
 
+/** A tag's message without the signature at its end, its length told again. */
+function unsigned(bytes: Buffer): Buffer {
+  const text = bytes.toString('latin1');
+  const [, message = ''] = /^data \d+\n([\s\S]*)$/.exec(text) ?? [];
+
+  const kept = message.replace(
+    /^-----BEGIN (?:PGP SIGNATURE|PGP MESSAGE|SSH SIGNATURE|SIGNED MESSAGE)-----[\s\S]*/m,
+    '',
+  );
+
+  return kept === message ? bytes : Buffer.from(`data ${String(kept.length)}\n${kept}\n`, 'latin1');
+}
+
 /**
- * The history as `fast-export` tells it, each bad object replaced where a commit names it. A commit loses its signature
- * when it changes, itself or by a parent, and only then.
+ * The history as `fast-export` tells it, each bad object replaced where a commit names it. A commit or a tag loses its
+ * signature when it changes, itself or by what it comes from, and only then.
  */
 function planned(history: Buffer, plan: Plan): Buffer {
   const parts: Buffer[] = [];
@@ -181,7 +206,10 @@ function planned(history: Buffer, plan: Plan): Buffer {
       lines.some((line) => plan[/^M \d+ ([\da-f]+) /.exec(line)?.[1] ?? ''] !== undefined) ||
       lines.some((line) => changed.has(/^(?:from|merge) (:\d+)\n$/.exec(line)?.[1] ?? ''));
 
-    if (isChanged) changed.add(/^mark (:\d+)\n$/.exec(lines[1] ?? '')?.[1] ?? '');
+    const mark = /^mark (:\d+)\n$/.exec(lines[1] ?? '')?.[1];
+
+    // A branch's own line has none.
+    if (isChanged && mark !== undefined) changed.add(mark);
 
     for (const [index, { line, bytes }] of block.entries()) {
       const [, mode = '', blob = '', path = ''] = /^M (\d+) ([\da-f]+) ([\s\S]+)$/.exec(line) ?? [];
@@ -195,6 +223,8 @@ function planned(history: Buffer, plan: Plan): Buffer {
 
       if (by !== undefined)
         parts.push(Buffer.from(by === 'remove' ? `D ${path}` : `M ${mode} ${by} ${path}`, 'latin1'));
+      else if (isChanged && lines[0]?.startsWith('tag ') === true && line.startsWith('data '))
+        parts.push(unsigned(bytes));
       else if (!isChanged || !isSignature) parts.push(bytes);
     }
 
@@ -215,46 +245,81 @@ function planned(history: Buffer, plan: Plan): Buffer {
 /**
  * Makes every commit of a copy again without its bad files, then forgets the former ones.
  *
- * @param repository - The copy, a bare repository of its own: its former history is lost.
+ * @param repository - A copy made by `copyOf`: its former history is lost.
  * @param plan - What replaces each bad object.
- * @returns The branches, tags and pull requests whose SHA changed.
- * @throws When the plan names an object that the copy does not hold, or git refuses the result.
+ * @returns The branches, tags and pull requests whose SHA changed, and what differs in each.
+ * @throws When the repository is no copy of ours, the plan names an object that it does not hold, or git refuses the
+ *   result. Nothing is changed by the first two.
  *
  * @example
- * rebuild(copy, { [bad]: healthy, [planted]: 'remove' }); // ['refs/heads/dev', …]
+ * rebuild(copy, { [bad]: healthy, [planted]: 'remove' }); // [{ ref: 'refs/heads/dev', files: ['next.config.js'] }, …]
  */
-export function rebuild(repository: string, plan: Plan): readonly string[] {
+export function rebuild(repository: string, plan: Plan): readonly Rebuilt[] {
+  if (git(repository, ['config', '--local', '--default', '', '--get', MARK]).toString('utf8').trim() !== 'true')
+    throw new Error(
+      `"${repository}" is not a copy made by this command, and a rebuild loses the former history. Run pnpm recover:history alone, and give the folder it prints.`,
+    );
+
   for (const object of Object.entries(plan).flat())
     if (object !== 'remove' && !/^[\da-f]{40,64}$/.test(object))
       throw new Error(`"${object}" is not a whole object name. Give the one that the reading printed, or "remove".`);
     else if (object !== 'remove') git(repository, ['cat-file', '-e', object]);
 
-  const refs = (): readonly string[] =>
-    linesFrom(git(repository, ['for-each-ref', '--format=%(refname) %(objectname)']));
+  const refs = (): ReadonlyMap<string, string> =>
+    new Map(
+      linesFrom(git(repository, ['for-each-ref', '--format=%(refname) %(objectname)'])).map((line) => {
+        const [ref = '', object = ''] = line.split(' ');
+
+        return [ref, object];
+      }),
+    );
 
   const before = refs();
   const signed = '--signed-commits=verbatim';
-  const options = ['--all', '--no-data', signed, '--signed-tags=strip', '--reencode=no'];
+  const options = ['--all', '--no-data', signed, '--signed-tags=verbatim', '--mark-tags', '--reencode=no'];
 
   git(
     repository,
     ['fast-import', '--force', '--quiet', signed],
     planned(git(repository, ['fast-export', ...options]), plan),
   );
+
+  // Compared now: the former commits are gone after the next two.
+  const rebuilt = [...refs()].flatMap(([ref, object]): readonly Rebuilt[] => {
+    const former = before.get(ref);
+
+    if (former === undefined || former === object) return [];
+
+    const files = git(repository, ['diff', '--name-only', '--no-renames', '-z', former, object]).toString('utf8');
+
+    return [{ ref, files: files.split('\0').filter(Boolean) }];
+  });
+
   git(repository, ['reflog', 'expire', '--expire=now', '--all']);
   git(repository, ['gc', '--quiet', '--prune=now']);
 
-  return refs()
-    .filter((ref) => !before.includes(ref))
-    .map((ref) => ref.split(' ')[0] ?? ref);
+  return rebuilt;
 }
 
-/** A copy of its own of every branch, tag and pull request, where nothing runs. */
-function copyOf(remote: string): string {
+/** What tells a copy made here from a clone someone works in. */
+const MARK = 'history-recovery.copy';
+
+/**
+ * A copy of its own of every branch, tag and pull request, where nothing runs.
+ *
+ * @param remote - The repository's address, or its folder.
+ * @returns A new bare repository, in the system's temporary folder.
+ * @throws When git cannot read the repository.
+ *
+ * @example
+ * hiddenVersions(copyOf('https://github.com/me/site.git'));
+ */
+export function copyOf(remote: string): string {
   const folder = mkdtempSync(join(tmpdir(), 'history-recovery-'));
   const refs = ['+refs/heads/*:refs/heads/*', '+refs/tags/*:refs/tags/*', '+refs/pull/*/head:refs/pull/*/head'];
 
   git(folder, ['init', '--quiet', '--bare', '--template=']);
+  git(folder, ['config', MARK, 'true']);
   git(folder, ['fetch', '--quiet', '--no-tags', '--', remote, ...refs]);
 
   return folder;
@@ -291,11 +356,14 @@ if (import.meta.main) {
 
     const changed = rebuild(copy, Object.fromEntries(entries));
 
-    print(`${String(changed.length)} rebuilt: ${changed.join(', ')}`);
-    print('Nothing was pushed. Compare the copy with the last healthy state before you do.');
+    for (const { ref, files } of changed)
+      print(`${ref}: ${files.map((file) => JSON.stringify(file)).join(', ') || 'the same files, another past'}`);
+
+    print(`${String(changed.length)} rebuilt. Nothing was pushed: compare them with the copy set aside before you do.`);
   }
 
-  const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
+  // A copy given needs no address, and may be read from anywhere.
+  const read = copy ?? copyOf(execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim());
 
-  if (report(copy ?? copyOf(remote)) > 0) process.exitCode = 1;
+  if (report(read) > 0) process.exitCode = 1;
 }

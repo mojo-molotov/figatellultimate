@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "prepare": "husky && node tooling/git-hooks.ts",
+    "prepare": "node tooling/git-hooks.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "doctor": "node tooling/doctor.ts",
@@ -81,7 +81,6 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "fast-check": "4.11.0",
     "happy-dom": "21.0.4",
-    "husky": "9.1.7",
     "knip": "6.56.0",
     "lightningcss": "1.33.0",
     "lint-staged": "17.7.0",

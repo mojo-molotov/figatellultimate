@@ -1,48 +1,59 @@
 /**
- * Leaves git only the hooks this repository has, once husky has written its own: the `prepare` step of an install.
+ * Gives git the hooks of this repository, from a folder that no branch can write: the `prepare` step of an install.
  *
- *     husky ──writes──> .husky/_/<every hook of git> ──onlyOurs──> .husky/_/{commit-msg,pre-commit,pre-push}
+ *     git ──core.hooksPath──> .git/our-hooks/<name>, written here ──> .husky/<name> of the branch, for three names
  *
  * Key design decisions:
- *     - husky writes a relay for every hook of git, and a relay runs `.husky/<hook>` of the branch just checked out:
- *       with `post-checkout`, `git switch` or `gh pr checkout` runs what a stranger's branch brings, before anyone read
- *       it. The relays of hooks we do not have serve nothing else. Rejected: hooks copied out of the working tree,
- *       which an update of the repository would no longer change.
+ *     - A hook that runs at a checkout would run what a stranger's branch brings before anyone read it, so git is
+ *       given the three we have and no other. Rejected: husky, which points git at `.husky/_`, inside the working
+ *       tree: a branch that commits its own `.husky/_/post-checkout` has it run by the very checkout that writes it.
+ *     - What is written only starts the branch's `.husky/<name>`: a hook that changes needs no new install.
  *
  * Invariants, checked by `__tests__/git-hooks.test.ts`:
- *     - Checking out a branch, or merging one, runs none of its files.
- *     - The hooks of the repository keep their relay.
+ *     - Checking out a branch runs none of its files, wherever it puts them.
+ *     - The hooks of the repository run, from a linked worktree too.
  *
  * Limitations:
  *     - A commit or a push made from a stranger's branch runs its `.husky/`: read it before (`pnpm scan:agents
  *       pull/<n>` refuses a hook that is not ours, not a change in one of ours).
  *     - An older checkout is protected at its next `pnpm install`.
  */
-import { existsSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
-/** Every hook that git runs by itself when a branch is checked out, merged or rewritten, or that we do not use. */
-const isHook = (name: string): boolean => /^(?:pre|post|commit|prepare|applypatch)-[a-z-]+$/.test(name);
+/** The hooks this repository has, in `.husky/`. */
+const OURS = ['commit-msg', 'pre-commit', 'pre-push'] as const;
+
+const starter = (name: string): string => `#!/bin/sh
+[ -f .husky/${name} ] || exit 0
+PATH="node_modules/.bin:$PATH" exec sh -e .husky/${name} "$@"
+`;
 
 /**
- * Removes the relays of the hooks that the repository does not have.
+ * Writes the hooks beside git's own files, and tells git to read them there alone.
  *
- * @param husky - The repository's `.husky` folder.
- * @returns The names removed, none where husky wrote nothing (an install outside a clone).
+ * @param root - The checkout. Nothing is done outside one: an archive, or a folder inside another repository.
+ * @returns The folder git now reads, `undefined` when nothing was done.
+ * @throws When git refuses its own configuration.
  *
  * @example
- * onlyOurs('.husky'); // ['applypatch-msg', 'post-checkout', …]
+ * installHooks(process.cwd()); // '/home/me/figatellultimate/.git/our-hooks'
  */
-export function onlyOurs(husky: string): readonly string[] {
-  const relays = join(husky, '_');
+export function installHooks(root: string): string | undefined {
+  if (!existsSync(join(root, '.git'))) return undefined;
 
-  if (!existsSync(relays)) return [];
+  const git = (...args: string[]): string => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  const folder = join(resolve(root, git('rev-parse', '--git-common-dir')), 'our-hooks');
 
-  const useless = readdirSync(relays).filter((name) => isHook(name) && !existsSync(join(husky, name)));
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder);
 
-  for (const name of useless) rmSync(join(relays, name));
+  for (const name of OURS) writeFileSync(join(folder, name), starter(name), { mode: 0o755 });
 
-  return useless;
+  git('config', 'core.hooksPath', folder.replaceAll('\\', '/'));
+
+  return folder;
 }
 
-if (import.meta.main) onlyOurs('.husky');
+if (import.meta.main) installHooks(process.cwd());

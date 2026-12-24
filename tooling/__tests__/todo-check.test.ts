@@ -62,7 +62,26 @@ describe('what an edit of the todolist loses', () => {
       [],
     ],
     ['a number given to two tasks', '', '7. ⬜ Menus\n7. ⬜ Tabs', ['7: given to two tasks']],
+    [
+      'a task whose number went to the next one, and not the next one',
+      '3. ⬜ Tabs\n4. ⬜ Search',
+      '3. ⬜ Search',
+      ['3. ⬜ Tabs: open in the last copy, gone'],
+    ],
+    [
+      'a task whose number went to a new one',
+      '3. ⬜ Tabs',
+      '3. ⬜ Search',
+      ['3. ⬜ Tabs: open in the last copy, gone'],
+    ],
   ])('finds %s', (_, before, now, lost) => {
     expect(lostLines(before, now)).toEqual(lost);
+  });
+
+  it('looks for a finished task among those taken out, where a number may come back', () => {
+    const done = '7. ✅ Menus, #12\n7. ✅ Tabs, #13';
+
+    expect(lostLines('7. 🔄 Tabs', '7. ⬜ Search', done)).toEqual([]);
+    expect(lostLines('7. 🔄 Colors', '7. ⬜ Search', done)).toEqual(['7. 🔄 Colors: open in the last copy, gone']);
   });
 });

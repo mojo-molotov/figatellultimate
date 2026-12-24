@@ -9,6 +9,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import {
   downloadArguments,
   findingsIn,
+  hiddenIn,
   linesOf,
   linksIn,
   pullSteps,
@@ -121,10 +122,42 @@ describe('findingsIn', () => {
     ['a decoder beside a regular expression', 'a.ts', "Buffer.from(a, 'base64');\nconst found = /a/.exec(text);"],
     ['emoji and accents', 'SKILL.md', 'Déjà vu 👩‍💻 ✅'],
     ['a wide table', 'README.md', `| a${' '.repeat(300)}| b |`],
-    ['a drawing in a comment', 'a.ts', ` *${' '.repeat(120)}and its holder`],
+    ['a drawing in a comment', 'a.ts', ` *${' '.repeat(110)}and its holder`],
     ['the hooks we have', '.husky/pre-push', 'node tooling/gitflow.ts'],
   ])('leaves %s alone', (_, path, text) => {
     expect(levelsOf(path, text)).toEqual([]);
+  });
+});
+
+// None of these files is one that an agent obeys: each was a way around the first version of the scan.
+describe('hiddenIn', () => {
+  const far = ' '.repeat(300);
+
+  it.each([
+    ['code after a star that opens no comment', 'postcss.config.js', `};0*${far}run();`],
+    ['code after a star that opens the line', 'a.js', `* 2;${far}run();`],
+    ['code after blanks that are no spaces', 'postcss.config.js', `};${'\u00A0'.repeat(300)}run();`],
+    ['code far in a hook of ours', '.husky/pre-commit', `pnpm exec lint-staged${'\t'.repeat(300)}; sh ./x`],
+    ['code far in a workflow', '.github/workflows/ci.yml', `run: pnpm test${far}; sh ./x`],
+    ['code far in a page, past a bar', 'a.mdx', `| a${far}| {run()} |`],
+    ['a condition that shows otherwise', 'src/a.ts', 'if (a) { /*\u202E } \u2066 begin*/ run() }'],
+    ['a name that nobody sees', 'src/a.ts', 'const \u3164 = run();'],
+    ['a file that git shows as binary', 'postcss.config.js', '/*\0*/run();'],
+    ['a file kept elsewhere', 'postcss.config.js', 'version https://git-lfs.github.com/spec/v1\noid sha256:a'],
+    ['a font that is a script', 'solid.woff2', 'wOF2=/*\0*/0;run();'],
+    ['a font that is a module', 'solid.woff2', 'wOF2;/*\0*/import "node:fs";'],
+    ['a picture that is a script', 'a.gif', 'GIF89a=/*\0*/0;<!-- a\nrun();'],
+    ['a font given to a program', '.vscode/a.json', '"command": "node ./public/solid.woff2"'],
+  ])('refuses %s', (_, path, text) => {
+    expect(hiddenIn(path, Buffer.from(text)).map(({ level }) => level)).toContain('stop');
+  });
+
+  it.each([
+    ['a wide table', 'a.mdx', `| a${far}| b${far}|`],
+    ['a file with the mark some editors put first', 'a.ts', '\u00EF\u00BB\u00BFrun();'],
+    ['a picture', 'a.png', '\u0089PNG\r\n\u001A\n\0\0\0\rIHDR'],
+  ])('leaves %s alone', (_, path, text) => {
+    expect(hiddenIn(path, Buffer.from(text, 'latin1'))).toEqual([]);
   });
 });
 
@@ -260,6 +293,7 @@ it('refuses in the repository what it could not read, and hooks a skill brings @
     'apps/site/postcss.config.mjs': `export default {};${'\t'.repeat(300)}run();`,
     'apps/site/public/solid.woff2': 'run();',
     'apps/site/runs.ts': 'eval(text);',
+    'apps/site/package.json': '{ "build": "node api.js && next build" }',
   };
 
   for (const [path, text] of Object.entries(held)) {
@@ -273,6 +307,7 @@ it('refuses in the repository what it could not read, and hooks a skill brings @
     ['stop', '.claude/skills/hidden/SKILL.md'],
     ['stop', '.claude/skills/hooked/SKILL.md'],
     ['stop', '.github/agents/helper.md'],
+    ['look', 'apps/site/package.json'],
     ['stop', 'apps/site/postcss.config.mjs'],
     ['stop', 'apps/site/public/solid.woff2'],
     ['stop', 'packages/a/node_modules'],

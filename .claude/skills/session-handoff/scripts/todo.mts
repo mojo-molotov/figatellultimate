@@ -17,7 +17,8 @@
  *     - Nothing under "Waiting for the user" is done, depends on something to come, or is a try, which the conversation
  *       asks; a line without a number is read too. A command to type there fits on one line of a terminal.
  *     - A task that names no pull request nor issue is never called finished.
- *     - An open task or a link of the last copy is either still in the list, or named as lost.
+ *     - An open task or a link of the last copy is either still in the list, or named as lost, even when its number went
+ *       to another. A task rewritten from the first word to the last is named too: one line too many to reread.
  *
  * Limitations:
  *     - A request that never became a line, nor named a link, is not seen: rereading the messages is the only way.
@@ -94,32 +95,62 @@ export function staleLines(todo: string, closed: ReadonlySet<number>): readonly 
   ];
 }
 
+/** A numbered line of the list. */
+interface Task {
+  readonly line: string;
+  readonly number: string;
+  readonly isOpen: boolean;
+  readonly text: string;
+}
+
+const tasksOf = (list: string): readonly Task[] =>
+  [...list.matchAll(/^(\d+\w*)\. (⬜|🔄|✅) ?(.*)$/gmu)].map(([line, number = '', state, text = '']) => ({
+    ...{ line, number, text },
+    isOpen: state !== '✅',
+  }));
+
+/** What tells a task from another: its words, short ones aside, and the numbers of its pull requests. */
+const wordsOf = ({ text }: Task): readonly string[] => text.toLowerCase().match(/#\d+|[\p{L}\d]{4,}/gu) ?? [];
+
 /**
  * Compares the list with its last copy.
  *
  * @param before - The last copy.
- * @param now - The list, followed by the lines of the finished tasks taken out of it.
+ * @param now - The list.
+ * @param done - The lines of the finished tasks taken out of it, over time: a number may be there several times.
  * @returns A sentence per open task or link that is nowhere any more, then per number given twice.
  *
  * @example
  * lostLines('1. ⬜ Menus', ''); // ['1. ⬜ Menus: open in the last copy, gone']
  */
-export function lostLines(before: string, now: string): readonly string[] {
-  const numbers = [...now.matchAll(/^(\d+\w*)\. (?:⬜|🔄|✅)/gmu)].map(([, number]) => number);
+export function lostLines(before: string, now: string, done = ''): readonly string[] {
+  const numbers = tasksOf(now).map(({ number }) => number);
+  const all = [...tasksOf(now), ...tasksOf(done)];
+  const former = tasksOf(before);
+  const isNew = (task: Task): boolean => !former.some(({ text }) => text === task.text);
+
+  // Kept word for word, whatever its number; or under its number, by a line that no other task had.
+  const isKept = (task: Task): boolean =>
+    all.some(({ text }) => text === task.text) ||
+    all.some(
+      (other) =>
+        other.number === task.number && isNew(other) && wordsOf(task).some((word) => wordsOf(other).includes(word)),
+    );
+
   const links = (text: string): string[] =>
     [...text.matchAll(/https?:\/\/[^\s)>`"'’”]+/g)].map(([link]) => link.replace(/[.,;:]+$/, ''));
 
-  const kept = new Set(links(now));
+  const kept = new Set(links(`${now}\n${done}`));
 
   return [
-    ...[...before.matchAll(/^(\d+\w*)\. (?:⬜|🔄).*$/gmu)]
-      .filter(([, number]) => !numbers.includes(number))
-      .map(([line]) => `${line.slice(0, 100)}: open in the last copy, gone`),
+    ...former
+      .filter((task) => task.isOpen && !isKept(task))
+      .map(({ line }) => `${line.slice(0, 100)}: open in the last copy, gone`),
     ...[...new Set(links(before))]
       .filter((link) => !kept.has(link))
       .map((link) => `${link}: named in the last copy, gone`),
     ...[...new Set(numbers.filter((number, index) => numbers.indexOf(number) !== index))].map(
-      (number) => `${String(number)}: given to two tasks`,
+      (number) => `${number}: given to two tasks`,
     ),
   ];
 }
@@ -142,7 +173,7 @@ function copy(): void {
 
   const todo = readFileSync('TODO.md', 'utf8');
   const last = read(join(COPIES, copies.at(-1) ?? 'none'));
-  const lost = lostLines(last, `${todo}\n${read(DONE)}`);
+  const lost = lostLines(last, todo, read(DONE));
 
   for (const line of lost) console.log(line);
 
