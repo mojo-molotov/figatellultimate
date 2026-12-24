@@ -79,16 +79,7 @@ Notes, a file, a text pasted in the conversation: the user often gives something
 3. **Is it finished?** A source that changed twice in a day will change again. Write the measured facts, hold the pull request open as a draft, and correct that one rather than stack another on it.
 4. **Read it whole, then read what changed** since the copy kept in `.tmp/todo-notes/`. The difference alone hides what was there and never learned; the whole alone hides what became false.
 5. **What a new version contradicts is replaced**, wherever it was written: search its words in every skill. Keep the failed attempt in a line, with what showed it wrong, so that nobody tries it again.
-
-6. **A contradiction is a finding, not only a text to replace.** Ask why the older version was believed, and write that cause where the next work will meet it, without waiting to be asked: the user had to say it. Three were found in one day, on one page turn:
-
-   | What was believed | Why | What it teaches |
-   | --- | --- | --- |
-   | a blank back repairs the page seen twice | the test looked at long jumps alone, never at the order | a check is worth the question it asks |
-   | a wider band gives a cover its thickness | it was judged on a still frame | ask how a detail changes during the movement |
-   | "not perfect, but enough" closes the subject | it was read as an approval | it names a fault that is still there: write it as open, with what to try next |
-
-   The third had said what to try next, a real side face, and that was the answer.
+6. **A contradiction is a finding, not only a text to replace.** Ask why the older version was believed, and write that cause where the next work will meet it, without waiting to be asked. On one page turn, "not perfect, but enough" had been read as an approval: it named a fault still there, and what to try next, a real side face, was the answer. Write such a remark as open. The other causes of that day are in the [animation](../animation/SKILL.md) skill, whose work they are.
 
 ## The weekly look outside
 
