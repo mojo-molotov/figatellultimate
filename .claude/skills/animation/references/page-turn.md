@@ -137,18 +137,24 @@ The sheet of the article leaves with the others, blank on both sides, or the art
 
 ### The thickness of the cover
 
-Its reader found that the cover had lost its thickness on long jumps. The cover is one sheet, without volume: its thickness is a flat band of color along the free edge, painted by the shader.
+**A thickness is a face, not a painted band.** The cover is one sheet, and its thickness was first a band of color painted on it, along the free edge. Its reader found it lost at 3 px (dark gray on black), "not perfect, but enough" at 42, then not constant: it seemed to shrink as the cover turned.
 
-| | Before | After |
-| --- | --- | --- |
-| Width of the band, in page pixels | 3 | 42, after a try at 14 |
-| Its color | `[0.15, 0.15, 0.155]` | `[0.227, 0.227, 0.239]`, `#3a3a3d` |
+A painted band narrows with the face that carries it, as `|cos(angle)|`. The side of a real board is square to that face, and goes as `|sin(angle)|`: the exact reverse. The band of 42 px on the screen, for a page of 700 px (calculated by the notes):
 
-- **The band was drawn as intended, and could hardly be seen**: 3 px of dark gray on a black cover.
-- **The first explanation was incomplete.** The code showed that the cover comes out from 4 pages on, which says nothing of a thickness missing on a long jump. Frames of the old and the new version, side by side, did.
-- Only the sheet of the cover uses these two values: neither the time nor the order of the pages moved.
+| Progress of the turn | 0 % | 20 % | 30 % | 50 % | 80 % |
+| --- | --- | --- | --- | --- | --- |
+| Painted band | 42 px | 30 px | about 3 px | 47 px | 53 px |
 
-Its reader accepted it as "not perfect, but enough". A real side face, with its own light, was not tried: it comes next if the band looks too flat. Not checked: the light theme, Safari, Firefox, a phone, a tablet. At 42 px, only a frame of the front cover was looked at, and the turns at the ends of the book were last run at 14 px.
+Widest with the cover flat, where no side should show, and nearly gone with the cover upright, where it should show most. A wider band only made the fault easier to see.
+
+Now a small four-sided face stands at the free edge. With `t` the thickness and `a` the angle of the paper there:
+
+- It goes from the edge `(x, z)` to `(x + t·sin a, z − t·cos a)`. The perspective gives its width: no formula for it.
+- It is drawn only when it faces the eye: `cos a·(eyeX − x) + sin a·(eyeZ − z) > 0`.
+- It uses the shader of the page, with two points in place of the whole curve, painted entirely as edge.
+- The painted band is gone: a cover that lies flat shows no edge.
+
+Neither the time nor the order of the pages moved. The notes had not looked at it in a browser; the maintainer then found it perfect. Nobody has reported on the light theme, Safari, Firefox, a phone or a tablet.
 
 ### How long it lasts
 

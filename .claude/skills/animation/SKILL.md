@@ -14,12 +14,13 @@ Most of it was learned on two animations built for another documentation site, f
 
 1. **Name the real thing, and what holds it.** Sheets are held by a spine, a door by its hinge, a drawer by its rails. What is fixed is drawn first: pages that each folded along their own line never looked bound, whatever the space between them.
 2. **Look for how it really moves**, in a source that measured it, and note what you opened and what you did not.
-3. **When the same remark comes back after each new setting, the setting is not the problem: the model is.** Four spacings were tried, from "too tight" to "too wide", before the shared line was found missing. Two tunings that fail are enough to stop tuning.
-4. **Choose the tool by the shape.** What slides, fades or scales is HTML: `transform` and `opacity` on the real elements, and text, links and focus keep working. What bends is a mesh on one canvas: imitated with strips of HTML, one curve took 144 layers, and a list beside it lost its text during the turn. **Side effects that keep coming are an answer**: the technique changed before their cause was found.
-5. **Ask which way it goes, and what decides it.** A movement that says "forward" needs the real order. The pages turned the wrong way for three versions, because the menu, newest first, was read as the order of the book. What the screen shows may be a choice of display: look for the field that decides (there, the date of each article). Reading the menu backwards passed every test too, until the day someone sorts it otherwise.
-6. **Know the end before the start.** Load what arrives, hidden, and measure where everything will stop. A place that was estimated is corrected on the way, and that shows.
-7. **What crosses is timed together.** Two movements can each be right and collide. Calculate when one leaves the other's way: a delay adjusted by eye holds for one window size.
-8. **Show it early.** One element, one movement, then three values side by side for the user to choose. Speed comes last.
+3. **When the same remark comes back after each new setting, the setting is not the problem: the model is.** Four spacings were tried, from "too tight" to "too wide", before the shared line was found missing. Two tunings that fail are enough to stop tuning. The edge of a cover went from 3 px to 14, then 42, and each width made the fault easier to see: it was painted on the face, where a side was needed.
+4. **Ask how each detail changes with the angle**, not only how it looks in one picture. What is painted on a face narrows with it; what stands square to it does the reverse. No still image shows the difference: replay the formulas over the whole turn, in a few lines, and compare with the real thing.
+5. **Choose the tool by the shape.** What slides, fades or scales is HTML: `transform` and `opacity` on the real elements, and text, links and focus keep working. What bends is a mesh on one canvas: imitated with strips of HTML, one curve took 144 layers, and a list beside it lost its text during the turn. **Side effects that keep coming are an answer**: the technique changed before their cause was found.
+6. **Ask which way it goes, and what decides it.** A movement that says "forward" needs the real order. The pages turned the wrong way for three versions, because the menu, newest first, was read as the order of the book. What the screen shows may be a choice of display: look for the field that decides (there, the date of each article). Reading the menu backwards passed every test too, until the day someone sorts it otherwise.
+7. **Know the end before the start.** Load what arrives, hidden, and measure where everything will stop. A place that was estimated is corrected on the way, and that shows.
+8. **What crosses is timed together.** Two movements can each be right and collide. Calculate when one leaves the other's way: a delay adjusted by eye holds for one window size.
+9. **Show it early.** One element, one movement, then three values side by side for the user to choose. Speed comes last.
 
 ## While it moves
 
@@ -28,7 +29,7 @@ Most of it was learned on two animations built for another documentation site, f
 - **A click halfway is ordinary use.** Keep a position and a speed for each thing, updated at each frame, rather than a timeline that has to finish. A new destination changes the target. A movement sent back brakes, waits, then leaves: reversed at once, it reads as a bug.
 - **The time follows the distance, and less and less**: a small move feels instant, a long one may take its time. One duration for all is heavy for the first and hurried for the second; so many milliseconds per step drags at the end. Decide the total, which is what the reader feels, and look at what each step adds.
 - **To change the speed of a movement already approved, change its clock**, not its settings: give it `elapsed * tempo`. Loading and fading stay on real time, and a tempo that changes halfway slides to its new value.
-- **A remark on the look is answered by the look**: a thickness is a width and a color. The time and the order, already approved, stay as they are.
+- **A remark on the look is answered by the look**, its shape included. The time and the order, already approved, stay as they are.
 - **One clock for what moves together.** A height and a scroll that add up on the screen are set in the same frame, from the place the reader must see.
 - **Lock what must not be clicked, all of it**: `inert` on the whole block, not two buttons nor a faded look, or the keyboard still reaches the rest. Give it back when the movement looks finished, not when the last timer ends, with the focus where it was.
 - **Never show the same content twice**, still in one place and moving over itself in another, or pale on one part just before it arrives on the next: it seems to shimmer, or to come twice.
@@ -60,7 +61,7 @@ In React, reach the nodes through refs, and keep the copies out of the tree that
 
 ## Check it
 
-**When the reader and the measurement disagree, believe the reader.** Positions were right, final screenshots too, and it still flickered.
+**When the reader and the measurement disagree, believe the reader.** A vague remark, "it does not seem constant", was a fault that a few lines of script could measure. Positions were right, final screenshots too, and it still flickered.
 
 1. **Film it**, frame by frame, beside a log of each position. Sort the frames by their timestamp: some arrived out of order, and flashes were chased that existed in the recording alone. Read at each frame what must not happen: an overlap, a step away from the goal, a jump. A page stopped to take its picture shows gaps that the movement never had, and a hidden tab runs slowly: one visible tab per browser.
 2. **Plant one wrong frame** and see that the check finds it. A search for missing text found nothing in three frames whose text had been erased: it compared whole pages, where a small loss drowns, and caught it once it looked area by area. Check as well that the movement took place: a run without a fault was one where nothing had moved.
