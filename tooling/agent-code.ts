@@ -4,7 +4,9 @@
  *
  *     pnpm scan:agents <owner>/<repo>   downloaded into a new temporary folder ──┐
  *     pnpm scan:agents <folder>         every file of it ────────────────────────┤
- *     pnpm scan:agents                  this repository's agent files ───────────┴──> findingsIn ──> stop | look
+ *     pnpm scan:agents                  this repository's agent files ───────────┼──> findingsIn ──> stop | look
+ *                                       its other files ─────────────────────────┼──> hiddenIn ──> stop
+ *     pnpm scan:agents pull/<n>         the same two, for a pull request ────────┘
  *
  * Key design decisions:
  *     - `stop` is refused unless a person reads the line and says why it is harmless; `look` is ordinary in a script,
@@ -17,6 +19,10 @@
  *     - The download is part of the command: looking for ideas in someone's skills is when a machine gets infected,
  *       and a precaution to remember is one forgotten. Git runs no hook, follows no link and fetches no submodule, and
  *       the folder is outside any project, where no agent looks for skills.
+ *     - Every file of this repository is read for code hidden from a reader (`HIDDEN`), and only for that: the
+ *       PolinRider campaign puts its loader in a build's configuration or in a file named like a font, which no agent
+ *       obeys and no reviewer opens. The other rules would refuse our own scripts, which start programs.
+ *     - A pull request is read from a download apart, never from a checkout: a checkout may run its files.
  *     - A file that both decodes data and builds code from text is refused, wherever each happens: the LeaderboardCoup
  *       loader did the two on separate lines, which a rule per line misses.
  *
@@ -39,6 +45,9 @@ export interface Finding {
   readonly reason: string;
 }
 
+/** The files of a repository's own, here and in a pull request. */
+const OURS = 'mojo-molotov/figatellultimate';
+
 const CODE = /\.(?:[cm]?[jt]sx?|py|sh|bash|zsh|rb|pl|ps1|bat|cmd)$/i;
 /** What a person or an agent reads as text, where a byte that no text holds is there to stop a reader. */
 const TEXT = /\.(?:mdx?|txt|json[c5]?|ya?ml|toml|html?|css|xml|rules)$/i;
@@ -46,6 +55,21 @@ const PROGRAM = /\.(?:exe|dll|msi|scr|so|dylib|node|bin|pyc|jar|wasm|dmg|pkg)$/i
 
 /** How a program starts, whatever its name says: Windows, Linux, macOS. */
 const PROGRAM_STARTS = ['4d5a', '7f454c46', 'cffaedfe', 'cefaedfe', 'cafebabe'].map((hex) => Buffer.from(hex, 'hex'));
+
+/** What says nothing when opened as text, so that nobody opens it; the last three are only met in the campaign. */
+const MEDIA = /\.(?:woff2?|[ot]tf|eot|png|jpe?g|gif|webp|avif|ico|lkf|lfk|fml)$/i;
+
+/** How a real one starts; `....ftyp` for AVIF, and a version at the ninth byte for EOT, are read apart. */
+const MEDIA_STARTS = ['774f4646', '774f4632', '00010000', '4f54544f', '74727565', '74746366', '89504e47', 'ffd8ff']
+  .concat(['47494638', '52494646', '00000100'])
+  .map((hex) => Buffer.from(hex, 'hex'));
+
+/** Whether a file named like a font or a picture is one: its first bytes, then one that no script can hold. */
+const isMedia = (content: Buffer): boolean =>
+  content.subarray(0, 4096).includes(0) &&
+  (MEDIA_STARTS.some((start) => content.subarray(0, start.length).equals(start)) ||
+    content.subarray(4, 8).toString() === 'ftyp' ||
+    content.subarray(34, 36).toString() === 'LP');
 
 const LFS_POINTER = Buffer.from('version https://git-lfs.github.com/spec/');
 
@@ -124,7 +148,38 @@ function commandsOf(lines: readonly string[]): readonly string[] {
 
 type Rule = readonly [level: Finding['level'], where: 'all' | 'code' | 'text', reason: string, pattern: RegExp];
 
+/** What hides code from whoever reads it, or starts it for them: refused in every file, ours included. */
+const HIDDEN: readonly Rule[] = [
+  [
+    'stop',
+    'code',
+    'code pushed out of sight by a long run of spaces',
+    // A drawing in a comment starts with its star; no code is indented by 200.
+    /[^\s*][\t ]{100,}\S|^[\t ]{200,}\S/,
+  ],
+  [
+    'stop',
+    'all',
+    'an editor told to start a task by itself',
+    /"runOn"\s*:\s*"folderOpen"|"task\.allowAutomaticTasks"\s*:\s*(?:"on"|true)/,
+  ],
+  [
+    'stop',
+    'code',
+    'reads a blockchain, where the PolinRider loader finds its orders',
+    /\beth_get(?:Transaction|Block)\w*|\bgetAddressTransactions\b|\bapi\.trongrid\.io\b|\bfullnode\.mainnet\.aptoslabs\b/,
+  ],
+  [
+    'stop',
+    'all',
+    'a mark that the PolinRider campaign leaves',
+    // Each written so that this file does not hold it.
+    /temp_auto[_]push\.bat|branch_structure[.]json|rmcej%otb[%]|Cot%3t=sht[P]|helloipbo[t]!!|0x1eef0849eda15d87f64e51c73c8442cf3c8bcef[3]/i,
+  ],
+];
+
 const RULES: readonly Rule[] = [
+  ...HIDDEN,
   [
     'stop',
     'all',
@@ -181,6 +236,12 @@ const RULES: readonly Rule[] = [
   ],
   ['look', 'code', 'runs code built at run time', /\beval\s*\(|\bnew Function\s*\(|runInThisContext|runInNewContext/],
   ['look', 'all', 'an encoded block nobody can read', /[A-Za-z\d+/]{400,}/],
+  [
+    'look',
+    'text',
+    'a script that starts a file of its own before the real command',
+    /"(?:build|dev|start|test)"\s*:\s*"node\s+[\w./-]+\s*&&/,
+  ],
   ['look', 'all', 'an npm script run by the install', /"(?:preinstall|install|postinstall|prepare)"\s*:\s*"/],
 ];
 
@@ -199,7 +260,46 @@ const BUILDS_CODE =
  * submodule in git's list; the case counts for nothing on macOS and Windows.
  */
 const RUNS_BY_ITSELF =
-  /(?:^|\/)(?:\.(?:claude|codex|cursor|gemini|grok|opencode|agents)|\.github\/(?:hooks|copilot)(?:\/.+)?|\.mcp\.json|hooks\.json|opencode\.jsonc?|\.claude\/(?!skills\/).+|\.claude-plugin\/.+|\.(?:codex|cursor|gemini|grok|opencode)\/.+|\.vscode\/(?:tasks|mcp)\.json|\.(?:windsurf|kiro)\/.+|\.envrc|\.?mise(?:\.local)?\.toml|\.pnpmfile\.[cm]?js)$/i;
+  /(?:^|\/)(?:\.(?:claude|codex|cursor|gemini|grok|opencode|agents)|\.github\/(?:hooks|copilot)(?:\/.+)?|\.mcp\.json|hooks\.json|opencode\.jsonc?|\.claude\/(?!skills\/).+|\.claude-plugin\/.+|\.(?:codex|cursor|gemini|grok|opencode)\/.+|\.vscode\/(?:tasks|mcp)\.json|\.husky\/(?!(?:commit-msg|pre-commit|pre-push)$).+|\.(?:windsurf|kiro)\/.+|\.envrc|\.?mise(?:\.local)?\.toml|\.pnpmfile\.[cm]?js)$/i;
+
+/** The findings of some rules in a text, line by line. */
+const foundBy = (
+  rules: readonly Rule[],
+  path: string,
+  kind: 'code' | 'text',
+  lines: readonly string[],
+): readonly Finding[] =>
+  lines.flatMap((line, index) => {
+    const pieces = piecesOf(line);
+
+    return rules
+      .filter(
+        ([, where, , pattern]) => (where === 'all' || where === kind) && pieces.some((piece) => pattern.test(piece)),
+      )
+      .map(([level, , reason]) => ({ level, path, line: index + 1, reason }));
+  });
+
+const kindOf = (path: string, content: Buffer): 'code' | 'text' =>
+  CODE.test(path) || content.subarray(0, 2).toString() === '#!' ? 'code' : 'text';
+
+/**
+ * The code that a file hides from whoever reads it, for a file that no agent obeys.
+ *
+ * @param path - Its path, with `/`.
+ * @param content - Its bytes.
+ * @returns What to refuse, none when no pattern matches.
+ *
+ * @example
+ * hiddenIn('fonts/solid.woff2', Buffer.from('run();')); // [{ level: 'stop', … }]
+ */
+export function hiddenIn(path: string, content: Buffer): readonly Finding[] {
+  if (MEDIA.test(path))
+    return isMedia(content)
+      ? []
+      : [{ level: 'stop', path, line: 0, reason: 'named like a font or a picture, and not one' }];
+
+  return foundBy(HIDDEN, path, kindOf(path, content), content.toString('utf8').split(/\r?\n/));
+}
 
 /** Instructions an agent reads, whatever the tool: ours, and the skill the site serves to the library's users. */
 const INSTRUCTIONS =
@@ -234,12 +334,14 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
   if (content.subarray(0, LFS_POINTER.length).equals(LFS_POINTER))
     return [{ level: 'stop', path, line: 0, reason: 'kept by Git LFS, its content not downloaded nor read' }];
 
+  if (MEDIA.test(path) && !isMedia(content)) return hiddenIn(path, content);
+
   const readable = CODE.test(path) || TEXT.test(path) || content.subarray(0, 2).toString() === '#!';
 
   if (content.subarray(0, readable ? content.length : 4096).includes(0))
     return [{ level: readable ? 'stop' : 'look', path, line: 0, reason: UNREAD }];
 
-  const kind = CODE.test(path) || content.subarray(0, 2).toString() === '#!' ? 'code' : 'text';
+  const kind = kindOf(path, content);
 
   const opened: readonly Finding[] = runsByItself(path)
     ? [{ level: 'look', path, line: 0, reason: 'a tool runs it, or takes commands from it, by itself' }]
@@ -265,18 +367,7 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
       ? [{ level: 'stop', path, line: builds + 1, reason: 'the file decodes data and builds code from text' }]
       : [];
 
-  return [
-    ...opened,
-    ...loader,
-    ...saved,
-    ...commandsOf(lines).flatMap((line, index) => {
-      const pieces = piecesOf(line);
-
-      return RULES.filter(
-        ([, where, , pattern]) => (where === 'all' || where === kind) && pieces.some((piece) => pattern.test(piece)),
-      ).map(([level, , reason]) => ({ level, path, line: index + 1, reason }));
-    }),
-  ];
+  return [...opened, ...loader, ...saved, ...foundBy(RULES, path, kind, commandsOf(lines))];
 }
 
 /**
@@ -334,11 +425,11 @@ export function scanFolder(
 }
 
 /**
- * What this repository must not hold: a `stop` in the instructions agents read, a file a tool runs by itself, or a
- * package committed in a `node_modules`.
+ * What this repository must not hold: a `stop` in the instructions agents read, a file a tool runs by itself, a
+ * package committed in a `node_modules`, or code hidden in any other file.
  *
  * @param root - The repository's root.
- * @returns The agent files read, and what to remove.
+ * @returns The files read, and what to remove.
  *
  * @example
  * scanRepository(process.cwd()).findings; // []
@@ -350,15 +441,15 @@ export function scanRepository(root: string): { readonly files: number; readonly
     maxBuffer: 64 * 1024 * 1024,
   })
     .split('\0')
-    .filter(
-      (path) =>
-        (INSTRUCTIONS.test(path) || runsByItself(path) || BUNDLED.test(path)) &&
-        lstatSync(join(root, path), { throwIfNoEntry: false }),
-    );
+    .filter((path) => path !== '' && lstatSync(join(root, path), { throwIfNoEntry: false }));
 
   const findings = paths.flatMap((path): readonly Finding[] => {
-    if (!lstatSync(join(root, path)).isFile())
-      return [{ level: 'stop', path, line: 0, reason: 'a link: its target may be outside the repository' }];
+    const isFile = lstatSync(join(root, path)).isFile();
+
+    if (!INSTRUCTIONS.test(path) && !runsByItself(path) && !BUNDLED.test(path))
+      return isFile ? hiddenIn(path, readFileSync(join(root, path))) : [];
+
+    if (!isFile) return [{ level: 'stop', path, line: 0, reason: 'a link: its target may be outside the repository' }];
 
     if (BUNDLED.test(path))
       return [{ level: 'stop', path, line: 0, reason: 'a package committed, not reviewed by anyone' }];
@@ -407,9 +498,35 @@ export function downloadArguments(source: string, folder: string): readonly stri
     throw new Error(`"${source}" is neither a folder nor an <owner>/<repo> of GitHub. Give the exact source.`);
 
   return [
-    ...['-c', 'core.hooksPath=/dev/null', '-c', 'core.symlinks=false', '-c', 'protocol.file.allow=never'],
+    ...QUIET,
     ...['clone', '--quiet', '--depth', '1', '--no-recurse-submodules', '--template='],
     ...['--', `https://github.com/${source}.git`, folder],
+  ];
+}
+
+/** What git is told before anything else, so that a download runs nothing. */
+const QUIET = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.symlinks=false', '-c', 'protocol.file.allow=never'];
+
+/**
+ * How git reads a pull request of this repository into an empty folder, without running any of it.
+ *
+ * @param pull - `pull/<n>`.
+ * @param folder - Where to, an empty folder.
+ * @returns Git's arguments, step by step.
+ * @throws When the pull request is not written so.
+ *
+ * @example
+ * for (const step of pullSteps('pull/12', folder)) execFileSync('git', step);
+ */
+export function pullSteps(pull: string, folder: string): readonly (readonly string[])[] {
+  if (!/^pull\/\d+$/.test(pull)) throw new Error(`"${pull}" is not a pull request of ours. Write pull/<n>.`);
+
+  const from = ['--', `https://github.com/${OURS}.git`, `${pull}/head`];
+
+  return [
+    [...QUIET, 'init', '--quiet', '--template=', folder],
+    [...QUIET, '-C', folder, 'fetch', '--quiet', '--depth', '1', '--no-recurse-submodules', ...from],
+    [...QUIET, '-C', folder, 'checkout', '--quiet', '--detach', 'FETCH_HEAD'],
   ];
 }
 
@@ -436,14 +553,17 @@ export const linksIn = (listed: string): readonly Finding[] =>
     return [{ level: 'stop', path, line: 0, reason }];
   });
 
+const isPull = (source: string): boolean => source.startsWith('pull/');
+
 const download = (source: string): string => {
   const folder = mkdtempSync(join(tmpdir(), 'agent-code-'));
 
   // Large files stay pointers, and a private or missing repository fails instead of asking for a password.
-  execFileSync('git', downloadArguments(source, folder), {
-    env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '1', GIT_TERMINAL_PROMPT: '0' },
-    stdio: ['ignore', 'inherit', 'inherit'],
-  });
+  for (const step of isPull(source) ? pullSteps(source, folder) : [downloadArguments(source, folder)])
+    execFileSync('git', step, {
+      env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '1', GIT_TERMINAL_PROMPT: '0' },
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
 
   const commit = execFileSync('git', ['-C', folder, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
@@ -457,7 +577,9 @@ if (import.meta.main) {
   const folder = target === undefined || existsSync(target) ? target : download(target);
 
   const { files, findings: read } =
-    folder === undefined ? scanRepository(process.cwd()) : scanFolder(folder, folder !== target);
+    folder === undefined || (folder !== target && isPull(target ?? ''))
+      ? scanRepository(folder ?? process.cwd())
+      : scanFolder(folder, folder !== target);
 
   // Only in our own download: git obeys the configuration of a folder, which anyone may have written elsewhere.
   const links =

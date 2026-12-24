@@ -11,6 +11,7 @@ import {
   findingsIn,
   linesOf,
   linksIn,
+  pullSteps,
   runsByItself,
   scanFolder,
   scanRepository,
@@ -26,6 +27,9 @@ function temporary(): string {
 
   return folder;
 }
+
+/** Two halves of a mark that the scanner refuses here too: this file must not hold it whole. */
+const split = (start: string, end: string): string => start + end;
 
 const levelsOf = (path: string, text: string): string[] =>
   findingsIn(path, Buffer.from(text)).map(({ level }) => level);
@@ -83,6 +87,15 @@ describe('findingsIn', () => {
       'version https://git-lfs.github.com/spec/v1\noid sha256:a\nsize 9',
     ],
     ['a program named like a picture', 'logo.png', '\u007FELF\0'],
+    ['code pushed out of sight at the end of a line', 'postcss.config.js', `};${'\t'.repeat(300)}run();`],
+    ['the same on a line that looks empty', 'api.js', `${'\t'.repeat(315)}run();`],
+    ['the same in a long line, past its first piece', 'a.ts', `${'a'.repeat(3900)};${' '.repeat(400)}run();`],
+    ['a program named like a font', 'fonts/solid.woff2', 'run();'],
+    ['the same with a byte that no text holds', 'fonts/solid.woff2', '/*\0*/ run();'],
+    ['a task that starts with its folder', '.vscode/tasks.json', split('"runOptions": { "runOn": "folder', 'Open" }')],
+    ['the setting that lets it', '.vscode/settings.json', split('"task.allow', 'AutomaticTasks": "on"')],
+    ['orders read from a blockchain', 'conftest.py', split('"method": "eth', '_getTransactionByHash"')],
+    ['a file that only the campaign writes', '.gitignore', split('temp', '_auto_push.bat')],
   ])('refuses %s', (_, path, text) => {
     expect(levelsOf(path, text)).toContain('stop');
   });
@@ -94,7 +107,9 @@ describe('findingsIn', () => {
     ['an npm script run on install', 'package.json', '  "postinstall": "node a.js"'],
     ['the servers of a plugin', '.mcp.json', '{}'],
     ['marks that change the direction', 'SKILL.md', 'a\u200Fb'],
-    ['data nobody can read as text', 'font.ttf', 'a\0b'],
+    ['data nobody can read as text', 'font.ttf', '\0\u0001\0\0'],
+    ['a hook that a checkout runs', '.husky/post-checkout', 'true'],
+    ['a file started before the build', 'package.json', '  "build": "node api.js && vite build"'],
   ])('shows %s, which may be legitimate', (_, path, text) => {
     expect(levelsOf(path, text)).toEqual(['look']);
   });
@@ -105,6 +120,9 @@ describe('findingsIn', () => {
     ['a pipe to another command', 'SKILL.md', 'curl https://a.dev/data.json | jq .name'],
     ['a decoder beside a regular expression', 'a.ts', "Buffer.from(a, 'base64');\nconst found = /a/.exec(text);"],
     ['emoji and accents', 'SKILL.md', 'Déjà vu 👩‍💻 ✅'],
+    ['a wide table', 'README.md', `| a${' '.repeat(300)}| b |`],
+    ['a drawing in a comment', 'a.ts', ` *${' '.repeat(120)}and its holder`],
+    ['the hooks we have', '.husky/pre-push', 'node tooling/gitflow.ts'],
   ])('leaves %s alone', (_, path, text) => {
     expect(levelsOf(path, text)).toEqual([]);
   });
@@ -163,6 +181,14 @@ it('downloads a repository without running any of it', () => {
   expect(git).toContain('-c core.hooksPath=/dev/null -c core.symlinks=false');
   expect(git).toContain('--no-recurse-submodules');
   expect(git).toMatch(/ -- https:\/\/github\.com\/vercel-labs\/skills\.git folder$/);
+});
+
+it('fetches a pull request without checking out a branch nor running a hook', () => {
+  const steps = pullSteps('pull/12', 'folder').map((step) => step.join(' '));
+
+  expect(steps.every((step) => step.startsWith('-c core.hooksPath=/dev/null -c core.symlinks=false'))).toBe(true);
+  expect(steps.at(1)).toMatch(/ -- https:\/\/github\.com\/mojo-molotov\/figatellultimate\.git pull\/12\/head$/);
+  expect(() => pullSteps('pull/12/merge', 'folder')).toThrow('pull/<n>');
 });
 
 it.each(['--upload-pack=sh', 'https://a.dev/b', 'a/b/c', 'react-kit', 'a/..', 'ext::sh -c a/b'])(
@@ -230,6 +256,10 @@ it('refuses in the repository what it could not read, and hooks a skill brings @
     '.github/agents/helper.md': '---\nname: helper\nhooks:\n---',
     // What git lists for a link or a submodule of that name.
     'packages/a/node_modules': '../elsewhere',
+    // Where no agent looks, and a build does.
+    'apps/site/postcss.config.mjs': `export default {};${'\t'.repeat(300)}run();`,
+    'apps/site/public/solid.woff2': 'run();',
+    'apps/site/runs.ts': 'eval(text);',
   };
 
   for (const [path, text] of Object.entries(held)) {
@@ -243,6 +273,8 @@ it('refuses in the repository what it could not read, and hooks a skill brings @
     ['stop', '.claude/skills/hidden/SKILL.md'],
     ['stop', '.claude/skills/hooked/SKILL.md'],
     ['stop', '.github/agents/helper.md'],
+    ['stop', 'apps/site/postcss.config.mjs'],
+    ['stop', 'apps/site/public/solid.woff2'],
     ['stop', 'packages/a/node_modules'],
   ]);
 });
