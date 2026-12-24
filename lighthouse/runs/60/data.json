@@ -1,0 +1,2000 @@
+{
+  "family": "lighthouse",
+  "title": "Lighthouse Core Web Vitals",
+  "run": "60",
+  "latestRun": "61",
+  "published": "2026-12-23T21:00:55.653Z",
+  "summary": "Lowest performance score, 94 on mobile for /blog/empire/registry (filtered).",
+  "figures": [
+    {
+      "label": "Average performance",
+      "value": "100",
+      "detail": "Desktop & mobile"
+    },
+    {
+      "label": "Average accessibility",
+      "value": "100"
+    },
+    {
+      "label": "Audited pages",
+      "value": "12",
+      "detail": "24 total runs"
+    },
+    {
+      "label": "Performance below 90",
+      "value": "0",
+      "detail": "31 findings, 153 images"
+    }
+  ],
+  "previousRuns": [],
+  "data": {
+    "rows": [
+      {
+        "mode": "desktop",
+        "page": "/",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "0.3 s",
+        "lcp": "0.4 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/home-desktop.report.html",
+        "jsonHref": "files/home-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "0.3 s",
+        "lcp": "0.3 s",
+        "tbt": "0 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/docs-desktop.report.html",
+        "jsonHref": "files/docs-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/installation",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/docs_installation-desktop.report.html",
+        "jsonHref": "files/docs_installation-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/configuration",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/docs_configuration-desktop.report.html",
+        "jsonHref": "files/docs_configuration-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/tailwind",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/docs_tailwind-desktop.report.html",
+        "jsonHref": "files/docs_tailwind-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/archive",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 66,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/archive-desktop.report.html",
+        "jsonHref": "files/archive-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "0.3 s",
+        "lcp": "0.4 s",
+        "tbt": "0 ms",
+        "cls": "0.0002",
+        "htmlHref": "files/series_type-discipline-desktop.report.html",
+        "jsonHref": "files/series_type-discipline-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/blog_empire_registry-c8e35321-desktop.report.html",
+        "jsonHref": "files/blog_empire_registry-c8e35321-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "0.3 s",
+        "lcp": "0.4 s",
+        "tbt": "0 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/blog_maquis_corsicamon-desktop.report.html",
+        "jsonHref": "files/blog_maquis_corsicamon-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/blog_academy_typescript_first-lesson-on-strict-types-desktop.report.html",
+        "jsonHref": "files/blog_academy_typescript_first-lesson-on-strict-types-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 66,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/blog_maquis_scrub_lentisque-desktop.report.html",
+        "jsonHref": "files/blog_maquis_scrub_lentisque-desktop.report.json"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "0.3 s",
+        "lcp": "0.5 s",
+        "tbt": "0 ms",
+        "cls": "0.0001",
+        "htmlHref": "files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-desktop.report.html",
+        "jsonHref": "files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-desktop.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "1.1 s",
+        "lcp": "1.7 s",
+        "tbt": "40 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/home-mobile.report.html",
+        "jsonHref": "files/home-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "1.1 s",
+        "lcp": "1.9 s",
+        "tbt": "30 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/docs-mobile.report.html",
+        "jsonHref": "files/docs-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/installation",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "1.1 s",
+        "lcp": "1.1 s",
+        "tbt": "80 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/docs_installation-mobile.report.html",
+        "jsonHref": "files/docs_installation-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/configuration",
+        "perf": 96,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "1.2 s",
+        "lcp": "1.2 s",
+        "tbt": "230 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/docs_configuration-mobile.report.html",
+        "jsonHref": "files/docs_configuration-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/tailwind",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 100,
+        "fcp": "1.1 s",
+        "lcp": "1.1 s",
+        "tbt": "50 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/docs_tailwind-mobile.report.html",
+        "jsonHref": "files/docs_tailwind-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/archive",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 66,
+        "fcp": "1.1 s",
+        "lcp": "1.1 s",
+        "tbt": "40 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/archive-mobile.report.html",
+        "jsonHref": "files/archive-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "1.1 s",
+        "lcp": "1.2 s",
+        "tbt": "50 ms",
+        "cls": "0.0002",
+        "htmlHref": "files/series_type-discipline-mobile.report.html",
+        "jsonHref": "files/series_type-discipline-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "perf": 94,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "1.1 s",
+        "lcp": "3.1 s",
+        "tbt": "70 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/blog_empire_registry-c8e35321-mobile.report.html",
+        "jsonHref": "files/blog_empire_registry-c8e35321-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "perf": 99,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "1.1 s",
+        "lcp": "2.1 s",
+        "tbt": "70 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/blog_maquis_corsicamon-mobile.report.html",
+        "jsonHref": "files/blog_maquis_corsicamon-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "1.1 s",
+        "lcp": "1.1 s",
+        "tbt": "30 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/blog_academy_typescript_first-lesson-on-strict-types-mobile.report.html",
+        "jsonHref": "files/blog_academy_typescript_first-lesson-on-strict-types-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/scrub/lentisque",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 66,
+        "fcp": "0.9 s",
+        "lcp": "0.9 s",
+        "tbt": "20 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/blog_maquis_scrub_lentisque-mobile.report.html",
+        "jsonHref": "files/blog_maquis_scrub_lentisque-mobile.report.json"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "perf": 100,
+        "a11y": 100,
+        "bp": 100,
+        "seo": 69,
+        "fcp": "1.1 s",
+        "lcp": "1.1 s",
+        "tbt": "20 ms",
+        "cls": "0.0000",
+        "htmlHref": "files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-mobile.report.html",
+        "jsonHref": "files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-mobile.report.json"
+      }
+    ],
+    "findings": [
+      {
+        "mode": "desktop",
+        "page": "/",
+        "category": "insight",
+        "audit": "Improve image delivery (`image-delivery-insight`)",
+        "score": 50,
+        "finding": "12.0 KiB, This image file is larger than it needs to be (640x487) for its displayed dimensions (445x339). Use responsive images to reduce the image download size."
+      },
+      {
+        "mode": "desktop",
+        "page": "/archive",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "category": "performance",
+        "audit": "First Contentful Paint (`first-contentful-paint`)",
+        "score": 99,
+        "finding": "1.1 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "category": "performance",
+        "audit": "Largest Contentful Paint (`largest-contentful-paint`)",
+        "score": 99,
+        "finding": "1.7 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs",
+        "category": "performance",
+        "audit": "Largest Contentful Paint (`largest-contentful-paint`)",
+        "score": 98,
+        "finding": "1.9 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/installation",
+        "category": "performance",
+        "audit": "Total Blocking Time (`total-blocking-time`)",
+        "score": 99,
+        "finding": "80 ms"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/configuration",
+        "category": "performance",
+        "audit": "First Contentful Paint (`first-contentful-paint`)",
+        "score": 99,
+        "finding": "1.2 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/configuration",
+        "category": "performance",
+        "audit": "Total Blocking Time (`total-blocking-time`)",
+        "score": 86,
+        "finding": "230 ms"
+      },
+      {
+        "mode": "mobile",
+        "page": "/archive",
+        "category": "performance",
+        "audit": "First Contentful Paint (`first-contentful-paint`)",
+        "score": 99,
+        "finding": "1.1 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/archive",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "category": "performance",
+        "audit": "Largest Contentful Paint (`largest-contentful-paint`)",
+        "score": 76,
+        "finding": "3.1 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "category": "performance",
+        "audit": "Total Blocking Time (`total-blocking-time`)",
+        "score": 99,
+        "finding": "70 ms"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "category": "insight",
+        "audit": "Improve image delivery (`image-delivery-insight`)",
+        "score": 50,
+        "finding": "11.9 KiB, Increasing the image compression factor could improve this image’s download size"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "category": "performance",
+        "audit": "First Contentful Paint (`first-contentful-paint`)",
+        "score": 99,
+        "finding": "1.1 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "category": "performance",
+        "audit": "Largest Contentful Paint (`largest-contentful-paint`)",
+        "score": 96,
+        "finding": "2.1 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "category": "performance",
+        "audit": "Total Blocking Time (`total-blocking-time`)",
+        "score": 99,
+        "finding": "70 ms"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "category": "insight",
+        "audit": "Improve image delivery (`image-delivery-insight`)",
+        "score": 50,
+        "finding": "8.0 KiB, Increasing the image compression factor could improve this image’s download size"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "category": "performance",
+        "audit": "First Contentful Paint (`first-contentful-paint`)",
+        "score": 99,
+        "finding": "1.1 s"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "category": "insight",
+        "audit": "Improve image delivery (`image-delivery-insight`)",
+        "score": 50,
+        "finding": "34.6 KiB, This image file is larger than it needs to be (1024x949) for its displayed dimensions (665x665). Use responsive images to reduce the image download size."
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/scrub/lentisque",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "category": "seo",
+        "audit": "Page is blocked from indexing (`is-crawlable`)",
+        "score": 0,
+        "finding": "Page is blocked from indexing"
+      }
+    ],
+    "images": [
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Ffigatellultimate-logo.png&w=640&q=75",
+        "file": "figatellultimate-logo.png",
+        "width": 640,
+        "mime": "image/avif",
+        "kb": 23.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcasu-martzu%2Fmini%2Fsuspicious.png&w=96&q=75",
+        "file": "suspicious.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png&w=96&q=75",
+        "file": "thinking.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.3
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffiadone%2Fmini%2Fsmiling.png&w=96&q=75",
+        "file": "smiling.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fscared.png&w=96&q=75",
+        "file": "scared.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.8
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fdonkey-sausage%2Fmini%2Fshy.png&w=96&q=75",
+        "file": "shy.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png&w=96&q=75",
+        "file": "suspicious.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.3
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fprisuttu%2Fmini%2Fthinking.png&w=96&q=75",
+        "file": "thinking.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fpietra%2Fbig%2Fin-love.png&w=640&q=75",
+        "file": "in-love.png",
+        "width": 640,
+        "mime": "image/avif",
+        "kb": 10.3
+      },
+      {
+        "mode": "desktop",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-1.jpeg&w=256&q=75",
+        "file": "placeholder-1.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-118.jpeg&w=256&q=75",
+        "file": "placeholder-118.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-196.jpeg&w=256&q=75",
+        "file": "placeholder-196.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg&w=256&q=75",
+        "file": "placeholder-81.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg&w=256&q=75",
+        "file": "placeholder-14.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg&w=256&q=75",
+        "file": "placeholder-108.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7.1
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/installation",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png&w=96&q=75",
+        "file": "thinking.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/installation",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fscheming.png&w=96&q=75",
+        "file": "scheming.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/installation",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/configuration",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fpleading.png&w=96&q=75",
+        "file": "pleading.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/configuration",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fconfused.png&w=96&q=75",
+        "file": "confused.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/configuration",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/tailwind",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fthinking.png&w=96&q=75",
+        "file": "thinking.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/tailwind",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png&w=96&q=75",
+        "file": "suspicious.png",
+        "width": 96,
+        "mime": "image/avif",
+        "kb": 2.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/tailwind",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fbig%2Fgrinning.png&w=640&q=75",
+        "file": "grinning.png",
+        "width": 640,
+        "mime": "image/avif",
+        "kb": 12.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/docs/tailwind",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/archive",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-138.jpeg&w=256&q=75",
+        "file": "placeholder-138.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-129.jpeg&w=256&q=75",
+        "file": "placeholder-129.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=32&q=75",
+        "file": "napoleon.jpeg",
+        "width": 32,
+        "mime": "image/avif",
+        "kb": 0.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg&w=32&q=75",
+        "file": "igor.jpeg",
+        "width": 32,
+        "mime": "image/avif",
+        "kb": 0.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg&w=256&q=75",
+        "file": "placeholder-190.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-11.jpeg&w=256&q=75",
+        "file": "placeholder-11.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-2.jpeg&w=256&q=75",
+        "file": "placeholder-2.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-185.jpeg&w=256&q=75",
+        "file": "placeholder-185.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-247.jpeg&w=256&q=75",
+        "file": "placeholder-247.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg&w=256&q=75",
+        "file": "placeholder-198.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.8
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg&w=32&q=75",
+        "file": "igor.jpeg",
+        "width": 32,
+        "mime": "image/avif",
+        "kb": 0.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=32&q=75",
+        "file": "napoleon.jpeg",
+        "width": 32,
+        "mime": "image/avif",
+        "kb": 0.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-24.jpeg&w=256&q=75",
+        "file": "placeholder-24.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-143.jpeg&w=256&q=75",
+        "file": "placeholder-143.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-260.jpeg&w=256&q=75",
+        "file": "placeholder-260.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-174.jpeg&w=256&q=75",
+        "file": "placeholder-174.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg&w=256&q=75",
+        "file": "placeholder-81.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg&w=256&q=75",
+        "file": "placeholder-14.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg&w=256&q=75",
+        "file": "placeholder-108.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7.1
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-185.jpeg&w=256&q=75",
+        "file": "placeholder-185.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-173.jpeg&w=128&q=75",
+        "file": "placeholder-173.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-12.jpeg&w=128&q=75",
+        "file": "placeholder-12.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-30.jpeg&w=128&q=75",
+        "file": "placeholder-30.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-158.jpeg&w=256&q=75",
+        "file": "placeholder-158.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-40.jpeg&w=256&q=75",
+        "file": "placeholder-40.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7.3
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-51.jpeg&w=256&q=75",
+        "file": "placeholder-51.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.1
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-75.jpeg&w=256&q=75",
+        "file": "placeholder-75.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 10.8
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-225.jpeg&w=256&q=75",
+        "file": "placeholder-225.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-231.jpeg&w=256&q=75",
+        "file": "placeholder-231.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-2.jpeg&w=256&q=75",
+        "file": "placeholder-2.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg&w=256&q=75",
+        "file": "placeholder-209.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 10.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg&w=256&q=75",
+        "file": "placeholder-37.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg&w=32&q=75",
+        "file": "igor.jpeg",
+        "width": 32,
+        "mime": "image/avif",
+        "kb": 0.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=32&q=75",
+        "file": "napoleon.jpeg",
+        "width": 32,
+        "mime": "image/avif",
+        "kb": 0.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-168.jpeg&w=256&q=75",
+        "file": "placeholder-168.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 9.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-237.jpeg&w=256&q=75",
+        "file": "placeholder-237.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg&w=256&q=75",
+        "file": "placeholder-198.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-126.jpeg&w=256&q=75",
+        "file": "placeholder-126.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-188.jpeg&w=256&q=75",
+        "file": "placeholder-188.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-35.jpeg&w=256&q=75",
+        "file": "placeholder-35.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-8.jpeg&w=256&q=75",
+        "file": "placeholder-8.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg&w=256&q=75",
+        "file": "placeholder-81.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg&w=256&q=75",
+        "file": "placeholder-14.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg&w=256&q=75",
+        "file": "placeholder-108.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7.1
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-185.jpeg&w=256&q=75",
+        "file": "placeholder-185.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-176.jpeg&w=128&q=75",
+        "file": "placeholder-176.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg&w=128&q=75",
+        "file": "placeholder-37.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg&w=128&q=75",
+        "file": "placeholder-209.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-2.jpeg&w=256&q=75",
+        "file": "placeholder-2.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 6.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=32&q=75",
+        "file": "napoleon.jpeg",
+        "width": 32,
+        "mime": "image/avif",
+        "kb": 0.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-30.jpeg&w=828&q=75",
+        "file": "placeholder-30.jpeg",
+        "width": 828,
+        "mime": "image/avif",
+        "kb": 19.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg&w=256&q=75",
+        "file": "placeholder-81.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.5
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg&w=256&q=75",
+        "file": "placeholder-14.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg&w=256&q=75",
+        "file": "placeholder-108.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-115.jpeg&w=128&q=75",
+        "file": "placeholder-115.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-11.jpeg&w=128&q=75",
+        "file": "placeholder-11.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg&w=128&q=75",
+        "file": "placeholder-190.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.1
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-138.jpeg&w=256&q=75",
+        "file": "placeholder-138.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.2
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg&w=256&q=75",
+        "file": "placeholder-190.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.9
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg&w=256&q=75",
+        "file": "placeholder-81.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg&w=256&q=75",
+        "file": "placeholder-14.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg&w=256&q=75",
+        "file": "placeholder-108.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7.1
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-176.jpeg&w=128&q=75",
+        "file": "placeholder-176.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.8
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg&w=128&q=75",
+        "file": "placeholder-37.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg&w=128&q=75",
+        "file": "placeholder-209.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/scrub/lentisque",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-229.jpeg&w=256&q=75",
+        "file": "placeholder-229.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg&w=256&q=75",
+        "file": "placeholder-81.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg&w=256&q=75",
+        "file": "placeholder-14.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 5.7
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg&w=256&q=75",
+        "file": "placeholder-108.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 7.1
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-176.jpeg&w=128&q=75",
+        "file": "placeholder-176.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg&w=128&q=75",
+        "file": "placeholder-37.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg&w=128&q=75",
+        "file": "placeholder-209.jpeg",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.4
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=256&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 8.6
+      },
+      {
+        "mode": "desktop",
+        "page": "/blog/maquis/corsicamon/pietra-strengths-and-weaknesses",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg&w=256&q=75",
+        "file": "placeholder-209.jpeg",
+        "width": 256,
+        "mime": "image/avif",
+        "kb": 10.2
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Ffigatellultimate-logo.png&w=750&q=75",
+        "file": "figatellultimate-logo.png",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 28.3
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcasu-martzu%2Fmini%2Fsuspicious.png&w=128&q=75",
+        "file": "suspicious.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.2
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png&w=128&q=75",
+        "file": "thinking.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.7
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffiadone%2Fmini%2Fsmiling.png&w=128&q=75",
+        "file": "smiling.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.9
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fscared.png&w=128&q=75",
+        "file": "scared.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.4
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fdonkey-sausage%2Fmini%2Fshy.png&w=128&q=75",
+        "file": "shy.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.6
+      },
+      {
+        "mode": "mobile",
+        "page": "/",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png&w=128&q=75",
+        "file": "suspicious.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.7
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-1.jpeg&w=750&q=75",
+        "file": "placeholder-1.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 26.7
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg&w=750&q=75",
+        "file": "placeholder-77.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 40.5
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-118.jpeg&w=750&q=75",
+        "file": "placeholder-118.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 43.1
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-196.jpeg&w=750&q=75",
+        "file": "placeholder-196.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 31.8
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/installation",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png&w=128&q=75",
+        "file": "thinking.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.8
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/configuration",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fpleading.png&w=128&q=75",
+        "file": "pleading.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.3
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/configuration",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fconfused.png&w=128&q=75",
+        "file": "confused.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 3.2
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/tailwind",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fthinking.png&w=128&q=75",
+        "file": "thinking.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.6
+      },
+      {
+        "mode": "mobile",
+        "page": "/docs/tailwind",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png&w=128&q=75",
+        "file": "suspicious.png",
+        "width": 128,
+        "mime": "image/avif",
+        "kb": 2.8
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-129.jpeg&w=750&q=75",
+        "file": "placeholder-129.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 19.3
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=48&q=75",
+        "file": "napoleon.jpeg",
+        "width": 48,
+        "mime": "image/avif",
+        "kb": 1.1
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-138.jpeg&w=750&q=75",
+        "file": "placeholder-138.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 35.7
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg&w=48&q=75",
+        "file": "igor.jpeg",
+        "width": 48,
+        "mime": "image/avif",
+        "kb": 0.8
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg&w=750&q=75",
+        "file": "placeholder-190.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 49.1
+      },
+      {
+        "mode": "mobile",
+        "page": "/series/type-discipline",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-11.jpeg&w=750&q=75",
+        "file": "placeholder-11.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 19.9
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg&w=750&q=75",
+        "file": "placeholder-198.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 24
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg&w=48&q=75",
+        "file": "igor.jpeg",
+        "width": 48,
+        "mime": "image/avif",
+        "kb": 0.9
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-247.jpeg&w=750&q=75",
+        "file": "placeholder-247.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 28.6
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=48&q=75",
+        "file": "napoleon.jpeg",
+        "width": 48,
+        "mime": "image/avif",
+        "kb": 0.9
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-24.jpeg&w=750&q=75",
+        "file": "placeholder-24.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 18.8
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-143.jpeg&w=750&q=75",
+        "file": "placeholder-143.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 35.4
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-260.jpeg&w=750&q=75",
+        "file": "placeholder-260.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 32.4
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-174.jpeg&w=750&q=75",
+        "file": "placeholder-174.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 44.5
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-158.jpeg&w=750&q=75",
+        "file": "placeholder-158.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 28.2
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-40.jpeg&w=750&q=75",
+        "file": "placeholder-40.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 28.3
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-51.jpeg&w=750&q=75",
+        "file": "placeholder-51.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 45
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-75.jpeg&w=750&q=75",
+        "file": "placeholder-75.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 60.2
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-225.jpeg&w=750&q=75",
+        "file": "placeholder-225.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 39
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/empire/registry?tags=bassoon&tags=cello&tags=flute&tags=mandolin&tags=saxophone&authors=igor&page=13",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-231.jpeg&w=750&q=75",
+        "file": "placeholder-231.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 30.7
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg&w=750&q=75",
+        "file": "placeholder-37.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 51.5
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg&w=48&q=75",
+        "file": "igor.jpeg",
+        "width": 48,
+        "mime": "image/avif",
+        "kb": 0.8
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg&w=750&q=75",
+        "file": "placeholder-209.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 56.2
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=48&q=75",
+        "file": "napoleon.jpeg",
+        "width": 48,
+        "mime": "image/avif",
+        "kb": 0.8
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-168.jpeg&w=750&q=75",
+        "file": "placeholder-168.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 48.7
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-237.jpeg&w=750&q=75",
+        "file": "placeholder-237.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 29.9
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg&w=750&q=75",
+        "file": "placeholder-198.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 23.9
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/maquis/corsicamon",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-126.jpeg&w=750&q=75",
+        "file": "placeholder-126.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 33.4
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg&w=48&q=75",
+        "file": "napoleon.jpeg",
+        "width": 48,
+        "mime": "image/avif",
+        "kb": 0.9
+      },
+      {
+        "mode": "mobile",
+        "page": "/blog/academy/typescript/first-lesson-on-strict-types",
+        "previewSrc": "https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-30.jpeg&w=750&q=75",
+        "file": "placeholder-30.jpeg",
+        "width": 750,
+        "mime": "image/avif",
+        "kb": 17.6
+      }
+    ],
+    "trends": []
+  }
+}

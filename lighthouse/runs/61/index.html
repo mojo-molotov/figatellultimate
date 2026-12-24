@@ -1,0 +1,1719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#61 Lighthouse Core Web Vitals</title>
+<link rel="alternate" type="application/json" href="data.json">
+<style>
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)}
+.report-github{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;color:inherit}
+.report-github:focus-visible{color:var(--accent,var(--link))}@media (hover:hover) and (pointer:fine){.report-github:hover{color:var(--accent,var(--link))}}
+
+:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#864b0f;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px;--gutter:16px}
+@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
+:root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
+*{box-sizing:border-box}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:var(--accent);text-decoration:none}@media (hover:hover) and (pointer:fine){a:hover{text-decoration:underline}}
+button,input,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell{max-width:1440px;margin:0 auto;padding:clamp(16px, calc(0px + 2.5vw), 32px) clamp(16px, calc(-8px + 3.75vw), 40px) clamp(64px, calc(40px + 3.75vw), 88px)}
+.topbar{display:flex;flex-direction:column;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border-soft);margin-bottom:20px}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 14px var(--mono);color:var(--muted)}
+.crumbs a{font:inherit;white-space:nowrap;color:var(--fg-soft)}@media (hover:hover) and (pointer:fine){.crumbs a:hover{color:var(--fg);text-decoration:underline}}
+.fam-switch{min-height:40px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--surface);color:var(--fg);font:500 14px var(--mono);cursor:pointer}@media (hover:hover) and (pointer:fine){.fam-switch:hover{border-color:var(--border)}}
+.run-tag{font:500 13px var(--mono);color:var(--muted);padding-left:4px}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-link,.theme-btn,.ctl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);color:var(--fg-soft);font:500 13.5px var(--sans);cursor:pointer;white-space:nowrap}@media (hover:hover) and (pointer:fine){.pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--border);background:var(--surface-alt);text-decoration:none}}
+.ctl-btn:disabled,.ctl-btn[aria-disabled="true"]{opacity:.55;cursor:default}
+.ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.older-run{color:var(--warn);background:var(--warn-soft);font-size:14px;line-height:1.4}.older-run strong{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.older-bar{display:none;padding:11px 16px;border-bottom:1px solid var(--warn);text-align:center}.older-bar:focus-visible{outline-offset:-4px}
+.older-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:44px;margin-bottom:14px;padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-md)}
+.hero{margin-bottom:20px}
+.hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
+.hero-date{margin:6px 0 0;color:var(--muted);font:500 13px/1.5 var(--mono)}
+.hero-sub{margin:8px 0 0;color:var(--fg-soft);font-size:15px;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
+.kpi{position:relative;text-align:left;border:0;color:inherit}
+button.kpi{cursor:pointer}
+button.kpi:focus-visible{background:var(--surface-alt);outline-offset:-3px}@media (hover:hover) and (pointer:fine){button.kpi:hover{background:var(--surface-alt);outline-offset:-3px}}
+button.kpi .kpi-label{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.kpi-arrow{font:500 16px/1 var(--sans);color:var(--muted)}
+button.kpi:focus-visible .kpi-arrow{color:var(--accent)}@media (hover:hover) and (pointer:fine){button.kpi:hover .kpi-arrow{color:var(--accent)}}
+.kpi-value,.kpi-sub{display:block;overflow-wrap:anywhere}
+.sortable button{padding:0;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border-soft);border:1px solid var(--border-soft);border-radius:var(--r-lg);margin-bottom:24px;overflow:hidden}
+.kpi{padding:clamp(14px, calc(8px + 0.9375vw), 20px) clamp(14px, calc(6px + 1.25vw), 22px);background:var(--surface);display:flex;flex-direction:column;align-items:stretch}
+.kpi:last-child:nth-child(odd){grid-column:1/-1}
+.kpi-label{display:block;font:500 13px/1.35 var(--sans);color:var(--muted)}
+.kpi-value{margin-top:6px;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
+.kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
+.kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
+.tabs-place{display:block;height:0}
+.tab-row{display:contents}
+.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 0 0;border-inline:16px solid var(--bg)}
+.tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
+.tab:focus-visible{outline-offset:-3px}@media (hover:hover) and (pointer:fine){.tab:hover{color:var(--fg)}}
+.tab[aria-selected='true']{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.tab-badge{font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tab[aria-selected='true'] .tab-badge{color:var(--accent)}
+.panel{scroll-margin-top:60px}.panel[hidden]{display:none}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:clamp(16px, calc(4px + 1.875vw), 28px) clamp(16px, calc(0px + 2.5vw), 32px);margin-bottom:24px;min-width:0}
+.notice>*,.card.notice>h2{margin:0 0 16px}.notice>pre{margin:0;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface-alt);font:13.5px var(--mono);overflow-x:auto}
+.card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--gutter);margin-bottom:var(--gutter)}
+.card h2{margin:0;font:600 18px/1.3 var(--sans);color:var(--fg)}
+.card-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.legend-item{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:2px 10px;border:1px solid var(--border-soft);border-radius:999px;font-size:13px;line-height:1.35;color:var(--fg-soft)}
+.legend-mark{flex:none;width:12px;height:12px;border-radius:3px;background:var(--mark)}
+.legend-mark.dot{border-radius:999px}
+.legend-mark.line{height:3px;width:18px;border-radius:2px}
+.legend-mark.dash{height:0;width:18px;border-top:2px dashed var(--mark);background:none;border-radius:0}
+@media(max-width:639px){.legend{flex-direction:column;align-items:flex-start;gap:6px}}
+.controls{display:flex;align-items:center;gap:var(--gutter);flex-wrap:wrap}
+.search-field{position:relative;display:inline-flex;align-items:center;min-width:0;flex:1 1 160px;max-width:100%}
+.search-field>.search-input{padding-right:40px}
+.search-input,.select-input{min-height:40px;padding:0 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:400 14px var(--sans);min-width:0;flex:1 1 160px;max-width:100%}
+.search-field>:is(.search-input,.select-input){flex:1 1 auto;min-width:0}
+.search-info{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
+.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}@media (hover:hover) and (pointer:fine){.search-info:hover{color:var(--fg);border-color:var(--accent)}}
+.card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
+:is(h2,h3,h4)+.table-wrap{margin-top:14px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{white-space:nowrap;padding:12px 14px;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+th{background:var(--surface-alt);font:600 13px var(--sans);color:var(--muted);white-space:nowrap;user-select:none}
+th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+th.sortable{cursor:pointer}
+th.num{font-family:var(--sans)}
+td.addr{min-width:calc(20ch + 28px);max-width:44ch;white-space:normal;overflow-wrap:anywhere}
+.spoken{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media (hover:hover) and (pointer:fine){th.sortable:hover{color:var(--fg)}}
+tbody tr:last-child td{border-bottom:0}@media (hover:hover) and (pointer:fine){tbody tr:hover{background:var(--surface-alt)}}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--r-sm);font:500 12.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip-ok{background:var(--ok-soft);color:var(--ok)}
+.chip-warn{background:var(--warn-soft);color:var(--warn)}
+.chip-bad{background:var(--bad-soft);color:var(--bad)}
+.chip-accent{background:var(--accent-soft);color:var(--accent)}
+.chip-neutral{background:var(--surface-alt);color:var(--fg-soft)}
+.bar-list{display:grid;gap:14px}
+.bar-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;font-size:14px}
+.bar-row.interactive{padding:6px 8px;margin:0 -8px;border-radius:var(--r-md)}@media (hover:hover) and (pointer:fine){.bar-row.interactive:hover{background:var(--surface-alt)}}
+.bar-label{overflow-wrap:anywhere;font:500 13.5px/1.4 var(--mono);color:var(--fg-soft)}
+.bar-row>:is(.bar-track,.stack-track,.gz-track){flex-basis:100%}
+.bar-track{order:3;height:10px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden;position:relative}
+.bar-fill{display:block;height:100%;border-radius:var(--r-sm);background:var(--ink-bar)}
+.bar-fill.accent{background:var(--accent)}.bar-fill.ok{background:var(--ok)}.bar-fill.warn{background:var(--warn)}.bar-fill.bad{background:var(--bad)}
+.bar-val{font:600 13.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg);text-align:right}
+.bar-marker{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);opacity:.65}
+.ring-card{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.ring-label{font:500 13.5px var(--sans);color:var(--muted);text-align:center}
+.svg-chart{display:block;width:100%;height:auto}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.tip{position:fixed;z-index:80;pointer-events:none;max-width:min(360px,calc(100vw - 24px));overflow-wrap:anywhere;padding:10px 14px;border-radius:var(--r-md);background:var(--fg);color:var(--bg);font:500 13px/1.5 var(--mono);white-space:pre-line}
+.tip[hidden]{display:none}
+.empty{padding:36px 20px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:var(--r-md);font-size:15px}
+.runs-list{display:grid;gap:var(--gutter)}
+.run-row{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:10px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:500 14px var(--mono);color:var(--fg)}
+@media(max-width:639px){.runs-list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.run-row{flex-direction:column;justify-content:center;gap:2px;padding:12px 18px;text-align:center}.run-row>*{white-space:nowrap}}@media (hover:hover) and (pointer:fine){.run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}}
+.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;flex-wrap:wrap}
+.foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
+.topbar{position:relative;padding-right:82px;align-items:flex-start}
+.topbar .theme-btn{position:absolute;right:0;top:0}
+.crumbs{min-height:40px}
+.fam-switch{max-width:100%;min-width:0}
+@media(forced-colors:none){
+  .fam-switch,.select-input{
+    -webkit-appearance:none;appearance:none;padding-right:34px;
+    background-image:linear-gradient(45deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%),linear-gradient(135deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%);
+    background-size:6px 6px;background-position:right 17px center,right 11px center;background-repeat:no-repeat
+  }
+}
+.controls{max-width:100%;min-width:0}
+.controls:has(.more-toggle:not([hidden])){width:100%}
+.button-row{display:flex;flex:1 1 auto;align-items:center;gap:inherit;min-width:0;max-width:100%}
+.button-row>button,.more-list button{white-space:nowrap;flex:none}
+.more-toggle{flex:none;width:40px;min-width:40px;margin-left:auto;padding:0;font-size:21px;align-self:center}
+.more-toggle[hidden]{display:none}
+.more-list{position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 24px);max-height:50dvh;overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 6px 24px #0002}
+.more-list:popover-open{display:grid;gap:6px}
+.more-list button{justify-content:flex-start}
+.tabs>.more-list{max-height:none;overflow:visible}
+@media(max-height:500px) and (min-width:540px){.tabs>.more-list:popover-open{grid-template-columns:repeat(2,auto)}}
+@media(max-width:639px), (hover:none), (pointer:coarse){
+.tip,.search-info{display:none}
+.topbar{padding-right:46px}
+.theme-btn{width:40px;font-size:0;gap:0}
+.theme-btn::before{content:'☾';font:22px/1 var(--sans)}
+[data-theme='dark'] .theme-btn::before{content:'☀︎'}
+}
+@media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
+@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
+@media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>.select-input{flex:1 1 auto;field-sizing:content}}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
+  .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
+  .bar-list>*{grid-column:1/-1}
+  .bar-row{display:grid;grid-template-columns:subgrid;gap:16px}
+  .bar-row .bar-val{white-space:normal;overflow-wrap:anywhere}
+  .bar-label{white-space:normal}.bar-track{order:0}}
+@media(min-width:1024px){body{font-size:16px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px),(hover:none),(pointer:coarse){.search-field>.search-input{padding-right:12px}}
+@media print{
+  :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
+  body{print-color-adjust:exact;font-size:11pt}
+  .shell{padding:0}.tabs{position:static;margin:0;padding:0}
+  .tab[aria-selected='false'],.theme-btn,.top-actions,.controls,.search-field,.search-input,.search-info,.select-input,.foot,.tip,.pan-hint,.ctl-btn,.pill-link,.layer-bar{display:none!important}
+  .hero-sub{display:none}.kpis{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.kpi,.card{padding:10px}
+  .kpi-value{font-size:14pt}.grid-2{display:block}
+  .table-wrap,.chart-scroll,.svg-canvas,.svg-canvas.compact{overflow:visible;max-height:none}
+  table{font-size:9pt;table-layout:fixed}th,td,th.num,td.num{white-space:normal;overflow-wrap:anywhere;padding:4px}
+  svg.svg-chart,.chart-scroll svg{min-width:0!important;width:100%!important;height:auto!important}
+  tr,.bar-row,.ring-card,.svg-chart{break-inside:avoid}.card-head,h2,h3{break-after:avoid}
+}
+
+.rings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cell-ok{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.cell-warn{background:var(--warn-soft);color:var(--warn);font-weight:600}
+.cell-bad{background:var(--bad-soft);color:var(--bad);font-weight:600}
+.alert-row,.cause-card{overflow-wrap:anywhere}
+.alert-row .chip,.cause-card .chip{white-space:normal}
+.alert-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:var(--r-md);border:1px solid var(--border-soft);border-left:3px solid var(--bad);background:var(--bg);margin-bottom:10px;font-size:14px}
+.finding-mode{margin-top:12px;padding:12px;border-left:3px solid var(--fg);background:var(--surface)}
+.finding-mode.mobile{border-color:var(--accent)}
+.finding-mode ul{margin:4px 0 0;padding-left:18px}
+@media(max-width:639px){#panel-matrix tr>:nth-child(2),#panel-images tr>:nth-child(3){font-size:12px}}
+.cause-card{padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);margin-bottom:12px;font-size:14px;line-height:1.55}
+.thumb{width:44px;height:44px;object-fit:contain;border-radius:var(--r-sm);border:1px solid var(--border-soft);background:var(--surface-alt)}
+.dumb-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:12px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
+.dumb-row:last-child{border-bottom:0}
+.dumb-track{grid-column:1/-1;order:3;position:relative;container-type:inline-size;height:28px;background:var(--surface-alt);border-radius:var(--r-sm)}
+.dumb-line{position:absolute;top:50%;height:2.5px;background:var(--border);transform:translateY(-50%)}
+.dumb-dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--surface);background:var(--fg)}
+.dumb-dot.equal{overflow:hidden}
+.dumb-dot.equal::after{content:"";position:absolute;inset:0 0 0 50%;background:var(--accent)}
+.dumb-dot.desktop,.dumb-dot.mobile{--offset:clamp(0px,(14px - var(--separation))*7,7px);top:calc(50% - var(--offset))}
+.dumb-dot.mobile{top:calc(50% + var(--offset));background:var(--accent)}
+.legend-inline{display:flex;align-items:center;gap:16px;font:500 13.5px var(--mono);color:var(--muted);margin-bottom:12px}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+@media(min-width:640px){.rings{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:760px){.dumb-row{grid-template-columns:minmax(220px,310px) minmax(0,1fr) 150px;gap:16px}.dumb-track{grid-column:auto;order:0}}
+</style>
+
+</head>
+<body>
+
+<div class="shell">
+  <header class="topbar">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="../../../">All reports</a>
+      <span aria-hidden="true">/</span>
+      <select class="fam-switch" data-dash-switch aria-label="Switch report"><option value="../../../arch-graphs/">arch-graphs</option><option value="../../../benchmarks/">benchmarks</option><option value="../../../load/">load</option><option value="../../../lighthouse/" selected>lighthouse</option><option value="../../../example/">example</option><option value="../../../gitflow/">gitflow</option><option value="../../../packages/">packages</option><option value="../../../roadmap/">roadmap</option><option value="../../../scaffolding/">scaffolding</option></select>
+      <span class="run-tag">#61</span>
+    </nav>
+    <div class="top-actions">
+      <a class="pill-link" href="data.json">Raw JSON</a>
+    </div>
+    <button type="button" class="theme-btn" data-dash-theme>Dark</button>
+  </header>
+  
+  <main>
+  <section class="hero">
+    <h1>Lighthouse Core Web Vitals</h1>
+    <p class="hero-sub">Lowest performance score, 87 on mobile for /blog/empire/registry (filtered).</p>
+    <p class="hero-date">Run of <time datetime="2026-12-24T03:10:37.071Z">2026-12-24 03:10 (UTC)</time></p>
+  </section>
+  <section class="kpis" aria-label="Key metrics"><button type="button" class="kpi" data-tone="ok" data-view="matrix" aria-controls="panel-matrix" title="Open Vitals Matrix"><span class="kpi-label">Average performance<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">99</span><span class="kpi-sub">Desktop &amp; mobile</span></button><button type="button" class="kpi" data-tone="ok" data-view="matrix" aria-controls="panel-matrix" title="Open Vitals Matrix"><span class="kpi-label">Average accessibility<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">100</span></button><button type="button" class="kpi" data-tone="neutral" data-view="matrix" aria-controls="panel-matrix" title="Open Vitals Matrix"><span class="kpi-label">Audited pages<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">12</span><span class="kpi-sub">24 total runs</span></button><button type="button" class="kpi" data-tone="bad" data-view="matrix" aria-controls="panel-matrix" title="Open Vitals Matrix"><span class="kpi-label">Performance below 90<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">1</span><span class="kpi-sub">46 findings, 154 images</span></button></section>
+  <span class="tabs-place" aria-hidden="true"></span>
+  <nav class="tabs" aria-label="Views"><div class="tab-row" role="tablist" aria-label="Views"><button type="button" role="tab" id="tab-overview" data-tab="overview" aria-selected="true" aria-controls="panel-overview" tabindex="0" class="tab">Overview</button><button type="button" role="tab" id="tab-matrix" data-tab="matrix" aria-selected="false" aria-controls="panel-matrix" tabindex="-1" class="tab">Vitals Matrix<span class="tab-badge">24</span></button><button type="button" role="tab" id="tab-findings" data-tab="findings" aria-selected="false" aria-controls="panel-findings" tabindex="-1" class="tab">Findings<span class="tab-badge">46</span></button><button type="button" role="tab" id="tab-images" data-tab="images" aria-selected="false" aria-controls="panel-images" tabindex="-1" class="tab">Images<span class="tab-badge">154</span></button></div></nav>
+  <div id="dash-main"><section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" class="panel"></section><section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" class="panel" hidden></section><section role="tabpanel" id="panel-findings" aria-labelledby="tab-findings" class="panel" hidden></section><section role="tabpanel" id="panel-images" aria-labelledby="tab-images" class="panel" hidden></section></div>
+  <div class="tip" id="dash-tip" hidden></div>
+  </main>
+  <footer class="foot">
+    <span>figatellultimate / lighthouse</span>
+    <div class="foot-actions">
+      <span><a href="../../../">Reports index</a></span>
+      <a class="report-github" href="https://github.com/mojo-molotov/figatellultimate" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.53.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.95-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.07 1.61 1.08 1.61 1.08.94 1.6 2.46 1.14 3.06.87.09-.68.37-1.14.67-1.4-2.33-.26-4.78-1.17-4.78-5.19 0-1.15.41-2.08 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10.1 10.1 0 0 1 5.26 0c2.01-1.36 2.89-1.08 2.89-1.08.57 1.45.21 2.52.1 2.78.67.74 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.33.71.97.71 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.72.5A10.51 10.51 0 0 0 22.5 12C22.5 6.2 17.8 1.5 12 1.5Z" /></svg>
+</a>
+    </div>
+  </footer>
+</div>
+<script type="application/json" id="dash-data">{"family":"lighthouse","title":"Lighthouse Core Web Vitals","run":"61","published":"2026-12-24T03:10:37.071Z","summary":"Lowest performance score, 87 on mobile for /blog/empire/registry (filtered).","figures":[{"label":"Average performance","value":"99","detail":"Desktop \u0026 mobile"},{"label":"Average accessibility","value":"100"},{"label":"Audited pages","value":"12","detail":"24 total runs"},{"label":"Performance below 90","value":"1","detail":"46 findings, 154 images"}],"previousRuns":[],"data":{"rows":[{"mode":"desktop","page":"/","perf":100,"a11y":100,"bp":100,"seo":100,"fcp":"0.6 s","lcp":"0.6 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/home-desktop.report.html","jsonHref":"files/home-desktop.report.json"},{"mode":"desktop","page":"/docs","perf":100,"a11y":100,"bp":100,"seo":100,"fcp":"0.5 s","lcp":"0.5 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/docs-desktop.report.html","jsonHref":"files/docs-desktop.report.json"},{"mode":"desktop","page":"/docs/installation","perf":100,"a11y":100,"bp":100,"seo":100,"fcp":"0.5 s","lcp":"0.5 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/docs_installation-desktop.report.html","jsonHref":"files/docs_installation-desktop.report.json"},{"mode":"desktop","page":"/docs/configuration","perf":100,"a11y":100,"bp":100,"seo":100,"fcp":"0.5 s","lcp":"0.5 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/docs_configuration-desktop.report.html","jsonHref":"files/docs_configuration-desktop.report.json"},{"mode":"desktop","page":"/docs/tailwind","perf":100,"a11y":100,"bp":100,"seo":100,"fcp":"0.4 s","lcp":"0.4 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/docs_tailwind-desktop.report.html","jsonHref":"files/docs_tailwind-desktop.report.json"},{"mode":"desktop","page":"/archive","perf":100,"a11y":100,"bp":100,"seo":66,"fcp":"0.5 s","lcp":"0.5 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/archive-desktop.report.html","jsonHref":"files/archive-desktop.report.json"},{"mode":"desktop","page":"/series/type-discipline","perf":100,"a11y":100,"bp":100,"seo":69,"fcp":"0.5 s","lcp":"0.5 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/series_type-discipline-desktop.report.html","jsonHref":"files/series_type-discipline-desktop.report.json"},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","perf":95,"a11y":100,"bp":100,"seo":69,"fcp":"0.5 s","lcp":"0.6 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/blog_empire_registry-c8e35321-desktop.report.html","jsonHref":"files/blog_empire_registry-c8e35321-desktop.report.json"},{"mode":"desktop","page":"/blog/maquis/corsicamon","perf":99,"a11y":100,"bp":100,"seo":69,"fcp":"0.6 s","lcp":"0.7 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/blog_maquis_corsicamon-desktop.report.html","jsonHref":"files/blog_maquis_corsicamon-desktop.report.json"},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","perf":100,"a11y":100,"bp":100,"seo":69,"fcp":"0.4 s","lcp":"0.4 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/blog_academy_typescript_first-lesson-on-strict-types-desktop.report.html","jsonHref":"files/blog_academy_typescript_first-lesson-on-strict-types-desktop.report.json"},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","perf":100,"a11y":100,"bp":100,"seo":66,"fcp":"0.4 s","lcp":"0.4 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/blog_maquis_scrub_lentisque-desktop.report.html","jsonHref":"files/blog_maquis_scrub_lentisque-desktop.report.json"},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","perf":100,"a11y":100,"bp":100,"seo":69,"fcp":"0.4 s","lcp":"0.4 s","tbt":"0 ms","cls":"0.0001","htmlHref":"files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-desktop.report.html","jsonHref":"files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-desktop.report.json"},{"mode":"mobile","page":"/","perf":99,"a11y":100,"bp":100,"seo":100,"fcp":"1.1 s","lcp":"1.8 s","tbt":"50 ms","cls":"0.0000","htmlHref":"files/home-mobile.report.html","jsonHref":"files/home-mobile.report.json"},{"mode":"mobile","page":"/docs","perf":99,"a11y":100,"bp":100,"seo":100,"fcp":"1.1 s","lcp":"2.1 s","tbt":"50 ms","cls":"0.0000","htmlHref":"files/docs-mobile.report.html","jsonHref":"files/docs-mobile.report.json"},{"mode":"mobile","page":"/docs/installation","perf":100,"a11y":100,"bp":100,"seo":100,"fcp":"1.2 s","lcp":"1.2 s","tbt":"60 ms","cls":"0.0000","htmlHref":"files/docs_installation-mobile.report.html","jsonHref":"files/docs_installation-mobile.report.json"},{"mode":"mobile","page":"/docs/configuration","perf":96,"a11y":100,"bp":100,"seo":100,"fcp":"1.4 s","lcp":"1.4 s","tbt":"220 ms","cls":"0.0000","htmlHref":"files/docs_configuration-mobile.report.html","jsonHref":"files/docs_configuration-mobile.report.json"},{"mode":"mobile","page":"/docs/tailwind","perf":100,"a11y":100,"bp":100,"seo":100,"fcp":"1.1 s","lcp":"1.1 s","tbt":"50 ms","cls":"0.0000","htmlHref":"files/docs_tailwind-mobile.report.html","jsonHref":"files/docs_tailwind-mobile.report.json"},{"mode":"mobile","page":"/archive","perf":100,"a11y":100,"bp":100,"seo":66,"fcp":"1.2 s","lcp":"1.2 s","tbt":"40 ms","cls":"0.0000","htmlHref":"files/archive-mobile.report.html","jsonHref":"files/archive-mobile.report.json"},{"mode":"mobile","page":"/series/type-discipline","perf":99,"a11y":100,"bp":100,"seo":69,"fcp":"1.1 s","lcp":"1.8 s","tbt":"40 ms","cls":"0.0002","htmlHref":"files/series_type-discipline-mobile.report.html","jsonHref":"files/series_type-discipline-mobile.report.json"},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","perf":87,"a11y":100,"bp":100,"seo":69,"fcp":"1.2 s","lcp":"3.3 s","tbt":"50 ms","cls":"0.0000","htmlHref":"files/blog_empire_registry-c8e35321-mobile.report.html","jsonHref":"files/blog_empire_registry-c8e35321-mobile.report.json"},{"mode":"mobile","page":"/blog/maquis/corsicamon","perf":99,"a11y":100,"bp":100,"seo":69,"fcp":"1.2 s","lcp":"1.5 s","tbt":"90 ms","cls":"0.0000","htmlHref":"files/blog_maquis_corsicamon-mobile.report.html","jsonHref":"files/blog_maquis_corsicamon-mobile.report.json"},{"mode":"mobile","page":"/blog/academy/typescript/first-lesson-on-strict-types","perf":100,"a11y":100,"bp":100,"seo":69,"fcp":"1.2 s","lcp":"1.2 s","tbt":"30 ms","cls":"0.0000","htmlHref":"files/blog_academy_typescript_first-lesson-on-strict-types-mobile.report.html","jsonHref":"files/blog_academy_typescript_first-lesson-on-strict-types-mobile.report.json"},{"mode":"mobile","page":"/blog/maquis/scrub/lentisque","perf":100,"a11y":100,"bp":100,"seo":66,"fcp":"1.0 s","lcp":"1.0 s","tbt":"30 ms","cls":"0.0000","htmlHref":"files/blog_maquis_scrub_lentisque-mobile.report.html","jsonHref":"files/blog_maquis_scrub_lentisque-mobile.report.json"},{"mode":"mobile","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","perf":100,"a11y":100,"bp":100,"seo":69,"fcp":"1.1 s","lcp":"1.1 s","tbt":"30 ms","cls":"0.0000","htmlHref":"files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-mobile.report.html","jsonHref":"files/blog_maquis_corsicamon_pietra-strengths-and-weaknesses-mobile.report.json"}],"findings":[{"mode":"desktop","page":"/","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"0.6 s"},{"mode":"desktop","page":"/","category":"insight","audit":"Improve image delivery (`image-delivery-insight`)","score":50,"finding":"12.0 KiB, This image file is larger than it needs to be (640x487) for its displayed dimensions (445x339). Use responsive images to reduce the image download size."},{"mode":"desktop","page":"/docs","category":"performance","audit":"Speed Index (`speed-index`)","score":99,"finding":"0.8 s"},{"mode":"desktop","page":"/docs/installation","category":"performance","audit":"Speed Index (`speed-index`)","score":99,"finding":"0.7 s"},{"mode":"desktop","page":"/archive","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"desktop","page":"/series/type-discipline","category":"performance","audit":"Speed Index (`speed-index`)","score":98,"finding":"0.9 s"},{"mode":"desktop","page":"/series/type-discipline","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"performance","audit":"Largest Contentful Paint (`largest-contentful-paint`)","score":99,"finding":"0.6 s"},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"performance","audit":"Speed Index (`speed-index`)","score":49,"finding":"2.3 s"},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"desktop","page":"/blog/maquis/corsicamon","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"0.6 s"},{"mode":"desktop","page":"/blog/maquis/corsicamon","category":"performance","audit":"Largest Contentful Paint (`largest-contentful-paint`)","score":99,"finding":"0.7 s"},{"mode":"desktop","page":"/blog/maquis/corsicamon","category":"performance","audit":"Speed Index (`speed-index`)","score":89,"finding":"1.3 s"},{"mode":"desktop","page":"/blog/maquis/corsicamon","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"mobile","page":"/","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.1 s"},{"mode":"mobile","page":"/","category":"performance","audit":"Largest Contentful Paint (`largest-contentful-paint`)","score":98,"finding":"1.8 s"},{"mode":"mobile","page":"/docs","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.1 s"},{"mode":"mobile","page":"/docs","category":"performance","audit":"Largest Contentful Paint (`largest-contentful-paint`)","score":96,"finding":"2.1 s"},{"mode":"mobile","page":"/docs/installation","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.2 s"},{"mode":"mobile","page":"/docs/configuration","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":96,"finding":"1.4 s"},{"mode":"mobile","page":"/docs/configuration","category":"performance","audit":"Total Blocking Time (`total-blocking-time`)","score":88,"finding":"220 ms"},{"mode":"mobile","page":"/docs/tailwind","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.1 s"},{"mode":"mobile","page":"/archive","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.2 s"},{"mode":"mobile","page":"/archive","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"mobile","page":"/series/type-discipline","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.1 s"},{"mode":"mobile","page":"/series/type-discipline","category":"performance","audit":"Largest Contentful Paint (`largest-contentful-paint`)","score":98,"finding":"1.8 s"},{"mode":"mobile","page":"/series/type-discipline","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.2 s"},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"performance","audit":"Largest Contentful Paint (`largest-contentful-paint`)","score":68,"finding":"3.3 s"},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"performance","audit":"Speed Index (`speed-index`)","score":54,"finding":"5.5 s"},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","category":"insight","audit":"Improve image delivery (`image-delivery-insight`)","score":50,"finding":"11.9 KiB, Increasing the image compression factor could improve this image’s download size"},{"mode":"mobile","page":"/blog/maquis/corsicamon","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.2 s"},{"mode":"mobile","page":"/blog/maquis/corsicamon","category":"performance","audit":"Total Blocking Time (`total-blocking-time`)","score":98,"finding":"90 ms"},{"mode":"mobile","page":"/blog/maquis/corsicamon","category":"performance","audit":"Speed Index (`speed-index`)","score":99,"finding":"2.1 s"},{"mode":"mobile","page":"/blog/maquis/corsicamon","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"mobile","page":"/blog/maquis/corsicamon","category":"insight","audit":"Improve image delivery (`image-delivery-insight`)","score":50,"finding":"8.0 KiB, Increasing the image compression factor could improve this image’s download size"},{"mode":"mobile","page":"/blog/academy/typescript/first-lesson-on-strict-types","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.2 s"},{"mode":"mobile","page":"/blog/academy/typescript/first-lesson-on-strict-types","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"mobile","page":"/blog/academy/typescript/first-lesson-on-strict-types","category":"insight","audit":"Improve image delivery (`image-delivery-insight`)","score":50,"finding":"34.6 KiB, This image file is larger than it needs to be (1024x949) for its displayed dimensions (665x665). Use responsive images to reduce the image download size."},{"mode":"mobile","page":"/blog/maquis/scrub/lentisque","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"},{"mode":"mobile","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","category":"performance","audit":"First Contentful Paint (`first-contentful-paint`)","score":99,"finding":"1.1 s"},{"mode":"mobile","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","category":"seo","audit":"Page is blocked from indexing (`is-crawlable`)","score":0,"finding":"Page is blocked from indexing"}],"images":[{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Ffigatellultimate-logo.png\u0026w=640\u0026q=75","file":"figatellultimate-logo.png","width":640,"mime":"image/avif","kb":23.5},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcasu-martzu%2Fmini%2Fsuspicious.png\u0026w=96\u0026q=75","file":"suspicious.png","width":96,"mime":"image/avif","kb":2.5},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png\u0026w=96\u0026q=75","file":"thinking.png","width":96,"mime":"image/avif","kb":2.5},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffiadone%2Fmini%2Fsmiling.png\u0026w=96\u0026q=75","file":"smiling.png","width":96,"mime":"image/avif","kb":2.6},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fscared.png\u0026w=96\u0026q=75","file":"scared.png","width":96,"mime":"image/avif","kb":2.9},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fdonkey-sausage%2Fmini%2Fshy.png\u0026w=96\u0026q=75","file":"shy.png","width":96,"mime":"image/avif","kb":2.3},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png\u0026w=96\u0026q=75","file":"suspicious.png","width":96,"mime":"image/avif","kb":2.3},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fprisuttu%2Fmini%2Fthinking.png\u0026w=96\u0026q=75","file":"thinking.png","width":96,"mime":"image/avif","kb":2.6},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fpietra%2Fbig%2Fin-love.png\u0026w=640\u0026q=75","file":"in-love.png","width":640,"mime":"image/avif","kb":10.2},{"mode":"desktop","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-1.jpeg\u0026w=256\u0026q=75","file":"placeholder-1.jpeg","width":256,"mime":"image/avif","kb":6.4},{"mode":"desktop","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-118.jpeg\u0026w=256\u0026q=75","file":"placeholder-118.jpeg","width":256,"mime":"image/avif","kb":6.5},{"mode":"desktop","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-196.jpeg\u0026w=256\u0026q=75","file":"placeholder-196.jpeg","width":256,"mime":"image/avif","kb":6.8},{"mode":"desktop","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg\u0026w=256\u0026q=75","file":"placeholder-81.jpeg","width":256,"mime":"image/avif","kb":8.5},{"mode":"desktop","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg\u0026w=256\u0026q=75","file":"placeholder-14.jpeg","width":256,"mime":"image/avif","kb":5.7},{"mode":"desktop","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg\u0026w=256\u0026q=75","file":"placeholder-108.jpeg","width":256,"mime":"image/avif","kb":7.2},{"mode":"desktop","page":"/docs/installation","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png\u0026w=96\u0026q=75","file":"thinking.png","width":96,"mime":"image/avif","kb":2.4},{"mode":"desktop","page":"/docs/installation","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fscheming.png\u0026w=96\u0026q=75","file":"scheming.png","width":96,"mime":"image/avif","kb":2.4},{"mode":"desktop","page":"/docs/installation","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/docs/configuration","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fpleading.png\u0026w=96\u0026q=75","file":"pleading.png","width":96,"mime":"image/avif","kb":2.9},{"mode":"desktop","page":"/docs/configuration","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fconfused.png\u0026w=96\u0026q=75","file":"confused.png","width":96,"mime":"image/avif","kb":2.6},{"mode":"desktop","page":"/docs/configuration","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.9},{"mode":"desktop","page":"/docs/tailwind","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fthinking.png\u0026w=96\u0026q=75","file":"thinking.png","width":96,"mime":"image/avif","kb":2.2},{"mode":"desktop","page":"/docs/tailwind","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png\u0026w=96\u0026q=75","file":"suspicious.png","width":96,"mime":"image/avif","kb":2.4},{"mode":"desktop","page":"/docs/tailwind","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fbig%2Fgrinning.png\u0026w=640\u0026q=75","file":"grinning.png","width":640,"mime":"image/avif","kb":12.2},{"mode":"desktop","page":"/docs/tailwind","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/archive","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-138.jpeg\u0026w=256\u0026q=75","file":"placeholder-138.jpeg","width":256,"mime":"image/avif","kb":8.2},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-129.jpeg\u0026w=256\u0026q=75","file":"placeholder-129.jpeg","width":256,"mime":"image/avif","kb":5.9},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=32\u0026q=75","file":"napoleon.jpeg","width":32,"mime":"image/avif","kb":0.7},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg\u0026w=32\u0026q=75","file":"igor.jpeg","width":32,"mime":"image/avif","kb":0.6},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg\u0026w=256\u0026q=75","file":"placeholder-190.jpeg","width":256,"mime":"image/avif","kb":9},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-11.jpeg\u0026w=256\u0026q=75","file":"placeholder-11.jpeg","width":256,"mime":"image/avif","kb":5.8},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-2.jpeg\u0026w=256\u0026q=75","file":"placeholder-2.jpeg","width":256,"mime":"image/avif","kb":6.6},{"mode":"desktop","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-185.jpeg\u0026w=256\u0026q=75","file":"placeholder-185.jpeg","width":256,"mime":"image/avif","kb":8.4},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-247.jpeg\u0026w=256\u0026q=75","file":"placeholder-247.jpeg","width":256,"mime":"image/avif","kb":5.7},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg\u0026w=256\u0026q=75","file":"placeholder-198.jpeg","width":256,"mime":"image/avif","kb":5.9},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg\u0026w=32\u0026q=75","file":"igor.jpeg","width":32,"mime":"image/avif","kb":0.6},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=32\u0026q=75","file":"napoleon.jpeg","width":32,"mime":"image/avif","kb":0.6},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-24.jpeg\u0026w=256\u0026q=75","file":"placeholder-24.jpeg","width":256,"mime":"image/avif","kb":5.1},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-143.jpeg\u0026w=256\u0026q=75","file":"placeholder-143.jpeg","width":256,"mime":"image/avif","kb":6},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-260.jpeg\u0026w=256\u0026q=75","file":"placeholder-260.jpeg","width":256,"mime":"image/avif","kb":6.9},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-174.jpeg\u0026w=256\u0026q=75","file":"placeholder-174.jpeg","width":256,"mime":"image/avif","kb":8},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg\u0026w=256\u0026q=75","file":"placeholder-81.jpeg","width":256,"mime":"image/avif","kb":8.5},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg\u0026w=256\u0026q=75","file":"placeholder-14.jpeg","width":256,"mime":"image/avif","kb":5.7},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg\u0026w=256\u0026q=75","file":"placeholder-108.jpeg","width":256,"mime":"image/avif","kb":7.1},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-185.jpeg\u0026w=256\u0026q=75","file":"placeholder-185.jpeg","width":256,"mime":"image/avif","kb":8.5},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-173.jpeg\u0026w=128\u0026q=75","file":"placeholder-173.jpeg","width":128,"mime":"image/avif","kb":3.1},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-12.jpeg\u0026w=128\u0026q=75","file":"placeholder-12.jpeg","width":128,"mime":"image/avif","kb":2.5},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-30.jpeg\u0026w=128\u0026q=75","file":"placeholder-30.jpeg","width":128,"mime":"image/avif","kb":1.7},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-158.jpeg\u0026w=256\u0026q=75","file":"placeholder-158.jpeg","width":256,"mime":"image/avif","kb":6.2},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-40.jpeg\u0026w=256\u0026q=75","file":"placeholder-40.jpeg","width":256,"mime":"image/avif","kb":7.3},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-51.jpeg\u0026w=256\u0026q=75","file":"placeholder-51.jpeg","width":256,"mime":"image/avif","kb":8.1},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-75.jpeg\u0026w=256\u0026q=75","file":"placeholder-75.jpeg","width":256,"mime":"image/avif","kb":10.9},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-225.jpeg\u0026w=256\u0026q=75","file":"placeholder-225.jpeg","width":256,"mime":"image/avif","kb":9},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-231.jpeg\u0026w=256\u0026q=75","file":"placeholder-231.jpeg","width":256,"mime":"image/avif","kb":6.8},{"mode":"desktop","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-2.jpeg\u0026w=256\u0026q=75","file":"placeholder-2.jpeg","width":256,"mime":"image/avif","kb":6.6},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg\u0026w=256\u0026q=75","file":"placeholder-209.jpeg","width":256,"mime":"image/avif","kb":10.2},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg\u0026w=256\u0026q=75","file":"placeholder-37.jpeg","width":256,"mime":"image/avif","kb":8.5},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg\u0026w=32\u0026q=75","file":"igor.jpeg","width":32,"mime":"image/avif","kb":0.7},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=32\u0026q=75","file":"napoleon.jpeg","width":32,"mime":"image/avif","kb":0.6},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-168.jpeg\u0026w=256\u0026q=75","file":"placeholder-168.jpeg","width":256,"mime":"image/avif","kb":9},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-237.jpeg\u0026w=256\u0026q=75","file":"placeholder-237.jpeg","width":256,"mime":"image/avif","kb":6.5},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg\u0026w=256\u0026q=75","file":"placeholder-198.jpeg","width":256,"mime":"image/avif","kb":5.9},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-126.jpeg\u0026w=256\u0026q=75","file":"placeholder-126.jpeg","width":256,"mime":"image/avif","kb":6.3},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-35.jpeg\u0026w=256\u0026q=75","file":"placeholder-35.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-8.jpeg\u0026w=256\u0026q=75","file":"placeholder-8.jpeg","width":256,"mime":"image/avif","kb":6.7},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-188.jpeg\u0026w=256\u0026q=75","file":"placeholder-188.jpeg","width":256,"mime":"image/avif","kb":8.4},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg\u0026w=256\u0026q=75","file":"placeholder-81.jpeg","width":256,"mime":"image/avif","kb":8.5},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg\u0026w=256\u0026q=75","file":"placeholder-14.jpeg","width":256,"mime":"image/avif","kb":5.7},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg\u0026w=256\u0026q=75","file":"placeholder-108.jpeg","width":256,"mime":"image/avif","kb":7.1},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-176.jpeg\u0026w=128\u0026q=75","file":"placeholder-176.jpeg","width":128,"mime":"image/avif","kb":2.8},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg\u0026w=128\u0026q=75","file":"placeholder-37.jpeg","width":128,"mime":"image/avif","kb":3},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg\u0026w=128\u0026q=75","file":"placeholder-209.jpeg","width":128,"mime":"image/avif","kb":3.6},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-185.jpeg\u0026w=256\u0026q=75","file":"placeholder-185.jpeg","width":256,"mime":"image/avif","kb":8.4},{"mode":"desktop","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-2.jpeg\u0026w=256\u0026q=75","file":"placeholder-2.jpeg","width":256,"mime":"image/avif","kb":6.6},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=32\u0026q=75","file":"napoleon.jpeg","width":32,"mime":"image/avif","kb":0.7},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-30.jpeg\u0026w=828\u0026q=75","file":"placeholder-30.jpeg","width":828,"mime":"image/avif","kb":19.5},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg\u0026w=256\u0026q=75","file":"placeholder-81.jpeg","width":256,"mime":"image/avif","kb":8.5},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg\u0026w=256\u0026q=75","file":"placeholder-14.jpeg","width":256,"mime":"image/avif","kb":5.7},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg\u0026w=256\u0026q=75","file":"placeholder-108.jpeg","width":256,"mime":"image/avif","kb":7.1},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-115.jpeg\u0026w=128\u0026q=75","file":"placeholder-115.jpeg","width":128,"mime":"image/avif","kb":2.7},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-11.jpeg\u0026w=128\u0026q=75","file":"placeholder-11.jpeg","width":128,"mime":"image/avif","kb":2.2},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg\u0026w=128\u0026q=75","file":"placeholder-190.jpeg","width":128,"mime":"image/avif","kb":3.2},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-30.jpeg\u0026w=828\u0026q=75","file":"placeholder-30.jpeg","width":828,"mime":"image/avif","kb":0.1},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg\u0026w=256\u0026q=75","file":"placeholder-190.jpeg","width":256,"mime":"image/avif","kb":8.9},{"mode":"desktop","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-138.jpeg\u0026w=256\u0026q=75","file":"placeholder-138.jpeg","width":256,"mime":"image/avif","kb":8.1},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg\u0026w=256\u0026q=75","file":"placeholder-81.jpeg","width":256,"mime":"image/avif","kb":8.6},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg\u0026w=256\u0026q=75","file":"placeholder-14.jpeg","width":256,"mime":"image/avif","kb":5.7},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg\u0026w=256\u0026q=75","file":"placeholder-108.jpeg","width":256,"mime":"image/avif","kb":7.3},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-176.jpeg\u0026w=128\u0026q=75","file":"placeholder-176.jpeg","width":128,"mime":"image/avif","kb":2.7},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg\u0026w=128\u0026q=75","file":"placeholder-37.jpeg","width":128,"mime":"image/avif","kb":3.1},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg\u0026w=128\u0026q=75","file":"placeholder-209.jpeg","width":128,"mime":"image/avif","kb":3.4},{"mode":"desktop","page":"/blog/maquis/scrub/lentisque","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-229.jpeg\u0026w=256\u0026q=75","file":"placeholder-229.jpeg","width":256,"mime":"image/avif","kb":8.7},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=256\u0026q=75","file":"placeholder-77.jpeg","width":256,"mime":"image/avif","kb":8.9},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-81.jpeg\u0026w=256\u0026q=75","file":"placeholder-81.jpeg","width":256,"mime":"image/avif","kb":8.5},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-14.jpeg\u0026w=256\u0026q=75","file":"placeholder-14.jpeg","width":256,"mime":"image/avif","kb":5.7},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-108.jpeg\u0026w=256\u0026q=75","file":"placeholder-108.jpeg","width":256,"mime":"image/avif","kb":7.1},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-176.jpeg\u0026w=128\u0026q=75","file":"placeholder-176.jpeg","width":128,"mime":"image/avif","kb":2.7},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg\u0026w=128\u0026q=75","file":"placeholder-37.jpeg","width":128,"mime":"image/avif","kb":3.1},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg\u0026w=128\u0026q=75","file":"placeholder-209.jpeg","width":128,"mime":"image/avif","kb":3.4},{"mode":"desktop","page":"/blog/maquis/corsicamon/pietra-strengths-and-weaknesses","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg\u0026w=256\u0026q=75","file":"placeholder-209.jpeg","width":256,"mime":"image/avif","kb":10.2},{"mode":"mobile","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Ffigatellultimate-logo.png\u0026w=750\u0026q=75","file":"figatellultimate-logo.png","width":750,"mime":"image/avif","kb":28.4},{"mode":"mobile","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcasu-martzu%2Fmini%2Fsuspicious.png\u0026w=128\u0026q=75","file":"suspicious.png","width":128,"mime":"image/avif","kb":3.1},{"mode":"mobile","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png\u0026w=128\u0026q=75","file":"thinking.png","width":128,"mime":"image/avif","kb":2.7},{"mode":"mobile","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffiadone%2Fmini%2Fsmiling.png\u0026w=128\u0026q=75","file":"smiling.png","width":128,"mime":"image/avif","kb":2.9},{"mode":"mobile","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fscared.png\u0026w=128\u0026q=75","file":"scared.png","width":128,"mime":"image/avif","kb":3.4},{"mode":"mobile","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fdonkey-sausage%2Fmini%2Fshy.png\u0026w=128\u0026q=75","file":"shy.png","width":128,"mime":"image/avif","kb":2.5},{"mode":"mobile","page":"/","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png\u0026w=128\u0026q=75","file":"suspicious.png","width":128,"mime":"image/avif","kb":2.7},{"mode":"mobile","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-1.jpeg\u0026w=750\u0026q=75","file":"placeholder-1.jpeg","width":750,"mime":"image/avif","kb":26.7},{"mode":"mobile","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-77.jpeg\u0026w=750\u0026q=75","file":"placeholder-77.jpeg","width":750,"mime":"image/avif","kb":40.5},{"mode":"mobile","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-118.jpeg\u0026w=750\u0026q=75","file":"placeholder-118.jpeg","width":750,"mime":"image/avif","kb":43.1},{"mode":"mobile","page":"/docs","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-196.jpeg\u0026w=750\u0026q=75","file":"placeholder-196.jpeg","width":750,"mime":"image/avif","kb":31.6},{"mode":"mobile","page":"/docs/installation","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcastagna%2Fmini%2Fthinking.png\u0026w=128\u0026q=75","file":"thinking.png","width":128,"mime":"image/avif","kb":2.8},{"mode":"mobile","page":"/docs/configuration","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fpleading.png\u0026w=128\u0026q=75","file":"pleading.png","width":128,"mime":"image/avif","kb":3.2},{"mode":"mobile","page":"/docs/configuration","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Fcoppa%2Fmini%2Fconfused.png\u0026w=128\u0026q=75","file":"confused.png","width":128,"mime":"image/avif","kb":3.4},{"mode":"mobile","page":"/docs/tailwind","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fthinking.png\u0026w=128\u0026q=75","file":"thinking.png","width":128,"mime":"image/avif","kb":2.6},{"mode":"mobile","page":"/docs/tailwind","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcorsicamojis%2Ffigatellu%2Fmini%2Fsuspicious.png\u0026w=128\u0026q=75","file":"suspicious.png","width":128,"mime":"image/avif","kb":2.8},{"mode":"mobile","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-129.jpeg\u0026w=750\u0026q=75","file":"placeholder-129.jpeg","width":750,"mime":"image/avif","kb":19.4},{"mode":"mobile","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=48\u0026q=75","file":"napoleon.jpeg","width":48,"mime":"image/avif","kb":0.9},{"mode":"mobile","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-138.jpeg\u0026w=750\u0026q=75","file":"placeholder-138.jpeg","width":750,"mime":"image/avif","kb":35.7},{"mode":"mobile","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg\u0026w=48\u0026q=75","file":"igor.jpeg","width":48,"mime":"image/avif","kb":0.8},{"mode":"mobile","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-190.jpeg\u0026w=750\u0026q=75","file":"placeholder-190.jpeg","width":750,"mime":"image/avif","kb":49},{"mode":"mobile","page":"/series/type-discipline","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-11.jpeg\u0026w=750\u0026q=75","file":"placeholder-11.jpeg","width":750,"mime":"image/avif","kb":19.9},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg\u0026w=750\u0026q=75","file":"placeholder-198.jpeg","width":750,"mime":"image/avif","kb":24},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg\u0026w=48\u0026q=75","file":"igor.jpeg","width":48,"mime":"image/avif","kb":0.8},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-247.jpeg\u0026w=750\u0026q=75","file":"placeholder-247.jpeg","width":750,"mime":"image/avif","kb":28.6},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=48\u0026q=75","file":"napoleon.jpeg","width":48,"mime":"image/avif","kb":1.1},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-24.jpeg\u0026w=750\u0026q=75","file":"placeholder-24.jpeg","width":750,"mime":"image/avif","kb":18.8},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-143.jpeg\u0026w=750\u0026q=75","file":"placeholder-143.jpeg","width":750,"mime":"image/avif","kb":35.5},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-260.jpeg\u0026w=750\u0026q=75","file":"placeholder-260.jpeg","width":750,"mime":"image/avif","kb":32.7},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-174.jpeg\u0026w=750\u0026q=75","file":"placeholder-174.jpeg","width":750,"mime":"image/avif","kb":44.4},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-158.jpeg\u0026w=750\u0026q=75","file":"placeholder-158.jpeg","width":750,"mime":"image/avif","kb":28.1},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-40.jpeg\u0026w=750\u0026q=75","file":"placeholder-40.jpeg","width":750,"mime":"image/avif","kb":28.3},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-51.jpeg\u0026w=750\u0026q=75","file":"placeholder-51.jpeg","width":750,"mime":"image/avif","kb":45},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-75.jpeg\u0026w=750\u0026q=75","file":"placeholder-75.jpeg","width":750,"mime":"image/avif","kb":60.3},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-225.jpeg\u0026w=750\u0026q=75","file":"placeholder-225.jpeg","width":750,"mime":"image/avif","kb":39},{"mode":"mobile","page":"/blog/empire/registry?tags=bassoon\u0026tags=cello\u0026tags=flute\u0026tags=mandolin\u0026tags=saxophone\u0026authors=igor\u0026page=13","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-231.jpeg\u0026w=750\u0026q=75","file":"placeholder-231.jpeg","width":750,"mime":"image/avif","kb":30.8},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-37.jpeg\u0026w=750\u0026q=75","file":"placeholder-37.jpeg","width":750,"mime":"image/avif","kb":51.5},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Figor.jpeg\u0026w=48\u0026q=75","file":"igor.jpeg","width":48,"mime":"image/avif","kb":0.9},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-209.jpeg\u0026w=750\u0026q=75","file":"placeholder-209.jpeg","width":750,"mime":"image/avif","kb":56.2},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=48\u0026q=75","file":"napoleon.jpeg","width":48,"mime":"image/avif","kb":0.9},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-168.jpeg\u0026w=750\u0026q=75","file":"placeholder-168.jpeg","width":750,"mime":"image/avif","kb":48.6},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-237.jpeg\u0026w=750\u0026q=75","file":"placeholder-237.jpeg","width":750,"mime":"image/avif","kb":30},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-198.jpeg\u0026w=750\u0026q=75","file":"placeholder-198.jpeg","width":750,"mime":"image/avif","kb":24},{"mode":"mobile","page":"/blog/maquis/corsicamon","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-126.jpeg\u0026w=750\u0026q=75","file":"placeholder-126.jpeg","width":750,"mime":"image/avif","kb":33.4},{"mode":"mobile","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fauthors%2Fnapoleon.jpeg\u0026w=48\u0026q=75","file":"napoleon.jpeg","width":48,"mime":"image/avif","kb":1},{"mode":"mobile","page":"/blog/academy/typescript/first-lesson-on-strict-types","previewSrc":"https://figatellultimate.vercel.app/_next/image?url=%2Fcovers%2Fplaceholder-30.jpeg\u0026w=750\u0026q=75","file":"placeholder-30.jpeg","width":750,"mime":"image/avif","kb":17.3}],"trends":[]}}</script>
+<script data-dash-shell>function tabScrollTarget(scrollY        , barTop        )                     {
+  const target = Math.max(0, Math.round(barTop));
+
+  return target < Math.round(scrollY) ? target : undefined;
+}(function initDashboardShell(mobile                )       {
+  const tipEl = document.getElementById('dash-tip');
+  const SEARCH_TIP = 'Press / to focus this input field';
+
+  const showSearchTip = (anchor             )       => {
+    if (tipEl === null || mobile.matches) return;
+
+    tipEl.textContent = anchor.getAttribute('aria-label');
+    tipEl.hidden = false;
+    const rect = anchor.getBoundingClientRect();
+    const width = tipEl.offsetWidth || 180;
+    const height = tipEl.offsetHeight || 36;
+    const x = Math.min(window.innerWidth - width - 12, Math.max(12, rect.left + rect.width / 2 - width / 2));
+    const above = rect.top - height - 8;
+    const y = above >= 12 ? above : Math.min(window.innerHeight - height - 12, rect.bottom + 8);
+
+    tipEl.style.left = `${String(x)}px`;
+    tipEl.style.top = `${String(Math.max(12, y))}px`;
+  };
+
+  const hideSearchTip = ()       => {
+    if (tipEl !== null) tipEl.hidden = true;
+  };
+
+  /**
+   * Its field is wide enough for the whole placeholder and the hint (the wrapper's ch, at 15px, is wider than the
+   * input's, at 14px), never wider than its row. The minimum goes on the field, a width along every axis (a flex
+   * basis would set its height in a column), and not on the input, whose percentage would fall back to its default
+   * size inside a field sized by its content.
+   */
+  const sizeField = (input                  )       => {
+    // Named here, where it is sized: a field a tab mounts later is decorated before any other pass.
+    input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
+    const field = input.parentElement;
+
+    if (field?.classList.contains('search-field') === true)
+      field.style.minWidth = `min(100%, calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'}))`;
+  };
+
+  const decorateSearchInputs = ()       => {
+    for (const input of document.querySelectorAll                  ('.search-input')) {
+      const parent = input.parentElement;
+
+      if (
+        parent === null ||
+        parent.classList.contains('search-field') ||
+        parent.querySelector(':scope > .search-field')
+      )
+        continue;
+
+      const wrap = document.createElement('span');
+
+      wrap.className = 'search-field';
+      const info = document.createElement('button');
+
+      info.type = 'button';
+      info.className = 'search-info';
+      info.textContent = 'i';
+      info.setAttribute('aria-label', SEARCH_TIP);
+      info.addEventListener('mouseenter', () => {
+        showSearchTip(info);
+      });
+      info.addEventListener('focus', () => {
+        showSearchTip(info);
+      });
+      info.addEventListener('mouseleave', hideSearchTip);
+      info.addEventListener('blur', hideSearchTip);
+
+      // Inside the input it describes, on its right: never between two controls.
+      input.before(wrap);
+      wrap.append(input, info);
+      sizeField(input);
+    }
+  };
+
+  const updateInputs = ()       => {
+    for (const input of document.querySelectorAll                  ('.search-input')) {
+      sizeField(input);
+    }
+
+    for (const node of document.querySelectorAll             ('[title],[data-tooltip]')) {
+      if (mobile.matches && node.title) {
+        node.dataset['tooltip'] = node.title;
+        node.removeAttribute('title');
+      } else if (!mobile.matches && node.dataset['tooltip']) node.title = node.dataset['tooltip'];
+    }
+
+    if (mobile.matches) hideSearchTip();
+  };
+
+  mobile.addEventListener('change', updateInputs);
+  const mainEl = document.getElementById('dash-main');
+
+  if (mainEl !== null) {
+    new MutationObserver(() => {
+      decorateSearchInputs();
+    }).observe(mainEl, { childList: true, subtree: true });
+  }
+
+  decorateSearchInputs();
+  updateInputs();
+
+  const key = 'fig-report-theme';
+  const root = document.documentElement;
+  const themeBtn = document.querySelector                   ('[data-dash-theme]');
+
+  const applyTheme = (mode                  )       => {
+    root.setAttribute('data-theme', mode);
+
+    if (themeBtn !== null) {
+      themeBtn.textContent = mode === 'dark' ? 'Light' : 'Dark';
+      themeBtn.setAttribute('aria-label', mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    }
+
+    window.dispatchEvent(new CustomEvent('dash:theme', { detail: mode }));
+  };
+
+  let stored               ;
+
+  try {
+    stored = window.localStorage.getItem(key);
+  } catch {
+    stored = null;
+  }
+
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+  applyTheme(stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light');
+
+  themeBtn?.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+
+    try {
+      window.localStorage.setItem(key, next);
+    } catch {
+      // Storage may be blocked in strict browsing modes.
+    }
+
+    applyTheme(next);
+  });
+
+  const tabs = [...document.querySelectorAll                   ('[role="tab"]')];
+  const panels = [...document.querySelectorAll             ('[role="tabpanel"]')];
+
+  // `up`: a switch from the tabs, which goes back up to the tab's top only from below it, never down. `reveal`: a
+  // control elsewhere on the page (a KPI, a link to a view), which brings the bar to the top of the screen.
+  const activate = (id        , focusTab = false, scroll                           = 'none')       => {
+    // Read before the panels change: a shorter tab would already have pulled the page up.
+    const fromY = window.scrollY;
+
+    for (const tab of tabs) {
+      const selected = tab.dataset['tab'] === id;
+
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+
+    for (const panel of panels) panel.hidden = panel.id !== `panel-${id}`;
+
+    try {
+      window.history.replaceState(null, '', `#${id}`);
+    } catch {
+      // Ignore history restrictions on file:// URLs.
+    }
+
+    window.dispatchEvent(new CustomEvent('dash:tab', { detail: id }));
+
+    // A bar stuck to the top is already in view, so `scrollIntoView` would leave the reader at the old tab's depth:
+    // the empty mark written just before the bar never sticks, so it gives the bar's place in the page.
+    // Rendered with the HTML, it sits above anything a dashboard inserts before the bar (Example's matrix bar).
+    const place = document.querySelector             ('.tabs-place');
+
+    if (scroll !== 'none' && place !== null) {
+      const top = place.getBoundingClientRect().top + window.scrollY;
+      const target = scroll === 'up' ? tabScrollTarget(fromY, top) : Math.max(0, Math.round(top));
+
+      if (target !== undefined) window.scrollTo({ top: target });
+    }
+
+    if (focusTab) tabs.find((tab) => tab.dataset['tab'] === id)?.focus({ preventScroll: true });
+  };
+
+  for (const kpi of document.querySelectorAll                   ('.kpi[data-view]'))
+    kpi.addEventListener('click', () => {
+      const id = kpi.dataset['view'];
+
+      if (id === undefined) return;
+
+      activate(id, true, 'reveal');
+    });
+
+  window.addEventListener('dash:goto', (ev) => {
+    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail, false, 'reveal');
+  });
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+      const id = tab.dataset['tab'];
+
+      if (id !== undefined) activate(id, false, 'up');
+    });
+
+    tab.addEventListener('keydown', (event) => {
+      let target                    ;
+
+      if (event.key === 'ArrowRight') target = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') target = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') target = 0;
+      else if (event.key === 'End') target = tabs.length - 1;
+
+      if (target === undefined) return;
+
+      event.preventDefault();
+      const nextId = tabs[target]?.dataset['tab'];
+
+      if (nextId !== undefined) activate(nextId, true, 'up');
+    });
+  });
+
+  const followHash = ()       => {
+    const hash = window.location.hash.slice(1);
+    const firstId = tabs[0]?.dataset['tab'];
+
+    if (hash.length > 0 && tabs.some((tab) => tab.dataset['tab'] === hash)) activate(hash);
+    else if (firstId !== undefined) activate(firstId);
+  };
+
+  followHash();
+  window.addEventListener('hashchange', followHash);
+
+  const switcher = document.querySelector                   ('[data-dash-switch]');
+
+  switcher?.addEventListener('change', () => {
+    const raw = switcher.value;
+
+    if (raw.length === 0) return;
+
+    const target = new URL(raw, window.location.href);
+
+    if (target.origin === window.location.origin) window.location.href = target.href;
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      hideSearchTip();
+
+      return;
+    }
+
+    if (mobile.matches || event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+
+    const tag = document.activeElement?.tagName;
+
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    const search = document.querySelector                  ('[role="tabpanel"]:not([hidden]) .search-input');
+
+    if (search === null) return;
+
+    event.preventDefault();
+    search.focus();
+    search.select();
+  });
+})(matchMedia('(max-width:639px), (hover:none), (pointer:coarse)'));</script>
+<script data-dash-app>(()=>{function gaugeTone(pct        )                        {
+  return pct >= 90 ? 'ok' : pct >= 50 ? 'warn' : 'bad';
+}const __rt=(function createDashRuntime(mobile                )              {
+  const tipEl = document.getElementById('dash-tip');
+  let sortStatus                         ;
+  let sortHints = 0;
+
+  const f = (obj         , key        )          =>
+    typeof obj === 'object' && obj !== null ? Reflect.get(obj, key) : undefined;
+
+  const s = (val         , fallback = '')         => (typeof val === 'string' ? val : fallback);
+  const n = (val         , fallback = 0)         => (typeof val === 'number' && Number.isFinite(val) ? val : fallback);
+  const b = (val         )          => val === true;
+  const arr = (val         )                     => (Array.isArray(val) ? val : []);
+
+  const el =                                        (tag   , cls         , text         )                           => {
+    const node = document.createElement(tag);
+
+    if (cls !== undefined && cls.length > 0) node.className = cls;
+
+    // Let keyboard users pan wide data tables and charts with the arrow keys.
+    if (cls === 'table-wrap' || cls === 'chart-scroll' || cls === 'svg-canvas') node.tabIndex = 0;
+
+    if (text !== undefined) node.textContent = text;
+
+    return node;
+  };
+
+  const svg = (tag        , attrs                                  )             => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+
+    return node;
+  };
+
+  const search = (label        )                   => {
+    const input = el('input', 'search-input');
+
+    input.type = 'search';
+    input.setAttribute('aria-label', label);
+    input.placeholder = `${label}...`;
+
+    return input;
+  };
+
+  const tip = (ev            , text        )       => {
+    if (tipEl === null || mobile.matches) return;
+
+    tipEl.textContent = text;
+    tipEl.hidden = false;
+    const width = tipEl.offsetWidth || 220;
+    const height = tipEl.offsetHeight || 48;
+    const x = Math.min(window.innerWidth - width - 12, Math.max(12, ev.clientX + 14));
+    const above = ev.clientY - height - 18;
+    const y = above >= 12 ? above : Math.min(window.innerHeight - height - 12, ev.clientY + 20);
+
+    tipEl.style.left = `${String(x)}px`;
+    tipEl.style.top = `${String(Math.max(12, y))}px`;
+  };
+
+  const hideTip = ()       => {
+    if (tipEl !== null) tipEl.hidden = true;
+  };
+
+  const exportSvg = (node            , filename        )       => {
+    const clone = node.cloneNode(true);
+
+    if (!(clone instanceof SVGElement)) return;
+
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const style = getComputedStyle(document.documentElement);
+
+    const vars = [
+      '--bg',
+      '--surface',
+      '--surface-alt',
+      '--fg',
+      '--fg-soft',
+      '--muted',
+      '--border',
+      '--border-soft',
+      '--accent',
+      '--accent-fg',
+      '--accent-soft',
+      '--ink-bar',
+      '--ok',
+      '--ok-soft',
+      '--warn',
+      '--warn-soft',
+      '--bad',
+      '--bad-soft',
+      '--g-core',
+      '--g-runtime',
+      '--g-kit',
+      '--g-adapter',
+      '--g-tooling',
+      '--mono',
+    ]
+      .map((name) => `${name}:${style.getPropertyValue(name).trim()}`)
+      .join(';');
+
+    const styleTag = svg('style', {});
+
+    styleTag.textContent = `:root{${vars}}svg{background:var(--bg);font-family:var(--mono)}`;
+    clone.prepend(styleTag);
+    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = el('a');
+
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    // Some browsers (Safari) read the blob after the click returns: revoking it at once can save nothing.
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  };
+
+  const copyBtn = (label        , getText              )                    => {
+    const btn = el('button', 'ctl-btn', label);
+
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      void navigator.clipboard.writeText(getText()).then(() => {
+        btn.textContent = 'Copied';
+        setTimeout(() => {
+          btn.textContent = label;
+        }, 1400);
+      });
+    });
+
+    return btn;
+  };
+
+  const legend                        = (items) => {
+    const list = el('ul', 'legend');
+
+    for (const item of items) {
+      const entry = el('li', 'legend-item');
+
+      const mark = el(
+        'span',
+        `legend-mark${item.shape === undefined || item.shape === 'square' ? '' : ` ${item.shape}`}`,
+      );
+
+      mark.style.setProperty('--mark', item.color);
+      mark.setAttribute('aria-hidden', 'true');
+      entry.append(mark, item.label);
+      list.append(entry);
+    }
+
+    return list;
+  };
+
+  const barRow = (label        , pct        , valueText        , tone         , markerPct         )              => {
+    const row = el('div', 'bar-row interactive');
+    const lbl = el('span', 'bar-label', label);
+    const track = el('span', 'bar-track');
+    const fill = el('span', tone === undefined || tone.length === 0 ? 'bar-fill' : `bar-fill ${tone}`);
+
+    if (!mobile.matches) lbl.title = label;
+
+    fill.style.width = `${Math.min(100, Math.max(0, pct)).toFixed(1)}%`;
+    track.append(fill);
+
+    if (markerPct !== undefined) {
+      const m = el('span', 'bar-marker');
+
+      m.style.left = `${Math.min(99, Math.max(1, markerPct)).toFixed(1)}%`;
+      track.append(m);
+    }
+
+    row.append(lbl, track, el('span', 'bar-val', valueText));
+
+    return row;
+  };
+
+  const ring = (label        , pct        , size = 96, suffix = '')              => {
+    const wrap = el('div', 'ring-card');
+    const r = 38;
+    const circ = 2 * Math.PI * r;
+    const color = `var(--${gaugeTone(pct)})`;
+    const sNode = svg('svg', { viewBox: '0 0 96 96', width: String(size), height: String(size) });
+
+    sNode.append(
+      svg('circle', {
+        cx: '48',
+        cy: '48',
+        r: String(r),
+        fill: 'none',
+        stroke: 'var(--surface-alt)',
+        'stroke-width': '6',
+      }),
+      svg('circle', {
+        cx: '48',
+        cy: '48',
+        r: String(r),
+        fill: 'none',
+        stroke: color,
+        'stroke-width': '6',
+        'stroke-linecap': 'round',
+        'stroke-dasharray': circ.toFixed(1),
+        'stroke-dashoffset': (circ * (1 - Math.max(0, Math.min(100, pct)) / 100)).toFixed(1),
+        transform: 'rotate(-90 48 48)',
+      }),
+    );
+
+    const t = svg('text', {
+      x: '48',
+      y: '55',
+      'text-anchor': 'middle',
+      fill: 'var(--fg)',
+      'font-family': 'var(--mono)',
+      'font-size': '20',
+      'font-weight': '600',
+    });
+
+    t.textContent = `${String(Math.round(pct))}${suffix}`;
+    sNode.append(t);
+    wrap.append(sNode, el('span', 'ring-label', label));
+
+    return wrap;
+  };
+
+  const arrowDefs = (node            , prefix        )       => {
+    const defs = svg('defs', {});
+
+    for (const [id, color] of [
+      [`${prefix}-muted`, 'var(--border)'],
+      [`${prefix}-out`, 'var(--ok)'],
+      [`${prefix}-in`, 'var(--warn)'],
+      [`${prefix}-path`, 'var(--accent)'],
+    ]         ) {
+      const m = svg('marker', {
+        id,
+        viewBox: '0 0 10 10',
+        refX: '9',
+        refY: '5',
+        markerWidth: '6.5',
+        markerHeight: '6.5',
+        orient: 'auto-start-reverse',
+      });
+
+      m.append(svg('path', { d: 'M0,1 L10,5 L0,9 z', fill: color }));
+      defs.append(m);
+    }
+
+    node.append(defs);
+  };
+
+  const sortableHead = (
+    cols                           ,
+    start                                                 ,
+    onSort                                     ,
+  )                          => {
+    const thead = el('thead');
+    const hr = el('tr');
+    let { key: sorted, asc } = start;
+
+    const wayOf = (num         , up         )         =>
+      num ? `in ${up ? 'ascending' : 'descending'} order` : up ? 'alphabetically' : 'in reverse alphabetical order';
+
+    // In the page before the first sort: a live region added with its text is not read.
+    if (sortStatus === undefined) {
+      sortStatus = el('p', 'spoken');
+      sortStatus.setAttribute('role', 'status');
+      document.body.append(sortStatus);
+    }
+
+    const status = sortStatus;
+    const updates                 = [];
+
+    for (const col of cols) {
+      const { key, label } = col;
+      const num = col.num === true;
+      const th = el('th', `${num ? 'num' : ''}${key !== undefined ? ' sortable' : ''}`.trim(), label);
+
+      th.scope = 'col';
+      hr.append(th);
+
+      if (key === undefined) {
+        if (col.full !== undefined) th.setAttribute('aria-label', `${label}, ${col.full}`);
+
+        continue;
+      }
+
+      const button = el('button', undefined, label);
+      const arrow = el('span');
+      const hint = el('span');
+      // Numbers start from the highest, text from A.
+      const nextOf = ()          => (sorted === key ? !asc : !num);
+
+      sortHints += 1;
+      hint.id = `sort-hint-${String(sortHints)}`;
+      hint.hidden = true;
+      arrow.setAttribute('aria-hidden', 'true');
+      button.type = 'button';
+      button.setAttribute('aria-describedby', hint.id);
+
+      // Begins with what is shown, so that a person who speaks to the page can name the button they see.
+      if (col.full !== undefined) button.setAttribute('aria-label', `${label}, ${col.full}`);
+
+      button.append(arrow);
+      th.replaceChildren(button, hint);
+
+      updates.push(() => {
+        const active = sorted === key;
+
+        if (active) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+
+        arrow.textContent = active ? (asc ? ' ▲' : ' ▼') : '';
+        hint.textContent = `${active ? `Sorted ${wayOf(num, asc)}` : 'Not sorted'}. Activate to sort ${wayOf(num, nextOf())}.`;
+      });
+
+      th.addEventListener('click', () => {
+        asc = nextOf();
+        sorted = key;
+
+        for (const update of updates) update();
+
+        onSort(key, asc);
+        status.textContent = `Sorted by ${col.full ?? label}, ${wayOf(num, asc)}.`;
+      });
+    }
+
+    for (const update of updates) update();
+
+    thead.append(hr);
+
+    return thead;
+  };
+
+  const plotSeries = (
+    node            ,
+    pts                                        ,
+    color        ,
+    onTip                         ,
+  )       => {
+    // A missing value breaks the line. Keep isolated observations visible as dots.
+    const segment           = [];
+
+    const drawSegment = ()       => {
+      if (segment.length >= 2)
+        node.append(svg('polyline', { points: segment.join(' '), fill: 'none', stroke: color, 'stroke-width': '2.4' }));
+
+      segment.length = 0;
+    };
+
+    for (const [x, y] of pts) {
+      if (Number.isFinite(y)) segment.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      else drawSegment();
+    }
+
+    drawSegment();
+    pts.forEach((p, idx) => {
+      if (!Number.isFinite(p[1])) return;
+
+      const dot = svg('circle', {
+        cx: p[0].toFixed(1),
+        cy: p[1].toFixed(1),
+        r: '4.6',
+        fill: color,
+        stroke: 'var(--surface)',
+        'stroke-width': '1.5',
+        style: 'cursor:pointer',
+      });
+
+      dot.addEventListener('mousemove', (ev) => {
+        if (ev instanceof MouseEvent) tip(ev, onTip(idx));
+      });
+      dot.addEventListener('mouseleave', hideTip);
+      node.append(dot);
+    });
+  };
+
+  return {
+    f,
+    s,
+    n,
+    b,
+    arr,
+    el,
+    svg,
+    mobile,
+    search,
+    tip,
+    hideTip,
+    exportSvg,
+    copyBtn,
+    legend,
+    barRow,
+    ring,
+    arrowDefs,
+    sortableHead,
+    plotSeries,
+  };
+})(matchMedia('(max-width:639px), (hover:none), (pointer:coarse)'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}').data;[function mountLhOverview(rt             , raw         )       {
+  const panel = document.getElementById('panel-overview');
+
+  if (panel === null) return;
+
+  const gn = (v         )                => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+  const rows = rt.arr(rt.f(raw, 'rows')).map((r) => ({
+    mode: rt.s(rt.f(r, 'mode')),
+    page: rt.s(rt.f(r, 'page')),
+    perf: gn(rt.f(r, 'perf')),
+    a11y: gn(rt.f(r, 'a11y')),
+    bp: gn(rt.f(r, 'bp')),
+    seo: gn(rt.f(r, 'seo')),
+    htmlHref: rt.s(rt.f(r, 'htmlHref')),
+  }));
+
+  const metrics = [
+    ['perf', 'Performance'],
+    ['a11y', 'Accessibility'],
+    ['bp', 'Best Practices'],
+    ['seo', 'SEO'],
+  ]         ;
+
+  const avgOf = (sub             , k                                )                => {
+    const ns = sub.map((r) => r[k]).filter((v)              => v !== null);
+
+    return ns.length === 0 ? null : ns.reduce((a, b) => a + b, 0) / ns.length;
+  };
+
+  const grid = rt.el('div', 'grid-2');
+
+  for (const mode of ['desktop', 'mobile']         ) {
+    const sub = rows.filter((r) => r.mode === mode);
+
+    if (sub.length === 0) continue;
+
+    const card = rt.el('section', 'card');
+
+    card.append(
+      rt.el('h2', undefined, `${mode === 'desktop' ? 'Desktop' : 'Mobile'} Averages (${String(sub.length)} pages)`),
+    );
+    const rings = rt.el('div', 'rings');
+
+    rings.style.marginTop = '16px';
+
+    for (const [key, label] of metrics) {
+      const score = avgOf(sub, key);
+
+      rings.append(score === null ? rt.el('div', 'ring-card', `${label}, No score`) : rt.ring(label, score));
+    }
+
+    card.append(rings);
+    grid.append(card);
+  }
+
+  panel.append(grid);
+
+  const pages = [...new Set(rows.map((r) => r.page))];
+  const dRows = new Map(rows.filter((r) => r.mode === 'desktop').map((r) => [r.page, r]));
+  const mRows = new Map(rows.filter((r) => r.mode === 'mobile').map((r) => [r.page, r]));
+
+  if (dRows.size > 0 && mRows.size > 0) {
+    const dCard = rt.el('section', 'card');
+    const dh = rt.el('div', 'card-head');
+    const ctls = rt.el('div', 'controls');
+    let metric                                 = 'perf';
+
+    const mBtns = metrics.map(([k, lbl]) => {
+      const btn = rt.el('button', 'ctl-btn', lbl);
+
+      btn.type = 'button';
+      btn.dataset['metric'] = k;
+      btn.addEventListener('click', () => {
+        metric = k;
+        drawDumb();
+      });
+      ctls.append(btn);
+
+      return btn;
+    });
+
+    dh.append(rt.el('h2', undefined, 'Desktop and Mobile Scores Compared'), ctls);
+    const leg = rt.el('div', 'legend-inline');
+    const dLeg = rt.el('span');
+    const dDotL = rt.el('span', 'legend-dot');
+    const mLeg = rt.el('span');
+    const mDotL = rt.el('span', 'legend-dot');
+
+    dDotL.style.background = 'var(--fg)';
+    mDotL.style.background = 'var(--accent)';
+    dLeg.append(dDotL, 'Desktop');
+    mLeg.append(mDotL, 'Mobile');
+    leg.append(dLeg, mLeg);
+
+    const body = rt.el('div');
+
+    const drawDumb = ()       => {
+      for (const b of mBtns) b.setAttribute('aria-pressed', String(b.dataset['metric'] === metric));
+
+      body.textContent = '';
+
+      const pairs = pages
+        .map((p) => ({ page: p, dv: dRows.get(p)?.[metric] ?? null, mv: mRows.get(p)?.[metric] ?? null }))
+        .filter((x)                                                => x.dv !== null && x.mv !== null)
+        .sort((a, b) => Math.abs(b.dv - b.mv) - Math.abs(a.dv - a.mv) || Math.min(a.dv, a.mv) - Math.min(b.dv, b.mv));
+
+      for (const { page, dv, mv } of pairs) {
+        const row = rt.el('div', 'dumb-row');
+        const track = rt.el('div', 'dumb-track');
+        const lo = Math.min(dv, mv);
+        const hi = Math.max(dv, mv);
+        const dDot = rt.el('span', dv === mv ? 'dumb-dot equal' : 'dumb-dot desktop');
+
+        dDot.style.left = `${String(dv)}%`;
+
+        if (dv === mv) track.append(dDot);
+        else {
+          const line = rt.el('span', 'dumb-line');
+          const mDot = rt.el('span', 'dumb-dot mobile');
+
+          // Stagger nearby markers vertically without changing their positions on the score axis.
+          track.style.setProperty('--separation', `${String(hi - lo)}cqi`);
+          line.style.left = `${String(lo)}%`;
+          line.style.width = `${String(hi - lo)}%`;
+          mDot.style.left = `${String(mv)}%`;
+          track.append(line, dDot, mDot);
+        }
+
+        track.addEventListener('mousemove', (ev) => {
+          if (ev instanceof MouseEvent)
+            rt.tip(ev, `${page}\nDesktop: ${String(dv)}, Mobile: ${String(mv)}, Gap: ${String(mv - dv)}`);
+        });
+        track.addEventListener('mouseleave', rt.hideTip);
+        const lbl = rt.el('span', 'bar-label', page);
+
+        if (!rt.mobile.matches) lbl.title = page;
+
+        row.append(lbl, track, rt.el('span', 'bar-val', `D ${String(dv)}, M ${String(mv)}`));
+        body.append(row);
+      }
+    };
+
+    drawDumb();
+    dCard.append(dh, leg, body);
+    panel.append(dCard);
+  }
+
+  const issues = rows
+    .filter((r) => (r.perf ?? 100) < 90 || (r.a11y ?? 100) < 90 || (r.bp ?? 100) < 90)
+    .sort((a, b) => (a.perf ?? 100) - (b.perf ?? 100));
+
+  if (issues.length > 0) {
+    const alertCard = rt.el('section', 'card');
+
+    alertCard.append(rt.el('h2', undefined, 'Priority Alerts: Performance, Accessibility or Best Practices Below 90'));
+    const box = rt.el('div');
+
+    box.style.marginTop = '16px';
+
+    for (const r of issues) {
+      const div = rt.el('div', 'alert-row');
+
+      div.append(
+        rt.el('span', 'mono', `[${r.mode}] ${r.page}`),
+        rt.el(
+          'span',
+          'chip chip-bad',
+          `Performance ${String(r.perf ?? 'n/a')}, Accessibility ${String(r.a11y ?? 'n/a')}, Best Practices ${String(r.bp ?? 'n/a')}`,
+        ),
+      );
+
+      if (/^(?:runs\/\d+\/)?files\//.test(r.htmlHref)) {
+        const audit = rt.el('a', 'pill-link', 'Open audit ↗');
+
+        audit.href = r.htmlHref;
+        div.append(audit);
+      }
+
+      box.append(div);
+    }
+
+    alertCard.append(box);
+    panel.prepend(alertCard);
+  }
+},function mountLhMatrix(rt             , raw         )       {
+  const panel = document.getElementById('panel-matrix');
+
+  if (panel === null) return;
+
+  const gn = (v         )                => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+  const rows = rt.arr(rt.f(raw, 'rows')).map((r) => ({
+    mode: rt.s(rt.f(r, 'mode')),
+    page: rt.s(rt.f(r, 'page')),
+    perf: gn(rt.f(r, 'perf')),
+    a11y: gn(rt.f(r, 'a11y')),
+    bp: gn(rt.f(r, 'bp')),
+    seo: gn(rt.f(r, 'seo')),
+    fcp: rt.s(rt.f(r, 'fcp')),
+    lcp: rt.s(rt.f(r, 'lcp')),
+    tbt: rt.s(rt.f(r, 'tbt')),
+    cls: rt.s(rt.f(r, 'cls')),
+    htmlHref: rt.s(rt.f(r, 'htmlHref')),
+    jsonHref: rt.s(rt.f(r, 'jsonHref')),
+  }));
+
+  const tone = (v               )         =>
+    v === null ? '' : v >= 90 ? 'cell-ok' : v >= 50 ? 'cell-warn' : 'cell-bad';
+
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const ctls = rt.el('div', 'controls');
+  const search = rt.search('Filter pages');
+  const modeSel = rt.el('select', 'select-input');
+
+  modeSel.setAttribute('aria-label', 'Audit device');
+  const lowBtn = rt.el('button', 'ctl-btn', 'Only < 90');
+
+  lowBtn.type = 'button';
+
+  for (const [v, l] of [
+    ['all', 'Mode: Both'],
+    ['desktop', 'Desktop'],
+    ['mobile', 'Mobile'],
+  ]         ) {
+    const opt = rt.el('option', undefined, l);
+
+    opt.value = v;
+    modeSel.append(opt);
+  }
+
+  ctls.append(search, modeSel, lowBtn);
+  head.append(rt.el('h2', undefined, 'Core Web Vitals Matrix'), ctls);
+  const wrap = rt.el('div', 'table-wrap');
+  let onlyLow = false;
+  let sortKey = 'perf';
+  let sortAsc = true;
+
+  const cols = [
+    { label: 'Mode' },
+    { label: 'Page', key: 'page' },
+    { label: 'Performance', key: 'perf', num: true },
+    { label: 'Accessibility', key: 'a11y', num: true },
+    { label: 'Best Practices', key: 'bp', num: true },
+    { label: 'SEO', full: 'Search Engine Optimization', key: 'seo', num: true },
+    { label: 'FCP', full: 'First Contentful Paint', key: 'fcp', num: true },
+    { label: 'LCP', full: 'Largest Contentful Paint', key: 'lcp', num: true },
+    { label: 'TBT', full: 'Total Blocking Time', key: 'tbt', num: true },
+    { label: 'CLS', full: 'Cumulative Layout Shift', key: 'cls', num: true },
+    { label: 'Report' },
+  ]         ;
+
+  const valOf = (r                       , k        )                  => {
+    if (k === 'page') return r.page;
+
+    if (k === 'cls' || k === 'fcp' || k === 'lcp' || k === 'tbt') {
+      const value = Number.parseFloat(r[k]);
+
+      return /[0-9\s]s$/.test(r[k]) ? value * 1000 : value;
+    }
+
+    if (k === 'a11y') return r.a11y ?? Number.NaN;
+
+    if (k === 'bp') return r.bp ?? Number.NaN;
+
+    if (k === 'seo') return r.seo ?? Number.NaN;
+
+    return r.perf ?? Number.NaN;
+  };
+
+  const table = rt.el('table');
+  const tbody = rt.el('tbody');
+
+  const draw = ()       => {
+    lowBtn.setAttribute('aria-pressed', String(onlyLow));
+    const q = search.value.trim().toLowerCase();
+
+    const filtered = rows
+      .filter((r) => modeSel.value === 'all' || r.mode === modeSel.value)
+      .filter((r) => r.page.toLowerCase().includes(q))
+      .filter((r) =>
+        !onlyLow ? true : (r.perf ?? 100) < 90 || (r.a11y ?? 100) < 90 || (r.bp ?? 100) < 90 || (r.seo ?? 100) < 90,
+      );
+
+    filtered.sort((a, b) => {
+      const av = valOf(a, sortKey);
+      const bv = valOf(b, sortKey);
+
+      if (Number.isNaN(av)) return Number.isNaN(bv) ? 0 : 1;
+
+      if (Number.isNaN(bv)) return -1;
+
+      const cmp = typeof av === 'string' && typeof bv === 'string' ? av.localeCompare(bv) : Number(av) - Number(bv);
+
+      return sortAsc ? cmp : -cmp;
+    });
+
+    tbody.textContent = '';
+
+    for (const r of filtered) {
+      const tr = rt.el('tr');
+      const tdLinks = rt.el('td');
+
+      if (/^(?:runs\/\d+\/)?files\//.test(r.htmlHref)) {
+        const a = rt.el('a', undefined, 'HTML');
+
+        a.href = r.htmlHref;
+        tdLinks.append(a);
+      }
+
+      if (/^(?:runs\/\d+\/)?files\//.test(r.jsonHref)) {
+        if (tdLinks.childNodes.length > 0) tdLinks.append(', ');
+
+        const a = rt.el('a', undefined, 'JSON');
+
+        a.href = r.jsonHref;
+        tdLinks.append(a);
+      }
+
+      const clsVal = Number.parseFloat(r.cls);
+
+      const clsCls = Number.isFinite(clsVal)
+        ? clsVal <= 0.1
+          ? 'num cell-ok'
+          : clsVal <= 0.25
+            ? 'num cell-warn'
+            : 'num cell-bad'
+        : 'num';
+
+      tr.append(
+        rt.el('td', 'mono', r.mode),
+        rt.el('td', 'mono addr', r.page),
+        rt.el('td', `num ${tone(r.perf)}`, r.perf === null ? 'n/a' : String(r.perf)),
+        rt.el('td', `num ${tone(r.a11y)}`, r.a11y === null ? 'n/a' : String(r.a11y)),
+        rt.el('td', `num ${tone(r.bp)}`, r.bp === null ? 'n/a' : String(r.bp)),
+        rt.el('td', `num ${tone(r.seo)}`, r.seo === null ? 'n/a' : String(r.seo)),
+        rt.el('td', 'num', r.fcp),
+        rt.el('td', 'num', r.lcp),
+        rt.el('td', 'num', r.tbt),
+        rt.el('td', clsCls, r.cls),
+        tdLinks,
+      );
+      tbody.append(tr);
+    }
+  };
+
+  const thead = rt.sortableHead(cols, { key: sortKey, asc: sortAsc }, (key, asc) => {
+    sortKey = key;
+    sortAsc = asc;
+    draw();
+  });
+
+  table.append(thead, tbody);
+  wrap.append(table);
+  search.addEventListener('input', draw);
+  modeSel.addEventListener('change', draw);
+  lowBtn.addEventListener('click', () => {
+    onlyLow = !onlyLow;
+    draw();
+  });
+  draw();
+  card.append(head, wrap);
+  panel.append(card);
+},function mountLhFindings(rt             , raw         )       {
+  const findPanel = document.getElementById('panel-findings');
+
+  if (findPanel === null) return;
+
+  const findings = rt.arr(rt.f(raw, 'findings')).map((x) => ({
+    mode: rt.s(rt.f(x, 'mode')),
+    page: rt.s(rt.f(x, 'page')),
+    category: rt.s(rt.f(x, 'category')),
+    audit: rt.s(rt.f(x, 'audit')),
+    score: rt.n(rt.f(x, 'score')),
+    finding: rt.s(rt.f(x, 'finding')),
+  }));
+
+  const card = rt.el('section', 'card');
+
+  card.append(rt.el('h2', undefined, 'Root-Cause Findings (grouped by audit)'));
+
+  if (findings.length === 0) {
+    card.append(rt.el('div', 'empty', 'No non-perfect audits recorded.'));
+  } else {
+    const grouped = new Map                                                                     ();
+
+    for (const f of findings) {
+      const prev = grouped.get(f.audit) ?? { category: f.category, score: f.score, items: [] };
+
+      prev.score = Math.min(prev.score, f.score);
+      prev.items.push(f);
+      grouped.set(f.audit, prev);
+    }
+
+    const box = rt.el('div');
+
+    box.style.marginTop = '16px';
+
+    for (const [audit, g] of [...grouped.entries()].sort(
+      (a, b) => a[1].score - b[1].score || b[1].items.length - a[1].items.length,
+    )) {
+      const c = rt.el('div', 'cause-card');
+      const ch = rt.el('div', 'card-head');
+
+      ch.style.marginBottom = '8px';
+      ch.append(
+        rt.el('strong', undefined, audit),
+        rt.el(
+          'span',
+          `chip ${g.score < 50 ? 'chip-bad' : 'chip-warn'}`,
+          `${g.category}, ${String(g.items.length)} hit(s), min ${String(g.score)}`,
+        ),
+      );
+      c.append(ch);
+
+      for (const mode of ['desktop', 'mobile']) {
+        const items = g.items.filter((item) => item.mode === mode);
+
+        if (items.length === 0) continue;
+
+        const section = rt.el('section', `finding-mode ${mode}`);
+        const list = rt.el('ul');
+
+        for (const item of items) list.append(rt.el('li', 'muted', `${item.page} (${item.finding})`));
+
+        section.append(rt.el('strong', undefined, mode === 'desktop' ? 'Desktop' : 'Mobile'), list);
+        c.append(section);
+      }
+
+      box.append(c);
+    }
+
+    card.append(box);
+  }
+
+  findPanel.append(card);
+},function mountLhImagesAndTrends(rt             , raw         )       {
+  const images = rt.arr(rt.f(raw, 'images')).map((x) => ({
+    mode: rt.s(rt.f(x, 'mode')),
+    page: rt.s(rt.f(x, 'page')),
+    previewSrc: rt.s(rt.f(x, 'previewSrc')),
+    file: rt.s(rt.f(x, 'file')),
+    width: rt.n(rt.f(x, 'width')),
+    mime: rt.s(rt.f(x, 'mime')),
+    kb: rt.n(rt.f(x, 'kb')),
+  }));
+
+  const imgPanel = document.getElementById('panel-images');
+
+  if (imgPanel !== null) {
+    const card = rt.el('section', 'card');
+    const head = rt.el('div', 'card-head');
+    const search = rt.search('Filter images');
+
+    head.append(rt.el('h2', undefined, 'Optimized /_next/image requests (heaviest first)'), search);
+    const wrap = rt.el('div', 'table-wrap');
+
+    if (images.some((im) => /^https?:/.test(im.previewSrc))) {
+      head.append(
+        rt.el(
+          'p',
+          'card-note',
+          'Previews load from the live site and may change. The measurements reflect the audit date.',
+        ),
+      );
+    }
+
+    const drawImgs = ()       => {
+      const q = search.value.trim().toLowerCase();
+
+      const filtered = images
+        .filter((im) => `${im.page} ${im.file} ${im.mime}`.toLowerCase().includes(q))
+        .sort((a, b) => b.kb - a.kb);
+
+      const table = rt.el('table');
+      const thead = rt.el('thead');
+      const hr = rt.el('tr');
+
+      for (const h of ['Preview', 'Mode', 'Page', 'File', 'Width', 'Format', 'Transfer'])
+        hr.append(rt.el('th', h === 'Width' || h === 'Transfer' ? 'num' : undefined, h));
+
+      thead.append(hr);
+      const tbody = rt.el('tbody');
+
+      for (const im of filtered) {
+        const tr = rt.el('tr');
+        const tdP = rt.el('td');
+
+        if (im.previewSrc.length > 0) {
+          const img = rt.el('img', 'thumb');
+
+          img.alt = im.file;
+          img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
+          img.src = im.previewSrc;
+          tdP.append(img);
+        }
+
+        tr.append(
+          tdP,
+          rt.el('td', 'mono', im.mode),
+          rt.el('td', 'mono addr', im.page),
+          rt.el('td', 'mono addr', im.file),
+          rt.el('td', 'num', `${String(im.width)} px`),
+          rt.el('td', 'mono', im.mime),
+          rt.el('td', 'num', `${im.kb.toFixed(1)} KiB`),
+        );
+        tbody.append(tr);
+      }
+
+      table.append(thead, tbody);
+      wrap.textContent = '';
+      wrap.append(table);
+    };
+
+    search.addEventListener('input', drawImgs);
+    drawImgs();
+    card.append(head, wrap);
+    imgPanel.append(card);
+  }
+
+  const trendsPanel = document.getElementById('panel-trends');
+
+  const scoreText = (score        )         => (Number.isFinite(score) ? String(Math.round(score)) : 'n/a');
+
+  const trendRuns = rt.arr(rt.f(raw, 'trends')).map((t) => ({
+    run: rt.s(rt.f(t, 'run')),
+    dPerf: rt.n(rt.f(t, 'dPerf'), Number.NaN),
+    mPerf: rt.n(rt.f(t, 'mPerf'), Number.NaN),
+    dSeo: rt.n(rt.f(t, 'dSeo'), Number.NaN),
+  }));
+
+  if (trendsPanel !== null) {
+    const card = rt.el('section', 'card');
+
+    card.append(
+      rt.el('h2', undefined, 'Multi-Run Performance & SEO Trends'),
+      rt.legend([
+        { color: 'var(--fg)', label: 'Desktop performance', shape: 'line' },
+        { color: 'var(--accent)', label: 'Mobile performance', shape: 'line' },
+        { color: 'var(--ok)', label: 'Desktop SEO', shape: 'line' },
+      ]),
+    );
+
+    if (trendRuns.length >= 2) {
+      const ordered = [...trendRuns].reverse();
+      const wrap = rt.el('div', 'chart-scroll');
+
+      wrap.style.margin = '16px 0';
+      card.append(wrap);
+
+      const renderChart = (sw        )       => {
+        if (sw <= 0) return;
+
+        const sh = 260;
+        const padL = 52;
+        const labelWidth = Math.max(...ordered.map((r) => (r.run.length + 1) * 8));
+        const padR = Math.max(20, labelWidth / 2 + 4);
+        const padT = 24;
+        const padB = 42;
+
+        const svg = rt.svg('svg', {
+          viewBox: `0 0 ${String(sw)} ${String(sh)}`,
+          class: 'svg-chart',
+        });
+
+        for (const tick of [0, 25, 50, 75, 90, 100]) {
+          const y = padT + (1 - tick / 100) * (sh - padT - padB);
+
+          svg.append(
+            rt.svg('line', {
+              x1: String(padL),
+              x2: String(sw - padR),
+              y1: y.toFixed(1),
+              y2: y.toFixed(1),
+              stroke: tick === 90 ? 'var(--border)' : 'var(--border-soft)',
+              'stroke-dasharray': tick === 90 ? '4 4' : '',
+            }),
+          );
+
+          const lbl = rt.svg('text', {
+            x: String(padL - 10),
+            y: (y + 4).toFixed(1),
+            'text-anchor': 'end',
+            fill: 'var(--muted)',
+            'font-size': '13',
+            'font-family': 'var(--mono)',
+          });
+
+          lbl.textContent = String(tick);
+          svg.append(lbl);
+        }
+
+        const slots = Math.min(ordered.length, Math.max(2, Math.floor((sw - padL - padR) / (labelWidth + 12)) + 1));
+
+        const labels = new Set(
+          Array.from({ length: slots }, (_, i) => Math.round((i * (ordered.length - 1)) / (slots - 1))),
+        );
+
+        ordered.forEach((r, idx) => {
+          if (!labels.has(idx)) return;
+
+          const x = padL + (idx / Math.max(1, ordered.length - 1)) * (sw - padL - padR);
+
+          const xl = rt.svg('text', {
+            x: x.toFixed(1),
+            y: String(sh - 12),
+            'text-anchor': 'middle',
+            fill: 'var(--muted)',
+            'font-size': '12.5',
+            'font-family': 'var(--mono)',
+          });
+
+          xl.textContent = `#${r.run}`;
+          svg.append(xl);
+        });
+
+        const drawSeries = (vals                   , color        , name        )       => {
+          const pts = vals.map(
+            (v, i) =>
+              [
+                padL + (i / Math.max(1, vals.length - 1)) * (sw - padL - padR),
+                padT + (1 - v / 100) * (sh - padT - padB),
+              ]         ,
+          );
+
+          rt.plotSeries(
+            svg,
+            pts,
+            color,
+            (idx) => `Run #${ordered[idx]?.run ?? ''}, ${name} ${scoreText(vals[idx] ?? Number.NaN)}`,
+          );
+        };
+
+        drawSeries(
+          ordered.map((r) => r.dSeo),
+          'var(--ok)',
+          'Desktop SEO',
+        );
+        drawSeries(
+          ordered.map((r) => r.dPerf),
+          'var(--fg)',
+          'Desktop performance',
+        );
+        drawSeries(
+          ordered.map((r) => r.mPerf),
+          'var(--accent)',
+          'Mobile performance',
+        );
+        wrap.replaceChildren(svg);
+      };
+
+      let lastWidth = 0;
+
+      new ResizeObserver(() => {
+        const width = wrap.clientWidth;
+
+        if (!width || width === lastWidth) return;
+
+        lastWidth = width;
+        requestAnimationFrame(() => {
+          renderChart(width);
+        });
+      }).observe(wrap);
+    }
+
+    const bl = rt.el('div', 'bar-list');
+
+    bl.style.marginTop = '16px';
+
+    for (const tr of trendRuns)
+      bl.append(
+        rt.barRow(
+          `Run #${tr.run} (Desktop)`,
+          Number.isFinite(tr.dPerf) ? tr.dPerf : 0,
+          `Performance ${scoreText(tr.dPerf)}, Mobile ${scoreText(tr.mPerf)}, SEO ${scoreText(tr.dSeo)}`,
+          !Number.isFinite(tr.dPerf) ? '' : tr.dPerf >= 90 ? 'ok' : 'warn',
+        ),
+      );
+
+    card.append(bl);
+    trendsPanel.append(card);
+  }
+}].forEach((fn)=>fn(__rt,__data));})();(function initDashboardRows()       {
+  for (const group of document.querySelectorAll             ('.tabs,.controls,.layer-bar,.legend-row,.risk-strip')) {
+    const buttons = [...group.querySelectorAll                   (':scope > button, :scope > .tab-row > button')];
+    const first = buttons[0];
+
+    if (!first || buttons.length < 2) continue;
+
+    if (!('popover' in HTMLElement.prototype)) {
+      group.style.flexWrap = 'wrap';
+      continue;
+    }
+
+    const isTabs = group.classList.contains('tabs');
+    const row = isTabs ? group : document.createElement('div');
+
+    if (!isTabs) {
+      row.className = 'button-row';
+      first.before(row);
+      row.append(...buttons);
+    }
+
+    const more = document.createElement('button');
+    const list = document.createElement('div');
+
+    more.type = 'button';
+    more.className = 'ctl-btn more-toggle';
+    more.textContent = '+';
+    more.setAttribute('aria-label', isTabs ? 'More tabs' : 'More options');
+    list.className = 'more-list';
+    list.popover = 'auto';
+    more.popoverTargetElement = list;
+    row.append(more, list);
+
+    // A list of tabs holds tabs alone: the toggle stays beside it, and the tabs that do not fit get a list of theirs.
+    const tabRow = group.querySelector(':scope > .tab-row');
+
+    if (isTabs) {
+      list.setAttribute('role', 'tablist');
+      list.setAttribute('aria-label', 'More tabs');
+    }
+
+    const fit = ()       => {
+      if (!row.clientWidth) return;
+
+      const focused = document.activeElement;
+
+      if (list.matches(':popover-open')) list.hidePopover();
+
+      // The toggle changes the width of its parent. Always measure the same uncollapsed row first.
+      more.hidden = true;
+
+      if (tabRow === null) for (const button of buttons) row.insertBefore(button, more);
+      else tabRow.append(...buttons);
+
+      if (row.scrollWidth > row.clientWidth) {
+        more.hidden = false;
+        const active = buttons.find((b) => b.matches('[aria-selected=true],[aria-pressed=true]'));
+
+        for (const button of [...buttons].reverse()) {
+          if (button === active) continue;
+
+          list.prepend(button);
+
+          if (row.scrollWidth <= row.clientWidth) break;
+        }
+
+        if (row.scrollWidth > row.clientWidth && active) list.prepend(active);
+      }
+
+      if (focused instanceof HTMLButtonElement && buttons.includes(focused))
+        (list.contains(focused) ? more : focused).focus({ preventScroll: true });
+    };
+
+    list.addEventListener('beforetoggle', (event) => {
+      if (event.newState !== 'open') return;
+
+      const rect = more.getBoundingClientRect();
+      const right = rect.left > window.innerWidth / 2;
+
+      list.style.left = right ? 'auto' : String(rect.left) + 'px';
+      list.style.right = right ? String(window.innerWidth - rect.right) + 'px' : 'auto';
+      list.style.maxWidth = String((right ? rect.right : window.innerWidth - rect.left) - 12) + 'px';
+      const above = rect.bottom > window.innerHeight / 2;
+
+      list.style.top = above ? 'auto' : String(rect.bottom + 4) + 'px';
+      list.style.bottom = above ? String(window.innerHeight - rect.top + 4) + 'px' : 'auto';
+
+      for (const button of buttons) if (list.contains(button)) button.tabIndex = 0;
+    });
+
+    if (isTabs)
+      list.addEventListener('toggle', () => {
+        if (!list.matches(':popover-open')) return;
+
+        const bounds = list.getBoundingClientRect();
+
+        list.style.bottom = 'auto';
+        list.style.top = String(Math.max(8, Math.min(bounds.top, window.innerHeight - bounds.height - 8))) + 'px';
+      });
+
+    window.addEventListener('dash:tab', () => {
+      if (isTabs || row.clientWidth) fit();
+    });
+
+    if (!isTabs)
+      row.addEventListener('click', (event) => {
+        if (event.target !== more) fit();
+      });
+
+    fit();
+    let lastWidth = row.clientWidth;
+
+    new ResizeObserver(() => {
+      if (row.clientWidth === lastWidth) return;
+
+      lastWidth = row.clientWidth;
+      requestAnimationFrame(fit);
+    }).observe(row);
+  }
+})();</script>
+</body>
+</html>
