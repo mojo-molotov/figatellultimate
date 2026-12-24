@@ -495,18 +495,43 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
-  it('places a batch as far from the changes before it as from those after it', () => {
-    const change = (number: number, train: number) => ({ number, kind: 'change', train, base: 'dev' });
-    const train = (number: number) => ({ number, kind: 'train', train: null, base: 'dev' });
+  it.each([
+    ['trains of three and of one', [3, 0, 1]],
+    ['trains of one and of four', [1, 0, 4]],
+    ['a train and another batch', [2, 0, 0, 5]],
+    ['two batches, trains beyond', [5, 0, 0, 0, 2]],
+  ])('places a batch as far from what comes before it as from what comes after it: %s', (_, sizes) => {
+    // A size is a train and the changes it carries; none is a batch.
+    const drawn = sizes.flatMap((size, index) => {
+      const number = (index + 1) * 10;
+      const step = { number, head: '', isOpen: false, train: null };
 
-    const drawn = [change(1, 5), change(2, 5), change(3, 5), train(5), { ...train(6), kind: 'batch', base: 'main' }]
-      .concat([change(7, 9), train(9)])
-      .map((one) => ({ ...one, head: '', isOpen: false }));
+      return size === 0
+        ? [{ ...step, kind: 'batch', base: 'main' }]
+        : [
+            ...Array.from({ length: size }, (__, at) => ({
+              ...step,
+              number: number - size + at,
+              kind: 'change',
+              train: number,
+              base: 'dev',
+            })),
+            { ...step, kind: 'train', base: 'dev' },
+          ];
+    });
 
-    const xOf = (number: number) => flowLayout(drawn, 0).nodes.find((node) => node.number === number)?.x ?? Number.NaN;
+    const { nodes } = flowLayout(drawn, 0);
+    const batches = nodes.filter(({ kind }) => kind === 'batch');
 
-    expect(xOf(6) - xOf(3)).toBeGreaterThan(0);
-    expect(xOf(6) - xOf(3)).toBe(xOf(7) - xOf(6));
+    const sides = batches.map(({ x }) => {
+      const before = nodes.filter((node) => node.x < x).map((node) => x - node.x);
+      const after = nodes.filter((node) => node.x > x).map((node) => node.x - x);
+
+      return [Math.min(...before), Math.min(...after)];
+    });
+
+    expect(sides).toHaveLength(sizes.filter((size) => size === 0).length);
+    expect(sides.filter(([before, after]) => before !== after || before === 0)).toEqual([]);
   });
 
   it.each(['flow', 'trains', 'batches'])('lets go of what is selected in the %s drawing', async (tab) => {
