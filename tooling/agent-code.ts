@@ -39,7 +39,9 @@
  *       pushes the workflow needs.
  *     - A download runs nothing, and a source that is not exactly `<owner>/<repo>` never reaches git.
  *
- * Limitation: a picture that a shell would run is not recognized by its content, only by the command that runs it.
+ * Limitations: a picture that a shell would run is not recognized by its content, only by the command that runs it.
+ * `.claude/settings.json` holds rules for Claude Code's Bash tool: what is sent through its PowerShell tool, or spelled
+ * otherwise, goes past them, and branch protection and npm's trusted publishing stay the real stops.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
