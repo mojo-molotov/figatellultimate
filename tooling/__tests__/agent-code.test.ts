@@ -28,6 +28,9 @@ function temporary(): string {
   return folder;
 }
 
+/** Two halves of a mark that the scanner refuses here too: this file must not hold it whole. */
+const split = (start: string, end: string): string => start + end;
+
 const levelsOf = (path: string, text: string): string[] =>
   findingsIn(path, Buffer.from(text)).map(({ level }) => level);
 
@@ -89,10 +92,10 @@ describe('findingsIn', () => {
     ['the same in a long line, past its first piece', 'a.ts', `${'a'.repeat(3900)};${' '.repeat(400)}run();`],
     ['a program named like a font', 'fonts/solid.woff2', 'run();'],
     ['the same with a byte that no text holds', 'fonts/solid.woff2', '/*\0*/ run();'],
-    ['a task that starts with its folder', '.vscode/tasks.json', `"runOptions": { "runOn": "${'folder'}Open" }`],
-    ['the setting that lets it', '.vscode/settings.json', `"task.${'allow'}AutomaticTasks": "on"`],
-    ['orders read from a blockchain', 'conftest.py', `"method": "${'eth'}_getTransactionByHash"`],
-    ['a file that only the campaign writes', '.gitignore', `${'temp'}_auto_push.bat`],
+    ['a task that starts with its folder', '.vscode/tasks.json', split('"runOptions": { "runOn": "folder', 'Open" }')],
+    ['the setting that lets it', '.vscode/settings.json', split('"task.allow', 'AutomaticTasks": "on"')],
+    ['orders read from a blockchain', 'conftest.py', split('"method": "eth', '_getTransactionByHash"')],
+    ['a file that only the campaign writes', '.gitignore', split('temp', '_auto_push.bat')],
   ])('refuses %s', (_, path, text) => {
     expect(levelsOf(path, text)).toContain('stop');
   });
