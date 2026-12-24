@@ -145,7 +145,7 @@ A painted band narrows with the face that carries it, as `|cos(angle)|`. The sid
 | --- | --- | --- | --- | --- | --- |
 | Painted band | 42 px | 30 px | about 3 px | 47 px | 53 px |
 
-Widest with the cover flat, where no side should show, and nearly gone with the cover upright, where it should show most. A wider band only made the fault easier to see.
+Wide with the cover near flat on either side, where no side should show (the perspective enlarges it past 42 px on the way back down), and nearly gone with the free edge upright, near 30 %, where it should show most. A wider band only made the fault easier to see.
 
 Now a small four-sided face stands at the free edge. With `t` the thickness and `a` the angle of the paper there:
 
