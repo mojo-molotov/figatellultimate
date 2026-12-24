@@ -248,5 +248,5 @@ git branch --force dev origin/dev
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked. Nor `train/*`: its passengers would become one commit, their messages lost and none of them revertible alone.
 - Never push to a train once it exists: what it carries was tested because it boarded by pull request (the `pre-push` hook refuses it). One exception, for both rules: the merge of `dev` into a train that conflicts with it ("A train", step 3).
-- Push and merge when the user asks for it, or has said once and for all that finished work goes out.
-- GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.
+- Push finished work, with its pull request, and merge its train without asking each time. A batch, a release and a hotfix wait for the user's word.
+- GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing and give the exact steps, one at a time; never change one, even with their agreement.

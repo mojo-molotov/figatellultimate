@@ -86,7 +86,7 @@ Write GitHub issues, pull requests and **all comments** on them in **English**. 
 4. **Implement** the smallest increment that makes the tests pass, one module at a time.
 5. **Document in the code**, as above; the README only if the usage example changes.
 6. **Check**: `pnpm check` from the repository root; the example's `example:build`, `example:verify` and `example:browse` when it is affected; real browsers (`pnpm test:browser`) for components.
-7. **Prepare the review**: a changeset for changed packages, the result summarized, a Conventional Commit message proposed. **Commit only on request**, push only on request.
+7. **Prepare the review**: a changeset for changed packages, the result summarized, a Conventional Commit message proposed. **Finished work is committed and pushed without asking**, on its own branch, with its pull request; a merge into `main` and a publication wait for the user's word.
 
 ### The todolist
 
