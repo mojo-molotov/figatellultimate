@@ -543,7 +543,6 @@ describe('install', () => {
     const old = {
       type: 'command',
       command: `node "${join(home, '.agent-guard', 'agent-guard.mjs')}" claude`,
-      timeout: 10,
     };
 
     mkdirSync(join(file, '..'), { recursive: true });
