@@ -1,6 +1,6 @@
 ---
 name: agent-code-review
-description: Review what an agent would obey or run - a third-party skill, plugin, MCP server or hook before it is installed, updated or copied from - whatever the tool (Claude Code, Codex, Cursor, Copilot, Gemini, Grok). Use this skill whenever someone is about to find, install, add or update one of those, pastes an install command or a script to pipe into a shell, asks whether one is safe, or does the weekly search for skills. Never a step of an ordinary pull request.
+description: Review what an agent would obey or run - a third-party skill, plugin, MCP server or hook before it is installed, updated or copied from - whatever the tool (Claude Code, Codex, Cursor, Copilot, Gemini, Grok). Use this skill whenever someone is about to find, install, add or update one of those, pastes an install command or a script to pipe into a shell, asks whether one is safe, or does the weekly search for skills, and when a repository or a machine may already be infected. Never a step of an ordinary pull request.
 ---
 
 # Review code meant for agents
@@ -91,7 +91,7 @@ The PolinRider campaign needs no agent. With a stolen token, it rewrites commits
 - **A force-push after a reading is a new pull request**: compare the head with the SHA that was read, and read its timeline, not only its final diff. A commit unsigned, or with another committer, from someone who usually signs is a question to ask them elsewhere than in that pull request.
 - **Never approve a fork's workflow run before reading that very commit**: approval is what kept one of the four projects clean.
 - **A date proves nothing**, nor does a message: commits named "remove malware" still held it.
-- **If it ran on a machine**, cleaning the repository is not enough: that machine infects it again. Follow the section below, from a clean one.
+- **If it ran on a machine, or reached a branch**, removing the file is not enough: the machine infects the repository again, and a branch left behind brings it back. Follow [references/recovery.md](references/recovery.md): close the doors, find it on every branch, repair or rebuild the history, reopen.
 
 ## If a bad one is already installed
 
