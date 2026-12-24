@@ -32,6 +32,7 @@ describe('the button of the animations', () => {
       url: 'https://reports.test/',
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
     });
+
     const { document, localStorage } = window;
 
     const said = () => [...document.querySelectorAll('[data-report-motion]')].map(({ textContent }) => textContent);
