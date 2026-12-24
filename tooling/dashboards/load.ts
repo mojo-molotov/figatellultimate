@@ -3,19 +3,21 @@
  *
  * Modular tabs: Overview (tightest budgets, build times, generated sizes & runner telemetry), Budgets (clickable risk
  * summary strip, category buttons, 100% ceiling marker, sort & search), Wire Navigation (interactive stacked series
- * chart), Pages & Assets (stacked HTML + JS Gzip/Raw chart + table), and Pagination (Scandola two-series paired
- * latency bars + spacious labeled click-burst sparklines).
+ * chart), Pages & Assets (stacked HTML + JS chart, Raw, Gzip or Brotli, + table), and Pagination (Scandola two-series
+ * paired latency bars + spacious labeled click-burst sparklines).
  */
 import {
   arr,
+  type DashboardKpi,
+  type DashboardRun,
+  type DashRuntime,
   f,
   num,
   renderDashboardPage,
+  runOf,
   str,
-  type DashboardKpi,
-  type DashRuntime,
-  type PreviousRunLink,
 } from './kit.ts';
+import { BROTLI_LABEL } from '../sizes.ts';
 
 const fmtKb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
 
@@ -107,6 +109,50 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
 
   const sizes = rt.f(raw, 'sizes');
   const env = rt.f(raw, 'environment');
+  const shell = rt.f(raw, 'shell');
+  const transitions = rt.f(raw, 'transitions');
+
+  if (shell !== undefined || transitions !== undefined) {
+    const kib = (bytes: unknown): string => `${(rt.n(bytes) / 1024).toFixed(1)} KiB`;
+    const card = rt.el('section', 'card');
+    const tiles = rt.el('div', 'stat-grid');
+
+    card.append(
+      rt.el('h2', undefined, 'First Load and Page Changes'),
+      rt.el('p', 'card-note', 'The shell is fetched once and kept: changing page then costs what follows.'),
+    );
+
+    const items: [string, string][] = [
+      ...(shell === undefined
+        ? []
+        : ([
+            [
+              'Shell, scripts of every page (gzip)',
+              `${kib(rt.f(rt.f(shell, 'scripts'), 'gzip'))}, ${String(rt.n(rt.f(shell, 'files')))} files`,
+            ],
+          ] satisfies [string, string][])),
+      ...(transitions === undefined
+        ? []
+        : ([
+            ['A page change, median', kib(rt.f(transitions, 'medianBytes'))],
+            ['Its JavaScript alone, median', kib(rt.f(transitions, 'medianScriptBytes'))],
+            [
+              `The heaviest: ${rt.s(rt.f(rt.f(transitions, 'heaviest'), 'step'))}`,
+              kib(rt.f(rt.f(transitions, 'heaviest'), 'bytes')),
+            ],
+          ] satisfies [string, string][])),
+    ];
+
+    for (const [label, value] of items) {
+      const tile = rt.el('div', 'stat-tile');
+
+      tile.append(rt.el('div', 'kpi-label', label), rt.el('div', 'mono', value));
+      tiles.append(tile);
+    }
+
+    card.append(tiles);
+    overview.append(card);
+  }
 
   if (sizes !== undefined || env !== undefined) {
     const tele = rt.el('section', 'card');
@@ -398,10 +444,9 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
 
   const pages = rt.arr(rt.f(raw, 'pages')).map((p) => ({
     url: rt.s(rt.f(p, 'url')),
-    htmlBytes: rt.n(rt.f(p, 'htmlBytes')),
-    htmlGzipBytes: rt.n(rt.f(p, 'htmlGzipBytes')),
-    scriptsBytes: rt.n(rt.f(p, 'scriptsBytes')),
-    scriptsGzipBytes: rt.n(rt.f(p, 'scriptsGzipBytes')),
+    html: rt.f(p, 'html'),
+    scripts: rt.f(p, 'scripts'),
+    own: rt.f(p, 'ownScripts'),
   }));
 
   const pagesPanel = document.getElementById('panel-pages');
@@ -410,13 +455,27 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
     const card = rt.el('section', 'card');
     const head = rt.el('div', 'card-head');
     const ctls = rt.el('div', 'controls');
-    let gzipMode = true;
-    const gzBtn = rt.el('button', 'ctl-btn', 'Gzip');
-    const rawBtn = rt.el('button', 'ctl-btn', 'Raw');
+    let mode = 'gzip';
 
-    gzBtn.type = 'button';
-    rawBtn.type = 'button';
-    ctls.append(gzBtn, rawBtn);
+    const modes = [
+      ['raw', 'Raw'],
+      ['gzip', 'Gzip'],
+      ['brotli', rt.s(rt.f(raw, 'brotliLabel'))],
+    ] as const;
+
+    const buttons = modes.map(([key, label]) => {
+      const button = rt.el('button', 'ctl-btn', label);
+
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        mode = key;
+        drawPages();
+      });
+
+      return { key, button };
+    });
+
+    ctls.append(...buttons.map(({ button }) => button));
     head.append(rt.el('h2', undefined, 'Page Payload Sizes (HTML + JS)'), ctls);
     const chartBox = rt.el('div', 'bar-list');
     const wrap = rt.el('div', 'table-wrap');
@@ -424,19 +483,25 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
     wrap.style.marginTop = '20px';
 
     const drawPages = (): void => {
-      rawBtn.setAttribute('aria-pressed', String(!gzipMode));
-      gzBtn.setAttribute('aria-pressed', String(gzipMode));
+      for (const { key, button } of buttons) button.setAttribute('aria-pressed', String(key === mode));
 
-      const maxTot = Math.max(
-        1,
-        ...pages.map((p) => (gzipMode ? p.htmlGzipBytes + p.scriptsGzipBytes : p.htmlBytes + p.scriptsBytes)),
-      );
+      const shown = pages.map((p) => ({
+        url: p.url,
+        h: rt.n(rt.f(p.html, mode)),
+        j: rt.n(rt.f(p.scripts, mode)),
+        // Not measured: said so, never shown as zero.
+        cells: [[p.html], [p.scripts], [p.own], [p.html, p.scripts]].map((parts) => {
+          const sizes = parts.map((part) => rt.f(part, mode));
+
+          return sizes.includes(undefined) ? 'n/a' : kb(sizes.reduce<number>((total, size) => total + rt.n(size), 0));
+        }),
+      }));
+
+      const maxTot = Math.max(1, ...shown.map(({ h, j }) => h + j));
 
       chartBox.textContent = '';
 
-      for (const p of pages) {
-        const h = gzipMode ? p.htmlGzipBytes : p.htmlBytes;
-        const j = gzipMode ? p.scriptsGzipBytes : p.scriptsBytes;
+      for (const { url, h, j } of shown) {
         const row = rt.el('div', 'bar-row');
         const track = rt.el('div', 'stack-track');
         const sH = rt.el('span', 'stack-seg');
@@ -448,10 +513,10 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
         sJ.style.background = 'var(--accent)';
         track.append(sH, sJ);
         track.addEventListener('mousemove', (ev) => {
-          if (ev instanceof MouseEvent) rt.tip(ev, `${p.url}\nHTML: ${kb(h)}, JS: ${kb(j)}`);
+          if (ev instanceof MouseEvent) rt.tip(ev, `${url}\nHTML: ${kb(h)}, JS: ${kb(j)}`);
         });
         track.addEventListener('mouseleave', rt.hideTip);
-        row.append(rt.el('span', 'bar-label', p.url), track, rt.el('span', 'bar-val', kb(h + j)));
+        row.append(rt.el('span', 'bar-label', url), track, rt.el('span', 'bar-val', kb(h + j)));
         chartBox.append(row);
       }
 
@@ -459,22 +524,16 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
       const thead = rt.el('thead');
       const hr = rt.el('tr');
 
-      for (const h of ['URL', 'HTML', 'Scripts', 'Total']) hr.append(rt.el('th', h === 'URL' ? undefined : 'num', h));
+      for (const h of ['URL', 'HTML', 'Scripts', 'Without the shell', 'Total'])
+        hr.append(rt.el('th', h === 'URL' ? undefined : 'num', h));
 
       thead.append(hr);
       const tbody = rt.el('tbody');
 
-      for (const p of pages) {
-        const h = gzipMode ? p.htmlGzipBytes : p.htmlBytes;
-        const j = gzipMode ? p.scriptsGzipBytes : p.scriptsBytes;
+      for (const { url, cells } of shown) {
         const tr = rt.el('tr');
 
-        tr.append(
-          rt.el('td', 'mono', p.url),
-          rt.el('td', 'num', kb(h)),
-          rt.el('td', 'num', kb(j)),
-          rt.el('td', 'num', kb(h + j)),
-        );
+        tr.append(rt.el('td', 'mono', url), ...cells.map((cell) => rt.el('td', 'num', cell)));
         tbody.append(tr);
       }
 
@@ -483,14 +542,6 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
       wrap.append(table);
     };
 
-    rawBtn.addEventListener('click', () => {
-      gzipMode = false;
-      drawPages();
-    });
-    gzBtn.addEventListener('click', () => {
-      gzipMode = true;
-      drawPages();
-    });
     drawPages();
     card.append(
       head,
@@ -654,14 +705,7 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
 }
 
 /** Renders the interactive Load & Wire-Budget Observatory HTML from `files/load-test.json`. */
-export function renderLoadDashboard(
-  rawJson: unknown,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
-  } = {},
-): string | undefined {
+export function renderLoadDashboard(rawJson: unknown, options: DashboardRun = {}): string | undefined {
   const times = arr(f(rawJson, 'times'));
   const budgets = arr(f(rawJson, 'budgets'));
 
@@ -711,8 +755,7 @@ export function renderLoadDashboard(
       budgets.length === 0
         ? 'No budget measurements available.'
         : `${String(budgets.length - passed)} over budget, ${String(tight)} within 5% of the limit. Review the tightest budgets first.`,
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'budgets', label: 'Budgets', badge: `${String(passed)}/${String(budgets.length)}` },
@@ -721,9 +764,8 @@ export function renderLoadDashboard(
       { id: 'pagination', label: 'Pagination' },
     ],
     kpis,
-    data: rawJson,
+    data: { ...(typeof rawJson === 'object' ? rawJson : {}), brotliLabel: BROTLI_LABEL },
     extraStyle: LOAD_STYLE,
-    previousRuns: options.previousRuns,
     clientFns: [mountLoadOverview, mountLoadBudgets, mountLoadNav, mountLoadPages, mountLoadPagination],
   });
 }

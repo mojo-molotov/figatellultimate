@@ -14,7 +14,7 @@ import {
 const tempDirs: string[] = [];
 
 const EXPECTED_META = JSON.stringify({
-  family: 'graphs',
+  family: 'arch-graphs',
   title: 'Graphs',
   published: '2026-12-20T18:00:00Z',
   run: { number: '12', url: 'https://github.com/mojo-molotov/figatellultimate/actions/runs/12' },
@@ -26,12 +26,12 @@ function createFixtureSite(): string {
 
   tempDirs.push(dir);
   mkdirSync(join(dir, '_history'), { recursive: true });
-  mkdirSync(join(dir, 'graphs', 'files'), { recursive: true });
+  mkdirSync(join(dir, 'arch-graphs', 'files'), { recursive: true });
 
   writeFileSync(join(dir, 'index.html'), '<h1>Index of /figatellultimate/</h1>', 'utf8');
-  writeFileSync(join(dir, 'graphs', 'index.html'), '<h1>Graphs #12</h1>', 'utf8');
-  writeFileSync(join(dir, 'graphs', 'files', 'graphs.json'), '{"nodes":4}', 'utf8');
-  writeFileSync(join(dir, '_history', 'graphs.json'), EXPECTED_META, 'utf8');
+  writeFileSync(join(dir, 'arch-graphs', 'index.html'), '<h1>Graphs #12</h1>', 'utf8');
+  writeFileSync(join(dir, 'arch-graphs', 'files', 'graphs.json'), '{"nodes":4}', 'utf8');
+  writeFileSync(join(dir, '_history', 'arch-graphs.json'), EXPECTED_META, 'utf8');
 
   return dir;
 }
@@ -55,14 +55,29 @@ describe('reports-freshness', () => {
     expect(expected.rootHtmlSha256).toBeDefined();
     expect(expected.families).toHaveLength(1);
     expect(expected.families[0]).toMatchObject({
-      family: 'graphs',
+      family: 'arch-graphs',
       provenance: {
         published: '2026-12-20T18:00:00Z',
         runNumber: '12',
         commitSha: 'abc1234',
       },
     });
-    expect(expected.families[0]?.assets.map((asset) => asset.relativePath)).toEqual(['graphs/files/graphs.json']);
+    expect(expected.families[0]?.assets.map((asset) => asset.relativePath)).toEqual(['arch-graphs/files/graphs.json']);
+  });
+
+  it('samples the newest run of a family that keeps several, by number and not by name', () => {
+    const siteDir = createFixtureSite();
+
+    for (const run of ['9', '10']) {
+      mkdirSync(join(siteDir, 'load', 'runs', run, 'files'), { recursive: true });
+      writeFileSync(join(siteDir, 'load', 'runs', run, 'files', 'load-test.json'), `{"run":${run}}`, 'utf8');
+    }
+
+    writeFileSync(join(siteDir, 'load', 'index.html'), '<h1>Load test #10</h1>', 'utf8');
+
+    const load = collectExpectedSite(siteDir).families.find(({ family }) => family === 'load');
+
+    expect(load?.assets.map((asset) => asset.relativePath)).toEqual(['load/runs/10/files/load-test.json']);
   });
 
   it('passes immediately with cache-busting query and no-cache header when live site matches', async () => {
@@ -74,10 +89,10 @@ describe('reports-freshness', () => {
       seenUrls.push(url);
       seenHeaders.push(init?.headers);
 
-      if (url.includes('/_history/graphs.json')) {
+      if (url.includes('/_history/arch-graphs.json')) {
         return okResponse(
           JSON.stringify({
-            family: 'graphs',
+            family: 'arch-graphs',
             title: 'Graphs',
             published: '2026-12-20T18:00:00Z',
             run: { number: '12', url: 'https://github.com/mojo-molotov/figatellultimate/actions/runs/12' },
@@ -86,9 +101,9 @@ describe('reports-freshness', () => {
         );
       }
 
-      if (url.includes('/graphs/files/graphs.json')) return okResponse('{"nodes":4}');
+      if (url.includes('/arch-graphs/files/graphs.json')) return okResponse('{"nodes":4}');
 
-      if (url.includes('/graphs/index.html')) return okResponse('<h1>Graphs #12</h1>');
+      if (url.includes('/arch-graphs/index.html')) return okResponse('<h1>Graphs #12</h1>');
 
       return okResponse('<h1>Index of /figatellultimate/</h1>');
     };
@@ -121,11 +136,11 @@ describe('reports-freshness', () => {
     const fetchImpl: FetchLike = (url) => {
       const stale = attempt === 0;
 
-      if (url.includes('/_history/graphs.json')) {
+      if (url.includes('/_history/arch-graphs.json')) {
         return okResponse(
           stale
             ? JSON.stringify({
-                family: 'graphs',
+                family: 'arch-graphs',
                 title: 'Graphs',
                 published: '2026-12-19T18:00:00Z',
                 run: { number: '11', url: 'https://example.com/run' },
@@ -135,9 +150,10 @@ describe('reports-freshness', () => {
         );
       }
 
-      if (url.includes('/graphs/files/graphs.json')) return okResponse(stale ? '{"nodes":3}' : '{"nodes":4}');
+      if (url.includes('/arch-graphs/files/graphs.json')) return okResponse(stale ? '{"nodes":3}' : '{"nodes":4}');
 
-      if (url.includes('/graphs/index.html')) return okResponse(stale ? '<h1>Graphs #11</h1>' : '<h1>Graphs #12</h1>');
+      if (url.includes('/arch-graphs/index.html'))
+        return okResponse(stale ? '<h1>Graphs #11</h1>' : '<h1>Graphs #12</h1>');
 
       return okResponse(stale ? '<h1>Old</h1>' : '<h1>Index of /figatellultimate/</h1>');
     };
@@ -160,10 +176,10 @@ describe('reports-freshness', () => {
     const siteDir = createFixtureSite();
 
     const fetchImpl: FetchLike = (url) => {
-      if (url.includes('/_history/graphs.json')) {
+      if (url.includes('/_history/arch-graphs.json')) {
         return okResponse(
           JSON.stringify({
-            family: 'graphs',
+            family: 'arch-graphs',
             title: 'Graphs',
             published: '2026-12-19T18:00:00Z',
             run: { number: '11', url: 'https://example.com/run' },
@@ -172,9 +188,9 @@ describe('reports-freshness', () => {
         );
       }
 
-      if (url.includes('/graphs/files/graphs.json')) return okResponse('missing', 404);
+      if (url.includes('/arch-graphs/files/graphs.json')) return okResponse('missing', 404);
 
-      if (url.includes('/graphs/index.html')) return okResponse('<h1>Graphs #11</h1>');
+      if (url.includes('/arch-graphs/index.html')) return okResponse('<h1>Graphs #11</h1>');
 
       return okResponse('<h1>Index of /figatellultimate/</h1>');
     };
@@ -191,9 +207,9 @@ describe('reports-freshness', () => {
     expect(result.ok).toBe(false);
     expect(result.attempts).toBe(2);
 
-    const metaFailure = result.failures.find((item) => item.family === 'graphs' && item.kind === 'metadata');
-    const htmlFailure = result.failures.find((item) => item.family === 'graphs' && item.kind === 'html');
-    const httpFailure = result.failures.find((item) => item.family === 'graphs' && item.kind === 'http');
+    const metaFailure = result.failures.find((item) => item.family === 'arch-graphs' && item.kind === 'metadata');
+    const htmlFailure = result.failures.find((item) => item.family === 'arch-graphs' && item.kind === 'html');
+    const httpFailure = result.failures.find((item) => item.family === 'arch-graphs' && item.kind === 'http');
 
     expect(metaFailure?.expected).toContain('run=12, commit=abc1234');
     expect(metaFailure?.served).toContain('run=11, commit=old9999');
@@ -202,7 +218,7 @@ describe('reports-freshness', () => {
 
     const formatted = formatFreshnessReport(result);
 
-    expect(formatted).toContain('[graphs] metadata');
+    expect(formatted).toContain('[arch-graphs] metadata');
     expect(formatted).toContain('run=12, commit=abc1234');
     expect(formatted).toContain('run=11, commit=old9999');
   });

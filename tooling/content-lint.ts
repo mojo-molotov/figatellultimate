@@ -6,8 +6,7 @@
  *
  * Key design decisions:
  *     - Line-oriented and dependency-free: fast enough to run inside unit tests, CLI checks or pre-publish hooks.
- *     - Tracks fenced code blocks (` ``` ` / `~~~`) so shell comments like `# comment` are never mistaken for `h1`
- *       headings.
+ *     - Its code left out as the core does (`withoutCode`): a shell's `# comment` is no heading, an example no image.
  *
  * Invariants, checked by `content-lint.test.ts`:
  *     - Well-structured Markdown produces zero issues, and fenced `#` comments are ignored.
@@ -18,6 +17,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { withoutCode } from '../packages/core/src/content/code.ts';
+
 /** One structure or accessibility issue detected in a Markdown document. */
 export interface ContentLintIssue {
   readonly line: number;
@@ -25,7 +26,6 @@ export interface ContentLintIssue {
   readonly message: string;
 }
 
-const FENCE = /^(?:`{3,}|~{3,})/;
 const HEADING = /^(#{1,6})\s+\S/;
 const IMAGE = /!\[([^\]]*)\]\([^)]+\)/g;
 
@@ -39,10 +39,10 @@ const IMAGE = /!\[([^\]]*)\]\([^)]+\)/g;
  * const issues = lintMarkdownContent('# Title\n\n### Skipped');
  */
 export function lintMarkdownContent(markdown: string): readonly ContentLintIssue[] {
-  const lines = markdown.split(/\r?\n/);
+  // A heading or an alternative text written as code alone is not empty: something stands for it.
+  const lines = withoutCode(markdown, 'x').split(/\r?\n/);
   const issues: ContentLintIssue[] = [];
   let inFrontmatter = lines[0]?.trim() === '---';
-  let inFence = false;
   let previousLevel = 0;
   let h1Count = 0;
 
@@ -56,13 +56,6 @@ export function lintMarkdownContent(markdown: string): readonly ContentLintIssue
 
       continue;
     }
-
-    if (FENCE.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-
-    if (inFence) continue;
 
     const headingMatch = HEADING.exec(line);
 
@@ -165,6 +158,12 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     process.exitCode = 1;
   } else {
     const files = targets.flatMap((target) => collectMarkdownFiles(target));
+
+    if (files.length === 0) {
+      process.stderr.write(`No Markdown file in ${targets.join(', ')}.\n`);
+      process.exit(1);
+    }
+
     const results = files.map((file) => ({ file, issues: lintMarkdownContent(readFileSync(file, 'utf8')) }));
     const hasIssues = results.some((result) => result.issues.length > 0);
 

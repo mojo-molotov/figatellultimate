@@ -2,7 +2,8 @@
  * `@figatellultimate/content-collections/llms`: a page's Markdown for LLMs, from its MDX source, what llms.txt links
  * (`llmsTxtOf` of `@figatellultimate/site` writes the file).
  *
- *     MDX source ──> remark (MDX, GFM) ──> mdast ──> leave out: ESM, failed expressions, comments, <llm-exclude>
+ *     MDX source ──> remark (MDX, GFM) ──> mdast ──> the page's own remark plugins
+ *                                                ──> leave out: ESM, failed expressions, comments, <llm-exclude>
  *                                                ──> a component: mapped to Markdown by the app, else its content
  *                                                ──> Markdown (remark-stringify)
  *
@@ -16,6 +17,9 @@
  *       app imports instead of the config, could not carry.
  *     - A mapped component's content converted from its own source, nested components included: the same function,
  *       on the source between its tags.
+ *     - The page's own remark plugins (`remarkPlugins`), run on the tree before the components are mapped: what they
+ *       change in the page changes here too. Rejected: the source rewritten by the site before the call, a second
+ *       reading of Markdown that missed a block in a list and ran past an empty one.
  *     - Here, in the adapter of the MDX tool, never in `@figatellultimate/site`, whose helpers have no dependency.
  *     - The rest as the author wrote it, through remark: GitHub's tables, code blocks and their meta, the typography.
  *
@@ -23,8 +27,11 @@
  *     - `<llm-exclude>`, ESM, failed expressions and comments are left out; code, tables and typography stay as
  *       written.
  *     - An unmapped component gives its content; a mapped one its Markdown, nested ones converted first.
+ *     - A node that a page's plugin brings is written by that plugin, inside a mapped component too, and the options
+ *       a page gives to `remark-gfm` are followed.
  *
- * Limitations: an expression that fails to evaluate or clone is left out of `props`.
+ * Limitations: an expression that fails to evaluate or clone is left out of `props`; an asynchronous plugin throws; a
+ * plugin that reads its file's data (`_meta`) finds none, only the page's text being given here.
  */
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
@@ -34,6 +41,7 @@ import { unified } from 'unified';
 
 import type { MdxEvaluation } from '@figatellultimate/core';
 
+import type { MdxPlugin } from './mdx.js';
 import { mdxText, readMdxValue, UNKNOWN } from './mdx-literals.js';
 
 /** A component's props as written in the content, with expressions evaluated in isolation. */
@@ -48,6 +56,8 @@ export interface LlmsMarkdownOptions {
   readonly components?: Readonly<Record<string, LlmsComponent>> | undefined;
   /** Limits of each isolated expression. Defaults: 100 ms and 32 MiB. */
   readonly evaluation?: MdxEvaluation | undefined;
+  /** The page's remark plugins that change its content; synchronous, and reading the text alone, never the file's data. */
+  readonly remarkPlugins?: readonly MdxPlugin[] | undefined;
 }
 
 /** The part of an mdast node this module reads and writes: structural, so that no cast is needed. */
@@ -143,31 +153,40 @@ function joined(children: readonly MdNode[], trimmed: boolean): MdNode[] {
 
 const STRINGIFY_OPTIONS = { bullet: '-', fences: true, rule: '-', emphasis: '_' } as const;
 
-const mdxProcessor = unified()
-  .use(remarkParse)
-  .use(remarkMdx)
-  .use(remarkGfm)
-  .use(remarkStringify, STRINGIFY_OPTIONS)
-  .freeze();
+/**
+ * The page's processor, made for each call: one already used keeps the syntax of its first plugins, so that the
+ * options a page gives to `remark-gfm` would change nothing.
+ */
+const processorOf = (plugins: readonly MdxPlugin[]) =>
+  unified()
+    .use(remarkParse)
+    .use(remarkMdx)
+    .use(remarkGfm)
+    .use(remarkStringify, STRINGIFY_OPTIONS)
+    .use([...plugins]);
+
+type MdxProcessor = ReturnType<typeof processorOf>;
 
 /** Serializes transformed mdast children directly without slicing raw source lines (avoiding blockquote `> ` leaks). */
-function stringifyChildren(children: readonly MdNode[]): string {
+function stringifyChildren(processor: MdxProcessor, children: readonly MdNode[]): string {
   if (children.length === 0) return '';
 
-  const tree = mdxProcessor.parse('');
+  const tree = processor.parse('');
   const root: MdNode = tree;
 
   root.children = [...children];
 
-  return mdxProcessor.stringify(tree).trimEnd();
+  return processor.stringify(tree).trimEnd();
 }
 
 /**
  * Strips MDX-only constructs and replaces components with their Markdown (mapped) or content (unmapped).
  *
+ * @param processor - The page's own, whose plugins may bring nodes that only they know how to write.
  * @param components - The app's components as Markdown.
  */
 function forLlms(
+  processor: MdxProcessor,
   components: Readonly<Record<string, LlmsComponent>>,
   evaluation?: MdxEvaluation,
 ): (tree: MdNode) => void {
@@ -194,7 +213,7 @@ function forLlms(
 
       if (component !== undefined) {
         visit(node);
-        const content = stringifyChildren(node.children ?? []);
+        const content = stringifyChildren(processor, node.children ?? []);
 
         return [{ type: 'html', value: component(propsOf(node, evaluation), content) }];
       }
@@ -213,7 +232,7 @@ function forLlms(
  * A page's Markdown for LLMs, from its MDX source.
  *
  * @param source - The page's MDX, its frontmatter apart (a generated entry's `body`).
- * @param options - `components`: the app's components as Markdown, by name.
+ * @param options - `components`: the app's components as Markdown, by name; `remarkPlugins`: the page's own plugins.
  * @returns The page's Markdown, ending with one newline. `<llm-exclude>`, ESM, failed expressions and comments are left out.
  *   A component becomes its mapped Markdown, or else its content. Code, tables and typography stay as written.
  *
@@ -221,9 +240,11 @@ function forLlms(
  * llmsMarkdownOf(entry.body, { components: { Callout: ({ type }, content) => `> **${String(type)}:** ${content}` } });
  */
 export function llmsMarkdownOf(source: string, options: LlmsMarkdownOptions = {}): string {
-  const tree = mdxProcessor.parse(source);
+  const processor = processorOf(options.remarkPlugins ?? []);
 
-  forLlms(options.components ?? {}, options.evaluation)(tree);
+  const markdown = processor
+    .use(() => forLlms(processor, options.components ?? {}, options.evaluation))
+    .processSync(source);
 
-  return `${mdxProcessor.stringify(tree).trimEnd()}\n`;
+  return `${String(markdown).trimEnd()}\n`;
 }

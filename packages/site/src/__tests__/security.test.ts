@@ -18,9 +18,19 @@ describe('contentSecurityPolicyOf', () => {
     expect(csp).toBe("default-src 'self'; base-uri 'self'; frame-ancestors 'none'; script-src 'self' 'nonce-abc123'");
   });
 
-  it('rejects invalid directive names, semicolons and CR/LF characters @allure.label.tag:security', () => {
+  it('takes a directive in any case for the one it names: a browser keeps the first of two', () => {
+    expect(contentSecurityPolicyOf({ 'Default-Src': ["'none'"], 'OBJECT-SRC': [] })).toBe(
+      "default-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    );
+  });
+
+  it('rejects invalid directive names, semicolons, commas and CR/LF characters @allure.label.tag:security', () => {
     expect(() => contentSecurityPolicyOf({ 'bad name': ["'self'"] })).toThrow(RangeError);
     expect(() => contentSecurityPolicyOf({ 'script-src': ["'self'; evil"] })).toThrow(RangeError);
+    // A comma ends the policy and starts another one.
+    expect(() => contentSecurityPolicyOf({ 'script-src': ['https://a.example, https://b.example'] })).toThrow(
+      RangeError,
+    );
     expect(() => contentSecurityPolicyOf({ 'script-src': ["'self'\r\nX-Injected: 1"] })).toThrow(RangeError);
   });
 });
@@ -58,6 +68,28 @@ describe('securityHeadersOf', () => {
   });
 });
 
+describe('the framing a site allows', () => {
+  // `frame-ancestors` wins over `X-Frame-Options` wherever a browser knows both.
+  it.each([
+    [undefined, undefined, "frame-ancestors 'none'"],
+    ['DENY', undefined, "frame-ancestors 'none'"],
+    ['SAMEORIGIN', undefined, "frame-ancestors 'self'"],
+    // The policy's own list, which the other header cannot say.
+    ['SAMEORIGIN', { 'Frame-Ancestors': ['https://a.example'] }, 'frame-ancestors https://a.example'],
+    ['SAMEORIGIN', { 'frame-ancestors': [] }, undefined],
+  ] as const)(
+    'is asked once for both headers, the policy’s own list first: %s and %j @allure.label.tag:security',
+    (frameOptions, csp, expected) => {
+      const headers = securityHeadersOf({ frameOptions, csp });
+
+      expect(headers['X-Frame-Options']).toBe(frameOptions ?? 'DENY');
+      expect(headers['Content-Security-Policy']?.split('; ').find((part) => /^frame-ancestors/i.test(part))).toBe(
+        expected,
+      );
+    },
+  );
+});
+
 describe('security header host exporters', () => {
   it('formats Netlify / Cloudflare _headers blocks and rejects injection @allure.label.tag:security', () => {
     const block = formatHeadersFile({ 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff' });
@@ -66,6 +98,8 @@ describe('security header host exporters', () => {
     expect(() => formatHeadersFile({ 'X-Bad: 1': 'ok' })).toThrow(RangeError);
     expect(() => formatHeadersFile({ 'X-Ok': 'a\nb' })).toThrow(RangeError);
     expect(() => formatHeadersFile({}, '/*\n/admin')).toThrow(RangeError);
+    expect(() => formatHeadersFile({ ' ': 'ok' })).toThrow(RangeError);
+    expect(() => formatHeadersFile({}, ' ')).toThrow(RangeError);
   });
 
   it('formats frozen vercel.json header rules and rejects injection @allure.label.tag:security', () => {
@@ -78,6 +112,8 @@ describe('security header host exporters', () => {
       headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
     });
     expect(() => formatVercelHeaders({ 'X-Ok': 'a\rb' })).toThrow(RangeError);
-    expect(() => formatVercelHeaders({}, '')).toThrow(RangeError);
+    expect(() => formatVercelHeaders({ 'X-Bad: 1': 'ok' })).toThrow(RangeError);
+    expect(() => formatVercelHeaders({ ' ': 'ok' })).toThrow(RangeError);
+    expect(() => formatVercelHeaders({}, ' ')).toThrow(RangeError);
   });
 });

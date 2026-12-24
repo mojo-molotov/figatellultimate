@@ -7,6 +7,7 @@ import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LazyTableOfContents, TableOfContents, type TableOfContentsLabels } from '../index.js';
+import { denyStorage } from './denied-storage.js';
 
 const HEADINGS: readonly Heading[] = [
   { id: 'titre', text: '«Titre»', depth: 1 },
@@ -142,21 +143,40 @@ describe('TableOfContents', () => {
     expect(nav.getAttribute('data-open')).toBe('true');
   });
 
-  it("on a wide screen: open by default, and the visitor's choice is remembered @allure.label.tag:navigation", async () => {
-    wideScreen(true);
-    const first = renderToc('remember:toc');
-    const toggle = within(first.nav).getByRole('button', { name: '«Sur cette page»' });
+  it.each([
+    { storage: 'allowed', prepare: () => undefined },
+    { storage: 'refused', prepare: denyStorage },
+  ])(
+    "on a wide screen: open by default, and the visitor's latest choice is remembered: storage $storage @allure.label.tag:navigation",
+    async ({ storage, prepare }) => {
+      prepare();
+      wideScreen(true);
+      const first = renderToc(`remember:toc-${storage}`);
+      const toggle = within(first.nav).getByRole('button', { name: '«Sur cette page»' });
 
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    await first.user.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    cleanup();
-    const again = renderToc('remember:toc');
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      await first.user.click(toggle);
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      cleanup();
+      const again = renderToc(`remember:toc-${storage}`);
 
-    expect(within(again.nav).getByRole('button', { name: '«Sur cette page»' }).getAttribute('aria-expanded')).toBe(
-      'false',
-    );
-  });
+      expect(within(again.nav).getByRole('button', { name: '«Sur cette page»' }).getAttribute('aria-expanded')).toBe(
+        'false',
+      );
+      cleanup();
+
+      // Storage works again, and another tab writes there: the latest choice is that one.
+      vi.restoreAllMocks();
+      wideScreen(true);
+      localStorage.setItem(`remember:toc-${storage}`, 'open');
+      window.dispatchEvent(new StorageEvent('storage', { key: `remember:toc-${storage}`, newValue: 'open' }));
+      const last = renderToc(`remember:toc-${storage}`);
+
+      expect(within(last.nav).getByRole('button', { name: '«Sur cette page»' }).getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+    },
+  );
 
   it('a drawer over the content (narrow screen): Escape from inside it closes it, the focus back on its handle @allure.label.tag:accessibility', async () => {
     wideScreen(false);

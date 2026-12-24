@@ -1,5 +1,5 @@
 /**
- * Dedicated mobile-first Architecture & Dependency Explorer (`graphs/index.html`).
+ * Dedicated mobile-first Architecture & Dependency Explorer (`arch-graphs/index.html`).
  *
  * Modular tabs: Workspace Map (full-width spacious layered SVG with port-distributed arrows & tiered arcs + Direct /
  * Transitive blast radius + Shortest Path A -> B tracer + zoom + SVG export + multi-column inspector), Package
@@ -8,7 +8,17 @@
  * `architecture.md`.
  */
 import { bfsReach, isolateGraph, dependencyLists } from './graph-inspector.ts';
-import { arr, f, renderDashboardPage, str, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import {
+  arr,
+  counted,
+  type DashboardKpi,
+  type DashboardRun,
+  type DashRuntime,
+  f,
+  renderDashboardPage,
+  runOf,
+  str,
+} from './kit.ts';
 
 import { compareGraphs, mountComparison, revisionDiagram, revisionGraphs } from './graph-comparison.ts';
 import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
@@ -460,7 +470,7 @@ function layoutMermaidNodes(
 }
 
 // Scale the current SVG in place so zoom never restarts Mermaid or loses a selection.
-function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
+export function graphZoom(rt: Pick<DashRuntime, 'el'>, canvas: HTMLElement) {
   const out = rt.el('button', 'ctl-btn', '−');
   const reset = rt.el('button', 'ctl-btn', '100%');
   const plus = rt.el('button', 'ctl-btn', '+');
@@ -493,8 +503,9 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
     svg.style.width = svg.style.minWidth = `${String(Math.floor(base * scale))}px`;
     reset.textContent = `${String(Math.round(scale * 100))}%`;
     reset.setAttribute('aria-label', `${reset.textContent} Reset zoom`);
-    out.disabled = scale <= 0.25;
-    plus.disabled = scale >= 2;
+    // Not `disabled`: a button reached by keyboard would lose the focus at the very press that takes it to its bound.
+    out.setAttribute('aria-disabled', String(scale <= 0.25));
+    plus.setAttribute('aria-disabled', String(scale >= 2));
   };
 
   const restore = (): void => {
@@ -504,10 +515,12 @@ function graphZoom(rt: DashRuntime, canvas: HTMLElement) {
 
   reset.addEventListener('click', restore);
   plus.addEventListener('click', () => {
-    apply(scale + 0.15);
+    // Already larger when fitted to a wide screen: zooming in never shrinks.
+    if (scale < 2) apply(scale + 0.15);
   });
   out.addEventListener('click', () => {
-    apply(Math.max(0.25, scale - 0.15));
+    // Already smaller when fitted to a narrow screen: zooming out never enlarges.
+    if (scale > 0.25) apply(Math.max(0.25, scale - 0.15));
   });
   fit.addEventListener('click', () => {
     fitWidth = true;
@@ -1385,7 +1398,6 @@ export function listScrollBy(list: VerticalBox, row: VerticalBox): number {
 }
 
 function bindSearchListKeys(input: HTMLInputElement, box: HTMLElement): void {
-  input.dataset['help'] = 'Use ↑ and ↓ to browse results, Enter to select and Escape to dismiss.';
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') box.hidden = true;
     else if (ev.key === 'ArrowDown' && !box.hidden) {
@@ -1903,7 +1915,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   mobileSel.setAttribute('aria-label', 'Choose workspace package');
 
   for (const p of packages) {
-    const opt = rt.el('option', undefined, `${p.name} (${String(p.nodes.length)} files)`);
+    const opt = rt.el('option', undefined, `${p.name} (${counted(p.nodes.length, 'file')})`);
 
     opt.value = p.name;
     mobileSel.append(opt);
@@ -1960,22 +1972,37 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   // A package chosen elsewhere than in the list, still to be shown there. A click in the list or a redraw for another
   // reason leaves the list where the reader put it.
   let toPlace = true;
+  // Whether the reader has the package's row before their eyes: a window made shorter must not take it away.
+  let isRowShown = false;
+
+  const activeRow = (): HTMLElement | null => sidebar.querySelector<HTMLElement>('.pkg-item[aria-pressed="true"]');
+
+  const noteRow = (): void => {
+    const row = activeRow();
+
+    if (row !== null && sidebar.clientHeight > 0)
+      isRowShown = listScrollBy(sidebar.getBoundingClientRect(), row.getBoundingClientRect()) === 0;
+  };
 
   /** Scrolls the list, never the page, to the package: the reader sees what the control carried over. */
   const placeSidebar = (): void => {
-    const row = sidebar.querySelector('.pkg-item[aria-pressed="true"]');
+    const row = activeRow();
 
     // No height while its tab is hidden or the screen too narrow for it: placed once it shows.
     if (!toPlace || row === null || sidebar.clientHeight === 0) return;
 
     toPlace = false;
     sidebar.scrollTop += listScrollBy(sidebar.getBoundingClientRect(), row.getBoundingClientRect());
+    noteRow();
   };
 
   const draw = (): void => {
     noticeBox.hidden = noticeMsg.length === 0;
     noticeBox.textContent = noticeMsg;
     mobileSel.value = activeName;
+    const hadFocus = sidebar.contains(document.activeElement);
+    const scrolled = sidebar.scrollTop;
+
     sidebar.textContent = '';
 
     for (const p of packages) {
@@ -1994,6 +2021,12 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       sidebar.append(b);
     }
 
+    // The rows are new: the list keeps its place, and the keyboard its row.
+    sidebar.scrollTop = scrolled;
+
+    if (hadFocus) activeRow()?.focus({ preventScroll: true });
+
+    noteRow();
     placeSidebar();
 
     content.textContent = '';
@@ -2059,7 +2092,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
       rt.el(
         'div',
         'mono',
-        `${pkg.name}, ${String(pkg.nodes.length)} files, ${String(pkg.arrows.length)} imports${pkg.cycles.length > 0 ? `, ${String(pkg.cycles.length)} cycles` : ''}`,
+        `${pkg.name}, ${counted(pkg.nodes.length, 'file')}, ${counted(pkg.arrows.length, 'import')}${pkg.cycles.length > 0 ? `, ${counted(pkg.cycles.length, 'cycle')}` : ''}`,
       ),
       subCtls,
     );
@@ -2194,7 +2227,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
     content.append(
       buildAdjacencyDetails(
         rt,
-        `Accessible textual adjacency view for ${pkg.name} (${String(pkg.nodes.length)} files, ${String(pkg.arrows.length)} imports)`,
+        `Accessible textual adjacency view for ${pkg.name} (${counted(pkg.nodes.length, 'file')}, ${counted(pkg.arrows.length, 'import')})`,
         adjEntries,
         (id) => {
           selectedFile = id;
@@ -2225,7 +2258,11 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   });
   window.addEventListener('dash:tab', placeSidebar);
   // The list replaces the select on a wider window, or a tablet turned.
-  window.addEventListener('resize', placeSidebar);
+  window.addEventListener('resize', () => {
+    toPlace ||= isRowShown;
+    placeSidebar();
+  });
+  sidebar.addEventListener('scroll', noteRow);
   window.addEventListener('graphs:pkg', (ev) => {
     if (ev instanceof CustomEvent && typeof ev.detail === 'string') {
       activeName = ev.detail;
@@ -2256,12 +2293,17 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
 
     if (p.tab !== 'explorer') return;
 
-    if (p.graph.length > 0 && p.graph !== 'workspace') {
-      const matched = pkgByName.get(p.graph);
+    // The explorer's first address names no package: it showed the first one.
+    const graph = p.graph.length > 0 ? p.graph : (packages[0]?.name ?? '');
+
+    if (graph !== 'workspace') {
+      const matched = pkgByName.get(graph);
 
       if (matched !== undefined) {
+        // From one file to another of the same package, the list stays where the reader put it, unless its tab is still
+        // hidden: the rows drawn now lose their scroll.
+        toPlace ||= activeName !== matched.name || sidebar.clientHeight === 0;
         activeName = matched.name;
-        toPlace = true;
 
         if (p.node.length === 0 || matched.nodes.some((n) => n.id === p.node)) {
           selectedFile = p.node;
@@ -2271,7 +2313,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
           noticeMsg = `Node "${p.node}" was not found in ${matched.name}; showing the package graph.`;
         }
       } else {
-        noticeMsg = `Package "${p.graph}" was not found; showing ${activeName}.`;
+        noticeMsg = `Package "${graph}" was not found; showing ${activeName}.`;
       }
 
       draw();
@@ -2377,11 +2419,16 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
     const instCard = rt.el('section', 'card');
 
     instCard.append(
-      rt.el('h2', undefined, 'Instability Index (Ce / (Ca + Ce))'),
+      rt.el('h2', undefined, 'Instability Index'),
       rt.el(
         'p',
         'card-note',
-        'Instability from 0.00, a stable core every other package depends on, to 1.00, a leaf that only consumes.',
+        'How freely a package can change: Ce / (Ca + Ce), where Ce counts the packages it depends on and Ca those that depend on it.',
+      ),
+      rt.el(
+        'p',
+        'card-note',
+        'At 0.00 it depends on none and others rely on it: a change there reaches them. At 1.00 nothing relies on it: it changes freely. Each row ends with its index, then (Ce/Ca).',
       ),
     );
     const barList = rt.el('div', 'bar-list');
@@ -2729,12 +2776,9 @@ function mountArchDoc(rt: DashRuntime, raw: unknown): void {
 /** Renders the interactive Architecture & Dependency Explorer HTML from `files/graphs.json`. */
 export function renderGraphsDashboard(
   rawJson: unknown,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
+  options: DashboardRun & {
     readonly history?: unknown;
     readonly architectureMd?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   } = {},
 ): string | undefined {
   const workspace = f(rawJson, 'workspace');
@@ -2764,34 +2808,35 @@ export function renderGraphsDashboard(
       label: 'Workspace packages',
       tab: 'map',
       value: String(nodesCount),
-      sub: `${String(layersCount)} architecture layers`,
+      sub: counted(layersCount, 'architecture layer'),
     },
     { label: 'Direct dependencies', tab: 'matrix', value: String(edgesCount), sub: 'Across workspace packages' },
     {
       label: 'Internal modules',
       tab: 'explorer',
       value: String(totalFiles),
-      sub: `${String(pkgsCount)} package graphs`,
+      sub: counted(pkgsCount, 'package graph'),
     },
     {
       label: 'Architecture check',
       tab: 'health',
       value: hasProblems ? 'Failed' : complete ? 'Passed' : 'Unknown',
-      sub: complete ? `${String(violationsCount)} violations, ${String(cyclesCount)} cycles` : 'Incomplete check data',
+      sub: complete
+        ? `${counted(violationsCount, 'violation')}, ${counted(cyclesCount, 'cycle')}`
+        : 'Incomplete check data',
       tone: hasProblems ? 'bad' : complete ? 'ok' : 'warn',
     },
   ];
 
   return renderDashboardPage({
-    family: 'graphs',
+    family: 'arch-graphs',
     title: 'Architecture & Dependency Explorer',
     subtitle: hasProblems
       ? 'Open the failed check to locate the packages and files involved.'
       : complete
         ? 'No dependency cycles or boundary violations found. Select a package to inspect its imports.'
         : 'Some check results are missing. Inspect the raw graph before drawing conclusions.',
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'map', label: 'Workspace Map', badge: String(nodesCount) },
       { id: 'mermaid', label: 'Mermaid Flow' },
@@ -2806,9 +2851,9 @@ export function renderGraphsDashboard(
     kpis,
     data: { graph: rawJson, history: options.history, architectureMd: options.architectureMd ?? '' },
     extraStyle: GRAPHS_STYLE,
-    previousRuns: options.previousRuns,
     externalScripts: [MERMAID_SCRIPT],
     clientHelpers: [
+      counted,
       bfsReach,
       isolateGraph,
       dependencyLists,

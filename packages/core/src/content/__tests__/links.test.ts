@@ -7,6 +7,7 @@ import { defineTaxonomy } from '../../declarations/taxonomy.js';
 import { analyze } from '../../paths/analyze.js';
 import { createUrlBuilder, type UrlOptions } from '../../paths/url.js';
 import { deadLinks } from '../links.js';
+import { processorTime } from './processor-time.js';
 
 const collections = {
   blog: defineCollection({
@@ -19,7 +20,7 @@ const collections = {
   notes: defineCollection({ entry: 'note', base: 'notes', grammar: [locale(), slug()], mounted: false }),
 };
 
-const taxonomies = { authors: defineTaxonomy(['gustave'], { pages: { base: 'authors' } }) };
+const taxonomies = { authors: defineTaxonomy(['gustave'], { pages: { base: 'authors', root: 'list' } }) };
 
 /** The addresses reported for a small blog whose post `news/launch` has this body. */
 function reported(body: string, options: UrlOptions = {}) {
@@ -90,5 +91,22 @@ describe('deadLinks', () => {
     expect(linksOf('`[a](/gone)`\n\n```mdx\n[a](/gone)\n```\n\n![a](/gone)\n\n[a](/notes/todo)')).toEqual([
       '/notes/todo',
     ]);
+  });
+
+  it('reads an escaped bracket as text, in a label as before one', () => {
+    const lines = [String.raw`[a \[b](/gone)`, String.raw`\[a](/text)`, String.raw`[a \[b]: /nowhere`];
+
+    expect(linksOf(lines.join('\n\n'))).toEqual(['/gone', '/nowhere']);
+  });
+
+  // From two seconds to over forty when each opening was read to the end of the text; some thirty milliseconds now.
+  it.each(['[', '[\n', String.raw`\\[`, String.raw`[\\`])('reads a long text of “%s” at once', (opening) => {
+    const text = opening.repeat(400_000 / opening.length);
+
+    const time = processorTime(() => {
+      expect(reported(text)).toEqual([]);
+    });
+
+    expect(time).toBeLessThan(1_000);
   });
 });

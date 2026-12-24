@@ -120,6 +120,24 @@ describe('GitHub Actions', () => {
     }
   });
 
+  it('fails a step when any command of a pipe fails: by default GitHub keeps the status of the last one', () => {
+    const silent = files.flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/^( +)- .*\n(?:(?:\1 {2}.*)?\n)*/gm)].flatMap(([step]) => {
+        const script = /^ +(?:- )?run:(?: [|>][+-]?$)?([\s\S]*)/m.exec(step)?.[1]?.replaceAll('||', '') ?? '';
+        const name = /name: (.*)/.exec(step)?.[1] ?? step;
+
+        // Any `|` counts, one in quotes too: what is asked for is one line, and no shell has to be read. What fails
+        // inside `<(…)`, or before `&&` in a loop, is lost whatever the shell: the first is read into a variable, the
+        // second takes a line of its own.
+        return !/<\(|&& mv /.test(script) && (!script.includes('|') || /pipefail|^ +shell: bash$/m.test(step))
+          ? []
+          : [`${relative(ROOT, file).replaceAll('\\', '/')}: ${name}`];
+      }),
+    );
+
+    expect(silent).toEqual([]);
+  });
+
   it('pins every external action to a commit, its version in a comment (supply chain) @allure.label.tag:security', () => {
     const loose = uses
       .filter(({ action }) => !action.startsWith('./'))
@@ -555,7 +573,7 @@ describe('GitHub Actions', () => {
     ).toEqual([]);
   });
 
-  it('uploads Allure results and coverage only on the dev runs that publish them', () => {
+  it('uploads Allure results and coverage only on the dev runs that publish them, a failed one included', () => {
     const publishers = files
       .map((file) => ({ file, source: readFileSync(file, 'utf8') }))
       .filter(({ source }) => source.includes('path: allure-results'));
@@ -576,9 +594,23 @@ describe('GitHub Actions', () => {
       expect(/^ {4}if: (.+)$/m.exec(report)?.[1], file).toBe(`always() && ${publish}`);
       expect(guards('allure-results'), file).toEqual([`always() && ${publish}`]);
       expect(guards('coverage'), file).toEqual(
-        ci ? [`matrix.os == 'ubuntu-latest' && matrix.node == 26 && ${publish}`] : [],
+        ci ? [`always() && matrix.os == 'ubuntu-latest' && matrix.node == 26 && ${publish}`] : [],
       );
     }
+
+    // An artifact asked for by its name stops the job when the run failed before leaving it: the red run would be the
+    // one without a report. A pattern that matches nothing goes on.
+    const downloads = files.flatMap((file) => {
+      const [, report = ''] = readFileSync(file, 'utf8').split(/^ {2}report:$/m);
+
+      return report
+        .split(/^ {6}- /m)
+        .filter((step) => step.includes('uses: actions/download-artifact@'))
+        .map((step) => ({ file: relative(ROOT, file), byPattern: /^ {10}pattern: /m.test(step) }));
+    });
+
+    expect(downloads.length).toBeGreaterThanOrEqual(10);
+    expect(downloads.filter(({ byPattern }) => !byPattern)).toEqual([]);
   });
 
   it('publishes to npm by hand only, what was verified, the right to publish given to one job @allure.label.tag:security', async () => {

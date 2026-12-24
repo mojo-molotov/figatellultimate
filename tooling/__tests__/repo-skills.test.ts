@@ -4,6 +4,7 @@
  * test (`skills.test.ts`).
  *
  *     CLAUDE.md, "Skills" ──> one row per skill                  <──> .claude/skills/<name>/SKILL.md
+ *     CLAUDE.md, whole    ──> its size, its sections             <──> the texts that quote one
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
@@ -12,6 +13,9 @@
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
  * (`*`, `<name>`) or a path of another project says nothing that could be looked up. A file git ignores counts as
  * missing: a tool may have generated it here, a fresh clone has none.
+ *
+ * `CLAUDE.md` is limited in lines, as Anthropic advises, and in characters: longer lines would meet the first limit
+ * alone.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -57,6 +61,31 @@ describe('the repository’s skills', () => {
     expect(listed).toEqual(skills.map(({ name }) => name).sort());
   });
 
+  it('leave CLAUDE.md short: past its limits, a rule moves into a skill (split-instructions) @allure.label.tag:docs', () => {
+    const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
+    const remedy = 'CLAUDE.md is too long: read .claude/skills/split-instructions/SKILL.md';
+
+    expect(guide.split('\n').length, remedy).toBeLessThan(200);
+    expect(guide.length, remedy).toBeLessThan(20_000);
+  });
+
+  it('and the other texts quote sections CLAUDE.md still has @allure.label.tag:docs', () => {
+    const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
+    const titles = [...guide.matchAll(/^#+ (.+)$/gm)].map(([, title]) => title);
+
+    const quoted = [...files]
+      .filter((path) => /(?:\.(?:md|m?ts|tsx|yml)|^\.gitignore)$/.test(path) && existsSync(join(ROOT, path)))
+      .flatMap((path) =>
+        [...readFileSync(join(ROOT, path), 'utf8').matchAll(/CLAUDE\.md`?,? \(?"([^"\n]+)"/g)].map(([, title]) => ({
+          path,
+          title,
+        })),
+      );
+
+    expect(quoted.length).toBeGreaterThan(5);
+    expect(quoted.filter(({ title }) => !titles.includes(title))).toEqual([]);
+  });
+
   it('are reached from AGENTS.md, for the tools that do not read CLAUDE.md @allure.label.tag:docs', () => {
     const guide = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8');
     const links = [...guide.matchAll(/\]\(([^)]+)\)/g)].map(([, path]) => path ?? '');
@@ -91,6 +120,28 @@ describe('the repository’s skills', () => {
     ];
 
     expect({ name, missing: [...new Set(missing)] }).toEqual({ name, missing: [] });
+  });
+
+  it('dates every skill review, the newest first, with its model and figures @allure.label.tag:docs', () => {
+    const changelog = readFileSync(join(SKILLS, 'skill-review', 'references', 'changelog.md'), 'utf8');
+    const headings = [...(changelog.split('\n## Reviews\n')[1] ?? '').matchAll(/^### (.+)$/gm)].map(([, text]) => text);
+    const dates = headings.map((heading) => heading?.slice(0, 10));
+
+    expect(headings.length).toBeGreaterThan(0);
+    expect(dates).toEqual([...dates].sort().reverse());
+
+    for (const heading of headings)
+      expect(heading).toMatch(/^\d{4}-\d{2}-\d{2}, Claude [\w .]+, \d+ → \d+, \d+ → \d+, \d+ → \d+$/);
+  });
+
+  it('merge a pull request by the commands that check it, never by hand, as CLAUDE.md and docs/ do @allure.label.tag:docs', () => {
+    const texts = [...files].filter((path) => /^(?:CLAUDE\.md|(?:\.claude|docs)\/.+\.md)$/.test(path));
+
+    // The words of a command to run, a mention aside: what follows is a number, a placeholder or an option.
+    const byHand = /gh pr merge [<\d"$-]|--match-head-commit [<"$]/;
+
+    expect(texts.length).toBeGreaterThan(skills.length);
+    expect(texts.filter((path) => byHand.test(readFileSync(join(ROOT, path), 'utf8')))).toEqual([]);
   });
 
   it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone @allure.label.tag:docs', () => {

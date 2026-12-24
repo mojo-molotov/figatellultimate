@@ -10,8 +10,9 @@
  *       comfortable 42–46px touch targets, generous breathing room, and readable 15–16px body / 13.5–14px data
  *       typography on phone and desktop.
  *     - Sizes are fluid: a margin or a padding is a `fluid(min, max)`, one `clamp()` between a phone and a wide screen,
- *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its controls
- *       their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind plugin.
+ *       never a value per breakpoint, which jumps at each (from 639 to 640px a card lost 44px of width, and its
+ *       controls their line). A media query changes the layout only. After fluid-tailwind (MIT), without its Tailwind
+ *       plugin.
  *     - Shared DOM, SVG, tooltip, sortable-header, ring, stacked bar, polyline, and clipboard helpers live once in
  *       `createDashRuntime` so individual tab functions stay compact, duplication-free, and under Qlty's ceiling.
  *
@@ -20,13 +21,19 @@
  * `rt.legend`, a mark in its color beside each meaning; hover styles moved under a fine pointer by `hoverOnly`; the
  * search hint inside the input it describes, never between two controls.
  *
+ * A sorted column is said, not only drawn (WCAG 2.2, 4.1.2 and 4.1.3): `aria-sort` on its header; the order and what
+ * the button does next in its description; the new order in a status, which VoiceOver on macOS needs. Rejected: the
+ * order in the button's name, read again with every cell of the column.
+ *
  * The data a page embeds is also its `data.json`, linked by the page: an agent or a script reads the figures without
  * parsing HTML. Rejected: one more file written by each producer, which could say something else than the page.
  *
  * Invariants, checked by `tooling/__tests__/dashboards.test.ts`:
  *     - Every dashboard links its `data.json`, which holds what the page draws.
+ *     - The page of an older run leads to the latest one; the latest run's own page, whatever its address, does not.
  *     - No rendered dashboard holds an em dash, a middle dot, or a `:hover` rule outside the fine-pointer media query.
  *     - The page's, the cards' and the figures' paddings are fluid: no breakpoint gives them a fixed one.
+ *     - A sortable header says its order and the next one, and a sort keeps the focus on its button.
  *     - `hoverOnly` keeps every rule, in its order: a hover rule never moves past a state rule it used to precede.
  */
 
@@ -46,7 +53,7 @@ export interface DashboardKpi {
   readonly tone?: 'neutral' | 'ok' | 'warn' | 'bad' | 'accent' | undefined;
 }
 
-export interface PreviousRunLink {
+interface PreviousRunLink {
   readonly name: string;
   /** Whether its page has its data beside it: a run drawn from its Markdown has none. */
   readonly hasData?: boolean | undefined;
@@ -55,6 +62,8 @@ export interface PreviousRunLink {
 
 interface SortableColumn {
   readonly label: string;
+  /** What an acronym stands for (`LCP`), said after it by a screen reader. */
+  readonly full?: string | undefined;
   readonly key?: string | undefined;
   readonly num?: boolean | undefined;
 }
@@ -88,11 +97,14 @@ export interface DashRuntime {
   readonly barRow: (label: string, pct: number, valueText: string, tone?: string, markerPct?: number) => HTMLElement;
   readonly ring: (label: string, pct: number, size?: number, suffix?: string) => HTMLElement;
   readonly arrowDefs: (svg: SVGElement, prefix: string) => void;
+  /**
+   * The head of a table sorted by its columns, built once: it keeps the order and calls `onSort` with the new one, and
+   * the caller redraws the rows only, so the focus stays on the button. Numbers start from the highest, text from A.
+   */
   readonly sortableHead: (
     cols: readonly SortableColumn[],
-    activeKey: string,
-    asc: boolean,
-    onSort: (key: string) => void,
+    start: { readonly key: string; readonly asc: boolean },
+    onSort: (key: string, asc: boolean) => void,
   ) => HTMLTableSectionElement;
   readonly plotSeries: (
     node: SVGElement,
@@ -104,12 +116,35 @@ export interface DashRuntime {
 
 type ClientMountFn = (rt: DashRuntime, data: unknown) => void;
 
-export interface DashboardPageOptions {
+/** The run a dashboard shows, and its place among the published ones. */
+export interface DashboardRun {
+  readonly run?: string | undefined;
+  readonly backRoot?: string | undefined;
+  readonly previousRuns?: readonly PreviousRunLink[] | undefined;
+  /** The newest run's number, given to the page of an older one only: it then says so, and leads there. */
+  readonly latestRun?: string | undefined;
+  /** When the run was published, in ISO 8601. */
+  readonly published?: string | undefined;
+}
+
+/**
+ * What a dashboard hands to its page of the run it shows. Each one listed these fields by hand, and a new one reached
+ * the page of those that thought of it alone.
+ *
+ * @param options - The dashboard's options.
+ * @returns Its run, nothing else of them.
+ *
+ * @example
+ * renderDashboardPage({ family: 'load', ...runOf(options), … });
+ */
+export function runOf({ run, backRoot, previousRuns, latestRun, published }: DashboardRun): DashboardRun {
+  return { run, backRoot, previousRuns, latestRun, published };
+}
+
+export interface DashboardPageOptions extends DashboardRun {
   readonly family: string;
   readonly title: string;
   readonly subtitle: string;
-  readonly run?: string | undefined;
-  readonly backRoot?: string | undefined;
   readonly tabs: readonly DashboardTab[];
   readonly kpis: readonly DashboardKpi[];
   readonly data: unknown;
@@ -117,7 +152,6 @@ export interface DashboardPageOptions {
   readonly clientFns: readonly ClientMountFn[];
   readonly extraStyle?: string | undefined;
   readonly links?: readonly { readonly label: string; readonly href: string }[] | undefined;
-  readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly externalScripts?: readonly { readonly src: string; readonly integrity: string }[] | undefined;
   /** What the page says instead of its figures and tabs when it has no report: plain text, then where to go. */
   readonly notice?:
@@ -128,6 +162,20 @@ export interface DashboardPageOptions {
         readonly command: string;
       }
     | undefined;
+}
+
+/**
+ * A count and its noun, `1 cycle` or `3 cycles`. A dashboard whose page needs it too lists it in its `clientHelpers`.
+ *
+ * @param count - How many.
+ * @param noun - The noun of one; an `s` is added for any other count.
+ * @returns The text.
+ *
+ * @example
+ * counted(1, 'cycle'); // '1 cycle'
+ */
+export function counted(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /** Server-side safe JSON property helpers shared across all dashboard modules. */
@@ -316,10 +364,14 @@ button,input,select{font-family:inherit}
 .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pill-link,.theme-btn,.ctl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);color:var(--fg-soft);font:500 13.5px var(--sans);cursor:pointer;white-space:nowrap}
 .pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--border);background:var(--surface-alt);text-decoration:none}
-.ctl-btn:disabled{opacity:.55;cursor:default}
+.ctl-btn:disabled,.ctl-btn[aria-disabled="true"]{opacity:.55;cursor:default}
 .ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.older-run{color:var(--warn);background:var(--warn-soft);font-size:14px;line-height:1.4}.older-run strong{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.older-bar{display:none;padding:11px 16px;border-bottom:1px solid var(--warn);text-align:center}.older-bar:focus-visible{outline-offset:-4px}
+.older-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:44px;margin-bottom:14px;padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-md)}
 .hero{margin-bottom:20px}
 .hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
+.hero-date{margin:6px 0 0;color:var(--muted);font:500 13px/1.5 var(--mono)}
 .hero-sub{margin:8px 0 0;color:var(--fg-soft);font-size:15px;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
 .kpi{position:relative;text-align:left;border:0;color:inherit}
 button.kpi{cursor:pointer}
@@ -337,6 +389,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
 .kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
 .tabs-place{display:block;height:0}
+.tab-row{display:contents}
 .tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 0 0;border-inline:16px solid var(--bg)}
 .tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
 .tab:focus-visible{outline-offset:-3px}
@@ -366,12 +419,16 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .search-info{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
 .search-info:hover,.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}
 .card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
+:is(h2,h3,h4)+.table-wrap{margin-top:14px}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{white-space:nowrap;padding:12px 14px;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:middle}
 th{background:var(--surface-alt);font:600 13px var(--sans);color:var(--muted);white-space:nowrap;user-select:none}
 th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 th.sortable{cursor:pointer}
+th.num{font-family:var(--sans)}
+td.addr{min-width:calc(20ch + 28px);max-width:44ch;white-space:normal;overflow-wrap:anywhere}
+.spoken{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 th.sortable:hover{color:var(--fg)}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--surface-alt)}
@@ -438,7 +495,7 @@ tbody tr:hover{background:var(--surface-alt)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
 @media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
+@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
 @media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>.select-input{flex:1 1 auto;field-sizing:content}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
@@ -464,6 +521,8 @@ tbody tr:hover{background:var(--surface-alt)}
 
 function createDashRuntime(mobile: MediaQueryList): DashRuntime {
   const tipEl = document.getElementById('dash-tip');
+  let sortStatus: HTMLElement | undefined;
+  let sortHints = 0;
 
   const f = (obj: unknown, key: string): unknown =>
     typeof obj === 'object' && obj !== null ? Reflect.get(obj, key) : undefined;
@@ -573,7 +632,10 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     document.body.append(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    // Some browsers (Safari) read the blob after the click returns: revoking it at once can save nothing.
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
   };
 
   const copyBtn = (label: string, getText: () => string): HTMLButtonElement => {
@@ -710,40 +772,81 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
 
   const sortableHead = (
     cols: readonly SortableColumn[],
-    activeKey: string,
-    asc: boolean,
-    onSort: (key: string) => void,
+    start: { readonly key: string; readonly asc: boolean },
+    onSort: (key: string, asc: boolean) => void,
   ): HTMLTableSectionElement => {
     const thead = el('thead');
     const hr = el('tr');
+    let { key: sorted, asc } = start;
+
+    const wayOf = (num: boolean, up: boolean): string =>
+      num ? `in ${up ? 'ascending' : 'descending'} order` : up ? 'alphabetically' : 'in reverse alphabetical order';
+
+    // In the page before the first sort: a live region added with its text is not read.
+    if (sortStatus === undefined) {
+      sortStatus = el('p', 'spoken');
+      sortStatus.setAttribute('role', 'status');
+      document.body.append(sortStatus);
+    }
+
+    const status = sortStatus;
+    const updates: (() => void)[] = [];
 
     for (const col of cols) {
-      const isActive = col.key !== undefined && col.key === activeKey;
-      const cls = `${col.num === true ? 'num' : ''}${col.key !== undefined ? ' sortable' : ''}`.trim();
-      const th = el('th', cls, col.label);
+      const { key, label } = col;
+      const num = col.num === true;
+      const th = el('th', `${num ? 'num' : ''}${key !== undefined ? ' sortable' : ''}`.trim(), label);
 
-      if (isActive) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+      th.scope = 'col';
+      hr.append(th);
 
-      if (col.key !== undefined) {
-        const key = col.key;
+      if (key === undefined) {
+        if (col.full !== undefined) th.setAttribute('aria-label', `${label}, ${col.full}`);
 
-        const button = el('button', undefined, isActive ? `${col.label} ${asc ? '▲' : '▼'}` : col.label);
-
-        button.type = 'button';
-        button.dataset['sort'] = key;
-        th.replaceChildren(button);
-        th.addEventListener('click', () => {
-          const panel = th.closest('[role="tabpanel"]');
-          const restore = document.activeElement === button;
-
-          onSort(key);
-
-          if (restore) panel?.querySelector<HTMLButtonElement>(`[data-sort="${CSS.escape(key)}"]`)?.focus();
-        });
+        continue;
       }
 
-      hr.append(th);
+      const button = el('button', undefined, label);
+      const arrow = el('span');
+      const hint = el('span');
+      // Numbers start from the highest, text from A.
+      const nextOf = (): boolean => (sorted === key ? !asc : !num);
+
+      sortHints += 1;
+      hint.id = `sort-hint-${String(sortHints)}`;
+      hint.hidden = true;
+      arrow.setAttribute('aria-hidden', 'true');
+      button.type = 'button';
+      button.setAttribute('aria-describedby', hint.id);
+
+      // Begins with what is shown, so that a person who speaks to the page can name the button they see.
+      if (col.full !== undefined) button.setAttribute('aria-label', `${label}, ${col.full}`);
+
+      button.append(arrow);
+      th.replaceChildren(button, hint);
+
+      updates.push(() => {
+        const active = sorted === key;
+
+        if (active) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+
+        arrow.textContent = active ? (asc ? ' ▲' : ' ▼') : '';
+        hint.textContent = `${active ? `Sorted ${wayOf(num, asc)}` : 'Not sorted'}. Activate to sort ${wayOf(num, nextOf())}.`;
+      });
+
+      th.addEventListener('click', () => {
+        asc = nextOf();
+        sorted = key;
+
+        for (const update of updates) update();
+
+        onSort(key, asc);
+        status.textContent = `Sorted by ${col.full ?? label}, ${wayOf(num, asc)}.`;
+      });
     }
+
+    for (const update of updates) update();
 
     thead.append(hr);
 
@@ -819,7 +922,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
 // Keep the original buttons and handlers when moving them between the row and its popover.
 function initDashboardRows(): void {
   for (const group of document.querySelectorAll<HTMLElement>('.tabs,.controls,.layer-bar,.legend-row,.risk-strip')) {
-    const buttons = [...group.querySelectorAll<HTMLButtonElement>(':scope > button')];
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>(':scope > button, :scope > .tab-row > button')];
     const first = buttons[0];
 
     if (!first || buttons.length < 2) continue;
@@ -850,6 +953,14 @@ function initDashboardRows(): void {
     more.popoverTargetElement = list;
     row.append(more, list);
 
+    // A list of tabs holds tabs alone: the toggle stays beside it, and the tabs that do not fit get a list of theirs.
+    const tabRow = group.querySelector(':scope > .tab-row');
+
+    if (isTabs) {
+      list.setAttribute('role', 'tablist');
+      list.setAttribute('aria-label', 'More tabs');
+    }
+
     const fit = (): void => {
       if (!row.clientWidth) return;
 
@@ -860,7 +971,8 @@ function initDashboardRows(): void {
       // The toggle changes the width of its parent. Always measure the same uncollapsed row first.
       more.hidden = true;
 
-      for (const button of buttons) row.insertBefore(button, more);
+      if (tabRow === null) for (const button of buttons) row.insertBefore(button, more);
+      else tabRow.append(...buttons);
 
       if (row.scrollWidth > row.clientWidth) {
         more.hidden = false;
@@ -960,7 +1072,7 @@ export function tabScrollTarget(scrollY: number, barTop: number): number | undef
 
 function initDashboardShell(mobile: MediaQueryList): void {
   const tipEl = document.getElementById('dash-tip');
-  const SEARCH_TIP = 'Press / to focus search';
+  const SEARCH_TIP = 'Press / to focus this input field';
 
   const showSearchTip = (anchor: HTMLElement): void => {
     if (tipEl === null || mobile.matches) return;
@@ -1008,18 +1120,6 @@ function initDashboardShell(mobile: MediaQueryList): void {
       )
         continue;
 
-      const fields = parent.querySelectorAll<HTMLElement>(':scope > .search-input, :scope > .select-input');
-      const hints = new Set<string>();
-
-      for (const field of fields) {
-        const label = field.getAttribute('aria-label');
-
-        if (field === input) hints.add(label ? `${label}\n${SEARCH_TIP}` : SEARCH_TIP);
-        else if (label) hints.add(label);
-
-        if (field.dataset['help']) hints.add(field.dataset['help']);
-      }
-
       const wrap = document.createElement('span');
 
       wrap.className = 'search-field';
@@ -1028,7 +1128,7 @@ function initDashboardShell(mobile: MediaQueryList): void {
       info.type = 'button';
       info.className = 'search-info';
       info.textContent = 'i';
-      info.setAttribute('aria-label', [...hints].join('\n'));
+      info.setAttribute('aria-label', SEARCH_TIP);
       info.addEventListener('mouseenter', () => {
         showSearchTip(info);
       });
@@ -1238,6 +1338,16 @@ function initDashboardShell(mobile: MediaQueryList): void {
 const noticeHtml = ({ heading, text, action, command }: NonNullable<DashboardPageOptions['notice']>): string =>
   `<section class="card notice"><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p><p><a class="pill-link" href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p><p>Or from a terminal:</p><pre tabindex="0">${escapeHtml(command)}</pre></section>`;
 
+/**
+ * The way back to the latest run, on the page of an older one: a bar across the top of a wide screen, a line under the
+ * breadcrumb on a phone, where a bar would push the report's name down. Only one of the two is displayed, so a screen
+ * reader meets it once.
+ */
+const olderRunHtml = (place: 'bar' | 'line', { run, latestRun }: DashboardRun): string =>
+  run === undefined || latestRun === undefined
+    ? ''
+    : `<a class="older-run older-${place}" href="../../"><span>This is not the latest run.</span> <strong>Open the latest report<span aria-hidden="true"> →</span></strong></a>`;
+
 /** The file beside each dashboard's page, holding what the page embeds. */
 export const DATA_FILE = 'data.json';
 
@@ -1277,11 +1387,13 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
       : [...options.tabs, { id: 'runs', label: 'Runs', badge: String(prevRuns.length) }];
 
   const familyChoices = [
-    ['graphs', 'graphs'],
+    ['arch-graphs', 'arch-graphs'],
     ['benchmarks', 'benchmarks'],
     ['load', 'load'],
     ['lighthouse', 'lighthouse'],
     ['example', 'example'],
+    ['gitflow', 'gitflow'],
+    ['packages', 'packages'],
     ['roadmap', 'roadmap'],
     ['scaffolding', 'scaffolding'],
   ] as const;
@@ -1297,6 +1409,8 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     family: options.family,
     title: options.title,
     run: options.run,
+    latestRun: options.latestRun,
+    published: options.published,
     summary: options.subtitle,
     figures: options.kpis.map(({ label, value, sub }) => ({ label, value, detail: sub })),
     notice: options.notice,
@@ -1369,6 +1483,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 ${externalScriptTags}
 </head>
 <body>
+${olderRunHtml('bar', options)}
 <div class="shell">
   <header class="topbar">
     <nav class="crumbs" aria-label="Breadcrumb">
@@ -1382,19 +1497,23 @@ ${externalScriptTags}
     </div>
     <button type="button" class="theme-btn" data-dash-theme>Dark</button>
   </header>
+  ${olderRunHtml('line', options)}
+  <main>
   <section class="hero">
     <h1>${escapeHtml(options.title)}</h1>
     <p class="hero-sub">${escapeHtml(options.subtitle)}</p>
+    ${options.published === undefined ? '' : `<p class="hero-date">Run of <time datetime="${escapeHtml(options.published)}">${escapeHtml(runDate(options.published))}</time></p>`}
   </section>
   ${
     options.notice === undefined
       ? `<section class="kpis" aria-label="Key metrics">${kpiHtml}</section>
   <span class="tabs-place" aria-hidden="true"></span>
-  <nav class="tabs" role="tablist" aria-label="Views">${tabButtons}</nav>
-  <main id="dash-main">${tabPanels}</main>`
-      : `<main id="dash-main">${noticeHtml(options.notice)}</main>`
+  <nav class="tabs" aria-label="Views"><div class="tab-row" role="tablist" aria-label="Views">${tabButtons}</div></nav>
+  <div id="dash-main">${tabPanels}</div>`
+      : `<div id="dash-main">${noticeHtml(options.notice)}</div>`
   }
   <div class="tip" id="dash-tip" hidden></div>
+  </main>
   <footer class="foot">
     <span>figatellultimate / ${escapeHtml(options.family)}</span>
     <div class="foot-actions">

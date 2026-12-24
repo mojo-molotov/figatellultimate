@@ -154,10 +154,9 @@ describe('createSearch', () => {
 
   it('searches the first typed term at once, and the next one once the interval has passed', async () => {
     const { bundle, search } = setup({ throttle: 400 });
-    const started = Date.now();
 
+    // That nothing held it is checked by the next test, whose interval no slow machine can reach.
     expect(done(await search.query('rel')).total).toBe(12);
-    expect(Date.now() - started).toBeLessThan(150);
     expect(bundle.searches.map((s) => s.term)).toEqual(['rel']);
 
     let settled = false;
@@ -184,7 +183,8 @@ describe('createSearch', () => {
 
     expect(done(await search.query('release')).total).toBe(12);
     expect(done(await search.query('horses', { immediate: true })).total).toBe(4);
-    expect(Date.now() - started).toBeLessThan(1_000);
+    // Half of the interval: a query held back would take it all.
+    expect(Date.now() - started).toBeLessThan(30_000);
     expect(bundle.searches.map((s) => s.term)).toEqual(['release', 'horses']);
   });
 
@@ -281,6 +281,16 @@ describe('createSearch', () => {
                   filters: { collection: ['blog'] },
                 }),
             },
+            // The ends of what a control character is.
+            ...['\u001f', '\u007f'].map((control) => ({
+              data: () =>
+                Promise.resolve({
+                  url: `/safe${control}evil`,
+                  excerpt: 'x',
+                  meta: {},
+                  filters: { collection: ['blog'] },
+                }),
+            })),
             { data: () => Promise.resolve({ excerpt: 'no url' }) },
             { data: () => Promise.reject(new Error('fragment')) },
           ],

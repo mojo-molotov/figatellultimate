@@ -5,7 +5,8 @@
  * scatter, closest milestones to ship), Board (filterable/searchable/sortable cards with expandable summaries),
  * Comparison Chart, and click-to-sort Table (via `rt.sortableHead` with expandable Summary previews).
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { percentClosed } from '../roadmap.ts';
+import { type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
 
 interface RoadmapMilestone {
   readonly title: string;
@@ -59,7 +60,7 @@ function parseRoadmapMilestones(markdown: string): readonly RoadmapMilestone[] {
     const progressMatch = /(\d+)\s*\/\s*(\d+)\s*\((\d+)%\)/.exec(cells[2] ?? '');
     const closed = Number(progressMatch?.[1] ?? 0);
     const total = Number(progressMatch?.[2] ?? 0);
-    const pct = Number(progressMatch?.[3] ?? (total > 0 ? Math.round((closed / total) * 100) : 0));
+    const pct = Number(progressMatch?.[3] ?? percentClosed(closed, total));
     const remMatch = /(\d+)/.exec(cells[3] ?? '');
     const remaining = Number(remMatch?.[1] ?? Math.max(0, total - closed));
 
@@ -73,7 +74,7 @@ const completionOf = (milestones: readonly RoadmapMilestone[]): number => {
   const closed = milestones.reduce((sum, m) => sum + m.closed, 0);
   const total = milestones.reduce((sum, m) => sum + m.total, 0);
 
-  return total > 0 ? Math.round((closed / total) * 100) : 0;
+  return percentClosed(closed, total);
 };
 
 /**
@@ -106,7 +107,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
 
   const totalClosed = milestones.reduce((s, m) => s + m.closed, 0);
   const totalIssues = milestones.reduce((s, m) => s + m.total, 0);
-  const overallPct = totalIssues > 0 ? Math.round((totalClosed / totalIssues) * 100) : 0;
+  const overallPct = rt.n(rt.f(raw, 'completion'));
 
   const grid = rt.el('div', 'grid-2');
   const progCard = rt.el('section', 'card');
@@ -159,7 +160,7 @@ function mountRoadmapOverview(rt: DashRuntime, raw: unknown): void {
   const quadCard = rt.el('section', 'card');
 
   quadCard.append(
-    rt.el('h2', undefined, 'Progress vs Remaining Effort'),
+    rt.el('h2', undefined, 'Progress and Remaining Effort'),
     rt.el(
       'p',
       'card-note',
@@ -497,6 +498,9 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
     { label: 'Remaining', key: 'remaining', num: true },
   ] as const;
 
+  const table = rt.el('table');
+  const tbody = rt.el('tbody');
+
   const drawTbl = (): void => {
     const sorted = [...milestones].sort((a, b) => {
       const cmp =
@@ -509,19 +513,7 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
       return sAsc ? cmp : -cmp;
     });
 
-    const table = rt.el('table');
-
-    const thead = rt.sortableHead(cols, sKey, sAsc, (key) => {
-      if (sKey === key) sAsc = !sAsc;
-      else {
-        sKey = key;
-        sAsc = key === 'title';
-      }
-
-      drawTbl();
-    });
-
-    const tbody = rt.el('tbody');
+    tbody.textContent = '';
 
     for (const m of sorted) {
       const tr = rt.el('tr');
@@ -542,26 +534,23 @@ function mountRoadmapTable(rt: DashRuntime, raw: unknown): void {
       );
       tbody.append(tr);
     }
-
-    table.append(thead, tbody);
-    wrap.textContent = '';
-    wrap.append(table);
   };
 
+  const thead = rt.sortableHead(cols, { key: sKey, asc: sAsc }, (key, asc) => {
+    sKey = key;
+    sAsc = asc;
+    drawTbl();
+  });
+
+  table.append(thead, tbody);
+  wrap.append(table);
   drawTbl();
   card.append(wrap);
   tablePanel.append(card);
 }
 
 /** Renders the interactive Milestone Portfolio Dashboard HTML from roadmap Markdown. */
-export function renderRoadmapDashboard(
-  markdown: string,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
-  } = {},
-): string | undefined {
+export function renderRoadmapDashboard(markdown: string, options: DashboardRun = {}): string | undefined {
   const milestones = parseRoadmapMilestones(markdown);
 
   if (milestones.length === 0) return undefined;
@@ -609,8 +598,7 @@ export function renderRoadmapDashboard(
       closest === undefined
         ? 'Track milestones and open issues.'
         : `Closest to completion, ${closest.title} has ${String(closest.remaining)} open ${closest.remaining === 1 ? 'issue' : 'issues'}.`,
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'board', label: 'Board', badge: String(milestones.length) },
@@ -618,9 +606,8 @@ export function renderRoadmapDashboard(
       { id: 'table', label: 'Table' },
     ],
     kpis,
-    data: { milestones },
+    data: { milestones, completion: overallPct },
     extraStyle: ROADMAP_STYLE,
-    previousRuns: options.previousRuns,
     clientFns: [mountRoadmapOverview, mountRoadmapBoard, mountRoadmapCompare, mountRoadmapTable],
   });
 }

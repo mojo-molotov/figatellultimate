@@ -52,7 +52,9 @@ export function checkDiscovery(base: string, scenario: RegisterBrowseScenario, c
     ]);
 
     check(
-      ard.status === 200 && ard.type.startsWith('application/json') && ard.text.includes('application/agent-skills+md'),
+      ard.status === 200 &&
+        ard.type.startsWith('application/ai-catalog+json') &&
+        ard.text.includes('application/agent-skills+md'),
       `/.well-known/ard.json: ${String(ard.status)} ${ard.type}`,
     );
     check(

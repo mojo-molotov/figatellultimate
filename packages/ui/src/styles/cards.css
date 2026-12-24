@@ -281,6 +281,49 @@
   font-size: var(--fig-pill-font-size);
 }
 
+/* A tag that leads to its page: the whole pill is the link. */
+[data-slot='entry-card-tag']:has(> [data-slot='post-tag-link']) {
+  padding: 0;
+}
+
+:is([data-slot='post-tag-link'], [data-slot='term-list-link']) {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--fig-space) / 2);
+  min-height: var(--fig-pill-height);
+  box-sizing: border-box;
+  padding: var(--fig-pill-padding);
+  border-radius: var(--fig-pill-radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is([data-slot='post-tag-link'], [data-slot='term-list-link']):hover {
+    text-decoration: underline;
+  }
+}
+
+[data-slot='term-list'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fig-space);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot='term-list-link'] {
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+}
+
+[data-slot='term-list-count'] {
+  color: var(--fig-muted);
+  font-size: var(--fig-pill-font-size);
+  font-variant-numeric: tabular-nums;
+}
+
 /* A flex item, so that the pill does not sit on a text line with descender room below it. */
 [data-slot='entry-card-authors'] > li {
   display: flex;

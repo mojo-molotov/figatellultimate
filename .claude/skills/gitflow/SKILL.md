@@ -54,6 +54,8 @@ Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' s
 
 Dependabot's updates never share a train with our work: they take `train/dependabot-<date>` (the dependabot skill), which follows the same steps. CI refuses the mix, both ways.
 
+**What a person waits for leaves first, alone.** The user could make a setting only once a command had run (#903). Its own tests were green, and it still waited 25 minutes more: it shared its train with other changes, whose review findings and test runs held it. Ask of each pull request whether someone's next step depends on it; if so, it takes the next train by itself, and the others the one after.
+
 One train of each kind may be open at once, never two of the same: updates change versions and the lockfile, which our work rarely touches, and neither has to wait for the other's review. Nothing else merges into `dev` meanwhile: a pull request boards or waits, and a back-merge of `main` goes in before the trains start.
 
 The train that arrives second was tested on a `dev` that no longer exists. Bring it up to date with `gh pr update-branch <n>`, which merges `dev` into it on GitHub, and wait for its checks again. Its review stands when that merge had no conflict; a conflict is resolved as step 3 says, and read.
@@ -75,7 +77,9 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
    A full train closes: review it and merge it, and what is ready meanwhile takes the next one of its kind, once this one is on `dev`. Do not wait for it to fill: small trains are read better and hold up nobody.
 
    A feature or a fix that conflicts is rebased on `origin/train/<date>`, and its new head checked again. Its pull request targets the train before that head is pushed (`gh pr edit <n> --base train/<date>`, then the push): against `dev`, commitlint would also read the train's squashed commits, whose lines can pass its limit and which nobody can rewrite.
-3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD>`, one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
+
+   **A merge without conflict wrote the same thing twice.** `dev` had received a function a branch also added, a few lines apart: git kept both, and nothing here said so before the CI, `eslint` passing on it. After `dev` is merged into a branch, read `git diff origin/dev` whole, and run the types of each folder it touches, the example's included (`pnpm --filter figatellultimate-example-next exec tsc --noEmit`).
+3. Once nothing more boards, open the train's pull request to `dev` (opened sooner, its CI starts again at each boarding), titled `chore: train <YYYY-MM-DD> 🚂` (` (2) 🚂` for the second of a day), one line per pull request carried, and `Closes #<n>` for each issue: GitHub ignores the keywords of a pull request that does not target `dev`.
    When `dev` moved all the same and the two conflict, merge `origin/dev` into the train on the machine, and push it with `git push --no-verify origin HEAD:train/<date>`: the one push the hook is bypassed for, and its resolution is reviewed with the rest.
 4. Its CI tests them together, which merging one by one never does before `dev`. When it fails, fix it, or revert the passenger at fault, by a `wagon/<name>` pull request. Start it from the train, and give it the train as its target from the start, so that its CI runs there:
 
@@ -93,16 +97,30 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
 
    One commit per pull request boarded, and the merge of `dev` when there was one.
 6. Review it, once nothing more boards (below).
-7. Merge once the review is answered, its last fixes aboard, and every check is green: `gh pr merge <n> --merge --delete-branch --match-head-commit <that sha>`. Then `git switch dev && git pull`, and check that no dead branch is left (below).
+7. Merge with `node tooling/train-merge.ts <n>`, never by hand: it refuses while its review is not answered, a commit is aboard that no pass read, a lesson is missing or a check is not green, and says why. It marks the head `Review answered`, then merges it. Then `git switch dev && git pull`, and check that no dead branch is left (below).
 8. Dispatch once the report workflows its passengers need.
 
 ### The train's review
+
+The command reads this table under "## Review" in the train's description, a line per pass:
+
+```md
+| Pass | Head read | Findings | Concerns | Fixed by | Lesson |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `46e49cba7aef` | 18 | #865, #859 | #876 | test-integrity |
+| 2 | `38025c309535` | 1 | #865 | #879 | none: a slip in one sentence |
+```
+
+- **Fixed by**: the wagon, or `answered: <why it stays>`.
+- **Lesson**: the skill changed, or `none: <why it cannot come back>`. A lesson that did not prevent a repeat is rewritten, not added to.
+- **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
+- **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, the command under Concerns, and under "Fixed by" the fix it proves. It stands for that fix and the merge of `dev` alone: anything else that boarded still has to be read.
 
 Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
 
 **Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
 
-How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
+What a finding is worth here is in the architecture-review skill ("Reviewing a change"): read it before sorting them. How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
 - **Code, a test, a script, a workflow or the published skill** in any passenger: `/code-review medium --max-findings all --include-nits <n>`, then a confirming pass on the fixed head, without the nits. A broken rule of CLAUDE.md is ranked as a nit, which the review leaves out unless asked.
 - **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
@@ -122,12 +140,17 @@ The third pass, when the draw gives one (`node -p "Math.random() < 0.2"`, once, 
 
 A batch is ready when, on the very commit of `dev` it takes:
 
-- every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. A hotfix does not wait for this: only the tests it touches are reviewed;
+- every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. Say what it gave in the batch's description, under `## Tests reviewed`. A hotfix does not wait for this: only the tests it touches are reviewed;
 - CI is green;
+- on a Mac with Xcode, `pnpm iphone:check` passes on the example built from that commit; elsewhere, the batch's pull request says it was not run;
 - the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
 - no subject is half merged, its other half waiting in an open pull request.
 
+Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or `pnpm gitflow:report` for the figures of the moment: what waits on `dev`, what each open pull request lacks, what stands out.
+
 Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
+
+When the user asks to merge before all this is done, name each workflow that is not green (red, running or queued) and what it checks, and merge once they agree knowing it, each with its line under `## Not green` in the description: `` - `macos.yml`: <why it does not hold the batch> ``. Then follow those runs to their end, and fix what they find first. Batch #886 was merged with Security red, Example app running and macOS queued, and only the first was said.
 
 1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has been merged back into `dev` (`gh pr list --base main --state merged`).
 2. Start from `dev` on a `batch/<YYYY-MM-DD>` branch (a second batch of the same day ends in `-2`):
@@ -142,18 +165,16 @@ Meanwhile, merge nothing into `dev`: the content tested would no longer be the c
 3. Open the pull request to `main`, listing what the batch brings by subject (`git log --no-merges --oneline origin/main..origin/dev`, which shows the passengers of a train too):
 
    ```sh
-   gh pr create --base main --title "chore: batch <YYYY-MM-DD>"
+   gh pr create --base main --title "chore: batch <YYYY-MM-DD> 📦"
    ```
+
+   The 🚂 of a train and the 📦 of a batch, at the end, tell them apart in a list of pull requests. They are the only two emojis in our titles, no other pull request nor commit has one.
 
    Vercel deploys a preview of the `batch/*` branch: check the pages the batch changes there.
 
-4. Once every check is green and the user agrees, merge by **merge commit**:
+4. Note the head whose checks and pages you read, at the time you read them (`gh pr view <n> --json headRefOid --jq .headRefOid`). Once the user agrees, merge that one with `node tooling/main-merge.ts <n> <head read>`, never by hand: it refuses a head pushed since, a commit that `dev` does not hold, a workflow not green on that very commit, and says why. It marks the head `Ready for main`, then merges it by **merge commit**. It asks for no review of the code: each commit was read on its train.
 
-   ```sh
-   gh pr merge <n> --merge --delete-branch --match-head-commit <sha>
-   ```
-
-   Then check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
+   Then delete its branch, and check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
 
 A batch carries no change of its own: a fault found on the way is fixed in `dev`, and the batch starts again.
 
@@ -161,14 +182,16 @@ A batch carries no change of its own: a fault found on the way is fixed in `dev`
 
 Publishing is the user's decision, never the consequence of a merge: `release.yml` starts by hand only (checked by `tooling/__tests__/github-actions.test.ts`). It publishes what `main` already holds, so a batch comes first when `dev` has more to publish.
 
-1. With changesets waiting, run `release.yml` on `main` in `release` mode. Its `version` job opens or updates the version pull request from `changeset-release/main`. Review its versions and changelogs, then `gh pr merge <n> --merge --delete-branch --match-head-commit <sha>` once every check is green, `<sha>` the head you read.
+1. With changesets waiting, run `release.yml` on `main` in `release` mode. Its `version` job opens or updates the version pull request from `changeset-release/main`. Note its head, review its versions and changelogs, then `node tooling/main-merge.ts <n> <head read>`, which refuses any other change, a manifest's included.
    For a manual preparation instead, `git switch -c release/<version> --no-track origin/main`, prepare versions and changelogs with the npm-release skill, then open and merge its pull request the same way.
 2. With no changeset waiting, run `release.yml` on `main` again to pack, verify and publish. The default `rehearse` mode stops before publication.
 3. Merge `main` back into `dev` (below), before the next batch.
 
 ## A hotfix
 
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `gh pr merge <n> --merge --delete-branch --match-head-commit <sha>`, then merge `main` back into `dev` (below).
+Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, review the tests it adds or touches (the test-upkeep and test-integrity skills), open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
+
+It is the riskiest way to `main`: no train, no other passenger's review, a hurry. So its review is a train's, whole, in the same table under "## Review" ("The train's review"), and the command refuses it otherwise. Its fixes are commits of its own branch: "Fixed by" takes their SHA, 12 characters at least, where a train's takes `#<n>`.
 
 ## Bringing main back into dev
 
@@ -176,7 +199,7 @@ After a release or a hotfix lands on `main`, merge `main` back into `dev` by pul
 
 ```sh
 gh pr create --base dev --head main --title "chore: merge main back into dev"
-gh pr merge <n> --merge --match-head-commit <sha>
+node tooling/train-merge.ts <n>
 ```
 
 A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so the next batch merges cleanly from that shared ancestor.
@@ -220,7 +243,7 @@ git branch --force dev origin/dev
 
 - Never push to `main` or `dev`, never force either, and never push with `--no-verify`, but for the one case below.
 - Never merge with a failing or pending check, never with `--admin`.
-- Never merge a train into `dev` without an answered review of its diff at the head being merged (or, for prose, at the head before a fix proved by a command). A pull request boards on green checks alone, and never joins `dev` without a train. Dependabot's are read one by one, by the dependabot skill, before they board. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, and they are pinned to it like the others (`--match-head-commit <sha>`). A hotfix brings new code: it gets `/code-review` like a train.
+- Never merge a train into `dev` without an answered review of its diff at the head being merged (or, for prose, at the head before a fix proved by a command). A pull request boards on green checks alone, and never joins `dev` without a train. Dependabot's are read one by one, by the dependabot skill, before they board. A batch, a version pull request and a back-merge carry commits already reviewed into `dev`, or the versions changesets wrote: their review is the user's agreement on the head whose checks were read, which `tooling/main-merge.ts` takes as an argument (a back-merge goes through `tooling/train-merge.ts`). A hotfix brings new code: it gets `/code-review` like a train.
 - While a `batch/*` pull request to `main` is open, merge nothing into `dev`: the batch tests one revision. Open other pull requests meanwhile, and merge them after the batch.
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked. Nor `train/*`: its passengers would become one commit, their messages lost and none of them revertible alone.

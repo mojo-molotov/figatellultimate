@@ -47,6 +47,16 @@ Update this table in the same change as the workflow: a new line in it deserves 
 
 - What an agent obeys is a door too, though no workflow opens it: a fork's branch can carry a hook or a skill that runs on the machine of the maintainer who checks it out. The [agent-code-review](../agent-code-review/SKILL.md) skill covers it.
 
+## A step that tells the truth
+
+A workflow that lies about its result is no attack, and costs as much:
+
+- **A pipe hides the status of what is before it.** `node … --post | tee` stayed green when the announcement was refused, and the list of open security alerts read as empty when GitHub refused the call. Give the step `shell: bash`, or `set -o pipefail` first (checked by `github-actions.test.ts`). `a && b` hides it as well inside a loop, where only the last turn counts: one CodeQL result that `jq` could not reduce would have been published whole, the places of its alerts included. Put `b` on its own line, and never leave the raw file where the next step uploads it.
+- **Retry only what waiting can fix**, and never sleep after the last attempt: a version that will never match was polled for five minutes, then failed all the same.
+- **A job that reads, then writes, has a `concurrency` group** on what it writes to: two runs of the same commit each found no comment, and posted two.
+- **A job under `always()` is read as if the one before had failed**, step by step. CI's report job asked for the coverage by its name, which a failed test leaves unwritten: the step would have stopped, and the only run without a report would have been the red one. `pattern:` with `merge-multiple: true` goes on without a match.
+- **A job is named for what it proves**: "as a user installs it" only compared version numbers.
+
 ## Not findings
 
 - An expression in `if:`, `with:` or `env:`: the shell never reads it. A number, a commit's SHA or the repository's name cannot carry code.
@@ -59,7 +69,7 @@ Any action not from GitHub's `actions/` is pinned to the full commit SHA of its 
 
 ## Never
 
-- An agent or a model in a workflow, to review, triage, label, fix or write anything: an outsider writes what it reads, and would steer it with the workflow's rights. No exception, not even read-only or on `dev` alone. A new action joins the list of `tooling/__tests__/github-actions.test.ts` only once it is known to call none.
+- An agent or a model in a workflow, to review, triage, label, fix or write anything: an outsider writes what it reads, and would steer it with the workflow's rights. CI runs programs whose every step is written here; agents work on a person's machine, under their eyes. `pnpm scan:agents` is such a program: it searches files for patterns, and despite its name starts no agent. No exception, not even read-only or on `dev` alone. A new action joins the list of `tooling/__tests__/github-actions.test.ts` only once it is known to call none.
 - `pull_request_target`, and a `workflow_run` that checks out or executes what the first run brought.
 - A self-hosted runner: the repository is public, and an outsider's code would stay on the machine.
 - A long-lived secret where a short-lived identity exists (npm's trusted publishing, GitHub's own token).

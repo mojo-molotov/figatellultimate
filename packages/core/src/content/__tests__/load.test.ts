@@ -259,14 +259,27 @@ describe('loadContent', () => {
     expect(await run(reversed)).toEqual(await run(documents));
   });
 
-  it('ends with a summary carrying every diagnostic, including missing documents', async () => {
-    const paths = memoryLister({ 'content/blog': ['cat/sub/a.mdx', 'cat/sub/b.mdx'] });
+  it('ends with a summary carrying every diagnostic, a missing document said once, by core or by the source', async () => {
+    const paths = memoryLister({ 'content/blog': ['a', 'b', 'c', 'd'].map((name) => `cat/sub/${name}.mdx`) });
     const events: ContentEvent[] = [];
+
+    const file = { collection: 'blog', suggestions: [] };
+
+    const reported: readonly Diagnostic[] = [
+      { ...file, code: 'unreadable-source', severity: 'error', sourcePath: 'cat/sub/c.mdx', data: { message: 'no' } },
+      {
+        ...file,
+        code: 'empty-metadata-field',
+        severity: 'warning',
+        sourcePath: 'cat/sub/d.mdx',
+        data: { field: 'title' },
+      },
+    ];
 
     for await (const event of streamContent({
       ...base,
       paths,
-      source: fakeSource({ blog: 'content/blog' }, [doc('cat/sub/a.mdx')]),
+      source: fakeSource({ blog: 'content/blog' }, [doc('cat/sub/a.mdx')], reported),
     })) {
       events.push(event);
     }
@@ -277,6 +290,9 @@ describe('loadContent', () => {
     expect(last?.kind === 'summary' ? last.diagnostics.map((d) => [d.sourcePath, d.code]) : []).toEqual([
       [null, 'unused-test-only'],
       ['cat/sub/b.mdx', 'missing-document'],
+      ['cat/sub/c.mdx', 'unreadable-source'],
+      ['cat/sub/d.mdx', 'empty-metadata-field'],
+      ['cat/sub/d.mdx', 'missing-document'],
     ]);
   });
 
@@ -316,6 +332,7 @@ describe('loadContent: frontmatter inherited between translations', () => {
     base: 'lessons',
     grammar: [locale(), slug()],
     shared: ['cover', 'date'],
+    metadata: { title: 'title', image: 'cover' },
   });
 
   const french = { title: 'La leçon', cover: '/covers/lesson.jpeg', date: '2024-06-15' };
@@ -347,6 +364,37 @@ describe('loadContent: frontmatter inherited between translations', () => {
       ),
   });
 
+  /**
+   * The same source, completing each file itself before its transform, with what core hands it. Core then has nothing
+   * left to complete: a source that failed to would be hidden, were core allowed to do it after.
+   */
+  const completing = (documents: readonly SourceDocument[]): ContentSource => ({
+    ...validating([]),
+    validate: (_collection, sourcePath) => Promise.reject(new Error(`${sourcePath} was completed by the source.`)),
+    async *documents(options) {
+      await Promise.resolve();
+      const writtenOf = (path: string) => documents.find((one) => one.sourcePath === path)?.written?.frontmatter;
+
+      for (const document of documents) {
+        const { collection, sourcePath } = document;
+        const frontmatter = writtenOf(sourcePath) ?? {};
+        const completed = options?.complete?.({ collection, sourcePath, frontmatter }, writtenOf);
+
+        yield {
+          kind: 'document',
+          document:
+            completed === undefined
+              ? document
+              : {
+                  ...document,
+                  data: { ...completed, compiled: `code of ${sourcePath}`, validated: true },
+                  written: { frontmatter, valid: true, completed: true },
+                },
+        } as const;
+      }
+    },
+  });
+
   const load = (source: ContentSource, files: readonly string[]) =>
     loadContent({
       ...base,
@@ -356,17 +404,23 @@ describe('loadContent: frontmatter inherited between translations', () => {
       source,
     });
 
-  it('completes a translation from the default locale, validated again, keeping what the transform added', async () => {
-    const assembly = await load(
-      validating([version('en/lesson.mdx', { title: 'The lesson' }, false), version('lesson.mdx', french, true)]),
-      ['lesson.mdx', 'en/lesson.mdx'],
-    );
+  it.each([
+    ['leaving out every shared field', { title: 'The lesson' }, false],
+    ['leaving out one of them, valid without it', { title: 'The lesson', date: french.date }, true],
+    ['leaving out none, but naming the locale to take the rest from', { ...french, inherit: 'fr' }, true],
+  ])('completes a translation %s, validated again, keeping what the transform added', async (_, written, valid) => {
+    const versions = [version('en/lesson.mdx', written, valid), version('lesson.mdx', french, true)];
+    const files = ['lesson.mdx', 'en/lesson.mdx'];
+    const assembly = await load(validating(versions), files);
+
+    // Whoever completes it, core or the source: the same pages.
+    expect(await load(completing(versions), files)).toEqual(assembly);
 
     const english = assembly.entries.find((entry) => entry.descriptor.locale === 'en');
 
     expect(assembly.diagnostics).toEqual([]);
     expect(english?.data).toEqual({
-      title: 'The lesson',
+      title: written.title,
       cover: '/covers/lesson.jpeg',
       date: '2024-06-15',
       compiled: 'code of en/lesson.mdx',
@@ -374,6 +428,66 @@ describe('loadContent: frontmatter inherited between translations', () => {
     });
     // The default locale's version, valid as written, is not validated again.
     expect(assembly.entries.find((entry) => entry.descriptor.locale === 'fr')?.data).not.toHaveProperty('validated');
+  });
+
+  // What the file writes, what the transform made of it, what the schema gives back: which one the page gets.
+  it.each<{
+    readonly title: string;
+    readonly valid: boolean;
+    readonly transformed: Readonly<Record<string, unknown>>;
+    readonly validated: Readonly<Record<string, unknown>>;
+    readonly expected: Readonly<Record<string, unknown>>;
+  }>([
+    {
+      title: 'a field the transform rewrote stays as it made it',
+      valid: true,
+      transformed: { title: 'THE LESSON' },
+      validated: { title: 'The lesson' },
+      expected: { title: 'THE LESSON' },
+    },
+    {
+      title: 'a field rewritten from a frontmatter the schema refused is the schema’s',
+      valid: false,
+      transformed: { title: 'THE LESSON' },
+      validated: { title: 'The lesson' },
+      expected: { title: 'The lesson' },
+    },
+    {
+      title: 'a field the transform dropped comes back from the schema',
+      valid: true,
+      transformed: {},
+      validated: { title: 'The lesson' },
+      expected: { title: 'The lesson' },
+    },
+    {
+      title: 'a field the transform added survives a schema that knows it as empty',
+      valid: true,
+      transformed: { title: 'The lesson', summary: 'computed' },
+      validated: { title: 'The lesson', summary: undefined },
+      expected: { title: 'The lesson', summary: 'computed' },
+    },
+    {
+      title: 'a field the transform added gives way to the schema’s default',
+      valid: true,
+      transformed: { title: 'The lesson', level: 'computed' },
+      validated: { title: 'The lesson', level: 'beginner' },
+      expected: { title: 'The lesson', level: 'beginner' },
+    },
+  ])('$title', async ({ valid, transformed, validated, expected }) => {
+    const english = { ...version('en/lesson.mdx', { title: 'The lesson' }, valid), data: transformed };
+
+    const source: ContentSource = {
+      ...validating([version('lesson.mdx', french, true), english]),
+      validate: (_collection, _sourcePath, { cover, date }) => Promise.resolve(ok({ ...validated, cover, date })),
+    };
+
+    const { entries } = await load(source, ['lesson.mdx', 'en/lesson.mdx']);
+
+    expect(entries.find((entry) => entry.descriptor.locale === 'en')?.data).toStrictEqual({
+      ...expected,
+      cover: french.cover,
+      date: french.date,
+    });
   });
 
   it('reports a required shared field with no default version to take it from, naming the locale and key', async () => {
@@ -390,6 +504,55 @@ describe('loadContent: frontmatter inherited between translations', () => {
       }),
     );
   });
+
+  it('leaves as it is the error on a field nobody shares', async () => {
+    const source: ContentSource = {
+      ...validating([version('lesson.mdx', french, true), version('en/lesson.mdx', {}, false)]),
+      validate: (collection, sourcePath) =>
+        Promise.resolve(
+          err({
+            code: 'missing-frontmatter-field',
+            severity: 'error',
+            collection,
+            sourcePath,
+            data: { field: 'title' },
+            suggestions: [],
+          } as const),
+        ),
+    };
+
+    const { diagnostics } = await load(source, ['lesson.mdx', 'en/lesson.mdx']);
+
+    expect(diagnostics.map((d) => [d.code, d.sourcePath, d.data])).toEqual([
+      ['missing-frontmatter-field', 'en/lesson.mdx', { field: 'title' }],
+    ]);
+  });
+
+  it.each([
+    ['refuses the shared one', { ...french, cover: '' }, []],
+    ['takes an empty one, its own file’s warning', { title: 'The lesson' }, ['lesson.mdx cover']],
+    ['takes everything it leaves out, and refuses one', { inherit: 'fr', title: '' }, ['lesson.mdx cover']],
+    ['has nobody to take it from', { ...french, title: '' }, ['en/lesson.mdx title']],
+  ])(
+    'warns about an empty field only where it is written by mistake: a translation %s',
+    async (_, english, expected) => {
+      const cover = expected.includes('lesson.mdx cover') ? '' : french.cover;
+
+      const { diagnostics, entries } = await load(
+        validating([version('lesson.mdx', { ...french, cover }, true), version('en/lesson.mdx', english, true)]),
+        ['lesson.mdx', 'en/lesson.mdx'],
+      );
+
+      expect(entries).toHaveLength(2);
+      expect(diagnostics.map((d) => [d.code, `${String(d.sourcePath)} ${JSON.stringify(d.data)}`])).toEqual(
+        expected.map((where) => {
+          const [path, field] = where.split(' ');
+
+          return ['empty-metadata-field', `${String(path)} ${JSON.stringify({ field })}`];
+        }),
+      );
+    },
+  );
 
   it('refuses a source delivering frontmatter to complete without a way to validate it', async () => {
     const source = fakeSource({ lessons: 'content/lessons' }, [

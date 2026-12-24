@@ -59,6 +59,7 @@ import { generateCompletions } from './input/completions.js';
 import { loadConfig, type LoadedConfig } from './input/load-config.js';
 import type { NextSettings } from './input/next-app.js';
 import { countDiagnostics, fresh, problemsOf, reported, reportLines } from './output/report.js';
+import { REDIRECTS_FILE } from './pipeline/redirects.js';
 import { IMPORTS_MAPPING, runOnce } from './pipeline/run.js';
 import { addableFeatures, runAdd, type AddSeams } from './pipeline/add.js';
 import { mapBlocks, projectMap } from './pipeline/inspect.js';
@@ -179,7 +180,7 @@ async function runAndReport(
 
   const { assembly } = result;
   const counts = countDiagnostics(assembly.diagnostics, result.messageDiagnostics);
-  const summary = `${String(assembly.entries.length)} entries · ${String(assembly.excluded.length)} excluded (${command.mode}) · ${ms(result.durations.content)}`;
+  const summary = `${plural(assembly.entries.length, 'entry', 'entries')} · ${String(assembly.excluded.length)} excluded (${command.mode}) · ${ms(result.durations.content)}`;
 
   if (result.hasErrors) phase.failed(summary);
   else phase.done(summary);
@@ -325,7 +326,7 @@ function runSearchCommand(ui: Ui, command: Command, cwd: string): Promise<number
     ui.result({ out: options.out, locales: result.indexed ?? {}, skipped: result.skipped }, []);
 
     const summary = [
-      ...locales.map(([locale, { pages, words }]) => `${locale}: ${String(pages)} pages, ${String(words)} words`),
+      ...locales.map(([locale, { pages, words }]) => `${locale}: ${plural(pages, 'page')}, ${plural(words, 'word')}`),
       ...(result.skipped > 0 ? [`${String(result.skipped)} not searchable`] : []),
     ].join(' · ');
 
@@ -680,9 +681,11 @@ function runWatch(
       const configName = basename(loaded.path);
 
       const configWatcher = watchFile(dirname(loaded.path), (_event, filename) => {
-        if (isStopped() || (filename !== null && filename !== configName)) return;
+        if (isStopped() || (filename !== null && filename !== configName && filename !== REDIRECTS_FILE)) return;
 
-        reload = true;
+        // The redirect table is read by each run: a change of it alone reloads nothing.
+        if (filename !== REDIRECTS_FILE) reload = true;
+
         runner.trigger();
       });
 

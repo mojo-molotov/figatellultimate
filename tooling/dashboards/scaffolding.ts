@@ -11,7 +11,7 @@
  * is written (`tree-views.ts`): after the log, the card shows it rendered by Mermaid, its Mermaid source in a nested
  * item, the tree as SVG, then downloads of the SVG, the ASCII, the Mermaid source and the JSON (`projectTreeItems`).
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
 import { MERMAID_SCRIPT, renderMermaidLib } from './mermaid.ts';
 import {
   parseAsciiTree,
@@ -199,7 +199,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
   );
 
   let activeManager = 'all';
-  let statusFilter: 'all' | 'failed' | 'passed' = 'all';
+  let statusFilter: 'all' | 'Failed' | 'Partial' | 'Passed' = 'all';
   let query = '';
   let sortCol = 'failed';
   let sortDir: 1 | -1 = -1;
@@ -215,15 +215,20 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     return el;
   };
 
+  // One reading of a scenario's state, for its badges and the filter alike.
+  const stateOf = (item: ScaffoldScenario): [text: 'Failed' | 'Partial' | 'Passed', tone: 'ok' | 'bad' | 'warn'] =>
+    item.failed > 0 ? ['Failed', 'bad'] : item.skipped > 0 ? ['Partial', 'warn'] : ['Passed', 'ok'];
+
+  const managerOf = ({ manager, managerVersion }: ScaffoldScenario): string =>
+    managerVersion === '' ? manager : `${manager} ${managerVersion}`;
+
   const filtered = (): readonly ScaffoldScenario[] => {
     const q = query.trim().toLowerCase();
 
     return scenarios.filter((item) => {
       if (activeManager !== 'all' && item.manager !== activeManager) return false;
 
-      if (statusFilter === 'failed' && item.failed === 0) return false;
-
-      if (statusFilter === 'passed' && item.failed > 0) return false;
+      if (statusFilter !== 'all' && stateOf(item)[0] !== statusFilter) return false;
 
       if (q.length === 0) return true;
 
@@ -327,16 +332,14 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
       row.append(
         rt.el('td', undefined, item.name),
-        rt.el('td', undefined, item.managerVersion === '' ? item.manager : `${item.manager} ${item.managerVersion}`),
+        rt.el('td', undefined, managerOf(item)),
         rt.el('td', undefined, String(item.passed)),
         rt.el('td', undefined, String(item.failed)),
         rt.el('td', undefined, String(item.skipped)),
       );
       const stateCell = rt.el('td');
 
-      stateCell.append(
-        item.failed > 0 ? badge('Failed', 'bad') : item.skipped > 0 ? badge('Partial', 'warn') : badge('Passed', 'ok'),
-      );
+      stateCell.append(badge(...stateOf(item)));
       row.append(stateCell);
       tbody.append(row);
     }
@@ -365,13 +368,10 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
         rt.el(
           'div',
           'sc-meta',
-          `${item.manager} ${item.managerVersion}, ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
+          `${managerOf(item)}, ${String(item.passed)} passed, ${String(item.failed)} failed, ${String(item.skipped)} skipped`,
         ),
       );
-      head.append(
-        left,
-        item.failed > 0 ? badge('Failed', 'bad') : item.skipped > 0 ? badge('Partial', 'warn') : badge('Passed', 'ok'),
-      );
+      head.append(left, badge(...stateOf(item)));
       card.append(head);
       const stepList = rt.el('div', 'sc-steps');
 
@@ -433,8 +433,11 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     wrap.tabIndex = 0;
     wrap.style.marginTop = '12px';
 
+    const table = rt.el('table');
+    const tbody = rt.el('tbody');
+
     const drawTable = (): void => {
-      wrap.textContent = '';
+      tbody.textContent = '';
 
       const rows = [...filtered()].sort((a, b) => {
         if (sortCol === 'name') return a.name.localeCompare(b.name) * sortDir;
@@ -448,47 +451,38 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
         return (a.failed - b.failed) * sortDir || a.name.localeCompare(b.name);
       });
 
-      const table = rt.el('table');
-
-      const thead = rt.sortableHead(
-        [
-          { key: 'name', label: 'Scenario' },
-          { key: 'manager', label: 'Manager' },
-          { key: 'passed', label: 'Passed' },
-          { key: 'failed', label: 'Failed' },
-          { key: 'skipped', label: 'Skipped' },
-        ],
-        sortCol,
-        sortDir === 1,
-        (nextKey) => {
-          if (sortCol === nextKey) sortDir = sortDir === 1 ? -1 : 1;
-          else {
-            sortCol = nextKey;
-            sortDir = nextKey === 'name' || nextKey === 'manager' ? 1 : -1;
-          }
-
-          drawTable();
-        },
-      );
-
-      const tbody = rt.el('tbody');
-
       for (const item of rows) {
         const tr = rt.el('tr');
 
         tr.append(
           rt.el('td', undefined, item.name),
-          rt.el('td', undefined, item.managerVersion === '' ? item.manager : `${item.manager} ${item.managerVersion}`),
-          rt.el('td', undefined, String(item.passed)),
-          rt.el('td', undefined, String(item.failed)),
-          rt.el('td', undefined, String(item.skipped)),
+          rt.el('td', undefined, managerOf(item)),
+          rt.el('td', 'num', String(item.passed)),
+          rt.el('td', 'num', String(item.failed)),
+          rt.el('td', 'num', String(item.skipped)),
         );
         tbody.append(tr);
       }
-
-      table.append(thead, tbody);
-      wrap.append(table);
     };
+
+    const thead = rt.sortableHead(
+      [
+        { key: 'name', label: 'Scenario' },
+        { key: 'manager', label: 'Manager' },
+        { key: 'passed', label: 'Passed', num: true },
+        { key: 'failed', label: 'Failed', num: true },
+        { key: 'skipped', label: 'Skipped', num: true },
+      ],
+      { key: sortCol, asc: sortDir === 1 },
+      (key, asc) => {
+        sortCol = key;
+        sortDir = asc ? 1 : -1;
+        drawTable();
+      },
+    );
+
+    table.append(thead, tbody);
+    wrap.append(table);
 
     search.addEventListener('input', () => {
       query = search.value;
@@ -524,8 +518,9 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
       'Scenario status',
       [
         ['all', 'All'],
-        ['failed', 'Failed only'],
-        ['passed', 'Passed only'],
+        ['Failed', 'Failed'],
+        ['Partial', 'Partial'],
+        ['Passed', 'Passed'],
       ] as const,
       (status) => {
         statusFilter = status;
@@ -539,14 +534,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 }
 
 /** Renders the complete standalone HTML dashboard for the `scaffolding` report family. */
-export function renderScaffoldingDashboard(
-  markdown: string,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
-  } = {},
-): string {
+export function renderScaffoldingDashboard(markdown: string, options: DashboardRun = {}): string {
   const scenarios = parseScaffoldingScenarios(markdown);
   const totalPassed = scenarios.reduce((sum, item) => sum + item.passed, 0);
   const totalFailed = scenarios.reduce((sum, item) => sum + item.failed, 0);
@@ -589,9 +577,7 @@ export function renderScaffoldingDashboard(
       totalFailed > 0
         ? `${String(failingScenarios)} scenario(s) failed. Inspect the failing steps and their console output.`
         : 'All verified package manager and preset combinations.',
-    run: options.run,
-    backRoot: options.backRoot,
-    previousRuns: options.previousRuns,
+    ...runOf(options),
     extraStyle: SCAFFOLD_STYLE,
     kpis,
     tabs: [

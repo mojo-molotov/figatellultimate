@@ -1,6 +1,10 @@
 /**
- * Article/post chrome components: `PostMeta` (publication date, modification date, reading time), `RelatedPosts`
- * (compact related links list), and `PostFooter` (tags, author signature, related posts, share button).
+ * Article/post chrome components: `PostMeta` (publication date, modification date, reading time, share button),
+ * `RelatedPosts` (compact related links list), and `PostFooter` (tags, author signature, related posts).
+ *
+ * Key design decision: the share button ends the date's line, on screen as the post opens and without a row of its own,
+ * at every width. Rejected: above the tags, which it crowds at the end of the page, and alone under the text, a row
+ * lined up with nothing. `PostFooter` still takes one, for a page whose `PostMeta` has none.
  *
  * Server-safe: styled via `data-slot="post-*"` and `data-slot="related-*"` in `@figatellultimate/themes/base.css`,
  * routing links through `LinkProvider`, with only `EntryCardAuthor` and `ShareButton` hydrating on the client.
@@ -23,21 +27,23 @@ export interface PostMetaProps {
   readonly updatedLabel?: string | undefined;
   /** Pre-formatted reading time label (e.g. `"4 min read"`). */
   readonly reading?: string | undefined;
+  /** The share button at the end of the line; none without it. */
+  readonly share?: PostFooterShare | undefined;
 }
 
 /**
  * Renders the post metadata line above an article's title, excluded from Pagefind indexing.
  *
- * @param props - Publication date, locale, optional update date/label and reading time.
- * @returns The metadata paragraph with `data-slot="post-meta"`.
+ * @param props - Publication date, locale, optional update date/label, reading time and share button.
+ * @returns The metadata paragraph with `data-slot="post-meta"`, in a `post-meta-bar` with the button when it has one.
  *
  * @example
  * <PostMeta date={post.data.date} locale={post.locale} reading="4 min read" />
  */
-export function PostMeta({ date, locale, updated, updatedLabel, reading }: PostMetaProps): ReactNode {
+export function PostMeta({ date, locale, updated, updatedLabel, reading, share }: PostMetaProps): ReactNode {
   const published = formatDate(date, locale);
 
-  return (
+  const line = (
     <p data-slot="post-meta" data-pagefind-ignore="all">
       {published === undefined ? null : (
         <time data-slot="post-meta-date" dateTime={date}>
@@ -51,6 +57,23 @@ export function PostMeta({ date, locale, updated, updatedLabel, reading }: PostM
       )}
       {reading === undefined ? null : <span data-slot="post-meta-reading">{reading}</span>}
     </p>
+  );
+
+  if (share === undefined) return line;
+
+  return (
+    <div data-slot="post-meta-bar" data-pagefind-ignore="all">
+      {line}
+      <PostShare {...share} />
+    </div>
+  );
+}
+
+function PostShare({ url, title, labels }: PostFooterShare): ReactNode {
+  return (
+    <div data-slot="post-share">
+      <ShareButton url={url} title={title} labels={labels} />
+    </div>
   );
 }
 
@@ -114,6 +137,8 @@ export function RelatedPosts({ items, locale, title }: RelatedPostsProps): React
 export interface PostFooterTag {
   readonly key: string;
   readonly label: string;
+  /** Its page; a plain pill without one. */
+  readonly href?: string | undefined;
 }
 
 /** Localized accessible labels for `PostFooter`. */
@@ -126,7 +151,7 @@ export interface PostFooterLabels {
   readonly related?: string | undefined;
 }
 
-/** Share configuration for `PostFooter`. */
+/** What a post's share button shares, for `PostMeta` or `PostFooter`. */
 export interface PostFooterShare {
   /** Absolute URL of the post being shared. */
   readonly url: string;
@@ -144,6 +169,7 @@ export interface PostFooterProps {
   readonly authors?: readonly EntryAuthor[] | undefined;
   /** Optional list of related posts rendered via `RelatedPosts`. */
   readonly related?: readonly RelatedPostItem[] | undefined;
+  /** A share button under everything else, for a page whose `PostMeta` has none. */
   readonly share?: PostFooterShare | undefined;
   readonly labels: PostFooterLabels;
 }
@@ -174,7 +200,13 @@ export function PostFooter({
         <ul data-slot="entry-card-tags" aria-label={labels.tags}>
           {tags.map((tag) => (
             <li key={tag.key} data-slot="entry-card-tag" data-tag={tag.key}>
-              {tag.label}
+              {tag.href === undefined ? (
+                tag.label
+              ) : (
+                <Link data-slot="post-tag-link" href={tag.href}>
+                  {tag.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -198,11 +230,7 @@ export function PostFooter({
       {related.length > 0 && labels.related !== undefined ? (
         <RelatedPosts items={related} locale={locale} title={labels.related} />
       ) : null}
-      {share === undefined ? null : (
-        <div data-slot="post-share">
-          <ShareButton url={share.url} title={share.title} labels={share.labels} />
-        </div>
-      )}
+      {share === undefined ? null : <PostShare {...share} />}
     </footer>
   );
 }

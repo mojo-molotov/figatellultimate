@@ -1,7 +1,7 @@
 /**
  * One run: the content (paths listed, structure analyzed, documents joined, local images found on disk, links to the
- * site's pages followed), the messages, then the code generation and the atomic writes when everything is valid; with
- * `unused`, the app's messages no code uses, as warnings.
+ * site's pages followed, its redirects), the messages, then the code generation and the atomic writes when everything
+ * is valid; with `unused`, the app's messages no code uses, as warnings.
  *
  * Key design decision: the unused messages are read from the app's types, which import `.figatellultimate/`. `build`
  * reads them after writing. `check` writes nothing, so it reads them only when the output on disk is what this run
@@ -13,7 +13,7 @@
  *     - A second run without changes rewrites nothing, and the output holds no absolute path.
  */
 import { readFile } from 'node:fs/promises';
-import { join, posix, relative } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { emit, type ReadingMemo } from '@figatellultimate/codegen';
 import {
@@ -22,6 +22,7 @@ import {
   createUrlBuilder,
   loadContent,
   requiredCodeGroupMessages,
+  termListOptionsOf,
   type Assembly,
   type Environment,
   type FigatellultimateConfig,
@@ -30,6 +31,7 @@ import {
 import {
   analyzeMessages,
   checkNavigationLabels,
+  checkTermListMessages,
   findUnusedMessages,
   referenceKeys,
   type MessageDiagnostic,
@@ -47,6 +49,8 @@ import { loadMessageModules } from '../input/load-messages.js';
 import { missingImages } from './images.js';
 import { deadLinksOf } from './links.js';
 import { missingMdxComponents } from './mdx.js';
+import { ownRootsOf } from './own-roots.js';
+import { redirectProblems } from './redirects.js';
 import { loadReadings, saveReadings } from './build-cache.js';
 import { startScanAhead, type ScanAhead } from './usage-ahead.js';
 import { cachedKeyUsage } from './usage-cache.js';
@@ -66,6 +70,8 @@ export interface RunInput {
   readonly signal?: AbortSignal | undefined;
   /** Whether to warn the app's messages no code uses (`build` and `check`; never `watch`: it compiles the app). */
   readonly unused?: boolean | undefined;
+  /** `false` for `migrate`, which rewrites the redirect table: its problems do not stop it. */
+  readonly redirects?: boolean | undefined;
   /** Worker threads compiling the pages: a number, 0 for none; chosen by the content source when left out. */
   readonly workers?: number | undefined;
   /**
@@ -153,6 +159,7 @@ async function analyzeMessagesOf(
     ...loaded.diagnostics,
     ...analysis.diagnostics.filter((d) => !(d.code === 'missing-message-module' && (folder || unreadable.has(d.file)))),
     ...checkNavigationLabels(analysis.model, config.navigation ?? [], config.locales.default),
+    ...checkTermListMessages(analysis.model, config.taxonomies ?? {}, config.locales.default),
   ].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 
   return { model: analysis.model, diagnostics };
@@ -196,12 +203,19 @@ async function unusedMessagesOf(
 
   if (usage === undefined) return { check: 'no-tsconfig', diagnostics: [] };
 
+  // The texts the config gives to a list of terms: no code names them.
+  const listed = Object.values(config.taxonomies ?? {}).flatMap(({ pages }) => {
+    const { title, description } = termListOptionsOf(pages) ?? {};
+
+    return [title, description].filter((key) => key !== undefined);
+  });
+
   return {
     check: 'checked',
     diagnostics: findUnusedMessages({
       model,
       defaultLocale: config.locales.default,
-      used: usage.used,
+      used: new Set([...usage.used, ...listed]),
       kept: usage.kept,
       navigation: config.navigation ?? [],
     }),
@@ -249,7 +263,6 @@ function gitDatesOf(
 
   if (batch.root === undefined) return { lastModified: undefined, diagnostics: [] };
 
-  const prefix = relative(batch.root, directory).replaceAll('\\', '/');
   const mapped = new Map<string, string>();
   const undated = new Map<string, { readonly entries: number; readonly field: string | null }>();
 
@@ -259,7 +272,7 @@ function gitDatesOf(
 
     if (colDir === undefined) continue;
 
-    const repoPath = posix.join(prefix, colDir.replaceAll('\\', '/'), sourcePath);
+    const repoPath = posix.join(batch.prefix, colDir.replaceAll('\\', '/'), sourcePath);
     const date = batch.dates.get(repoPath);
 
     if (date !== undefined) mapped.set(`${name}\u0000${sourcePath}`, date);
@@ -320,8 +333,22 @@ async function runWith(input: RunInput, ahead: ScanAhead | undefined): Promise<R
   // A page left out by its own error would make every link to it look dead: the errors come first.
   const readable = !loaded.diagnostics.some(({ severity }) => severity === 'error');
   const links = readable ? await deadLinksOf(config, directory, loaded.entries) : [];
+  const ownRoots = readable ? await ownRootsOf(config, directory, loaded) : [];
+
+  const redirects =
+    input.redirects === false
+      ? []
+      : await redirectProblems({
+          config,
+          directory,
+          directories,
+          entries: loaded.entries,
+          structure: loaded.structure,
+          readable,
+        });
+
   const git = gitDatesOf(config, directory, directories, loaded.entries);
-  const found = [...missing, ...links, ...git.diagnostics];
+  const found = [...missing, ...links, ...ownRoots, ...redirects, ...git.diagnostics];
 
   const assembly: Assembly =
     found.length === 0

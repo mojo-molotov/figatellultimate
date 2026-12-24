@@ -97,6 +97,66 @@ export const { GET, generateStaticParams } = blogRoutes.blogListingRoute;
 
 The author pages follow the same model, with `blog.authorsRoute` in `app/[locale]/authors/[...url]/page.tsx` and `blogRoutes.authorListingRoute` in `app/[locale]/author-listing/[...term]/route.ts`.
 
+### Tag pages
+
+Each tag has its page, with its posts, filters and pagination. Set its options in `pages`:
+
+```ts
+// figatellultimate.config.ts
+const blog = blogPreset({
+  /* … */
+  tags: {
+    terms: ['announcement', 'guide'],
+    messages: ['label', 'description'], // the description search engines show
+    pages: {
+      perPage: 10, // posts per page, 12 by default
+      indexed: false, // `true`: in the sitemap and search engines
+      llms: false, // `true`: in `llms.txt` and `llms-full.txt`
+    },
+  },
+});
+```
+
+Write `pages: false` to have no tag pages. Otherwise, add their three routes:
+
+```tsx
+// app/[locale]/tags/page.tsx
+import { blog } from '@/lib/blog';
+
+export const { generateMetadata } = blog.tagListRoute;
+export default blog.tagListRoute.Page;
+```
+
+```tsx
+// app/[locale]/tags/[...url]/page.tsx
+import { blog } from '@/lib/blog';
+
+export const { generateStaticParams, generateMetadata } = blog.tagsRoute;
+export default blog.tagsRoute.Page;
+```
+
+```ts
+// app/[locale]/tag-listing/[...term]/route.ts
+import { blogRoutes } from '@/lib/routes';
+
+export const { GET, generateStaticParams } = blogRoutes.tagListingRoute;
+```
+
+The `guide` tag is then served at `/tags/guide` as soon as one published post carries it, and `/tags` lists the tags in use with their number of posts. At the foot of each post, its tags lead to their pages.
+
+Choose what `/tags` shows with `root`, in `pages`:
+
+| `root`                                        | At `/tags`                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------- |
+| `'list'` (the default)                        | the list of the tags                                             |
+| `{ description: 'blog.tags', counts: false }` | the list, with a text from your messages and without the numbers |
+| `'own'`                                       | a page you write, in the content or in `app/`                    |
+| `'none'`                                      | nothing                                                          |
+
+`figatellultimate build` warns you when this setting and your site disagree, for example if you write a `/tags` page without `root: 'own'`.
+
+By default, these pages and their list stay out of search engines, the sitemap and `llms.txt`: they repeat your blog’s listings and would dilute what crawlers read. Turn on `indexed` and `llms` separately if you need them, in `pages` for the pages, in `root` for the list.
+
 ## Categories
 
 <Corsicamon who="fiadone" size="mini" mood="thinking">
@@ -105,12 +165,12 @@ The author pages follow the same model, with `blog.authorsRoute` in `app/[locale
 
 No. Create a folder, put a first post in it, and the category exists:
 
-```text
+```tree
 content/blog/
-├── news/
-│   └── launch.mdx   # /blog/news/launch
-└── guides/          # the new category, /blog/guides
-    └── setup.mdx    # /blog/guides/setup
+  news/
+    launch.mdx  # /blog/news/launch
+  guides/       # the new category, /blog/guides
+    setup.mdx   # /blog/guides/setup
 ```
 
 All it lacks is a name to show, and the build asks you for it in every language:
@@ -191,6 +251,9 @@ const blog = blogPreset({
 
 // /blog/guides, then /blog/guides/page/2
 ```
+
+On a phone, the next posts load as you scroll, with your filters and sort kept.  
+A link to `/blog/guides/page/2` still opens that page, with its page numbers.
 
 ## Tags
 
@@ -292,11 +355,11 @@ const authorBios = withFigatellultimate(
 export default defineConfig({ content: [pages, blog, landingPages, authorBios] });
 ```
 
-```text
+```tree
 content/authors/
-├── ada.mdx       # shown on /authors/ada
-└── en/
-    └── ada.mdx   # shown on /en/authors/ada
+  ada.mdx    # shown on /authors/ada
+  en/
+    ada.mdx  # shown on /en/authors/ada
 ```
 
 These files need no frontmatter.  
@@ -473,11 +536,11 @@ const blog = blogPreset({
 });
 ```
 
-```text
+```tree
 app/[locale]/
-└── journal/            # formerly blog/
-    └── [[...url]]/
-        └── page.tsx
+  journal/  # formerly blog/
+    [[...url]]/
+      page.tsx
 ```
 
 The posts stay in the `content/blog/` folder.  

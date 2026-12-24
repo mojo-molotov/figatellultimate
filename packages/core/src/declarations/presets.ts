@@ -11,6 +11,8 @@
  *       the browser's tab without a word.
  *     - Every default is overrideable, and the low-level `defineCollection` / `defineTaxonomy` APIs remain available
  *       alongside presets in the same config.
+ *     - A blog's tags have pages by default, which neither the sitemap nor the LLM artifacts list: a reader browses
+ *       them, while a crawler would read the blog's listings once more per tag. `indexed` and `llms` each ask for one.
  *     - What a preset is given is passed on, never dropped: a blog's listing index named without a paginated leaf
  *       level reaches the collection, which refuses it with its reason, rather than vanishing.
  */
@@ -23,7 +25,7 @@ import {
   type RelatedDeclaration,
 } from './collection.js';
 import { join, locale, rest, segment, slug } from './grammar.js';
-import { defineTaxonomy, type Taxonomy } from './taxonomy.js';
+import { defineTaxonomy, type Taxonomy, type TermPages } from './taxonomy.js';
 
 /** The frontmatter fields every preset reads unless `metadata` names others. */
 const METADATA = { title: 'title', description: 'description', image: 'image' } as const satisfies MetadataFields;
@@ -190,14 +192,48 @@ export interface BlogSeriesOptions {
   readonly messages?: readonly string[] | undefined;
 }
 
+/** Tag page options inside `blogPreset`. */
+export interface BlogTagPagesOptions {
+  /** URL base for tag pages; default `'tags'`. */
+  readonly base?: string | undefined;
+  /** Posts per tag page; default `12`. */
+  readonly perPage?: number | undefined;
+  /** Static JSON listing index prefix for paginated tags; default `'tag-listing'`. */
+  readonly index?: string | undefined;
+  /**
+   * `true` lets search engines index the tag pages and lists them in the sitemap. Default `false`: they repeat the
+   * blog's listings, and would dilute what a crawler reads. A blog with `indexed: false` keeps them out in any case.
+   */
+  readonly indexed?: boolean | undefined;
+  /**
+   * `true` exposes each tag to LLMs (`llms.txt`, `llms-full.txt`, its Markdown) as the list of its posts, on its own
+   * terms: neither `indexed` changes it. Default `false`, for the same reason. Needs `'label'` among `messages`.
+   */
+  readonly llms?: boolean | undefined;
+  /**
+   * What is at `/tags`. Default `'list'`: the tags in use, each with its number of posts, out of the search engines,
+   * the sitemap and the LLM artifacts. Its options: `counts`, `indexed`, `llms`, and the message keys of its `title`
+   * (default `'ui.facets.tags.list'`) and `description`. `'own'`: a page you write. `'none'`: nothing.
+   */
+  readonly root?: TermPages['root'] | undefined;
+}
+
 /** Tag taxonomy options inside `blogPreset`. */
 export interface BlogTagsOptions {
   /** Closed list of tag keys. */
   readonly terms: readonly string[];
   /** Frontmatter field referencing tags; default `'tags'`. */
   readonly field?: string | undefined;
-  /** Required message fields per tag; default `['label']`. */
+  /**
+   * Required message fields per tag; default `['label']`. With `'description'` among them, it is the meta description
+   * of the tag's page.
+   */
   readonly messages?: readonly string[] | undefined;
+  /**
+   * A page per tag used by a published post, listing its posts: on by default, `false` for none, or its options. A tag
+   * used once has its page too.
+   */
+  readonly pages?: boolean | BlogTagPagesOptions | undefined;
 }
 
 /** Options for `blogPreset`. */
@@ -242,8 +278,9 @@ export interface BlogPresetOptions {
   /** Set `false` to disable generated folder pages. */
   readonly folderPages?: false | undefined;
   /**
-   * Whether search engines may index the blog, its folder pages, author pages and series pages (`false` sets `noindex`
-   * and omits them from sitemaps while leaving local search enabled); default `true`.
+   * Whether search engines may index the blog, its folder pages, author pages and series pages (`false` sets
+   * `noindex` and omits them from sitemaps while leaving local search enabled); default `true`. Tag pages stay out
+   * unless their own `indexed` asks for them.
    */
   readonly indexed?: boolean | undefined;
 }
@@ -337,7 +374,7 @@ export function blogPreset(options: BlogPresetOptions = {}): BlogPreset {
   const taxonomies: Record<string, Taxonomy> = {};
 
   if (tagsConfig !== undefined) {
-    taxonomies['tags'] = defineTaxonomy(tagsConfig.terms, { messages: tagsConfig.messages ?? ['label'] });
+    taxonomies['tags'] = tagsOf(tagsConfig, options.indexed, name);
   }
 
   if (options.authors !== undefined) {
@@ -414,6 +451,54 @@ function folderPagesOf(
       ...(options.images === undefined ? {} : { images: options.images }),
     },
   };
+}
+
+/** The root of the tags' pages: the list has the title every blog has, and stays out with a blog that is out. */
+function rootOf(root: NonNullable<TermPages['root']>, indexed: boolean | undefined): NonNullable<TermPages['root']> {
+  if (root === 'own' || root === 'none') return root;
+
+  return {
+    title: 'ui.facets.tags.list',
+    ...(root === 'list' ? {} : root),
+    ...(indexed === false ? { indexed: false } : {}),
+  };
+}
+
+/** The tags' taxonomy, with a page per tag when asked. */
+function tagsOf(tags: BlogTagsOptions, indexed: boolean | undefined, collectionName: string): Taxonomy {
+  const messages = tags.messages ?? ['label'];
+
+  if (tags.pages === false) return defineTaxonomy(tags.terms, { messages });
+
+  const {
+    base = 'tags',
+    perPage = 12,
+    index = 'tag-listing',
+    indexed: listed = false,
+    llms = false,
+    root = 'list',
+  } = tags.pages === undefined || tags.pages === true ? {} : tags.pages;
+
+  const atRoot = rootOf(root, indexed);
+
+  const metadata = {
+    ...(llms || (typeof atRoot === 'object' && atRoot.llms === true) ? { title: 'label' } : {}),
+    ...(messages.includes('description') ? { description: 'description' } : {}),
+  };
+
+  return defineTaxonomy(tags.terms, {
+    messages,
+    pages: {
+      base,
+      perPage,
+      index,
+      collections: [collectionName],
+      ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+      ...(indexed === false || !listed ? { indexed: false } : {}),
+      ...(llms ? { llms } : {}),
+      root: atRoot,
+    },
+  });
 }
 
 /**

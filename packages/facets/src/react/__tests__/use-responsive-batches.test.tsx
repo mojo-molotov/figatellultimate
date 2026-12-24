@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useResponsiveBatches } from '../index.js';
@@ -7,18 +8,37 @@ import { useResponsiveBatches } from '../index.js';
 function Harness({
   batchUrls,
   load,
+  onDrawn,
 }: {
   readonly batchUrls: readonly string[];
   readonly load: (url: string) => Promise<readonly string[]>;
+  /** Told what each commit shows, those that another one follows at once included. */
+  readonly onDrawn?: (items: string) => void;
 }) {
   // Destructured: the React Compiler's lint reads any member of an object holding a ref as a ref access.
-  const { phone, page, activeDesktopBatch, loadedScrollBatches, hasMoreScroll, sentinelRef, selectPage, prefetchPage } =
-    useResponsiveBatches({ batchUrls, load });
+  const {
+    phone,
+    page,
+    activeDesktopBatch,
+    loadedScrollBatches,
+    hasMoreScroll,
+    sentinelRef,
+    selectPage,
+    prefetchPage,
+    status,
+  } = useResponsiveBatches({ batchUrls, load });
+
+  const items = [...loadedScrollBatches.flat(), ...(activeDesktopBatch ?? [])].join(',');
+
+  useLayoutEffect(() => {
+    onDrawn?.(`${batchUrls.join(',')}: ${items}`);
+  });
 
   return (
     <div>
       <span data-testid="mode">{phone ? 'phone' : 'desktop'}</span>
       <span data-testid="page">{String(page)}</span>
+      <span data-testid="status">{status}</span>
       <span data-testid="desktop-items">{(activeDesktopBatch ?? []).join(',')}</span>
       <span data-testid="scroll-items">{loadedScrollBatches.flat().join(',')}</span>
       <span data-testid="more">{String(hasMoreScroll)}</span>
@@ -29,6 +49,14 @@ function Harness({
         }}
       >
         page2
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          selectPage(1);
+        }}
+      >
+        page1
       </button>
       <button
         type="button"
@@ -129,6 +157,37 @@ describe('useResponsiveBatches', () => {
       await Promise.resolve();
     });
     expect(screen.getByTestId('desktop-items').textContent).toBe('second list');
+
+    // Another list never shows this one's items, not even until its effects have run.
+    const drawn: string[] = [];
+
+    rerender(<Harness batchUrls={['/third/2']} load={load} onDrawn={(items) => drawn.push(items)} />);
+    expect(new Set(drawn)).toEqual(new Set(['/third/2: ']));
+  });
+
+  it('says nothing of a page that fails once the reader has left it', async () => {
+    stubMatchMedia(false);
+    let refuse: ((error: Error) => void) | undefined;
+
+    const load = () =>
+      new Promise<readonly string[]>((_resolve, reject) => {
+        refuse = reject;
+      });
+
+    render(<Harness batchUrls={['/batches/1']} load={load} />);
+    act(() => {
+      screen.getByRole('button', { name: 'page2' }).click();
+    });
+    expect(screen.getByTestId('status').textContent).toBe('loading');
+    act(() => {
+      screen.getByRole('button', { name: 'page1' }).click();
+    });
+    await act(async () => {
+      refuse?.(new Error('offline'));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('status').textContent).toBe('idle');
   });
 
   it('appends batches sequentially on a phone viewport as the sentinel intersects', async () => {
@@ -353,6 +412,10 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
     ['opens the page a link leads to at its top', 'link', '/leave/article', true],
     ['leaves a page reached by a link to a fragment at its fragment', 'link', '/leave/article#part', false],
     ['leaves a page the history went back to at its own place', 'back', '/leave/before', false],
+    ['takes a link opened in a new tab (⌘) for no departure', { metaKey: true }, '/leave/other', false],
+    ['takes a link opened in a new tab (Ctrl) for no departure', { ctrlKey: true }, '/leave/other', false],
+    ['takes a link opened in a new window for no departure', { shiftKey: true }, '/leave/other', false],
+    ['takes a downloaded link for no departure', { altKey: true }, '/leave/other', false],
   ] as const)('%s, once a phone’s list is left', async (_, how, address, top) => {
     phone();
     window.history.replaceState(null, '', '/leave');
@@ -372,7 +435,7 @@ describe('useResponsiveBatches, back to a scroll-loaded list', () => {
       </div>,
     );
 
-    if (how === 'link') screen.getByRole('link', { name: 'article' }).click();
+    if (how !== 'back') fireEvent.click(screen.getByRole('link', { name: 'article' }), how === 'link' ? {} : how);
 
     window.history.pushState(null, '', address);
 

@@ -7,12 +7,14 @@
  * Key design decisions:
  *     - A warning, not an error: an app may serve pages the content does not know. The core reads no file: the CLI
  *       leaves out the addresses the app's own routes answer.
+ *     - The lists of terms (`pages.root`) are not among the addresses: a page of the app serves them, and only the CLI
+ *       sees whether it is written. Counted here, a redirect from `/tags` was said to hide a page nobody had.
  *     - Addresses from the site's root only, read without their query, fragment and trailing slash, out of code.
  *     - An address whose last part has an extension is a file (`/feed.xml`, `/guide.pdf`, `/docs/cli.md`): not a page.
  *     - The default locale is known with and without its prefix: the one the site does not use redirects to the other.
  *
  * Invariants, checked by `links.test.ts`:
- *     - A link to an entry, a folder page or a term page, their further pages included, is never reported.
+ *     - A link to an entry, a folder page or a term page, further pages included, is never reported.
  *     - A dead address is reported once per entry.
  *
  * Limitations: a fragment is not checked against the page's headings, nor a relative link, nor one a component builds.
@@ -21,11 +23,13 @@ import type { Collection } from '../declarations/collection.js';
 import type { Locales } from '../declarations/locales.js';
 import type { Taxonomy } from '../declarations/taxonomy.js';
 import { folderPagesOf } from '../paths/folders.js';
+import { sourceOf } from '../paths/redirects.js';
 import { createUrlBuilder, type UrlBuilder } from '../paths/url.js';
 import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
 import type { Entry } from './assemble.js';
-import { withoutCode } from './images.js';
+import { withoutCode } from './code.js';
+import { LINK, LINK_LABEL } from './labels.js';
 import { termPagesOf } from './term-pages.js';
 
 /** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */
@@ -39,9 +43,9 @@ export interface DeadLinksInput {
 }
 
 const LINKS = [
-  /(?<!!)\[[^\]]*\]\(\s*<?(\/[^)\s>]*)/g,
-  /^ {0,3}\[[^\]]+\]:\s*<?(\/[^\s>]*)/gm,
-  /\bhref=["'](\/[^"']*)["']/g,
+  new RegExp(String.raw`(?<!!)${LINK}\s*<?(?<address>\/[^)\s>]*)`, 'g'),
+  new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>\/[^\s>]*)`, 'gm'),
+  /\bhref=["'](?<address>\/[^"']*)["']/g,
 ];
 
 /** The address of a page, as compared: decoded, without query, fragment nor trailing slash; `undefined` for a file. */
@@ -58,7 +62,71 @@ function pageOf(link: string): string | undefined {
 
   if (/\.[a-z\d]+$/i.test(path)) return undefined;
 
-  return path.length > 1 ? path.replace(/\/+$/, '') : '/';
+  // A loop, not `/\/+$/`: that pattern starts again at each slash, two seconds on a link holding 80,000 of them.
+  let end = path.length;
+
+  while (end > 1 && path[end - 1] === '/') end -= 1;
+
+  return path.slice(0, end);
+}
+
+/** The addresses of the site's content pages, to compare a link with. */
+export interface SiteAddresses {
+  /** Whether a link leads to one of the pages, or to a file, which is none of the content's. */
+  readonly answers: (link: string) => boolean;
+  /** The one address of the page a link leads to, which another writing of it redirects to; `undefined` without a page. */
+  readonly addressOf: (link: string) => string | undefined;
+  /** Whether a redirect from this address would keep readers from a page: one has it, in any writing Next matches. */
+  readonly hides: (from: string) => boolean;
+  /** The closest pages of a link that leads nowhere, three at most. */
+  readonly closest: (link: string) => readonly string[];
+}
+
+/**
+ * The addresses the content answers: its entries, its folder pages and its term pages.
+ *
+ * @param input - The locales, the collections, the taxonomies, the URL strategy and the kept entries.
+ * @returns What tells whether a link leads to one of them.
+ *
+ * @example
+ * siteAddressesOf({ locales, collections, taxonomies, urls, entries }).answers('/blog/news/launch'); // true
+ */
+export function siteAddressesOf(input: DeadLinksInput): SiteAddresses {
+  const { locales, collections, taxonomies, entries } = input;
+  const urls = input.urls ?? createUrlBuilder(locales);
+
+  const mounted = entries
+    .map(({ descriptor }) => descriptor)
+    .filter(({ collection }) => collections[collection]?.mounted === true);
+
+  const folders = folderPagesOf({ locales, collections, urls, entries: mounted });
+  const terms = termPagesOf({ locales, collections, taxonomies, urls, entries });
+  const pages = [...mounted, ...folders, ...terms];
+
+  // Each writing of a page's address, as compared, with the address the site gives it.
+  const known = new Map(pages.map((page) => [pageOf(urls.url(page)) ?? '/', urls.url(page)]));
+  const addresses = [...known.keys()];
+  const own = new Set(Array.from(known.values(), sourceOf));
+
+  for (const page of pages) {
+    const { locale, route } = page;
+
+    if (locale !== locales.default) continue;
+
+    for (const written of [route, route === '/' ? `/${locale}` : `/${locale}${route}`])
+      if (!known.has(written)) known.set(written, urls.url(page));
+  }
+
+  return {
+    answers: (link) => {
+      const page = pageOf(link);
+
+      return page === undefined || known.has(page);
+    },
+    addressOf: (link) => known.get(pageOf(link) ?? ''),
+    hides: (from) => own.has(sourceOf(from)),
+    closest: (link) => suggest(pageOf(link) ?? link, addresses).slice(0, 3),
+  };
 }
 
 /**
@@ -72,49 +140,30 @@ function pageOf(link: string): string | undefined {
  * // [{ code: 'dead-link', sourcePath: 'news/launch.mdx', data: { link: '/blog/news/bta' }, … }]
  */
 export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
-  const { locales, collections, taxonomies, entries } = input;
-  const urls = input.urls ?? createUrlBuilder(locales);
+  const site = siteAddressesOf(input);
 
-  const mounted = entries
-    .map(({ descriptor }) => descriptor)
-    .filter(({ collection }) => collections[collection]?.mounted === true);
-
-  const pages = [
-    ...mounted,
-    ...folderPagesOf({ locales, collections, urls, entries: mounted }),
-    ...termPagesOf({ locales, collections, taxonomies, urls, entries }),
-  ];
-
-  const addresses = new Set(pages.map((page) => pageOf(urls.url(page)) ?? '/'));
-  const known = new Set(addresses);
-
-  for (const { locale, route } of pages) {
-    if (locale !== locales.default) continue;
-
-    known.add(route);
-    known.add(route === '/' ? `/${locale}` : `/${locale}${route}`);
-  }
-
-  return entries.flatMap(({ descriptor, body }) => {
+  return input.entries.flatMap(({ descriptor, body }) => {
     const prose = withoutCode(body);
     const dead = new Map<string, string>();
 
     for (const pattern of LINKS) {
-      for (const [, link = ''] of prose.matchAll(pattern)) {
+      for (const { groups } of prose.matchAll(pattern)) {
+        const link = groups?.['address'] ?? '';
+
         const page = pageOf(link);
 
-        if (page !== undefined && !known.has(page) && !dead.has(page)) dead.set(page, link);
+        if (page !== undefined && !site.answers(link) && !dead.has(page)) dead.set(page, link);
       }
     }
 
-    return [...dead].map(([page, link]) =>
+    return [...dead.values()].map((link) =>
       diagnostic({
         code: 'dead-link',
         severity: 'warning',
         collection: descriptor.collection,
         sourcePath: descriptor.sourcePath,
         data: { link },
-        suggestions: suggest(page, [...addresses]).slice(0, 3),
+        suggestions: site.closest(link),
       }),
     );
   });

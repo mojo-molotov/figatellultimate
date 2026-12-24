@@ -46,6 +46,7 @@
  *     - `x-default` and alternates as above (`site.test.ts`).
  *     - The title, the home page's preview, the meta title, and the description's plain spaces, as above
  *       (`site.test.ts`).
+ *     - Open Graph's locales carry a territory, as its protocol asks (`site.test.ts`).
  *     - Each URL gives one params object (`site.test.ts`).
  *     - The locale switcher never links a URL that is not mounted (`locale-links.test.ts`).
  *     - Breadcrumbs and sections as documented on each function (`breadcrumb.test.ts`, `section.test.ts`).
@@ -53,7 +54,6 @@
  *     - No framework, Node builtin, `process` or external dependency (the `runtime` role's boundary rules).
  *
  * Limitations:
- *     - Open Graph `locale` is the declared locale code (`en`), not a region form (`en_US`).
  *     - A home page is recognized by its URL, `/` or `/<locale>`: a site mounting its home elsewhere gets the
  *       ordinary `title · name`.
  */
@@ -77,6 +77,7 @@ import {
   canonicalOf,
   indexingOf,
   isElsewhere,
+  openGraphLocaleOf,
   plainSpaces,
   text,
   texts,
@@ -145,6 +146,9 @@ export {
   pageUrlOfMarkdown,
   type CreateLlmsOptions,
   type ExposedEntryLookup,
+  type ExposedLookup,
+  type ExposedTermListLookup,
+  type ExposedTermLookup,
   type ExposedMarkdownOptions,
   type ExposedPage,
   type ExposedPagesOptions,
@@ -272,11 +276,15 @@ export function metadataOf(
     }),
   );
 
+  const ownLocale = openGraphLocaleOf(entry.locale);
+
   const openGraph: Mutable<EntryMetadata['openGraph']> = {
     type,
     url: canonical,
-    locale: entry.locale,
-    alternateLocales: Object.freeze(Object.keys(alternates).filter((locale) => locale !== entry.locale)),
+    locale: ownLocale,
+    alternateLocales: Object.freeze(
+      [...new Set(Object.keys(alternates).map(openGraphLocaleOf))].filter((locale) => locale !== ownLocale),
+    ),
   };
 
   // Open Graph's title is the meta title if any. A home page falls back to the site's name, because its own title is
@@ -1306,6 +1314,7 @@ function chainTo<K extends string>(
  * @param items - The navigation tree of the page's locale.
  * @param url - The page's URL.
  * @param title - The page's title, for a page the navigation does not list (e.g. a blog post).
+ * @param parent - The page above it, when the navigation lists neither (the list of the tags, for a tag).
  * @returns The home first (the root entry of key `''`), then the sections down to the page. A page the navigation does
  *   not list hangs from the deepest section whose URL prefixes its own as whole segments, then comes its title. The
  *   current step is marked. The home alone gives nothing more.
@@ -1318,6 +1327,7 @@ export function breadcrumbOf<K extends string>(
   items: readonly NavigationNode<K>[],
   url: string,
   title?: string,
+  parent?: { readonly url: string; readonly title: string },
 ): readonly Crumb<K>[] {
   const home = items.find((node) => node.kind === 'entry' && node.key === '');
   const crumbs: Crumb<K>[] = home === undefined ? [] : [{ ...crumbOf(home, home.url === url), home: true }];
@@ -1354,7 +1364,10 @@ export function breadcrumbOf<K extends string>(
   const trail = deepest.map((node) => crumbOf(node, false));
   const last: readonly Crumb<K>[] = title === undefined ? [] : [{ label: title, message: false, url, current: true }];
 
-  return [...crumbs, ...trail, ...last];
+  const above: readonly Crumb<K>[] =
+    parent === undefined ? [] : [{ label: parent.title, message: false, url: parent.url, current: false }];
+
+  return [...crumbs, ...trail, ...above, ...last];
 }
 
 /**

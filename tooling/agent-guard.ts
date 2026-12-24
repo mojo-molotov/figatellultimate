@@ -11,16 +11,16 @@
  *     - One file that imports nothing but Node, so that the copy is whole. The copy is JavaScript: the Node of whatever
  *       project the agent works in runs it, which may know neither types nor `import.meta.main`, and would then do
  *       nothing without a word.
- *     - Asks where the tool can ask (Claude Code, Grok through its file, Copilot), refuses where it cannot (Codex runs a
- *       command whose hook asks; Gemini knows no such answer).
+ *     - Asks where the tool can ask (Claude Code, Grok through its file, Copilot), refuses where it cannot (Codex runs
+ *       a command whose hook asks; Gemini knows no such answer).
  *     - A quoted heredoc written to a file or a message is text: documentation that quotes an install command must not
  *       stop the work, and nor does the message of a `git` or `gh` command. One that a shell or a program runs is read
  *       as what it runs.
  *     - Quotes, comments and continued lines are read before the rules, which are patterns and know none of them: a `|`
  *       in what `grep` looks for starts no command, one given to `sh -c` does.
- *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`): the guard
- *       then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands through
- *       meanwhile, when nobody would see what was installed.
+ *     - An AFK mode, a file beside the copy (`afk`), which only the user switches (`pnpm guard:agents afk on`): the
+ *       guard then refuses everywhere, so that no question waits for someone who is away. Rejected: letting commands
+ *       through meanwhile, when nobody would see what was installed.
  *
  *     - What it promises is bounded, for a list of forbidden commands never ends: the install commands of the tools it
  *       knows, and a script fetched and run by the same command, as a page tells one to paste them. A disguise, or a

@@ -8,12 +8,12 @@ metadescription: 'Write a post, illustrate it, keep it as a draft until the righ
 Every page on the site is an MDX file in the `content/` folder.  
 Its path in that folder gives its URL:
 
-```text
+```tree
 content/blog/news/
-├── index.mdx       # /blog/news, the folder’s page
-├── launch.mdx      # /blog/news/launch
-└── en/
-    └── launch.mdx  # /en/blog/news/launch, the same entry in English
+  index.mdx     # /blog/news, the folder’s page
+  launch.mdx    # /blog/news/launch
+  en/
+    launch.mdx  # /en/blog/news/launch, the same entry in English
 ```
 
 ## Files and URLs
@@ -34,6 +34,8 @@ $ figatellultimate build
     ✖ file name "Bad Name" breaks the naming rule (lowercase letters, digits and dashes)  [invalid-name]
       → rename it to "bad-name"
 ```
+
+Dashes are fine, but one too many, as in `my--page` or `my-page-`, gets you a warning: the page still works, and the build suggests a tidier name.
 
 ### Name change
 
@@ -206,6 +208,8 @@ A callout sets a warning or a tip apart. It uses GitHub’s syntax: a quote beco
 
 > [!WARNING] Before you migrate
 > Back up your content, then run `figatellultimate build` to see every diagnostic.
+
+The title is plain text: a link or an image ends it, and shows in the callout’s body instead.
 
 Without a title, a callout shows its type’s name, in the reader’s language:
 

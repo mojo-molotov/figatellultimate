@@ -53,4 +53,5 @@ export * from './share-button.js';
 export * from './skip-link.js';
 export * from './structured-data-script.js';
 export * from './table-of-contents.js';
+export * from './term-list.js';
 export * from './use-reduced-motion.js';

@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -111,7 +111,7 @@ describe('reports publication', () => {
     expect(JSON.parse(output)).toEqual({ passed: 4, failed: 1, skipped: 1 });
   });
 
-  it('uses the newest Markdown run for the root assets and metadata, including when a run is retried', () => {
+  it('shows the newest Markdown run at the root, its files left in its own folder, including when a run is retried', () => {
     const root = temporaryDirectory();
     const site = join(root, 'site');
     const family = join(site, 'example');
@@ -127,7 +127,10 @@ describe('reports publication', () => {
       const results = join(source, 'results.json');
       const assets = join(source, 'assets');
 
-      write(markdown, `# ${label}\n\n| Detailed criterion | Result |\n| --- | --- |\n| check | ✖ |\n`);
+      write(
+        markdown,
+        `# ${label}\n\n| Detailed criterion | Result |\n| --- | --- |\n| check | ✖ |\n\n[Audit](files/${file})\n`,
+      );
       write(results, JSON.stringify(counts));
       write(join(assets, file), label);
       execFileSync(
@@ -165,7 +168,10 @@ describe('reports publication', () => {
     page('12', 'Newer', 'original.html', { passed: 2, skipped: 1 });
     page('11', 'Older', 'older.html', { failed: 1 });
     expect(readFileSync(join(family, 'index.html'), 'utf8')).toContain('Newer');
-    expect(readFileSync(join(family, 'files', 'original.html'), 'utf8')).toBe('Newer');
+    // The root links them there: a copy beside its page would publish them twice.
+    expect(readFileSync(join(family, 'index.html'), 'utf8')).toContain('runs/12/files/original.html');
+    expect(readFileSync(join(family, 'runs', '12', 'files', 'original.html'), 'utf8')).toBe('Newer');
+    expect(existsSync(join(family, 'files'))).toBe(false);
     expect(JSON.parse(readFileSync(join(site, '_history', 'example.json'), 'utf8'))).toMatchObject({
       counts: { passed: 2, skipped: 1 },
       run: { number: '12' },
@@ -173,9 +179,8 @@ describe('reports publication', () => {
     });
 
     page('12', 'Retried', 'replacement.html', { passed: 3 });
-    expect(readFileSync(join(family, 'files', 'replacement.html'), 'utf8')).toBe('Retried');
-    expect(() => readFileSync(join(family, 'runs', '12', 'files', 'original.html'))).toThrow();
-    expect(() => readFileSync(join(family, 'files', 'original.html'))).toThrow();
+    expect(readFileSync(join(family, 'runs', '12', 'files', 'replacement.html'), 'utf8')).toBe('Retried');
+    expect(existsSync(join(family, 'runs', '12', 'files', 'original.html'))).toBe(false);
 
     // Passing `--keep 1` keeps only the latest run at root, removes `runs/`, and omits "Previous runs".
     const latestMd = join(root, 'latest.md');
@@ -242,6 +247,9 @@ describe('reports publication', () => {
     const remote = join(root, 'remote.git');
 
     git(root, ['init', '--bare', '--quiet', remote]);
+    // Each push kept as its own pack: as loose files, two pushes write their common object at the same path at once,
+    // which Windows refuses.
+    git(remote, ['config', 'receive.unpackLimit', '1']);
 
     await Promise.all([
       publish(root, remote, 'browsers', '48'),
@@ -271,6 +279,7 @@ describe('reports publication', () => {
     cpSync(join(ROOT, 'tooling', 'report-shell.ts'), join(site, 'tooling', 'report-shell.ts'));
     cpSync(join(ROOT, 'tooling', 'report-theme.ts'), join(site, 'tooling', 'report-theme.ts'));
     cpSync(join(ROOT, 'tooling', 'roadmap.ts'), join(site, 'tooling', 'roadmap.ts'));
+    cpSync(join(ROOT, 'tooling', 'sizes.ts'), join(site, 'tooling', 'sizes.ts'));
     cpSync(join(ROOT, 'tooling', 'dashboards'), join(site, 'tooling', 'dashboards'), { recursive: true });
     cpSync(join(ROOT, 'tooling', 'assets'), join(site, 'tooling', 'assets'), { recursive: true });
 
@@ -301,9 +310,11 @@ describe('reports publication', () => {
 
     expect(list).toHaveProperty(
       'reports',
-      expect.arrayContaining([{ family: 'graphs', page: 'graphs/', data: 'graphs/data.json' }]),
+      expect.arrayContaining([{ family: 'arch-graphs', page: 'arch-graphs/', data: 'arch-graphs/data.json' }]),
     );
-    expect(readFileSync(join(site, '.site', 'graphs', 'data.json'), 'utf8')).toContain('gh workflow run graphs.yml');
+    expect(readFileSync(join(site, '.site', 'arch-graphs', 'data.json'), 'utf8')).toContain(
+      'gh workflow run graphs.yml',
+    );
 
     // The index's tile is published beside it, byte for byte.
     expect(readFileSync(join(site, '.site', 'reports-tile.avif'))).toEqual(
@@ -388,7 +399,6 @@ describe('reports publication', () => {
     write(md, '# Benchmarks');
     page(1, 100);
     expect(readFileSync(join(dir, 'index.html'), 'utf8')).not.toContain('id="tab-trends"');
-    rmSync(history); // Simulate the single-run publication that predates the archive.
     page(2, 200);
     expect(readFileSync(join(dir, 'index.html'), 'utf8')).toContain('id="tab-trends"');
     expect(JSON.parse(readFileSync(history, 'utf8'))).toMatchObject([
@@ -398,6 +408,9 @@ describe('reports publication', () => {
 
     const index = join(dir, 'index.html');
     const expected = readFileSync(index, 'utf8');
+
+    // Its date, published with one run kept, then the same once the site is assembled.
+    expect(expected).toMatch(/Run of <time datetime="\d{4}-[^"]+">\d{4}-\d\d-\d\d \d\d:\d\d \(UTC\)<\/time>/);
     const scaffold = join(site, 'scaffolding');
     const metadata = JSON.stringify({ title: 'Scaffolding', run: { number: '52', url: 'https://example.test/52' } });
 
@@ -460,6 +473,10 @@ describe('reports publication', () => {
 
     write(join(previous, 'report.md'), readFileSync(md, 'utf8').replace('Ship core', 'Earlier goal'));
     write(join(previous, 'markdown.html'), 'old run');
+    write(
+      join(previous, 'meta.json'),
+      JSON.stringify({ title: 'Roadmap', published: '2026-01-02T03:04:05.000Z', run: { number: '1' } }),
+    );
 
     execFileSync(
       process.execPath,
@@ -507,6 +524,16 @@ describe('reports publication', () => {
       run: '2',
       previousRuns: [{ name: '1', data: 'runs/1/data.json' }],
     });
+    // An older run leads to the newest, which says nothing of the kind, not even at its own `runs/` address.
+    expect(
+      oldHtml.match(/href="\.\.\/\.\.\/"><span>This is not the latest run\.<\/span> <strong>Open the latest report</g),
+    ).toHaveLength(2);
+    // Each page says when its own run was, the newest as the older one.
+    expect(oldHtml).toContain('Run of <time datetime="2026-01-02T03:04:05.000Z">2026-01-02 03:04 (UTC)</time>');
+    expect(indexHtml).toMatch(/Run of <time datetime="(?!2026-01-02T03)\d{4}-[^"]+">/);
+    expect(readFileSync(join(dir, 'runs', '2', 'index.html'), 'utf8')).toContain('<span class="run-tag">#2</span>');
+    expect(readFileSync(join(dir, 'runs', '2', 'index.html'), 'utf8')).not.toContain('is not the latest');
+    expect(indexHtml).not.toContain('is not the latest');
     expect(indexHtml).not.toContain('markdown.html');
     expect(() => readFileSync(join(dir, 'markdown.html'))).toThrow();
   });

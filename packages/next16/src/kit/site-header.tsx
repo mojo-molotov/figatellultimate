@@ -48,6 +48,8 @@ export interface NextSiteHeaderProps<
   readonly segment: string;
   /** Page title appended as the final breadcrumb step when not listed in `navigation`. */
   readonly title?: string | undefined;
+  /** The page above this one in the breadcrumb, when `navigation` lists neither (the list of the tags, for a tag). */
+  readonly parent?: { readonly url: string; readonly title: string } | undefined;
   /** URL used for breadcrumb lookup when different from `url`. */
   readonly crumbs?: string | undefined;
   /** Paginated listing descriptors per locale so the locale switcher follows `/page/N`. */
@@ -107,6 +109,7 @@ export function NextSiteHeader<
   searchable,
   segment,
   title,
+  parent,
   crumbs = url,
   listing,
   breadcrumb = true,
@@ -139,7 +142,11 @@ export function NextSiteHeader<
       {labels.search === undefined ? null : <script dangerouslySetInnerHTML={{ __html: searchShortcutScript }} />}
       <script dangerouslySetInnerHTML={{ __html: navbarScript }} />
       {breadcrumb ? (
-        <Breadcrumb crumbs={breadcrumbOf(navigation, crumbs, title)} t={translate} labels={{ nav: breadcrumbLabel }} />
+        <Breadcrumb
+          crumbs={breadcrumbOf(navigation, crumbs, title, parent)}
+          t={translate}
+          labels={{ nav: breadcrumbLabel }}
+        />
       ) : null}
     </header>
   );

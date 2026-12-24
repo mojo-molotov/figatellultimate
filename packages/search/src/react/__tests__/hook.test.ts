@@ -141,6 +141,53 @@ describe('useSearch', () => {
     expect(view.binding().more).toBeUndefined();
   });
 
+  it('asks for the next batch once however often more() is called, and again after one that failed', async () => {
+    const { search, pending } = controlledSearch();
+    const view = mount(search, 'release');
+    const asked: { readonly resolve: (page: SearchPage<Collection>) => void; readonly reject: () => void }[] = [];
+
+    cleanups.push(view.unmount);
+    const [first] = pending;
+
+    if (first === undefined) throw new Error('no query');
+
+    await settle(first, {
+      ...pages(7, 5),
+      more: () =>
+        new Promise((resolve, reject) => {
+          asked.push({
+            resolve,
+            reject: () => {
+              reject(new Error('offline'));
+            },
+          });
+        }),
+    });
+
+    const more = () =>
+      act(async () => {
+        view.binding().more?.();
+        await Promise.resolve();
+      });
+
+    await more();
+    await more();
+    expect(asked).toHaveLength(1);
+    await act(async () => {
+      asked[0]?.reject();
+      await Promise.resolve();
+    });
+    // What was found stays, and the next batch can be asked for again.
+    expect(view.binding().results).toHaveLength(5);
+    await more();
+    expect(asked).toHaveLength(2);
+    await act(async () => {
+      asked[1]?.resolve(pages(7, 5, 5));
+      await Promise.resolve();
+    });
+    expect(view.binding().results).toHaveLength(7);
+  });
+
   it('passes the collections, and does not search again for an equal list', async () => {
     const { search, pending } = controlledSearch();
     const view = mount(search, 'release', { collections: ['pages'] });
@@ -158,15 +205,19 @@ describe('useSearch', () => {
   it('searches at once when only the options change, and leaves a typed term to the client interval', () => {
     const { search, pending } = controlledSearch();
     let setSort: (sort: 'relevance' | 'title-asc') => void = () => undefined;
+    let setFilters: (filters: Pick<QueryOptions<Collection>, 'collections' | 'scopes'>) => void = () => undefined;
     let setTerm: (term: string) => void = () => undefined;
 
     function Probe(): null {
       const [term, setT] = useState('release');
       const [sort, setS] = useState<'relevance' | 'title-asc'>('relevance');
 
+      const [filters, setF] = useState<Pick<QueryOptions<Collection>, 'collections' | 'scopes'>>({});
+
       setSort = setS;
+      setFilters = setF;
       setTerm = setT;
-      useSearch(search, term, { sort });
+      useSearch(search, term, { sort, ...filters });
 
       return null;
     }
@@ -186,10 +237,18 @@ describe('useSearch', () => {
     act(() => {
       setTerm('releases');
     });
+    act(() => {
+      setFilters({ collections: ['pages'] });
+    });
+    act(() => {
+      setFilters({ collections: ['pages'], scopes: ['docs'] });
+    });
     expect(pending.map((p) => [p.term, p.options?.sort, p.options?.immediate])).toEqual([
       ['release', 'relevance', undefined],
       ['release', 'title-asc', true],
       ['releases', 'title-asc', undefined],
+      ['releases', 'title-asc', true],
+      ['releases', 'title-asc', true],
     ]);
   });
 
@@ -251,6 +310,12 @@ describe('useSearch', () => {
     const [first] = pending;
 
     if (first === undefined) throw new Error('no query');
+
+    // The client is told at once, so that it drops the query it was about to send.
+    expect(pending.map((p) => [p.term, p.options?.immediate])).toEqual([
+      ['release', undefined],
+      ['', true],
+    ]);
 
     await settle(first, pages(4, 5));
     expect(view.binding().status).toBe('idle');

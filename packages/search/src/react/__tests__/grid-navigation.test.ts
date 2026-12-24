@@ -10,6 +10,7 @@ describe('gridMove', () => {
     ['down', 2, 4],
     ['down', 4, 'more'],
     ['up', 4, 1],
+    ['up', 3, 0],
     ['up', 2, 'field'],
     ['up', -1, 'field'],
     ['next', -1, 0],

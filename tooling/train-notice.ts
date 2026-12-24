@@ -5,12 +5,12 @@
  *                                                                                      └─ any other ──────> a comment
  *
  * Key design decisions:
- *     - A comment, never a red check: nothing is wrong with a pull request that waits for its train, and a failure would
- *       tell its author the opposite.
+ *     - A comment, never a red check: nothing is wrong with a pull request that waits for its train, and a failure
+ *       would tell its author the opposite.
  *     - It comes once CI is green, when the merge button invites to skip the train, and says nothing that a later push
  *       makes false: written once, it is only edited when its text changes here.
- *     - The status `ARRIVAL` is given to trains and to the back-merge of `main` alone. Required on `dev`, GitHub shows it
- *       as expected, in yellow, on any other pull request, and holds the merge. Rejected: a pending status on those,
+ *     - The status `ARRIVAL` is given to trains and to the back-merge of `main` alone. Required on `dev`, GitHub shows
+ *       it as expected, in yellow, on any other pull request, and holds the merge. Rejected: a pending status on those,
  *       which `gh pr checks --watch` would wait for without end.
  *     - The workflow runs `dev`'s copy of this file after CI, and is given a commit's SHA alone: the pull request, a
  *       fork's included, is looked up on GitHub, its code never checked out. Rejected: `pull_request_target`, which
@@ -22,7 +22,8 @@
  *     - A pull request has one comment at most, and one written by a person is never edited.
  *
  * Limitations:
- *     - Until `ARRIVAL` is a required check of `dev`, a setting of GitHub, the comment explains and nothing prevents.
+ *     - The merge is held only because `dev` requires `ARRIVAL`, a setting of the repository: without it the comment
+ *       explains, and nothing prevents.
  */
 import { execFileSync } from 'node:child_process';
 

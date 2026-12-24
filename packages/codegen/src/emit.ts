@@ -14,6 +14,7 @@
 import {
   createUrlBuilder,
   folderPagesOf,
+  termListsOf,
   termPagesOf,
   type Assembly,
   type FigatellultimateConfig,
@@ -34,6 +35,7 @@ import { messageIndexFile, messageTypesFile } from './files/messages.js';
 import { urlsFile } from './files/urls.js';
 import { collectionModel, compareText, type CollectionModel } from './model.js';
 import { createProject, type GeneratedFile } from './render.js';
+import { termListData } from './term-lists.js';
 import { typesFile } from './files/types.js';
 
 /**
@@ -109,31 +111,26 @@ export function* emit(input: EmitInput): Generator<GeneratedFile, void, undefine
     for (const entry of model.entries) yield* entryFile(model, entry);
   }
 
-  const terms = termPagesOf({
+  const content = {
     locales: config.locales,
     collections: config.collections,
     taxonomies: config.taxonomies ?? {},
     urls,
     entries: assembly.entries,
-  });
+  };
+
+  const terms = termPagesOf(content);
 
   const url = (entry: (typeof assembly.entries)[number]): string => urls.url(entry.descriptor);
   const termPages = termData(config, assembly.entries, terms, url);
+  const seo = pageSeo(config, assembly.entries, folders, termPages, url, input.lastModified);
+  const lists = termListData(config, termListsOf(content, terms, folders), seo);
 
-  files.push(...termsFile(project, config, models, termPages, messageKeys));
-  files.push(
-    ...urlsFile(
-      project,
-      config,
-      models,
-      folders,
-      terms,
-      pageSeo(config, assembly.entries, folders, termPages, url, input.lastModified),
-    ),
-  );
+  files.push(...termsFile(project, config, models, termPages, messageKeys, lists));
+  files.push(...urlsFile(project, config, models, folders, terms, seo));
   files.push(...navigationFile(project, config, assembly.entries, folders, messageKeys));
   files.push(...taxonomiesFile(project, config));
-  files.push(...siteFile(project, config, models));
+  files.push(...siteFile(project, config, models, messageKeys));
 
   if (config.mdx !== undefined) files.push(...mdxFiles(project, config.mdx, config.output ?? '.figatellultimate'));
 

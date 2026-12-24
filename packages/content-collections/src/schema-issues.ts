@@ -1,7 +1,8 @@
 /**
  * Frontmatter schema issues, re-validated into structured diagnostics: Content Collections flattens them into text.
  *
- * Invariant: the same scenario gives the same diagnostics with valibot and zod (`content-source.test.ts`).
+ * Invariant: the same scenario gives the same diagnostics with valibot, zod and a schema that is a function
+ * (`content-source.test.ts`).
  */
 import type { FileErrorDiagnostic } from '@figatellultimate/core';
 
@@ -29,12 +30,12 @@ export function hasStandardSchema(value: unknown): value is { readonly schema: S
 
   const schema: unknown = value.schema;
 
-  return typeof schema === 'object' && schema !== null && '~standard' in schema;
+  // ArkType's schemas are functions.
+  return ((typeof schema === 'object' && schema !== null) || typeof schema === 'function') && '~standard' in schema;
 }
 
-function fieldOf(issue: StandardIssue): string {
-  return (issue.path ?? []).map((segment) => String(typeof segment === 'object' ? segment.key : segment)).join('.');
-}
+const pathOf = (issue: StandardIssue): readonly string[] =>
+  (issue.path ?? []).map((segment) => String(typeof segment === 'object' ? segment.key : segment));
 
 /**
  * Maps already-produced Standard Schema issues to structured figatellultimate diagnostics.
@@ -52,12 +53,12 @@ export function diagnosticsFromIssues(
   issues: readonly StandardIssue[],
 ): FileErrorDiagnostic[] {
   return issues.map((issue): FileErrorDiagnostic => {
-    const field = fieldOf(issue);
+    const path = pathOf(issue);
+    const [topLevel] = path;
+    const field = path.join('.');
     const base = { severity: 'error', collection, sourcePath, suggestions: [] } as const;
 
-    if (field === '') return { ...base, code: 'invalid-frontmatter', data: { message: issue.message } };
-
-    const topLevel = field.split('.')[0] ?? field;
+    if (topLevel === undefined) return { ...base, code: 'invalid-frontmatter', data: { message: issue.message } };
 
     return Object.hasOwn(raw, topLevel)
       ? { ...base, code: 'invalid-frontmatter-field', data: { field, message: issue.message } }

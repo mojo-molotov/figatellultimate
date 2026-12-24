@@ -267,35 +267,49 @@ describe('facet options', () => {
     expect(focused()).toBe(screen.getByRole('button', { name: '«déclencheur 1»' }));
   });
 
-  it('keyboard: typing filters on the display name, Home and End move to the ends @allure.label.tag:accessibility', async () => {
-    const { user } = renderListing();
+  it.each([
+    ['as it is written', 'thème rel'],
+    ['without its accent', 'theme rel'],
+    ['in capitals, its accent a character apart', 'THÈME REL'.normalize('NFD')],
+  ])(
+    'keyboard: typing filters on the display name, %s, Home and End move to the ends @allure.label.tag:accessibility',
+    async (_way, typed) => {
+      const labels = { ...FACET, term: (term: string) => `«Thème ${term}»` };
 
-    await user.click(screen.getByRole('button', { name: '«déclencheur 0»' }));
-    await user.keyboard('terme rel');
-    const options = screen.getAllByRole('option');
+      const { user } = renderListing('', (binding) => (
+        <FacetOptions binding={binding} facet="tags" labels={labels} locale="fr" />
+      ));
 
-    expect(options.map((o) => o.getAttribute('data-value'))).toEqual(['release']);
-    // Typing makes the first match active.
-    expect(options[0]?.getAttribute('data-selected')).toBe('true');
-    await user.clear(screen.getByRole('combobox', { name: '«filtrer»' }));
-    await user.keyboard('{End}');
-    expect(screen.getAllByRole('option').at(-1)?.getAttribute('data-selected')).toBe('true');
-    await user.keyboard('{Home}');
-    expect(screen.getAllByRole('option')[0]?.getAttribute('data-selected')).toBe('true');
-  });
+      await user.click(screen.getByRole('button', { name: '«déclencheur 0»' }));
+      await user.keyboard(typed);
+      const options = screen.getAllByRole('option');
 
-  it('shows the empty label when nothing matches, and "clear" only while something is selected', async () => {
-    const { user, history } = renderListing('?tags=bot');
+      expect(options.map((o) => o.getAttribute('data-value'))).toEqual(['release']);
+      // Typing makes the first match active.
+      expect(options[0]?.getAttribute('data-selected')).toBe('true');
+      await user.clear(screen.getByRole('combobox', { name: '«filtrer»' }));
+      await user.keyboard('{End}');
+      expect(screen.getAllByRole('option').at(-1)?.getAttribute('data-selected')).toBe('true');
+      await user.keyboard('{Home}');
+      expect(screen.getAllByRole('option')[0]?.getAttribute('data-selected')).toBe('true');
+    },
+  );
 
-    await user.click(screen.getByRole('button', { name: '«déclencheur 1»' }));
-    expect(screen.getByRole('option', { name: '«effacer»' })).toBeDefined();
-    await user.keyboard('zzz');
-    expect(screen.getByText('«aucun»')).toBeDefined();
-    // "clear" is always mounted, whatever the filter; the page follows the reconciliation.
-    await user.click(screen.getByRole('option', { name: '«effacer»' }));
-    expect(history.at(-1)).toBe('?page=2');
-    expect(screen.queryByRole('option', { name: '«effacer»' })).toBeNull();
-  });
+  it.each(['zzz', '^', '`', '\u0301'])(
+    'shows the empty label when nothing matches (%j), and "clear" only while something is selected',
+    async (typed) => {
+      const { user, history } = renderListing('?tags=bot');
+
+      await user.click(screen.getByRole('button', { name: '«déclencheur 1»' }));
+      expect(screen.getByRole('option', { name: '«effacer»' })).toBeDefined();
+      await user.keyboard(typed);
+      expect(screen.getByText('«aucun»')).toBeDefined();
+      // "clear" is always mounted, whatever the filter; the page follows the reconciliation.
+      await user.click(screen.getByRole('option', { name: '«effacer»' }));
+      expect(history.at(-1)).toBe('?page=2');
+      expect(screen.queryByRole('option', { name: '«effacer»' })).toBeNull();
+    },
+  );
 
   it('keyboard: "clear" is the last option of the list, reached by the arrows, Enter clears @allure.label.tag:accessibility', async () => {
     const { user, history } = renderListing('?tags=bot');

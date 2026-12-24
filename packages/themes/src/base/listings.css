@@ -307,22 +307,44 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-block-start: calc(var(--fig-space) * 2);
 }
 
+/* The page select and the archive's button answer to scripts alone; the pagination's links lead everywhere they do. */
+@media (scripting: none) {
+  :is(
+    [data-slot='page-select-trigger'],
+    [data-slot='page-select-fallback'],
+    [data-slot='archive-controls'],
+    [data-slot='post-share']
+  ) {
+    display: none !important;
+  }
+}
+
 @media (max-width: 36rem) {
-  [data-slot='section-list'][data-scroll-batches]:not([data-batch-mode='paged'])
-    > :is(
-      [data-slot='page-select-trigger'],
-      [data-slot='page-select-fallback'],
-      [data-slot='archive-controls'],
-      [data-slot='pagination']
-    ),
-  main[data-scroll-batches]:not([data-batch-mode='paged'], :has([data-listing='interactive']))
-    :is(
-      [data-slot='page-select-trigger'],
-      [data-slot='page-select-fallback'],
-      [data-slot='archive-controls'],
-      [data-slot='pagination']
-    ) {
-    display: none;
+  /* Without scripts nothing loads on scroll: the pages stay the only way to the rest of the list. */
+  @media (scripting: enabled) {
+    [data-slot='section-list'][data-scroll-batches]:not([data-batch-mode='paged'])
+      > :is(
+        [data-slot='page-select-trigger'],
+        [data-slot='page-select-fallback'],
+        [data-slot='archive-controls'],
+        [data-slot='pagination']
+      ),
+    main[data-scroll-batches]:not([data-batch-mode='paged'], :has([data-listing='interactive']))
+      :is(
+        [data-slot='page-select-trigger'],
+        [data-slot='page-select-fallback'],
+        [data-slot='archive-controls'],
+        [data-slot='pagination']
+      ),
+    [data-listing='interactive'][data-scroll-batches]:not([data-batch-mode='paged'])
+      :is(
+        [data-slot='page-select-trigger'],
+        [data-slot='page-select-fallback'],
+        [data-slot='pagination'],
+        [data-slot='listing-toolbar']:not(:has(> :is(h1, h2)))
+      ) {
+      display: none;
+    }
   }
 
   /* The title stays whole: the archive's controls line up with its first year, never with its heading. */
@@ -454,15 +476,15 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   color: var(--fig-muted);
 }
 
-[data-slot='series-header'] {
+:is([data-slot='series-header'], [data-slot='tag-header']) {
   margin-block-end: calc(var(--fig-space) * 4);
 }
 
-[data-slot='series-header'] h1 {
+:is([data-slot='series-header'], [data-slot='tag-header']) h1 {
   margin: 0;
 }
 
-[data-slot='series-header'] p {
+:is([data-slot='series-header'], [data-slot='tag-header']) p {
   margin: var(--fig-space) 0 0;
   color: var(--fig-muted);
 }
@@ -514,6 +536,51 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin-block-start: 0;
 }
 
+/* The share button at the end of the date's line: beside the article it acts on, on screen from the start, at every
+   width, and without a row of its own. */
+[data-slot='post-meta-bar'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--fig-space) * 2);
+  margin-block-start: calc(var(--fig-space) * 2);
+}
+
+[data-slot='post-meta-bar'] > [data-slot='post-share'] {
+  flex: none;
+}
+
+/* On a phone, its icon alone, named for assistive technology. The button is prerendered as a copy and turns into a
+   share once hydrated: the two labels differ in width, and the date would wrap under one of them, moving the article. */
+@media (max-width: 36rem) {
+  [data-slot='post-meta-bar'] [data-slot='share-button'] {
+    position: relative;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+  }
+
+  [data-slot='post-meta-bar'] [data-slot='share-button'] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A copy says so beside the button, over the line and never in it. */
+  [data-slot='post-meta-bar'] [data-slot='share-button'][data-state='copied'] > span {
+    inset-inline-end: calc(100% + var(--fig-space));
+    width: auto;
+    height: auto;
+    padding-inline-start: var(--fig-space);
+    background: var(--fig-bg);
+    clip-path: none;
+  }
+}
+
 /* The dot is decorative. */
 [data-slot='post-meta'] {
   display: flex;
@@ -522,6 +589,10 @@ main:has(> [data-slot='section-list']) > [data-slot='section-list'] > [data-slot
   margin: calc(var(--fig-space) * 2) 0 0;
   color: var(--fig-muted);
   font-size: 0.9rem;
+}
+
+[data-slot='post-meta-bar'] > [data-slot='post-meta'] {
+  margin: 0;
 }
 
 [data-slot='post-meta'] > * + *::before {

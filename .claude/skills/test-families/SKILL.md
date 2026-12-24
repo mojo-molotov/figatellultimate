@@ -20,11 +20,13 @@ description: Write figatellultimate's tests in the right family and the right sh
 | of a file other software reads: the RSS feed, the sitemap | conformance | `tooling/conformance/__tests__/feed-sitemap.conformance.test.ts` | `pnpm test:conformance`, weekly, Docker running |
 | of the example as a site: routes, metadata, navigation | example | `examples/next` scripts | `example:build`, `example:verify`, `example:browse` |
 
+**Then choose the sites it is tried on.** Our example is one shape of site, and a scenario that copies it proves that shape alone. For anything the content, the configuration or the address can change, [references/site-shapes.md](references/site-shapes.md) lists the shapes, the values and the journeys that broke here.
+
 A behavior lives in one family. The CLI's surface is not also tested in process; a component's layout is not mocked in happy-dom and checked again by a browser test of its own: the browser family replays the same file.
 
 ## Scenarios written once
 
-When several implementations share a contract (two content sources, two URL adapters), the scenario is written once under `__tests__/scenarios/` and replayed through a small adapter interface, as `packages/core/src/__tests__/scenarios/collections.ts` is. A new implementation gets the whole suite by writing its adapter.
+When several implementations share a contract (two content sources, two URL adapters), the scenario is written once under `__tests__/scenarios/` and replayed through a small adapter interface, as `packages/core/src/__tests__/scenarios/collections.ts` is. A new implementation gets the whole suite by writing its adapter. When the contract is a standard that others implement, the implementations at hand are not enough: read what the standard allows, and replay the shape nobody here uses. Two schema libraries passed every scenario, both made of objects; the standard allows a function, which ArkType uses, and the build refused it.
 
 ## A component test right in happy-dom and in a browser
 
@@ -38,6 +40,8 @@ The browser family replays component files unchanged in Chromium, Firefox and We
 - **Event order.** A listener a component registers exists once it is mounted. A test that dispatches a window event (`popstate`, `resize`) renders first, as the page does.
 - **DOM access.** The component under test reaches elements through refs; the test queries by role and accessible name, as a user finds them.
 
+A module of Node imported at the top of such a file (`react-dom/server`) stops all its tests in the browsers while the pull request stays green: it turned `dev` red on the day of a batch, although the next line was written. Lint refuses it now (`tooling/boundaries/browser-tests.ts`).
+
 Before pushing a component change, run its file in the browsers: `pnpm test:browser packages/ui/src/__tests__/x.test.tsx`.
 
 ### Mobile viewport height
@@ -47,6 +51,8 @@ Choose the measurement for the behavior being tested. Use an element’s `client
 For an object anchored in the page, compare its document position (`getBoundingClientRect().top + scrollY`) before and after the bars retract. Use the same height reference for initial placement and subsequent positioning. Record `innerHeight`, root `clientHeight`, scroll position and viewport width at each transition. A change in height alone does not establish that the window was resized.
 
 On a phone, scroll down and back up with the bars expanded and collapsed. Repeat after rotating and zooming. For navigation, record the outgoing position, destination URL and hash, then the position after layout settles and after Back. Report the browser, device and input method. An address also changes when a list is filtered, without a page opening: test that what a new page does (scroll, focus, announcement) stays out of it. Desktop viewport resizing exercises the resize path but cannot reproduce mobile browser chrome.
+
+`pnpm iphone:check` reads the site in iOS Safari on a Mac's simulator, and `pnpm iphone:record` records what moves a page on a real phone, in any browser (`docs/guides/mobile-verification.md`). Neither is a test of the suite: once the cause is known, replay what the browser does in `browse.ts`. A page that opened at its end in Brave alone stayed unexplained until a phone was recorded; its toolbar, returning, put the old scroll back, and the scenario of forward links now does the same.
 
 ## A process and its signals
 
@@ -74,7 +80,7 @@ The scenarios check the XML figatellultimate writes against what we believe is r
 
 ## Tests that read the source
 
-A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A check that looks for an API name in a document reads only its code (fenced blocks, line by line as Markdown reads them, and code spans), and not the paths in it: a name found as a word of prose ("format", "ok") or as a segment of `@figatellultimate/use-intl/format` would pass for documented. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
+A check that reads TypeScript source (the exports of an entry, the calls of a function) parses it with `ts.createSourceFile` and walks its nodes, without the type checker: a regular expression took the code of a JSDoc `@example` for an export, and missed destructurings (`export const { a } = …`), abstract classes and `export * as`. A check that looks for an API name in a document reads only its code (fenced blocks, line by line as Markdown reads them, and code spans), and not the paths in it: a name found as a word of prose ("format", "ok") or as a segment of `@figatellultimate/use-intl/format` would pass for documented. The same goes for any text with a grammar: a CSS rule moved by a regular expression lost the spaces inside `content: ' , '` and the focus style of `:is(:hover, :focus-visible)`; a Markdown fence inside another ended the block too early. Use the language's own parser, or refuse aloud the forms the pattern does not read. A regular expression stays fine for a file's text that is not code, or for code Vitest transforms before the test reads it, where the patterns must allow its rewriting (quotes, spacing, `(0, …)(` calls).
 
 ## Severity
 
@@ -104,6 +110,10 @@ it('returns focus to the trigger when the menu closes @allure.label.severity:cri
 ## Security
 
 A test of hostile input carries `@allure.label.tag:security` at the end of its title, after its severity: a text that could close its element or open a script, a path out of its folder, an address with another scheme, a header, a workflow's trust. It stays beside the code it checks and runs at every push; the label also puts it in the weekly Security report, next to CodeQL's rules (`security.yml`). At every push, CI also runs Semgrep (`pnpm scan:code`), zizmor (`pnpm scan:workflows`) and an install through Socket's firewall; a finding that is wrong is silenced on its line, with its reason (`nosemgrep: <rule> -- …`, `zizmor: ignore[<audit>] …`). Give the hostile text itself as the input, and check both that it did nothing and that the legitimate text came through whole.
+
+## Configuration
+
+The tests' configuration stays plain: what Vitest and Allure document, never a layer of our own over them, and nothing lists test files by path.
 
 ## Fixtures
 

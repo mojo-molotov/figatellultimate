@@ -96,11 +96,38 @@ export type TermPageCollisionDiagnostic = DiagnosticOf<
 /**
  * A page of a split app under another route's prefix, which answers its path first: its own route never serves it.
  * `route` is its own route's base, `shadowedBy` the one taking it; `sourcePath` is `null` for a folder or term page.
+ * `folder`: the app's optional catch-all (`[locale]/tags/[[...url]]`) that takes the root of the term pages.
+ * `taxonomy`: the one whose page or index it is; absent for a collection's.
  */
 export type RouteShadowedDiagnostic = DiagnosticOf<
   'route-shadowed',
   'error',
-  { readonly url: string; readonly route: string; readonly shadowedBy: string },
+  {
+    readonly url: string;
+    readonly route: string;
+    readonly shadowedBy: string;
+    readonly folder?: string;
+    readonly taxonomy?: string;
+  },
+  string | null
+>;
+/**
+ * What is at the root of a taxonomy's pages (`/tags`) is not what the config declares (`pages.root`): a page of the
+ * site's own that it does not announce (`found`), or nothing where it announces a page or the list of the terms.
+ * `sourcePath` is `null` unless it is a content file.
+ */
+export type OwnRootDiagnostic = DiagnosticOf<
+  'own-root',
+  'warning',
+  {
+    readonly url: string;
+    readonly taxonomy: string;
+    /** The URL segment of the taxonomy's pages, e.g. `tags`. */
+    readonly base: string;
+    readonly declared: 'list' | 'own' | 'none';
+    /** A page of the site's own, the app's page that lists the terms without a list to show, or nothing. */
+    readonly found: 'own' | 'list' | null;
+  },
   string | null
 >;
 /** A migration target whose reparsed identity differs from the entry it came from. */
@@ -126,6 +153,12 @@ export type MigrationIdentityDiagnostic = DiagnosticOf<
 export type CaseCollisionDiagnostic = DiagnosticOf<'case-collision', 'error', { readonly others: readonly string[] }>;
 /** A file next to a folder of the same name: `a.mdx` beside `a/`, better moved to `a/index.mdx`. */
 export type UglyIndexDiagnostic = DiagnosticOf<'ugly-index', 'warning', { readonly folder: string }>;
+/** A valid name with two dashes in a row, or one at its end (`my--page`, `my-page-`); the tidy name suggested. */
+export type UntidyNameDiagnostic = DiagnosticOf<
+  'untidy-name',
+  'warning',
+  { readonly name: string; readonly part: 'folder' | 'slug' }
+>;
 /** A folder image declared for a folder the content does not have. */
 export type UnusedFolderImageDiagnostic = DiagnosticOf<
   'unused-folder-image',
@@ -178,6 +211,8 @@ export type CanonicalElsewhereDiagnostic = DiagnosticOf<
 >;
 /** A link of an entry's body to an address of the site that no page has, as written; the closest pages suggested. */
 export type DeadLinkDiagnostic = DiagnosticOf<'dead-link', 'warning', { readonly link: string }>;
+/** A title, a description or an image declared as metadata, written with nothing but spaces: read as left out. */
+export type EmptyMetadataFieldDiagnostic = DiagnosticOf<'empty-metadata-field', 'warning', { readonly field: string }>;
 /** A long article, measured in normalized Unicode code points, with its resolved series membership. */
 export type LongArticleDiagnostic = DiagnosticOf<
   'long-article',
@@ -421,6 +456,46 @@ export type MissingImageDiagnostic = DiagnosticOf<
   },
   string | null
 >;
+/** The redirect table (`redirects.json`) is not a list of `{ from, to }`; `expected` is the shape of an item. */
+export type InvalidRedirectsFileDiagnostic = DiagnosticOf<
+  'invalid-redirects-file',
+  'error',
+  { readonly expected: string }
+>;
+/** A redirect that leads a reader nowhere, or through several hops; the closest pages suggested for its target. */
+export type InvalidRedirectDiagnostic = DiagnosticOf<
+  'invalid-redirect',
+  'error',
+  {
+    readonly problem: 'invalid' | 'duplicate' | 'loop' | 'chain' | 'missing-target';
+    readonly from: string;
+    readonly to: string;
+    /** Where a `chain` ends; `null` for the other problems. */
+    readonly end: string | null;
+  }
+>;
+/**
+ * A redirect that may work and deserves a look: its target is no page of the content but the app may answer it, or it
+ * is another writing of a page's address (`/fr/about` for `/about`), which the site redirects once more to `end`, or
+ * its source is the address of a page, which it hides.
+ */
+export type DoubtfulRedirectDiagnostic = DiagnosticOf<
+  'doubtful-redirect',
+  'warning',
+  {
+    readonly problem: 'missing-target' | 'chain' | 'hidden-page';
+    readonly from: string;
+    readonly to: string;
+    /** The page's own address for a `chain`; `null` otherwise. */
+    readonly end: string | null;
+  }
+>;
+/** A page's file renamed since the site keeps a redirect table, which does not redirect its old address. */
+export type MissingRedirectDiagnostic = DiagnosticOf<
+  'missing-redirect',
+  'warning',
+  { readonly from: string; readonly to: string }
+>;
 /** A `testOnly` pattern matching no entry. */
 export type UnusedTestOnlyDiagnostic = DiagnosticOf<'unused-test-only', 'warning', { readonly pattern: string }, null>;
 
@@ -482,11 +557,15 @@ export type ErrorDiagnostic =
   | UnsupportedMdxPropDiagnostic
   | CannotListDirectoryDiagnostic
   | NestedDirectoriesDiagnostic
-  | MissingImageDiagnostic;
+  | MissingImageDiagnostic
+  | InvalidRedirectsFileDiagnostic
+  | InvalidRedirectDiagnostic;
 
 /** Every diagnostic reported without failing a build. */
 export type WarningDiagnostic =
   | UglyIndexDiagnostic
+  | UntidyNameDiagnostic
+  | OwnRootDiagnostic
   | UnusedReservationDiagnostic
   | UnusedTestOnlyDiagnostic
   | UnusedFolderImageDiagnostic
@@ -494,8 +573,11 @@ export type WarningDiagnostic =
   | StrippedFieldDiagnostic
   | IndexingMismatchDiagnostic
   | DeadLinkDiagnostic
+  | EmptyMetadataFieldDiagnostic
   | LongArticleDiagnostic
-  | ShallowGitHistoryDiagnostic;
+  | ShallowGitHistoryDiagnostic
+  | DoubtfulRedirectDiagnostic
+  | MissingRedirectDiagnostic;
 
 /** Every diagnostic telling what the build chose on its own: never a problem. */
 export type InfoDiagnostic =

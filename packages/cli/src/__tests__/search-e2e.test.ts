@@ -105,6 +105,8 @@ beforeAll(async () => {
 
   await project.create('content-collections.ts', CONTENT_COLLECTIONS_CONFIG);
   await project.create('figatellultimate.config.ts', FIGATELLULTIMATE_CONFIG);
+  // A broken redirect is the build's business: indexing does not read the table.
+  await project.create('redirects.json', '[{ "from": "/old", "to": "/old" }]');
 });
 beforeEach(async () => {
   for (const [url, html] of Object.entries(BUILT)) await project.create(`site/${builtFileOf(url)}`, html);
@@ -219,6 +221,7 @@ describe('figatellultimate search, end to end', () => {
     expect(code).toBe(EXIT.content);
     expect(output).toContain('/docs/guide (site/docs/guide.html) empty-search-content');
     expect(output).toContain('data-pagefind-body');
+    expect(output).toContain('fr: 1 page, ');
   });
 
   it('refuses an output folder holding other files, the folder named rather than a page @allure.label.tag:search', async () => {

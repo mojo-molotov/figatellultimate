@@ -4,6 +4,8 @@
     "contexts": [
       "Checks (lint, boundaries, dead code, packages)",
       "Gitflow (branch rules)",
+      "Joins dev on a train",
+      "Review answered",
       "Security scan (code, workflows, packages)",
       "Test (ubuntu-latest, Node 24)",
       "Test (ubuntu-latest, Node 26)",

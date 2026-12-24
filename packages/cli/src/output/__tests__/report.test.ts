@@ -2,7 +2,7 @@ import type { Diagnostic } from '@figatellultimate/core';
 import type { MessageDiagnostic } from '@figatellultimate/messages';
 import { describe, expect, it } from 'vitest';
 
-import { countDiagnostics, explain, explainMessage, fresh, reported, reportLines } from '../report.js';
+import { countDiagnostics, explain, explainMessage, fresh, problemsOf, reported, reportLines } from '../report.js';
 
 const base = { severity: 'error', collection: 'blog', suggestions: [] } as const;
 
@@ -35,6 +35,19 @@ describe('report', () => {
         suggestions: ['cello'],
       }).hint,
     ).toBe('did you mean "cello"?');
+    // It holds only letters and dashes: reciting the rule would not say what is wrong.
+    expect(
+      explain({
+        ...base,
+        code: 'invalid-name',
+        sourcePath: '-start.mdx',
+        data: { name: '-start', part: 'slug' },
+        suggestions: ['start'],
+      }),
+    ).toEqual({
+      message: 'file name "-start" starts with a dash: a letter or a digit comes first',
+      hint: 'rename it to "start"',
+    });
   });
 
   it.each([
@@ -48,6 +61,19 @@ describe('report', () => {
     expect(
       explain({ ...base, severity: 'warning', code: 'stripped-field', sourcePath: null, data: { option, field } }),
     ).toEqual({ message, hint: `declare "${field}" in the collection's schema, in content-collections.ts` });
+  });
+
+  it("names the file of the tags' list, whatever ends the site's addresses", () => {
+    for (const url of ['/tags', '/tags/'])
+      expect(
+        explain({
+          ...base,
+          severity: 'warning',
+          code: 'own-root',
+          sourcePath: null,
+          data: { url, taxonomy: 'tags', base: 'tags', declared: 'list', found: null },
+        }).hint,
+      ).toContain('`app/[locale]/tags/page.tsx`');
   });
 
   it("explains a page another route's prefix takes: where it is served, by which route, and the two ways out", () => {
@@ -65,6 +91,17 @@ describe('report', () => {
     expect(shadowed.hint).toBe(
       'move this file out of "/blog", or give its collection another base; with one route serving every page, set `splitRoutes: false`',
     );
+
+    // The tags' pages come with `blogPreset`, asked for by nobody: how to have none, or move them.
+    expect(
+      explain({
+        ...base,
+        collection: 'pages',
+        code: 'route-shadowed',
+        sourcePath: 'tags.mdx',
+        data: { url: '/tags', route: '', shadowedBy: 'tags' },
+      }).hint,
+    ).toContain("the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false`");
   });
 
   it.each([
@@ -336,6 +373,87 @@ describe('report: messages', () => {
       '    → to send search engines to the original instead, remove noindex',
       '  ✖ field "canonical" names "/blog/news/lanch" as the original, but no page of this site has this address  [unknown-canonical]',
       '    → did you mean "/blog/news/launch"?',
+    ]);
+  });
+
+  it('names what a problem is about: a collection, a taxonomy, or neither when it is the configuration', () => {
+    const at = { sourcePath: null, suggestions: [] };
+
+    const diagnostics: readonly Diagnostic[] = [
+      { ...at, code: 'taxonomy-noindex', severity: 'info', collection: 'authors', data: { base: 'authors' } },
+      {
+        ...at,
+        code: 'own-root',
+        severity: 'warning',
+        collection: 'tags',
+        data: { url: '/tags', taxonomy: 'tags', base: 'tags', declared: 'own', found: null },
+      },
+      {
+        ...at,
+        code: 'route-shadowed',
+        severity: 'error',
+        collection: 'series',
+        data: {
+          url: '/series',
+          route: '',
+          shadowedBy: 'series',
+          folder: '[locale]/series/[[...url]]',
+          taxonomy: 'series',
+        },
+      },
+      {
+        ...at,
+        code: 'route-shadowed',
+        severity: 'error',
+        collection: 'genres',
+        data: { url: '/genres/jazz', route: 'genres', shadowedBy: 'genres/jazz', taxonomy: 'genres' },
+      },
+      {
+        ...at,
+        code: 'missing-mdx-component',
+        severity: 'error',
+        collection: 'mdx',
+        data: { component: 'Questions', from: './missing' },
+      },
+      {
+        ...at,
+        code: 'invalid-redirect',
+        severity: 'error',
+        collection: 'redirects',
+        sourcePath: 'redirects.json',
+        data: { problem: 'loop', from: '/a', to: '/a', end: null },
+      },
+      { ...at, code: 'collection-noindex', severity: 'info', collection: 'blog', data: { entries: 4, optedIn: 0 } },
+      {
+        ...at,
+        code: 'invalid-draft-flag',
+        severity: 'error',
+        collection: 'blog',
+        sourcePath: 'x.mdx',
+        data: { field: 'draft' },
+      },
+    ];
+
+    expect(problemsOf(diagnostics, {}).map(({ code, collection, taxonomy }) => [code, collection, taxonomy])).toEqual([
+      ['taxonomy-noindex', undefined, 'authors'],
+      ['own-root', undefined, 'tags'],
+      ['route-shadowed', undefined, 'series'],
+      ['route-shadowed', undefined, 'genres'],
+      ['missing-mdx-component', undefined, undefined],
+      ['invalid-redirect', undefined, undefined],
+      ['collection-noindex', 'blog', undefined],
+      ['invalid-draft-flag', 'blog', undefined],
+    ]);
+
+    expect(reportLines(diagnostics, {}).filter((line) => !line.startsWith(' '))).toEqual([
+      'authors (taxonomy)',
+      'tags (taxonomy)',
+      'series (taxonomy)',
+      'genres (taxonomy)',
+      'the configuration',
+      'redirects.json',
+      'blog (collection)',
+      'blog/x.mdx',
     ]);
   });
 

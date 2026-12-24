@@ -100,6 +100,9 @@ const OPTIONS = {
   version: { type: 'boolean', short: 'v' },
 } as const;
 
+/** The options whose value is a file or a folder, which a shell can offer. */
+const PATHS: readonly string[] = ['config', 'site', 'out'] satisfies readonly (keyof typeof OPTIONS)[];
+
 /** The commands that compile the content at its full size, again and again: the ones worth choosing threads for. */
 const COMPILING: readonly CommandName[] = ['build', 'check', 'watch', 'dev'];
 
@@ -138,7 +141,10 @@ export function parseCli(argv: readonly string[]): ParsedArgs {
   const { positionals } = parseArgs({ args: [...args], options: OPTIONS, allowPositionals: true, strict: false });
   const [name = ''] = positionals;
 
-  return { ...parsed, json: args.includes('--json'), ...(isCommand(name) ? { command: name } : {}) };
+  // `--json=true` is refused, being a flag, by someone who still wants JSON; `--json=false` by someone who does not.
+  const json = args.some((arg) => arg === '--json' || (arg.startsWith('--json=') && arg !== '--json=false'));
+
+  return { ...parsed, json, ...(isCommand(name) ? { command: name } : {}) };
 }
 
 function parse(argv: readonly string[]): ParsedArgs {
@@ -389,6 +395,8 @@ export function completionSpec(): CompletionSpec {
       long,
       ...('short' in def ? { short: def.short } : {}),
       takesValue: def.type === 'string',
+      takesPath: PATHS.includes(long),
+      isRepeated: 'multiple' in def,
     })),
     modes: MODES,
     migrations: MIGRATIONS,

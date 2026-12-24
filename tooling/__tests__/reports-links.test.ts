@@ -15,9 +15,10 @@ describe('tooling/reports-links', () => {
       writeFileSync(join(root, 'index.html'), '<a href="benchmarks/">ok</a><a href="https://example.com">ext</a>');
       writeFileSync(
         join(root, 'benchmarks', 'index.html'),
-        '<a href="../">root</a><a href="report/">rep</a><img src="chart.svg" alt="">',
+        '<a href="../">root</a><a href="report/">rep</a><img src="chart.svg" alt=""><img src="run%201.svg" alt="">',
       );
       writeFileSync(join(root, 'benchmarks', 'chart.svg'), '<svg></svg>');
+      writeFileSync(join(root, 'benchmarks', 'run 1.svg'), '<svg></svg>');
       writeFileSync(
         join(root, 'benchmarks', 'report', 'index.html'),
         '<a href="../">parent</a><a href="../../missing/">dead</a><a href="../../../outside.html">escape</a>',

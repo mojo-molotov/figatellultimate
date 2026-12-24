@@ -9,6 +9,8 @@
  *       directives, a canonical (an absolute URL or a path of the site, checked against its pages in `canonical.ts`),
  *       real dates (`parseContentDate`: `2026-02-31` is none), so that every page's dates read and sort as the moments
  *       they are.
+ *     - A text of the metadata written empty (a title, a description, an image) is a warning: the page is built as if
+ *       the field were left out, and its author may think that it is filled.
  *     - Explicit related keys are checked against the kept entries of their locale, in the entry's collection or the
  *       one they name (`related-key.ts`); invalid lists, duplicates, self references and unknown keys fail the build.
  *     - A page indexed in some of its languages only is a warning, not an error: it may be meant (a translation still
@@ -26,6 +28,7 @@
 import { parseContentDate } from '../shared/dates.js';
 import { publishedTimeOf } from './published-time.js';
 import { relatedTargetOf } from './related-key.js';
+import { INHERIT_FIELD } from '../shared/inherit-field.js';
 import { entryIndexing, type EntryIndexing } from '../shared/robots.js';
 import { unusedPatterns, type Analysis, type SourceInput } from '../paths/analyze.js';
 import { matchesReservation, type Collection } from '../declarations/collection.js';
@@ -34,6 +37,7 @@ import {
   compareText,
   diagnostic,
   type Diagnostic,
+  type EmptyMetadataFieldDiagnostic,
   type FileErrorDiagnostic,
   type LongArticleDiagnostic,
 } from '../shared/diagnostics.js';
@@ -59,8 +63,7 @@ export interface Assembly {
   readonly entries: readonly Entry[];
   /** Every diagnostic: structural, delegated tool, taxonomy; sorted and deterministic. */
   readonly diagnostics: readonly Diagnostic[];
-  /** Valid entries excluded by the environment (drafts, test content), for the CLI summary. */
-  /** Entries excluded by the environment (drafts, scheduled, test content). */
+  /** Valid entries excluded by the environment (drafts, scheduled, test content), for the CLI summary. */
   readonly excluded: readonly {
     readonly entry: SourceInput;
     readonly reason: 'draft' | 'test-content' | 'scheduled';
@@ -118,8 +121,10 @@ const isRobotsDirectives = (value: string): boolean =>
  */
 declare const URL: { canParse(url: string): boolean };
 
-/** An http(s) URL as written (`https://…`, no space) and as the platform parses it: `https://a:99999` is none. */
-/** An absolute URL, or a path from the site's root (never `//host`). No fragment: search engines ignore them. */
+/**
+ * An absolute http(s) URL as the platform parses it (`https://a:99999` is none), or a path from the site's root (never
+ * `//host`). No fragment: search engines ignore them.
+ */
 const isCanonical = (value: string): boolean =>
   !value.includes('#') && (/^\/(?!\/)\S*$/.test(value) || (/^https?:\/\/\S+$/i.test(value) && URL.canParse(value)));
 
@@ -235,7 +240,10 @@ function checkReference(
   return map(combine([...unknown, ...duplicates]), () => [field, terms] as const);
 }
 
-/** Checks every ordered taxonomy's order field on one entry: positive integer, and only present when a term is set. */
+/**
+ * Checks every ordered taxonomy's order field on one entry, once whatever the fields pointing to it: a positive integer,
+ * and only present when one of them has a term.
+ */
 function checkTaxonomyOrders(
   entry: EntryDescriptor,
   collection: Collection,
@@ -244,7 +252,7 @@ function checkTaxonomyOrders(
 ): Result<null, FileErrorDiagnostic> {
   const problems: FileErrorDiagnostic[] = [];
 
-  for (const [field, taxonomyName] of Object.entries(collection.references)) {
+  for (const taxonomyName of new Set(Object.values(collection.references))) {
     const orderField = taxonomies[taxonomyName]?.ordered;
 
     if (orderField === undefined || orderField === null) continue;
@@ -265,8 +273,11 @@ function checkTaxonomyOrders(
       continue;
     }
 
-    const rawRef = data[field];
-    const hasTerm = (typeof rawRef === 'string' && rawRef !== '') || (Array.isArray(rawRef) && rawRef.length > 0);
+    const hasTerm = Object.entries(collection.references).some(([field, name]) => {
+      const value = data[field];
+
+      return name === taxonomyName && (typeof value === 'string' || Array.isArray(value)) && value.length > 0;
+    });
 
     if (!hasTerm) {
       problems.push(
@@ -484,7 +495,7 @@ function duplicateTaxonomyOrders(
 ): FileErrorDiagnostic[] {
   const groups = new Map<
     string,
-    { field: string; taxonomy: string; term: string; order: number; items: EntryDescriptor[] }
+    { field: string; taxonomy: string; term: string; order: number; items: Set<EntryDescriptor> }
   >();
 
   for (const entry of entries) {
@@ -503,9 +514,10 @@ function duplicateTaxonomyOrders(
 
       for (const term of entry.terms[field] ?? []) {
         const key = `${taxonomyName}\u0000${entry.descriptor.locale}\u0000${term}\u0000${String(order)}`;
-        const group = groups.get(key) ?? { field: orderField, taxonomy: taxonomyName, term, order, items: [] };
+        const group = groups.get(key) ?? { field: orderField, taxonomy: taxonomyName, term, order, items: new Set() };
 
-        group.items.push(entry.descriptor);
+        // Two fields may name the same term: the entry has one place all the same.
+        group.items.add(entry.descriptor);
         groups.set(key, group);
       }
     }
@@ -514,10 +526,10 @@ function duplicateTaxonomyOrders(
   const diagnostics: FileErrorDiagnostic[] = [];
 
   for (const group of groups.values()) {
-    if (group.items.length < 2) continue;
+    if (group.items.size < 2) continue;
 
     for (const descriptor of group.items) {
-      const others = group.items
+      const others = [...group.items]
         .filter((other) => other !== descriptor)
         .map((other) => other.sourcePath)
         .sort(compareText);
@@ -641,9 +653,48 @@ function articleWarnings(
   ];
 }
 
+/**
+ * The texts read as metadata that are written and hold nothing: what reads them does as if they were left out. Never
+ * a field a translation may take from another version: written empty there, it refuses the other's, and one taken
+ * empty is its own file's warning.
+ */
+function emptyFieldWarnings(
+  { descriptor, data }: Entry,
+  { metadata, shared }: Collection,
+  written: Readonly<Record<string, unknown>>,
+  defaultLocale: string | undefined,
+): EmptyMetadataFieldDiagnostic[] {
+  if (Object.hasOwn(written, INHERIT_FIELD)) return [];
+
+  const fields = new Set([metadata.title, metadata.metaTitle, metadata.description, metadata.image]);
+
+  return [...fields].flatMap((field) => {
+    const value = field === undefined ? undefined : data[field];
+
+    return field === undefined ||
+      typeof value !== 'string' ||
+      value.trim() !== '' ||
+      (defaultLocale !== undefined && descriptor.locale !== defaultLocale && shared.includes(field))
+      ? []
+      : [
+          diagnostic({
+            code: 'empty-metadata-field',
+            severity: 'warning',
+            collection: descriptor.collection,
+            sourcePath: descriptor.sourcePath,
+            data: { field },
+            suggestions: [],
+          }),
+        ];
+  });
+}
+
+/** What an entry the build keeps is still worth telling its author. */
+type EntryWarning = LongArticleDiagnostic | EmptyMetadataFieldDiagnostic;
+
 /** Outcome of joining one structurally valid entry with its document. */
 export type JoinOutcome =
-  | { readonly kind: 'entry'; readonly entry: Entry; readonly warnings: readonly LongArticleDiagnostic[] }
+  | { readonly kind: 'entry'; readonly entry: Entry; readonly warnings: readonly EntryWarning[] }
   | { readonly kind: 'excluded'; readonly reason: 'draft' | 'test-content' | 'scheduled' }
   | { readonly kind: 'errors'; readonly errors: readonly FileErrorDiagnostic[] };
 
@@ -655,6 +706,8 @@ export type JoinOutcome =
  * @param collection - Its collection.
  * @param taxonomies - The declared taxonomies.
  * @param environment - Whether drafts and test content are kept.
+ * @param defaultLocale - The locale whose version gives the others the collection's `shared` fields, when they do
+ *   (`streamContent`).
  * @returns The entry with its references resolved and any warnings, its exclusion (a draft, test content), or its errors.
  */
 export function joinEntry(
@@ -663,6 +716,7 @@ export function joinEntry(
   collection: Collection,
   taxonomies: Readonly<Record<string, Taxonomy>>,
   environment: Environment,
+  defaultLocale?: string,
 ): JoinOutcome {
   const references = Object.entries(collection.references).flatMap(([field, taxonomyName]) => {
     // An unknown taxonomy was already reported by `resolveTaxonomies`, before any join.
@@ -708,7 +762,14 @@ export function joinEntry(
     draft,
   });
 
-  return { kind: 'entry', entry, warnings: articleWarnings(entry, collection, taxonomies) };
+  return {
+    kind: 'entry',
+    entry,
+    warnings: [
+      ...emptyFieldWarnings(entry, collection, document.written?.frontmatter ?? {}, defaultLocale),
+      ...articleWarnings(entry, collection, taxonomies),
+    ],
+  };
 }
 
 /**

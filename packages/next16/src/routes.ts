@@ -49,6 +49,8 @@ import { blogJsonFeedOf, blogRssOf, type BlogFeedIndexItem, type BlogTermFields 
 // With its extension: `next` declares no `exports`, and an ES module resolved as `nodenext` needs the real file.
 import { NextResponse, type NextRequest } from 'next/server.js';
 
+import { FEED_FACETS, feedable } from './feed-posts.js';
+
 /** Standard UTF-8 `content-type` header values for static protocol routes. */
 export const CONTENT_TYPES: {
   readonly text: string;
@@ -537,9 +539,6 @@ async function feedResponse(request: Request, body: string, contentType: string)
     : new Response(body, { headers });
 }
 
-/** What a feed filters on: the listing's facets, and a series, which has its own page. */
-const FEED_FACETS = ['authors', 'series', 'tags'] as const;
-
 /**
  * The engine reading a feed's query. Its facets are always the same three, whatever the entries carry and their fields
  * are called: were a facet missing because its last term is gone, its parameter would be ignored, and the whole blog
@@ -618,11 +617,14 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
     forLocale,
   } = options;
 
+  const isFeedable = feedable(urls, fields);
+
   const entriesOf = (locale: L): readonly BlogFeedIndexItem<L>[] =>
     index.filter(
       (item) =>
         item.locale === locale &&
         item.reserved !== true &&
+        isFeedable(item.url) &&
         (term === undefined || (item.terms[term.field] ?? []).includes(term.value)) &&
         (filter === undefined || filter(item)),
     );
@@ -696,6 +698,9 @@ function blogFeedRouteOf<L extends string, FLabel extends string = string>(
       const engine = engines.get(locale) ?? feedEngineOf(entriesOf(locale), termFields);
 
       engines.set(locale, engine);
+
+      // A route of one term that no listed post carries, as a term asked for in the address.
+      if (term !== undefined && engine.items.length === 0) return new Response(null, { status: 404 });
 
       const selection = feedSelectionOf(request.url, engine);
 
@@ -792,7 +797,8 @@ export function sitemapRoute(options: SitemapRouteOptions): StaticGetRoute {
  * Static Agentic Resource Discovery (ARD) JSON route (`app/.well-known/ard.json/route.ts`).
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
- * @returns `generateStaticParams`, and a static `GET` handler returning `application/json`.
+ * @returns `generateStaticParams`, and a static `GET` handler returning `application/ai-catalog+json; charset=utf-8`,
+ *   the media type ARD asks for.
  *
  * @example
  * export const { GET, generateStaticParams } = ardRoute(agentCatalog);
@@ -800,13 +806,16 @@ export function sitemapRoute(options: SitemapRouteOptions): StaticGetRoute {
 export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
   return {
     generateStaticParams: withoutParams,
-    GET: () => Response.json(catalog()),
+    GET: () =>
+      new Response(JSON.stringify(catalog()), {
+        headers: { 'content-type': CONTENT_TYPES.aiCatalog },
+      }),
   };
 }
 
 /**
  * Static AI Catalog JSON route (`app/.well-known/ai-catalog.json/route.ts`), serving the same manifest as `ardRoute`
- * under `CONTENT_TYPES.aiCatalog` (`application/ai-catalog+json`).
+ * at the path AI Catalog registers.
  *
  * @param catalog - Builds the site's `AgentCatalog` (e.g. from `agentCatalogOf`).
  * @returns `generateStaticParams`, and a static `GET` handler returning `application/ai-catalog+json; charset=utf-8`.
@@ -815,11 +824,5 @@ export function ardRoute(catalog: () => AgentCatalog): StaticGetRoute {
  * export const { GET, generateStaticParams } = aiCatalogRoute(agentCatalog);
  */
 export function aiCatalogRoute(catalog: () => AgentCatalog): StaticGetRoute {
-  return {
-    generateStaticParams: withoutParams,
-    GET: () =>
-      new Response(JSON.stringify(catalog()), {
-        headers: { 'content-type': CONTENT_TYPES.aiCatalog },
-      }),
-  };
+  return ardRoute(catalog);
 }

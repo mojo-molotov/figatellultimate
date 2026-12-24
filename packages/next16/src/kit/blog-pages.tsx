@@ -1,10 +1,11 @@
 /**
  * Server-rendered blog index pages for Next.js 16: folder pages (blog root, category, subcategory), author profile
- * pages, and series pages, wiring desktop LCP card preloading (`preloadDesktopCards`), schema.org JSON-LD,
- * `<NextSiteShell>`, `<NextPostCard>`, `<NextBlogPosts>`, and `<NextBlogFolderSections>`.
+ * pages, tag pages and their list, and series pages, wiring desktop LCP card preloading (`preloadDesktopCards`),
+ * schema.org JSON-LD, `<NextSiteShell>`, `<NextPostCard>`, `<NextBlogPosts>`, and `<NextBlogFolderSections>`.
  */
 import type { PaginationLabelsInput } from '@figatellultimate/facets/react';
 import {
+  collectionPageOf,
   creativeWorkSeriesOf,
   personOf,
   translatedBreadcrumbListOf,
@@ -13,7 +14,7 @@ import {
 } from '@figatellultimate/site';
 import type { CardData, Facet, PagedFolder, PagedListing, PostItem, SectionData } from '@figatellultimate/site/blog';
 import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
-import { ENTRY_CARD_IMAGE_SIZES, type EntryCardLabels } from '@figatellultimate/ui';
+import { ENTRY_CARD_IMAGE_SIZES, TermList, type EntryCardLabels, type TermListItem } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
 import type { ReactNode } from 'react';
 
@@ -315,6 +316,136 @@ export function NextAuthorPage<
         facets={facets}
         paged={paged}
       />
+    </NextSiteShell>
+  );
+}
+
+/** Props of `NextTagPage`. */
+export interface NextTagPageProps<
+  KCount extends keyof RegisteredTable = keyof RegisteredTable,
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+> extends Pick<
+  NextAuthorPageProps<KCount, KPage, KPageOf, KRange>,
+  'site' | 'locale' | 'dir' | 'url' | 'header' | 'items' | 'cards' | 'labels' | 'facets' | 'paged'
+> {
+  /** Tag's localized label. */
+  readonly title: string;
+  /** Tag's localized description, for a site whose tags have one. */
+  readonly description?: string | undefined;
+  /** The posts of this page, for its schema.org `CollectionPage`. */
+  readonly parts: readonly { readonly name: string; readonly url: string }[];
+}
+
+/**
+ * Renders a tag's page inside `<NextSiteShell>`: its title, its description when it has one, schema.org
+ * `CollectionPage`, and `<NextBlogPosts>` with its posts.
+ *
+ * @param props - Site, tag label, header and listing props.
+ * @returns The full SSG tag page.
+ *
+ * @example
+ * <NextTagPage site={site} locale={locale} url={page.url} title={label} parts={parts} header={header} items={items} cards={cards} labels={labels} />
+ */
+export function NextTagPage<
+  KCount extends keyof RegisteredTable = keyof RegisteredTable,
+  KPage extends keyof RegisteredTable = keyof RegisteredTable,
+  KPageOf extends keyof RegisteredTable = keyof RegisteredTable,
+  KRange extends keyof RegisteredTable = keyof RegisteredTable,
+>({
+  site,
+  locale,
+  dir = 'ltr',
+  url,
+  title,
+  description,
+  parts,
+  header,
+  items,
+  cards,
+  labels,
+  facets,
+  paged,
+}: NextTagPageProps<KCount, KPage, KPageOf, KRange>): ReactNode {
+  const collection = collectionPageOf({ name: title, url, description, locale, items: parts }, site);
+
+  return (
+    <NextSiteShell
+      site={site}
+      url={url}
+      title={title}
+      header={header}
+      structuredData={[collection]}
+      main={{ 'data-listing': 'tag' }}
+    >
+      <header data-slot="tag-header">
+        <h1>{title}</h1>
+        {description === undefined ? null : <p>{description}</p>}
+      </header>
+      <NextBlogPosts
+        labels={labels}
+        items={items}
+        locale={locale}
+        dir={dir}
+        cards={renderBlogCards(cards)}
+        eagerCards={BLOG_CARD_PRIORITY.listing.mobile}
+        facets={facets}
+        paged={paged}
+      />
+    </NextSiteShell>
+  );
+}
+
+/** Props of `NextTagListPage`. */
+export interface NextTagListPageProps {
+  /** Site descriptor used for print URLs and schema.org `CollectionPage`. */
+  readonly site: Site;
+  readonly locale: string;
+  readonly url: string;
+  readonly title: string;
+  /** A text above the tags. */
+  readonly description?: string | undefined;
+  readonly header: ReactNode;
+  /** The tags, in the order they are shown. */
+  readonly terms: readonly TermListItem[];
+}
+
+/**
+ * Renders the list of the tags inside `<NextSiteShell>`: its title, its text when it has one, each tag leading to its
+ * page, and schema.org `CollectionPage`.
+ *
+ * @param props - Site, title, header and the tags in order.
+ * @returns The full SSG page.
+ *
+ * @example
+ * <NextTagListPage site={site} locale={locale} url="/tags" title="Tags" header={header} terms={terms} />
+ */
+export function NextTagListPage({
+  site,
+  locale,
+  url,
+  title,
+  description,
+  header,
+  terms,
+}: NextTagListPageProps): ReactNode {
+  const items = terms.map(({ label, href }) => ({ name: label, url: href }));
+
+  return (
+    <NextSiteShell
+      site={site}
+      url={url}
+      title={title}
+      header={header}
+      structuredData={[collectionPageOf({ name: title, url, description, locale, items }, site)]}
+      main={{ 'data-listing': 'tags' }}
+    >
+      <header data-slot="tag-header">
+        <h1>{title}</h1>
+        {description === undefined ? null : <p>{description}</p>}
+      </header>
+      <TermList terms={terms} label={title} />
     </NextSiteShell>
   );
 }

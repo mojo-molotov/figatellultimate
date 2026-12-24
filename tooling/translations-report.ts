@@ -8,10 +8,12 @@
  *     - Reuses `findMissingTranslations` from `tooling/missing-translations.ts` so CLI, CI and future Studio views
  *       share one implementation.
  *     - Default mode prints a warning report with exit code `0`; `--strict` exits `1` when any translation is missing.
+ *     - JSON catalogs only: the messages of a figatellultimate site are modules, compared by `figatellultimate check`.
  *
  * Invariants, checked by `translations-report.test.ts`:
  *     - Nested objects flatten deterministically into dot-separated leaf keys.
  *     - Identical locale catalogs yield zero missing-translation findings.
+ *     - Fewer than two catalogs are an error, never a report that all is well.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -115,7 +117,27 @@ function main(): void {
     return;
   }
 
-  const findings = auditMessageCatalogs(loadJsonCatalogs(values.dir));
+  if (values.format !== 'markdown' && values.format !== 'json') {
+    process.stderr.write(`Unknown format "${values.format}": markdown or json.\n`);
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const catalogs = loadJsonCatalogs(values.dir);
+  const found = Object.keys(catalogs).length;
+
+  if (found < 2) {
+    process.stderr.write(
+      `${String(found)} JSON catalog in ${values.dir}: nothing to compare. ` +
+        'Messages written as modules (fr.ts) are compared by `figatellultimate check`.\n',
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const findings = auditMessageCatalogs(catalogs);
 
   const rendered =
     values.format === 'json' ? `${JSON.stringify(findings, null, 2)}\n` : formatTranslationsMarkdown(findings);

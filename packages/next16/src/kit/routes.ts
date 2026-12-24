@@ -44,7 +44,7 @@ import {
   splitArchiveBatches,
   type AgentCatalog,
   type ArchiveBatchItem,
-  type ExposedEntryLookup,
+  type ExposedLookup,
   type ListingLocales,
   type LlmsHelpers,
   type MetadataFields,
@@ -144,6 +144,40 @@ export interface NextMdxEvaluation {
   readonly memoryLimitMb?: number | undefined;
 }
 
+/** A term whose page is exposed to LLMs, as `#figatellultimate/site` gives it. */
+export interface ExposedTerm<L extends string, K extends string> {
+  readonly locale: L;
+  readonly title: K;
+  readonly description?: K;
+  readonly entries: readonly string[];
+}
+
+/** The page listing a taxonomy's terms in a locale, as `#figatellultimate/terms` generates it (`tagsTermLists`). */
+export interface NextTermList<L extends string = string, Term extends string = string, K extends string = string> {
+  readonly kind: 'terms';
+  /** Its taxonomy. */
+  readonly collection: string;
+  readonly url: string;
+  readonly locale: L;
+  readonly alternates: Readonly<Partial<Record<L, string>>>;
+  readonly searchable: false;
+  readonly llms: boolean;
+  readonly key: '';
+  readonly modified?: string | undefined;
+  readonly indexed: boolean;
+  /** The message keys of its title, and of the text above its terms. */
+  readonly title?: K | undefined;
+  readonly description?: K | undefined;
+  /** Whether it shows each term's number of entries. */
+  readonly counts: boolean;
+  readonly terms: readonly {
+    readonly term: Term;
+    readonly url: string;
+    readonly entries: number;
+    readonly name?: K | undefined;
+  }[];
+}
+
 /** Generated `#figatellultimate/site` manifest shape consumed directly by `createNextSiteCore`. */
 export interface NextSiteManifest<
   L extends string,
@@ -162,6 +196,13 @@ export interface NextSiteManifest<
   readonly urls: NextSiteUrls<L, Base, C, Found>;
   /** Generated `navigationOf(locale)` from `#figatellultimate/navigation`, omitted when the site has no navigation. */
   readonly navigationOf?: ((locale: L) => readonly NavigationNode<K>[]) | undefined;
+  /**
+   * Generated when a taxonomy exposes its term pages to LLMs (`pages.llms`): the message keys of a term's texts and
+   * the URLs of its entries, by its page's URL.
+   */
+  readonly exposedTermOf?: ((url: string) => ExposedTerm<L, K> | undefined) | undefined;
+  /** Generated when a taxonomy lists its terms at the root of their pages (`pages.root`): every list, in each locale. */
+  readonly termLists?: readonly NextTermList<L, string, K>[] | undefined;
   /** Limits of isolated MDX evaluation, declared in `figatellultimate.config.ts`. */
   readonly evaluation?: NextMdxEvaluation | undefined;
 }
@@ -215,6 +256,8 @@ export interface NextSiteCore<
     readonly resolve: (value: string) => L | undefined;
   };
   readonly urls: NextSiteUrls<L, Base, C, Found>;
+  /** Every address of the site: `urls.mounted`, and the lists of terms, whose pages are routes of their own. */
+  readonly addresses: readonly MountedUrl[];
   readonly navigationOf: (locale: L) => readonly NavigationNode<K>[];
   readonly i18n: {
     readonly getTranslations: (locale: L) => Promise<T>;
@@ -296,9 +339,35 @@ export function createNextSiteCore<
   const resolveLocale = (value: string): L | undefined => locales.list.find((candidate) => candidate === value);
   const isEntry = (found: Found): found is Found & NextSiteFoundEntry<L, C> => found.kind === 'entry';
 
+  const termLists = manifest.termLists ?? [];
+  const addresses: readonly MountedUrl[] = termLists.length === 0 ? urls.mounted : [...urls.mounted, ...termLists];
+
   const llms = createLlms({
-    urls: urls.mounted,
-    find: async (url): Promise<ExposedEntryLookup | undefined> => {
+    urls: addresses,
+    find: async (url): Promise<ExposedLookup | undefined> => {
+      const list = termLists.find((candidate) => candidate.url === url);
+
+      // The config refuses a list exposed without its title nor its terms' names.
+      if (list?.title !== undefined) {
+        const t = await i18n.getTranslations(list.locale);
+        const description = list.description === undefined ? {} : { description: t(list.description) };
+
+        const terms = list.terms
+          .map(({ term, name, url: page }) => ({ title: name === undefined ? term : t(name), url: page }))
+          .sort((a, b) => a.title.localeCompare(b.title, list.locale));
+
+        return { kind: 'terms', list: { title: t(list.title), ...description, terms } };
+      }
+
+      const term = manifest.exposedTermOf?.(url);
+
+      if (term !== undefined) {
+        const t = await i18n.getTranslations(term.locale);
+        const description = term.description === undefined ? {} : { description: t(term.description) };
+
+        return { kind: 'term', term: { title: t(term.title), ...description, entries: term.entries } };
+      }
+
       const found = await urls.findByUrl(url);
 
       if (found === undefined || !isEntry(found)) return undefined;
@@ -333,7 +402,7 @@ export function createNextSiteCore<
     markdown: llmsMarkdownRoute({
       site,
       locales: locales.list,
-      urls: urls.mounted,
+      urls: addresses,
       segmentsOf: urls.segmentsOf,
       urlOf: urls.urlOf,
       read: llms.exposedMarkdownOf,
@@ -352,6 +421,7 @@ export function createNextSiteCore<
     site,
     locales: { ...locales, resolve: resolveLocale },
     urls,
+    addresses,
     navigationOf,
     i18n,
     llms,
@@ -359,7 +429,7 @@ export function createNextSiteCore<
     isEntry,
     llmsRoutes,
     ardRoutes,
-    sitemapRoute: sitemapRoute({ urls: urls.mounted, site }),
+    sitemapRoute: sitemapRoute({ urls: addresses, site }),
     robots: () => toNextRobots(site),
   };
 }
@@ -460,6 +530,11 @@ export interface NextArchiveSource<C extends string> {
     readonly locale: string;
     readonly reserved: boolean;
     readonly url: string;
+    /**
+     * Its publication instant (generated), `null` when undated, or when the collection names no `publishedTime` field:
+     * the archive then reads each entry's `date`, and counts them all.
+     */
+    readonly published?: number | null | undefined;
     readonly load: () => Promise<{ readonly data: Readonly<Record<string, unknown>> }>;
   }[];
 }
@@ -527,9 +602,13 @@ export function createNextArchiveBatches<
   const pageUrlOf = (locale: L): string => urls.urlOf(locale, segments);
 
   const batchCountOf = (locale: L): number => {
-    const count = source.index.filter((item) => item.locale === locale && !item.reserved).length;
+    // Known from the index alone, without loading an entry: what `batchesOf` will leave out is not counted. The index
+    // dates entries by `metadata.publishedTime` only: without it, `batchesOf` reads `date` and all may have one.
+    const isDated = (published: number | null | undefined) => fields.publishedTime === undefined || published !== null;
 
-    return count === 0 ? 0 : Math.ceil(count / batchSize);
+    const dated = source.index.filter((item) => item.locale === locale && !item.reserved && isDated(item.published));
+
+    return Math.ceil(dated.length / batchSize);
   };
 
   const batchUrl = (locale: L, batchIndex: number): string => urls.urlOf(locale, [batchesBase, String(batchIndex)]);
@@ -667,6 +746,12 @@ export interface NextAuthorTermPage<
     | undefined;
 }
 
+/** Generated tag term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
+export type NextTagTermPage<L extends string = string, Tag extends string = string, K extends string = string> = Omit<
+  NextAuthorTermPage<L, Tag, K>,
+  'content'
+>;
+
 /** Generated series term page shape consumed by `createNextBlogRoutes` and `createNextBlog`. */
 export interface NextSeriesTermPage<L extends string = string, Series extends string = string> {
   readonly url: string;
@@ -712,7 +797,17 @@ export interface NextBlogSource<
   readonly folderBatches: () => readonly Folder[];
   /** Generated referenced taxonomies and their term-page helpers. */
   readonly taxonomies: {
-    readonly tags: { readonly terms: readonly Tag[]; readonly field?: string | undefined };
+    /** Its page helpers are there when the tags have pages (`blogPreset`'s `tags.pages`), all together. */
+    readonly tags: {
+      readonly terms: readonly Tag[];
+      readonly field?: string | undefined;
+      readonly base?: Base | undefined;
+      readonly findByUrl?: ((url: string) => NextTagTermPage<L, Tag, K> | undefined) | undefined;
+      readonly listingIndexes?: (() => readonly NextTagTermPage<L, Tag, K>[]) | undefined;
+      readonly termUrl?: ((term: Tag, locale: L) => string | undefined) | undefined;
+      /** The page listing the tags, in each locale; absent when the site has none (`tags.pages.root`). */
+      readonly termLists?: readonly NextTermList<L, Tag, K>[] | undefined;
+    };
     readonly authors: {
       readonly base: Base;
       readonly field?: string | undefined;
@@ -805,13 +900,15 @@ export interface NextBlogRoutesKit<
   readonly blogListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
   /** Ready-to-export `app/[locale]/author-listing/[...term]/route.ts` handlers. */
   readonly authorListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
+  /** Ready-to-export `app/[locale]/tag-listing/[...term]/route.ts` handlers; no address without tag pages. */
+  readonly tagListingRoute: ListingIndexRoute<Readonly<Record<string, string | readonly string[] | undefined>>>;
 }
 
 /**
- * Creates pure server blog Route Handlers (`feedRoute`, `oembedRoute`, `blogListingRoute`, `authorListingRoute`) and
- * shared data loaders over a `NextSiteCore` and a generated blog collection source (`siteManifest.collections.blog`)
+ * Creates pure server blog Route Handlers (`feedRoute`, `oembedRoute`, `blogListingRoute`, `authorListingRoute`,
+ * `tagListingRoute`) and shared data loaders over a `NextSiteCore` and a generated blog collection source (`siteManifest.collections.blog`)
  * with zero React or client imports. Pass the returned kit to `createNextBlog(siteKit, blogRoutes)` for the React
- * blog/author/series page routes.
+ * blog/author/tag/series page routes.
  *
  * @param siteCore - Pure server core returned by `createNextSiteCore`.
  * @param source - Generated blog collection descriptor (e.g. `siteManifest.collections.blog`).
@@ -1088,6 +1185,13 @@ export function createNextBlogRoutes<
     collection,
   });
 
+  const tagListingRoute = createBlogListingRoute({
+    listings: taxonomies.tags.listingIndexes ?? (() => []),
+    listing,
+    segment: 'term',
+    collection,
+  });
+
   return {
     source,
     fields: blogFields,
@@ -1102,5 +1206,6 @@ export function createNextBlogRoutes<
     oembedRoute,
     blogListingRoute,
     authorListingRoute,
+    tagListingRoute,
   };
 }

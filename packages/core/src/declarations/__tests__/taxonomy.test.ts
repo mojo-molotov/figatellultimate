@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineTaxonomy, InvalidTaxonomyError } from '../taxonomy.js';
+import { defineTaxonomy, InvalidTaxonomyError, termListOptionsOf } from '../taxonomy.js';
 import { authors, tags } from '../../__tests__/scenarios/collections.js';
 
 describe('defineTaxonomy', () => {
@@ -54,9 +54,10 @@ describe('defineTaxonomy: content', () => {
   });
 
   it.each([
-    ['without term pages, where it would show', { content: 'authorBios' }],
-    ['naming no collection', { pages: { base: 'authors' }, content: 'author-bios' }],
-  ])('throws InvalidTaxonomyError on content %s', (_, options) => {
+    ['content without term pages, where it would show', { content: 'authorBios' }],
+    ['content naming no collection', { pages: { base: 'authors' }, content: 'author-bios' }],
+    ['a reading order without a field’s name', { ordered: ' ' }],
+  ])('throws InvalidTaxonomyError on %s', (_, options) => {
     expect(() => defineTaxonomy(['gustave'], options)).toThrow(InvalidTaxonomyError);
   });
 });
@@ -69,6 +70,12 @@ describe("defineTaxonomy: the term pages' SEO", () => {
     });
 
     expect(authors.pages?.metadata).toEqual({ description: 'bio' });
+    expect(
+      defineTaxonomy(['bot'], {
+        messages: ['label'],
+        pages: { base: 'tags', metadata: { title: 'label' }, llms: true },
+      }).pages,
+    ).toEqual({ base: 'tags', metadata: { title: 'label' }, llms: true });
     expect(defineTaxonomy(['gustave'], { pages: { base: 'authors' } }).pages?.metadata).toBeUndefined();
   });
 
@@ -77,10 +84,34 @@ describe("defineTaxonomy: the term pages' SEO", () => {
       'a field its messages do not declare',
       { messages: ['name'], pages: { base: 'authors', metadata: { description: 'bio' } } },
     ],
+    ['LLM exposure without the field naming a term', { messages: ['name'], pages: { base: 'authors', llms: true } }],
+    ['LLM exposure that is not a boolean', { pages: { base: 'authors', llms: 'yes' } }],
     ['metadata that is not an object', { messages: ['bio'], pages: { base: 'authors', metadata: 'bio' } }],
+    ['metadata that is a list', { messages: ['bio'], pages: { base: 'authors', metadata: ['bio'] } }],
+    ['metadata that is null', { messages: ['bio'], pages: { base: 'authors', metadata: null } }],
   ])('throws InvalidTaxonomyError on %s', (_, options) => {
     // @ts-expect-error -- an untyped (JS or JSON) caller: validated at runtime.
     expect(() => defineTaxonomy(['gustave'], options)).toThrow(InvalidTaxonomyError);
+  });
+});
+
+describe('termListOptionsOf', () => {
+  it.each([
+    ['list', { counts: true, indexed: false, llms: false }],
+    [{ counts: false }, { counts: false, indexed: false, llms: false }],
+    [
+      { indexed: true, llms: true },
+      { counts: true, indexed: true, llms: true },
+    ],
+    ['own', undefined],
+    ['none', undefined],
+    [undefined, undefined],
+  ] as const)('a root %j gives %j', (root, options) => {
+    expect(termListOptionsOf({ base: 'authors', ...(root === undefined ? {} : { root }) })).toEqual(options);
+  });
+
+  it('gives nothing without term pages', () => {
+    expect(termListOptionsOf(null)).toBeUndefined();
   });
 });
 

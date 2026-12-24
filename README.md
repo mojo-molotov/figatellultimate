@@ -14,7 +14,7 @@ The CLI and scaffolder collect no usage telemetry. See [what runs locally and wh
 
 ## Architecture
 
-For the project architecture, visit the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/graphs/) page.
+For the project architecture, visit the [dependency graphs](https://mojo-molotov.github.io/figatellultimate/arch-graphs/) page.
 
 ## Quality reports
 
@@ -44,12 +44,13 @@ For the project architecture, visit the [dependency graphs](https://mojo-molotov
 
 - [RSS feed and sitemap](https://mojo-molotov.github.io/figatellultimate/conformance/)
 - [Lighthouse](https://mojo-molotov.github.io/figatellultimate/lighthouse/)
+- [Packages against npm](https://mojo-molotov.github.io/figatellultimate/packages/)
 
 [All reports](https://mojo-molotov.github.io/figatellultimate/)
 
 ## Roadmap
 
-For milestone progress generated daily from GitHub milestones, visit the [roadmap](https://mojo-molotov.github.io/figatellultimate/roadmap/) page.
+For milestone progress generated daily from GitHub milestones, visit the [roadmap](https://mojo-molotov.github.io/figatellultimate/roadmap/) page. What each merge brought to `dev` and `main` is on the [Gitflow](https://mojo-molotov.github.io/figatellultimate/gitflow/) page.
 
 ## Contributing
 

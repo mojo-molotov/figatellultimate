@@ -1,23 +1,28 @@
 /**
- * What a site exposes to LLMs, after the llms.txt proposal (https://llmstxt.org): the `llms.txt` file, each page's
- * Markdown, and `llms-full.txt`, every page in one file.
+ * What a site exposes to LLMs, after the llms.txt proposal (v2.1, https://llmstxt.org): the `llms.txt` file, each
+ * page's Markdown, and `llms-full.txt`, every page in one file.
  *
  *     the app's route ──> llmsTxtOf({ title, summary, details, sections, optional })   /llms.txt
  *                     ──> each page's Markdown (`@figatellultimate/content-collections/llms`), at markdownUrlOf
  *                     ──> llmsFullOf({ title, summary, pages })                         /llms-full.txt
  *
  * Key design decisions:
- *     - The proposal followed to the letter: an H1 (the only part it requires), a blockquote
- *       summary, free text without headings, then H2 file lists of `- [name](url): notes`, `## Optional` last for
- *       what an agent may skip. Every text is made one line and every link text escaped, so that no title, note or
- *       summary breaks the grammar (a property of `llms.test.ts`).
+ *     - The proposal followed to the letter: an H1 (the only part it requires), a blockquote summary, free text
+ *       without headings, then H2 file lists of `- [name](url): notes`. Every text is made one line and every link
+ *       text escaped, so that no title, note or summary breaks the grammar (a property of `llms.test.ts`).
  *     - Each page linked by its Markdown version, as the proposal asks: `markdownUrlOf` appends `.md`, and
  *       `index.md` to a URL ending with a slash; `pageUrlOfMarkdown` undoes it, for the route serving it, so that the
  *       two never disagree.
+ *     - Every link absolute, which any reader follows wherever it read the file. Rejected: the proposal's `Base URL:`
+ *       line with relative links, which only a reader of its v2.1 resolves; on the example's file of 20 links it saves
+ *       672 bytes of 4,122, and 14 once compressed.
  *     - `llms-full.txt` is not in the proposal: an extra many tools read, kept apart so that `llms.txt` stays exactly
  *       its format. Each page follows a rule and its source, its own H1 kept.
  *     - A page's Markdown is written by the MDX tool's adapter (`@figatellultimate/content-collections/llms`, which
  *       parses MDX): these helpers have no dependency.
+ *     - A term's page (a tag's, when its taxonomy exposes them) has no Markdown of its own: it is written here, its
+ *       title, its description and the list of its entries, each linked by its Markdown when it is exposed too.
+ *       Terms come after the entries, whatever their titles: they only repeat where to find them.
  *     - Plain spaces in `llms.txt` and `llms-full.txt`'s own texts (titles, summary, notes): a machine reads them,
  *       as the meta description. A page's Markdown keeps its typography: it is the content.
  *
@@ -25,7 +30,7 @@
  *     - The output follows the spec's grammar whatever the texts hold (a property).
  *     - A Markdown URL leads back to its page (a round trip).
  */
-import { absoluteOn, oneLine } from './shared.js';
+import { absoluteOn, oneLine, text } from './shared.js';
 import type { MetadataFields, MountedUrl, Site } from './types.js';
 
 /** An exposed page: its URL, title, optional description and Markdown for LLMs. */
@@ -47,6 +52,29 @@ export interface ExposedEntryLookup {
   };
 }
 
+/** A term's page returned by `find`, as its taxonomy exposes it: its texts in its locale, and the URLs of its entries. */
+export interface ExposedTermLookup {
+  readonly kind: 'term';
+  readonly term: {
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly entries: readonly string[];
+  };
+}
+
+/** The list of a taxonomy's terms returned by `find`, as it is exposed: its texts, and its terms in order. */
+export interface ExposedTermListLookup {
+  readonly kind: 'terms';
+  readonly list: {
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly terms: readonly { readonly title: string; readonly url: string }[];
+  };
+}
+
+/** What `find` returns: an entry, a term's page, a list of terms, or a page with nothing to expose. */
+export type ExposedLookup = ExposedEntryLookup | ExposedTermLookup | ExposedTermListLookup | { readonly kind: string };
+
 /** Options of `exposedPagesOf`. */
 export interface ExposedPagesOptions {
   /** Every mounted URL (generated `mountedUrls`). */
@@ -54,7 +82,7 @@ export interface ExposedPagesOptions {
   /** Locale to collect exposed pages for. */
   readonly locale: string;
   /** Looks up a mounted entry by URL (generated `findByUrl`). */
-  readonly find: (url: string) => Promise<ExposedEntryLookup | { readonly kind: string } | undefined>;
+  readonly find: (url: string) => Promise<ExposedLookup | undefined>;
   /** Metadata field names per collection (generated `metadataFields`). */
   readonly fields: Readonly<Record<string, MetadataFields | undefined>>;
   /** Turns an entry's raw MDX body into LLM Markdown (`llmsMarkdownOf` of `@figatellultimate/content-collections/llms`). */
@@ -68,7 +96,9 @@ export interface ExposedMarkdownOptions {
   /** The requested page's URL. */
   readonly url: string;
   /** Looks up a mounted entry by URL (generated `findByUrl`). */
-  readonly find: (url: string) => Promise<ExposedEntryLookup | { readonly kind: string } | undefined>;
+  readonly find: (url: string) => Promise<ExposedLookup | undefined>;
+  /** Metadata field names per collection (generated `metadataFields`): a term's page names its entries by them, else by their URLs. */
+  readonly fields?: Readonly<Record<string, MetadataFields | undefined>> | undefined;
   /** Turns an entry's raw MDX body into LLM Markdown (`llmsMarkdownOf` of `@figatellultimate/content-collections/llms`). */
   readonly toMarkdown: (body: string) => string;
 }
@@ -105,7 +135,7 @@ export interface LlmsInput {
   readonly details?: readonly string[] | undefined;
   /** The file lists, each under its H2; an empty one is left out. */
   readonly sections: readonly LlmsSection[];
-  /** The `## Optional` list: what an agent may skip when it needs a shorter context. */
+  /** The last file list, under `## Optional`: a heading like another, which the proposal gives no meaning of its own. */
   readonly optional?: readonly LlmsLink[] | undefined;
   readonly site: Site;
 }
@@ -129,6 +159,21 @@ const linkText = (value: string): string => value.replaceAll(/[\\[\]`]/g, (chara
 const destination = (url: string): string =>
   url.replaceAll(/[\s()<>\\]/g, (character) => encodeURIComponent(character));
 
+/** A line of a file list; a link without a name shows its URL. */
+function linkLine(title: string, url: string, notes: string | undefined): string {
+  const target = destination(url);
+  const name = oneLine(title);
+  const note = notes === undefined ? '' : oneLine(notes);
+
+  return `- [${linkText(name === '' ? target : name)}](${target})${note === '' ? '' : `: ${note}`}`;
+}
+
+/** Free text, never a heading: a leading mark that would make it one, or another block, escaped. */
+const paragraph = (text: string): string =>
+  oneLine(text)
+    .replace(/^[#>+*`~-]/, '\\$&')
+    .replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2');
+
 /**
  * Whether a URL is exposed to LLMs in `mountedUrls`.
  *
@@ -147,8 +192,75 @@ export function isLlmsExposed(urls: readonly MountedUrl[], url: string): boolean
 const fieldOf = (data: object, name: string | undefined): unknown =>
   name === undefined ? undefined : Reflect.get(data, name);
 
+/** An entry's title (its URL without one) and description, by its collection's fields. */
+function textsOf(
+  { collection, entry }: ExposedEntryLookup,
+  fields: ExposedMarkdownOptions['fields'],
+): { readonly title: string; readonly description?: string } {
+  const title = text(fieldOf(entry.data, fields?.[collection]?.title));
+  const description = text(fieldOf(entry.data, fields?.[collection]?.description));
+
+  return {
+    title: title ?? entry.url,
+    ...(description === undefined ? {} : { description }),
+  };
+}
+
+const isEntry = (page: ExposedLookup | undefined): page is ExposedEntryLookup =>
+  page?.kind === 'entry' && 'collection' in page && 'entry' in page;
+
+/** A term with its texts: the generated `findByUrl` finds a term's page without them, which has nothing to write. */
+const isTerm = (page: ExposedLookup | undefined): page is ExposedTermLookup =>
+  page?.kind === 'term' &&
+  'term' in page &&
+  typeof page.term === 'object' &&
+  'title' in page.term &&
+  typeof page.term.title === 'string';
+
+const isTermList = (page: ExposedLookup | undefined): page is ExposedTermListLookup =>
+  page?.kind === 'terms' && 'list' in page;
+
+/** A page that only lists others, in Markdown: its title, its description and its links. */
+function listMarkdownOf(title: string, description: string | undefined, links: readonly string[]): string {
+  const about = paragraph(description ?? '');
+  const head = [`# ${oneLine(title)}`, ...(about === '' ? [] : [about])];
+
+  return `${[...head, links.join('\n')].join('\n\n')}\n`;
+}
+
+/** The list of a taxonomy's terms in Markdown, each term linked by its Markdown when it is exposed too. */
+const termListMarkdownOf = (
+  { title, description, terms }: ExposedTermListLookup['list'],
+  { urls }: Pick<ExposedMarkdownOptions, 'urls'>,
+): string =>
+  listMarkdownOf(
+    title,
+    description,
+    terms.map((term) =>
+      linkLine(term.title, isLlmsExposed(urls, term.url) ? markdownUrlOf(term.url) : term.url, undefined),
+    ),
+  );
+
+/** A term's page in Markdown: its title, its description and its entries. */
+async function termMarkdownOf(
+  { title, description, entries }: ExposedTermLookup['term'],
+  { urls, find, fields }: Pick<ExposedMarkdownOptions, 'urls' | 'find' | 'fields'>,
+): Promise<string> {
+  const listed = await Promise.all(entries.map((url) => find(url)));
+
+  const links = listed.filter(isEntry).map((page) => {
+    const { title: name, description: notes } = textsOf(page, fields);
+    const { url } = page.entry;
+
+    return linkLine(name, isLlmsExposed(urls, url) ? markdownUrlOf(url) : url, notes);
+  });
+
+  return listMarkdownOf(title, description, links);
+}
+
 /**
- * Collects a locale's LLM-exposed pages in their reading order (the collection's `order` field, then by title).
+ * Collects a locale's LLM-exposed pages in their reading order (the collection's `order` field, then by title; the
+ * terms' pages and their lists last).
  *
  * @param options - Mounted URLs, target locale, entry loader, collection metadata fields and Markdown converter.
  * @returns Frozen exposed pages with their title, optional description and Markdown.
@@ -160,31 +272,48 @@ export async function exposedPagesOf(options: ExposedPagesOptions): Promise<read
   const { urls, locale, find, fields, toMarkdown } = options;
 
   const found = await Promise.all(
-    urls.filter((item) => item.llms === true && item.locale === locale).map((item) => find(item.url)),
+    urls
+      .filter((item) => item.llms === true && item.locale === locale)
+      .map(async ({ url }) => ({ url, page: await find(url) })),
   );
 
-  const pages = found.flatMap((page) => {
-    if (page === undefined || page.kind !== 'entry' || !('collection' in page) || !('entry' in page)) return [];
+  const pages = await Promise.all(
+    found.map(async ({ url, page }) => {
+      if (isTerm(page) || isTermList(page)) {
+        const { title, description } = isTerm(page) ? page.term : page.list;
 
-    const collectionFields = fields[page.collection];
-    const title = fieldOf(page.entry.data, collectionFields?.title);
-    const description = fieldOf(page.entry.data, collectionFields?.description);
-    const order = fieldOf(page.entry.data, collectionFields?.order);
+        return [
+          {
+            url,
+            title,
+            ...(description === undefined ? {} : { description }),
+            last: true,
+            order: Number.POSITIVE_INFINITY,
+            markdown: isTerm(page) ? await termMarkdownOf(page.term, options) : termListMarkdownOf(page.list, options),
+          },
+        ];
+      }
 
-    return [
-      {
-        url: page.entry.url,
-        title: typeof title === 'string' ? title : page.entry.url,
-        ...(typeof description === 'string' ? { description } : {}),
-        order: typeof order === 'number' && Number.isFinite(order) ? order : Number.POSITIVE_INFINITY,
-        markdown: toMarkdown(page.entry.body),
-      },
-    ];
-  });
+      if (!isEntry(page)) return [];
+
+      const order = fieldOf(page.entry.data, fields[page.collection]?.order);
+
+      return [
+        {
+          url: page.entry.url,
+          ...textsOf(page, fields),
+          last: false,
+          order: typeof order === 'number' && Number.isFinite(order) ? order : Number.POSITIVE_INFINITY,
+          markdown: toMarkdown(page.entry.body),
+        },
+      ];
+    }),
+  );
 
   return Object.freeze(
     pages
-      .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, locale))
+      .flat()
+      .sort((a, b) => Number(a.last) - Number(b.last) || a.order - b.order || a.title.localeCompare(b.title, locale))
       .map((page) =>
         Object.freeze({
           url: page.url,
@@ -212,9 +341,11 @@ export async function exposedMarkdownOf(options: ExposedMarkdownOptions): Promis
 
   const found = await find(url);
 
-  if (found === undefined || found.kind !== 'entry' || !('entry' in found)) return undefined;
+  if (isTerm(found)) return termMarkdownOf(found.term, options);
 
-  return toMarkdown(found.entry.body);
+  if (isTermList(found)) return termListMarkdownOf(found.list, options);
+
+  return isEntry(found) ? toMarkdown(found.entry.body) : undefined;
 }
 
 /** Options of `createLlms`. */
@@ -254,7 +385,7 @@ export function createLlms(options: CreateLlmsOptions): LlmsHelpers {
 
   const helpers: LlmsHelpers = {
     isExposed: (url) => isLlmsExposed(urls, url),
-    exposedMarkdownOf: (url) => exposedMarkdownOf({ urls, url, find, toMarkdown }),
+    exposedMarkdownOf: (url) => exposedMarkdownOf({ urls, url, find, fields, toMarkdown }),
     exposedPagesOf: (locale) => exposedPagesOf({ urls, locale, find, fields, toMarkdown }),
   };
 
@@ -355,13 +486,7 @@ function heading(title: string): string {
 export function llmsTxtOf(input: LlmsInput): string {
   const absolute = absoluteOn(input.site);
 
-  const link = ({ title, url, notes }: LlmsLink): string => {
-    const target = destination(absolute(url));
-    const name = oneLine(title);
-    const note = notes === undefined ? '' : oneLine(notes);
-
-    return `- [${linkText(name === '' ? target : name)}](${target})${note === '' ? '' : `: ${note}`}`;
-  };
+  const link = ({ title, url, notes }: LlmsLink): string => linkLine(title, absolute(url), notes);
 
   const list = (title: string, links: readonly LlmsLink[]): string[] => {
     const name = oneLine(title);
@@ -373,12 +498,7 @@ export function llmsTxtOf(input: LlmsInput): string {
 
   const summary = input.summary === undefined ? '' : oneLine(input.summary);
 
-  // Free text, never a heading: a leading mark that would make it one, or another block, escaped.
-  const details = (input.details ?? [])
-    .map(oneLine)
-    .flatMap((text) =>
-      text === '' ? [] : [text.replace(/^[#>+*`~-]/, '\\$&').replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2')],
-    );
+  const details = (input.details ?? []).map(paragraph).filter((text) => text !== '');
 
   const blocks = [
     heading(input.title),

@@ -3,7 +3,12 @@
  * files is summarized once (`report.test.ts`). Article length stays with each file even when several lengths match
  * so that authors can act on each suggestion separately (`surface.cli.test.ts`).
  */
-import { CODE_GROUP_MESSAGES, type Diagnostic } from '@figatellultimate/core';
+import {
+  CODE_GROUP_MESSAGES,
+  type Diagnostic,
+  type OwnRootDiagnostic,
+  type RouteShadowedDiagnostic,
+} from '@figatellultimate/core';
 import type { MessageDiagnostic } from '@figatellultimate/messages';
 
 /** Text styling: colors in a terminal, identity in plain output. */
@@ -59,7 +64,7 @@ export function explain(diagnostic: Diagnostic): Explanation {
   switch (d.code) {
     case 'invalid-name':
       return {
-        message: `${d.data.part === 'slug' ? 'file name' : `${d.data.part} folder`} ${quote(d.data.name)} breaks the naming rule (lowercase letters, digits and dashes)`,
+        message: `${d.data.part === 'slug' ? 'file name' : `${d.data.part} folder`} ${quote(d.data.name)} ${/^-[-a-z0-9]*$/.test(d.data.name) ? 'starts with a dash: a letter or a digit comes first' : 'breaks the naming rule (lowercase letters, digits and dashes)'}`,
         hint: d.suggestions[0] === undefined ? undefined : `rename it to ${quote(d.suggestions[0])}`,
       };
     case 'name-too-long':
@@ -73,6 +78,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
         hint: d.data.inSeries
           ? 'split it into shorter parts within this series'
           : 'split it into shorter articles and optionally group them into a series',
+      };
+    case 'empty-metadata-field':
+      return {
+        message: `field ${quote(d.data.field)} is empty: the page is built without it`,
+        hint: 'fill it in, or remove the line',
       };
     case 'unexpected-depth':
       return {
@@ -141,10 +151,14 @@ export function explain(diagnostic: Diagnostic): Explanation {
         hint: `move ${d.sourcePath === null ? 'the folder' : 'this file'}, or change \`pages.base\` of the ${d.data.taxonomy} taxonomy`,
       };
     case 'route-shadowed':
+      if (d.data.folder !== undefined) return hiddenRootText(d, d.data.folder);
+
       return {
         message: `${d.sourcePath === null ? 'a page' : 'this file'} is served at ${d.data.url}, under the prefix of the ${quote(d.data.shadowedBy)} route: that route answers it, and does not know it (a 404)`,
-        hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\``,
+        hint: `move ${d.sourcePath === null ? 'its folder' : 'this file'} out of ${quote(`/${d.data.shadowedBy}`)}, or give its collection another base; with one route serving every page, set \`splitRoutes: false\`${d.data.shadowedBy === 'tags' ? "; for the blog's tag pages: `pages: { base: '…' }` in `blogPreset`'s `tags` moves them, `pages: false` serves none" : ''}`,
       };
+    case 'own-root':
+      return ownRootText(d);
     case 'migration-identity':
       return {
         message: `the migrated file reparses as ${quote(`${d.data.found.locale}/${d.data.found.key}`)} instead of ${quote(`${d.data.expected.locale}/${d.data.expected.key}`)}`,
@@ -159,6 +173,11 @@ export function explain(diagnostic: Diagnostic): Explanation {
       return {
         message: `a ${quote(d.data.folder)} folder sits next to this file`,
         hint: d.suggestions[0] === undefined ? undefined : `move the file to ${quote(d.suggestions[0])}`,
+      };
+    case 'untidy-name':
+      return {
+        message: `${d.data.part === 'slug' ? 'file name' : 'folder'} ${quote(d.data.name)} has a dash too many: two in a row, or one at its end`,
+        hint: `rename it to ${quote(d.suggestions[0] ?? '')}, and redirect the old address if it was published`,
       };
     case 'unused-folder-image':
       return {
@@ -397,6 +416,65 @@ export function explain(diagnostic: Diagnostic): Explanation {
         message: `the link to ${quote(d.data.link)} leads to no page of this site`,
         hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
       };
+    case 'invalid-redirects-file':
+      return {
+        message: `the redirect table is not a list of ${d.data.expected}`,
+        hint: 'fix the file, or remove it',
+      };
+    case 'invalid-redirect': {
+      const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
+
+      return {
+        invalid: /^\/.*[?#]/.test(d.data.from)
+          ? {
+              message: `${redirect} never applies: an old address is matched without what follows "?" or "#"`,
+              hint: 'write the path alone; to redirect by query, use `has` in the redirects of next.config',
+            }
+          : {
+              message: `${redirect} is not one of an address of this site`,
+              hint: 'start both with "/"; only the target may be a full address, https:// included',
+            },
+        duplicate: {
+          message: `${quote(d.data.from)} is redirected twice: only the first redirect counts`,
+          hint: 'keep one of them',
+        },
+        loop: {
+          message: `${redirect} comes back to where it started: the page never opens`,
+          hint: 'remove it, or point it at the page that exists',
+        },
+        chain: {
+          message: `${redirect} leads to another redirect`,
+          hint: `point it at the last address: ${quote(d.data.end ?? d.data.to)}`,
+        },
+        'missing-target': {
+          message: `${redirect} leads to no page of this site`,
+          hint: didYouMean(d.suggestions) ?? 'write the address of a page as its readers see it, its language included',
+        },
+      }[d.data.problem];
+    }
+    case 'doubtful-redirect': {
+      const redirect = `the redirect from ${quote(d.data.from)} to ${quote(d.data.to)}`;
+
+      return {
+        chain: {
+          message: `${redirect} leads to another writing of the page's address, redirected once more`,
+          hint: `point it at the page's own address: ${quote(d.data.end ?? d.data.to)}`,
+        },
+        'hidden-page': {
+          message: `${redirect} hides a page: ${quote(d.data.from)} is the address of one, which nobody can open`,
+          hint: 'remove the redirect, or the page',
+        },
+        'missing-target': {
+          message: `${redirect} leads to no page of the content: only the app can tell whether it answers`,
+          hint: didYouMean(d.suggestions) ?? 'open the address; if it is right, write it in full, https:// included',
+        },
+      }[d.data.problem];
+    }
+    case 'missing-redirect':
+      return {
+        message: `a page moved from ${quote(d.data.from)} to ${quote(d.data.to)}, and its old address is not redirected`,
+        hint: `if it was published, add { "from": "${d.data.from}", "to": "${d.data.to}" }`,
+      };
     case 'unknown-canonical':
       return {
         message: `field ${quote(d.data.field)} names ${quote(d.data.url)} as the original, but no page of this site has this address`,
@@ -488,6 +566,14 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
         message: `${key} takes ${d.data.found.join(', ') || 'no argument'} instead of ${d.data.expected.join(', ') || 'no argument'}`,
         hint: 'use the same arguments as the default locale',
       };
+    case 'message-argument-conflict':
+      return {
+        message: `${key} uses {${d.data.argument}} as ${d.data.kinds.map((kind) => ARGUMENT_USES[kind]).join(' and as ')}: no value makes sense as both`,
+        hint:
+          d.data.kinds.includes('date') || !d.data.kinds.includes('number')
+            ? 'give each use an argument of its own, such as {day} and {dayText}'
+            : 'add `other {…}` to the choice, which then takes any number, or give each use an argument of its own',
+      };
     case 'missing-plural-other':
       return {
         message: `${key}: the plural of {${d.data.argument}} has no \`other\` case`,
@@ -503,8 +589,23 @@ export function explainMessage(diagnostic: MessageDiagnostic): Explanation {
         message: `the navigation label ${key} of ${quote(d.data.collection)} is not a message of this locale`,
         hint: didYouMean(d.suggestions) ?? 'add it to the messages, or change the label in figatellultimate.config.ts',
       };
+    case 'unknown-term-list-message':
+      return {
+        message: `the ${d.data.field} ${key} of the list of the ${d.data.taxonomy} is not a message of this locale`,
+        hint:
+          didYouMean(d.suggestions) ??
+          `add it to the messages, or change \`root.${d.data.field}\` in the pages of the ${d.data.taxonomy} taxonomy`,
+      };
   }
 }
+
+/** How each use of a message's argument is described to the author. */
+const ARGUMENT_USES = {
+  text: 'a plain text',
+  number: 'a number',
+  date: 'a date',
+  select: 'a choice (select)',
+} as const satisfies Readonly<Record<string, string>>;
 
 /** How each kind of metadata field is described to the author. */
 const METADATA_EXPECTATIONS = {
@@ -518,8 +619,76 @@ const METADATA_EXPECTATIONS = {
     'an absolute URL or a path of this site, without "#", e.g. "https://example.com/page" or "/blog/news/launch"',
 } as const;
 
+/** A page of the content at the root of a taxonomy's pages, which a folder of the app answers first. */
+function hiddenRootText(
+  d: RouteShadowedDiagnostic,
+  folder: string,
+): { readonly message: string; readonly hint: string } {
+  const last = folder.split('/').at(-1) ?? '';
+  const page = d.sourcePath === null ? 'a page' : 'this file';
+
+  return last.startsWith('[[')
+    ? {
+        message: `${page} is served at ${d.data.url}, which the app's \`${folder}\` answers first, and does not know (a 404)`,
+        hint: `rename that folder's \`${last}\` to \`${last.slice(1, -1)}\`: it then answers what is under ${quote(`/${d.data.shadowedBy}`)}, and leaves that address to your page`,
+      }
+    : {
+        message: `${page} is served at ${d.data.url}, where the app's \`${folder}/page\` lists the terms: that page answers first, without a list to show (a 404)`,
+        hint: `keep one: remove that page of the app and set \`root: 'own'\` in the pages of the taxonomy, or remove yours`,
+      };
+}
+
+/** What is at the root of a taxonomy's pages, when the config says otherwise. */
+function ownRootText(d: OwnRootDiagnostic): { readonly message: string; readonly hint: string } {
+  const { url, taxonomy, base, declared, found } = d.data;
+
+  if (found === 'list')
+    return {
+      message: `the app's page at ${url} lists the ${taxonomy}, and \`root: '${declared}'\` leaves it no list to show (a 404)`,
+      hint: `for the list, set \`root: 'list'\` in the pages of the ${taxonomy} taxonomy; otherwise, ${declared === 'own' ? 'write yours in its place' : 'remove that page'}`,
+    };
+
+  if (found === 'own')
+    return {
+      message: `${d.sourcePath === null ? 'the site has' : 'this file is'} a page of yours at ${url}, ${declared === 'list' ? `where the list of the ${taxonomy} would be` : 'where the config announces none'}`,
+      hint: `to keep yours, set \`root: 'own'\` in the pages of the ${taxonomy} taxonomy; ${declared === 'list' ? 'for the list, remove yours' : 'otherwise, remove it'}`,
+    };
+
+  return declared === 'list'
+    ? {
+        message: `the list of the ${taxonomy} has no page: nothing serves ${url}`,
+        hint: `write \`app/[locale]/${base}/page.tsx\` with the blog kit's \`tagListRoute\`, or a page of yours for another taxonomy; for no list, set \`root: 'none'\` in the pages of the ${taxonomy} taxonomy`,
+      }
+    : {
+        message: `\`root: 'own'\` announces a page of yours at ${url}, and nothing serves one`,
+        hint: `write it, in the content or in \`app/\`, or set \`root: 'none'\` in the pages of the ${taxonomy} taxonomy`,
+      };
+}
+
+/** Whether a diagnostic is about the redirect table, which belongs to no collection: at the project's root. */
+const isAboutRedirects = (d: Diagnostic): boolean =>
+  d.code === 'invalid-redirects-file' ||
+  d.code === 'invalid-redirect' ||
+  d.code === 'doubtful-redirect' ||
+  d.code === 'missing-redirect';
+
+/** What a content diagnostic is about: `collection` names a taxonomy in some, and nothing declared in others. */
+function subjectOf(d: Diagnostic): { readonly collection?: string; readonly taxonomy?: string } {
+  if (isAboutRedirects(d) || d.code === 'missing-mdx-component') return {};
+
+  // A taxonomy's pages, unless a content file is at fault.
+  const isAboutTaxonomy =
+    d.code === 'taxonomy-noindex' ||
+    (d.sourcePath === null &&
+      (d.code === 'own-root' || (d.code === 'route-shadowed' && d.data.taxonomy !== undefined)));
+
+  return isAboutTaxonomy ? { taxonomy: d.collection } : { collection: d.collection };
+}
+
 /** The file a content diagnostic is about, from the project's root; `null` when it is about the declaration itself. */
 function fileOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string | null {
+  if (isAboutRedirects(d)) return d.sourcePath;
+
   return d.sourcePath === null ? null : `${directories[d.collection] ?? d.collection}/${d.sourcePath}`;
 }
 
@@ -529,7 +698,10 @@ export interface Problem extends Explanation {
   readonly code: string;
   /** The file to fix, from the project's root; `null` or left out when the problem is in no file. */
   readonly file?: string | null | undefined;
+  /** The collection it is about; left out for a taxonomy, the configuration and the redirect table. */
   readonly collection?: string | undefined;
+  /** The taxonomy it is about, for a problem of its pages. */
+  readonly taxonomy?: string | undefined;
   /** The URL that cannot be served or indexed. */
   readonly url?: string | undefined;
   /** The message's key, in the locale's file; `null` for the whole file. */
@@ -557,7 +729,7 @@ export function problemsOf(
       severity: d.severity,
       code: d.code,
       file: fileOf(d, directories),
-      collection: d.collection,
+      ...subjectOf(d),
       ...explain(d),
       data: d.data,
       suggestions: d.suggestions,
@@ -575,7 +747,15 @@ export function problemsOf(
 }
 
 function locationOf(d: Diagnostic, directories: Readonly<Record<string, string>>): string {
-  return fileOf(d, directories) ?? `${d.collection} (${d.code === 'taxonomy-noindex' ? 'taxonomy' : 'collection'})`;
+  const file = fileOf(d, directories);
+
+  if (file !== null) return file;
+
+  const { collection, taxonomy } = subjectOf(d);
+
+  if (taxonomy !== undefined) return `${taxonomy} (taxonomy)`;
+
+  return collection === undefined ? 'the configuration' : `${collection} (collection)`;
 }
 
 /** The message diagnostics of a run, and the folder of the files they name. */

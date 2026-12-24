@@ -48,6 +48,8 @@ describe('tooling/doctor', () => {
     expect(byName.get('gh')?.status).toBe('warn');
 
     for (const result of results) {
+      // Corepack left Node in version 25: advised there, it is a command not found.
+      expect(JSON.stringify(result.fix)).not.toContain('corepack');
       expect(result.fix?.macos).toBeTruthy();
       expect(result.fix?.linux).toBeTruthy();
       expect(result.fix?.windows).toBeTruthy();
@@ -60,17 +62,23 @@ describe('tooling/doctor', () => {
     expect(report).toContain('Windows:');
   });
 
-  it('warns when pnpm matches the major version but differs from the pinned version', () => {
-    const results = checkEnvironment(
-      {
-        nodeVersion: 'v26.0.0',
-        pnpmVersion: '12.17.0',
-        gitVersion: 'git version 2.49.0',
-        ghVersion: 'gh version 2.74.0',
-      },
+  // npm does not write over the `pnpm` that Corepack, part of Node until version 25, left in the same folder.
+  it.each([
+    ['v26.0.0', '12.17.0', 'warn', false],
+    ['v24.11.0', '12.17.0', 'warn', true],
+    ['v24.11.0', '10.1.0', 'fail', true],
+    ['v24.11.0', undefined, 'fail', false],
+  ])('on Node.js %s with pnpm %s: %s, Corepack out of the way first: %s', (nodeVersion, pnpmVersion, status, first) => {
+    const pnpm = checkEnvironment(
+      { nodeVersion, pnpmVersion, gitVersion: 'git version 2.49.0', ghVersion: 'gh version 2.74.0' },
       REQUIREMENTS,
-    );
+    ).find((result) => result.name === 'pnpm');
 
-    expect(results.find((result) => result.name === 'pnpm')?.status).toBe('warn');
+    expect(pnpm?.status).toBe(status);
+
+    for (const command of [pnpm?.fix?.macos, pnpm?.fix?.linux, pnpm?.fix?.windows]) {
+      expect(command?.startsWith('corepack disable pnpm')).toBe(first);
+      expect(command?.endsWith('npm install --global pnpm@12.18.0')).toBe(true);
+    }
   });
 });

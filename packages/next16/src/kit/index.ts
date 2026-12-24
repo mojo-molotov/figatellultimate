@@ -18,6 +18,7 @@ export {
   type SiteStaticLabelKey,
   type SiteTranslator,
 } from './create-site.js';
+export type { FeedTerms } from '../feed-posts.js';
 export { NextEntryPage, type NextEntryHeaderContext, type NextEntryPageProps } from './entry-page.js';
 export {
   NextErrorPage,

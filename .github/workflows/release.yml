@@ -63,6 +63,7 @@ jobs:
         env:
           ASKED: ${{ inputs.mode }}
           FOUND: ${{ steps.select.outputs.mode }}
+        shell: bash
         run: |
           case "$ASKED $FOUND" in
             'rehearse version') next='Changesets are waiting: nothing to pack before their pull request is merged.' ;;
@@ -243,7 +244,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             node tooling/release/verify-published.mts && exit 0
             echo "Attempt $attempt: npm does not serve every version yet."
-            sleep 60
+            if [ "$attempt" -lt 5 ]; then sleep 60; fi
           done
           exit 1
 

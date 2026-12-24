@@ -6,8 +6,11 @@
  * Placed at the top of the generated module DAG (`site` → `locales`, `urls`, `navigation`, `taxonomies`, `terms`,
  * `<collection>`): zero circular imports, zero duplicated data, and explicit `typeof` declarations compatible with
  * `--isolatedDeclarations`.
+ *
+ * Key design decision: `exposedTermOf`, what the LLM artifacts say of a term, is written only when a taxonomy exposes
+ * its pages (`pages.llms`): a site that exposes none carries nothing for it.
  */
-import { DEFAULT_MDX_EVALUATION, type FigatellultimateConfig } from '@figatellultimate/core';
+import { DEFAULT_MDX_EVALUATION, termListOptionsOf, type FigatellultimateConfig } from '@figatellultimate/core';
 import { VariableDeclarationKind, Writers, type CodeBlockWriter, type Project } from 'ts-morph';
 
 import { compareText, literal, pascal, type CollectionModel } from '../model.js';
@@ -16,17 +19,31 @@ import { termTaxonomies } from './terms.js';
 import { property } from './type-builders.js';
 
 /**
+ * The taxonomies a collection references, sorted, each with its field: the first declared when several share it, for
+ * the manifest's value and its type alike.
+ */
+function referencesOf({ references }: CollectionModel['collection']): readonly (readonly [string, string])[] {
+  const entries = Object.entries(references);
+
+  return entries
+    .filter(([, taxonomy], index) => entries.findIndex(([, other]) => other === taxonomy) === index)
+    .sort(([, a], [, b]) => compareText(a, b));
+}
+
+/**
  * `site/index.ts`: the `siteManifest` aggregate tying together every generated module of the build.
  *
  * @param project - The in-memory ts-morph project.
  * @param config - The validated figatellultimate config.
  * @param models - The collections' models.
+ * @param messageKeys - Whether the messages are generated, their keys typed.
  * @returns The generated file(s), built in memory; nothing is written.
  */
 export function siteFile(
   project: Project,
   config: FigatellultimateConfig,
   models: readonly CollectionModel[],
+  messageKeys = false,
 ): GeneratedFile[] {
   const mounted = models.filter(({ name }) => config.collections[name]?.mounted !== false);
 
@@ -43,7 +60,30 @@ export function siteFile(
 
   const usedPagedTaxonomies = [...referencedTaxonomies].filter((name) => pagedTaxonomies.has(name)).sort(compareText);
 
+  const exposedTaxonomies = usedPagedTaxonomies.flatMap((name) => {
+    const pages = config.taxonomies?.[name]?.pages;
+
+    return pages?.llms === true && pages.metadata?.title !== undefined
+      ? [{ name, title: pages.metadata.title, description: pages.metadata.description }]
+      : [];
+  });
+
+  const listed = usedPagedTaxonomies.filter(
+    (name) => termListOptionsOf(config.taxonomies?.[name]?.pages) !== undefined,
+  );
+
+  const key = messageKeys ? 'MessageKey' : 'string';
+
+  const exposedTermType = `(url: string) => { readonly locale: (typeof locales)[number]; readonly title: ${key}; readonly description?: ${key}; readonly entries: readonly string[] } | undefined`;
+
   return render(project, 'site/index.ts', 'module', (file) => {
+    if (exposedTaxonomies.length > 0 && messageKeys)
+      file.addImportDeclaration({
+        isTypeOnly: true,
+        moduleSpecifier: '../messages/index.js',
+        namedImports: ['MessageKey'],
+      });
+
     file.addImportDeclaration({
       moduleSpecifier: '../locales/index.js',
       namedImports: ['defaultLocale', 'localeInfo', 'locales'],
@@ -83,7 +123,12 @@ export function siteFile(
           const prefix = pascal(name);
           const hasIndex = config.taxonomies?.[name]?.pages?.index !== undefined;
 
-          return [`find${prefix}TermByUrl`, `${name}TermUrl`, ...(hasIndex ? [`${name}ListingIndexes`] : [])];
+          return [
+            `find${prefix}TermByUrl`,
+            `${name}TermUrl`,
+            ...(hasIndex ? [`${name}ListingIndexes`] : []),
+            ...(listed.includes(name) ? [`${name}TermLists`] : []),
+          ];
         }),
       });
     }
@@ -125,6 +170,8 @@ export function siteFile(
             writer.writeLine(`termUrl: ${taxonomyName}TermUrl,`);
 
             if (hasIndex) writer.writeLine(`listingIndexes: ${taxonomyName}ListingIndexes,`);
+
+            if (listed.includes(taxonomyName)) writer.writeLine(`termLists: ${taxonomyName}TermLists,`);
           }
         });
       };
@@ -150,6 +197,7 @@ export function siteFile(
                   property('findByUrl', `typeof find${prefix}TermByUrl`),
                   property('termUrl', `typeof ${taxonomyName}TermUrl`),
                   ...(hasIndex ? [property('listingIndexes', `typeof ${taxonomyName}ListingIndexes`)] : []),
+                  ...(listed.includes(taxonomyName) ? [property('termLists', `typeof ${taxonomyName}TermLists`)] : []),
                 ]
               : []),
           ],
@@ -162,7 +210,7 @@ export function siteFile(
       const folderType = pascal(name);
       const hasFolders = withFolders.has(name);
       const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
-      const references = Object.entries(collection.references).sort(([, a], [, b]) => compareText(a, b));
+      const references = referencesOf(collection);
 
       return Writers.object({
         collection: literal(name),
@@ -196,7 +244,7 @@ export function siteFile(
       const folderType = pascal(name);
       const hasFolders = withFolders.has(name);
       const hasFolderIndex = hasFolders && collection.folderPages?.index !== undefined;
-      const references = Object.entries(collection.references).sort(([, a], [, b]) => compareText(a, b));
+      const references = referencesOf(collection);
 
       return Writers.objectType({
         properties: [
@@ -226,6 +274,33 @@ export function siteFile(
         ],
       });
     };
+
+    if (exposedTaxonomies.length > 0)
+      file.addVariableStatement({
+        declarationKind: VariableDeclarationKind.Const,
+        declarations: [
+          {
+            name: 'exposedTermOf',
+            type: exposedTermType,
+            initializer: (writer) => {
+              writer.write('(url) => ').block(() => {
+                for (const { name, title, description } of exposedTaxonomies) {
+                  // Never the bare name: a taxonomy may be called `class`, or `url` as the parameter.
+                  const found = `${name}Term`;
+                  const keyOf = (field: string) => `\`taxonomies.${name}.\${${found}.term}.${field}\``;
+
+                  writer.writeLine(`const ${found} = find${pascal(name)}TermByUrl(url);`);
+                  writer.writeLine(
+                    `if (${found} !== undefined) return { locale: ${found}.locale, title: ${keyOf(title)}, ${description === undefined ? '' : `description: ${keyOf(description)}, `}entries: ${found}.entries.map(({ item }) => item.url) };`,
+                  );
+                }
+
+                writer.writeLine('return undefined;');
+              });
+            },
+          },
+        ],
+      });
 
     file.addVariableStatement({
       declarationKind: VariableDeclarationKind.Const,
@@ -264,6 +339,15 @@ export function siteFile(
                 }),
               ),
               ...(config.navigation === undefined ? [] : [property('navigationOf', 'typeof navigationOf')]),
+              ...(exposedTaxonomies.length === 0 ? [] : [property('exposedTermOf', exposedTermType)]),
+              ...(listed.length === 0
+                ? []
+                : [
+                    property(
+                      'termLists',
+                      `readonly (${listed.map((name) => `(typeof ${name}TermLists)[number]`).join(' | ')})[]`,
+                    ),
+                  ]),
               ...(config.mdx?.evaluation === undefined
                 ? []
                 : [
@@ -299,6 +383,10 @@ export function siteFile(
               pageSegment: 'pageSegment',
             }),
             ...(config.navigation === undefined ? {} : { navigationOf: 'navigationOf' }),
+            ...(exposedTaxonomies.length === 0 ? {} : { exposedTermOf: 'exposedTermOf' }),
+            ...(listed.length === 0
+              ? {}
+              : { termLists: `[${listed.map((name) => `...${name}TermLists`).join(', ')}]` }),
             ...(config.mdx?.evaluation === undefined
               ? {}
               : {

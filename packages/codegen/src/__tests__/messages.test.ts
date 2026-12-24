@@ -36,6 +36,7 @@ const config: FigatellultimateConfig = defineConfig({
       base: 'blog',
       grammar: [segment('category'), segment('subcategory'), locale(), slug()],
       messages: { category: ['title'], subcategory: ['title'] },
+      folderPages: { levels: ['category'] },
     }),
   },
   taxonomies: { tags: defineTaxonomy(['bot'], { messages: ['label'] }) },
@@ -61,6 +62,7 @@ const FR: Module = {
     greeting: '{gender, select, female {Bienvenue} other {Bienvenu}} {name}, le {day, date}',
     // Argument names ICU accepts, TypeScript not as a bare property name: a digit first, an emoji, a number.
     badge: '{1st} {🎉} {0}',
+    seats: '{seats, select, 1 {Une place} 2 {Deux places}} ({seats, number})',
     title: 'Accueil',
   },
 };
@@ -73,6 +75,7 @@ const EN: Module = {
     posts: '{count, plural, one {# post} other {# posts}}',
     greeting: '{gender, select, female {Welcome} other {Welcome}} {name}, on {day, date}',
     badge: '{1st} {🎉} {0}',
+    seats: '{seats, select, 1 {One seat} 2 {Two seats}} ({seats, number})',
     title: 'Home',
   },
 };
@@ -105,7 +108,10 @@ const home = (messages: Module): Record<string, unknown> => group(messages, 'hom
 const patchNotes = (messages: Module): Record<string, unknown> => group(messages, 'content', 'blog', 'patch-notes');
 
 /** The generated modules, from the real analysis of the modules above (evaluated as plain objects). */
-function generate(codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGroups']): GeneratedFile[] {
+function generate(
+  codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGroups'],
+  folders: Pick<FigatellultimateConfig, 'output' | 'messages'> = {},
+): GeneratedFile[] {
   const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
 
   const tree = contentMessageTree({
@@ -142,7 +148,7 @@ function generate(codeGroups?: Parameters<typeof contentMessageTree>[0]['codeGro
     environment: { drafts: 'include', testContent: 'include' },
   });
 
-  return [...emit({ config, assembly, outputDirectory: OUTPUT, messages: messages.model })];
+  return [...emit({ config: { ...config, ...folders }, assembly, outputDirectory: OUTPUT, messages: messages.model })];
 }
 
 const file = (generated: readonly GeneratedFile[], path: string): string => {
@@ -223,6 +229,19 @@ describe('emit: messages', () => {
     expect(file(generated, 'messages/index.d.ts')).toMatchSnapshot();
   });
 
+  it.each([
+    ['beside the output', '.figatellultimate', 'messages', '../../messages'],
+    ['beside a deeper output', 'src/generated', 'src/messages', '../../messages'],
+    ['in the output', 'src', 'src/texts', '../texts'],
+    ['in the messages’ own output', 'src', 'src/messages/texts', './texts'],
+    ['that is the output', 'src', 'src', '..'],
+    ['that is the messages’ own output', 'src', 'src/messages', '.'],
+  ])('imports the files of a messages folder %s', (_, output, directory, from) => {
+    const loader = file(generate(undefined, { output, messages: { directory } }), 'messages/index.js');
+
+    expect(loader).toContain(`import("${from}/fr.ts")`);
+  });
+
   it('adds every code group label and tab to the required messages and skeleton @allure.label.tag:i18n', () => {
     const generated = generate({ routes: { tabs: ['one-route', 'route-per-base'] } });
     const types = file(generated, 'messages/types.d.ts');
@@ -295,7 +314,7 @@ describe('emit: the message skeleton', () => {
 const _ = '';
 export const schema = {
   ...skeleton,
-  home: { posts: _, greeting: _, badge: _, title: _ },
+  home: { posts: _, greeting: _, badge: _, seats: _, title: _ },
 } as const satisfies MessageSchema;
 
 export type AppMessages = MessagesOf<typeof schema>;
@@ -345,7 +364,7 @@ describe('emit: messages for the use-intl adapter', () => {
     messages: { directory: 'messages', runtime: 'use-intl' },
   });
 
-  it('registers the table, the namespaces, the shape and the locales with the adapter @allure.label.tag:i18n', () => {
+  const emitted = (messages: 'read' | 'not read'): GeneratedFile[] => {
     const analysis = analyze({ locales: config.locales, collections: config.collections, sources: SOURCES });
 
     const tree = contentMessageTree({
@@ -365,7 +384,31 @@ describe('emit: messages for the use-intl adapter', () => {
       environment: { drafts: 'include', testContent: 'include' },
     });
 
-    const generated = [...emit({ config: withRuntime, assembly, outputDirectory: OUTPUT, messages: model })];
+    return [
+      ...emit({
+        config: withRuntime,
+        assembly,
+        outputDirectory: OUTPUT,
+        ...(messages === 'read' ? { messages: model } : {}),
+      }),
+    ];
+  };
+
+  it.each([
+    ['read', 'MessageKey'],
+    ['not read', 'string'],
+  ] as const)('types the message keys of a folder, the messages %s: %s', (messages, type) => {
+    const generated = emitted(messages);
+    const folder = file(generated, 'blog/index.d.ts');
+
+    expect(/Partial<Record<([^>]*)>>/.exec(folder)?.[1]).toBe(`"title", ${type}`);
+    // What is not generated is not imported.
+    expect(generated.some(({ path }) => path.startsWith('messages/'))).toBe(messages === 'read');
+    expect(folder.includes("'../messages/index.js'")).toBe(messages === 'read');
+  });
+
+  it('registers the table, the namespaces, the shape and the locales with the adapter @allure.label.tag:i18n', () => {
+    const generated = emitted('read');
 
     const errors = typecheck(
       [

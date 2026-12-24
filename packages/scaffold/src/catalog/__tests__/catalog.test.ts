@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
+import { ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 
 import { applyPlan } from '../../apply/apply.js';
@@ -141,6 +142,22 @@ describe('the catalog', () => {
     expect(JSON.parse(files.contents.get('tsconfig.json') ?? '{}')).toMatchObject({
       compilerOptions: { paths: { '@/*': ['./*'] } },
     });
+
+    // Every other option is the example's, which CI builds: a generated site is checked as strictly.
+    const example = ts.parseConfigFileTextToJson(
+      'tsconfig.json',
+      await readFile(new URL('../../../../../examples/next/tsconfig.json', import.meta.url), 'utf8'),
+    );
+
+    const optionsOf = (config: unknown): readonly (readonly [string, unknown])[] =>
+      typeof config === 'object' && config !== null && 'compilerOptions' in config
+        ? Object.entries(config.compilerOptions ?? {})
+        : [];
+
+    const own = optionsOf(JSON.parse(files.contents.get('tsconfig.json') ?? '{}'));
+
+    expect(own).toContainEqual(['strict', true]);
+    expect(optionsOf(example.config)).toEqual(expect.arrayContaining([...own]));
   });
 
   it('leaves the languages of a page to its own tags, which know the translations that exist', async () => {
@@ -331,6 +348,21 @@ describe('the catalog', () => {
         'content/pages/docs/getting-started.mdx',
         'public/authors/editors.svg',
       ].filter((path) => !files.contents.has(path)),
+    ).toEqual([]);
+
+    // What a page tells its reader to open is its own language's: its addresses, its folder.
+    const named = [...files.contents].flatMap(([path, content]) =>
+      path.endsWith('.mdx')
+        ? [...content.matchAll(/`(\/[^`]+|content\/pages\/[^`]+)`/g)].map((match) => ({
+            german: path.includes('/de/'),
+            text: match[1] ?? '',
+          }))
+        : [],
+    );
+
+    expect(new Set(named.map(({ german }) => german))).toEqual(new Set([false, true]));
+    expect(
+      named.filter(({ german, text }) => german !== (text.startsWith('/de/') || text.startsWith('content/pages/de/'))),
     ).toEqual([]);
   });
 });

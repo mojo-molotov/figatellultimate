@@ -1,17 +1,19 @@
 /**
  * Dedicated mobile-first Example App Acceptance Studio (`example/index.html`).
  *
- * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (overlaid Raw vs Gzip bars + table),
+ * Modular tabs: Overview (assertions by area + EN/FR locales), Artifacts (overlaid Raw, Gzip and Brotli bars + table),
  * Criteria Explorer (click-to-sort via `rt.sortableHead` + search + area filter), and Matrix Diff (side-by-side
  * comparison across all OS / Cache Components matrix runs), plus a live Matrix Run switcher with parity indicator.
  */
-import { renderDashboardPage, type DashboardKpi, type DashRuntime, type PreviousRunLink } from './kit.ts';
+import { counted, type DashboardKpi, type DashboardRun, type DashRuntime, renderDashboardPage, runOf } from './kit.ts';
+import { BROTLI_LABEL } from '../sizes.ts';
 
 interface ArtifactRow {
   readonly artifact: string;
   readonly files: number;
   readonly rawKib: number;
   readonly gzipKib: number;
+  readonly brotliKib: number;
 }
 
 interface CriterionRow {
@@ -41,6 +43,7 @@ const EXAMPLE_STYLE = `
 .gz-track{grid-column:1/-1;order:3;position:relative;height:14px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
 .gz-raw{position:absolute;inset:0 auto 0 0;background:var(--border);border-radius:var(--r-sm)}
 .gz-zip{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:var(--r-sm)}
+.gz-br{position:absolute;inset:0 auto 0 0;background:var(--ink-bar);border-radius:var(--r-sm)}
 @media(min-width:760px){.gz-track{grid-column:auto;order:0}}
 `;
 
@@ -112,12 +115,13 @@ function parseExampleRuns(markdown: string): readonly ExampleRun[] {
 
         if ((cells[0] ?? '') === 'Fully static routes') current.staticRoutes = parseNum(cells[1] ?? '');
       }
-    } else if (section.includes('generated artifacts') && cells.length === 4 && cells[0] !== 'Artifact') {
+    } else if (section.includes('generated artifacts') && cells.length === 5 && cells[0] !== 'Artifact') {
       current.artifacts.push({
         artifact: cells[0] ?? '',
         files: parseNum(cells[1] ?? ''),
         rawKib: parseNum(cells[2] ?? ''),
         gzipKib: parseNum(cells[3] ?? ''),
+        brotliKib: parseNum(cells[4] ?? ''),
       });
     } else if (section.includes('acceptance') && cells.length === 4 && cells[0] !== 'Area') {
       current.criteria.push({
@@ -133,6 +137,8 @@ function parseExampleRuns(markdown: string): readonly ExampleRun[] {
 }
 
 function mountExampleApp(rt: DashRuntime, raw: unknown): void {
+  const brotli = rt.s(rt.f(raw, 'brotliLabel'));
+
   const runs = rt.arr(rt.f(raw, 'runs')).map((r) => ({
     label: rt.s(rt.f(r, 'label')),
     mountedUrls: rt.n(rt.f(r, 'mountedUrls')),
@@ -145,6 +151,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       files: rt.n(rt.f(x, 'files')),
       rawKib: rt.n(rt.f(x, 'rawKib')),
       gzipKib: rt.n(rt.f(x, 'gzipKib')),
+      brotliKib: rt.n(rt.f(x, 'brotliKib')),
     })),
     criteria: rt.arr(rt.f(r, 'criteria')).map((x) => ({
       area: rt.s(rt.f(x, 'area')),
@@ -227,7 +234,11 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
     if (routes) routes.textContent = `${run.staticRoutes.toLocaleString()} static routes`;
 
-    if (chunks) chunks.textContent = jsArt === undefined ? 'No data' : `${String(jsArt.files)} chunks`;
+    if (chunks)
+      chunks.textContent =
+        jsArt === undefined
+          ? 'No data'
+          : `${jsArt.brotliKib.toFixed(1)} KiB in ${brotli}, ${String(jsArt.files)} chunks`;
 
     if (kpis[1] !== undefined) kpis[1].textContent = run.criteria.reduce((s, c) => s + c.checks, 0).toLocaleString();
 
@@ -291,10 +302,16 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const card = rt.el('section', 'card');
 
       card.append(
-        rt.el('h2', undefined, 'Generated Artifacts (Raw vs Gzip)'),
+        rt.el('h2', undefined, 'Generated Artifacts (Raw, Gzip, Brotli)'),
+        rt.el(
+          'p',
+          'card-note',
+          `${brotli}: the quality Vercel uses for what it sends, where a script can weigh more than in Gzip.`,
+        ),
         rt.legend([
-          { color: 'var(--border)', label: 'Raw size (outer bar)' },
-          { color: 'var(--accent)', label: 'Gzip transfer size (inner bar)' },
+          { color: 'var(--border)', label: 'Raw' },
+          { color: 'var(--accent)', label: 'Gzip' },
+          { color: 'var(--ink-bar)', label: brotli },
         ]),
       );
       const bars = rt.el('div', 'bar-list');
@@ -303,27 +320,29 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       bars.style.margin = '16px 0 20px';
 
       for (const a of run.artifacts) {
-        const saved = a.rawKib > 0 ? ((1 - a.gzipKib / a.rawKib) * 100).toFixed(0) : '0';
         const row = rt.el('div', 'bar-row interactive');
         const track = rt.el('div', 'gz-track');
         const rawBar = rt.el('span', 'gz-raw');
         const zipBar = rt.el('span', 'gz-zip');
+        const brBar = rt.el('span', 'gz-br');
 
         rawBar.style.width = `${Math.max(1.5, (a.rawKib / maxR) * 100).toFixed(1)}%`;
         zipBar.style.width = `${Math.max(a.gzipKib > 0 ? 1.5 : 0, (a.gzipKib / maxR) * 100).toFixed(1)}%`;
-        track.append(rawBar, zipBar);
+        brBar.style.width = `${Math.max(a.brotliKib > 0 ? 1.5 : 0, (a.brotliKib / maxR) * 100).toFixed(1)}%`;
+        // The smaller of the two on top, or it would be hidden: Brotli can weigh more than Gzip.
+        track.append(rawBar, ...(a.brotliKib > a.gzipKib ? [brBar, zipBar] : [zipBar, brBar]));
         row.addEventListener('mousemove', (ev) => {
           if (ev instanceof MouseEvent)
             rt.tip(
               ev,
-              `${a.artifact}\nRaw: ${a.rawKib.toFixed(1)} KiB, Gzip: ${a.gzipKib.toFixed(1)} KiB (−${saved}%)`,
+              `${a.artifact}\nRaw: ${a.rawKib.toFixed(1)} KiB\nGzip: ${a.gzipKib.toFixed(1)} KiB\n${brotli}: ${a.brotliKib.toFixed(1)} KiB`,
             );
         });
         row.addEventListener('mouseleave', rt.hideTip);
         row.append(
           rt.el('span', 'bar-label', a.artifact),
           track,
-          rt.el('span', 'bar-val', `${a.gzipKib.toFixed(1)} / ${a.rawKib.toFixed(1)} KiB (−${saved}%)`),
+          rt.el('span', 'bar-val', `${a.rawKib.toFixed(1)} / ${a.gzipKib.toFixed(1)} / ${a.brotliKib.toFixed(1)} KiB`),
         );
         bars.append(row);
       }
@@ -333,24 +352,32 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const thead = rt.el('thead');
       const hr = rt.el('tr');
 
-      for (const h of ['Artifact', 'Files', 'Raw', 'Gzip', 'Saved'])
+      for (const h of ['Artifact', 'Files', 'Raw', 'Gzip', 'Gzip saves', brotli, 'Brotli saves'])
         hr.append(rt.el('th', h === 'Artifact' ? undefined : 'num', h));
 
       thead.append(hr);
       const tbody = rt.el('tbody');
 
       for (const a of run.artifacts) {
-        const saved = a.rawKib > 0 ? ((1 - a.gzipKib / a.rawKib) * 100).toFixed(0) : '0';
         const tr = rt.el('tr');
-        const tdS = rt.el('td', 'num');
 
-        tdS.append(rt.el('span', 'chip chip-ok', `−${saved}%`));
+        const saved = (kib: number): HTMLElement => {
+          const cell = rt.el('td', 'num');
+          const share = a.rawKib > 0 ? ((1 - kib / a.rawKib) * 100).toFixed(1) : '0';
+
+          cell.append(rt.el('span', 'chip chip-ok', `−${share}%`));
+
+          return cell;
+        };
+
         tr.append(
           rt.el('td', undefined, a.artifact),
           rt.el('td', 'num', a.files.toLocaleString()),
           rt.el('td', 'num', `${a.rawKib.toFixed(1)} KiB`),
           rt.el('td', 'num', `${a.gzipKib.toFixed(1)} KiB`),
-          tdS,
+          saved(a.gzipKib),
+          rt.el('td', 'num', `${a.brotliKib.toFixed(1)} KiB`),
+          saved(a.brotliKib),
         );
         tbody.append(tr);
       }
@@ -398,6 +425,9 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
         { label: 'Result' },
       ] as const;
 
+      const table = rt.el('table');
+      const tbody = rt.el('tbody');
+
       const drawT = (): void => {
         const q = search.value.trim().toLowerCase();
 
@@ -415,19 +445,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
           return sortAsc ? cmp : -cmp;
         });
-        const table = rt.el('table');
-
-        const thead = rt.sortableHead(cols, sortCol, sortAsc, (key) => {
-          if (sortCol === key) sortAsc = !sortAsc;
-          else {
-            sortCol = key;
-            sortAsc = key !== 'checks';
-          }
-
-          drawT();
-        });
-
-        const tbody = rt.el('tbody');
+        tbody.textContent = '';
 
         for (const c of list) {
           const tr = rt.el('tr');
@@ -442,11 +460,16 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
           );
           tbody.append(tr);
         }
-
-        table.append(thead, tbody);
-        wrap.textContent = '';
-        wrap.append(table);
       };
+
+      const thead = rt.sortableHead(cols, { key: sortCol, asc: sortAsc }, (key, asc) => {
+        sortCol = key;
+        sortAsc = asc;
+        drawT();
+      });
+
+      table.append(thead, tbody);
+      wrap.append(table);
 
       search.addEventListener('input', drawT);
       areaSel.addEventListener('change', drawT);
@@ -464,13 +487,17 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
 
   if (panel === null) return;
 
+  const brotli = rt.s(rt.f(raw, 'brotliLabel'));
+
   const runs = rt.arr(rt.f(raw, 'runs')).map((r) => ({
     label: rt.s(rt.f(r, 'label')),
     mountedUrls: rt.n(rt.f(r, 'mountedUrls')),
     staticRoutes: rt.n(rt.f(r, 'staticRoutes')),
-    artifacts: rt
-      .arr(rt.f(r, 'artifacts'))
-      .map((x) => ({ artifact: rt.s(rt.f(x, 'artifact')), gzipKib: rt.n(rt.f(x, 'gzipKib')) })),
+    artifacts: rt.arr(rt.f(r, 'artifacts')).map((x) => ({
+      artifact: rt.s(rt.f(x, 'artifact')),
+      gzipKib: rt.n(rt.f(x, 'gzipKib')),
+      brotliKib: rt.n(rt.f(x, 'brotliKib')),
+    })),
     criteria: rt
       .arr(rt.f(r, 'criteria'))
       .map((x) => ({ checks: rt.n(rt.f(x, 'checks')), result: rt.s(rt.f(x, 'result')) })),
@@ -492,8 +519,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
     'Assertions',
     'Mounted URLs',
     'Static routes',
-    'Client JS (gz)',
-    'HTML (gz)',
+    `Client JS (Gzip / ${brotli})`,
+    `HTML (Gzip / ${brotli})`,
   ])
     hr.append(rt.el('th', h === 'Matrix run' ? undefined : 'num', h));
 
@@ -503,8 +530,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
   for (const r of runs) {
     const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
     const checks = r.criteria.reduce((s, c) => s + c.checks, 0);
-    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact))?.gzipKib;
-    const html = r.artifacts.find((a) => /html/i.test(a.artifact))?.gzipKib;
+    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact));
+    const html = r.artifacts.find((a) => /html/i.test(a.artifact));
     const tr = rt.el('tr');
 
     tr.append(
@@ -513,8 +540,8 @@ function mountExampleDiff(rt: DashRuntime, raw: unknown): void {
       rt.el('td', 'num', checks.toLocaleString()),
       rt.el('td', 'num', r.mountedUrls.toLocaleString()),
       rt.el('td', 'num', r.staticRoutes.toLocaleString()),
-      rt.el('td', 'num', js === undefined ? 'n/a' : `${js.toFixed(1)} KiB`),
-      rt.el('td', 'num', html === undefined ? 'n/a' : `${html.toFixed(1)} KiB`),
+      rt.el('td', 'num', js === undefined ? 'n/a' : `${js.gzipKib.toFixed(1)} / ${js.brotliKib.toFixed(1)} KiB`),
+      rt.el('td', 'num', html === undefined ? 'n/a' : `${html.gzipKib.toFixed(1)} / ${html.brotliKib.toFixed(1)} KiB`),
     );
     tbody.append(tr);
   }
@@ -559,12 +586,13 @@ function matrixDifferences(runs: readonly ExampleRun[]) {
       ['Static routes', String(r.staticRoutes)],
     ]);
 
-    for (const c of r.criteria) fields.set(`${c.area} / ${c.criterion}`, `${c.result}, ${String(c.checks)} checks`);
+    for (const c of r.criteria) fields.set(`${c.area} / ${c.criterion}`, `${c.result}, ${counted(c.checks, 'check')}`);
 
     for (const a of r.artifacts) {
       fields.set(`Artifact / ${a.artifact} / files`, String(a.files));
       fields.set(`Artifact / ${a.artifact} / raw`, `${a.rawKib.toFixed(1)} KiB`);
       fields.set(`Artifact / ${a.artifact} / gzip`, `${a.gzipKib.toFixed(1)} KiB`);
+      fields.set(`Artifact / ${a.artifact} / Brotli`, `${a.brotliKib.toFixed(1)} KiB`);
     }
 
     return fields;
@@ -579,14 +607,7 @@ function matrixDifferences(runs: readonly ExampleRun[]) {
 }
 
 /** Renders the interactive Example App Acceptance Studio HTML from concatenated matrix Markdown. */
-export function renderExampleDashboard(
-  markdown: string,
-  options: {
-    readonly run?: string | undefined;
-    readonly backRoot?: string | undefined;
-    readonly previousRuns?: readonly PreviousRunLink[] | undefined;
-  } = {},
-): string | undefined {
+export function renderExampleDashboard(markdown: string, options: DashboardRun = {}): string | undefined {
   const runs = parseExampleRuns(markdown);
   const first = runs[0];
 
@@ -628,10 +649,10 @@ export function renderExampleDashboard(
       ? []
       : [
           {
-            label: 'Client JS (gzip)',
+            label: 'Client JS (Gzip)',
             tab: 'artifacts',
             value: `${jsArtifact.gzipKib.toFixed(1)} KiB`,
-            sub: `${String(jsArtifact.files)} chunks`,
+            sub: `${jsArtifact.brotliKib.toFixed(1)} KiB in ${BROTLI_LABEL}, ${String(jsArtifact.files)} chunks`,
           },
         ]),
   ];
@@ -640,8 +661,7 @@ export function renderExampleDashboard(
     family: 'example',
     title: 'Example App Acceptance',
     subtitle: summary,
-    run: options.run,
-    backRoot: options.backRoot,
+    ...runOf(options),
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'artifacts', label: 'Artifacts', badge: String(first.artifacts.length) },
@@ -649,9 +669,8 @@ export function renderExampleDashboard(
       ...(runs.length > 1 ? [{ id: 'diff', label: 'Matrix Diff', badge: String(runs.length) }] : []),
     ],
     kpis,
-    data: { runs, differences },
+    data: { brotliLabel: BROTLI_LABEL, runs, differences },
     extraStyle: EXAMPLE_STYLE,
-    previousRuns: options.previousRuns,
     clientFns: [mountExampleApp, mountExampleDiff],
   });
 }

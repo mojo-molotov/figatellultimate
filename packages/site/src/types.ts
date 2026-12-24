@@ -50,7 +50,7 @@ export interface SiteEntry {
 /** A mounted URL, as `#figatellultimate/urls` lists them (`mountedUrls`): what the locale switcher reads. */
 export interface MountedUrl extends SiteEntry {
   /** Generated page kind, when provided by the caller. */
-  readonly kind?: 'entry' | 'folder' | 'term' | undefined;
+  readonly kind?: 'entry' | 'folder' | 'term' | 'terms' | undefined;
   readonly collection: string;
   /** The entry key, locale-independent: ancestors are its prefixes. */
   readonly key: string;
@@ -113,7 +113,9 @@ export interface EntryMetadata {
   readonly openGraph: {
     readonly type: 'website' | 'article';
     readonly url: string;
+    /** As Open Graph writes it, with its territory (`fr_FR`). */
     readonly locale: string;
+    /** The other languages the page exists in, written alike. */
     readonly alternateLocales: readonly string[];
     readonly title?: string;
     readonly description?: string;

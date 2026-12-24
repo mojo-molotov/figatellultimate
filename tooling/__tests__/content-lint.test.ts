@@ -17,7 +17,17 @@ describe('lintMarkdownContent', () => {
       'echo ok',
       '```',
       '',
-      '### Subsection',
+      '````md',
+      '```sh',
+      '````',
+      '',
+      'An image is written `![](a.png)`.',
+      '',
+      '### `subsection`',
+      '',
+      '#### Under a heading of code',
+      '',
+      '![`figatellultimate build`](./build.png)',
     ].join('\n');
 
     const issues: readonly ContentLintIssue[] = lintMarkdownContent(markdown);

@@ -12,19 +12,19 @@ You can therefore translate the site page by page, and publish each translation 
 
 Copy the file into the language’s folder, under the same name, then translate it:
 
-```text
+```tree
 content/
-├── pages/
-│   ├── docs/
-│   │   └── setup.mdx       # /docs/setup
-│   └── en/
-│       └── docs/
-│           └── setup.mdx   # /en/docs/setup
-└── blog/
-    └── news/
-        ├── launch.mdx      # /blog/news/launch
-        └── en/
-            └── launch.mdx  # /en/blog/news/launch
+  pages/
+    docs/
+      setup.mdx     # /docs/setup
+    en/
+      docs/
+        setup.mdx   # /en/docs/setup
+  blog/
+    news/
+      launch.mdx    # /blog/news/launch
+      en/
+        launch.mdx  # /en/blog/news/launch
 ```
 
 Where the `en/` folder goes depends on the collection.  
@@ -79,16 +79,16 @@ No. A page written only in French is published only in French, and its translati
 
 Until then, the language switcher takes the reader to the nearest translated page:
 
-```text
+```tree
 content/pages/
-├── contact.mdx         # “English” leads to /en
-├── docs/
-│   ├── index.mdx       # “English” leads to /en/docs
-│   └── setup.mdx       # “English” leads to /en/docs
-└── en/
-    ├── index.mdx
-    └── docs/
-        └── index.mdx
+  contact.mdx  # “English” leads to /en
+  docs/
+    index.mdx  # “English” leads to /en/docs
+    setup.mdx  # “English” leads to /en/docs
+  en/
+    index.mdx
+    docs/
+      index.mdx
 ```
 
 ### Strict mode
@@ -106,21 +106,21 @@ locales: defineLocales({
 
 A single missing translation then stops the build, which names the file to write:
 
-```text valid
+```tree valid
 content/blog/news/
-├── launch.mdx       # French version
-└── en/
-    └── launch.mdx   # English version: the build passes
+  launch.mdx    # French version
+  en/
+    launch.mdx  # English version: the build passes
 ```
 
-```text invalid
+```tree invalid
 content/blog/news/
-└── launch.mdx       # no English version
+  launch.mdx  # no English version
 
-# figatellultimate build
-#   content/blog/news/launch.mdx
-#     ✖ this entry has no "en" version, and translations are strict  [missing-translation]
-#       → write news/en/launch.mdx, or set `strict: false` on the collection
+$ figatellultimate build
+  content/blog/news/launch.mdx
+    ✖ this entry has no "en" version, and translations are strict  [missing-translation]
+      → write news/en/launch.mdx, or set `strict: false` on the collection
 ```
 
 ### Exception for one collection
@@ -333,32 +333,25 @@ Here, `/blog/news/launch` now shows the English text, and the language switcher 
 
 You can still change your mind: after several migrations, an old link always reaches its page in a single redirect.
 
-If you edit `redirects.json` by hand, check it before publishing.  
-This script, run after the build, finds malformed addresses, duplicates, loops, chains of redirects and targets missing from the site:
-
-```ts
-// scripts/check-redirects.ts
-import { readFile } from 'node:fs/promises';
-
-import { validateRedirects } from '@figatellultimate/core';
-import { mountedUrls } from '#figatellultimate/urls';
-
-const table = JSON.parse(await readFile('redirects.json', 'utf8'));
-
-for (const issue of validateRedirects(
-  table,
-  mountedUrls.map((page) => page.url),
-)) {
-  console.error(`✖ ${issue.message}  [${issue.kind}]`);
-  process.exitCode = 1;
-}
-```
+You can also edit `redirects.json` by hand, to redirect a page you renamed.  
+`figatellultimate build` and `figatellultimate check` read it, and stop on a malformed address, a duplicate, a loop, a chain of redirects or a missing article:
 
 ```text
-$ node scripts/check-redirects.ts
-✖ Redirect target "/blog/news/first-version" (from "/blog/news/launch") does not match any mounted URL.  [missing-target]
-✖ Redirect chain: "/old" -> "/blog/news/launch" -> "/blog/news/first-version". Point "/old" directly to "/blog/news/first-version".  [chain]
+✖ the redirect from "/blog/news/launch" to "/blog/news/first-versoin" leads to no page of this site  [invalid-redirect]
+  → did you mean "/blog/news/first-version"?
 ```
+
+A draft or a scheduled post is accepted. You only get a warning, and nothing stops, when your app alone can tell whether an address answers, or when a redirect hides a page that exists.
+
+They also warn you when you rename a page without redirecting its old address:
+
+```text
+▲ a page moved from "/blog/news/launch" to "/blog/news/first-version", and its old address is not redirected  [missing-redirect]
+  → if it was published, add { "from": "/blog/news/launch", "to": "/blog/news/first-version" }
+```
+
+Renames are read from Git, from the commit that adds `redirects.json`: on a CI, fetch the whole history (`fetch-depth: 0` on GitHub Actions).  
+To be warned from the start, create the file with an empty list, `[]`.
 
 ### Folder of the default language
 

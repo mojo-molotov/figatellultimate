@@ -146,6 +146,18 @@ describe('NextLink navigation scroll', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
+  it('schedules nothing for a link to the page shown, which a filter would apply later', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const manager = renderScroll();
+
+    manager.commit('/blog');
+    navigate({ href: '/blog', children: 'Blog' });
+    manager.commit('/blog', '?tag=a');
+    manager.commit('/blog');
+
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('drops pending scroll when a newer navigation leaves scrolling to Next', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const manager = renderScroll();
@@ -164,7 +176,7 @@ describe('NextLink navigation scroll', () => {
       if (typeof options === 'object' && typeof options.top === 'number') position = options.top;
     });
 
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => position });
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => position);
     const manager = renderScroll();
 
     navigate({ href: '/next', children: 'Next' });
@@ -339,7 +351,7 @@ describe('NextLink navigation scroll', () => {
       if (typeof options === 'object' && typeof options.top === 'number') position = options.top;
     });
 
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => position });
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => position);
 
     const { useResponsiveBatches } = await import('@figatellultimate/facets/react');
     const { NextUiProvider } = await import('../ui-provider.js');
@@ -410,7 +422,7 @@ describe('NextLink navigation scroll', () => {
       vi.spyOn(window, 'scrollTo').mockImplementation((options: number | ScrollToOptions) => {
         if (typeof options === 'object' && typeof options.top === 'number') page.position = options.top;
       });
-      Object.defineProperty(window, 'scrollY', { configurable: true, get: () => page.position });
+      vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => page.position);
 
       return {
         page,

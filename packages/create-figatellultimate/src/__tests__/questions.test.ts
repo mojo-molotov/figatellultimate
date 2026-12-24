@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+
 import { describe, expect, it } from 'vitest';
 
 import { CANCELLED, gather } from '../questions.js';
@@ -56,6 +58,34 @@ describe('gather', () => {
     expect(prompts.asked).not.toContain('Which locale is served at the root?');
   });
 
+  // Every flag of the rest, one left out at a time.
+  it.each(['origin', 'theme', 'palette', 'notation', 'search', 'llms', 'tailwind', undefined])(
+    'offers to customize the rest as long as a flag of it is missing: %s',
+    async (missing) => {
+      const flags = {
+        origin: 'https://my-site.dev',
+        theme: 'full',
+        palette: 'calanque',
+        notation: 'explicit',
+        search: true,
+        llms: false,
+        tailwind: false,
+      };
+
+      const given = Object.fromEntries(Object.entries(flags).filter(([flag]) => flag !== missing));
+      const prompts = scriptedPrompts([false]);
+
+      const gathered = await gather(
+        { directory: 'site', sections: [], locales: ['fr'], yes: false, ...given },
+        prompts,
+        CWD,
+      );
+
+      expect(gathered.kind).toBe('answers');
+      expect(prompts.asked).toEqual(missing === undefined ? [] : ['Customize the rest? (address, layout, bricks…)']);
+    },
+  );
+
   it('names the flags missing outside a terminal', async () => {
     expect(await gather({ locales: ['fr'], yes: false }, undefined, CWD)).toEqual({
       kind: 'missing',
@@ -84,5 +114,21 @@ describe('gather', () => {
 
   it('stops at a cancelled question', async () => {
     expect(await gather({ yes: false }, scriptedPrompts(['site', CANCELLED]), CWD)).toEqual({ kind: 'cancelled' });
+  });
+
+  it('reads ~ as the home folder, which no shell expands in an answer', async () => {
+    const prompts = scriptedPrompts(['~/no-such-folder/blog', [], 'en', false]);
+
+    expect(await gather({ yes: false }, prompts, CWD)).toMatchObject({
+      directory: `${homedir()}/no-such-folder/blog`,
+      input: { name: 'blog' },
+    });
+  });
+
+  it('takes the default it shows for an answer of blanks, never the working folder', async () => {
+    expect(await gather({ yes: false }, scriptedPrompts([' ', [], ' ', 'fr', false]), CWD)).toMatchObject({
+      directory: 'my-site',
+      input: { name: 'my-site', locales: ['fr', 'en'] },
+    });
   });
 });

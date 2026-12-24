@@ -139,6 +139,8 @@ export const siteCore = createNextSiteCore(siteManifest, {
 
 Chaque fonction reçoit les props du composant, puis son contenu déjà converti.
 
+Un plugin remark qui change le contenu de vos pages s’ajoute aussi à cet appel, dans `remarkPlugins`, pour que les deux versions disent la même chose. Il n’y reçoit que le texte de la page, sans les données de son fichier.
+
 ## Ressources pour les agents
 
 <Corsicamon who="figatellu" size="mini" mood="in-love">
@@ -184,6 +186,15 @@ export const siteCore = createNextSiteCore(siteManifest, {
 import { siteCore } from '@/lib/routes';
 
 export const { GET, generateStaticParams } = siteCore.ardRoutes.ard;
+```
+
+Servez-le aussi à l’adresse d’AI Catalog, une seconde convention que lisent les agents&nbsp;:
+
+```ts
+// app/.well-known/ai-catalog.json/route.ts
+import { siteCore } from '@/lib/routes';
+
+export const { GET, generateStaticParams } = siteCore.ardRoutes.aiCatalog;
 ```
 
 Ce site y liste la skill qui apprend aux agents à l’utiliser, [use-figatellultimate](https://figatellultimate.vercel.app/skills/use-figatellultimate/SKILL.md).

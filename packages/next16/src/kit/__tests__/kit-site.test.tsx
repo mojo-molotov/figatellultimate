@@ -283,15 +283,20 @@ describe('@figatellultimate/next16/kit: site', () => {
       {
         locales: { list: localesList, default: 'en', info: { en: { label: 'English', dir: 'ltr' } } },
         urls: {
-          mounted: [{ url: '/docs', locale: 'en', collection: 'pages', key: 'docs', alternates: {} }],
+          mounted: [
+            { url: '/docs', locale: 'en', collection: 'pages', key: 'docs', alternates: {} },
+            { url: '/tags/a', locale: 'en', collection: 'tags', key: 'a', alternates: {}, llms: true },
+          ],
           findByUrl: (url): Promise<Found | undefined> => Promise.resolve(url === '/docs' ? entry : undefined),
           pageAt: (): Promise<Found | undefined> => Promise.resolve(entry),
           routeParamsOf: (base) => (base === 'lp' ? [{ locale: 'en', url: ['launch'] }] : [{ locale: 'en', url: [] }]),
           segmentsOf: (url) => url.split('/').filter(Boolean),
           urlOf: (_locale, segments = []) => `/${segments.join('/')}`,
-          metadataFields: { pages: { title: 'title' } },
+          metadataFields: { pages: { title: 'title', publishedTime: 'date' } },
           pageSegment: 'page',
         },
+        exposedTermOf: (url) =>
+          url === '/tags/a' ? { locale: 'en', title: 'taxonomies.tags.a.label', entries: ['/docs'] } : undefined,
         navigationOf: () => [
           {
             kind: 'section',
@@ -314,6 +319,9 @@ describe('@figatellultimate/next16/kit: site', () => {
         toMarkdown: (body) => body,
       },
     );
+
+    // A tag exposed to LLMs is written in its locale's messages, with the title of each of its entries.
+    expect(await siteCore.llms.exposedMarkdownOf('/tags/a')).toBe('# taxonomies.tags.a.label\n\n- [Docs](/docs)\n');
 
     const sectionBatches = createNextSectionBatches(
       siteCore,
@@ -375,6 +383,14 @@ describe('@figatellultimate/next16/kit: site', () => {
             url: '/blog/c',
             load: () => Promise.resolve({ data: { title: 'C', date: '2025-12-01' } }),
           },
+          // Two undated posts, which would fill a page of their own: the archive places none of them.
+          ...['d', 'e'].map((slug) => ({
+            locale: 'en',
+            reserved: false,
+            url: `/blog/${slug}`,
+            published: null,
+            load: () => Promise.resolve({ data: { title: slug } }),
+          })),
         ],
       },
       { segments: ['archive'], batchSize: 2 },
@@ -394,8 +410,28 @@ describe('@figatellultimate/next16/kit: site', () => {
       { locale: 'en', slug: ['docs', '1'] },
     ]);
     expect(archiveBatches.pageUrlOf('en')).toBe('/archive');
+    expect(await archiveBatches.batchesOf('en')).toHaveLength(2);
     expect(archiveBatches.batchCountOf('en')).toBe(2);
     expect(archiveBatches.batchUrl('en', 1)).toBe('/archive-batches/1');
+
+    // A collection that does not say which field dates it: its index dates nothing, its entries may all have a `date`.
+    const undeclared = createNextArchiveBatches(
+      { ...siteCore, urls: { ...siteCore.urls, metadataFields: { pages: { title: 'title' } } } },
+      {
+        collection: 'pages',
+        index: ['a', 'b', 'c'].map((slug) => ({
+          locale: 'en',
+          reserved: false,
+          url: `/notes/${slug}`,
+          published: null,
+          load: () => Promise.resolve({ data: { title: slug, date: '2026-05-01' } }),
+        })),
+      },
+      { segments: ['notes'], batchSize: 2 },
+    );
+
+    expect(await undeclared.batchesOf('en')).toHaveLength(2);
+    expect(undeclared.batchCountOf('en')).toBe(2);
     expect(archiveBatches.archiveBatchesRoute.generateStaticParams()).toEqual([
       { locale: 'en', batch: '0' },
       { locale: 'en', batch: '1' },

@@ -41,9 +41,9 @@ async function load(
 }
 
 const PACKAGE = join(import.meta.dirname, '..', '..');
-// `config.ts` has no import, so the generated config can load it straight from the sources.
+// The generated configs import the built package: after a change of `config.ts`, build it before this file runs alone.
 
-/** Content shared by both schema libraries: valid, invalid frontmatter, broken YAML, structural error. */
+/** Content shared by every schema: valid, invalid frontmatter, broken YAML, structural error. */
 const CONTENT: Readonly<Record<string, string>> = {
   'content/blog/cat/sub/ok.mdx': '---\ntitle: OK\ntags: [cello]\n---\nBody of ok.\n',
   'content/blog/cat/sub/en/ok.mdx': '---\ntitle: OK (en)\n---\nBody of ok (en).\n',
@@ -60,12 +60,18 @@ const SCHEMAS = {
   valibot: {
     import: "import * as v from 'valibot';",
     schema:
-      'v.object({ title: v.string(), tags: v.optional(v.array(v.string()), []), draft: v.optional(v.boolean(), false), content: v.string() })',
+      "v.object({ title: v.string(), tags: v.optional(v.array(v.string()), []), draft: v.optional(v.boolean(), false), 'og.title': v.optional(v.string()), content: v.string() })",
   },
   zod: {
     import: "import { z } from 'zod';",
     schema:
-      'z.object({ title: z.string(), tags: z.array(z.string()).default([]), draft: z.boolean().default(false), content: z.string() })',
+      "z.object({ title: z.string(), tags: z.array(z.string()).default([]), draft: z.boolean().default(false), 'og.title': z.string().optional(), content: z.string() })",
+  },
+  // ArkType's schemas are functions.
+  function: {
+    import: "import * as v from 'valibot';",
+    schema:
+      "Object.assign(() => undefined, v.object({ title: v.string(), tags: v.optional(v.array(v.string()), []), draft: v.optional(v.boolean(), false), 'og.title': v.optional(v.string()), content: v.string() }))",
   },
 } as const;
 
@@ -104,7 +110,7 @@ const summarize = (diagnostics: readonly Diagnostic[]) =>
   diagnostics.map((d) => [d.sourcePath, d.code, 'field' in d.data ? d.data.field : null]);
 
 /** The same scenario, replayed with each schema library (Standard Schema: the delegated tool is agnostic). */
-describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', (library) => {
+describe.each(['valibot', 'zod', 'function'])('createContentCollectionsSource (%s schema)', (library) => {
   const source = () =>
     createContentCollectionsSource({
       configPath: join(FIXTURES, `${library}.content-collections.ts`),
@@ -224,6 +230,12 @@ describe.each(['valibot', 'zod'])('createContentCollectionsSource (%s schema)', 
       ['cat/sub/no-title.mdx', 'missing-frontmatter-field', 'title'],
     ]);
     expect(diagnostics.every((d) => d.collection === 'blog' && d.severity === 'error')).toBe(true);
+    // A field whose name holds a dot is there: its value is wrong.
+    const dotted = await instance.validate?.('blog', 'cat/sub/ok.mdx', { title: 'OK', 'og.title': 42 });
+
+    expect(dotted?.ok === false ? summarize(dotted.errors) : []).toEqual([
+      ['cat/sub/ok.mdx', 'invalid-frontmatter-field', 'og.title'],
+    ]);
     // Valid, validated: the schema's output, without the body.
     expect(await instance.validate?.('blog', 'cat/sub/ok.mdx', { title: 'OK' })).toMatchObject({
       ok: true,
@@ -450,7 +462,7 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
 describe('createContentCollectionsSource: exclude', () => {
   it.each([
     ['a pattern', "'drafts/**'"],
-    ['several', "['drafts/**', '**/*.old.mdx']"],
+    ['several, each needed', "['drafts/*.mdx', 'drafts/x/**']"],
     ['a folder', "'drafts'"],
     ['a folder and its slash', "['drafts/']"],
     ['a pattern of folder names', "'**/draf*'"],
@@ -668,6 +680,115 @@ export default defineConfig({ content: [withFigatellultimate(defineCollection({
     } finally {
       await watcher?.stop();
       await project.remove(path);
+    }
+  });
+
+  it.each([
+    ['before the first build of a source', false],
+    ['during a run that could not list its folder', true],
+  ])('reads a file that changed %s', async (_, built) => {
+    const sourcePath = 'cat/sub/changed.mdx';
+    const path = `content/blog/${sourcePath}`;
+    const paths = { blog: [...Object.keys(CONTENT).map((file) => file.slice('content/blog/'.length)), sourcePath] };
+
+    const source = createContentCollectionsSource({
+      configPath: join(FIXTURES, 'valibot.content-collections.ts'),
+      projectRoot: FIXTURES,
+    });
+
+    await project.create(path, '---\ntitle: Before\n---\nBefore.\n');
+    let changes = 0;
+
+    const watcher = await source.watch?.(() => {
+      changes += 1;
+    });
+
+    try {
+      if (built) await load(source, { paths });
+
+      const before = changes;
+
+      await vi.waitFor(
+        async () => {
+          // Written again until seen: the native watcher takes a while after subscribing before it reports events.
+          await project.create(path, '---\ntitle: After\n---\nAfter.\n');
+          await wait(100);
+          expect(changes).toBeGreaterThan(before);
+        },
+        { timeout: 30_000, interval: 100 },
+      );
+
+      if (built) await load(source, { paths: {} });
+
+      const { documents } = await load(source, { paths });
+
+      expect(documents.find((item) => item.sourcePath === sourcePath)?.data['title']).toBe('After');
+    } finally {
+      await watcher?.stop();
+      await project.remove(path);
+    }
+  });
+
+  it('reads a file saved while the first scan runs, after the scan read it', async () => {
+    const site = new FileSystem(join(PACKAGE, '.tmp', randomUUID()));
+    let changes = 0;
+    let saved = false;
+
+    // The scan parses what it read: from there, the file is saved until the watch signals it, once.
+    vi.stubGlobal('onParsed', async () => {
+      if (saved) return;
+
+      saved = true;
+
+      await vi.waitFor(
+        async () => {
+          await site.create('content/a.mdx', 'After');
+          await wait(100);
+          expect(changes).toBeGreaterThan(0);
+        },
+        { timeout: 30_000, interval: 100 },
+      );
+    });
+
+    await site.create('content/a.mdx', 'Before');
+    await site.create(
+      'content-collections.ts',
+      `
+import { defineCollection, defineConfig, defineParser } from '@content-collections/core';
+import * as v from 'valibot';
+import { withFigatellultimate } from '@figatellultimate/content-collections/config';
+
+const parser = defineParser({
+  hasContent: true,
+  parse: async (title) => {
+    await globalThis.onParsed();
+    return { title, content: '' };
+  },
+});
+
+export default defineConfig({ content: [withFigatellultimate(defineCollection({
+  name: 'blog', directory: 'content', include: '**/*.mdx', parser, schema: v.object({ title: v.string(), content: v.string() }),
+}))] });
+`,
+    );
+
+    const source = createContentCollectionsSource({
+      configPath: join(site.basePath, 'content-collections.ts'),
+      projectRoot: site.basePath,
+    });
+
+    const watcher = await source.watch?.(() => {
+      changes += 1;
+    });
+
+    try {
+      const { documents } = await load(source, { paths: { blog: ['a.mdx'] } });
+
+      expect(documents.map(({ data }) => data['title'])).toEqual(['After']);
+    } finally {
+      await watcher?.stop();
+      vi.unstubAllGlobals();
+      await site.cleanup();
     }
   });
 

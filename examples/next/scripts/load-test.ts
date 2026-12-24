@@ -28,8 +28,9 @@ import {
   writeBenchmarkArtifacts,
   type BenchmarkMeasurement,
 } from '../../../tooling/benchmarks.ts';
+import { sizesOf } from '../../../tooling/sizes.ts';
 import { CACHES, cacheSizesOf, STEPS } from '../../../tooling/benchmarks/caches.ts';
-import { writeLoadReport, type LoadMeasurements } from '../../../tooling/load-report.ts';
+import { weighScripts, writeLoadReport, type LoadMeasurements } from '../../../tooling/load-report.ts';
 
 type TransferKind = keyof LoadMeasurements['navigation'][number]['bytes'];
 type ClickTimes = NonNullable<LoadMeasurements['pagination']>['listings'][number]['withBatches'];
@@ -447,7 +448,7 @@ const jsFiles = (dir: string): string[] =>
 
 const allJs = jsFiles(staticJs);
 
-const pages = new Map<string, LoadMeasurements['pages'][number]>();
+const loaded = new Map<string, { readonly html: Buffer; readonly scripts: ReadonlyMap<string, Buffer> }>();
 
 for (const url of PAGES) {
   const html = existsSync(htmlFile(url)) ? readFileSync(htmlFile(url)) : Buffer.alloc(0);
@@ -457,16 +458,19 @@ for (const url of PAGES) {
     ...html.toString('utf8').matchAll(/<(?:script(?![^>]*noModule)[^>]+src|link[^>]+href)="\/_next\/([^"]+\.js)"/gi),
   ].map((match) => join(target, '.next', match[1] ?? ''));
 
-  const js = [...new Set(scripts)].filter(existsSync).map((file) => readFileSync(file));
+  const js = [...new Set(scripts)].filter(existsSync).map((file) => [file, readFileSync(file)] as const);
 
-  pages.set(url, {
-    url,
-    htmlBytes: html.length,
-    htmlGzipBytes: gzipSync(html).length,
-    scriptsBytes: js.reduce((sum, script) => sum + script.length, 0),
-    scriptsGzipBytes: js.reduce((sum, script) => sum + gzipSync(script).length, 0),
-  });
+  loaded.set(url, { html, scripts: new Map(js) });
 }
+
+const { shell, own } = weighScripts(new Map([...loaded].map(([url, { scripts }]) => [url, scripts])));
+
+const pages = new Map(
+  [...loaded].map(([url, { html, scripts }]): [string, LoadMeasurements['pages'][number]] => [
+    url,
+    { url, html: sizesOf([html]), scripts: sizesOf([...scripts.values()]), ownScripts: own.get(url) ?? sizesOf([]) },
+  ]),
+);
 
 // --- Navigation in Chromium: what crosses the network, per step --------------------------------------------------
 const navigation: LoadMeasurements['navigation'][number][] = [];
@@ -566,6 +570,9 @@ if (!values['skip-navigation']) {
       ],
     ];
 
+    // Steps that change what their page shows, not the page.
+    const IN_PLACE = new Set(['page 2', 'sort oldest first', 'search "migrations"']);
+
     for (const [label, action] of steps) {
       transfers.length = 0;
       await action();
@@ -577,6 +584,7 @@ if (!values['skip-navigation']) {
 
       navigation.push({
         step: label,
+        kind: label === steps[0]?.[0] ? 'load' : IN_PLACE.has(label) ? 'in place' : 'transition',
         rscRequests: transfers.filter((t) => t.kind === 'RSC').length,
         bytes: { HTML: by('HTML'), RSC: by('RSC'), JS: by('JS'), image: by('image'), other: by('other') },
       });
@@ -615,11 +623,14 @@ if (!values['skip-navigation']) {
       // The reader looks at the page a moment: idle, the batch (or the pages loaded ahead) on its way.
       await tab.waitForTimeout(1500);
 
-      for (let click = 0; click < CLICKS; click++) {
+      const next = tab.locator('[data-slot="pagination-next"]').first();
+
+      // Fewer clicks when the listing ends before: a run on few posts has short ones.
+      for (let click = 0; click < CLICKS && (await next.isEnabled()); click++) {
         const before = await first();
         const start = performance.now();
 
-        await tab.locator('[data-slot="pagination-next"]').first().click();
+        await next.click();
         await tab.waitForFunction(
           (shown) =>
             document.querySelector('[data-slot="listing-cards"] [data-key]')?.getAttribute('data-key') !== shown,
@@ -701,24 +712,18 @@ const budgets: [string, number, number][] = [
   ['typecheck (s)', timings['typecheck (tsc)'] ?? Infinity, 10],
   ...PAGES.map((url): [string, number, number] => [
     `JS gzip of ${url} (kB)`,
-    (pages.get(url)?.scriptsGzipBytes ?? Infinity) / KB,
+    (pages.get(url)?.scripts.gzip ?? Infinity) / KB,
     // A list brings its filters, its sort and its pagination, in a script no other page loads.
     LISTS.includes(url) ? 244 : 228,
   ]),
   // The home includes the seven reasons and their questions, the full editorial questions and their illustrated sections.
-  ['HTML gzip of / (kB)', (pages.get('/')?.htmlGzipBytes ?? Infinity) / KB, 27],
+  ['HTML gzip of / (kB)', (pages.get('/')?.html.gzip ?? Infinity) / KB, 27],
   // The root also carries its filters' labels, for an address that filters its posts.
-  ['HTML gzip of /blog (kB)', (pages.get('/blog')?.htmlGzipBytes ?? Infinity) / KB, 14],
+  ['HTML gzip of /blog (kB)', (pages.get('/blog')?.html.gzip ?? Infinity) / KB, 14],
   // `/docs` prerenders a paginated section list with desktop image preloads and anti-CLS pagination fallbacks.
-  ['HTML gzip of /docs (kB)', (pages.get('/docs')?.htmlGzipBytes ?? Infinity) / KB, 14],
+  ['HTML gzip of /docs (kB)', (pages.get('/docs')?.html.gzip ?? Infinity) / KB, 14],
   ...(posts > 0
-    ? [
-        [`HTML gzip of a post (kB)`, (pages.get(firstPost)?.htmlGzipBytes ?? Infinity) / KB, 25] as [
-          string,
-          number,
-          number,
-        ],
-      ]
+    ? [[`HTML gzip of a post (kB)`, (pages.get(firstPost)?.html.gzip ?? Infinity) / KB, 25] as [string, number, number]]
     : []),
   // A subcategory's page and an author's carry their slice alone: their size holds whatever the count of posts (an
   // author's page once listed every post of theirs, megabytes of HTML). Their indexes, fetched on a filter or a sort,
@@ -730,7 +735,7 @@ const budgets: [string, number, number][] = [
     : ([
         [
           `HTML gzip of /blog/${SUBCATEGORIES[0] ?? ''} (kB)`,
-          (pages.get(`/blog/${SUBCATEGORIES[0] ?? ''}`)?.htmlGzipBytes ?? Infinity) / KB,
+          (pages.get(`/blog/${SUBCATEGORIES[0] ?? ''}`)?.html.gzip ?? Infinity) / KB,
           25,
         ],
         [
@@ -738,7 +743,7 @@ const budgets: [string, number, number][] = [
           indexGzip / Math.max(1, listed(`/blog/${SUBCATEGORIES[0] ?? ''}`)),
           120,
         ],
-        ['HTML gzip of /authors/igor (kB)', (pages.get('/authors/igor')?.htmlGzipBytes ?? Infinity) / KB, 25],
+        ['HTML gzip of /authors/igor (kB)', (pages.get('/authors/igor')?.html.gzip ?? Infinity) / KB, 25],
         [
           'index gzip per listed post on /authors/igor (bytes)',
           authorIndexGzip / Math.max(1, listed('/authors/igor')),
@@ -777,6 +782,7 @@ const summary = writeLoadReport(directory, {
     searchIndexBytes: sizeOf(join(target, 'public/pagefind')),
   },
   pages: [...pages.values()],
+  shell,
   navigation,
   pagination,
   budgets: budgets.map(([label, measured, atMost]) => ({ label, measured, atMost })),

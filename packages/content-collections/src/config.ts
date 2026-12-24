@@ -27,9 +27,9 @@ interface StandardSchema {
   };
 }
 
+/** ArkType's schemas are functions, which carry their `~standard` as well. */
 const isStandardSchema = (value: unknown): value is StandardSchema =>
-  typeof value === 'object' &&
-  value !== null &&
+  ((typeof value === 'object' && value !== null) || typeof value === 'function') &&
   '~standard' in value &&
   typeof value['~standard'] === 'object' &&
   value['~standard'] !== null &&

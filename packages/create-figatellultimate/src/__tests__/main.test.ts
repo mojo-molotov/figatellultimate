@@ -105,6 +105,21 @@ describe('npm create figatellultimate', () => {
     expect(output).not.toContain('site-origin.ts');
   });
 
+  it('creates in a folder that looks empty, a repository just made, whose path has a space', async () => {
+    await folder.create('my sites/blog/.git/HEAD', 'ref: refs/heads/main');
+    await folder.create('my sites/blog/.DS_Store', '');
+
+    const { code, output } = await create(['my sites/blog', '--yes', '--no-install', '--sections', 'landing']);
+
+    expect(code).toBe(EXIT.ok);
+    expect(existsSync(join(folder.basePath, 'my sites', 'blog', 'package.json'))).toBe(true);
+    // The section asked for alone.
+    expect(
+      ['landing-pages', 'blog'].map((name) => existsSync(join(folder.basePath, 'my sites', 'blog', 'content', name))),
+    ).toEqual([true, false]);
+    expect(output).toMatch(/ {2}cd "my sites[/\\]blog"\n/);
+  });
+
   it('asks in a terminal, and creates what was answered', async () => {
     const prompts = scriptedPrompts(['site', [], 'en', false]);
     const { code } = await create([], { prompts });
@@ -116,6 +131,7 @@ describe('npm create figatellultimate', () => {
 
   it.each([
     ['a folder not empty', ['.', '--yes'], EXIT.failed, 'The folder . is not empty'],
+    ['a repository that holds a file', ['.', '--yes'], EXIT.failed, 'The folder . is not empty', '.git'],
     ['an invalid answer', ['site', '--yes', '--locales', 'fr,EN'], EXIT.usage, 'Did you mean en?'],
     [
       'an unknown section',
@@ -124,19 +140,73 @@ describe('npm create figatellultimate', () => {
       'Unknown section "blgo": blog, landing.',
     ],
     ['missing flags outside a terminal', ['site'], EXIT.usage, 'give --sections, --locales, or --yes'],
-    ['a folder that is a dangling link', ['site', '--yes'], EXIT.failed, 'The folder site is not empty', true],
-  ])('writes nothing for %s @allure.label.severity:critical', async (_, argv, exit, message, dangling = false) => {
+    ['a folder that is a dangling link', ['site', '--yes'], EXIT.failed, 'The folder site is not empty', 'site'],
+  ])('writes nothing for %s @allure.label.severity:critical', async (_, argv, exit, message, there = '') => {
     // The folder first, then the link in it: a junction on Windows, which needs no privilege; the type is ignored
     // elsewhere.
-    if (dangling) {
-      await folder.create('.keep', '');
+    if (there !== '') await folder.create('.keep', '');
+
+    if (there === '.git') await folder.create('.git/HEAD', 'ref: refs/heads/main');
+
+    if (there === 'site') {
       symlinkSync(join(folder.basePath, 'gone'), join(folder.basePath, 'site'), 'junction');
     }
 
     const { code, output } = await create(argv);
 
     expect([code, output.includes(message)]).toEqual([exit, true]);
-    expect(readdirSync(folder.basePath).sort()).toEqual(dangling ? ['.keep', 'site'] : ['.keep']);
+    expect(readdirSync(folder.basePath).sort()).toEqual(['.keep', there].filter((name) => name !== '').sort());
+  });
+
+  it.each([
+    ['My Site', 'my-site'],
+    ['_drafts', 'drafts'],
+    ['сайт', 'my-site'],
+  ])('creates in the folder "%s", and says that the package is named %s', async (name, expected) => {
+    const { code, output } = await create([name, '--yes', '--no-install']);
+    const manifest: unknown = JSON.parse(readFileSync(join(folder.basePath, name, 'package.json'), 'utf8'));
+
+    expect(code).toBe(EXIT.ok);
+    expect(manifest).toMatchObject({ name: expected });
+    expect(output).toContain(`The package is named ${expected}`);
+  });
+
+  it('asks again, at its question, for a folder taken, a wrong locale or a wrong address', async () => {
+    await folder.create('taken/file.txt', 'mine');
+
+    const prompts = scriptedPrompts([
+      ' taken ',
+      'free',
+      ['blog'],
+      'FR',
+      'fr',
+      true,
+      'my-site.dev',
+      'https://my-site.dev',
+      'full',
+      'maquis',
+      [],
+      'implicit',
+    ]);
+
+    const { code } = await create(['--no-install'], { prompts });
+
+    expect(code).toBe(EXIT.ok);
+    expect(prompts.asked.filter((asked) => !asked.endsWith('?') && !asked.includes('? ('))).toEqual([
+      'The folder taken is not empty: choose another, or empty it first.',
+      expect.stringContaining('"FR" is not a locale code'),
+    ]);
+    expect(prompts.asked).toContainEqual(expect.stringContaining('"my-site.dev" is not a site address'));
+    expect(readdirSync(join(folder.basePath, 'taken'))).toEqual(['file.txt']);
+    expect(readFileSync(join(folder.basePath, 'free', 'site-origin.ts'), 'utf8')).toContain('https://my-site.dev');
+  });
+
+  it('asks nothing when the folder given is taken', async () => {
+    const prompts = scriptedPrompts([]);
+    const { code, output } = await create(['.'], { prompts });
+
+    expect([code, prompts.asked]).toEqual([EXIT.failed, []]);
+    expect(output).toContain('The folder . is not empty');
   });
 
   it('writes nothing when a question is cancelled @allure.label.severity:critical', async () => {

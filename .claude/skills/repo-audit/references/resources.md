@@ -46,6 +46,8 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `example-pr.yml` | the example built on a pull request |
 | `example.yml` | the example built whole, and browsed in Chromium |
 | `graphs.yml` | who imports whom, drawn; cycles |
+| `packages.yml` | what changed for the packages' users since npm: exports, weight, changesets |
+| `gitflow.yml` | what each train and batch carried, their reviews, what is on its way, what stands out |
 | `roadmap.yml` | public roadmap generated from GitHub milestones |
 | `train-notice.yml` | what tells a pull request that it arrives on a train |
 | `lighthouse.yml` | performance, accessibility, best practices and SEO of the site in production |
@@ -67,10 +69,8 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
-| `backlog-brainstorming` | whether new backlog candidates cover fixed angles without duplicates |
 | `backlog-consolidation` | whether tracking issues, waves, and duplicate closures keep the backlog coherent |
 | `benchmark-analysis` | what costs time or memory |
-| `boy-scout-rule` | whether touched files received safe, bounded cleanups disclosed in commits |
 | `change-sync` | whether behavior changes stay synchronized across code, tests, docs, and skills |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
@@ -79,7 +79,6 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `dead-code-sweep` | whether dead code removals are backed by knip and repo search |
 | `dependabot` | updates and alerts waiting |
 | `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
-| `developer-onboarding` | whether newcomers have a clear, ordered tour of setup, workflow, and checks |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |
@@ -105,6 +104,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
 | `single-source` | what is written twice, what disagrees |
 | `skill-review` | whether the skills still help, its changelog what past reviews changed |
+| `split-instructions` | whether `CLAUDE.md` is short, and holds only what every task needs |
 | `template-review` | whether the issue forms and the pull request template match what people really write |
 | `test-families` | whether each test is where it catches the most |
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |

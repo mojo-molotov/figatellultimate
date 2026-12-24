@@ -9,7 +9,7 @@
  *
  * Invariants, checked by `__tests__/reports-links.test.ts`:
  *     - Flags missing relative files/directories and links escaping the reports site root.
- *     - Accepts links ending in `/` when `<dir>/index.html` exists.
+ *     - Accepts links ending in `/` when `<dir>/index.html` exists, and names written percent-encoded.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -21,6 +21,7 @@ export interface DeadReportLink {
   readonly reason: 'missing' | 'escapes-root';
 }
 
+/** Every HTML file under a folder. */
 function collectHtmlFiles(dir: string, out: string[] = []): readonly string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -31,6 +32,15 @@ function collectHtmlFiles(dir: string, out: string[] = []): readonly string[] {
   }
 
   return out;
+}
+
+/** A path as the disk names it: `run%201.svg` is the file `run 1.svg`. */
+function decoded(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
 }
 
 function targetExists(resolved: string): boolean {
@@ -70,7 +80,7 @@ export function findDeadReportLinks(rootDir: string): readonly DeadReportLink[] 
 
       if (/^(?:https?:|mailto:|data:|javascript:|#)/i.test(raw) || raw.startsWith('//')) continue;
 
-      const clean = raw.split(/[?#]/)[0] ?? '';
+      const clean = decoded(raw.split(/[?#]/)[0] ?? '');
 
       if (clean.length === 0) continue;
 
@@ -96,9 +106,15 @@ export function formatDeadLinks(dead: readonly DeadReportLink[]): string {
 
 if (import.meta.main) {
   const dir = process.argv[2] ?? '.allure-reports';
-  const dead = findDeadReportLinks(dir);
 
-  process.stdout.write(`${formatDeadLinks(dead)}\n`);
+  if (!existsSync(dir) || collectHtmlFiles(dir).length === 0) {
+    process.stderr.write(`No HTML page in ${dir}: nothing was checked. Build the reports first.\n`);
+    process.exitCode = 1;
+  } else {
+    const dead = findDeadReportLinks(dir);
 
-  if (dead.length > 0) process.exitCode = 1;
+    process.stdout.write(`${formatDeadLinks(dead)}\n`);
+
+    if (dead.length > 0) process.exitCode = 1;
+  }
 }

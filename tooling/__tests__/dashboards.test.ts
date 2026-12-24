@@ -3,10 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import * as fc from 'fast-check';
+import { Window } from 'happy-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
-import { buildFamilyDashboard, DASHBOARD_WORKFLOWS, missingDashboard } from '../dashboards/index.ts';
+import {
+  buildFamilyDashboard,
+  DASHBOARD_WORKFLOWS,
+  missingDashboard,
+  nextPackageHistory,
+} from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
 import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
@@ -39,6 +45,13 @@ function expectDashboardRules(html: string | undefined): void {
   expect(html).not.toContain('\u2014');
   expect(html).not.toContain('\u00b7');
 
+  // A screen reader spells or mangles a shortened word: it is written whole, for everyone.
+  const own = (html ?? '').replace(/<script type="application\/json"[\s\S]*?<\/script>/g, '');
+
+  expect(
+    own.match(/(?<=['"`>][^'"`<>\n]{0,60})(?:\b|(?<=\\n))(?:Avg|Perf|A11y|Mem|Min|Med|Max|vs)\b[^'"`<>\n]{0,30}/g),
+  ).toBeNull();
+
   const css = [...(html ?? '').matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '').join('');
   const opening = '@media (hover:hover) and (pointer:fine){';
   let outside = '';
@@ -59,7 +72,7 @@ function expectDashboardRules(html: string | undefined): void {
   expect(html).toContain('<link rel="alternate" type="application/json" href="data.json">');
   expect(html).toContain('href="data.json">Raw JSON</a>');
   expect(data).toMatchObject({
-    family: /<span>figatellultimate \/ ([a-z]+)<\/span>/.exec(html ?? '')?.[1],
+    family: /<span>figatellultimate \/ ([a-z-]+)<\/span>/.exec(html ?? '')?.[1],
     figures: [...(html ?? '').matchAll(/<span class="kpi-value">([^<]*)</g)].map(([, value]) => ({ value })),
   });
   expect(data).toHaveProperty('data');
@@ -174,7 +187,7 @@ describe('custom report dashboards', () => {
     expect(html).toContain('href="https://github.com/mojo-molotov/figatellultimate/actions/workflows/load.yml"');
     expect(html).toContain('gh workflow run load.yml --ref dev');
     expect(html).toContain('<option value="../load/" selected>load</option>');
-    expect(html).toContain('<option value="../graphs/">graphs</option>');
+    expect(html).toContain('<option value="../arch-graphs/">arch-graphs</option>');
     expect(JSON.parse(dashboardData(html))).toMatchObject({
       notice: { command: 'gh workflow run load.yml --ref dev' },
     });
@@ -226,7 +239,7 @@ describe('custom report dashboards', () => {
     expect(footer).not.toContain('search-hint');
     expect(footer).not.toContain('<kbd>/</kbd>');
     expect(html).toContain('search-info');
-    expect(html).toContain('Press / to focus search');
+    expect(html).toContain('Press / to focus this input field');
     expect(html).toContain('.tabs>.more-list{max-height:none;overflow:visible}');
     expect(html).toContain('fig-report-theme');
     expect(html).not.toContain('markdown.html');
@@ -250,7 +263,15 @@ describe('custom report dashboards', () => {
         posts: 2500,
         times: [{ step: 'build', seconds: 32.1 }],
         sizes: { searchIndexBytes: 51200 },
-        pages: [{ url: '/', htmlBytes: 20000, htmlGzipBytes: 5000, scriptsBytes: 100000, scriptsGzipBytes: 30000 }],
+        pages: [
+          {
+            url: '/',
+            html: { raw: 20000, gzip: 5000, brotli: 4000 },
+            scripts: { raw: 100000, gzip: 30000, brotli: 25000 },
+            ownScripts: { raw: 20000, gzip: 6000, brotli: 5000 },
+          },
+        ],
+        shell: { files: 12, scripts: { raw: 80000, gzip: 24000, brotli: 20000 } },
         navigation: [
           { step: 'open /', rscRequests: 2, bytes: { HTML: 5000, RSC: 4000, JS: 20000, image: 1000, other: 0 } },
         ],
@@ -309,7 +330,7 @@ describe('custom report dashboards', () => {
     writeFileSync(join(dir, 'architecture.md'), '# Architecture\n');
 
     const html = buildFamilyDashboard({
-      family: 'graphs',
+      family: 'arch-graphs',
       markdown: '',
       assetsDir: dir,
     });
@@ -333,6 +354,83 @@ describe('custom report dashboards', () => {
     expect(html).toContain('files/architecture.md');
   });
 
+  it('builds the packages dashboard, a type to check never called compatible, a package npm lacks never unchanged', () => {
+    const dir = tempDir();
+    const sizes = (gzip: number) => ({ raw: gzip * 3, gzip, brotli: gzip - 10 });
+
+    const change = {
+      pkg: '@fig/core',
+      entry: '.',
+      name: 'load',
+      kind: 'changed',
+      reason: 'a use may not fit',
+      via: [],
+    };
+
+    const packages = [
+      {
+        name: '@fig/core',
+        published: '0.1.0',
+        announced: 'patch',
+        expected: 'minor',
+        total: { now: sizes(2060), npm: sizes(2048) },
+        changes: [
+          { ...change, verdict: 'check', before: 'load(): A', after: 'load(): B' },
+          { ...change, name: 'parse', verdict: 'breaking', before: 'parse(): A' },
+        ],
+        sizes: [{ now: { entry: '.', ...sizes(4096) }, npm: { entry: '.', ...sizes(2048) } }],
+      },
+      { name: '@fig/new', total: { now: sizes(1024) }, changes: [], sizes: [{ now: { entry: '.', ...sizes(1024) } }] },
+    ];
+
+    writeFileSync(join(dir, 'packages.json'), JSON.stringify({ brotliLabel: 'Brotli', packages }));
+
+    const html = buildFamilyDashboard({ family: 'packages', markdown: '', assetsDir: dir });
+
+    expectDashboardRules(html);
+    expect(JSON.parse(dashboardData(html ?? ''))).toMatchObject({
+      // The new package weighs 1 KiB, left out of what changed since npm.
+      figures: [
+        { label: 'Breaking changes', value: '1', detail: 'Some are not announced' },
+        { label: 'To check', value: '1' },
+        { label: 'Packages changed', value: '1 / 2' },
+        { label: 'Weight in Gzip', value: '3.0 KiB', detail: '+12 B (+0.6%) since npm' },
+      ],
+    });
+  });
+
+  it('keeps the weight of thirty runs in each format, a rerun in place of the first try', () => {
+    const [previous, assets] = [tempDir(), tempDir()];
+
+    const total = (gzip: number) => ({
+      packages: [{ name: '@fig/core', total: { now: { raw: gzip * 4, gzip, brotli: gzip - 10 } } }],
+    });
+
+    let runs: ReturnType<typeof nextPackageHistory> = [];
+
+    expect(nextPackageHistory(previous, assets, '1', '2026-12-22')).toEqual([]);
+
+    for (const [run, gzip] of [
+      ...Array.from({ length: 32 }, (_, index) => [index + 1, 100] as const),
+      [32, 250] as const,
+    ]) {
+      writeFileSync(join(assets, 'packages.json'), JSON.stringify(total(gzip)));
+      runs = nextPackageHistory(previous, assets, String(run), '2026-12-22');
+      writeFileSync(join(previous, 'package-history.json'), JSON.stringify(runs));
+    }
+
+    expect(runs.map(({ run }) => run)).toEqual(Array.from({ length: 30 }, (_, index) => String(index + 3)));
+    expect(runs.at(-1)).toMatchObject({
+      raw: { '@fig/core': 1000 },
+      gzip: { '@fig/core': 250 },
+      brotli: { '@fig/core': 240 },
+    });
+
+    // A run recorded with one format has none of the others: unknown, never a weight of zero.
+    writeFileSync(join(previous, 'package-history.json'), JSON.stringify([{ run: '1', gzip: { '@fig/core': 90 } }]));
+    expect(nextPackageHistory(previous, assets, '2', '2026-12-22')[0]).toMatchObject({ raw: {}, brotli: {} });
+  });
+
   it('does not report a passing check when the cycle data is missing', () => {
     const dir = tempDir();
 
@@ -341,7 +439,7 @@ describe('custom report dashboards', () => {
       JSON.stringify({ workspace: { nodes: [{ id: 'a' }] }, packages: [], violations: [] }),
     );
 
-    expect(buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
+    expect(buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir })).toContain('>Unknown<');
   });
 
   it('shows Violations & Cycles tab on graphs dashboard only when violations or cycles exist', () => {
@@ -363,10 +461,11 @@ describe('custom report dashboards', () => {
       }),
     );
 
-    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir });
+    const html = buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir });
 
     expect(html).toContain('Violations &amp; Cycles');
     expect(html).toContain('>Failed<');
+    expect(html).toContain('1 violation, 1 cycle<');
   });
 
   it('isolates incoming and outgoing dependencies by hop count without following cycles forever', () => {
@@ -431,12 +530,11 @@ describe('custom report dashboards', () => {
       }),
     );
 
-    const html = buildFamilyDashboard({ family: 'graphs', markdown: '', assetsDir: dir }) ?? '';
+    const html = buildFamilyDashboard({ family: 'arch-graphs', markdown: '', assetsDir: dir }) ?? '';
 
     expect(html).toContain('Find package or file path');
     expect(html).toContain('Filter files by full path');
     expect(html).toContain('.search-results[hidden],.search-results:empty{display:none}');
-    expect(html).toContain('Escape to dismiss');
     expect(html).toContain('Isolate');
     expect(html).toContain('Transitive');
     expect(html).toContain('Copy link');
@@ -446,6 +544,105 @@ describe('custom report dashboards', () => {
     expect(html).toContain('type-only');
     // "Explore files" opens a tab hidden until then: the package list is placed on the package once it is shown.
     expect(html).toMatch(/addEventListener\(["']dash:tab["'], placeSidebar\)/);
+  });
+
+  // Two rows whose order differs from one column to the next, so that a sort moves them.
+  it.each([
+    [
+      'lighthouse',
+      '## Desktop\n\n### Scores\n\n| Page | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | imgWasted | Audit | Full report |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |\n| `/docs` | 99 | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n| `/blog` | 90 | 100 | 100 | 100 | 0.4 s | 0.6 s | 0 ms | 0.001 | 0 KiB | ✓ | - |\n',
+      'Page',
+      'Performance',
+      ['/blog', '/docs'],
+    ],
+    [
+      'roadmap',
+      '| Milestone | Summary | Progress | Remaining |\n| --- | --- | --- | ---: |\n| [Beta](https://example.com/m2) | Polish | `██████░░░░` 3 / 5 (60%) | 2 open |\n| [Alpha](https://example.com/m1) | Ship core | `████░░░░░░` 2 / 5 (40%) | 3 open |\n',
+      'Milestone',
+      'Remaining',
+      ['Alpha', 'Beta'],
+    ],
+  ])('says how the %s table is sorted and what its headers do next', async (family, markdown, text, number, sorted) => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(buildFamilyDashboard({ family, markdown }) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const buttonOf = (label: string) => {
+      const button = [...page.querySelectorAll('th button')].find((one) => one.firstChild?.textContent === label);
+
+      if (!(button instanceof window.HTMLButtonElement)) throw new Error(`a header named ${label} expected`);
+
+      return button;
+    };
+
+    const heard = (label: string) => {
+      const button = buttonOf(label);
+      const hint = page.getElementById(button.getAttribute('aria-describedby') ?? '');
+
+      // The arrow is drawn, never read: the name stays what is shown.
+      expect(button.querySelector('[aria-hidden="true"]')?.textContent.trim()).toMatch(/^[▲▼]?$/);
+
+      return [button.closest('th')?.getAttribute('aria-sort') ?? null, hint?.textContent];
+    };
+
+    const press = (label: string) => {
+      const button = buttonOf(label);
+
+      button.focus();
+      button.click();
+      expect(page.activeElement).toBe(button);
+
+      return page.querySelector('.spoken[role="status"]')?.textContent;
+    };
+
+    const rows = () => {
+      const table = buttonOf(text).closest('table');
+      const at = [...(table?.querySelectorAll('th') ?? [])].findIndex((th) => th.contains(buttonOf(text)));
+
+      return [...(table?.querySelectorAll('tbody tr') ?? [])].map((row) => row.children[at]?.textContent);
+    };
+
+    expect(heard(text)).toEqual([null, 'Not sorted. Activate to sort alphabetically.']);
+    expect(press(text)).toBe(`Sorted by ${text}, alphabetically.`);
+    expect(rows()).toEqual(sorted);
+    expect(heard(text)).toEqual([
+      'ascending',
+      'Sorted alphabetically. Activate to sort in reverse alphabetical order.',
+    ]);
+    expect(press(text)).toBe(`Sorted by ${text}, in reverse alphabetical order.`);
+    expect(rows()).toEqual([...sorted].reverse());
+    expect(heard(text)).toEqual([
+      'descending',
+      'Sorted in reverse alphabetical order. Activate to sort alphabetically.',
+    ]);
+
+    expect(heard(number)).toEqual([null, 'Not sorted. Activate to sort in descending order.']);
+    expect(press(number)).toBe(`Sorted by ${number}, in descending order.`);
+    expect(heard(number)).toEqual(['descending', 'Sorted in descending order. Activate to sort in ascending order.']);
+    expect(heard(text)[0]).toBeNull();
+
+    // An acronym stays short on the screen, and is said in full after it.
+    const acronyms = [...page.querySelectorAll('th')]
+      .map((th) => th.querySelector('button') ?? th)
+      .filter((named) => /^[A-Z]{2,}\b/.test(named.textContent))
+      .map((named) => [named.firstChild?.textContent, named.getAttribute('aria-label')]);
+
+    expect(acronyms.filter(([shown, said]) => said?.startsWith(`${shown ?? ''}, `) !== true)).toEqual([]);
+
+    if (family === 'lighthouse') {
+      expect(acronyms).toContainEqual(['LCP', 'LCP, Largest Contentful Paint']);
+      expect(press('LCP')).toBe('Sorted by Largest Contentful Paint, in descending order.');
+    }
+
+    // The "i" of a search field says one thing, not the names of the fields around it.
+    expect([...page.querySelectorAll('.search-info')].map((info) => info.getAttribute('aria-label'))).toContain(
+      'Press / to focus this input field',
+    );
   });
 
   it('builds dedicated lighthouse, example, and roadmap dashboards from Markdown', () => {
@@ -483,7 +680,7 @@ describe('custom report dashboards', () => {
     const exHtml = buildFamilyDashboard({
       family: 'example',
       markdown:
-        '# Example app: Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip |\n| --- | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
+        '# Example app: Linux\n\n## Content and rendering\n\n| Locale | Mounted URLs | Blog entries |\n| --- | ---: | ---: |\n| en | 100 | 50 |\n\n| Rendering metric | Value |\n| --- | ---: |\n| Mounted URLs | 100 |\n| Fully static routes | 200 |\n\n## Generated artifacts\n\n| Artifact | Files | Raw | Gzip | Brotli |\n| --- | ---: | ---: | ---: | ---: |\n| Client JavaScript | 4 | 100 KiB | 30 KiB | 25 KiB |\n\n## Static acceptance\n\n| Area | Criterion | Checks | Result |\n| --- | --- | ---: | --- |\n| Rendering | Static | 200 | Passed |\n',
     });
 
     const rmHtml = buildFamilyDashboard({
@@ -493,6 +690,10 @@ describe('custom report dashboards', () => {
     });
 
     expect(lhHtml).toContain('Lighthouse Core Web Vitals');
+    // The three sizes read from the report's table, the compressed ones shown together.
+    expect(exHtml).toContain('30.0 KiB');
+    expect(exHtml).toContain('25.0 KiB in Brotli (quality 3), 4 chunks');
+    expect(exHtml).toContain('"brotliLabel":"Brotli (quality 3)"');
     // A tab switch reads the scroll before the panels change, then goes up to the never-sticking mark before the bar.
     expect(lhHtml).toContain('<span class="tabs-place" aria-hidden="true"></span>\n  <nav class="tabs"');
     expect(lhHtml).toContain('<script data-dash-shell>function tabScrollTarget(');
@@ -588,7 +789,10 @@ describe('custom report dashboards', () => {
     expect(scHtml).not.toContain('badge(step.status,');
     expect(scHtml).toContain('Step Matrix');
     expect(scHtml).toContain('All managers');
-    expect(scHtml).toContain('Failed only');
+    // The filter offers the three states a scenario can be told in: one partly skipped is not under "Passed".
+    expect(scHtml).toMatch(
+      /\[\s*['"]Failed['"],\s*['"]Failed['"]\s*\],\s*\[\s*['"]Partial['"],\s*['"]Partial['"]\s*\]/,
+    );
     expect(scHtml).toContain('controls sc-filters');
     expect(scHtml).not.toMatch(/el\(['"]button['"],\s*['"]chip['"]/);
     expect(scHtml).not.toContain('markdown.html');

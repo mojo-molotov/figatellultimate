@@ -4,7 +4,7 @@
  * frontmatter's `name` and `description`), served directly by the example site and listed in its ARD manifest
  * (`/.well-known/ard.json`).
  *
- *     examples/next/public/skills/<name>/SKILL.md ──> its frontmatter            ──> the name its folder's, a description
+ *     examples/next/public/skills/<name>/SKILL.md ──> its frontmatter            ──> its folder's name, a description
  *                                                 ──> `@figatellultimate/x/y`    ──> a package and one of its entries
  *                                                 ──> `import { a } from '…'`    ──> an export of that package
  *                                                 ──> `#figatellultimate/x`      ──> a generated module
@@ -54,6 +54,9 @@ const UNCITED = {
     '@figatellultimate/core hasErrors',
     '@figatellultimate/core assemble',
     '@figatellultimate/core deadLinks',
+    '@figatellultimate/core siteAddressesOf',
+    '@figatellultimate/core requestPath',
+    '@figatellultimate/core sourceOf',
     '@figatellultimate/core localImageReferences',
     '@figatellultimate/core readingOf',
     '@figatellultimate/core publishedTimeOf',
@@ -72,6 +75,8 @@ const UNCITED = {
     '@figatellultimate/core contentMessageTree',
     '@figatellultimate/core folderPagesOf',
     '@figatellultimate/core termPagesOf',
+    '@figatellultimate/core termListsOf',
+    '@figatellultimate/core termListOptionsOf',
     '@figatellultimate/core routeShadowings',
     '@figatellultimate/core routesOf',
     '@figatellultimate/core parseEntryPath',
@@ -165,6 +170,8 @@ const UNCITED = {
     '@figatellultimate/facets/react FacetOptionsIndicator',
     '@figatellultimate/facets/react FacetOptionsClear',
     '@figatellultimate/facets/react FacetsReset',
+    '@figatellultimate/facets/react LazyPageSelect',
+    '@figatellultimate/facets/react LazyPagination',
     '@figatellultimate/facets/react PaginationEllipsis',
     '@figatellultimate/facets/react PaginationContent',
     '@figatellultimate/facets/react PaginationItem',
@@ -242,6 +249,7 @@ const UNCITED = {
     '@figatellultimate/search SEARCH_SORTS',
     '@figatellultimate/search/scripts APPLE_PLATFORM',
     '@figatellultimate/site SITEMAP_MAX_URLS',
+    '@figatellultimate/site/blog POSTS_SELECTION',
     '@figatellultimate/site/blog SORTS',
     '@figatellultimate/themes SITE_THEMES',
     '@figatellultimate/themes SITE_PALETTES',

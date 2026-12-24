@@ -16,20 +16,20 @@ import { join } from 'node:path';
 import { benchmarkHistory, benchmarkSnapshot } from './benchmark-history.ts';
 import { renderBenchmarksDashboard } from './benchmarks.ts';
 import { renderExampleDashboard } from './example.ts';
+import { renderGitflowDashboard } from './gitflow.ts';
 import { renderGraphsDashboard } from './graphs.ts';
-import { f, renderDashboardPage, str, type PreviousRunLink } from './kit.ts';
+import { renderDashboardPage, type DashboardRun } from './kit.ts';
 import { renderLighthouseDashboard } from './lighthouse.ts';
 import { renderLoadDashboard } from './load.ts';
+import { packageHistory } from './package-history.ts';
+import { renderPackagesDashboard } from './packages.ts';
 import { renderRoadmapDashboard } from './roadmap.ts';
 import { renderScaffoldingDashboard } from './scaffolding.ts';
 
-export interface BuildDashboardInput {
+export interface BuildDashboardInput extends DashboardRun {
   readonly family: string;
   readonly markdown: string;
   readonly assetsDir?: string | undefined;
-  readonly run?: string | undefined;
-  readonly backRoot?: string | undefined;
-  readonly previousRuns?: readonly PreviousRunLink[] | undefined;
   readonly history?: readonly { readonly name: string; readonly markdown: string }[] | undefined;
 }
 
@@ -43,19 +43,32 @@ function readJsonFile(path: string): unknown {
   }
 }
 
-/** Seed the first archive from the previous publication before replacing the heavy assets. */
+/** Adds this run's figures to the archive of the previous publication, before its heavy assets are replaced. */
 export function nextBenchmarkHistory(previous: string, assets: string, run: string, published: string) {
-  let recorded = readJsonFile(join(previous, 'benchmark-history.json'));
+  return benchmarkHistory(
+    readJsonFile(join(previous, 'benchmark-history.json')),
+    benchmarkSnapshot(readJsonFile(join(assets, 'benchmark.json')), run, published),
+  );
+}
 
-  if (recorded === undefined) {
-    const meta = readJsonFile(join(previous, '..', '..', '_history', 'benchmarks.json'));
-    const last = str(f(f(meta, 'run'), 'number'));
+/**
+ * The packages' weights over time, this run's added to those already published.
+ *
+ * @param previous - The folder of the published dashboard's data.
+ * @param assets - The folder of this run's data.
+ * @param run - The run's id.
+ * @param published - When it is published.
+ * @returns The history; empty without the run's report.
+ *
+ * @example
+ * nextPackageHistory('previous/files', 'files', '42', '2026-12-23T10:00:00Z');
+ */
+export function nextPackageHistory(previous: string, assets: string, run: string, published: string) {
+  const data = readJsonFile(join(assets, 'packages.json'));
 
-    if (last !== '')
-      recorded = [benchmarkSnapshot(readJsonFile(join(previous, 'benchmark.json')), last, str(f(meta, 'published')))];
-  }
+  if (data === undefined) return [];
 
-  return benchmarkHistory(recorded, benchmarkSnapshot(readJsonFile(join(assets, 'benchmark.json')), run, published));
+  return packageHistory(readJsonFile(join(previous, 'package-history.json')), data, run, published);
 }
 
 function readTextFile(path: string): string | undefined {
@@ -70,11 +83,13 @@ function readTextFile(path: string): string | undefined {
 
 /** The workflow publishing each dashboard: its file under `.github/workflows/` and its name on GitHub. */
 export const DASHBOARD_WORKFLOWS = {
+  'arch-graphs': { file: 'graphs.yml', name: 'Graphs' },
   benchmarks: { file: 'benchmarks.yml', name: 'Benchmarks' },
   example: { file: 'example.yml', name: 'Example app' },
-  graphs: { file: 'graphs.yml', name: 'Graphs' },
+  gitflow: { file: 'gitflow.yml', name: 'Gitflow' },
   lighthouse: { file: 'lighthouse.yml', name: 'Lighthouse' },
   load: { file: 'load.yml', name: 'Load test' },
+  packages: { file: 'packages.yml', name: 'Packages' },
   roadmap: { file: 'roadmap.yml', name: 'Roadmap' },
   scaffolding: { file: 'scaffold.yml', name: 'Scaffolding' },
 } as const;
@@ -123,7 +138,13 @@ export function missingDashboard(
  * @returns Complete HTML document string, or `undefined` when the family has no dedicated dashboard or lacks data.
  */
 export function buildFamilyDashboard(input: BuildDashboardInput): string | undefined {
-  const opts = { run: input.run, backRoot: input.backRoot, previousRuns: input.previousRuns };
+  const opts: DashboardRun = {
+    run: input.run,
+    backRoot: input.backRoot,
+    previousRuns: input.previousRuns,
+    latestRun: input.latestRun,
+    published: input.published,
+  };
 
   switch (input.family) {
     case 'benchmarks': {
@@ -143,7 +164,7 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
       return data === undefined ? undefined : renderLoadDashboard(data, opts);
     }
 
-    case 'graphs': {
+    case 'arch-graphs': {
       const data = input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'graphs.json'));
 
       const history =
@@ -154,11 +175,25 @@ export function buildFamilyDashboard(input: BuildDashboardInput): string | undef
       return data === undefined ? undefined : renderGraphsDashboard(data, { ...opts, history, architectureMd: archMd });
     }
 
+    case 'packages': {
+      const [data, history] = ['packages.json', 'package-history.json'].map((file) =>
+        input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, file)),
+      );
+
+      return renderPackagesDashboard(data, history, opts);
+    }
+
     case 'lighthouse':
       return renderLighthouseDashboard(input.markdown, { ...opts, history: input.history });
 
     case 'example':
       return renderExampleDashboard(input.markdown, opts);
+
+    case 'gitflow':
+      return renderGitflowDashboard(
+        input.assetsDir === undefined ? undefined : readJsonFile(join(input.assetsDir, 'gitflow.json')),
+        opts,
+      );
 
     case 'roadmap':
       return renderRoadmapDashboard(input.markdown, opts);

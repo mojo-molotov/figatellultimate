@@ -6,7 +6,7 @@ Policies and operational runbooks for versioning, deprecating, rolling back, and
 
 ### Public surface covered by SemVer
 
-Every breaking change to any of the following requires a **`major`** changeset:
+Every breaking change to any of the following requires a **`major`** changeset, a **`minor`** one before 1.0 (`missingBumpOf` in `tooling/package-report.ts` asks for it):
 
 - Exported functions, components, hooks, classes, and types from any public entry point in `packages/*/package.json#exports`.
 - CLI commands, flags, exit codes, and documented output formats (`@figatellultimate/cli`, `create-figatellultimate`).
@@ -14,13 +14,13 @@ Every breaking change to any of the following requires a **`major`** changeset:
 - Styling APIs: `data-slot` attributes and CSS custom properties checked by `tooling/styling-breaks.ts`.
 - Minimum supported runtime (`engines.node`, currently `>=24`).
 
-Backwards-compatible additions use `minor`; bug fixes and internal improvements that affect published output use `patch`. Test-only changes under `packages/*` use an empty changeset (`---\n---\n`).
+Backwards-compatible additions use `minor`, `patch` before 1.0, where a `minor` is announced as a change that may break; bug fixes and internal improvements that affect published output use `patch`. Test-only changes under `packages/*` use an empty changeset (`---\n---\n`).
 
 ### Deprecation process
 
-1. **Mark & warn:** annotate deprecated APIs with `@deprecated` JSDoc explaining the replacement, and log a runtime warning where appropriate.
+1. **Mark & warn:** annotate deprecated APIs with `@deprecated` JSDoc explaining the replacement. The libraries print nothing: only the CLI can warn.
 2. **Notice period:** keep deprecated APIs working for at least **one minor release** before removal.
-3. **Removal:** remove deprecated APIs only in a `major` release accompanied by a changeset describing the migration step.
+3. **Removal:** remove deprecated APIs only in a `major` release, a `minor` one before 1.0, accompanied by a changeset describing the migration step.
 
 ## Choosing a response to a faulty release
 
@@ -49,7 +49,7 @@ npm deprecate <pkg>@<bad-version> "Regression in <area>. Use <good-version> or u
 ```
 
 4. Leave the Git tag and GitHub Release intact as historical record; mark the GitHub Release body with a warning pointing to the fallback version and tracking issue.
-5. Prepare the fix on `fix/<slug>` → PR into `dev` with a `patch` changeset, then promote `dev` → `main` to publish the fixed release (which automatically advances `latest`).
+5. Prepare the fix on `fix/<slug>` → PR into `dev` with a `patch` changeset, then publish it as the npm-release skill says, which advances `latest`; a fix that cannot wait for `dev` goes on `hotfix/<name>`, from `main`.
 
 ## Runbook: Deprecate a bad npm release
 
@@ -61,7 +61,7 @@ npm deprecate <pkg>@<bad-version> "Defective release: <short reason>. Upgrade to
 
 2. If no fixed release is ready yet, repoint `latest` to the previous safe version with `npm dist-tag add <pkg>@<safe-version> latest`.
 3. Communicate user guidance on the GitHub Release notes and the tracking issue: affected versions, impact, safe workaround, and target fix version.
-4. Ship a fixed `patch` release through the standard `dev` → `main` Changesets flow so `latest` moves cleanly forward.
+4. Ship a fixed `patch` release the same way so `latest` moves cleanly forward.
 
 ## Runbook: Recover from a partially published release
 

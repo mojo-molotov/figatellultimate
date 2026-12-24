@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Graphs, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Graphs, Packages, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
 ---
 
 # Triaging CI
@@ -21,9 +21,11 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
 | Security | `security.yml` | weekly, dispatch | CodeQL on the code and the workflows, the tests of hostile input; an alert's place is in the Security tab only | `pnpm test:security` |
 | Graphs | `graphs.yml` | push to dev changing a package's `src/` or the generator, dispatch on dev | who imports whom, drawn for the reports' site | `pnpm graphs` |
+| Packages | `packages.yml` | push to dev changing a package, a changeset or the generator, dispatch on dev | exports, weight and changesets against the version on npm; informs, never fails on what it finds | `pnpm build`, then `pnpm package:report` |
+| Gitflow | `gitflow.yml` | started by `train-merge.ts` and `main-merge.ts`, daily, push to dev changing the generator, dispatch on dev | what each train and batch carried and what is on its way, read from GitHub and git | `pnpm gitflow:report` |
 | Roadmap | `roadmap.yml` | daily, push to dev changing the generator, dispatch on dev | public roadmap generated from GitHub milestones | `pnpm roadmap` |
 | Train notice | `train-notice.yml` | the end of a pull request's CI, when green | the comment that says a pull request arrives on a train; the status `Joins dev on a train`, for trains and the back-merge of `main` | `node tooling/train-notice.ts <sha>`, which writes on GitHub |
-| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | `node .claude/skills/npm-release/scripts/local-registry.mts` |
+| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | "A real run" of the `scaffold-brick` skill: pack, serve from a local registry, create a site |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
 | Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |
 | Release | `release.yml` | dispatch only | the packages packed, then installed from a local registry on Linux and Windows; published to npm in `release` mode only, which the user starts | the npm-release skill, Step 5 |
@@ -69,6 +71,8 @@ Before a batch of `dev` goes to `main`, Browsers, Example app, macOS, Security a
 ## Guardrails
 
 - Re-run a job only for the infra bucket, and only once. A second identical failure is not infra.
+- **A script that only reads GitHub asks again on a 5xx.** The Gitflow report's first run died of one 502, and its page would have waited a day. `askingAgain` (`tooling/gitflow-report.ts`) is for reads alone: a merge or a status asked twice could be done twice. Time the call before blaming its weight: that page took one second.
+- **A new workflow is run for real once merged**, and its page opened: its tests never met GitHub.
 - A run of main or dev is never cancelled by a newer one (`cancel-in-progress` only for pull requests): if one was, the workflow drifted.
 - A workflow file in a fix follows its rules: actions outside `actions/` pinned to a full commit SHA with the version in a comment, `fail-fast: false` on every matrix.
 - Never print a whole log into the conversation: the report, `grep`, then a few lines around a match.

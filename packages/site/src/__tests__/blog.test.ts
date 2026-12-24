@@ -5,11 +5,13 @@ import {
   authorPillOf,
   blogArchiveOf,
   blogCardsOf,
+  blogEditorialOf,
   blogJsonFeedOf,
   blogRssOf,
   blogSectionsOf,
   blogSeriesBadgeOf,
   blogSeriesOf,
+  chunkCountOf,
   defineBlogListing,
   itemsOf,
   listingFacets,
@@ -89,13 +91,43 @@ describe('@figatellultimate/site/blog', () => {
     expect(items.map((item) => item.byDate)).toEqual([0, 1]);
     expect(splitBlogIndex(items).base).toBe('/blog/');
 
+    const inIndex = (post: { readonly url: string; readonly data: object }, locale = 'en') => ({
+      locale,
+      reserved: false,
+      url: post.url,
+      load: () => Promise.resolve({ data: { ...post.data } }),
+    });
+
     const archive = await blogArchiveOf(
-      posts.map((post) => ({ locale: 'en', reserved: false, url: post.url, load: () => Promise.resolve(post) })),
+      [
+        ...posts.map((post) => inIndex(post)),
+        inIndex({ url: '/fr/blog/a', data: { heading: 'Alpha en français', publishedAt: '2026-01-10' } }, 'fr'),
+        { ...inIndex({ url: '/blog/r', data: { heading: 'Reserved', publishedAt: '2026-01-10' } }), reserved: true },
+      ],
       'en',
       fields,
     );
 
-    expect(archive[0]?.entries.map((entry) => entry.title)).toEqual(['Beta', 'Alpha']);
+    expect(archive.map(({ entries }) => entries.map((entry) => entry.title))).toEqual([['Beta', 'Alpha']]);
+
+    // The conventional names, when no field is configured; the address for a post without a title.
+    const plain = [{ url: '/blog/c', data: { date: '2026-02-01' }, terms: { authors: ['ada'], tags: ['ts'] } }];
+    const plainOptions = { locale: 'en', labels: { tags: '', authors: '', more: '' }, tag: (key: string) => key };
+
+    expect(
+      blogCardsOf(plain, { ...plainOptions, authors: [{ key: 'ada', name: 'Ada', url: '/authors/ada' }] })['/blog/c'],
+    ).toMatchObject({
+      title: '/blog/c',
+      date: '2026-02-01',
+      tags: [{ key: 'ts', label: 'ts' }],
+      authors: [{ key: 'ada' }],
+    });
+    expect(itemsOf(plain, 'en')[0]).toMatchObject({ tags: ['ts'], authors: ['ada'] });
+    expect(blogEditorialOf({ url: '/blog/c', data: {} }, {})).toEqual({
+      title: '/blog/c',
+      date: '',
+      updated: undefined,
+    });
     expect(listingFacets(['authors', 'series', 'tags'])).toEqual(['tags', 'authors']);
   });
 
@@ -137,6 +169,23 @@ describe('@figatellultimate/site/blog', () => {
     );
 
     expect((await listing.batch([{ url: post.url }], 'en')).keys).toEqual(['/blog/x']);
+
+    // A term shared with other collections: its page lists them all, a listing of the blog takes its own.
+    const shared = [
+      { collection: 'pages', item: { url: '/docs/x' } },
+      { collection: 'blog', item: { url: '/blog/y' } },
+      { item: { url: '/blog/z' } },
+    ];
+
+    const keysFor = async (collection?: string) => {
+      const any = (url: string) => Promise.resolve({ ...post, url });
+      const of = defineBlogListing(any, () => Promise.resolve({}), undefined, undefined, collection);
+
+      return (await of.batch(shared, 'en')).keys;
+    };
+
+    expect(await keysFor('blog')).toEqual(['/blog/y', '/blog/z']);
+    expect(await keysFor()).toEqual(['/docs/x', '/blog/y', '/blog/z']);
   });
 
   it('splits the index of a long listing, each card in the one chunk of its position', async () => {
@@ -170,6 +219,10 @@ describe('@figatellultimate/site/blog', () => {
 
     expect(index.strategy).toBe('split');
     expect(index).not.toHaveProperty('cards');
+    expect(chunkCountOf(posts.length)).toBe(Math.ceil(posts.length / CARD_CHUNK));
+    // A short one carries its cards itself.
+    expect((await listing.index(posts.slice(0, 2), 'en')).strategy).toBe('whole');
+    expect(chunkCountOf(2)).toBe(0);
 
     const [first, second] = await Promise.all([listing.chunk(posts, 'en', 0), listing.chunk(posts, 'en', 1)]);
 
@@ -261,6 +314,41 @@ describe('@figatellultimate/site/blog', () => {
     expect(xml).toContain('<category>label:news.title</category>');
     expect(xml).toContain('<category>series:intro</category>');
     expect(xml).toContain('<dc:creator>author:ada</dc:creator>');
+
+    // Each source of categories is enough by itself.
+    const post = {
+      url: '/blog/news/launch',
+      locale: 'en',
+      alternates: {},
+      reserved: false,
+      segments: { category: 'news' },
+      terms: { tags: ['release'], authors: [], series: ['intro'] },
+      load: () => Promise.resolve({ data: { title: 'Launch', date: '2026-02-01' } }),
+    };
+
+    for (const [source, category] of [
+      [{ tag: (key: string) => `tag:${key}` }, 'tag:release'],
+      [{ series: (key: string) => `series:${key}` }, 'series:intro'],
+      [
+        {
+          findFolder: () => ({ label: 'news.title' }),
+          urlOf: (_locale: string, segments: readonly string[]) => segments.join('/'),
+          label: (key: string) => `label:${key}`,
+        },
+        'label:news.title',
+      ],
+    ] as const) {
+      const feed = await blogJsonFeedOf({
+        locale: 'en',
+        index: [post],
+        fields: { title: 'title', publishedTime: 'date' },
+        site: { origin: 'https://example.com', name: 'Example', defaultLocale: 'en' },
+        channel: { title: 'Blog', description: 'Posts', url: '/blog' },
+        ...source,
+      });
+
+      expect(feed.items[0]?.tags).toEqual([category]);
+    }
 
     const frenchSummary = 'C’est prêt\u00a0: «\u00a0bravo\u00a0»\u202f!';
     let unloadedCalled = false;
@@ -513,6 +601,28 @@ describe('@figatellultimate/site/blog', () => {
       posts: [card],
       more: { href: '/blog/news/releases', text: 'See 5' },
     });
+
+    // No link to more: a folder shown whole, one of another level, one without a page, or no text for it.
+    const moreOf = async (folder: Omit<typeof sub, 'url'> & { readonly url?: string }, withMore = true) => {
+      const sections = await blogSectionsOf([folder], {
+        root: false,
+        loadPosts: () => Promise.resolve([]),
+        cardsOf: () => Promise.resolve({}),
+        label: (key) => key,
+        ...(withMore ? { more: (count: number) => `See ${String(count)}` } : {}),
+      });
+
+      return Object.values(sections).map(({ more }) => more);
+    };
+
+    const { level, label, segments, messages, image, total, latest } = sub;
+    const withoutPage = { level, label, segments, messages, image, total, latest };
+
+    expect(await moreOf({ ...sub, total: 1 })).toEqual([undefined]);
+    expect(await moreOf({ ...sub, total: 2 })).toEqual([{ href: sub.url, text: 'See 2' }]);
+    expect(await moreOf({ ...sub, level: 'category' })).toEqual([undefined]);
+    expect(await moreOf(withoutPage)).toEqual([undefined]);
+    expect(await moreOf(sub, false)).toEqual([undefined]);
   });
 
   it('terminates with an empty base when splitBlogIndex receives mixed slash and non-slash URLs', () => {
@@ -523,5 +633,18 @@ describe('@figatellultimate/site/blog', () => {
 
     expect(split.base).toBe('');
     expect(split.items.map(([slug]) => slug)).toEqual(['/blog/a', 'relative-b']);
+
+    const nested = splitBlogIndex(
+      ['/fr/blog/news/a', '/fr/blog/news/b', '/fr/blog/c'].map((url, index) => ({
+        url,
+        tags: [],
+        authors: [],
+        byDate: index,
+        byTitle: index,
+      })),
+    );
+
+    expect(nested.base).toBe('/fr/blog/');
+    expect(nested.items.map(([slug]) => slug)).toEqual(['news/a', 'news/b', 'c']);
   });
 });

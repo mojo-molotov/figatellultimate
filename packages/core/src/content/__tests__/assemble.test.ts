@@ -113,6 +113,32 @@ describe('assemble', () => {
     expect(entry?.terms).toEqual({ tags: ['cello'], authors: ['Arnaud'] });
   });
 
+  it('warns about each text of the metadata written empty, and keeps the page', () => {
+    const collections = {
+      blog: defineCollection({
+        ...blogWithContent,
+        testOnly: [],
+        metadata: { title: 'title', metaTitle: 'title', description: 'summary', image: 'cover' },
+      }),
+    };
+
+    const { diagnostics, entries } = run(
+      ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx'],
+      [
+        post('cat/sub/a.mdx', { title: '', summary: ' \u00a0', cover: '\n', other: '' }),
+        post('cat/sub/b.mdx', { title: 'B', summary: 'About b.', cover: '/b.png' }),
+        // Left out, which is a choice.
+        post('cat/sub/c.mdx', { title: undefined }),
+      ],
+      { collections },
+    );
+
+    expect(diagnostics.map((d) => [d.code, d.severity, d.sourcePath, d.data])).toEqual(
+      ['cover', 'summary', 'title'].map((field) => ['empty-metadata-field', 'warning', 'cat/sub/a.mdx', { field }]),
+    );
+    expect(entries).toHaveLength(3);
+  });
+
   it('warns above a single Unicode length threshold for mounted articles in every locale', () => {
     // A decomposed accent, a Windows line break and an astral character each count once after normalization.
     const at = `${'文'.repeat(34_997)}e\u0301\r\n🌍`;
@@ -194,7 +220,7 @@ describe('assemble', () => {
     };
 
     const documents = [
-      post('cat/sub/ok.mdx', { title: 'Ok', metadescription: 'Fine', date: '2026-11-12' }),
+      post('cat/sub/ok.mdx', { title: 'Ok', metadescription: 'Fine', date: '2026-11-12', tags: ['cello'] }),
       post('cat/sub/bad.mdx', { title: 3, metaTitle: false, metadescription: ['no'], draft: 'yes' }),
     ];
 
@@ -226,7 +252,7 @@ describe('assemble', () => {
         hidden: false,
         canonical: 'https://example.com/elsewhere',
       }),
-      post('cat/sub/bad.mdx', { updated: 20261112, robots: 'hide', hidden: 'true', canonical: 'elsewhere' }),
+      post('cat/sub/bad.mdx', { updated: 20261112, robots: 'noindex, hide', hidden: 'true', canonical: 'elsewhere' }),
       // A day past its month's end, which `Date` would roll over to March; a port no URL can have.
       post('cat/sub/rolled.mdx', { updated: '2026-02-31', canonical: 'https://example.com:99999/page' }),
     ];
@@ -396,13 +422,20 @@ describe('assemble', () => {
     ]);
   });
 
-  it('is deterministic: the output does not depend on the order of the documents', () => {
-    const paths = ['cat/sub/a.mdx', 'cat/sub/b.mdx', 'cat/sub/c.mdx'];
-    const documents = paths.map((p) => post(p, { tags: ['cello'] }));
-    const reversed = [...documents].reverse();
+  it('is deterministic: the output does not depend on the order of the files, nor of the documents', () => {
+    const documents = [
+      ...['a', 'b'].map((name) => post(`cat/sub/${name}.mdx`, { tags: ['cello'] })),
+      ...['c', 'd'].map((name) => post(`cat/sub/${name}.mdx`, { draft: true })),
+      ...['e', 'f'].map((name) => post(`cat/sub/${name}.mdx`, { tags: ['cell'] })),
+    ];
 
-    expect(reversed).not.toEqual(documents);
-    expect(run(paths, reversed)).toEqual(run(paths, documents));
+    const paths = documents.map(({ sourcePath }) => sourcePath);
+    const forward = run(paths, documents, { environment: production });
+    const backward = run([...paths].reverse(), [...documents].reverse(), { environment: production });
+
+    // Precondition: pages, exclusions and errors, two of each.
+    expect([forward.entries, forward.excluded, forward.diagnostics].map((list) => list.length)).toEqual([2, 2, 2]);
+    expect(backward).toEqual(forward);
   });
 
   it('returns frozen data and never an absolute path @allure.label.severity:critical', () => {
@@ -488,7 +521,7 @@ describe('ordered taxonomies (series)', () => {
     entry: 'post',
     base: 'blog',
     grammar: [locale(), slug()],
-    references: { series: 'series' },
+    references: { series: 'series', sequel: 'series' },
   });
 
   const run = (docs: readonly { readonly sourcePath: string; readonly data: Readonly<Record<string, unknown>> }[]) =>
@@ -511,28 +544,40 @@ describe('ordered taxonomies (series)', () => {
       { sourcePath: 'b.mdx', data: { series: 'saga', seriesOrder: 2 } },
       { sourcePath: 'en/a.mdx', data: { series: 'saga', seriesOrder: 1 } },
       { sourcePath: 'standalone.mdx', data: {} },
+      // Two fields naming the same term: one entry, at one place.
+      { sourcePath: 'twice.mdx', data: { series: 'saga', sequel: 'saga', seriesOrder: 3 } },
     ]);
 
     expect(assembly.diagnostics).toEqual([]);
-    expect(assembly.entries).toHaveLength(4);
+    expect(assembly.entries).toHaveLength(5);
   });
 
   it('reports invalid order values, orphan orders, multi-term ordered references, and duplicate orders per locale', () => {
     const assembly = run([
       { sourcePath: 'bad-order.mdx', data: { series: 'saga', seriesOrder: 0 } },
+      { sourcePath: 'half-order.mdx', data: { series: 'saga', seriesOrder: 1.5 } },
       { sourcePath: 'orphan.mdx', data: { seriesOrder: 1 } },
       { sourcePath: 'multi.mdx', data: { series: ['saga', 'guide'], seriesOrder: 1 } },
-      { sourcePath: 'dup-1.mdx', data: { series: 'saga', seriesOrder: 2 } },
-      { sourcePath: 'dup-2.mdx', data: { series: 'saga', seriesOrder: 2 } },
+      // Three claim the first place.
+      { sourcePath: 'dup-1.mdx', data: { series: 'saga', seriesOrder: 1 } },
+      { sourcePath: 'dup-3.mdx', data: { series: 'saga', seriesOrder: 1 } },
+      { sourcePath: 'dup-2.mdx', data: { series: 'saga', seriesOrder: 1 } },
     ]);
 
     expect(assembly.diagnostics.map((d) => [d.sourcePath, d.code])).toEqual([
       ['bad-order.mdx', 'invalid-taxonomy-order'],
       ['dup-1.mdx', 'duplicate-taxonomy-order'],
       ['dup-2.mdx', 'duplicate-taxonomy-order'],
+      ['dup-3.mdx', 'duplicate-taxonomy-order'],
+      ['half-order.mdx', 'invalid-taxonomy-order'],
       ['multi.mdx', 'invalid-taxonomy-reference'],
       ['orphan.mdx', 'orphan-taxonomy-order'],
     ]);
+    expect(assembly.diagnostics.find(({ sourcePath }) => sourcePath === 'dup-1.mdx')?.data).toMatchObject({
+      term: 'saga',
+      order: 1,
+      others: ['dup-2.mdx', 'dup-3.mdx'],
+    });
   });
 });
 
@@ -644,11 +689,13 @@ describe('assemble: scheduled articles', () => {
     };
 
     const now = Date.parse('2026-12-21T12:00:00Z');
-    const paths = ['cat/sub/past.mdx', 'cat/sub/future.mdx', 'cat/sub/undated.mdx'];
+    const paths = ['cat/sub/past.mdx', 'cat/sub/now.mdx', 'cat/sub/future.mdx', 'cat/sub/undated.mdx'];
 
     const docs = [
       post('cat/sub/past.mdx', { date: '2026-12-20' }),
-      post('cat/sub/future.mdx', { date: '2026-12-25' }),
+      // Published at this very second, and one second later.
+      post('cat/sub/now.mdx', { date: '2026-12-21T12:00:00Z' }),
+      post('cat/sub/future.mdx', { date: '2026-12-21T12:00:01Z' }),
       post('cat/sub/undated.mdx'),
     ];
 
@@ -666,6 +713,7 @@ describe('assemble: scheduled articles', () => {
     });
 
     expect(prod.entries.map((entry) => entry.descriptor.sourcePath)).toEqual([
+      'cat/sub/now.mdx',
       'cat/sub/past.mdx',
       'cat/sub/undated.mdx',
     ]);
@@ -688,6 +736,7 @@ describe('assemble: scheduled articles', () => {
 
     expect(dev.entries.map((entry) => entry.descriptor.sourcePath)).toEqual([
       'cat/sub/future.mdx',
+      'cat/sub/now.mdx',
       'cat/sub/past.mdx',
       'cat/sub/undated.mdx',
     ]);

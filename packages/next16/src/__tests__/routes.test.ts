@@ -235,7 +235,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(xml).not.toContain('/hidden');
   });
 
-  it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, with their respective content types @allure.label.tag:navigation', async () => {
+  it('ardRoute and aiCatalogRoute serve the agent catalog, prerendered, as the media type both conventions ask for @allure.label.tag:navigation', async () => {
     const catalog = () => ({
       specVersion: '0.9' as const,
       host: { displayName: 'Example' },
@@ -250,7 +250,7 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
     expect(aiCatalogRoute(catalog).generateStaticParams()).toEqual([{}]);
 
     expect(ard.status).toBe(200);
-    expect(ard.headers.get('content-type')).toContain('application/json');
+    expect(ard.headers.get('content-type')).toBe('application/ai-catalog+json; charset=utf-8');
     expect(await ard.json()).toEqual({ specVersion: '0.9', host: { displayName: 'Example' }, entries: [] });
 
     expect(ai.status).toBe(200);
@@ -377,6 +377,39 @@ describe('llmsTxtRoute, llmsFullRoute, blogFeedRoute and oembedUrlOf', () => {
         expect((await get(rss, `/fr/feed.xml${search}`)).status).toBe(404);
       },
     );
+
+    it.each([
+      [404, 'which only a post marked noindex carries', {}],
+      // There the flag says nothing of the post itself: the feed of a collection left out of search engines stays.
+      [200, 'when the whole collection is left out of search engines', { indexed: false }],
+    ])('%i to a term %s', async (status, _, more) => {
+      const unlisted = post('unlisted', 'Discret', '2026-11-30', { labels: ['quiet'], authors: ['cleo'] });
+
+      const quiet = {
+        ...options,
+        index: [...index, unlisted],
+        fields: { ...options.fields, ...more },
+        urls: [
+          ...options.urls,
+          {
+            kind: 'entry' as const,
+            collection: 'blog',
+            locale: 'fr',
+            key: 'unlisted',
+            url: unlisted.url,
+            alternates: {},
+            indexed: false,
+          },
+        ],
+      };
+
+      const route = blogFeedRoute(quiet);
+      const bound = blogFeedRoute({ ...quiet, term: { field: 'labels', value: 'quiet' } });
+
+      expect((await get(bound, '/fr/feed.xml')).status).toBe(status);
+      expect((await get(route, '/fr/feed.xml?authors=cleo')).status).toBe(status);
+      expect((await get(route, '/fr/feed.xml?tags=quiet')).status).toBe(status);
+    });
 
     it.each(['?tags=corse', '?series=tour'])('404 to %s once no post has the field at all', async (search) => {
       const bare = index.map((item) => ({ ...item, terms: {} }));

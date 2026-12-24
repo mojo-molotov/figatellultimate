@@ -1,6 +1,6 @@
 /**
  * `@figatellultimate/next16/kit/blog`: turnkey Next.js 16 blog composition factory (`createNextBlog`), interactive
- * listings, blog loaders and label helpers, server folder/author/series pages and post chrome.
+ * listings, blog loaders and label helpers, server folder/author/tag/series pages and post chrome.
  */
 export {
   formatPaginationLabels,
@@ -45,11 +45,15 @@ export {
   NextAuthorPage,
   NextBlogFolderPage,
   NextSeriesPage,
+  NextTagListPage,
+  NextTagPage,
   renderBlogCards,
   type NextAuthorPageProps,
   type NextBlogFolderPageProps,
   type NextSeriesPageProps,
   type NextSeriesPartItem,
+  type NextTagListPageProps,
+  type NextTagPageProps,
 } from './blog-pages.js';
 export {
   NextPostFooter,
@@ -76,4 +80,5 @@ export {
   type NextBlogKit,
   type NextBlogPost,
   type NextSeriesTermPage,
+  type NextTagTermPage,
 } from './create-blog.js';

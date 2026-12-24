@@ -1,10 +1,17 @@
 /**
  * Term pages: a taxonomy's terms mounted like entries (an author's page), each in the locales where it is used.
  *
- * Key design decision: a term referenced by more entries than its taxonomy's page size (`pages.perPage`) is mounted
- * once per slice, as a folder is: its first page at its own URL, the next ones at `…/page/2`, `…/page/3`. Each page is
- * prerendered with its slice only; an author of thousands of posts once weighed megabytes of HTML in a single page.
- * Each page is one more term page: mounted, in the sitemap, translated and checked for collisions.
+ * Key design decisions:
+ *     - A term no published entry uses has no page, so a listing is never empty. One used by a single entry has its
+ *       page, indexed like the others: its address must not appear and vanish as entries come and go. Rejected: a
+ *       threshold, which would break the links to a term whose entries fall below it.
+ *     - A term referenced by more entries than its taxonomy's page size (`pages.perPage`) is mounted once per slice, as
+ *       a folder is: its first page at its own URL, the next ones at `…/page/2`, `…/page/3`. Each page is prerendered
+ *       with its slice only; an author of thousands of posts once weighed megabytes of HTML in a single page. Each page
+ *       is one more term page: mounted, in the sitemap, translated and checked for collisions.
+ *
+ *     - The list of a taxonomy's terms gives way to a page the site wrote at its address: a site that had one before
+ *       its tags had pages keeps it, and the command says so (`own-root`). Rejected: a collision, which would stop it.
  *
  * Invariants, checked by `term-pages.test.ts`:
  *     - A term page exists only where a kept entry references the term, and each URL once.
@@ -12,7 +19,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import type { Locales } from '../declarations/locales.js';
-import type { Taxonomy } from '../declarations/taxonomy.js';
+import { termListOptionsOf, type Taxonomy } from '../declarations/taxonomy.js';
 import type { FolderPage } from '../paths/folders.js';
 import { createUrlBuilder, type UrlBuilder } from '../paths/url.js';
 import { diagnostic, type TermPageCollisionDiagnostic } from '../shared/diagnostics.js';
@@ -32,6 +39,8 @@ export interface TermPage {
   readonly pages: number;
   /** The URL of the term's first page. */
   readonly first: string;
+  /** How many entries reference the term, on all its pages. */
+  readonly entries: number;
   /** The URL of its index (`pages.index`), shared by every page of a paginated term: `/<index>/<term>`. */
   readonly index?: string;
 }
@@ -68,8 +77,12 @@ const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
  */
 export function termPagesOf(input: TermPagesInput): readonly TermPage[] {
   const urls = input.urls ?? createUrlBuilder(input.locales);
+
   // Each term's first page, and the entries referencing it there (an entry naming it in two fields counts once).
-  const firsts = new Map<string, { page: Omit<TermPage, 'pages'>; entries: Set<string>; perPage?: number }>();
+  const firsts = new Map<
+    string,
+    { page: Omit<TermPage, 'pages' | 'entries'>; entries: Set<string>; perPage?: number }
+  >();
 
   for (const entry of input.entries) {
     const { descriptor } = entry;
@@ -112,7 +125,7 @@ export function termPagesOf(input: TermPagesInput): readonly TermPage[] {
     const pages = perPage === undefined ? 1 : Math.max(1, Math.ceil(entries.size / perPage));
 
     return Array.from({ length: pages }, (_, index): TermPage => {
-      if (index === 0) return Object.freeze({ ...page, pages });
+      if (index === 0) return Object.freeze({ ...page, pages, entries: entries.size });
 
       const route = `${page.route}/${urls.options.page}/${String(index + 1)}`;
 
@@ -122,11 +135,64 @@ export function termPagesOf(input: TermPagesInput): readonly TermPage[] {
         url: urls.url({ locale: page.locale, route }),
         page: index + 1,
         pages,
+        entries: entries.size,
       });
     });
   });
 
   return Object.freeze(sliced.sort((a, b) => compare(a.url, b.url)));
+}
+
+/** The page listing a taxonomy's terms in one locale, at the root of their pages. */
+export interface TermList {
+  readonly taxonomy: string;
+  readonly locale: string;
+  /** URL without locale prefix (`'/tags'`). */
+  readonly route: string;
+  readonly url: string;
+  /** The terms with a page in this locale, by key: the reader's order needs their names, which the messages hold. */
+  readonly terms: readonly { readonly term: string; readonly url: string; readonly entries: number }[];
+}
+
+/**
+ * The lists of terms: one per taxonomy that asks for it (`pages.root`) and locale where a term has a page.
+ *
+ * @param input - What the term pages were computed from.
+ * @param pages - The term pages (`termPagesOf`).
+ * @param folders - The folder pages.
+ * @returns The lists, in the order of their terms' pages; none where an entry or a folder page has the address.
+ *
+ * @example
+ * termListsOf(input, termPagesOf(input), folders); // [{ taxonomy: 'tags', url: '/tags', terms: [{ term: 'guide', … }], … }]
+ */
+export function termListsOf(
+  input: TermPagesInput,
+  pages: readonly TermPage[],
+  folders: readonly FolderPage[],
+): readonly TermList[] {
+  const urls = input.urls ?? createUrlBuilder(input.locales);
+  const lists = new Map<string, TermList & { terms: { term: string; url: string; entries: number }[] }>();
+
+  for (const { taxonomy, locale, term, url, page, entries } of pages) {
+    const declared = input.taxonomies[taxonomy]?.pages;
+
+    if (page > 1 || declared === null || declared === undefined || termListOptionsOf(declared) === undefined) continue;
+
+    const route = `/${declared.base}`;
+    const address = urls.url({ locale, route });
+    const list = lists.get(address) ?? { taxonomy, locale, route, url: address, terms: [] };
+
+    list.terms.push({ term, url, entries });
+    lists.set(address, list);
+  }
+
+  const written = input.entries
+    .map(({ descriptor }) => descriptor)
+    .filter(({ collection }) => input.collections[collection]?.mounted === true);
+
+  for (const page of [...written, ...folders]) lists.delete(urls.url(page));
+
+  return Object.freeze([...lists.values()]);
 }
 
 /**

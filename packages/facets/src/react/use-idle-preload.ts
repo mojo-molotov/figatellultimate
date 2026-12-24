@@ -17,6 +17,8 @@ export interface IdlePreloadOptions {
   readonly skipMedia?: string | null | undefined;
   /** Fallback `setTimeout` delay in milliseconds when `requestIdleCallback` is absent; default `1000`. */
   readonly fallbackDelay?: number | undefined;
+  /** Longest wait in milliseconds for the browser to be idle, past which it loads anyway; no limit by default. */
+  readonly maxDelay?: number | undefined;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface IdlePreloadOptions {
  * useIdlePreload(() => import('./section-pagination'));
  */
 export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloadOptions = {}): void {
-  const { skipMedia = DEFAULT_PHONE_MEDIA, fallbackDelay = DEFAULT_IDLE_PRELOAD_DELAY } = options;
+  const { skipMedia = DEFAULT_PHONE_MEDIA, fallbackDelay = DEFAULT_IDLE_PRELOAD_DELAY, maxDelay } = options;
 
   useEffect(() => {
     if (skipMedia !== null && window.matchMedia(skipMedia).matches) return;
@@ -40,7 +42,7 @@ export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloa
     };
 
     if (typeof requestIdleCallback === 'function') {
-      const handle = requestIdleCallback(run);
+      const handle = requestIdleCallback(run, maxDelay === undefined ? undefined : { timeout: maxDelay });
 
       return () => {
         cancelIdleCallback(handle);
@@ -52,7 +54,7 @@ export function useIdlePreload(load: () => Promise<unknown>, options: IdlePreloa
     return () => {
       clearTimeout(handle);
     };
-  }, [load, skipMedia, fallbackDelay]);
+  }, [load, skipMedia, fallbackDelay, maxDelay]);
 }
 
 /** Props of `IdlePreload`. */
@@ -65,14 +67,14 @@ export interface IdlePreloadProps extends IdlePreloadOptions {
  * Renderless component that preloads a dynamic import once the browser is idle on matching viewports
  * (`useIdlePreload`).
  *
- * @param props - The dynamic import callback and optional skip media query / fallback delay.
+ * @param props - The dynamic import callback and options of `useIdlePreload`.
  * @returns `null`.
  *
  * @example
  * <IdlePreload load={loadSectionPagination} />
  */
-export function IdlePreload({ load, skipMedia, fallbackDelay }: IdlePreloadProps): null {
-  useIdlePreload(load, { skipMedia, fallbackDelay });
+export function IdlePreload({ load, ...options }: IdlePreloadProps): null {
+  useIdlePreload(load, options);
 
   return null;
 }

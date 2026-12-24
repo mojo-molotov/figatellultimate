@@ -94,6 +94,31 @@ describe('transitions (keepReadingPosition)', () => {
     expect(state.remembered).toBe(1);
   });
 
+  // The first card read moves to the page before: following it would leave a page that still shows some of the same cards.
+  it.each([
+    ['the same page, of a list with more pages', 2, 3, 2],
+    ['the last page, of a list now shorter', 4, 15, 3],
+  ])('remove a value while others remain: stays on %s', (_, page, gone, expected) => {
+    const previousOrder = Array.from({ length: 40 }, (_, i) => `post-${String(i)}`);
+    const previousKeys = previousOrder.slice((page - 1) * 10, page * 10);
+    const nextOrder = previousOrder.slice(gone);
+
+    // Precondition: the first card is on another page than the expected one.
+    expect(Math.floor(nextOrder.indexOf(previousKeys[0] ?? '') / 10) + 1).toBe(expected - 1);
+
+    expect(
+      keepReadingPosition({
+        before: { facets: { tags: ['bot', 'guide'] }, sort: 'date-desc', page },
+        after: { facets: { tags: ['bot'] }, sort: 'date-desc', page },
+        action: { type: 'toggle', facet: 'tags', value: 'guide' },
+        previousKeys,
+        previousOrder,
+        nextOrder,
+        perPage: 10,
+      }).page,
+    ).toBe(expected);
+  });
+
   it('unchecking the last value or clearing one facet restores the page remembered before the first selection', () => {
     const selected = engine().transition(at('?page=3'), { type: 'toggle', facet: 'tags', value: 'bot' }).state;
 

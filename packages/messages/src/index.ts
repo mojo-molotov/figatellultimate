@@ -8,7 +8,7 @@
  * Pure: the CLI loads the modules and prints the diagnostics; nothing here reads a file or prints.
  */
 export { analyzeMessages } from './analyze.js';
-export { checkNavigationLabels } from './navigation.js';
+export { checkNavigationLabels, checkTermListMessages } from './navigation.js';
 export { findUnusedMessages, referenceKeys } from './unused.js';
 export type * from './diagnostics.js';
 export type { ArgumentType, MessagesModel, ShapeNode } from './model.js';

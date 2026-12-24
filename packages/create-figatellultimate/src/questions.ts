@@ -13,19 +13,32 @@
  *       placeholder origin, the implicit notation.
  *     - Outside a terminal nothing is asked: an essential left out without `--yes` is a usage error naming its
  *       flag, so a script never hangs on a question nobody sees.
+ *     - A typed answer is refused at its question, never after the last one: a refusal at the end loses them all.
+ *     - `~` is read as the home folder in the answer: no shell expands it there, as it does an argument.
  *     - The prompts are a port (`Prompts`, `@clack/prompts` in the command line), so the questions are tested with
  *       scripted answers.
  *
  * Invariants, checked by `questions.test.ts`:
  *     - A flag is never asked again, and `--yes` takes every default.
  *     - Outside a terminal, the missing flags are named; a cancelled question stops the run.
+ *     - A folder that is taken, a wrong locale and a wrong address are asked again.
  */
-import { basename, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
 
 import { isLocaleCode } from '@figatellultimate/core';
-import { OWN_PALETTE, PALETTES, THEMES, type SelectionInput } from '@figatellultimate/scaffold';
+import {
+  catalog,
+  describeDiagnostic,
+  OWN_PALETTE,
+  PALETTES,
+  readSelection,
+  THEMES,
+  type SelectionInput,
+} from '@figatellultimate/scaffold';
 
 import type { CreateArgs } from './args.js';
+import { DEFAULT_DIRECTORY, packageNameOf, takenFolder } from './folder.js';
 
 /** A choice offered by a question. */
 export interface Choice<V extends string> {
@@ -71,7 +84,6 @@ const ADDONS: readonly Choice<'tailwind' | 'search' | 'llms'>[] = [
   { value: 'tailwind', label: 'Tailwind CSS v4', hint: 'utilities on the design tokens' },
 ];
 
-const DEFAULT_DIRECTORY = 'my-site';
 const DEFAULT_LOCALES = ['fr', 'en'];
 
 /** The answers gathered: the choice for the scaffolder and the folder; or why there are none. */
@@ -105,7 +117,7 @@ export async function gather(args: CreateArgs, prompts: Prompts | undefined, cwd
     if (missing.length > 0) return { kind: 'missing', flags: missing };
   }
 
-  const directory = args.directory ?? (await askDirectory(ask));
+  const directory = args.directory ?? (await askDirectory(ask, cwd));
 
   if (directory === CANCELLED) return { kind: 'cancelled' };
 
@@ -131,7 +143,7 @@ export async function gather(args: CreateArgs, prompts: Prompts | undefined, cwd
     kind: 'answers',
     directory,
     input: {
-      name: basename(resolve(cwd, directory)),
+      name: packageNameOf(resolve(cwd, directory)),
       features: ['pages', ...sections, ...bricks],
       locales,
       defaultLocale,
@@ -143,14 +155,34 @@ export async function gather(args: CreateArgs, prompts: Prompts | undefined, cwd
   };
 }
 
-async function askDirectory(ask: Prompts | undefined): Promise<string | typeof CANCELLED> {
+async function askDirectory(ask: Prompts | undefined, cwd: string): Promise<string | typeof CANCELLED> {
   if (ask === undefined) return DEFAULT_DIRECTORY;
 
-  return ask.text({
+  const answer = await ask.text({
     message: 'Where should the site be created?',
     placeholder: DEFAULT_DIRECTORY,
     defaultValue: DEFAULT_DIRECTORY,
+    validate: (value) => takenFolder(cwd, folderOf(value)),
   });
+
+  return answer === CANCELLED ? CANCELLED : folderOf(answer);
+}
+
+/** An answer, or the default its question shows when it only holds blanks. */
+const orShown = (answer: string, shown: string): string => (answer.trim() === '' ? shown : answer.trim());
+
+/** The folder an answer names: its blanks around dropped, `~` as the home folder. */
+function folderOf(answer: string): string {
+  return orShown(answer, DEFAULT_DIRECTORY).replace(/^~(?=$|[\\/])/, homedir());
+}
+
+/** Why an address is refused, as the scaffolder would say it at the end; none is the placeholder. */
+function wrongOrigin(origin: string): string | undefined {
+  if (origin === '') return undefined;
+
+  const read = readSelection(catalog, { name: DEFAULT_DIRECTORY, features: ['pages'], locales: ['en'], origin });
+
+  return read.ok ? undefined : describeDiagnostic(read.errors[0]);
 }
 
 async function askSections(ask: Prompts | undefined): Promise<readonly string[] | typeof CANCELLED> {
@@ -185,7 +217,7 @@ async function askLocales(ask: Prompts | undefined): Promise<readonly string[] |
 }
 
 function codes(value: string): string[] {
-  return value
+  return orShown(value, DEFAULT_LOCALES.join(', '))
     .split(',')
     .map((code) => code.trim())
     .filter((code) => code !== '');
@@ -255,6 +287,7 @@ async function askRest(
       message: 'The site’s public address? (empty: a placeholder to change before publishing)',
       placeholder: 'https://example.com',
       defaultValue: '',
+      validate: wrongOrigin,
     }));
 
   if (origin === CANCELLED) return CANCELLED;

@@ -113,7 +113,10 @@ export interface CollectionInput<E extends string, G extends Grammar> {
   readonly reserved?: readonly string[];
   /** Max length of every segment and slug. Default: 80. */
   readonly maxNameLength?: number;
-  /** Frontmatter fields referencing a taxonomy, by taxonomy name, checked after the join. */
+  /**
+   * The taxonomy each frontmatter field takes its terms from, by the field's name: `{ author: 'authors' }`. When several
+   * fields share a taxonomy, the first one stands for it in the site manifest.
+   */
   readonly references?: Readonly<Record<string, string>>;
   /** Boolean frontmatter field marking drafts; `null` or absent for none. */
   readonly draft?: string | null;

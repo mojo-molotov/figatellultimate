@@ -102,36 +102,17 @@ describe('allureMeta', () => {
 });
 
 describe('markdownMeta', () => {
-  const budgets = (marks: readonly string[]): string =>
-    [
-      '## Budgets',
-      '',
-      '| Budget | Measured | At most | |',
-      '|---|---|---|---|',
-      ...marks.map((mark, i) => `| b${String(i)} | 1 | 2 | ${mark} |`),
-    ].join('\n');
+  it('takes its results from the producer, never from the text', () => {
+    const report = {
+      family: 'load',
+      title: 'Load',
+      markdown: '| Budget | |\n|---|---|\n| p95 | ✖ |',
+      env: ENV,
+      now: NOW,
+    };
 
-  it.each<[string, readonly string[], object]>([
-    ['every budget within', ['✓', '✓', '✓'], { passed: 3 }],
-    ['a budget over', ['✓', '✖', '✓'], { passed: 2, failed: 1 }],
-  ])("counts the load test's budgets: %s", (_, marks, counts) => {
-    expect(
-      markdownMeta({ family: 'load', title: 'Load', markdown: budgets(marks), env: ENV, now: NOW }).counts,
-    ).toEqual(counts);
-  });
-
-  it('counts Lighthouse results whose full-report links follow their status', () => {
-    const markdown = [
-      '| Page | Perf | Audit | Full report |',
-      '| --- | ---: | --- | --- |',
-      '| `/docs` | 100 | ✓ | [HTML](files/docs.html) |',
-      '| `/archive` | 90 | ✖ | [HTML](files/archive.html) |',
-    ].join('\n');
-
-    expect(markdownMeta({ family: 'lighthouse', title: 'Lighthouse', markdown, env: ENV, now: NOW }).counts).toEqual({
-      passed: 1,
-      failed: 1,
-    });
+    expect(markdownMeta({ ...report, counts: { passed: 3 } }).counts).toEqual({ passed: 3 });
+    expect(markdownMeta(report).counts).toBeUndefined();
   });
 });
 
@@ -162,14 +143,6 @@ describe('metaOf', () => {
     });
     expect(metaOf({ counts: { passed: 1 } }, 'ci')).toBeUndefined();
     expect(metaOf('not an object', 'ci')).toBeUndefined();
-  });
-
-  it('reads the results an earlier publication phrased as counts, so that its row stays filled', () => {
-    expect(metaOf({ title: 'CI', results: '8566 passed, 2 failed, 1 skipped' }, 'ci')?.counts).toEqual({
-      passed: 8566,
-      failed: 2,
-      skipped: 1,
-    });
   });
 });
 
@@ -226,9 +199,10 @@ describe('renderIndex', () => {
       expect(decodeURIComponent(picture).includes('<circle'), kind).toBe(hub);
     }
 
-    // The tile drifts by exactly its width each loop, and stands still for whoever asks for less motion.
-    expect(html).toContain('background: url(reports-tile.avif) 0 0 / 600px 600px repeat');
-    expect(html).toContain('@keyframes tile-drift { to { background-position: -600px 0; } }');
+    // The tile drifts by exactly its width each loop, reaching past the right edge by as much, and stands still for
+    // whoever asks for less motion.
+    expect(html).toMatch(/inset: 0 -600px 0 0;.* url\(reports-tile\.avif\) 0 0 \/ 600px 600px repeat;.* tile-drift /);
+    expect(html).toContain('@keyframes tile-drift { to { transform: translateX(-600px); } }');
     expect(html).toContain('@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }');
     expect(rowsOf(html)).toEqual([
       ['browsers/', '-', '-', '-', '-', '-'],

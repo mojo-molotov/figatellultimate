@@ -9,6 +9,7 @@ import remarkGfm from 'remark-gfm';
 import * as v from 'valibot';
 
 import config from './figatellultimate.config.ts';
+import { remarkFileTrees } from './lib/file-trees.ts';
 import { SITE_ORIGIN } from './site-origin.ts';
 
 // MDX is compiled by the delegated tool: figatellultimate hands the compiled code over as `data.mdx`.
@@ -38,7 +39,7 @@ const transform = createMdxTransform({
   origin: SITE_ORIGIN,
   codeGroups: config.mdx?.codeGroups,
   evaluation: config.mdx?.evaluation,
-  remarkPlugins: [remarkGfm],
+  remarkPlugins: [remarkGfm, remarkFileTrees],
   rehypePlugins: [
     [rehypeImageSizes, { publicDirectory: resolve('public') }],
     [

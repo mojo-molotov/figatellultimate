@@ -1,13 +1,24 @@
 /** What the guard stops on a contributor's machine, and what installing it changes (`../agent-guard.ts`). */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { install, setAfk, stepFor } from '../agent-guard-install.ts';
 import { answerTo, reasonFor, TOOLS } from '../agent-guard.ts';
+
+/** A folder of the test's own, removed once it is over. */
+function temporary(): string {
+  const folder = mkdtempSync(join(tmpdir(), 'agent-guard-'));
+
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  return folder;
+}
 
 const heredoc = (head: string, body: string, rest = ''): string => `${head} <<'E'\n${body}\nE${rest}`;
 
@@ -227,7 +238,7 @@ describe('answerTo', () => {
 
 describe('install', () => {
   it('refuses instead of asking while the user is away, and asks again once they are back', () => {
-    const home = mkdtempSync(join(tmpdir(), 'agent-guard-'));
+    const home = temporary();
     const input = JSON.stringify({ tool_input: { command: 'claude mcp add x' } });
 
     const copy = join(home, '.agent-guard', 'agent-guard.mjs');
@@ -244,7 +255,7 @@ describe('install', () => {
   });
 
   it.each(TOOLS)('adds one hook to the file of %s, once, and keeps what it held', (tool) => {
-    const home = mkdtempSync(join(tmpdir(), 'agent-guard-'));
+    const home = temporary();
     const { file } = stepFor(tool, home);
 
     mkdirSync(join(file, '..'), { recursive: true });
@@ -258,12 +269,21 @@ describe('install', () => {
     expect(readFileSync(file, 'utf8')).toBe(once);
     expect(JSON.parse(once)).toMatchObject({ model: 'mine', hooks: { Stop: [{ hooks: [] }] } });
     expect(once.split('agent-guard.mjs')).toHaveLength(2);
-    expect(existsSync(`${file}.before-agent-guard`)).toBe(true);
+    const backup = `${file}.before-agent-guard`;
+
+    expect(existsSync(backup)).toBe(true);
+
+    // The user's alone to read, one left by an earlier install included: these files can hold keys.
+    chmodSync(backup, 0o644);
+    writeFileSync(file, JSON.stringify({ key: 'secret' }));
+    install([tool], home);
+    expect(readFileSync(backup, 'utf8')).toContain('secret');
+    expect(process.platform === 'win32' || (statSync(backup).mode & 0o777) === 0o600).toBe(true);
     expect(existsSync(join(home, '.agent-guard', 'agent-guard.mjs'))).toBe(true);
   });
 
   it('adds its hook to a file that names the guard elsewhere', () => {
-    const home = mkdtempSync(join(tmpdir(), 'agent-guard-'));
+    const home = temporary();
     const { file } = stepFor('claude', home);
     const permissions = { deny: ['Edit(~/.agent-guard/agent-guard.mjs)'] };
 
@@ -282,7 +302,7 @@ describe('install', () => {
     ['codex', 'CODEX_HOME', 'hooks.json'],
     ['copilot', 'COPILOT_HOME', join('hooks', 'agent-guard.json')],
   ] as const)('writes where %s reads when %s moved its folder', (tool, variable, name) => {
-    const home = mkdtempSync(join(tmpdir(), 'agent-guard-'));
+    const home = temporary();
     const moved = join(home, 'elsewhere');
 
     install([tool], home, { [variable]: moved });
@@ -292,7 +312,7 @@ describe('install', () => {
   });
 
   it('leaves alone a file it cannot read as JSON, and says what to add', () => {
-    const home = mkdtempSync(join(tmpdir(), 'agent-guard-'));
+    const home = temporary();
     const { file } = stepFor('codex', home);
 
     mkdirSync(join(file, '..'), { recursive: true });

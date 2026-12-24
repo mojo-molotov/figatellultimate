@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { graphZoom } from '../dashboards/graphs.ts';
 import { openZoomDialog } from '../dashboards/zoom-dialog.ts';
 
 const press = (target: EventTarget, key: string, shiftKey = false): KeyboardEvent => {
@@ -124,5 +125,36 @@ describe('the zoom dialog', () => {
     for (let i = 0; i < 20; i += 1) wheel(0, 100);
 
     expect(zoomOf(dialog)).toBe('100%');
+  });
+});
+
+describe("a graph's zoom buttons", () => {
+  it.each([
+    ['fitted to a wide screen, past the bound', 1290, 'Zoom in', 1290],
+    ['fitted to a narrow one, under the bound', 100, 'Zoom out', 100],
+    ['fitted between the bounds', 500, 'Zoom in', 575],
+  ])('never take a drawing the other way: %s', (_case, room, name, expected) => {
+    const canvas = document.createElement('div');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    Object.defineProperty(canvas, 'clientWidth', { value: room });
+    Object.defineProperty(svg, 'viewBox', { value: { baseVal: { width: 500 } } });
+    canvas.style.padding = '0px';
+    canvas.append(svg);
+    document.body.append(canvas);
+
+    const { buttons } = graphZoom(
+      {
+        el: (tag, cls, text) =>
+          Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' }),
+      },
+      canvas,
+    );
+
+    buttons.find(({ textContent }) => textContent === 'Fit to width')?.click();
+    expect(svg.style.width).toBe(`${String(room)}px`);
+    buttons.find((button) => button.getAttribute('aria-label') === name)?.click();
+
+    expect(svg.style.width).toBe(`${String(expected)}px`);
   });
 });

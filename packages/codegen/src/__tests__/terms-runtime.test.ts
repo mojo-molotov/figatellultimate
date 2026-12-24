@@ -62,7 +62,13 @@ const config = defineConfig({
       // Each author's page described by their bio, for its SEO.
       {
         messages: ['name', 'bio'],
-        pages: { base: 'authors', perPage: 1, metadata: { description: 'bio' }, index: 'author-listing' },
+        pages: {
+          base: 'authors',
+          perPage: 1,
+          metadata: { title: 'name', description: 'bio' },
+          index: 'author-listing',
+          root: { title: 'ui.authors', llms: true },
+        },
         content: 'authorBios',
       },
     ),
@@ -138,6 +144,8 @@ const UrlsModule = v.looseObject({
 const RouteParams = v.array(v.object({ locale: v.string(), url: v.array(v.string()) }));
 
 const folder = new FileSystem(join(import.meta.dirname, '..', '..', '.tmp', randomUUID()));
+let termLists: readonly unknown[];
+let manifest: { readonly termLists?: unknown; readonly collections: unknown };
 let termUrl: (term: string, locale: string) => unknown;
 let listingIndexes: () => readonly { readonly url: string; readonly index: string }[];
 
@@ -184,10 +192,19 @@ beforeAll(async () => {
   };
 
   const terms = v.parse(
-    v.looseObject({ authorsTermUrl: v.function(), authorsListingIndexes: v.function() }),
+    v.looseObject({
+      authorsTermUrl: v.function(),
+      authorsListingIndexes: v.function(),
+      authorsTermLists: v.array(v.unknown()),
+    }),
     await import(pathToFileURL(join(folder.basePath, 'terms', 'index.js')).href),
   );
 
+  ({ siteManifest: manifest } = v.parse(
+    v.object({ siteManifest: v.object({ termLists: v.unknown(), collections: v.unknown() }) }),
+    await import(pathToFileURL(join(folder.basePath, 'site', 'index.js')).href),
+  ));
+  termLists = terms.authorsTermLists;
   termUrl = (term, locale) => terms.authorsTermUrl(term, locale);
   listingIndexes = () =>
     v.parse(v.array(v.looseObject({ url: v.string(), index: v.string() })), terms.authorsListingIndexes());
@@ -238,6 +255,36 @@ describe('generated term pages, run', () => {
     expect(['', 'blog', 'authors'].map((base) => urls.routeParamsOf(base).length).reduce((a, b) => a + b)).toBe(
       urls.mountedUrls.length,
     );
+  });
+
+  it('lists the terms in use at the root of their pages, in each locale, apart from the pages of a route', () => {
+    expect(termLists).toEqual([
+      {
+        kind: 'terms',
+        collection: 'authors',
+        url: '/authors',
+        locale: 'fr',
+        alternates: { fr: '/authors', en: '/en/authors' },
+        searchable: false,
+        llms: true,
+        key: '',
+        // The date of the newest post of its authors.
+        modified: '2026-03-01',
+        indexed: false,
+        title: 'ui.authors',
+        counts: true,
+        terms: [
+          { term: 'arnaud', url: '/authors/arnaud', entries: 2, name: 'taxonomies.authors.arnaud.name' },
+          { term: 'gustave', url: '/authors/gustave', entries: 2, name: 'taxonomies.authors.gustave.name' },
+        ],
+      },
+      expect.objectContaining({ url: '/en/authors', locale: 'en', modified: '2026-01-01' }),
+    ]);
+    // An app with one route for every page would serve its address twice.
+    expect(urls.mountedUrls.map(({ url }) => url)).not.toContain('/authors');
+    // What the kit reads.
+    expect(manifest.termLists).toEqual(termLists);
+    expect(manifest.collections).toHaveProperty('blog.taxonomies.authors.termLists', termLists);
   });
 
   it('findByUrl finds a term page, its entries from every collection, resolved, newest first', async () => {
@@ -327,7 +374,7 @@ describe('generated term pages, run', () => {
           base: 'blog',
           grammar: [slug()],
           metadata: { title: 'title' },
-          references: { authors: 'authors', topics: 'topics' },
+          references: { authors: 'authors', topics: 'topics', kinds: 'class', links: 'url' },
         }),
         profiles: defineCollection({
           entry: 'profile',
@@ -339,7 +386,20 @@ describe('generated term pages, run', () => {
       },
       taxonomies: {
         authors: defineTaxonomy(['gustave'], { pages: { base: 'authors' }, content: 'profiles' }),
-        topics: defineTaxonomy(['gustave'], { pages: { base: 'topics' }, content: 'profiles' }),
+        topics: defineTaxonomy(['gustave'], {
+          messages: ['label', 'about'],
+          pages: { base: 'topics', perPage: 1, metadata: { title: 'label', description: 'about' }, llms: true },
+          content: 'profiles',
+        }),
+        // Names JavaScript keeps for itself, or that the generated function already uses.
+        class: defineTaxonomy(['a'], {
+          messages: ['label'],
+          pages: { base: 'c', metadata: { title: 'label' }, llms: true },
+        }),
+        url: defineTaxonomy(['a'], {
+          messages: ['label'],
+          pages: { base: 'u', metadata: { title: 'label' }, llms: true },
+        }),
       },
       source: {
         directories: () => Promise.resolve({ blog: 'content/blog', profiles: 'content/profiles' }),
@@ -355,9 +415,10 @@ describe('generated term pages, run', () => {
       {
         collection: 'blog',
         sourcePath: 'post.mdx',
-        data: { title: 'Post', authors: ['gustave'], topics: ['gustave'] },
+        data: { title: 'Post', authors: ['gustave'], topics: ['gustave'], kinds: ['a'], links: ['a'] },
         body: '',
       },
+      { collection: 'blog', sourcePath: 'second.mdx', data: { title: 'Second', topics: ['gustave'] }, body: '' },
       { collection: 'profiles', sourcePath: 'gustave.mdx', data: { title: 'Gustave', topics: ['gustave'] }, body: '' },
     ];
 
@@ -388,6 +449,32 @@ describe('generated term pages, run', () => {
 
       expect(author?.term?.content?.key).toBe('gustave');
       expect(topic?.term?.content?.key).toBe('gustave');
+
+      // Of the two taxonomies, one exposes its terms to LLMs: their first page, by their message keys and entries.
+      const terms = loaded.mountedUrls.filter((item) => item.kind === 'term');
+
+      expect(Object.fromEntries(terms.map((item) => [item.url, item['llms']]))).toEqual({
+        '/authors/gustave': false,
+        '/c/a': true,
+        '/topics/gustave': true,
+        '/topics/gustave/page/2': false,
+        '/u/a': true,
+      });
+
+      const { siteManifest } = v.parse(
+        v.looseObject({ siteManifest: v.looseObject({ exposedTermOf: v.function() }) }),
+        await import(pathToFileURL(join(temp.basePath, 'site', 'index.js')).href),
+      );
+
+      expect(siteManifest.exposedTermOf('/topics/gustave')).toEqual({
+        locale: 'fr',
+        title: 'taxonomies.topics.gustave.label',
+        description: 'taxonomies.topics.gustave.about',
+        entries: ['/blog/post', '/blog/second'],
+      });
+      expect(siteManifest.exposedTermOf('/authors/gustave')).toBeUndefined();
+      expect(siteManifest.exposedTermOf('/c/a')).toMatchObject({ title: 'taxonomies.class.a.label' });
+      expect(siteManifest.exposedTermOf('/u/a')).toMatchObject({ title: 'taxonomies.url.a.label' });
     } finally {
       await temp.cleanup();
     }

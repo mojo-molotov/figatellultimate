@@ -35,6 +35,8 @@ Start from what a tool sees, go on with what it cannot.
    | a version | `package.json`, a Dockerfile, a workflow, the scaffolder |
    | a rule of the project | `CLAUDE.md`, a skill, a module's header, a test |
 
+   Copy out the exact sentence of each place before comparing: a summary of it hides the difference. Look for a contradiction, an old value, the same number under another condition, a list that lacks an item, and a place that says nothing ([marketingskills](https://github.com/coreyhaines31/marketingskills/blob/52e78c716af7/skills/ai-seo/references/fact-consistency.md), MIT).
+
 4. **The same decision taken twice**: two ways to do one thing, such as two error shapes or two ways to read a route. Nothing is copied, yet a user has to learn both.
 
 ## Decide
@@ -62,7 +64,13 @@ Behavior stays the same: the tests of every caller pass before and after. Two co
 
 - A loaded entry was recognized by three copies in `next16` (site, sections, blog). Qlty saw two, the third had one condition less. A search for the name found it.
 - The warnings for an unused `reserved` and an unused `testOnly` pattern were one function under two names, in two layers of `core`. The higher layer now calls the lower one.
+- Whether a listing was opened on a page was read in its address, and also in the page it was built for. A filter moves the address through the History API and leaves the second as it was: the list stayed paginated. What the address says is read there alone.
 - Several packages had their own `isRecord`, and not the same one: some accept an array, some refuse it. A shared name hides the difference from whoever moves code between them, so compare the bodies before sharing.
+- The Gitflow page foretold what the merge command would ask, from its own copy of the rule. It said "Ready." of a hotfix that the command refuses, since a hotfix names its fix by a commit and not by a pull request. A page that foretells a refusal calls the functions that refuse.
+- **A count and the list it counts, with different fallbacks.** The archive's pages were counted from the index's dates, and filled from the posts' `date` when no field was named: 0 against 3. Two readings of one fact share the fallback, or the one that knows less says so.
+- **A comparison that tidies one side only.** Line endings were made alike in the file found, not in the one planned: on Windows, a file identical to its plan was a conflict. Both sides go through the same function.
+- **A copy that wins over its source, and only some readers know when it is out of date.** What the browser refused to store is kept in memory and read first. Dropping it when another tab writes was left to a helper that two components of four called: the others went on showing the old choice. What creates the copy also listens for what ends it.
+- **A break nobody notices in code that seems tested.** The line to add by hand was written twice in the scaffolder; the tests read one copy, and breaking the other (`tooling/break-code.ts`) changed nothing. It had drifted: it did not quote the key, and gave `my-key: 1`. Before adding the missing row, search for the twin of the line.
 
 ## Report
 

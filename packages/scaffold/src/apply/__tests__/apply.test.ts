@@ -117,6 +117,11 @@ function planOf(features: readonly string[]): Plan<(typeof REGISTRY.list)[number
   return result.value;
 }
 
+/** A project's file, its `package.json` indented otherwise. */
+function indented(path: string, text: string, indent: number | string): string {
+  return path === 'package.json' ? `${JSON.stringify(JSON.parse(text), null, indent)}\n` : text;
+}
+
 describe('applyPlan', () => {
   it('creates a project: the files, the edits that combine features, the packages and the trace', async () => {
     const files = memoryFiles({});
@@ -179,13 +184,12 @@ export default { nav } as const;
     const files = memoryFiles({});
 
     await applyPlan(planOf(['pages']), files);
-    // The user pinned another version since.
+    // The user pinned another version since, and replaced a package by theirs.
     files.contents.set(
       'package.json',
-      (files.contents.get('package.json') ?? '').replace(
-        '"@figatellultimate/core": "0.1.0"',
-        '"@figatellultimate/core": "0.0.9"',
-      ),
+      (files.contents.get('package.json') ?? '')
+        .replace('"@figatellultimate/core": "0.1.0"', '"@figatellultimate/core": "0.0.9"')
+        .replace('"@figatellultimate/site": "0.1.0"', '"zod": "4.0.0"'),
     );
     files.writes.length = 0;
     const result = await applyPlan(planOf(['pages', 'blog']), files, { installed: ['base', 'pages'] });
@@ -196,15 +200,55 @@ export default { nav } as const;
       written: true,
     });
     expect(JSON.parse(files.contents.get('package.json') ?? '')).toMatchObject({
-      dependencies: { '@figatellultimate/core': '0.0.9', '@figatellultimate/site': '0.1.0' },
+      dependencies: { '@figatellultimate/core': '0.0.9', '@figatellultimate/site': '0.1.0', zod: '4.0.0' },
       figatellultimate: { features: ['base', 'pages', 'blog'] },
     });
+    // In the order npm and pnpm write them, the new one among the others.
+    expect(files.contents.get('package.json')).toMatch(
+      /core": "0\.0\.9",\s+"@figatellultimate\/site": "0\.1\.0",\s+"zod"/,
+    );
+  });
+
+  it.each<[string, (path: string, text: string) => string]>([
+    ['Windows line endings', (_, text) => text.replaceAll('\n', '\r\n')],
+    ['a package.json indented with four spaces', (path, text) => indented(path, text, 4)],
+    ['a package.json indented with tabs', (path, text) => indented(path, text, '\t')],
+  ])('keeps %s, and changes nothing the second time', async (_, styled) => {
+    const [plain, own] = [memoryFiles({}), memoryFiles({})];
+
+    await applyPlan(planOf(['pages']), plain);
+
+    for (const [path, text] of plain.contents) own.contents.set(path, styled(path, text));
+
+    expect(own.contents).not.toEqual(plain.contents);
+
+    for (const files of [plain, own]) {
+      await applyPlan(planOf(['pages', 'blog']), files, { installed: ['base', 'pages'] });
+    }
+
+    for (const path of [CONFIG, 'messages/fr.ts', 'package.json']) {
+      expect(own.contents.get(path)).toBe(styled(path, plain.contents.get(path) ?? ''));
+    }
+
+    own.writes.length = 0;
+    await applyPlan(planOf(['pages', 'blog']), own, {});
+
+    expect(own.writes).toEqual([]);
+
+    // A plan may copy the project's own files, in its own style: the copy that is there is the same.
+    const plan = planOf(['pages', 'blog']);
+    const copies = plan.files.map((file) => ({ ...file, content: own.contents.get(file.path) ?? file.content }));
+    const again = await applyPlan({ ...plan, files: copies }, own, {});
+
+    expect(again.ok).toBe(true);
   });
 
   it('changes nothing when a feature is applied twice: its files and edits are there already', async () => {
     const files = memoryFiles({});
 
     await applyPlan(planOf(['pages', 'blog']), files);
+    // Laid out by a person: nothing to add is no reason to lay it out again.
+    files.contents.set('package.json', JSON.stringify(JSON.parse(files.contents.get('package.json') ?? '')));
     const before = new Map(files.contents);
 
     files.writes.length = 0;
@@ -291,7 +335,7 @@ export default { nav } as const;
     expect(files.contents).toEqual(before);
   });
 
-  it.each<[string, SourceEdit, string]>([
+  it.each<[string, SourceEdit, string, string]>([
     [
       'an entry whose value differs',
       {
@@ -303,13 +347,46 @@ export default { nav } as const;
         value: "'Home'",
       },
       'entry-differs',
+      "home: 'Home'",
     ],
     [
       'a name imported from another module',
       { kind: 'import', file: CONFIG, from: 'elsewhere', names: ['defineConfig'] },
       'import-clash',
+      "import { defineConfig } from 'elsewhere';",
     ],
-  ])('reports %s as a conflict', async (_, edit, code) => {
+    [
+      'a type imported from another module',
+      { kind: 'import', file: CONFIG, from: 'elsewhere', names: ['defineConfig'], typeOnly: true },
+      'import-clash',
+      "import type { defineConfig } from 'elsewhere';",
+    ],
+    [
+      'an entry of a missing file, its key quoted',
+      {
+        kind: 'entry',
+        file: 'next.config.ts',
+        root: { kind: 'default-export' },
+        path: [],
+        key: 'my-key',
+        value: '1',
+      },
+      'missing-file',
+      "'my-key': 1",
+    ],
+    [
+      'a type import of a missing file',
+      { kind: 'import', file: 'next.config.ts', from: 'next', names: ['NextConfig'], typeOnly: true },
+      'missing-file',
+      "import type { NextConfig } from 'next';",
+    ],
+    [
+      'an item of a missing file',
+      { kind: 'item', file: 'next.config.ts', root: { kind: 'default-export' }, path: ['plugins'], value: 'mdx()' },
+      'missing-file',
+      'mdx()',
+    ],
+  ])('reports %s as a conflict, with the code to add by hand', async (_, edit, code, fragment) => {
     const registry = defineFeatures([
       ...REGISTRY.list,
       defineFeature({ id: 'clash', kind: 'addon', summary: 'Clashes', requires: ['base'], edits: () => [edit] }),
@@ -324,7 +401,7 @@ export default { nav } as const;
 
     const result = await applyPlan(plan.value, files, { installed: ['base', 'pages'] });
 
-    expect(result.ok ? [] : result.errors.map((error) => error.code)).toEqual([code]);
+    expect(result.ok ? [] : result.errors.map((error) => [error.code, error.fragment])).toEqual([[code, fragment]]);
   });
 
   it('puts an object on a member per line once a new member would take it past 120 columns', async () => {
@@ -626,6 +703,45 @@ describe('source edits', () => {
         path: ['labels'],
         key: 'blog',
         value: "'Leblog'",
+      },
+      'entry-differs',
+    ],
+    [
+      'a string in double quotes that differs only by its spaces',
+      'export default { labels: { blog: "Le blog" } };\n',
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['labels'],
+        key: 'blog',
+        value: '"Leblog"',
+      },
+      'entry-differs',
+    ],
+    [
+      'a template that differs only by its spaces',
+      'export default { labels: { blog: `Le blog` } };\n',
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['labels'],
+        key: 'blog',
+        value: '`Leblog`',
+      },
+      'entry-differs',
+    ],
+    [
+      'a string that differs only by its spaces, after an escaped quote',
+      "export default { labels: { blog: 'L\\'eau douce' } };\n",
+      {
+        kind: 'entry',
+        file: CONFIG,
+        root: { kind: 'default-export' },
+        path: ['labels'],
+        key: 'blog',
+        value: "'L\\'eaudouce'",
       },
       'entry-differs',
     ],

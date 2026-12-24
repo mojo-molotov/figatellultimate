@@ -9,7 +9,12 @@ import { join } from 'node:path';
 export interface Served {
   readonly status: number;
   readonly body: string;
+  /** Where a redirect leads, not followed; `null` for any other answer. */
+  readonly location: string | null;
 }
+
+/** How long one page may take: stops a hang, never judges a slow machine. */
+const ANSWER_MS = 30_000;
 
 /** Fails when something already listens on the port: its answers would pass for the built site's. */
 async function assertFree(port: number): Promise<void> {
@@ -28,7 +33,8 @@ async function assertFree(port: number): Promise<void> {
  * @param paths - The paths, with their query string.
  * @param port - A free port.
  * @returns Each path's answer.
- * @throws {Error} When the site does not start (not built, port taken) or does not answer within thirty seconds.
+ * @throws {Error} When the site does not start (not built, port taken), or when it or one of its pages does
+ *     not answer within thirty seconds.
  */
 export async function serve(paths: readonly string[], port: number): Promise<ReadonlyMap<string, Served>> {
   const base = `http://localhost:${String(port)}`;
@@ -44,10 +50,10 @@ export async function serve(paths: readonly string[], port: number): Promise<Rea
 
   try {
     await once(server, 'spawn');
-    const deadline = Date.now() + 30_000;
+    const deadline = Date.now() + ANSWER_MS;
 
     while (
-      !(await fetch(base).then(
+      !(await fetch(base, { signal: AbortSignal.timeout(ANSWER_MS) }).then(
         ({ ok }) => ok,
         () => false,
       ))
@@ -62,9 +68,19 @@ export async function serve(paths: readonly string[], port: number): Promise<Rea
     return new Map(
       await Promise.all(
         paths.map(async (path): Promise<[string, Served]> => {
-          const response = await fetch(`${base}${path}`);
+          try {
+            const response = await fetch(`${base}${path}`, {
+              redirect: 'manual',
+              signal: AbortSignal.timeout(ANSWER_MS),
+            });
 
-          return [path, { status: response.status, body: await response.text() }];
+            // The same delay covers the body: a page may send its headers, then stall.
+            const body = await response.text();
+
+            return [path, { status: response.status, body, location: response.headers.get('location') }];
+          } catch (cause) {
+            throw new Error(`${path} got no whole answer from the built site`, { cause });
+          }
         }),
       ),
     );

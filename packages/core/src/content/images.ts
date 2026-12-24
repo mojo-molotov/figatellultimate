@@ -19,6 +19,8 @@
  * Limitation: an image a component of the app shows, outside the content, is the app's to check.
  */
 import type { Collection } from '../declarations/collection.js';
+import { withoutCode } from './code.js';
+import { IMAGE } from './labels.js';
 
 /** Where a local image is referenced, and the image: a path from the site's root. */
 export interface ImageReference {
@@ -46,29 +48,21 @@ function localPathOf(value: unknown): string | undefined {
   return path === '' ? undefined : path;
 }
 
-/**
- * A body without its code: fenced blocks (including indented ones) and inline code show examples, never the page's own
- * images or links.
- *
- * @param body - The MDX body.
- * @returns What is left of it.
- */
-export const withoutCode = (body: string): string =>
-  body
-    .replace(/^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1`*[ \t]*\r?$/gm, '')
-    .replace(/^[ \t]*(~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1~*[ \t]*\r?$/gm, '')
-    .replace(/(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g, '');
+const MARKDOWN_IMAGE = new RegExp(String.raw`${IMAGE}\s*<?([^)\s>]+)`, 'g');
 
-/** The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. */
+/**
+ * The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. Neither pattern reads past
+ * the next opening of its own kind: a long text of openings never closed is read once, not from each of them.
+ */
 function bodyImages(body: string): string[] {
   const prose = withoutCode(body);
 
   const found = [
-    ...[...prose.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((match) => ({
+    ...[...prose.matchAll(MARKDOWN_IMAGE)].map((match) => ({
       at: match.index,
       src: match[1] ?? '',
     })),
-    ...[...prose.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/g)].map((match) => ({
+    ...[...prose.matchAll(/<img\b(?:(?!<img\b)[^>])*\bsrc=["']([^"']+)["']/g)].map((match) => ({
       at: match.index,
       src: match[1] ?? '',
     })),

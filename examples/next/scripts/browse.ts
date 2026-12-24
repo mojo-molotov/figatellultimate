@@ -495,6 +495,40 @@ scenario('Effects', 'Corsicamon stacking', async (_browser, open) => {
   await page.close();
 });
 
+// From a post to its tag, to the list of the tags, to another tag, on a phone: each link on screen and large enough.
+scenario('Navigation', 'A post, its tag and the list of the tags', async (browser) => {
+  const post = blogIndex.find(({ locale, terms }) => locale === 'fr' && terms.tags.length > 0);
+
+  if (post === undefined) throw new Error('No post with a tag');
+
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  await page.goto(`${base}${post.url}`, { waitUntil: 'networkidle' });
+
+  for (const [slot, place] of [
+    ['post-tag-link', /\/tags\/[^/]+$/],
+    ['breadcrumb-link', /\/tags$/],
+    ['term-list-link', /\/tags\/[^/]+$/],
+  ] as const) {
+    // With Cache Components, the page just left stays in the document, hidden.
+    const links = page.locator(`[data-slot="${slot}"]`).filter({ visible: true });
+    const link = slot === 'breadcrumb-link' ? links.last() : links.first();
+    const box = await link.boundingBox();
+
+    check(box !== null && box.height >= 24 && box.x >= 0 && box.x + box.width <= 390, `${slot}: out of reach`);
+    await link.click();
+    await page.waitForURL(place, { timeout: 10_000 }).catch(() => undefined);
+    check(place.test(new URL(page.url()).pathname), `${slot}: leads to ${page.url()}`);
+    await page.locator('h1').filter({ visible: true }).first().waitFor();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+    check(overflow <= 0, `${page.url()}: ${String(overflow)}px wider than a phone`);
+  }
+
+  await page.close();
+});
+
 // A filter in the URL, of a term the page's own posts lack: read before the index, which then loads; the
 // unfiltered list's pages never show. The engine, holding the slice alone, once dropped the term.
 scenario('Listings', 'Filters applied before the index loads', async (_browser, open) => {
@@ -516,8 +550,7 @@ scenario('Listings', 'Filters applied before the index loads', async (_browser, 
 });
 
 // The blog root opened on two authors, as a co-written post's link preview does: their posts rather than its folders,
-// paginated on a phone too, where the root alone loads its folders on scroll. A parameter that filters nothing leaves
-// the folders.
+// paginated, or loaded on scroll on a phone as its folders are. A parameter that filters nothing leaves the folders.
 scenario('Listings', 'Blog root filtered by its address', async (browser) => {
   const pair = ['igor', 'napoleon'];
 
@@ -541,11 +574,132 @@ scenario('Listings', 'Blog root filtered by its address', async (browser) => {
 
     check(total.replace(/\D/g, '') === String(expected), `${at}: "${total}", not ${String(expected)} posts`);
     check((await page.locator('[data-slot="folder-list"]').count()) === 0, `${at}: the folders still there`);
-    check(await page.locator('[data-slot="pagination"]').isVisible(), `${at}: no pagination`);
+    check(
+      (await page.locator('[data-slot="pagination"]').isVisible()) !== phone,
+      `${at}: ${phone ? 'a pagination' : 'no pagination'}`,
+    );
 
     await page.goto(`${base}/blog?utm_source=feed`, { waitUntil: 'networkidle' });
     check(await page.locator('[data-slot="folder-list"]').isVisible(), `/blog?utm_source=feed: its folders hidden`);
     await page.close();
+  }
+});
+
+// On a phone, a tag's, an author's and a category's posts load on scroll, from files their pages use already: a filter
+// keeps to its posts, Back gives the batches and the place back, an address with a page in it keeps its pagination.
+scenario('Listings', 'Posts loaded on scroll on a phone', async (browser) => {
+  const shown = (page: Page): Promise<string[]> =>
+    page
+      .locator('[data-slot="listing-cards"] [data-key]')
+      .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-key') ?? ''));
+
+  /** Scrolls down until more cards show, or gives up. */
+  const scrollFor = async (page: Page, count: number): Promise<string[]> => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page
+      .waitForFunction(
+        (known) => document.querySelectorAll('[data-slot="listing-cards"] [data-key]').length > known,
+        count,
+        { timeout: 10_000 },
+      )
+      .catch(() => undefined);
+
+    return shown(page);
+  };
+
+  for (const [path, filter, matches] of [
+    ['/tags/accordion', 'authors=igor', (item) => item.terms.authors.includes('igor')],
+    [AUTHOR_LISTING, 'tags=accordion', (item) => item.terms.tags.includes('accordion')],
+    [LISTING, 'authors=napoleon', (item) => item.terms.authors.includes('napoleon')],
+  ] satisfies [string, string, (item: (typeof blogIndex)[number]) => boolean][]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+
+    const first = await shown(page);
+    const second = await scrollFor(page, first.length);
+
+    check(second.length > first.length, `${path} on a phone: no post added on scroll (${String(second.length)})`);
+    check(new Set(second).size === second.length, `${path} on a phone: a post added twice`);
+    check(
+      first.every((key, at) => second[at] === key),
+      `${path} on a phone: the posts already shown moved`,
+    );
+    check(!(await page.locator('[data-slot="pagination"]').isVisible()), `${path} on a phone: a pagination too`);
+
+    // To a post and back: the same posts, the reader where they were.
+    const place = await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
+    const kept = await shown(page);
+
+    await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-slot="listing-cards"] [data-key] h2 a')];
+
+      links.find((link) => link.getBoundingClientRect().top > 0)?.click();
+    });
+    await page.waitForURL((address) => address.pathname !== path);
+    await page.waitForLoadState('networkidle');
+    await page.goBack();
+    await page.waitForURL((address) => address.pathname === path);
+
+    const back = await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
+
+    check((await shown(page)).length >= kept.length, `${path} on a phone: Back lost the posts added on scroll`);
+    check(Math.abs(back - place) <= 2, `${path} on a phone: Back at ${String(back)}, not ${String(place)}`);
+
+    const allowed = new Set(blogIndex.filter(matches).map((item) => item.url));
+
+    await page.goto(`${base}${path}?${filter}`, { waitUntil: 'networkidle' });
+    await page.locator('[data-slot="listing-cards"] [data-key]').first().waitFor();
+
+    const narrowed = await shown(page);
+    const total = Number((await page.locator('[data-slot="listing-total"]').innerText()).replace(/\D/g, ''));
+
+    check(total > narrowed.length, `${path}?${filter}: ${String(total)} posts, the check needs several pages`);
+    const more = await scrollFor(page, narrowed.length);
+
+    check(more.length > narrowed.length, `${path}?${filter} on a phone: nothing added`);
+    check(
+      more.every((key) => allowed.has(key)),
+      `${path}?${filter} on a phone: a post the filter leaves out`,
+    );
+
+    for (const address of [`${path}/page/2`, `${path}?${filter}&page=2`]) {
+      await page.goto(`${base}${address}`, { waitUntil: 'networkidle' });
+      await page.locator('[data-slot="pagination"]').waitFor();
+
+      const landed = await shown(page);
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
+      check((await shown(page)).join() === landed.join(), `${address} on a phone: posts added to a page`);
+
+      // Its link back to the first page, by the keyboard: the pagination stays, and the focus on it.
+      await page.locator('[data-slot="pagination"]').getByRole('link', { name: /\b1$/ }).first().press('Enter');
+      await page.waitForURL((reached) => !reached.href.endsWith(address));
+      await page.locator('[data-slot="pagination"] [aria-current="page"]:focus').waitFor();
+      check((await shown(page)).join() !== landed.join(), `${address} on a phone: page 1 shows the same posts`);
+    }
+
+    await page.close();
+
+    // Without scripts nothing loads on scroll: the links to the other pages are the only way to them.
+    const still = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+
+    await still.goto(`${base}${path}`);
+    check(
+      await still.locator(`[data-slot="pagination"] a[href="${path}/page/2"]`).first().isVisible(),
+      `${path} on a phone without scripts: no way to its second page`,
+    );
+    check(
+      (await still
+        .locator(
+          '[data-slot="page-select-trigger"], [data-slot="page-select-fallback"], [data-slot="archive-controls"]',
+        )
+        .filter({ visible: true })
+        .count()) === 0,
+      `${path} on a phone without scripts: a control that answers to nothing`,
+    );
+    await still.close();
   }
 });
 
@@ -2546,10 +2700,13 @@ scenario('Search', 'Closing search preserves reading position', async (browser) 
 // A section's desktop pagination (`/docs`), a chunk of its own: fetched on a desktop, never on a phone, which
 // scrolls through the batches instead and hides the pagination its HTML holds.
 scenario('Listings', 'Desktop-only pagination code', async (browser) => {
-  for (const [device, viewport, expected] of [
-    ['phone', { width: 390, height: 844 }, false],
-    ['desktop', { width: 1280, height: 800 }, true],
-  ] as const) {
+  for (const [url, device, viewport, expected] of ['/docs', LISTING].flatMap(
+    (path) =>
+      [
+        [path, 'phone', { width: 390, height: 844 }, false],
+        [path, 'desktop', { width: 1280, height: 800 }, true],
+      ] as const,
+  )) {
     const page = await browser.newPage({ viewport, isMobile: device === 'phone', hasTouch: device === 'phone' });
     const fetched: Promise<boolean>[] = [];
 
@@ -2562,29 +2719,36 @@ scenario('Listings', 'Desktop-only pagination code', async (browser) => {
           ),
         );
     });
-    await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
     const pagination = (await Promise.all(fetched)).some(Boolean);
 
     check(
       pagination === expected,
-      `/docs on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
+      `${url} on a ${device}: the desktop pagination's chunk ${pagination ? 'fetched' : 'never fetched'}`,
     );
     await page.close();
   }
 });
 
 scenario('Listings', 'Responsive controls follow the effective batch mode', async (browser) => {
-  const initialResponsive = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+  // Before hydration the pagination waits hidden, which scrolling replaces; without scripts it is all there is.
+  for (const scripts of [true, false]) {
+    const initial = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: scripts });
 
-  await initialResponsive.goto(`${base}/docs`);
-  check(
-    await initialResponsive
-      .locator('[data-slot="page-select-trigger"], [data-slot="page-select-fallback"], [data-slot="pagination"]')
+    await initial.route('**/*.js', (route) => route.abort());
+    await initial.goto(`${base}/docs`);
+
+    const hidden = await initial
+      .locator('[data-slot="pagination"]')
       .first()
-      .evaluate((element) => getComputedStyle(element).display === 'none'),
-    '/docs without hydration at the default phone width: pagination stays hidden',
-  );
-  await initialResponsive.close();
+      .evaluate((element) => getComputedStyle(element).display === 'none');
+
+    check(
+      hidden === scripts,
+      `/docs on a phone ${scripts ? 'before hydration' : 'without scripts'}: pagination ${hidden ? 'hidden' : 'shown'}`,
+    );
+    await initial.close();
+  }
 
   const customResponsive = await browser.newPage({ viewport: { width: 550, height: 800 } });
 
@@ -2777,12 +2941,15 @@ scenario('Listings', 'Listing filter trigger size', async (_browser, open) => {
 });
 
 // A long listing's ellipsis: its menu of hidden pages within the screen, scrolling, the arrows moving through its
-// pages, each one reached in sight; on a desktop and a phone.
+// pages, each one reached in sight; on a desktop and a phone, there on an address with a page in it.
 scenario('Listings', 'Pagination menu size and keyboard access', async (browser) => {
-  for (const width of [1280, 390]) {
+  for (const [width, url] of [
+    [1280, '/blog/empire/registry'],
+    [390, '/blog/empire/registry/page/2'],
+  ] as const) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
 
-    await page.goto(`${base}/blog/empire/registry`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
     await page.locator('[data-slot="pagination-ellipsis"]:visible').first().click();
     const menu = page.locator('[data-slot="pagination-ellipsis-content"]');
 
@@ -2826,14 +2993,14 @@ scenario('Listings', 'Pagination menu size and keyboard access', async (browser)
         element.getBoundingClientRect().bottom <= window.innerHeight && element.scrollHeight > element.clientHeight,
     );
 
-    check(fits, `/blog/empire/registry at ${String(width)}px: the ellipsis's menu past the screen, or not scrolling`);
+    check(fits, `${url} at ${String(width)}px: the ellipsis's menu past the screen, or not scrolling`);
     check(
       new Set(reached).size === reached.length && reached.every((page) => !page.includes('out of sight')),
-      `/blog/empire/registry at ${String(width)}px: the arrows through the ellipsis's menu reached ${reached.join(', ')}`,
+      `${url} at ${String(width)}px: the arrows through the ellipsis's menu reached ${reached.join(', ')}`,
     );
     check(
       scrollSteps.length === 0,
-      `/blog/empire/registry at ${String(width)}px: ArrowDown in the ellipsis's menu jumped by ${scrollSteps.join(', ')}px`,
+      `${url} at ${String(width)}px: ArrowDown in the ellipsis's menu jumped by ${scrollSteps.join(', ')}px`,
     );
     await page.close();
   }
@@ -2989,7 +3156,7 @@ scenario('Content', 'Animated series disclosure and related posts', async (brows
     // Its series box breathes as much above, under its date and reading time, as below, above its title.
     const { above, below } = await unfolding.evaluate(() => {
       const top = (selector: string): DOMRect | undefined => document.querySelector(selector)?.getBoundingClientRect();
-      const meta = top('[data-slot="post-meta"]');
+      const meta = top('[data-slot="post-meta-bar"]');
       const series = top('[data-slot="series"]');
       const title = top('[data-slot="mdx-h1"]');
 
@@ -3055,21 +3222,45 @@ scenario('Content', 'Animated series disclosure and related posts', async (brows
 
     await unfolding.setViewportSize({ width: 1280, height: 900 });
 
-    // Its share button the size of an author's pill on the same line: never a larger control in the post's footer.
-    const sizes = await unfolding.evaluate(() => {
-      const height = (selector: string): number =>
-        Math.round(document.querySelector(selector)?.getBoundingClientRect().height ?? -1);
+    // Its share button at the end of the date's line, on a desktop and a phone: on screen as the post opens, level with
+    // the date, against the text's edge, and large enough for a finger.
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 900],
+    ] as const) {
+      await unfolding.setViewportSize({ width, height });
 
-      return {
-        share: height('[data-slot="post-footer"] [data-slot="share-button"]'),
-        author: height('[data-slot="post-footer"] [data-slot="entry-card-author"]'),
-      };
-    });
+      const place = await unfolding.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-    check(
-      sizes.author > 0 && Math.abs(sizes.share - sizes.author) <= 1,
-      `${site}: the share button ${String(sizes.share)}px high beside a ${String(sizes.author)}px author's pill`,
-    );
+        const box = (slot: string): DOMRect | undefined =>
+          document.querySelector(`[data-slot="${slot}"]`)?.getBoundingClientRect();
+
+        const [share, date, title] = [box('share-button'), box('post-meta-date'), box('mdx-h1')];
+
+        if (share === undefined || date === undefined || title === undefined) return undefined;
+
+        return {
+          height: Math.round(share.height),
+          offLine: Math.round(Math.abs(share.top + share.bottom - date.top - date.bottom) / 2),
+          offEdge: Math.round(Math.abs(share.right - title.right)),
+          bottom: Math.round(share.bottom + window.scrollY),
+          labelled:
+            (document.querySelector('[data-slot="share-button"] > span')?.getBoundingClientRect().width ?? 0) > 1,
+        };
+      });
+
+      check(
+        place !== undefined &&
+          place.height >= 24 &&
+          place.offLine <= 1 &&
+          place.offEdge <= 1 &&
+          place.bottom < height &&
+          // On a phone the icon alone, whose size no label changes: the article never moves as the page hydrates.
+          place.labelled === width > 576,
+        `${site} at ${String(width)}px: the share button is not at the end of the date's line (${JSON.stringify(place)})`,
+      );
+    }
 
     // Its related posts, the footer's last row, are a compact list: a low line each, no image.
     const lines = await unfolding.evaluate(() => {
@@ -3166,6 +3357,50 @@ scenario('Navigation', 'Table-of-contents transitions', async (browser) => {
       );
       await sliding.close();
     }
+
+  // Closed on a phone, it waits off one edge in a layout and off the other in the next: never seen going across.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  await phone.goto(`${base}/blog/academy/linting/workshop-on-airy-lines`, { waitUntil: 'networkidle' });
+  await phone.locator('header [data-slot="appearance-trigger"]').click();
+  const sides: number[] = [];
+
+  for (const option of ['Plein', 'Centré', 'Plein']) {
+    const button = phone.getByRole('dialog').getByRole('button', { name: option, exact: true });
+
+    // Its stylesheet loaded and the choice shown, the positions are read at each frame from the click on.
+    const reading = phone.evaluate(async () => {
+      const toc = document.querySelector('[data-layout="article"] > [data-slot="toc"]');
+      const before = document.documentElement.dataset['siteTheme'];
+      const seen: number[] = [];
+      const start = performance.now();
+      let changedAt = Infinity;
+
+      // A layout that never changes ends the reading too, and fails the check of both sides.
+      while (performance.now() - changedAt < 400 && performance.now() - start < 15_000) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+
+        if (changedAt === Infinity && document.documentElement.dataset['siteTheme'] !== before)
+          changedAt = performance.now();
+
+        if (toc !== null) seen.push(Math.round(toc.getBoundingClientRect().left));
+      }
+
+      return [...new Set(seen)];
+    });
+
+    await button.click();
+    const seen = await reading;
+
+    check(
+      seen.length <= 2 && seen.every((left) => left <= -200 || left >= 390),
+      `390px, to ${option}: the closed table of contents crosses the page (${seen.join(', ')})`,
+    );
+    sides.push(seen.at(-1) ?? Number.NaN);
+  }
+
+  check(new Set(sides).size === 2, `390px: both layouts close the table of contents at one side (${sides.join(', ')})`);
+  await phone.close();
 });
 
 // Scandola's docked table of contents on a wide desktop: under the attached bar at the page's top, then flush with
@@ -4038,7 +4273,10 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
   ] as const) {
     const phone = await browser.newPage(options);
 
-    await phone.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
+    // Page 1 loads on scroll on a phone: its pagination is on an address with a page in it.
+    const listing = revealed ? LISTING : `${LISTING}/page/2`;
+
+    await phone.goto(`${base}${listing}`, { waitUntil: 'networkidle' });
 
     // Every control its own box, a mouse or not: it once sat with its hover, kept to a mouse, and a phone's buttons
     // fell back to the browser's own look.
@@ -4061,12 +4299,12 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
         .map(([slot]) => slot),
     );
 
-    check(unstyled.length === 0, `${LISTING} on ${device}: controls without their box: ${unstyled.join(', ')}`);
+    check(unstyled.length === 0, `${listing} on ${device}: controls without their box: ${unstyled.join(', ')}`);
 
     // The heading and the compact pagination on one line when they fit (a desktop, and a phone for a short heading),
     // the pagination below when they do not: always at the end of its line.
     {
-      await phone.goto(`${base}${LISTING}`, { waitUntil: 'networkidle' });
+      await phone.goto(`${base}${listing}`, { waitUntil: 'networkidle' });
 
       const placed = await phone.evaluate(() => {
         const row = document.querySelector('[data-slot="listing-toolbar"]')?.getBoundingClientRect();
@@ -4084,7 +4322,7 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
 
       check(
         placed !== undefined && placed.end === 0 && (revealed ? placed.sameLine : placed.sameLine || placed.below),
-        `${LISTING} on ${device}: the heading and the compact pagination not as expected (${JSON.stringify(placed)})`,
+        `${listing} on ${device}: the heading and the compact pagination not as expected (${JSON.stringify(placed)})`,
       );
     }
 
@@ -4150,9 +4388,11 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
       );
     }
 
-    // The full pagination below the cards at the end of its line, on every screen: the blog's (page 2 on a phone,
-    // where page 1 scroll-loads), an author's.
-    for (const url of [revealed ? '/blog' : '/blog/page/2', '/authors/napoleon']) {
+    // The full pagination below the cards at the end of its line, on every screen: the blog's and an author's (page 2
+    // on a phone, where page 1 scroll-loads).
+    for (const first of ['/blog', AUTHOR_LISTING]) {
+      const url = revealed ? first : `${first}/page/2`;
+
       await phone.goto(`${base}${url}`, { waitUntil: 'networkidle' });
 
       const gap = await phone.evaluate(() => {

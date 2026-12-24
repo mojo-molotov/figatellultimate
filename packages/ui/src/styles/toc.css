@@ -279,6 +279,12 @@
   }
 }
 
+/* While the appearance changes (`data-appearance-settling`, set by the appearance picker): a layout may dock the drawer
+   at the other side, and its slide is for opening and closing only. Important: a theme may set its own transition. */
+:root[data-appearance-settling] [data-slot='toc'] {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-slot='toc'] {
     transition: transform 220ms ease;

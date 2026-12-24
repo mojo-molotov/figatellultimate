@@ -59,6 +59,19 @@ describe('rehypeHeadings', () => {
     ]);
   });
 
+  it('leaves out the hidden label GFM writes above the footnotes, in English on every page', () => {
+    const into: Heading[] = [];
+
+    rehypeHeadings({ into })({
+      type: 'root',
+      children: [
+        el('h2', [text('Une partie')]),
+        el('section', [el('h2', [text('Footnotes')], { id: 'footnote-label' }), el('ol', [])], { dataFootnotes: true }),
+      ],
+    });
+    expect(into.map(({ id }) => id)).toEqual(['une-partie']);
+  });
+
   it('starts afresh for every document: the same title gets the same id in two documents', () => {
     const doc = (): HastNode => ({ type: 'root', children: [el('h2', [text('Résumé')])] });
     const first: Heading[] = [];

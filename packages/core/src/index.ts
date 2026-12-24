@@ -27,7 +27,7 @@ export { DEFAULT_EXTENSIONS } from './paths/parse/context.js';
 export { grammarShape } from './paths/parse/shape.js';
 export { analyze, hasErrors, type Analysis, type AnalyzeInput, type SourceInput } from './paths/analyze.js';
 export { assemble, type Assembly, type AssembleInput, type Entry } from './content/assemble.js';
-export { deadLinks, type DeadLinksInput } from './content/links.js';
+export { deadLinks, siteAddressesOf, type DeadLinksInput, type SiteAddresses } from './content/links.js';
 export { localImageReferences, type ImageReference, type ImageSource } from './content/images.js';
 export { readingOf, WORDS_PER_MINUTE, type Reading } from './content/reading.js';
 export { publishedTimeOf } from './content/published-time.js';
@@ -87,8 +87,12 @@ export {
 } from './messages/code-groups.js';
 export type {
   CannotListDirectoryDiagnostic,
+  InvalidRedirectDiagnostic,
+  InvalidRedirectsFileDiagnostic,
   NestedDirectoriesDiagnostic,
   MissingImageDiagnostic,
+  DoubtfulRedirectDiagnostic,
+  MissingRedirectDiagnostic,
   CaseCollisionDiagnostic,
   Diagnostic,
   DiagnosticCode,
@@ -127,6 +131,8 @@ export type {
   UnexpectedDepthDiagnostic,
   UnknownLocaleDiagnostic,
   UnknownRelatedEntryDiagnostic,
+  UntidyNameDiagnostic,
+  OwnRootDiagnostic,
   UnknownTaxonomyTermDiagnostic,
   UnknownTermContentDiagnostic,
   UnreadableSourceDiagnostic,
@@ -145,6 +151,7 @@ export type {
   UnknownCanonicalDiagnostic,
   CanonicalElsewhereDiagnostic,
   DeadLinkDiagnostic,
+  EmptyMetadataFieldDiagnostic,
   LongArticleDiagnostic,
   ShallowGitHistoryDiagnostic,
   InfoDiagnostic,
@@ -190,7 +197,14 @@ export {
 export { contentMessageTree, type MessageNode, type MessageTree } from './messages/content-tree.js';
 export type { EntryDescriptor } from './paths/descriptor.js';
 export { folderPagesOf, type FolderPage, type FolderPagesInput } from './paths/folders.js';
-export { termPagesOf, type TermPage, type TermPagesInput, type TermsOf } from './content/term-pages.js';
+export {
+  termListsOf,
+  termPagesOf,
+  type TermList,
+  type TermPage,
+  type TermPagesInput,
+  type TermsOf,
+} from './content/term-pages.js';
 export { routeShadowings, routesOf, type Route, type RouteShadowingsInput } from './content/routes.js';
 export { parseEntryPath } from './paths/parse.js';
 export { entryPathOf, type EntryPathParts } from './paths/entry-path.js';
@@ -200,7 +214,6 @@ export {
   type MigrationInput,
   type MigrationMove,
   type MigrationPlan,
-  type MigrationRedirect,
   type MigrationTarget,
   type MigrationWarning,
 } from './paths/migration.js';
@@ -244,8 +257,10 @@ export { compareDiagnostics } from './shared/diagnostics.js';
 export {
   defineTaxonomy,
   InvalidTaxonomyError,
+  termListOptionsOf,
   type Taxonomy,
   type TaxonomyOptions,
+  type TermListOptions,
   type TermPages,
 } from './declarations/taxonomy.js';
 export {
@@ -256,6 +271,7 @@ export {
   type BlogPreset,
   type BlogPresetOptions,
   type BlogSeriesOptions,
+  type BlogTagPagesOptions,
   type BlogTagsOptions,
   type LandingPagesCollectionOptions,
   type PagesCollectionOptions,
@@ -264,10 +280,13 @@ export {
 export { createUrlBuilder, InvalidUrlOptionsError, type UrlBuilder, type UrlOptions } from './paths/url.js';
 export {
   findUnredirectedRenames,
+  requestPath,
+  sourceOf,
   formatRedirectsFile,
   formatVercelRedirects,
   validateRedirects,
   type RedirectIssue,
   type RedirectIssueKind,
   type VercelRedirect,
+  type MigrationRedirect,
 } from './paths/redirects.js';
