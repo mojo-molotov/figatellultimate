@@ -43,7 +43,7 @@ After each step finished, and before an answer that names this list, `node .clau
 ## Handing over
 
 1. Stop starting things. Finish or park the current step; an issue barely begun is released (**issue-pickup**), not left half built.
-2. Push the branches of the work the user asked to deliver, and list those without a pull request. One they never asked to push stays local: name it, with its worktree, under "Waiting for the user".
+2. Push every finished branch, with its pull request. An unfinished one is committed and pushed too, without a pull request, so that it does not live on one machine alone: name it in `TODO.md`, with its worktree and what it lacks.
 3. Stop your own background tasks, or say which one still runs and what it will do: a script waiting for green checks merges after you left.
 4. For each branch, write its issue, its head's SHA, the last check **run on that SHA** and its result, then the exact next command. "Checked before the rebase" is not "checked".
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.

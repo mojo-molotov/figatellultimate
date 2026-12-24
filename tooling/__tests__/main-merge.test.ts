@@ -48,8 +48,8 @@ interface Situation {
   /** How a workflow stands on the head; green when it is not said. */
   readonly runs?: Readonly<Record<string, readonly (readonly [status: string, conclusion: string | null])[]>>;
   readonly files?: readonly Changed[];
-  /** Trains merged into `dev`: what their review learned, and how `main` stands to them. */
-  readonly trains?: readonly { readonly lesson: string; readonly status: string }[];
+  /** Trains merged into `dev`: what their review learned, how `main` stands to them, and whether they left too late. */
+  readonly trains?: readonly { readonly lesson: string; readonly status: string; readonly late?: boolean }[];
   /** The head that was read; the one to merge when it is not said. */
   readonly seen?: string;
 }
@@ -85,9 +85,10 @@ function github({
           })),
         );
 
-      const [, train] = /compare\/main\.\.\.train-(\d)/.exec(call) ?? [];
+      const [, from, train] = /compare\/(main|b{40})\.\.\.train-(\d)/.exec(call) ?? [];
+      const asked = trains[Number(train)];
 
-      if (train !== undefined) return ok(trains[Number(train)]?.status);
+      if (asked !== undefined) return ok(from === 'main' ? asked.status : asked.late === true ? 'ahead' : 'behind');
 
       if (call.startsWith('pr checks')) return ok(REQUIRED_CHECKS.map((job) => ({ name: `${job}any)`, bucket })));
 
@@ -165,6 +166,7 @@ describe('mergeToMain', () => {
           { lesson: 'later: a slip after all', status: 'diverged' },
           { lesson: 'later: long since written', status: 'behind' },
           { lesson: 'test-integrity', status: 'ahead' },
+          { lesson: 'later: aboard the next batch', status: 'ahead', late: true },
         ],
         body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: \`test-integrity\`\n- #51: none: a name typed wrong`,
       },
@@ -216,6 +218,11 @@ describe('mergeToMain', () => {
     ['a batch with a commit of its own', { added: [FIX] }, FIX.subject],
     ['a batch whose tests nobody went through', { body: '## Tests reviewed\n\n## Not green' }, 'Tests reviewed'],
     ['a batch whose train kept a lesson', { trains: [{ lesson: 'later: count', status: 'ahead' }] }, 'Train #50 kept'],
+    [
+      'a batch whose train kept a lesson beside a one-off',
+      { trains: [{ lesson: 'none: a slip; later: count', status: 'ahead' }] },
+      'Train #50 kept',
+    ],
     [
       'a batch that names no skill for a lesson kept',
       { trains: [{ lesson: 'later: count', status: 'ahead' }], body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: done` },

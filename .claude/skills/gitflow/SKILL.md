@@ -179,7 +179,7 @@ When the user asks to merge before all this is done, name each workflow that is 
 
    Vercel deploys a preview of the `batch/*` branch: check the pages the batch changes there.
 
-4. Note the head whose checks and pages you read, at the time you read them (`gh pr view <n> --json headRefOid --jq .headRefOid`). Once the user agrees, merge that one with `node tooling/main-merge.ts <n> <head read>`, never by hand: it refuses a head pushed since, a commit that `dev` does not hold, a workflow not green on that very commit, and says why. It marks the head `Ready for main`, then merges it by **merge commit**. It asks for no review of the code: each commit was read on its train.
+4. Note the head whose checks and pages you read, at the time you read them (`gh pr view <n> --json headRefOid --jq .headRefOid`). Once the user agrees, merge that one with `node tooling/main-merge.ts <n> <head read>`, never by hand: it refuses a head pushed since, a commit that `dev` does not hold, a lesson that one of its trains kept and no line under `## Lessons` answers, a workflow not green on that very commit, and says why. It marks the head `Ready for main`, then merges it by **merge commit**. It asks for no review of the code: each commit was read on its train.
 
    Then delete its branch, and check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
 

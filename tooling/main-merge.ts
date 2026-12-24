@@ -3,7 +3,7 @@
  *
  *     node tooling/main-merge.ts <pull request> <head read>
  *
- *     batch/<date> ────────────────────> from dev alone, the other workflows green, its tests gone through ──┐
+ *     batch/<date> ────────────────────> from dev alone, other workflows green, tests and lessons written ───┐
  *     hotfix/<name> ───────────────────> its whole review, answered (`train-merge.ts`) ──────────────────────┤
  *     release/…, changeset-release/… ──> versions and changelogs alone ──────────────────────────────────────┤
  *                                                                                                            │
@@ -54,6 +54,9 @@ export const READY = 'Ready for main';
 
 /** The workflows no pull request runs, that a batch waits for. */
 export const BATCH_WORKFLOWS = ['browsers.yml', 'conformance.yml', 'example.yml', 'macos.yml', 'security.yml'] as const;
+
+/** The most trains asked of GitHub: a list that comes back full may lack the oldest. */
+const TRAINS = 500;
 
 /** What `changeset version` writes whole: a changelog, the state of a prerelease. */
 const VERSION_FILE = /^(?:\.changeset\/pre\.json|packages\/[^/]+\/CHANGELOG\.md)$/;
@@ -114,8 +117,8 @@ const mergedTrains = v.array(
   }),
 );
 
-/** The lessons that the trains `main` does not hold yet kept for later, and that no line of the batch says learned. */
-function lessonProblems(gh: Gh, body: string, skills: readonly string[]): readonly string[] {
+/** The lessons that the trains a batch brings to `main` kept for later, and that no line of it says learned. */
+function lessonProblems(gh: Gh, body: string, head: string, skills: readonly string[]): readonly string[] {
   const learned = new Map(
     sectionOf(body, 'Lessons').flatMap((line) => {
       const [, number = '', said = ''] = /^(?:[-*] )?#(\d+):\s*(.+)$/.exec(line) ?? [];
@@ -129,19 +132,23 @@ function lessonProblems(gh: Gh, body: string, skills: readonly string[]): readon
       mergedTrains,
       JSON.parse(
         read(gh, [
-          ...['pr', 'list', '--base', 'dev', '--state', 'merged', '--limit', '100'],
-          ...['--json', 'number,headRefName,body,mergeCommit'],
+          ...['pr', 'list', '--base', 'dev', '--state', 'merged', '--search', 'head:train/'],
+          ...['--limit', String(TRAINS), '--json', 'number,headRefName,body,mergeCommit'],
         ]),
       ),
     )
     .filter(({ headRefName }) => isTrain(headRefName));
 
+  if (trains.length === TRAINS) throw new Error(`GitHub lists ${String(TRAINS)} trains and may hold back older ones`);
+
   return trains.flatMap(({ number, body: review, mergeCommit }) => {
     const passes = reviewTable(review);
     const kept = typeof passes === 'string' ? [] : passes.map((cells) => cells[5] ?? '').filter(isKept);
 
-    // `behind` or `identical`: `main` holds that train, and an earlier batch answered for it.
-    if (kept.length === 0 || learned.has(number) || !isAhead(gh, mergeCommit.oid)) return [];
+    if (kept.length === 0 || learned.has(number)) return [];
+
+    // An earlier batch answered for what `main` holds, and the next one will for what left after this one.
+    if (holds(gh, 'main', mergeCommit.oid) || !holds(gh, head, mergeCommit.oid)) return [];
 
     return [
       `Train #${String(number)} kept a lesson (${kept.join('; ')}): write it, then give it a line under "## Lessons", \`- #${String(number)}: <skills>\`, or \`none: <why>\`.`,
@@ -149,12 +156,12 @@ function lessonProblems(gh: Gh, body: string, skills: readonly string[]): readon
   });
 }
 
-/** Whether `main` lacks a commit. */
-const isAhead = (gh: Gh, commit: string): boolean =>
-  !['behind', 'identical'].includes(
+/** Whether a branch, or a head, holds a commit. */
+const holds = (gh: Gh, branch: string, commit: string): boolean =>
+  ['behind', 'identical'].includes(
     v.parse(
       v.string(),
-      JSON.parse(read(gh, ['api', `repos/{owner}/{repo}/compare/main...${commit}`, '--jq', '.status | tojson'])),
+      JSON.parse(read(gh, ['api', `repos/{owner}/{repo}/compare/${branch}...${commit}`, '--jq', '.status | tojson'])),
     ),
   );
 
@@ -175,7 +182,7 @@ function batchProblems(gh: Gh, body: string, head: string, skills: readonly stri
     ...(sectionOf(body, 'Tests reviewed').length > 0
       ? []
       : ['Its description says nothing under "## Tests reviewed": go through the tests changed since the last batch.']),
-    ...lessonProblems(gh, body, skills),
+    ...lessonProblems(gh, body, head, skills),
     ...(late.length === 0
       ? []
       : [

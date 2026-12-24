@@ -131,24 +131,25 @@ export const isAnswered = (cell: string): boolean => /\banswered:\s*\S/i.test(ce
  *
  * @param cell - The cell's text.
  * @param skills - The names of the repository's skills.
- * @returns Whether it holds the names of skills alone, or `none:` and a reason.
+ * @returns Whether it holds the names of skills alone, or `none:` and a reason, and keeps nothing for later.
  *
  * @example
  * isLearned('`commits`, gitflow', ['commits', 'gitflow']); // true
  */
 export const isLearned = (cell: string, skills: readonly string[]): boolean =>
-  cell.split(',').every((part) => skills.includes(part.replaceAll('`', '').trim())) || /^none:\s*\S/i.test(cell);
+  !/\blater:/i.test(cell) &&
+  (cell.split(',').every((part) => skills.includes(part.replaceAll('`', '').trim())) || /^none:\s*\S/i.test(cell));
 
 /**
  * Whether a "Lesson" cell keeps the lesson for later.
  *
  * @param cell - The cell's text.
- * @returns Whether it holds `later:` and the lesson.
+ * @returns Whether it holds `later:` and the lesson, alone or after what was learned at once.
  *
  * @example
  * isKept('later: a file that two sessions write'); // true
  */
-export const isKept = (cell: string): boolean => /^later:\s*\S/i.test(cell);
+export const isKept = (cell: string): boolean => /\blater:\s*\S/i.test(cell);
 
 /** The head a line of the table says was read, by 12 characters of its SHA at least. */
 const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
