@@ -276,10 +276,12 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const [command, state] = args;
+
   // Grok and Cursor read Claude Code's hooks: a second copy would ask twice.
   const names = args
     .filter((arg) => arg !== '--write')
     .map((name) => (name === 'grok' || name === 'cursor' ? 'claude' : name));
+
   const tools = TOOLS.filter((tool) => names.includes(tool));
 
   if (command === 'afk' && (state === 'on' || state === 'off')) {
