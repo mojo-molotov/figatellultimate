@@ -118,8 +118,10 @@ function run(command: string, ...args: readonly string[]): string {
     maxBuffer: 64 * 1024 * 1024,
   });
 
-  if (error !== undefined)
-    throw new Error(`${command} could not run (${error.message}): install it, or put it on PATH.`);
+  if (error !== undefined && 'code' in error && error.code === 'ENOENT')
+    throw new Error(`${command} was not found: install it, or put it on PATH.`);
+
+  if (error !== undefined) throw new Error(`${command} ${args[0] ?? ''} could not run: ${error.message}`);
 
   if (status !== 0) throw new Error(`${command} ${args[0] ?? ''} failed: ${stderr.trim()}`);
 
@@ -155,7 +157,8 @@ const isAncestor = (commit: string, head: string): number | null =>
 
 /**
  * Whether `head` holds `commit`. Git answers 0 or 1; anything else means that a commit is not on this machine, a pull
- * request's head pushed from another one most often, which GitHub still serves: it is fetched once, then asked again.
+ * request's head or the branch's own commit pushed from another one, which GitHub still serves: both are fetched once,
+ * then git is asked again.
  *
  * @throws When git still cannot compare them, rather than calling a branch unmerged that may not be.
  */
@@ -166,7 +169,8 @@ function holds(head: string, commit: string): boolean {
 
   if (first === 0 || first === 1) return first === 0;
 
-  spawnSync('git', ['fetch', '--quiet', 'origin', head]);
+  // Either may be missing: the pull request's head, or the branch's own commit pushed from another machine.
+  spawnSync('git', ['fetch', '--quiet', 'origin', head, commit]);
 
   const again = isAncestor(commit, head);
 
