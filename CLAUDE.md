@@ -42,6 +42,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `dependabot` | merge Dependabot's pull requests on trains of their own, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
 | `docs-writing` | write the documentation and any prose of the example site |
+| `experiments` | keep a backlog of research, try an idea small, judge it and learn from it |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
 | `home-copywriting` | write the home page or a landing page |

@@ -40,6 +40,8 @@ train:   board ──> CI and review ──┬─ nothing left ──> dev ─�
                          └─ fix <──┴─ findings ──> a skill or a test, when it could come back
 
 skills:  a fault seen ──> a rule with its case ──> monthly review ──> kept, shortened or removed
+
+research: an idea ──> a prediction ──> a small trial ──> a verdict ──> a lesson ──> new ideas (the experiments skill)
 ```
 
 - The arrow back is what makes it a loop: a review that only fixes its findings teaches nothing.
