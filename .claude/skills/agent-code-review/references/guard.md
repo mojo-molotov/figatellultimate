@@ -13,7 +13,7 @@ Install this repository's agent guard on my machine, for the coding agents I use
 
 1. Check that the current branch is dev, without local changes, and up to date with origin. Otherwise stop and tell me.
 2. Read tooling/agent-guard.ts and tooling/agent-guard-install.ts whole. Tell me in a few lines what they do, which files outside the repository they change, and anything that looks wrong. Run nothing yet.
-3. Ask me which of these I use: claude, codex, grok, gemini, copilot.
+3. Ask me which of these I use: claude, codex, grok, cursor, gemini, copilot.
 4. Run "pnpm guard:agents <the tools>", which writes nothing, and show me the files it would change.
 5. Wait for my yes, then run the same command with --write.
 6. Tell me what is left for me to do by hand, and how to remove it.
@@ -32,11 +32,12 @@ It copies the guard to `~/.agent-guard/` and adds one hook to the file of each t
 | --- | --- | --- | --- |
 | Claude Code | `~/.claude/settings.json` | asks you | type the line it prints, for [`/afk`](#when-you-are-away) |
 | Grok | the same: it reads Claude Code's hooks | asks you | trust the folder, or Grok runs no hook in it |
+| Cursor | the same: it reads Claude Code's hooks | refuses, since Cursor runs a command whose hook asks | leave its import of third-party settings on, as it is at first |
 | Codex | `~/.codex/hooks.json` | refuses, since Codex runs a command whose hook asks | approve it once: `/hooks` |
 | Gemini CLI | `~/.gemini/settings.json` | refuses: it knows no such question | nothing |
 | Copilot CLI | `~/.copilot/hooks/agent-guard.json` | asks you, or refuses when it works alone | nothing |
 
-The shapes for Gemini and Copilot come from [their](https://geminicli.com/docs/hooks/reference/) [documentation](https://docs.github.com/en/copilot/reference/hooks-configuration), read on 2026-12-22, and were not tried in the tools. Cursor has no line here: its documentation could not be read that day. The rules of `AGENTS.md` apply there all the same.
+The shapes for Gemini and Copilot come from [their](https://geminicli.com/docs/hooks/reference/) [documentation](https://docs.github.com/en/copilot/reference/hooks-configuration), read on 2026-12-22, and were not tried in the tools. Cursor's comes from [its page](https://cursor.com/docs/agent/hooks) and [the one on Claude Code's hooks](https://cursor.com/docs/reference/third-party-hooks), read on 2026-12-24, and was not tried there either.
 
 **Check it** by asking your agent to run `claude mcp add guard-test -- true`: it must be stopped. If you are asked, answer no.
 

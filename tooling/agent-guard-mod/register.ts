@@ -2,7 +2,7 @@
  * `/afk` in Claude Code, answered at once, even while Claude works: a mod, which `agent-guard-install.ts` copies to the
  * machine of a contributor who asks for it. Nothing loads it from here.
  *
- *     Enter ──> command.run ──┬─ on, off ───> agent-guard.mjs afk … ──> On. / Off. ──> a toast, a note for Claude
+ *     Enter ──> command.run ──┬─ on, off ───> agent-guard.mjs afk … ──> On. / Off., in a toast
  *                             ├─ consider ──> consider.ts ──> Claude talks over what was stopped
  *                             └─ setup ─────> waiting.ts ──> the file where questions wait
  *

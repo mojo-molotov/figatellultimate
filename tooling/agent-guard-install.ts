@@ -276,15 +276,17 @@ export function install(tools: readonly Tool[], home: string, variables: Variabl
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const [command, state] = args;
-  // Grok reads Claude Code's hooks: a second copy would ask twice.
-  const names = args.filter((arg) => arg !== '--write').map((name) => (name === 'grok' ? 'claude' : name));
+  // Grok and Cursor read Claude Code's hooks: a second copy would ask twice.
+  const names = args
+    .filter((arg) => arg !== '--write')
+    .map((name) => (name === 'grok' || name === 'cursor' ? 'claude' : name));
   const tools = TOOLS.filter((tool) => names.includes(tool));
 
   if (command === 'afk' && (state === 'on' || state === 'off')) {
     process.stdout.write(`${switchAfk(state, join(homedir(), '.agent-guard', 'afk'))}\n`);
   } else if (tools.length === 0 || names.some((name) => !TOOLS.some((tool) => tool === name))) {
     process.stderr.write(
-      `Usage: pnpm guard:agents <${[...TOOLS, 'grok'].join(' | ')}>… [--write]\n       pnpm guard:agents afk <on | off>\n`,
+      `Usage: pnpm guard:agents <${[...TOOLS, 'grok', 'cursor'].join(' | ')}>… [--write]\n       pnpm guard:agents afk <on | off>\n`,
     );
     process.exitCode = 2;
   } else if (args.includes('--write')) {

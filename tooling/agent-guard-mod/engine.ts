@@ -37,19 +37,19 @@ export interface Engine {
 }
 
 /** A command typed or started: its words, and who started it. */
-export interface Run {
+interface Run {
   readonly args: string;
   readonly origin: { readonly kind: string };
 }
 
 /** What the command answers: a line for the person, a note for Claude. */
-export interface Answer {
+interface Answer {
   readonly text: string;
   readonly context?: readonly string[];
 }
 
 /** A message about to reach Claude, with the notes added to it. */
-export interface Prompt {
+interface Prompt {
   readonly context?: readonly string[];
 }
 

@@ -247,6 +247,14 @@ describe('answerTo', () => {
       stopped,
     );
   });
+
+  it('refuses in Cursor, which reads the hook of Claude Code and runs what it asks about', () => {
+    const event = (command: string) =>
+      JSON.stringify({ cursor_version: '2.0.0', tool_name: 'Shell', tool_input: { command }, cwd: '/' });
+
+    expect(answerTo('claude', event('claude mcp add x'))).toContain('"deny"');
+    expect(answerTo('claude', event('ls'))).toBeUndefined();
+  });
 });
 
 describe('what the user is asked', () => {

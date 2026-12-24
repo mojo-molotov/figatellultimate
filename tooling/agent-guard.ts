@@ -11,8 +11,8 @@
  *     - One file that imports nothing but Node, so that the copy is whole. The copy is JavaScript: the Node of whatever
  *       project the agent works in runs it, which may know neither types nor `import.meta.main`, and would then do
  *       nothing without a word.
- *     - Asks where the tool can ask (Claude Code, Grok through its file, Copilot), refuses where it cannot (Codex runs
- *       a command whose hook asks; Gemini knows no such answer).
+ *     - Asks where the tool can ask (Claude Code, Grok through its file, Copilot), refuses where it cannot: Codex runs
+ *       a command whose hook asks, and so does Cursor, which reads Claude Code's file; Gemini knows no such answer.
  *     - A quoted heredoc written to a file or a message is text: documentation that quotes an install command must not
  *       stop the work, and nor does the message of a `git` or `gh` command. One that a shell or a program runs is read
  *       as what it runs.
@@ -521,6 +521,8 @@ interface Asked {
   readonly folder: string;
   /** Whether a skill runs it while it loads, when nobody can be asked. */
   readonly isLoading: boolean;
+  /** Whether Cursor asks, through Claude Code's file, which it reads: it lets run what a hook asks about. */
+  readonly isCursor: boolean;
 }
 
 /** The command in what a hook receives; Copilot may give the tool's arguments as text. */
@@ -543,6 +545,7 @@ function askedIn(input: string): Asked | undefined {
     command,
     folder: typeof event['cwd'] === 'string' ? event['cwd'] : '.',
     isLoading: event['hook_event_name'] === 'PreSkillShellCommand',
+    isCursor: typeof event['cursor_version'] === 'string',
   };
 }
 
@@ -612,7 +615,9 @@ export function answerTo(
 
   const { reason: why, part } = found;
   const isLoading = asked?.isLoading === true;
-  const refuses = isAway || isLoading || tool === 'codex' || tool === 'gemini';
+  // An input that could not be read tells nothing of who sent it: Cursor then says so to its hooks.
+  const isCursor = asked?.isCursor ?? process.env['CURSOR_VERSION'] !== undefined;
+  const refuses = isAway || isLoading || isCursor || tool === 'codex' || tool === 'gemini';
 
   if (isAway) onRefused?.(why, asked?.command ?? '');
 
@@ -674,7 +679,7 @@ function journalAt(flag: string): readonly Readonly<Record<string, unknown>>[] {
  * @example
  * isAwayAt(join(homedir(), '.agent-guard', 'afk'));
  */
-export function isAwayAt(flag: string): boolean {
+function isAwayAt(flag: string): boolean {
   if (existsSync(flag)) return true;
 
   const last = journalAt(flag)

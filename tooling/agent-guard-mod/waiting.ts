@@ -1,13 +1,13 @@
 /**
  * The file where what waits for the user is kept while they are away: which one, and what is written in it.
  *
- *     first use ──> a to-do file of the repository that git ignores ──> or a new AFK.md, ignored ──> or one global file
+ *     first use ──> a to-do file that git ignores ──> or a new AFK.md, ignored ──> or one file for all
  *
  * Key design decisions:
  *     - The choice is kept per repository in `~/.agent-guard/afk.json`, and `/afk setup` changes it. A repository's
  *       worktrees share the file of the main one.
- *     - Whatever is chosen, git must ignore it: a question can name private things, and must never be pushed. A new file
- *       is ignored through the repository's own `info/exclude`, which changes nothing for the others.
+ *     - Whatever is chosen, git must ignore it: a question can name private things, and must never be pushed. A new
+ *       file is ignored through the repository's own `info/exclude`, which changes nothing for the others.
  *     - Paths are written with `/`, on Windows too, as git gives them.
  *
  * Invariants, checked by `tooling/__tests__/agent-guard-mod.test.ts`:

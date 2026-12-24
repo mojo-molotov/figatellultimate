@@ -2,8 +2,8 @@
  * `/afk consider`: "explain it to me first", for a command just stopped, then for every choice kept while away.
  *
  *     the guard asks ──> No ──┐
- *                             ├──> /afk consider ──> 1. the danger ──> 2. the choices that wait, one at a time
- *     /afk off, 3 waiting ────┘                          each: explained, drawn, zoomed on request, decided, then removed
+ *                             ├──> /afk consider ──> the danger ──> the choices that wait
+ *     /afk off, 3 waiting ────┘         one at a time: explained, drawn, zoomed, decided, removed
  *
  * Key design decisions:
  *     - A command rather than a third button: Claude Code's window has Yes and No alone, and where a mod answers in its
@@ -14,7 +14,8 @@
  * Invariant, checked by `tooling/__tests__/agent-guard-mod.test.ts`: the danger comes first, and the person's own words
  * are kept.
  *
- * Limitation: this module only asks. That Claude keeps to one choice at a time, and removes what is settled, is its work.
+ * Limitation: this module only asks. That Claude keeps to one choice at a time, and removes what is settled, is its
+ * work.
  */
 
 /** How each subject is talked over, whether a danger or a choice. */
