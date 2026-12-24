@@ -100,30 +100,40 @@ Black on light paper, white on dark paper: a dark page shows its bend by what sh
 
 The logic held through the three models:
 
-- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. The exception is at the ends of the book, below.
+- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. At the ends of the book the back is blank, below.
 - Each has a position and a speed, updated at each frame. It never overtakes the one before it. A new destination adds sheets under the stack or sends some back; one on the other side closes the stack first.
 - The time depends on how many pages turn: [how long it lasts](#how-long-it-lasts). Seven pages in under two seconds were too fast.
 - From two pages on, the book opens one page too far, slows, hangs, and that page comes back with the destination on it. A page that turns alone goes nowhere past its target.
-- Past either end, in a long jump, come a blank endpaper, the cover, then what the book lies on. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the endpaper sent the pages the wrong way after a click.
+- Past the last article come a blank page, the cover in a long jump, then what the book lies on; before the first, the same the other way round. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the blank page sent the pages the wrong way after a click.
 - Meanwhile the menu is `inert` and fades to 45 %, in 300 ms. Back and Forward still work, so a turn must accept a new destination.
 
 ### The ends of the book
 
-Two faults were found there once the movement had been approved, both on the first page as on the last.
+Reworked once the movement had been approved, over four versions, until its reader found it perfect. The same holds for the first page and for the last.
 
-**The cover came out for a single page.** Going to the last article from its neighbor lifted the whole end of the book. The code asked whether the target was an end, never how many pages were turning. On the way to the first or the last page:
+**The cover came out for a single page.** Going to the last article from its neighbor lifted the whole end of the book. The code asked whether the target was an end, never how many pages were turning. On the way to the first or the last article:
 
 | Pages turned | What plays |
 | --- | --- |
-| 1 | an ordinary turn |
-| 2 or 3 | one blank page too far, then back, without the cover |
-| 4 to 7 | the endpaper and the cover |
+| 1 | an ordinary turn, the back of the page blank |
+| 2 or 3 | the blank page shows, then the article lies down over it |
+| 4 to 7 | the cover lifts, the book settles on the blank page, the article lies down over it |
 
 The limit, 4, is a choice of the notes' author, for a book that allows seven turns: "many pages" had no figure. Give it a name, and ask the reader.
 
-**The last article showed twice in a row**, pale on the back of the sheet before it, then for real. When the turn goes past the end, that back is blank. A page that turns alone keeps the next one on its back.
+**The last article showed twice**: on the back of the sheet before it, and on its own sheet just behind. Three fixes were needed.
 
-Both were checked on what is sent to the graphics card, over 11 turns at both ends in each language: is the cover drawn, is the target printed on two sheets in one frame? From page 1 to page 8, 259 frames of 327 had it twice before, and none after. Then 27 cases of clicks and interruptions, among them leaving while the cover is up, and changing one's mind just before or just after the last page. In Brave without a window: not in Safari nor Firefox, not in the light theme, not on the site online. One case crashed once, when the test page reloaded, and passed the five times it was run again. A later series of crashes had its cause found: a click before the scripts of the page had started.
+| Fix | What its reader saw |
+| --- | --- |
+| The back of the sheet before is blank | the blank page came _before_ the article, as if the article ended the book; and the double stayed when one page turned |
+| The blank page comes last, on a sheet that turns into the article while hidden | what settled last was still the last sheet of the book, so the article still felt like its end |
+| The first and the last page of the book **are blank and stay blank**; the article has a sheet of its own, which lies down over them | an empty moment at first, then approved |
+
+The sheet of the article leaves with the others, blank on both sides, or the article would be seen twice. It is printed once its front is out of sight, past 0.55 of its turn. When the book has settled, it lies down.
+
+**The empty moment.** That sheet first went away to 0.9 of its turn, and nothing was left standing at the spine: the book looked empty, and no longer held together. It now stops at 0.62, out of sight and still standing, and is in place 0.2 to 0.3 s after the cover is down (measured), for about 1.5 s before (estimated from pictures). A pause with nothing at the spine breaks the book, however short the turn.
+
+**The test that passed on the wrong fix** looked for the double on long jumps alone, and never at the order of what is seen. It now asks, on what is sent to the graphics card, whether the text of the target can be seen in two places in one frame: never, over 11 turns at both ends, and in 82 frames of 284 on an unfinished version, which shows that it can fail. With it, 27 cases of clicks and interruptions. In Brave without a window, the last version in English only: not in Safari nor Firefox, not in the light theme, not on the site online.
 
 ### How long it lasts
 
@@ -135,7 +145,9 @@ The animation knew "one" and "several", never "how many": two pages took more th
 | 2 | 4.8 s | 2.4 s |
 | 3 | 4.8 s | 3.0 s |
 | 4 | 5.4 s | 3.5 s |
-| 7 | 5.6 s | 4.9 s |
+| 7 | 5.6 s | 4.7 s |
+
+Seven pages took 4.9 s until the ends were reworked. Towards an end of the book, three take 3.0 to 3.2 s and four 3.4 s.
 
 Each page adds time, and less than the one before:
 
@@ -149,15 +161,15 @@ At a power of 1, every page adds as much. Close to 0, two pages last as long as 
 **The clock changes, not the movement.** Spacing, braking, pause and return depend on one another, and had taken several versions to be approved. So each frame gives the same movement a little more time than has passed:
 
 ```ts
-const tempo = usualDuration / wantedDuration; // 1.16 for seven pages, 1.6 for one
+const tempo = usualDuration / wantedDuration; // 1.2 for seven pages, 1.6 for one
 advance(turn, elapsed * tempo);
 ```
 
-- The usual duration is measured: 1.95 s for one page, 4.8 s for several, 5.45 s with the cover.
+- The usual duration is measured: 1.95 s for one page, 4.8 s for several. Towards an end of the book it was set from the measured result, 5.7 s with the cover and 4.9 s without.
 - What is not the movement stays on real time: a page that loads, a text that fades in.
 - A click halfway changes the number of pages, so the tempo slides to its new value in about 250 ms. At once, every page in the air would jerk. If nothing has lifted yet, it changes at once.
 
-Checked in Brave without a window: 21 timed jumps, 11 turns at the ends of the book, and 27 cases of clicks and interruptions, which end on the right page. Not checked: Safari, Firefox, the site online, how smooth the change of tempo looks. **Nobody had judged the feel by eye** when the notes were written, and that is what decides.
+Checked in Brave without a window: 21 timed jumps, 11 turns at the ends of the book, and 27 cases of clicks and interruptions, which end on the right page. Not checked: Safari, Firefox, the site online, how smooth the change of tempo looks. Its reader then judged it by eye and found it perfect, and that is what decides.
 
 **Which page is page one** is asked before the first line. The menu listed the articles newest first; the book, like its printed edition, goes by date. Both now read the date of each article, and the menu only says which ones exist.
 
@@ -166,7 +178,7 @@ Checked in Brave without a window: 21 timed jumps, 11 turns at the ends of the b
 | What was seen | Cause | Remedy |
 | --- | --- | --- |
 | The destination shimmers | its text is visible twice, flat and on the page passing over it | show another page underneath until the end |
-| The destination shows, pale, just before it arrives | it is also on the back of the sheet before it | leave that back blank past the end of the book |
+| The destination shows, pale, just before it arrives | it is also on the back of the sheet before it | give it a sheet of its own, printed once out of sight ([the ends of the book](#the-ends-of-the-book)) |
 | Text shimmers at an angle | too few pixels for its detail | mipmaps |
 | Light and dark bands in a long turn | bright text and edges of pages that only pass by | text at 16 % on those, fainter edges |
 | A page goes pale after a click | that softening, on a page being read | soften only what is not visible yet |
