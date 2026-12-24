@@ -1,6 +1,6 @@
 # The page turn
 
-Notes given by the maintainer, in their last version of 24 December 2026, from a page turn built on another documentation site (TypeScript, no animation library). One page turns, or several in a row when the reader jumps from page 1 to page 8.
+Notes given by the maintainer, in their last version of 24 December 2026 and with the two fixes that followed it, from a page turn built on another documentation site (TypeScript, no animation library). One page turns, or several in a row when the reader jumps from page 1 to page 8.
 
 A figure is _measured_ (there, one run each), _calculated_ (by the notes, and again here unless said otherwise) or _read_ (in a source).
 
@@ -100,12 +100,30 @@ Black on light paper, white on dark paper: a dark page shows its bend by what sh
 
 The logic held through the three models:
 
-- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one.
+- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. The exception is at the ends of the book, below.
 - Each has a position and a speed, updated at each frame. It never overtakes the one before it. A new destination adds sheets under the stack or sends some back; one on the other side closes the stack first.
 - One page takes about 1.8 s, the whole book 5.6 s (measured). Seven pages in under two seconds were too fast.
-- The book opens one page too far, slows, hangs, and that page comes back with the destination on it.
-- Past either end come a blank endpaper, the cover, then what the book lies on. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the endpaper sent the pages the wrong way after a click.
+- From two pages on, the book opens one page too far, slows, hangs, and that page comes back with the destination on it. A page that turns alone goes nowhere past its target.
+- Past either end, in a long jump, come a blank endpaper, the cover, then what the book lies on. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the endpaper sent the pages the wrong way after a click.
 - Meanwhile the menu is `inert` and fades to 45 %, in 300 ms. Back and Forward still work, so a turn must accept a new destination.
+
+### The ends of the book
+
+Two faults were found there once the movement had been approved, both on the first page as on the last.
+
+**The cover came out for a single page.** Going to the last article from its neighbor lifted the whole end of the book. The code asked whether the target was an end, never how many pages were turning. On the way to the first or the last page (measured):
+
+| Pages turned | What plays | Duration | Before |
+| --- | --- | --- | --- |
+| 1 | an ordinary turn | 2.1 s | 3.2 s |
+| 2 or 3 | one blank page too far, then back, without the cover | 4.8 s | 5.4 s |
+| 4 to 7 | the endpaper and the cover | 5.5 s | the same |
+
+The limit, 4, is a choice of the notes' author, for a book that allows seven turns: "many pages" had no figure. Give it a name, and ask the reader.
+
+**The last article showed twice in a row**, pale on the back of the sheet before it, then for real. When the turn goes past the end, that back is blank. A page that turns alone keeps the next one on its back.
+
+Both were checked on what is sent to the graphics card, over 11 turns at both ends in each language: is the cover drawn, is the target printed on two sheets in one frame? From page 1 to page 8, 259 frames of 327 had it twice before, and none after. Then 27 cases of clicks and interruptions, among them leaving while the cover is up, and changing one's mind just before or just after the last page. In Brave without a window: not in Safari nor Firefox, not in the light theme, not on the site online. One case crashed once, when the test page reloaded for a reason nobody found, and passed the five times it was run again.
 
 **Which page is page one** is asked before the first line. The menu listed the articles newest first; the book, like its printed edition, goes by date. Both now read the date of each article, and the menu only says which ones exist.
 
@@ -114,6 +132,7 @@ The logic held through the three models:
 | What was seen | Cause | Remedy |
 | --- | --- | --- |
 | The destination shimmers | its text is visible twice, flat and on the page passing over it | show another page underneath until the end |
+| The destination shows, pale, just before it arrives | it is also on the back of the sheet before it | leave that back blank past the end of the book |
 | Text shimmers at an angle | too few pixels for its detail | mipmaps |
 | Light and dark bands in a long turn | bright text and edges of pages that only pass by | text at 16 % on those, fainter edges |
 | A page goes pale after a click | that softening, on a page being read | soften only what is not visible yet |
