@@ -15,14 +15,16 @@
  *     - The failures are grouped by their text, without its paths and numbers, rather than by a list of known ones,
  *       which would only find what was already noticed.
  *     - No verdict: whether a message corrects something, and what to learn from it, is for the reader to judge.
+ *     - The sessions of every worktree are read with those of the main checkout: Claude Code files a session under the
+ *       folder it started in.
  *
  * Invariants, checked by `__tests__/sessions.test.ts`:
  *     - A message sent while Claude was working counts as any other, and so does an answer to a question of Claude's:
  *       half of the messages are the first, and many decisions are the second.
  *     - What a hook, a notification or a summary says is never taken for the user's words.
- *     - A resumed session repeats its past, and a message is written when queued then when read: those count once.
- *       The same words on another day count again: a request that comes back is what the skill looks for.
- *     - Sessions started in a worktree are read with those of the main checkout.
+ *     - A resumed session repeats its past, and a message is written when typed then when read: those count once.
+ *       The same words a minute later count again: a request that comes back is what the skill looks for.
+ *     - A day given to `--since` is written `YYYY-MM-DD`, or the command stops and says so.
  *
  * Limitations: the transcripts' format is Claude Code's own and may change; a line that no longer fits is left out, and
  * the first line printed says how many messages were found.
@@ -93,22 +95,31 @@ const textOf = (content: v.InferOutput<typeof Content>): string =>
   typeof content === 'string' ? content : content.flatMap((part) => (v.is(Text, part) ? [part.text] : [])).join('\n');
 
 /** The words of a message, without what the program adds to it: reminders, the editor's state, a slash command's
- * wrapping and what a local command printed. */
-const wordsOf = (content: v.InferOutput<typeof Content>): string =>
-  textOf(content)
+ * wrapping and what a local command printed. A command given words keeps them, after its name. */
+const wordsOf = (content: v.InferOutput<typeof Content>): string => {
+  const text = textOf(content);
+  const name = /<command-name>([\s\S]*?)<\/command-name>/.exec(text)?.[1]?.trim() ?? '';
+  const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text)?.[1]?.trim() ?? '';
+
+  const rest = text
     .replaceAll(
       /<(system-reminder|ide_\w+|command-(?:message|name|args)|local-command-(?:stdout|stderr|caveat))>[\s\S]*?<\/\1>/g,
       '',
     )
     .trim();
 
-/**
- * What tells a message from another: its letters and digits, in any script, and its day. The same message is written
- * when it is queued, then when it is read, and a resumed session copies it again, all on its day; on another day, the
- * same words are asked again.
- */
-const idOf = (text: string, at: string): string =>
-  `${at.slice(0, 10)} ${text.replaceAll(/[^\p{L}\p{N}]+/gu, '').slice(0, 300)}`;
+  return [args === '' ? '' : `${name} ${args}`, rest].filter((part) => part !== '').join('\n');
+};
+
+/** What a message says, in any script, without its spacing and punctuation. */
+const lettersOf = (text: string): string => text.replaceAll(/[^\p{L}\p{N}]+/gu, '').slice(0, 300);
+
+/** What tells a message from another: its words and the very moment it was written, which a resumed session copies. */
+const idOf = (text: string, at: string): string => `${at} ${lettersOf(text)}`;
+
+/** How long after a message the same words are a copy of it rather than a request made again: a message sent while
+ * Claude works is written once typed, then once read. */
+const COPIED_WITHIN = 30_000;
 
 const TELLS =
   /error|\bfail|not found|no matches|no such|denied|refused|exists|exception|cannot|unable|illegal|invalid|✖/i;
@@ -125,7 +136,7 @@ const shapeOf = (text: string): string => {
   return (lines.filter((line) => TELLS.test(line)).at(-1) ?? lines[0] ?? 'nothing printed')
     .replaceAll(/<\/?\w+>/g, '')
     .replaceAll(/'[^']*'|"[^"]*"|`[^`]*`/g, '…')
-    .replaceAll(/\S*[/*]\S*/g, '…')
+    .replaceAll(/\S*[/\\*]\S*/g, '…')
     .replaceAll(/\d+/g, '#')
     .slice(0, 90)
     .trim();
@@ -203,11 +214,16 @@ export interface Recurring {
  * @param events - The events of every session, in any order.
  * @param since - The first day to count, `YYYY-MM-DD`; every day without it.
  * @returns The messages, oldest first, and the failures and skills, each with its count and its days.
+ * @throws {RangeError} When `since` is not a day written `YYYY-MM-DD`: compared with the dates, it would keep all or
+ *     nothing without a word.
  *
  * @example
  * signalsOf(events, '2026-12-16').failures.filter(({ days }) => days > 1);
  */
 export function signalsOf(events: Iterable<SessionEvent>, since = '') {
+  if (since !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(since))
+    throw new RangeError(`--since takes a day written YYYY-MM-DD, such as 2026-12-16, not "${since}".`);
+
   const once = new Map<string, SessionEvent>();
 
   for (const event of events) {
@@ -217,7 +233,21 @@ export function signalsOf(events: Iterable<SessionEvent>, since = '') {
     if (known === undefined || event.at < known.at) once.set(key, event);
   }
 
-  const kept = [...once.values()].filter(({ at }) => at >= since).sort((one, other) => one.at.localeCompare(other.at));
+  const last = new Map<string, number>();
+
+  const kept = [...once.values()]
+    .sort((one, other) => one.at.localeCompare(other.at))
+    .filter(({ kind, at, text }) => {
+      if (kind !== 'message') return true;
+
+      const time = Date.parse(at);
+      const before = last.get(lettersOf(text));
+
+      last.set(lettersOf(text), time);
+
+      return before === undefined || time - before > COPIED_WITHIN;
+    })
+    .filter(({ at }) => at >= since);
 
   const recurring = (kind: SessionEvent['kind']): readonly Recurring[] => {
     const dates = new Map<string, string[]>();
@@ -274,7 +304,16 @@ if (import.meta.main) {
       if (/"kind":"human"|"is_error":true|"answers":|SKILL\.md|"name":"Skill"/.test(line))
         events.push(...eventsOf(line));
 
-  const { messages, failures, skills } = signalsOf(events, values.since);
+  let signals: ReturnType<typeof signalsOf>;
+
+  try {
+    signals = signalsOf(events, values.since);
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
+
+  const { messages, failures, skills } = signals;
 
   if (values.find !== undefined) {
     const wanted = literally(values.find);

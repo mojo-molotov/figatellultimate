@@ -19,13 +19,15 @@
  *       draws is in the picture, as the background the text is read against.
  *     - Each step waits for what a scroll starts (images loaded on the way, a bar that turns opaque), and the page's
  *       height is read again: what it adds is reached too.
+ *     - A field (`input`, `textarea`, `select`) has no text node: what it shows is measured inside its padding.
  *
  * Invariants, checked by the scenarios of `browse.ts`:
  *     - Both measures agree where axe could tell, on more than a hundred texts ("Code contrast across themes").
  *     - Every text axe left out is measured, and passes ("Full pages pass axe").
  *
- * Limitation: what moves is measured where it stands, and a text cut out of its own background (`background-clip`) has
- * no single ink: it is returned as unseen.
+ * Limitations: what moves is measured where it stands; a page that grows as it is scrolled stops the measure after a
+ * few hundred steps, with an error; a text cut out of its own background (`background-clip`) has no single ink: it is
+ * returned as unseen, which fails both scenarios until it is measured another way.
  */
 import type { AxeResults, ElementContext, RunOptions } from 'axe-core';
 import type { Page } from 'playwright';
@@ -67,7 +69,10 @@ export interface Contrasts {
   readonly unseen: readonly string[];
 }
 
-const HIDDEN = `*, *::before, *::after {
+/** Steps of scroll before a page is taken for one that grows without end. */
+const MAX_STEPS = 200;
+
+const HIDDEN = `*, *::before, *::after, *::placeholder {
   -webkit-text-fill-color: transparent !important;
   text-decoration-color: transparent !important;
   text-shadow: none !important;
@@ -147,10 +152,13 @@ export async function contrastsOf(
     await page.evaluate(readPicture, { picture: image, isCalibrating: calibrate });
   };
 
-  for (let top = 0; ; top += Math.round(height * 0.7)) {
+  for (let top = 0, step = 0; ; top += Math.round(height * 0.7), step += 1) {
     const total = await page.evaluate(() => document.documentElement.scrollHeight);
 
     if (top >= total) break;
+
+    // A page that grows as it is scrolled would never end.
+    if (step >= MAX_STEPS) throw new Error(`the page still grows after ${String(MAX_STEPS)} steps of scroll`);
 
     await page.evaluate((y) => {
       window.scrollTo({ top: y, behavior: 'instant' });
@@ -281,14 +289,41 @@ async function readPicture({ picture, isCalibrating }: { picture: string; isCali
 
     element.style.setProperty('pointer-events', 'auto', 'important');
 
-    for (const [place, node] of [...element.childNodes].entries()) {
-      if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() === '') continue;
+    // A field has no text of its own in the page: what it shows is drawn inside its padding.
+    const isField =
+      element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement ||
+      element instanceof HTMLSelectElement;
 
-      const range = document.createRange();
+    const field = (): DOMRect => {
+      const outer = element.getBoundingClientRect();
 
-      range.selectNodeContents(node);
+      const inset = (side: 'Left' | 'Right' | 'Top' | 'Bottom'): number =>
+        Number.parseFloat(style.getPropertyValue(`padding-${side.toLowerCase()}`)) +
+        Number.parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`));
 
-      for (const [number, line] of [...range.getClientRects()].entries()) {
+      return new DOMRect(
+        outer.left + inset('Left'),
+        outer.top + inset('Top'),
+        outer.width - inset('Left') - inset('Right'),
+        outer.height - inset('Top') - inset('Bottom'),
+      );
+    };
+
+    const texts = isField
+      ? [[field()]]
+      : [...element.childNodes].map((node) => {
+          if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() === '') return [];
+
+          const range = document.createRange();
+
+          range.selectNodeContents(node);
+
+          return [...range.getClientRects()];
+        });
+
+    for (const [place, rects] of texts.entries()) {
+      for (const [number, line] of rects.entries()) {
         const key = `${String(place)}:${String(number)}`;
 
         lines += 1;
@@ -300,8 +335,9 @@ async function readPicture({ picture, isCalibrating }: { picture: string; isCali
         const width = Math.floor(Math.min(line.right, box.right)) - left;
         const height = Math.floor(Math.min(line.bottom, box.bottom)) - top;
 
-        // A line cut by the window is measured at another step. A title may clip a pixel or two of its own.
-        if (width < 1 || height < line.height * 0.8) continue;
+        // A line cut by the window or scrolled out sideways is measured at another step; one wider than what can show
+        // of it, once it fills that. A title may clip a pixel or two of its own.
+        if (width < Math.min(line.width, box.right - box.left) - 2 || height < line.height * 0.8) continue;
 
         // Both ends and the middle: a button may cover the end of a line alone.
         const isCovered = [left + 1, left + width / 2, left + width - 1].some((x) => {
