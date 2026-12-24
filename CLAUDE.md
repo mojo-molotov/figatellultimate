@@ -28,6 +28,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `accessible-interaction` | build or change a component or an interactive report |
 | `agent-code-review` | review a skill, a plugin, an MCP server or a hook before installing it, or a suspicious pull request when asked |
 | `agent-loops` | choose a loop, its proof, its stop and its cap before repeating work |
+| `animation` | make something move on a page, or find why it flickers, jerks or jumps at its end |
 | `architecture-review` | review a package, the repository, a range of commits or an external audit |
 | `backlog-authoring` | draft GitHub issues with Scope, testable Done when, milestones, labels, and effort |
 | `backlog-consolidation` | organize tracking epics, waves, cross-references, and duplicate closures |
