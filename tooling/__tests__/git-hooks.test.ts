@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { expect, it, onTestFinished } from 'vitest';
 
-import { installHooks } from '../git-hooks.ts';
+import { areHooksOurs, installHooks } from '../git-hooks.ts';
 
 function folder(): string {
   const root = mkdtempSync(join(tmpdir(), 'git-hooks-'));
@@ -58,9 +58,11 @@ it('checks out a branch without running what it brings, and runs our own hooks @
   // With hooks read from the working tree, it runs: without this, the test would prove nothing.
   git('config', 'core.hooksPath', '.husky/_');
   expect(checkOut()).toBe(true);
+  expect(areHooksOurs(root)).toBe(false);
 
   installHooks(root);
   expect(checkOut()).toBe(false);
+  expect(areHooksOurs(root)).toBe(true);
 
   git('commit', '--quiet', '--allow-empty', '--message=again');
   expect(ran('ours')).toBe(true);

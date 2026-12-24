@@ -84,6 +84,13 @@ it('finds the malware on every branch, then rebuilds a history that no longer ho
   commit('merge', { 'merged.js': `a();${HIDDEN}` });
   git('tag', 'v1');
 
+  // A file named like the line of a commit, as git lists them, on a branch of its own.
+  const honest = git('rev-parse', 'dev:a.txt');
+
+  git('read-tree', '--empty');
+  git('update-index', '--add', '--cacheinfo', `100644,${honest},\u0001zz`);
+  git('update-ref', 'refs/heads/named', git('commit-tree', '-m', 'named', git('write-tree')));
+
   const found = hiddenVersions(root);
   const names = (path: string) => found.filter((version) => version.path === path);
 

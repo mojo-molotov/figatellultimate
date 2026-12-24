@@ -18,7 +18,7 @@
  *       asks; a line without a number is read too. A command to type there fits on one line of a terminal.
  *     - A task that names no pull request nor issue is never called finished.
  *     - An open task or a link of the last copy is either still in the list, or named as lost, even when its number went
- *       to another. A task rewritten from the first word to the last is named too: one line too many to reread.
+ *       to another. A task whose words changed for the most part is named too: one line too many to reread.
  *
  * Limitations:
  *     - A request that never became a line, nor named a link, is not seen: rereading the messages is the only way.
@@ -110,7 +110,11 @@ const tasksOf = (list: string): readonly Task[] =>
   }));
 
 /** What tells a task from another: its words, short ones aside, and the numbers of its pull requests. */
-const wordsOf = ({ text }: Task): readonly string[] => text.toLowerCase().match(/#\d+|[\p{L}\d]{4,}/gu) ?? [];
+const wordsOf = ({ text }: Task): ReadonlySet<string> => new Set(text.toLowerCase().match(/#\d+|[\p{L}\d]{4,}/gu));
+
+/** Whether two tasks share half the words of the shorter one: a single word such as "with" joins any two. */
+const isSame = (one: ReadonlySet<string>, other: ReadonlySet<string>): boolean =>
+  2 * [...one].filter((word) => other.has(word)).length >= Math.max(1, Math.min(one.size, other.size));
 
 /**
  * Compares the list with its last copy.
@@ -132,10 +136,7 @@ export function lostLines(before: string, now: string, done = ''): readonly stri
   // Kept word for word, whatever its number; or under its number, by a line that no other task had.
   const isKept = (task: Task): boolean =>
     all.some(({ text }) => text === task.text) ||
-    all.some(
-      (other) =>
-        other.number === task.number && isNew(other) && wordsOf(task).some((word) => wordsOf(other).includes(word)),
-    );
+    all.some((other) => other.number === task.number && isNew(other) && isSame(wordsOf(task), wordsOf(other)));
 
   const links = (text: string): string[] =>
     [...text.matchAll(/https?:\/\/[^\s)>`"'’”]+/g)].map(([link]) => link.replace(/[.,;:]+$/, ''));

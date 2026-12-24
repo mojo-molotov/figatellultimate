@@ -80,17 +80,22 @@ function versionsOf(repository: string): ReadonlyMap<string, ReadonlyMap<string,
   const fields = git(repository, log).toString('utf8').split('\0');
   let commit = '';
 
-  for (const [index, field] of fields.entries()) {
-    const text = field.replace(/^\n/, '');
+  for (let at = 0; at < fields.length; at += 1) {
+    const text = (fields[at] ?? '').replace(/^\n/, '');
 
-    if (text.startsWith('\u0001')) commit = text.slice(1, 41);
+    if (text.startsWith('\u0001')) commit = text.slice(1);
 
-    const [, mode, blob] = /:\d{6} (\d{6}) [\da-f]+ ([\da-f]+) [A-Z]\d*$/.exec(text) ?? [];
+    const [, mode, blob] = /^:\d{6} (\d{6}) [\da-f]+ ([\da-f]+) [A-Z]\d*$/.exec(text) ?? [];
+
+    if (mode === undefined || blob === undefined) continue;
+
+    // The next field is a name, passed over: a file may be called anything, a commit's line included.
+    at += 1;
 
     // A submodule's object is not here, and a removal has none.
-    if (mode === undefined || blob === undefined || mode === '160000' || /^0+$/.test(blob)) continue;
+    if (mode === '160000' || /^0+$/.test(blob)) continue;
 
-    const path = fields[index + 1] ?? '';
+    const path = fields[at] ?? '';
     const paths = versions.get(blob) ?? new Map<string, string[]>();
 
     paths.set(path, [...(paths.get(path) ?? []), commit]);

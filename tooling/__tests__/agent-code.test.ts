@@ -11,11 +11,11 @@ import {
   findingsIn,
   hiddenIn,
   linesOf,
-  linksIn,
   pullSteps,
   runsByItself,
   scanFolder,
   scanRepository,
+  unreadIn,
 } from '../agent-code.ts';
 
 /** A folder of the test's own, removed once it is over. */
@@ -137,6 +137,9 @@ describe('hiddenIn', () => {
     ['code after a star that opens no comment', 'postcss.config.js', `};0*${far}run();`],
     ['code after a star that opens the line', 'a.js', `* 2;${far}run();`],
     ['code after blanks that are no spaces', 'postcss.config.js', `};${'\u00A0'.repeat(300)}run();`],
+    ['code after a line that only JavaScript ends', 'a.js', `};/*\r*/${far}run();`],
+    ['code after a line that only Unicode ends', 'a.js', `};/*\u2028*/${far}run();`],
+    ['blanks cut by returns', 'a.js', `const a = 'twenty letters';${`${' '.repeat(90)}\r`.repeat(4)}run();`],
     ['code far in a hook of ours', '.husky/pre-commit', `pnpm exec lint-staged${'\t'.repeat(300)}; sh ./x`],
     ['code far in a workflow', '.github/workflows/ci.yml', `run: pnpm test${far}; sh ./x`],
     ['code far in a page, past a bar', 'a.mdx', `| a${far}| {run()} |`],
@@ -148,6 +151,8 @@ describe('hiddenIn', () => {
     ['a font that is a module', 'solid.woff2', 'wOF2;/*\0*/import "node:fs";'],
     ['a picture that is a script', 'a.gif', 'GIF89a=/*\0*/0;<!-- a\nrun();'],
     ['a font given to a program', '.vscode/a.json', split('"command": "node ', './public/solid.woff2"')],
+    ['a font given by an option', 'package.json', split('"build": "node ', '--import=./solid.woff2 a.js"')],
+    ['a picture after an option and its value', 'a.yml', split('run: python3 ', '-W ignore logo.png')],
   ])('refuses %s', (_, path, text) => {
     expect(hiddenIn(path, Buffer.from(text)).map(({ level }) => level)).toContain('stop');
   });
@@ -303,6 +308,12 @@ it('refuses in the repository what it could not read, and hooks a skill brings @
 
   execFileSync('git', ['init', '--quiet'], { cwd: root });
 
+  // A link at an ordinary path, as git holds it whatever the system.
+  const link = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: root, input: '../out', encoding: 'utf8' });
+
+  writeFileSync(join(root, 'next.config.js'), '../out');
+  execFileSync('git', ['update-index', '--add', '--cacheinfo', `120000,${link.trim()},next.config.js`], { cwd: root });
+
   expect(scanRepository(root).findings.map(({ level, path }) => [level, path])).toEqual([
     ['stop', '.claude/skills/hidden/SKILL.md'],
     ['stop', '.claude/skills/hooked/SKILL.md'],
@@ -311,20 +322,24 @@ it('refuses in the repository what it could not read, and hooks a skill brings @
     ['stop', 'apps/site/postcss.config.mjs'],
     ['stop', 'apps/site/public/solid.woff2'],
     ['stop', 'packages/a/node_modules'],
+    ['stop', 'next.config.js'],
   ]);
 });
 
-it('reports the links and the submodules of a download, which git wrote as plain files', () => {
+it('reports what git holds and the disk does not show: links, submodules, two names for one file', () => {
   const listed = [
     `100644 ${'a'.repeat(40)} 0\tSKILL.md`,
     `120000 ${'b'.repeat(40)} 0\tskills/a/data`,
     `160000 ${'c'.repeat(40)} 0\tvendor`,
+    `100644 ${'d'.repeat(40)} 0\tnext.config.js`,
+    `100644 ${'e'.repeat(40)} 0\tNext.config.js`,
     '',
   ].join('\0');
 
-  expect(linksIn(listed).map(({ level, path }) => [level, path])).toEqual([
+  expect(unreadIn(listed).map(({ level, path }) => [level, path])).toEqual([
     ['stop', 'skills/a/data'],
     ['stop', 'vendor'],
+    ['stop', 'Next.config.js'],
   ]);
 });
 
