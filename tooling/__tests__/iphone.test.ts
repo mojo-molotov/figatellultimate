@@ -1,9 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
 
+import { FileSystem } from '@japa/file-system';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { againOf, isSite, LABELS, LOOKS, missingTools, pickDevice, readWalk, wrongServer } from '../iphone/check.ts';
@@ -89,16 +90,17 @@ describe('iphone:check, the server', () => {
     return `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : address)}`;
   };
 
-  const folder = (build?: string): string => {
-    const path = mkdtempSync(join(tmpdir(), 'iphone-'));
+  const checkout = new FileSystem(join(tmpdir(), `figatellultimate-iphone-${String(process.pid)}`));
 
-    onTestFinished(() => {
-      rmSync(path, { recursive: true, force: true });
-    });
+  afterEach(() => checkout.cleanup());
 
-    if (build !== undefined) writeFileSync(join(path, 'BUILD_ID'), `${build}\n`);
+  /** The example's build folder of a checkout, with the build it holds, or none. */
+  const folder = async (build?: string): Promise<string> => {
+    await checkout.mkdir('.');
 
-    return path;
+    if (build !== undefined) await checkout.create('BUILD_ID', `${build}\n`);
+
+    return checkout.basePath;
   };
 
   it.each([
@@ -106,24 +108,24 @@ describe('iphone:check, the server', () => {
     ['refuses another build', 'older', 'mine', 'serves another build'],
     ['refuses a server when nothing was built here', 'older', undefined, 'no build to compare it with'],
   ])('%s', async (_, served, built, reason) => {
-    const wrong = await wrongServer(await serve(served), folder(built));
+    const wrong = await wrongServer(await serve(served), await folder(built));
 
     if (reason === undefined) expect(wrong).toBeUndefined();
     else expect(wrong).toContain(reason);
   });
 
   it('says that nothing answers', async () => {
-    // A port the system gave, then took back.
+    // A port kept for the whole test, each connection dropped at once: freed, another process could take it.
     const server = createServer();
 
+    server.on('connection', (socket) => socket.destroy());
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => void server.close());
 
     const address = server.address();
     const port = String(typeof address === 'object' ? address?.port : address);
 
-    await new Promise((resolve) => server.close(resolve));
-
-    expect(await wrongServer(`http://127.0.0.1:${port}`, folder('mine'))).toContain('does not answer');
+    expect(await wrongServer(`http://127.0.0.1:${port}`, await folder('mine'))).toContain('does not answer');
   });
 });
 
