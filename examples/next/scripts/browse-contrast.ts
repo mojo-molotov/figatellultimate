@@ -27,8 +27,8 @@ declare global {
       readonly element: HTMLElement;
       worst: number | undefined;
       readonly axe: number | undefined;
-      /** Its color when axe read it. */
-      readonly color: string;
+      /** The color axe read, `#rrggbb`. */
+      readonly color: string | undefined;
     }[];
   }
 }
@@ -88,7 +88,8 @@ export async function contrastsOf(
                   element,
                   worst: undefined,
                   axe: typeof ratio === 'number' && ratio > 0 ? ratio : undefined,
-                  color: getComputedStyle(element).color,
+                  color:
+                    typeof data === 'object' && data !== null && 'fgColor' in data ? String(data.fgColor) : undefined,
                 },
               ]
             : [];
@@ -190,15 +191,17 @@ async function readPicture(picture: string): Promise<void> {
 
     if (entry.worst !== undefined || style.backgroundClip.includes('text')) continue;
 
-    // A table of contents lights the section on screen: scrolled, its link is no longer what axe compared.
-    if (entry.axe !== undefined && style.color !== entry.color) continue;
-
     // Any color a stylesheet can write, as the screen draws it.
     ink.clearRect(0, 0, 1, 1);
     ink.fillStyle = style.color;
     ink.fillRect(0, 0, 1, 1);
 
     const [red = 0, green = 0, blue = 0, alpha = 0] = ink.getImageData(0, 0, 1, 1).data;
+    const color = `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+
+    // A table of contents lights the section on screen: its link may no longer be in the color axe read.
+    if (entry.axe !== undefined && alpha === 255 && color !== entry.color) continue;
+
     let strength = alpha / 255;
     // What shows of it: the window, less what a scrolling parent hides.
     let box = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
