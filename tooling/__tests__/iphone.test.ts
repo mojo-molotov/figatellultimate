@@ -1,11 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { FileSystem } from '@japa/file-system';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 
-import { againOf, isSite, LABELS, LOOKS, missingTools, pickDevice, readWalk } from '../iphone/check.ts';
+import {
+  againOf,
+  isHere,
+  isSite,
+  LABELS,
+  LOOKS,
+  missingTools,
+  pickDevice,
+  readWalk,
+  wrongServer,
+} from '../iphone/check.ts';
 import { createRelay, openings, type Recording } from '../iphone/record.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'next');
@@ -70,6 +82,93 @@ describe('iphone:check, the machine', () => {
 
     for (const label of [...Object.values(LABELS), ...LOOKS.flatMap((look) => look.split('+'))])
       expect(shown).toContain(label);
+  });
+});
+
+describe('iphone:check, the server', () => {
+  // As Next does: the pages, and the files of its own build alone.
+  const serve = async (build: string): Promise<string> => {
+    const server = createServer(({ url = '' }, response) => {
+      response.writeHead(url === '/' || url.startsWith(`/_next/static/${build}/`) ? 200 : 404).end();
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => void server.close());
+
+    const address = server.address();
+
+    return `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : address)}`;
+  };
+
+  const checkout = new FileSystem(join(tmpdir(), `figatellultimate-iphone-${String(process.pid)}`));
+
+  afterEach(() => checkout.cleanup());
+
+  /** The example's build folder of a checkout, with the build it holds, or none. */
+  const folder = async (build?: string): Promise<string> => {
+    await checkout.mkdir('.');
+
+    if (build !== undefined) await checkout.create('BUILD_ID', `${build}\n`);
+
+    return checkout.basePath;
+  };
+
+  it.each([
+    ['takes the build of this checkout', 'mine', 'mine', undefined],
+    ['refuses another build', 'older', 'mine', 'serves another build'],
+    ['refuses a server when nothing was built here', 'older', undefined, 'no build to compare it with'],
+  ])('%s', async (_, served, built, reason) => {
+    const wrong = await wrongServer(await serve(served), await folder(built));
+
+    if (reason === undefined) expect(wrong).toBeUndefined();
+    else expect(wrong).toContain(reason);
+  });
+
+  it.each([
+    ['http://localhost:3000', true],
+    ['http://127.0.0.1:3000', true],
+    ['http://[::1]:3000', true],
+    ['http://0.0.0.0:3000', true],
+    ['http://[::]:3000', true],
+    ['http://Studio.local:3000', true],
+    ['http://studio:3000', true],
+    ['http://192.168.1.20:3000', true],
+    ['http://[fe80::1]:3000', true],
+    ['http://192.168.1.21:3000', false],
+    ['https://example.com', false],
+  ])('takes %s for this machine: %s', (site, expected) => {
+    expect(isHere(site, { name: 'Studio.local', addresses: ['127.0.0.1', '192.168.1.20', 'fe80::1'] })).toBe(expected);
+  });
+
+  it('says that nothing answers when a server takes the connection and stays silent', async () => {
+    const silent = createServer(() => {
+      // Never answers, as a server suspended with Ctrl+Z.
+    });
+
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => {
+      silent.closeAllConnections();
+      silent.close();
+    });
+
+    const address = silent.address();
+    const port = String(typeof address === 'object' ? address?.port : address);
+
+    expect(await wrongServer(`http://127.0.0.1:${port}`, await folder('mine'), 200)).toContain('does not answer');
+  });
+
+  it('says that nothing answers', async () => {
+    // A port kept for the whole test, each connection dropped at once: freed, another process could take it.
+    const server = createServer();
+
+    server.on('connection', (socket) => socket.destroy());
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => void server.close());
+
+    const address = server.address();
+    const port = String(typeof address === 'object' ? address?.port : address);
+
+    expect(await wrongServer(`http://127.0.0.1:${port}`, await folder('mine'))).toContain('does not answer');
   });
 });
 

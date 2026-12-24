@@ -27,3 +27,9 @@ playground.*
 .archify/
 # Local pnpm store fallback (sandboxed or containerized runs)
 .pnpm-store/
+
+# What the LLM Wiki desktop application and Obsidian write beside the language models' wiki
+.ai/*
+!.ai/schema.md
+!.ai/wiki/
+.ai/wiki/.*

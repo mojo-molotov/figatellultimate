@@ -124,7 +124,7 @@ The command reads this table under "## Review" in the train's description, a lin
 
 Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
 
-**Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
+**Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Over 16 trains, the second found something in 14, a third as much as the first (the experiments skill's journal). Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
 
 What a finding is worth here is in the architecture-review skill ("Reviewing a change"): read it before sorting them. How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
@@ -230,13 +230,13 @@ Look after each merge, and from time to time even when nothing was merged, since
 
 ```sh
 git fetch --prune
-git branch -vv | grep ': gone]'          # local branches whose remote is gone
-git ls-remote --heads origin             # what GitHub still holds
+pnpm branches            # what is dead, what is to look at, on the machine and on GitHub
+pnpm branches --delete   # deletes the dead ones alone
 git worktree list
 ```
 
-- A squashed branch (`feature/*`, `fix/*`, `wagon/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
-- A remote leftover: the same check, then `git push origin --delete <branch>`.
+- **Dead** means that a merged pull request holds the branch's last commit. A squash leaves nothing else to compare: `git branch -d` refuses such a branch, and its name proves nothing.
+- **To look at**: a commit made after the merge, a pull request closed without being merged, a branch never published, or one checked out in a worktree (remove the worktree first, once `git status` is clean there). Say what it holds, open its pull request when it is work to keep, and ask before dropping any.
 - Stay: `main`, `dev`, the branches of open work, and `reports/*`, which hold the published reports.
 
 ## When a commit is on the wrong branch

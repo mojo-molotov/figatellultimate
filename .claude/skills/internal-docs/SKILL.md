@@ -12,6 +12,7 @@ Use this skill whenever adding, moving, or updating repository documentation for
 - **End-user / public site docs** (published on Vercel): `examples/next/content/pages/docs/`.
 - **Internal repository docs** (contributors, maintainers, operations): `docs/`.
 - **Package-level API & usage**: `packages/<name>/README.md` (checked by `tooling/__tests__/readmes.test.ts`).
+- **Figures, dead ends and readings that only language models use**: `.ai/wiki/` (the llms-wiki skill).
 
 ## What belongs in `docs/`
 

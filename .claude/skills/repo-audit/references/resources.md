@@ -81,6 +81,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `dependabot` | updates and alerts waiting |
 | `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
+| `experiments` | what was already tried, and what it showed |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |
 | `home-copywriting` | whether the home page says what the project is |
@@ -90,6 +91,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
+| `llms-wiki` | what was already measured or dropped on the subject, and whether its notes are fed and moved into the repository |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |

@@ -1,0 +1,46 @@
+---
+name: experiments
+description: Run figatellultimate's research - keep a backlog of experiments, choose the next one, try it small with its prediction written first, give a verdict, and turn what was learned into a test, a tool, a skill or an issue. Use this skill whenever the user asks to experiment, explore, research, try something new or push the limits, when a question can only be settled by trying, or when the planned work is done or waits on a machine.
+---
+
+# Experiments
+
+Ordinary work fixes what is known to be wrong. This loop looks for what nobody asked: a better way, a limit nobody measured, a belief of ours that is false. An experiment that fails and says why is a success; one that ends in "interesting" is not.
+
+## Where things are
+
+- **The backlog** is the "Experiments" section of `TODO.md`: one line per idea, `question / what would change / cost`. It is local, so an idea can be rough.
+- **The journal**, [references/journal.md](references/journal.md), holds every verdict, the failures first of all. Read it before adding an idea or starting one: what was tried is not tried again unless something changed, and the entry says what.
+- **The trial** is a worktree or a folder of the scratchpad, thrown away afterwards. Its code never becomes the product's: what is adopted is written again, by the rules.
+
+## The loop
+
+```text
+ideas ──> choose ──> predict ──> smallest trial ──> verdict ──> lesson ──┬─> a test, a tool, a skill, an issue
+  ^                                                                      │
+  └──────────────── new questions, and this skill corrected <────────────┘
+```
+
+1. **Fill.** Keep about ten ideas, and strike those that aged. Look in four places:
+   - our own traces: what reviews keep finding, slow or flaky checks, what the reports show and nobody reads;
+   - a belief: take a rule or a design decision, and ask what would show it false, or what happens without it;
+   - the limit: a hundred times more posts, languages or tabs, no network, an old phone, a hostile file;
+   - outside: papers, other libraries, new browser features, read as text and never installed (the agent-code-review skill).
+2. **Choose** by what the answer would change, divided by its cost. If both answers lead to the same action, strike the idea. One in three is a long shot, unlikely and large: without it, this turns into maintenance.
+3. **Predict.** Write before trying: the question, the result expected with its figure, what would prove it wrong, the cap. A prediction written after the result teaches nothing.
+4. **Try small.** The cheapest trial that can prove the idea wrong comes first, on real data, beside a control: the same measure with nothing changed, which gives the noise. Change one thing at a time.
+5. **Judge** against the prediction, by a command and not an impression. Three verdicts only: **adopt**, **drop**, or **dig**, once, with a new question and a new cap. A surprise is checked for a fault of the measure before it is believed.
+6. **Learn.** Write the journal's entry, then change something: an issue or a branch for what is adopted, a test for a fault met on the way, a line in the skill whose work it concerns. A result that contradicts a rule corrects that rule; when the rule is a decision of the user, they are given the figures and they decide.
+7. **Feed the backlog** with the questions the trial opened, and correct this skill when the loop itself went wrong.
+
+## Starting and stopping
+
+- It starts when the user asks (`/experiments`, or `/loop /experiments` to chain cycles), or by itself while a machine works. It never goes ahead of what a person waits for, of a `P0` or a `P1`, or of a train to finish.
+- **One experiment at a time, an hour at most**, less when its prediction says so. At the cap, give the verdict with what is known.
+- Stop after three cycles, or two in a row that changed nothing: then the ideas are the problem, and step 1 comes back. Say what was tried, with its verdict (the agent-loops skill).
+
+## What a trial never does
+
+- Cost money or call a paid API, put an agent in CI, or publish, deploy or write anything outside the machine.
+- Install a dependency on the way: that goes through the dependency-gate skill, or the idea is tried without it.
+- Reach `dev` by itself. What is adopted takes the ordinary road: an issue or a branch, a test first, a train, its review.

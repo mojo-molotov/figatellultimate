@@ -42,6 +42,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `dependabot` | merge Dependabot's pull requests on trains of their own, remove their branches |
 | `dependency-gate` | evaluate, classify, and verify adding, replacing, or removing dependencies |
 | `docs-writing` | write the documentation and any prose of the example site |
+| `experiments` | keep a backlog of research, try an idea small, judge it and learn from it |
 | `gitflow` | create a branch, open or merge a pull request, prepare a release or a hotfix |
 | `github-projects` | create, link, audit, and synchronize GitHub Projects fields, items, and views |
 | `home-copywriting` | write the home page or a landing page |
@@ -51,6 +52,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `issue-pickup` | check readiness, avoid duplicate work, and branch cleanly before starting an issue |
 | `layer-boundaries` | fix forbidden imports, prevent cycles, and tighten dependency-cruiser rules |
 | `lighthouse-audit` | measure the site's performance, accessibility and SEO |
+| `llms-wiki` | search and feed `.ai/wiki/`, where language models keep figures, dead ends and readings |
 | `measure-before-optimizing` | propose or implement a performance optimization |
 | `npm-release` | publish the packages to npm |
 | `package-entry` | add an entry point or a package |
