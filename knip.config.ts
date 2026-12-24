@@ -7,6 +7,8 @@ const config: KnipConfig = {
   ignoreBinaries: ['footprint', 'hyperfine', 'tasklist', 'figatellultimate'],
   // The example app is checked by its own `next build` and verification, in a scheduled workflow.
   ignoreWorkspaces: ['examples/*'],
+  // Its plugin turns on with husky, which we do without: git's hooks name lint-staged and commitlint.
+  husky: { config: ['.husky/{commit-msg,pre-commit,pre-push}'] },
   workspaces: {
     '.': {
       // `allurerc.mjs` is read by the Allure CLI (`allure generate`).

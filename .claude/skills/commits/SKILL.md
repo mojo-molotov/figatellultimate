@@ -9,7 +9,7 @@ A refused commit costs a round trip, and a refused commit in a chain of commits 
 
 ## The rules commitlint enforces
 
-`commitlint.config.js` extends `@commitlint/config-conventional`; the husky `commit-msg` hook runs it on every commit.
+`commitlint.config.js` extends `@commitlint/config-conventional`; the `commit-msg` hook (`.husky/`) runs it on every commit.
 
 | Part | Rule |
 |---|---|
