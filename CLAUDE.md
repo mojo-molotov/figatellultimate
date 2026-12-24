@@ -105,7 +105,7 @@ Each finding of a review or an audit, and **each mistake the user points out**, 
 
 - **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons, and `tooling/main-merge.ts` a batch while one is still to write.
 - A rule enters a skill once two pull requests have shown the fault, or the user has pointed it out or gives a source to learn from, named as such; never as generic advice. A fault seen once, and how a rule is written, are in the skill-review skill.
-- **Anthropic's official guidance wins** over a rule written here, the most recent article first, and is applied without asking. Two exceptions: no agent in CI, ever, and nothing that costs API usage.
+- **Anthropic's official guidance wins** over a rule written here, the latest article first, read at its source, never as quoted. Applied without asking, unless it loosens a check or a permission: the user decides. Never an agent in CI, nor what costs API usage.
 
 ## Branches
 
@@ -143,7 +143,7 @@ The repository follows **gitflow**. The gitflow skill has the commands, checked 
 - **Fixed by `pnpm exec eslint . --fix`**: airy functions, tests included (a blank line before a `return`, after a group of declarations, around control flow), and no useless fragments. No unused variables.
 - One package's tests: `pnpm vitest run --project <name>`. The packages' own tasks run through Turborepo, cached and in dependency order (`turbo.json`).
 - **Dependencies**: no `pnpm.overrides` nor any equivalent, and no build script allowed to make an install pass (the dependency-gate skill).
-- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed (one exception, `.claude/settings.json`, which only blocks what cannot be undone), and nothing in what agents read hides from a reader (`pnpm scan:agents`). `AGENTS.md` sends the other tools here and repeats none of these rules.
+- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed (but `.claude/settings.json`, which only blocks what cannot be undone), and nothing in what agents read hides from a reader (`pnpm scan:agents`). `AGENTS.md` sends the other tools here and repeats none of these rules.
 - **No agent ever runs in CI**: no coding agent, no model, no AI review, in any workflow, whatever its rights or its trigger. Anyone can write what it would read, and so tell it what to do. Actions are pinned to a full commit SHA, images to a digest (the workflow-security skill).
 - No coverage ignore on a whole file or a range (lint-checked); generated output (`.figatellultimate/`, `dist/`) is never committed.
 

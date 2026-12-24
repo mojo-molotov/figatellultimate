@@ -11,8 +11,9 @@ These packages build other people's sites: a fault ranks by what it does there.
 3. **Hostile content that gets out**: frontmatter, MDX, a query string or a path reaching a file, a header or a page's markup unescaped.
 4. **A type that promises more than the runtime gives.**
 5. **A page unusable** by keyboard, with a screen reader, on a phone, or without JavaScript where it worked before.
+6. **A gate of this repository weakened**: a merge command, the agents' scanner, a workflow or a test that lets through what it refused.
 
-Anything else is a nit, style and naming included: five at most, the others as a count.
+Anything else is a nit, style and naming included: five at most, the others as a count, unless the review was asked for every finding (a train's, in the gitflow skill).
 
 ## What a finding needs
 
@@ -24,11 +25,11 @@ Anything else is a nit, style and naming included: five at most, the others as a
 
 - **A test changed with the code it tests**: an assertion removed, loosened or turned into a snapshot makes its pass worthless.
 - **A text that states a rule**: `CLAUDE.md`, the skills and `docs/` must not contradict one another, nor a command do something else than the sentence above it.
-- **Something emptied before it is used**: follow each early return after it. The watch emptied the changes reported to it, then returned: they were lost, with nothing said.
+- **Something emptied before it is used**: follow each early return after it, and each case the use leaves out. The watch emptied the changes reported to it, then returned: they were lost, with nothing said. What was taken and not used goes back.
 - **A part that broke before**: read the last fixes of the files changed (`git log --oneline --grep='^fix' -- <file>`), and check that none is undone.
 
 ## Leave out
 
-- What CI fails on: formatting, lint, types, the boundaries between packages, a missing export.
+- What CI fails on: formatting, lint, types, the boundaries between packages, an export that the package checks find missing.
 - A danger nobody can meet: a finding names who hits it and how. A guard against a case that cannot happen is itself a finding.
 - The lockfile, generated files and the published reports, which have no backward compatibility.
