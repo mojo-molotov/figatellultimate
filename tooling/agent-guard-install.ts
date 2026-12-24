@@ -305,6 +305,16 @@ if (import.meta.main) {
         process.stdout.write(`${join(homedir(), '.agent-guard', 'claude')} gets the /afk command, to add yourself\n`);
     }
 
-    process.stdout.write('Nothing was written. Read tooling/agent-guard.ts, then run it again with --write.\n');
+    process.stdout.write(
+      [
+        '',
+        `┌─ \u2139\uFE0F  READ IT FIRST ${'─'.repeat(46)}`,
+        '│ cat tooling/agent-guard.ts tooling/agent-guard-install.ts',
+        '│ Too long, or unclear? Ask your agent to review it with you.',
+        `└${'─'.repeat(66)}`,
+        '',
+        'Nothing was written. Once you have read it, run it again with --write.\n',
+      ].join('\n'),
+    );
   }
 }

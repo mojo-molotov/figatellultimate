@@ -247,7 +247,7 @@ describe('/afk', () => {
     await expect(ask(COLOR)).resolves.toBe('asked');
     await type('consider is it safe?');
     expect(seen.prompts.join('')).toMatch(
-      /THE DANGER FIRST[\s\S]*Do not run it[\s\S]*THE CHOICES THAT WAIT[\s\S]*site\/TODO\.md[\s\S]*in the left margin[\s\S]*ZOOM IN[\s\S]*where to find it[\s\S]*is it safe\?/,
+      /THE DANGER FIRST[\s\S]*proposed one from the internet[\s\S]*Do not run it[\s\S]*THE CHOICES THAT WAIT[\s\S]*site\/TODO\.md[\s\S]*in the left margin[\s\S]*ZOOM IN[\s\S]*where to find it[\s\S]*is it safe\?/,
     );
   });
 

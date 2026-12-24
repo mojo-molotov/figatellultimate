@@ -12,7 +12,7 @@ Paste this into your agent, from an up-to-date clone of `dev` (never from the br
 Install this repository's agent guard on my machine, for the coding agents I use.
 
 1. Check that the current branch is dev, without local changes, and up to date with origin. Otherwise stop and tell me.
-2. Read tooling/agent-guard.ts and tooling/agent-guard-install.ts whole. Tell me in a few lines what they do, which files outside the repository they change, and anything that looks wrong. Run nothing yet.
+2. Read tooling/agent-guard.ts and tooling/agent-guard-install.ts whole. Tell me in a few lines what they do, which files outside the repository they change, and anything that looks wrong. Give me the command that shows each one in my own terminal, and offer to review them with me, step by step and with diagrams. Run nothing yet.
 3. Ask me which of these I use: claude, codex, grok, cursor, gemini, copilot.
 4. Run "pnpm guard:agents <the tools>", which writes nothing, and show me the files it would change.
 5. Wait for my yes, then run the same command with --write.
@@ -20,6 +20,11 @@ Install this repository's agent guard on my machine, for the coding agents I use
 ```
 
 ## Install it yourself
+
+| ℹ️ **READ IT FIRST** |
+| --- |
+| In your own terminal, before anything runs: **`cat tooling/agent-guard.ts tooling/agent-guard-install.ts`** |
+| Too long, or unclear? Tell your agent **"review it with me"**: it explains them step by step, with diagrams, and zooms in on any part. |
 
 ```sh
 pnpm guard:agents claude codex           # what would change, nothing written
@@ -77,6 +82,8 @@ In Claude Code, a question or a plan to approve would have stopped the work unti
 - **`/afk consider`** has Claude explain before you decide: first the command it was just stopped on, then each choice that waits, one at a time, with diagrams whose numbered parts you can ask to see closer. Say no to the guard's question first, then type it.
 
 ## When it stops you
+
+The guard's question shows the command, not the script behind it. Before that question, your agent owes you a notice, `READ IT FIRST`: how to read the script it is about to start, and the offer to review it with you. Without one, say no and ask for it.
 
 - **You do not know what to answer**: say no, then type `/afk consider` in Claude Code, or ask your agent what the command does.
 - **You were about to install something**: follow [the review](../SKILL.md#before-installing), then answer yes, or run the command yourself where the tool refused it.
