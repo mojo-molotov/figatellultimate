@@ -27,6 +27,8 @@
  *     - The overview is a pipeline, one mark per pull request, and a slider that takes it back to any merge: how work
  *       piles up and leaves is seen, where a figure gives one moment. It moves only when asked, and `Pause` stops it.
  *     - A review is a dot per finding, pass by pass. Rejected: a bar of its passes, two for nearly every train.
+ *     - What was closed without a merge is a list apart, under the drawing: part of the story, not of the flow, and no
+ *       figure counts it.
  *     - The table of a review gives no severity: the page says how many findings there were, and never guesses more.
  *     - Titles and branch names are written by others: always set as text, never as markup.
  *
@@ -495,10 +497,10 @@ function flowCommit(rt: Pick<DashRuntime, 'el'>, commit: string): HTMLAnchorElem
 }
 
 /** Pull requests in a list, each with its number, its title and what `note` says of it. */
-function flowList(
+function flowList<T extends Pick<FlowStep, 'number' | 'title'>>(
   rt: Pick<DashRuntime, 'el'>,
-  steps: readonly FlowStep[],
-  note: (step: FlowStep) => string,
+  steps: readonly T[],
+  note: (step: T) => string,
 ): HTMLUListElement {
   const list = rt.el('ul', 'flow-list');
 
@@ -1317,6 +1319,24 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
     inspector,
     more,
   );
+
+  const refused = rt.arr(rt.f(raw, 'refused')).map((one) => ({
+    number: rt.n(rt.f(one, 'number')),
+    title: rt.s(rt.f(one, 'title')),
+    closedAt: rt.s(rt.f(one, 'closedAt')),
+  }));
+
+  if (refused.length > 0) {
+    const left = rt.el('details', 'flow-more flow-refused');
+
+    left.append(
+      rt.el('summary', undefined, `Closed without a merge (${String(refused.length)})`),
+      rt.el('p', 'card-note', 'Refused, replaced or given up. No figure of this page counts them.'),
+      flowList(rt, refused, ({ closedAt }) => `closed ${closedAt.slice(0, 10)}`),
+    );
+    card.append(left);
+  }
+
   panel.append(card);
 }
 

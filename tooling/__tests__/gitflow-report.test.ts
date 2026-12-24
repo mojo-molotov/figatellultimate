@@ -47,6 +47,7 @@ const pull = (number: number, head: string, base: string, over: Partial<Pull> = 
     hasConflict: false,
     openedAt: at,
     mergedAt: at,
+    closedAt: at,
     sha: `c${String(number)}`,
     additions: 1,
     deletions: 2,
@@ -59,7 +60,7 @@ const pull = (number: number, head: string, base: string, over: Partial<Pull> = 
   };
 };
 
-const open = { state: 'open', mergedAt: null, sha: null } as const;
+const open = { state: 'open', mergedAt: null, closedAt: null, sha: null } as const;
 
 /** Squashes before trains, a first train and its wagon, a batch, a hotfix, and what is still on its way. */
 const pulls = [
@@ -116,10 +117,11 @@ const step = (number: number): Step => {
 };
 
 describe('the gitflow report', () => {
-  it('orders what was merged, then what is open, and leaves out what was closed', () => {
+  it('orders what was merged, then what is open, and sets apart what was closed', () => {
     expect(facts.steps.map(({ number }) => number)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 14, 16, 18,
     ]);
+    expect(facts.refused).toEqual([{ number: 15, title: 'feat(core): change 15', closedAt: '2026-01-15T00:00:00Z' }]);
   });
 
   it.each([
@@ -223,6 +225,7 @@ describe('what is read from GitHub', () => {
     baseRefName: 'dev',
     createdAt: '2026-01-01T00:00:00Z',
     mergedAt: null,
+    closedAt: null,
     additions: 1,
     deletions: 1,
     changedFiles: 1,
@@ -454,7 +457,7 @@ describe('the gitflow dashboard', () => {
     expect(flowDuration(from, to)).toBe(expected);
   });
 
-  it('gives the commit each train and each batch left, and says of the others that they are not there yet', async () => {
+  it('gives the commit each train and each batch left, says which are not there yet, and lists what was refused', async () => {
     const window = new Window({
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
     });
@@ -492,6 +495,12 @@ describe('the gitflow dashboard', () => {
     expect(read('trains', /^#7,/)).toEqual([expect.stringContaining('Commit on dev: c7'), 'c7']);
     expect(read('batches', /^#3,/)).toEqual([expect.stringContaining('Commit on main: c3'), 'c3']);
     expect(read('batches', /^#18,/)).toEqual([expect.stringContaining('Not merged into main yet.'), undefined]);
+
+    // What was refused is told apart, and drawn nowhere.
+    expect(page.querySelector('.flow-refused .flow-list')?.textContent).toBe(
+      '#15feat(core): change 15closed 2026-01-15',
+    );
+    expect(page.querySelector('.flow-node[aria-label^="#15,"]')).toBeNull();
     await window.happyDOM.close();
   });
 

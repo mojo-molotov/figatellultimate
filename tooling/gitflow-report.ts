@@ -60,6 +60,8 @@ export interface Pull {
   readonly hasConflict: boolean | null;
   readonly openedAt: string;
   readonly mergedAt: string | null;
+  /** When it left, merged or not. */
+  readonly closedAt: string | null;
   /** The commit that merged it. */
   readonly sha: string | null;
   readonly additions: number;
@@ -143,11 +145,20 @@ interface Oddity {
   readonly what: string;
 }
 
+/** A pull request closed without a merge: refused, replaced or given up. */
+interface Refused {
+  readonly number: number;
+  readonly title: string;
+  readonly closedAt: string;
+}
+
 /** Everything the dashboard draws. */
 export interface GitflowFacts {
   /** The oldest first: merged ones by their merge, then the open ones. */
   readonly steps: readonly Step[];
   readonly oddities: readonly Oddity[];
+  /** The latest first; apart from the steps, so that no figure counts one. */
+  readonly refused: readonly Refused[];
   /** The merges into `dev` that trains spared: their passengers, wagons aside, less one per train. */
   readonly spared: number;
 }
@@ -263,7 +274,7 @@ const METHOD = {
  * @param pulls - Every pull request, in any order.
  * @param history - What git knows of their merges.
  * @param runs - CI's runs, by train branch.
- * @returns The steps, the oddities and the merges spared.
+ * @returns The steps, the oddities, what was refused and the merges spared.
  *
  * @example
  * gitflowFacts(pulls, history, new Map()).steps.filter(({ kind }) => kind === 'train');
@@ -377,7 +388,13 @@ export function gitflowFacts(pulls: readonly Pull[], history: History, runs: Run
     .map(({ number }) => merged.filter(({ train, kind }) => train === number && kind !== 'wagon').length)
     .reduce((total, passengers) => total + Math.max(0, passengers - 1), 0);
 
-  return { steps, oddities: oddities.reverse(), spared };
+  const refused = pulls
+    .flatMap(({ number, title, state, closedAt }) =>
+      state === 'closed' && closedAt !== null ? [{ number, title, closedAt }] : [],
+    )
+    .sort((a, b) => Date.parse(b.closedAt) - Date.parse(a.closedAt));
+
+  return { steps, oddities: oddities.reverse(), refused, spared };
 }
 
 /** The report's page without a dashboard: its figures, in Markdown. */
@@ -417,6 +434,7 @@ const pullSchema = v.object({
   baseRefName: v.string(),
   createdAt: v.string(),
   mergedAt: v.nullable(v.string()),
+  closedAt: v.nullable(v.string()),
   additions: count,
   deletions: count,
   changedFiles: count,
@@ -441,8 +459,8 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
     pullRequests(first: 100, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number title body state isDraft mergeable headRefName baseRefName createdAt mergedAt additions deletions
-        changedFiles mergeCommit { oid } closingIssuesReferences(first: 20) { nodes { number } }
+        number title body state isDraft mergeable headRefName baseRefName createdAt mergedAt closedAt additions
+        deletions changedFiles mergeCommit { oid } closingIssuesReferences(first: 20) { nodes { number } }
         reviews { totalCount }
       }
     }
@@ -544,6 +562,7 @@ export function readPulls(gh: Gh): readonly Pull[] {
         hasConflict: node.state === 'OPEN' && conflictOf(gh, node.number, node.mergeable),
         openedAt: node.createdAt,
         mergedAt: node.mergedAt,
+        closedAt: node.closedAt,
         sha: node.mergeCommit?.oid ?? null,
         additions: node.additions,
         deletions: node.deletions,
