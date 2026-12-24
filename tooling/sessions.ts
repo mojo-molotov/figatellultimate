@@ -20,7 +20,9 @@
  *     - A message sent while Claude was working counts as any other, and so does an answer to a question of Claude's:
  *       half of the messages are the first, and many decisions are the second.
  *     - What a hook, a notification or a summary says is never taken for the user's words.
- *     - A resumed session repeats its past: nothing is counted twice.
+ *     - A resumed session repeats its past, and a message is written when queued then when read: those count once.
+ *       The same words on another day count again: a request that comes back is what the skill looks for.
+ *     - Sessions started in a worktree are read with those of the main checkout.
  *
  * Limitations: the transcripts' format is Claude Code's own and may change; a line that no longer fits is left out, and
  * the first line printed says how many messages were found.
@@ -45,6 +47,8 @@ const Asked = v.object({
   timestamp: v.string(),
   origin: Human,
   isMeta: v.optional(v.literal(false)),
+  // A summary Claude Code writes when it compacts a conversation, under the user's name.
+  isCompactSummary: v.optional(v.literal(false)),
   message: v.object({ content: Content }),
 });
 
@@ -88,11 +92,23 @@ export interface SessionEvent {
 const textOf = (content: v.InferOutput<typeof Content>): string =>
   typeof content === 'string' ? content : content.flatMap((part) => (v.is(Text, part) ? [part.text] : [])).join('\n');
 
-/** The words of a message, without what the program adds to it. */
+/** The words of a message, without what the program adds to it: reminders, the editor's state, a slash command's
+ * wrapping and what a local command printed. */
 const wordsOf = (content: v.InferOutput<typeof Content>): string =>
   textOf(content)
-    .replaceAll(/<(system-reminder|ide_\w+)>[\s\S]*?<\/\1>/g, '')
+    .replaceAll(
+      /<(system-reminder|ide_\w+|command-(?:message|name|args)|local-command-(?:stdout|stderr|caveat))>[\s\S]*?<\/\1>/g,
+      '',
+    )
     .trim();
+
+/**
+ * What tells a message from another: its letters and digits, in any script, and its day. The same message is written
+ * when it is queued, then when it is read, and a resumed session copies it again, all on its day; on another day, the
+ * same words are asked again.
+ */
+const idOf = (text: string, at: string): string =>
+  `${at.slice(0, 10)} ${text.replaceAll(/[^\p{L}\p{N}]+/gu, '').slice(0, 300)}`;
 
 const TELLS =
   /error|\bfail|not found|no matches|no such|denied|refused|exists|exception|cannot|unable|illegal|invalid|✖/i;
@@ -142,8 +158,7 @@ export function eventsOf(line: string): readonly SessionEvent[] {
   if (asked !== undefined) {
     const text = wordsOf(asked.content);
 
-    // The same message is written when it is queued, then when it is read: its words tell it, not its date.
-    return text === '' ? [] : [{ kind: 'message', at: asked.at, id: text.replaceAll(/\W+/gu, '').slice(0, 300), text }];
+    return text === '' ? [] : [{ kind: 'message', at: asked.at, id: idOf(text, asked.at), text }];
   }
 
   if (v.is(Chosen, entry)) {
@@ -151,7 +166,7 @@ export function eventsOf(line: string): readonly SessionEvent[] {
       .map(([question, answer]) => `${question}\n=> ${answer}`)
       .join('\n\n');
 
-    return text === '' ? [] : [{ kind: 'message', at: entry.timestamp, id: text, text }];
+    return text === '' ? [] : [{ kind: 'message', at: entry.timestamp, id: idOf(text, entry.timestamp), text }];
   }
 
   if (!v.is(Answered, entry)) return [];
@@ -166,7 +181,8 @@ export function eventsOf(line: string): readonly SessionEvent[] {
 
     const input = JSON.stringify(part.input);
     const launched = part.name === 'Skill' ? /"skill":"([\w-]+)"/.exec(input)?.[1] : undefined;
-    const read = [...input.matchAll(/skills\/([\w-]+)\/SKILL\.md/g)].map(([, name = '']) => name);
+    // A path of Windows comes doubled in its JSON: `skills\\\\gitflow\\\\SKILL.md`.
+    const read = [...input.matchAll(/skills(?:\/|\\\\)([\w-]+)(?:\/|\\\\)SKILL\.md/g)].map(([, name = '']) => name);
     const names = new Set([...(launched === undefined ? [] : [launched]), ...read]);
 
     return [...names].map((name) => ({ kind: 'skill', at, id: `${part.id} ${name}`, text: name }));
@@ -186,6 +202,7 @@ export interface Recurring {
  *
  * @param events - The events of every session, in any order.
  * @param since - The first day to count, `YYYY-MM-DD`; every day without it.
+ * @returns The messages, oldest first, and the failures and skills, each with its count and its days.
  *
  * @example
  * signalsOf(events, '2026-12-16').failures.filter(({ days }) => days > 1);
@@ -220,21 +237,39 @@ export function signalsOf(events: Iterable<SessionEvent>, since = '') {
   };
 }
 
-/** The folder of the main checkout, asked from any worktree: Claude Code names its sessions after it. */
+/** The folder of the main checkout, asked from any worktree. */
 const checkout = (): string =>
   dirname(
     execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim(),
   );
 
+/** Every checkout of the repository, its worktrees included: Claude Code names a session after the folder it started in. */
+const checkouts = (): readonly string[] =>
+  execFileSync('git', ['worktree', 'list', '--porcelain'], { encoding: 'utf8' })
+    .split('\n')
+    .flatMap((line) => (line.startsWith('worktree ') ? [line.slice('worktree '.length)] : []));
+
+/** Text to find as it is written: `src/*.css` is no pattern. */
+const literally = (text: string): RegExp => new RegExp(text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu');
+
 if (import.meta.main) {
   const { values } = parseArgs({ options: { since: { type: 'string' }, find: { type: 'string' } } });
   const root = checkout();
-  const folder = join(homedir(), '.claude', 'projects', root.replaceAll(/[^a-zA-Z0-9]/g, '-'));
-  const files = existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('.jsonl')) : [];
+
+  const folders = [...new Set([root, ...checkouts()])]
+    .map((path) => join(homedir(), '.claude', 'projects', path.replaceAll(/[^a-zA-Z0-9]/g, '-')))
+    .filter((folder) => existsSync(folder));
+
+  const files = folders.flatMap((folder) =>
+    readdirSync(folder)
+      .filter((name) => name.endsWith('.jsonl'))
+      .map((name) => join(folder, name)),
+  );
+
   const events: SessionEvent[] = [];
 
   for (const file of files)
-    for await (const line of createInterface({ input: createReadStream(join(folder, file)) }))
+    for await (const line of createInterface({ input: createReadStream(file) }))
       // Most lines are answers without a failure nor a skill: parsing them all takes minutes.
       if (/"kind":"human"|"is_error":true|"answers":|SKILL\.md|"name":"Skill"/.test(line))
         events.push(...eventsOf(line));
@@ -242,7 +277,7 @@ if (import.meta.main) {
   const { messages, failures, skills } = signalsOf(events, values.since);
 
   if (values.find !== undefined) {
-    const wanted = new RegExp(values.find, 'iu');
+    const wanted = literally(values.find);
 
     for (const { at, text } of messages.filter((message) => wanted.test(message.text)))
       process.stdout.write(`${at.slice(0, 16)}  ${text.replaceAll(/\s+/g, ' ').slice(0, 400)}\n`);

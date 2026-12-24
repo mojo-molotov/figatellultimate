@@ -12,6 +12,17 @@
  *     - The fill of the text alone is hidden: its `color` stays, which a background may be drawn from.
  *     - The least favorable hundredth of the pixels, not the very worst one: a single pixel is no obstacle to reading.
  *     - `calibrate` measures the texts axe did measure: the two have to agree there before the rest is believed.
+ *     - A text is done once each of its lines was seen whole and uncovered, at one step or over several: a paragraph
+ *       half under a bar, or a line of code scrolled out sideways, is not judged on the part that showed.
+ *     - While its lines are read, the text answers the pointer: drawn with `pointer-events: none`, it would pass for
+ *       covered by what lies beneath. A decoration over it that ignores the pointer stays out of the test: what it
+ *       draws is in the picture, as the background the text is read against.
+ *     - Each step waits for what a scroll starts (images loaded on the way, a bar that turns opaque), and the page's
+ *       height is read again: what it adds is reached too.
+ *
+ * Invariants, checked by the scenarios of `browse.ts`: "Code contrast across themes" (both measures agree where axe
+ * could tell, on more than a hundred texts) and "Full pages pass axe" (every text axe left out is measured, and
+ * passes).
  *
  * Limitation: what moves is measured where it stands, and a text cut out of its own background (`background-clip`) has
  * no single ink: it is returned as unseen.
@@ -19,13 +30,19 @@
 import type { AxeResults, ElementContext, RunOptions } from 'axe-core';
 import type { Page } from 'playwright';
 
+import { frames } from './browse-waits.ts';
+
 declare global {
   // axe-core, injected into a page for its checks, and the texts it left to be measured on a picture.
   interface Window {
     readonly axe: { run: (context: ElementContext, options: RunOptions) => Promise<AxeResults> };
     __texts?: {
       readonly element: HTMLElement;
-      worst: number | undefined;
+      /** The lines already measured, `<text node>:<line>`, and what their pixels gave. */
+      readonly seen: Set<string>;
+      readonly ratios: number[];
+      /** Every line of it measured. */
+      done: boolean;
       readonly axe: number | undefined;
       /** The color axe read, `#rrggbb`. */
       readonly color: string | undefined;
@@ -64,6 +81,9 @@ const HIDDEN = `*, *::before, *::after {
  * @param options - `within`, a selector to stay in; `calibrate`, to take the texts axe measured rather than those it
  *     could not.
  * @returns Each text's contrast, and those never seen.
+ *
+ * @example
+ * const { measured, unseen } = await contrastsOf(page, { within: '[data-slot="code-block-pre"]' });
  */
 export async function contrastsOf(
   page: Page,
@@ -86,7 +106,9 @@ export async function contrastsOf(
             ? [
                 {
                   element,
-                  worst: undefined,
+                  seen: new Set<string>(),
+                  ratios: [],
+                  done: false,
                   axe: typeof ratio === 'number' && ratio > 0 ? ratio : undefined,
                   color:
                     typeof data === 'object' && data !== null && 'fgColor' in data ? String(data.fgColor) : undefined,
@@ -102,10 +124,18 @@ export async function contrastsOf(
 
   if (count === 0) return { measured: [], unseen: [] };
 
-  const { height, total } = await page.evaluate(() => ({
-    height: window.innerHeight,
-    total: document.documentElement.scrollHeight,
-  }));
+  const height = await page.evaluate(() => window.innerHeight);
+
+  // What a scroll starts: images loaded as they come near, a bar or a highlight that follows the scroll.
+  const settle = async (): Promise<void> => {
+    await frames(page);
+    await page.evaluate(async () => {
+      await Promise.all(
+        [...document.images].filter((image) => !image.complete).map((image) => image.decode().catch(() => undefined)),
+      );
+    });
+    await frames(page);
+  };
 
   const picture = async (): Promise<void> => {
     const style = await page.addStyleTag({ content: HIDDEN });
@@ -114,19 +144,26 @@ export async function contrastsOf(
     await style.evaluate((node) => {
       if (node instanceof Element) node.remove();
     });
-    await page.evaluate(readPicture, image);
+    await page.evaluate(readPicture, { picture: image, isCalibrating: calibrate });
   };
 
-  for (let top = 0; top < total; top += Math.round(height * 0.7)) {
-    const isNeeded = await page.evaluate((y) => {
-      window.scrollTo({ top: y, behavior: 'instant' });
+  for (let top = 0; ; top += Math.round(height * 0.7)) {
+    const total = await page.evaluate(() => document.documentElement.scrollHeight);
 
-      return window.__texts?.some(({ element, worst }) => {
+    if (top >= total) break;
+
+    await page.evaluate((y) => {
+      window.scrollTo({ top: y, behavior: 'instant' });
+    }, top);
+    await settle();
+
+    const isNeeded = await page.evaluate(() =>
+      window.__texts?.some(({ element, done }) => {
         const { top: from, bottom } = element.getBoundingClientRect();
 
-        return worst === undefined && bottom > 0 && from < window.innerHeight;
-      });
-    }, top);
+        return !done && bottom > 0 && from < window.innerHeight;
+      }),
+    );
 
     if (isNeeded === true) await picture();
   }
@@ -136,22 +173,31 @@ export async function contrastsOf(
     const isNeeded = await page.evaluate((place) => {
       const entry = window.__texts?.[place];
 
-      if (entry === undefined || entry.worst !== undefined) return false;
+      if (entry === undefined || entry.done) return false;
 
       entry.element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
 
       return true;
     }, index);
 
-    if (isNeeded) await picture();
+    if (isNeeded) {
+      await settle();
+      await picture();
+    }
   }
 
   return page.evaluate(() => {
     const texts = window.__texts ?? [];
     const nameOf = (element: Element): string => (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
 
+    // The least favorable hundredth of every pixel seen; a text no step showed whole keeps what its lines gave.
+    const worstOf = (ratios: readonly number[]): number | undefined =>
+      [...ratios].sort((one, other) => one - other)[Math.floor(ratios.length / 100)];
+
     return {
-      measured: texts.flatMap(({ element, worst, axe }) => {
+      measured: texts.flatMap(({ element, ratios, axe }) => {
+        const worst = worstOf(ratios);
+
         if (worst === undefined) return [];
 
         const { fontSize, fontWeight } = getComputedStyle(element);
@@ -160,13 +206,13 @@ export async function contrastsOf(
 
         return [{ text: nameOf(element), ratio: Math.round(worst * 100) / 100, needed: isLarge ? 3 : 4.5, axe }];
       }),
-      unseen: texts.filter(({ worst }) => worst === undefined).map(({ element }) => nameOf(element)),
+      unseen: texts.filter(({ ratios }) => ratios.length === 0).map(({ element }) => nameOf(element)),
     };
   });
 }
 
 /** Runs in the page: compares each text in the window with the pixels of the picture behind its lines. */
-async function readPicture(picture: string): Promise<void> {
+async function readPicture({ picture, isCalibrating }: { picture: string; isCalibrating: boolean }): Promise<void> {
   const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${picture}`)).blob());
   const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true });
   const ink = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
@@ -189,7 +235,7 @@ async function readPicture(picture: string): Promise<void> {
     const { element } = entry;
     const style = getComputedStyle(element);
 
-    if (entry.worst !== undefined || style.backgroundClip.includes('text')) continue;
+    if (entry.done || style.backgroundClip.includes('text')) continue;
 
     // Any color a stylesheet can write, as the screen draws it.
     ink.clearRect(0, 0, 1, 1);
@@ -199,8 +245,9 @@ async function readPicture(picture: string): Promise<void> {
     const [red = 0, green = 0, blue = 0, alpha = 0] = ink.getImageData(0, 0, 1, 1).data;
     const color = `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 
-    // A table of contents lights the section on screen: its link may no longer be in the color axe read.
-    if (entry.axe !== undefined && alpha === 255 && color !== entry.color) continue;
+    // A table of contents lights the section on screen: its link may no longer be in the color axe read, which a
+    // calibration compares with. Measured for itself, a text is measured in the color it has.
+    if (isCalibrating && entry.axe !== undefined && alpha === 255 && color !== entry.color) continue;
 
     let strength = alpha / 255;
     // What shows of it: the window, less what a scrolling parent hides.
@@ -228,16 +275,26 @@ async function readPicture(picture: string): Promise<void> {
       };
     }
 
-    const ratios: number[] = [];
+    let lines = 0;
+    const pointer = element.style.getPropertyValue('pointer-events');
+    const priority = element.style.getPropertyPriority('pointer-events');
 
-    for (const node of element.childNodes) {
+    element.style.setProperty('pointer-events', 'auto', 'important');
+
+    for (const [place, node] of [...element.childNodes].entries()) {
       if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() === '') continue;
 
       const range = document.createRange();
 
       range.selectNodeContents(node);
 
-      for (const line of range.getClientRects()) {
+      for (const [number, line] of [...range.getClientRects()].entries()) {
+        const key = `${String(place)}:${String(number)}`;
+
+        lines += 1;
+
+        if (entry.seen.has(key)) continue;
+
         const left = Math.ceil(Math.max(line.left, box.left));
         const top = Math.ceil(Math.max(line.top, box.top));
         const width = Math.floor(Math.min(line.right, box.right)) - left;
@@ -257,6 +314,8 @@ async function readPicture(picture: string): Promise<void> {
 
         const { data } = context.getImageData(left, top, width, height);
 
+        entry.seen.add(key);
+
         for (let index = 0; index < data.length; index += 4) {
           const behind = [data[index] ?? 0, data[index + 1] ?? 0, data[index + 2] ?? 0];
 
@@ -266,12 +325,12 @@ async function readPicture(picture: string): Promise<void> {
 
           const [high = 0, low = 0] = [light(seen), light(behind)].sort((one, other) => other - one);
 
-          ratios.push((high + 0.05) / (low + 0.05));
+          entry.ratios.push((high + 0.05) / (low + 0.05));
         }
       }
     }
 
-    ratios.sort((one, other) => one - other);
-    entry.worst = ratios[Math.floor(ratios.length / 100)];
+    element.style.setProperty('pointer-events', pointer, priority);
+    entry.done = lines > 0 && entry.seen.size === lines;
   }
 }
