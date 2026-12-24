@@ -147,7 +147,7 @@ describe('hiddenIn', () => {
     ['a font that is a script', 'solid.woff2', 'wOF2=/*\0*/0;run();'],
     ['a font that is a module', 'solid.woff2', 'wOF2;/*\0*/import "node:fs";'],
     ['a picture that is a script', 'a.gif', 'GIF89a=/*\0*/0;<!-- a\nrun();'],
-    ['a font given to a program', '.vscode/a.json', '"command": "node ./public/solid.woff2"'],
+    ['a font given to a program', '.vscode/a.json', split('"command": "node ', './public/solid.woff2"')],
   ])('refuses %s', (_, path, text) => {
     expect(hiddenIn(path, Buffer.from(text)).map(({ level }) => level)).toContain('stop');
   });

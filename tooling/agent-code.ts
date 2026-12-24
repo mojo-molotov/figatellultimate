@@ -323,7 +323,10 @@ const foundBy = (
 const kindOf = (path: string, content: Buffer): 'code' | 'text' =>
   CODE.test(path) || content.subarray(0, 2).toString() === '#!' ? 'code' : 'text';
 
-/** What a reader is not shown at all: a program, a pointer to a content kept elsewhere, a font that is not one. */
+/**
+ * What a reader is not shown at all: a program, a pointer to a content kept elsewhere, a font that is not one, a byte
+ * for which git shows a script as binary. An archive hides nothing by being one: it is there to be opened.
+ */
 function unseen(path: string, content: Buffer): Finding | undefined {
   const stop = (reason: string): Finding => ({ level: 'stop', path, line: 0, reason });
 
@@ -334,7 +337,13 @@ function unseen(path: string, content: Buffer): Finding | undefined {
   if (content.subarray(0, LFS_POINTER.length).equals(LFS_POINTER))
     return stop('kept by Git LFS, its content not downloaded nor read');
 
-  return MEDIA.test(path) && !isMedia(content) ? stop('named like a font or a picture, and not one') : undefined;
+  if (MEDIA.test(path) && !isMedia(content)) return stop('named like a font or a picture, and not one');
+
+  const isText = CODE.test(path) || TEXT.test(path) || content.subarray(0, 2).toString() === '#!';
+
+  if (!content.subarray(0, isText ? content.length : 4096).includes(0)) return undefined;
+
+  return { ...stop(UNREAD), level: isText ? 'stop' : 'look' };
 }
 
 /** The lines of a file, without the mark that some editors put first, which hides nothing. */
@@ -353,12 +362,8 @@ const textOf = (content: Buffer): string => content.toString('utf8').replace(/^\
 export function hiddenIn(path: string, content: Buffer): readonly Finding[] {
   const hidden = unseen(path, content);
 
-  if (hidden) return [hidden];
-
-  if (MEDIA.test(path)) return [];
-
-  // Git and GitHub show such a file as binary, whatever its name.
-  if (content.includes(0)) return [{ level: 'stop', path, line: 0, reason: UNREAD }];
+  // A real picture is no news in a repository.
+  if (hidden) return MEDIA.test(path) && hidden.level === 'look' ? [] : [hidden];
 
   return foundBy(HIDDEN, path, kindOf(path, content), textOf(content).split(/\r?\n/));
 }
@@ -392,11 +397,6 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
   const hidden = unseen(path, content);
 
   if (hidden) return [hidden];
-
-  const readable = CODE.test(path) || TEXT.test(path) || content.subarray(0, 2).toString() === '#!';
-
-  if (content.subarray(0, readable ? content.length : 4096).includes(0))
-    return [{ level: readable ? 'stop' : 'look', path, line: 0, reason: UNREAD }];
 
   const kind = kindOf(path, content);
 

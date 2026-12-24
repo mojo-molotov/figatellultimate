@@ -39,6 +39,8 @@ pnpm recover:history   # every version of every file, on every branch, tag and p
 
 It prints each bad version, the commits that bring it, who holds it **in its files** (to repair) and who holds it **in its past** (cleaned since, or merged and then removed). GitHub's search reads the default branch alone, so it says nothing of the others. A loader written otherwise is not found: read what each suspect push of step 2 changed, and add its mark to `tooling/agent-code.ts` with a test.
 
+The branches of our published reports (`reports/*`) hold honest ones: the script of Allure's pages, which has characters nobody sees, and the `.wasm` of the flame graphs' viewer. Compare each with the package it comes from rather than pass over it.
+
 Then what was built from it: workflow runs since the first bad push, their caches and artifacts, releases, packages, deployments. A cache made by an infected run puts the malware back into a clean branch.
 
 ## 4. Choose the repair

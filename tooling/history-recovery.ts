@@ -187,7 +187,7 @@ function unsigned(bytes: Buffer): Buffer {
     '',
   );
 
-  return kept === message ? bytes : Buffer.from(`data ${String(kept.length)}\n${kept}\n`, 'latin1');
+  return kept === message ? bytes : Buffer.from(`data ${String(kept.length)}\n${kept}`, 'latin1');
 }
 
 /**
