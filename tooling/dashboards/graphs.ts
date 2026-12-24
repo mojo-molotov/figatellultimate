@@ -742,6 +742,14 @@ function traceMermaid(svg: SVGElement, selected: string, onSelect: (id: string) 
     highlight('');
     onSelect('');
   });
+  // Here rather than by a redraw, which would take the focused node away.
+  svg.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    event.stopPropagation();
+    highlight('');
+    onSelect('');
+  });
   highlight(selected);
 }
 

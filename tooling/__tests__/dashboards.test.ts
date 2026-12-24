@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import * as fc from 'fast-check';
 import { Window } from 'happy-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bfsReach, isolateGraph } from '../dashboards/graph-inspector.ts';
 import {
@@ -15,6 +15,7 @@ import {
   nextPackageHistory,
 } from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
+import { ASYNC_TIMEOUT } from '../timeouts.ts';
 import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
@@ -636,6 +637,32 @@ describe('custom report dashboards', () => {
         expect([at, selected(at)]).toEqual([at, 0]);
       }
     }
+
+    // Once Mermaid has drawn, letting go keeps its drawing, and the focus on the node.
+    const drawn =
+      '<svg xmlns="http://www.w3.org/2000/svg"><g class="node" data-id="ui">ui</g><g class="node" data-id="core">core</g></svg>';
+
+    Reflect.set(window, 'mermaid', { initialize: () => undefined, render: () => Promise.resolve({ svg: drawn }) });
+    window.dispatchEvent(new window.Event('dash:theme'));
+
+    const rendered = await vi.waitFor(
+      () => {
+        const found = page.querySelector('.svg-canvas g.node[data-id="ui"]');
+
+        if (!(found instanceof window.SVGElement)) throw new Error('not drawn yet');
+
+        return found;
+      },
+      { timeout: ASYNC_TIMEOUT },
+    );
+
+    rendered.focus();
+    click(rendered);
+    expect(rendered.getAttribute('aria-pressed')).toBe('true');
+    rendered.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(rendered.getAttribute('aria-pressed')).toBe('false');
+    expect(rendered.isConnected).toBe(true);
+    expect(page.activeElement).toBe(rendered);
 
     await window.happyDOM.close();
   });

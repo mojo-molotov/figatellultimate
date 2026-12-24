@@ -8,6 +8,7 @@ import { ASYNC_TIMEOUT } from '../timeouts.ts';
 const REPO = '/home/me/site';
 const TODO = `${REPO}/TODO.md`;
 const EXCLUDE = `${REPO}/.git/info/exclude`;
+const OTHER = '/home/me/notes-repo';
 const FLAG = '/home/me/.agent-guard/afk';
 const CONFIG = '/home/me/.agent-guard/afk.json';
 const EVERYWHERE = '/home/me/.agent-guard/questions.md';
@@ -48,10 +49,15 @@ function machine({
 
   const hooks = new Map<string, unknown>();
 
-  const git = (args: readonly string[]): string | undefined => {
-    if (!isRepository) return undefined;
+  const git = (folder: string, args: readonly string[]): string | undefined => {
+    // Another repository, where one file is tracked.
+    if (folder === OTHER) return args.includes('check-ignore') ? undefined : '';
+
+    if (!isRepository || (folder !== REPO && !folder.startsWith(`${REPO}/`))) return undefined;
 
     if (args.includes('--git-common-dir')) return `${REPO}/.git`;
+
+    if (args.includes('--show-prefix')) return folder === REPO ? '' : undefined;
 
     if (args.includes('info/exclude')) return EXCLUDE;
 
@@ -97,7 +103,7 @@ function machine({
     },
     process: {
       run: ([program, ...args]) => {
-        const said = program === 'git' ? git(args.slice(2)) : guard(args.slice(2));
+        const said = program === 'git' ? git(args[1] ?? '', args.slice(2)) : guard(args.slice(2));
 
         return Promise.resolve({ exitCode: said === undefined ? 1 : 0, stdout: `${said ?? ''}\n`, stderr: '' });
       },
@@ -177,9 +183,11 @@ describe('/afk', () => {
       true,
       undefined,
       undefined,
+      undefined,
     ]);
 
-    const reached = ['', 'on', 'on', '', 'off', 'off'];
+    // Already off, the guard is asked first: a file that disappeared is put back by it.
+    const reached = ['', 'on', 'on', '', 'off', '', 'off'];
 
     expect(seen.guard).toEqual(reached);
 
@@ -205,7 +213,8 @@ describe('/afk', () => {
 
     await expect(type('on')).resolves.toMatchObject({ text: `On. Questions wait in ${name}, /afk setup to change.` });
     await expect(type('')).resolves.toMatchObject({ text: 'On.' });
-    expect(files.get(CONFIG)).toContain(path);
+    // Kept for this place alone: another folder outside a repository makes its own choice.
+    expect(JSON.parse(files.get(CONFIG) ?? '')).toEqual({ ['isRepository' in world ? '/home/me/notes' : REPO]: path });
     expect(files.get(EXCLUDE)).toBe(name === 'AFK.md' ? '/AFK.md\n' : undefined);
   });
 
@@ -216,13 +225,17 @@ describe('/afk', () => {
       { at: '2026-12-23T21:00:00', why: 'installs a skill', command: 'the refused\none' },
     ];
 
-    const list = '# List\n\n**Waiting for the user**\n\nNothing right now.\n\n## Later\n\n- a task\n';
+    // Each cut short by a machine that stopped: neither hides the lines after it.
+    const journal = ['cut', ...log.map((line) => JSON.stringify(line)), 'cut'].join('\n');
+
+    const list =
+      '# List\n\n## Waiting for CI\n\n- a run\n\n**Waiting for the user**\n\nNothing right now.\n\n## Later\n\n- a task\n';
 
     const { files, seen, ask, call, type } = machine({
       files: {
         [TODO]: list,
         [FLAG]: '',
-        [`${FLAG}.log`]: `${log.map((line) => JSON.stringify(line)).join('\n')}\ncut`,
+        [`${FLAG}.log`]: journal,
       },
       ignored: ['TODO.md'],
     });
@@ -291,6 +304,7 @@ describe('/afk', () => {
     [String.raw`docs\later.md`, 'Questions wait in docs/later.md.'],
     ['~/later.txt', 'Questions wait in ~/later.txt.'],
     ['README.md', 'Not changed: git tracks README.md, so the questions would be pushed.'],
+    ['~/notes-repo/later.md', 'Not changed: git tracks later.md, so the questions would be pushed.'],
     ['CLAUDE.md', 'Not changed: CLAUDE.md is read by agents as instructions.'],
     ['../elsewhere.md', 'Not changed: the file must be in this project or in your home folder.'],
     ['/etc/later.md', 'Not changed: the file must be in this project or in your home folder.'],

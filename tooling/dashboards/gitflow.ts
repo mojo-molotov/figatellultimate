@@ -332,7 +332,8 @@ export function pipelineAt<
   const changes = steps.filter(({ kind }) => ['change', 'update', 'wagon'].includes(kind));
 
   return {
-    toBoard: changes.filter((step) => step.base !== 'main' && isOpen(step)),
+    // A back-merge of main waits for no train, and yet for the same thing: to reach dev.
+    toBoard: steps.filter((step) => step.kind !== 'train' && step.base !== 'main' && isOpen(step)),
     trains: steps
       .filter((step) => step.kind === 'train' && isOpen(step))
       .map((train) => ({
@@ -779,7 +780,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     stages.textContent = '';
     stages.append(
       stage(
-        'Waiting for a train',
+        'Waiting to reach dev',
         toBoard.length,
         'No pull requests waiting',
         toBoard.length === 0

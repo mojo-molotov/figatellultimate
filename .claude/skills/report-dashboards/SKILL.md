@@ -92,7 +92,7 @@ Keep shared behavior in `tooling/dashboards/kit.ts`. Check the family renderer f
 - Scope the `<style>` of an SVG drawn in the page to that SVG (`.project-tree text`, never `text`): inline, its rules reach every other SVG there.
 - A name with no space breaks (`overflow-wrap: anywhere`) and never widens its card: once the head of a Scaffolding scenario stopped wrapping, a long scenario or step name overflowed its box. Try one of 60 characters at 360px.
 
-- **What can be selected can be let go, in every drawing**: by clicking it again, by clicking where nothing is drawn, and with Escape. At the very least the empty part. Written for Graphs alone, the rule did not reach the trains and the batches of Gitflow, where a selection could only move. The panel under the drawing then says what to select, never the last details.
+- **What can be selected can be let go, in every drawing**: by clicking it again, by clicking where nothing is drawn, and with Escape. At the very least the empty part. Written for Graphs alone, the rule did not reach the trains and the batches of Gitflow, where a selection could only move. The panel under the drawing then says what to select, never the last details. Clear the marks on the drawing that is there: a redraw takes away the node that has the focus, and shows the simpler version until Mermaid comes back.
 - **A drawing that scrolls sideways opens on its latest part, in every tab**: placed once its box has a width (`dash:tab`, and the first frame for the tab the address opens), then left where the reader puts it.
 
 ### Cases that expose regressions

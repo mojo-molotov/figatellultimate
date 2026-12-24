@@ -219,14 +219,14 @@ export function register(on: On): void {
     try {
       const flag = `${await homeOf($)}/.agent-guard/afk`;
 
-      // Read before the switch, which removes it.
-      const since =
-        wanted === 'off'
-          ? await $.fs.stat(flag).then(
-              ({ mtimeMs }) => mtimeMs,
-              () => undefined,
-            )
-          : undefined;
+      const startedAt = () =>
+        $.fs.stat(flag).then(
+          ({ mtimeMs }) => mtimeMs,
+          () => undefined,
+        );
+
+      // Read before the switch, which removes it. A file that disappeared is put back once the guard is asked.
+      const since = wanted === 'off' ? ((await startedAt()) ?? (await ask($, 'status').then(startedAt))) : undefined;
 
       const { said, isOn, stderr } = await ask($, wanted === 'on' || wanted === 'off' ? wanted : 'status');
 

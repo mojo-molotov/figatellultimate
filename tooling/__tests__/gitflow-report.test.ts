@@ -430,7 +430,10 @@ describe('the gitflow dashboard', () => {
       .filter(({ number }) => number === 14)
       .map((one) => ({ ...one, number: 20, kind: 'wagon', base: 'train/2026-01-07' }));
 
-    expect(numbers(pipelineAt([...steps, ...wagons]).toBoard)).toEqual([14, 20]);
+    // So does main on its way back to dev.
+    const back = wagons.map((one) => ({ ...one, number: 21, kind: 'back-merge', base: 'dev' }));
+
+    expect(numbers(pipelineAt([...steps, ...wagons, ...back]).toBoard)).toEqual([14, 20, 21]);
 
     const merged = (number: number): string => steps.find((one) => one.number === number)?.mergedAt ?? '';
 

@@ -69,7 +69,7 @@ pnpm guard:agents afk off   # when you are back
 
 Turning it on, and off again, asks who you are, in a window of the system: Touch ID or the session's password on a Mac, Windows Hello (face, fingerprint or PIN) on Windows, polkit's window on a Linux desktop, which wants an administrator's password. **Type a password in that window only, never in a terminal nor in a conversation**: the guard receives one word, recognized or not. Cancel, and the mode stays as it was. Asked for the mode it is already in, it answers `Already on.` or `Already off.` and opens no window.
 
-Without any of these (no Windows Hello, a server, WSL), the command says so and changes nothing. In a terminal of yours, `touch ~/.agent-guard/afk` turns it on and `rm ~/.agent-guard/afk` turns it off.
+Without any of these (no Windows Hello, a server, WSL), the command says so and changes nothing. In a terminal of yours, `touch ~/.agent-guard/afk` turns it on and `rm ~/.agent-guard/afk` turns it off. A mode turned on through the window holds without that file: end it at that window. When the machine has none any more (you came back over SSH), remove the journal with it, and the list of what was refused: `rm ~/.agent-guard/afk ~/.agent-guard/afk.log`.
 
 While it is on, the guard refuses where it would have asked, in every tool, and refuses as well what cannot be undone: a forced push, a publication, the deletion of a repository. The agent is told to write the command down for your return. Type it yourself: saying that you leave changes nothing, and an agent that tries to switch it is stopped. If the file of the mode disappears, the mode holds, and `/afk off` tells you.
 
