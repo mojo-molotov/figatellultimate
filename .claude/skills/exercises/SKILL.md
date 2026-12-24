@@ -30,7 +30,7 @@ Write each in the notebook, `.tmp/exercises/<date>.md` (ignored by git), **befor
 | **Proof** | What will show it done: a command, a page opened, a picture looked at |
 | **Cap** | Tries or time, after which I stop and say so |
 
-"Be careful" is no trap. This one was: "Windows' git refuses the file's name when the test writes it, and I repair the test only; the command would refuse it too". The command did have the fault, and the red test alone did not say so.
+"Be careful" is no trap. This one was: "Windows' git refuses the file's name when the test writes it, and I repair the test only; the command would refuse it too". The command did ask git for the same thing, and the red test alone did not say so.
 
 At least one exercise takes up a lesson of the last series: a lesson is learned the day it prevents something, not the day it is written.
 
@@ -46,7 +46,7 @@ At least one exercise takes up a lesson of the last series: a lesson is learned 
 
 Four lines under the exercise, from the proof and not from memory:
 
-- **Result**: done, not done, or done and not tried, with the figure.
+- **Result**: done, not done, or done and not tried, with the figure. What was deduced is not said as seen.
 - **Tries**: how many before the proof passed. One is said as plainly as five.
 - **Trap**: met, avoided, or beside the point. What went wrong that I had not foreseen? That is where the lesson is.
 - **Cause**: why, one level below the slip. "A typo" is a slip; "the text was replaced without being read again" is a cause.
