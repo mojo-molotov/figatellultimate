@@ -55,7 +55,7 @@ Check the code after its last edit, a formatter's included: Prettier, then `esli
 3. Commit, and stop the chain if it fails: join the steps with `&&`, never with `;`, so that a refused commit leaves the next `git add` and `git commit` unrun.
 4. Next group.
 
-Never commit the `AGENTS.md` that Next generates beside the example. Commit and push only when the user asks.
+Never commit the `AGENTS.md` that Next generates beside the example. Finished work is committed and pushed without asking each time, on its branch and with its pull request, never on `main` nor `dev`.
 
 ## When a commit is refused
 
