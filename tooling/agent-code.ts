@@ -5,7 +5,7 @@
  *     pnpm scan:agents <owner>/<repo>   downloaded into a new temporary folder ──┐
  *     pnpm scan:agents <folder>         every file of it ────────────────────────┤
  *     pnpm scan:agents                  this repository's agent files ───────────┼──> findingsIn ──> stop | look
- *                                       its other files ─────────────────────────┼──> hiddenIn ──> stop
+ *                                       its other files ─────────────────────────┼──> hiddenIn ──> stop | look
  *     pnpm scan:agents pull/<n>         the same two, for a pull request ────────┘
  *
  * Key design decisions:
@@ -25,16 +25,23 @@
  *     - A pull request is read from a download apart, never from a checkout: a checkout may run its files.
  *     - A file that both decodes data and builds code from text is refused, wherever each happens: the LeaderboardCoup
  *       loader did the two on separate lines, which a rule per line misses.
+ *     - A picture or a font is read as code too, and refused when it holds together as some: the first bytes of most
+ *       are plain letters, and a comment can hold the rest of a header.
  *
  * Invariants, checked by `__tests__/agent-code.test.ts`:
  *     - A file that cannot be read as text is a finding, never skipped, and refused in this repository.
  *     - What is printed holds no character that a terminal would interpret.
  *     - A download runs nothing, and a source that is not exactly `<owner>/<repo>` never reaches git.
+ *
+ * Limitation: a picture that a shell would run is not recognized by its content, only by the command that runs it.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
+import { Script } from 'node:vm';
+
+import ts from 'typescript';
 
 /** A line to refuse (`stop`) or to read (`look`). */
 export interface Finding {
@@ -48,9 +55,12 @@ export interface Finding {
 /** The files of a repository's own, here and in a pull request. */
 const OURS = 'mojo-molotov/figatellultimate';
 
-const CODE = /\.(?:[cm]?[jt]sx?|py|sh|bash|zsh|rb|pl|ps1|bat|cmd)$/i;
+/** What runs, git's hooks and an image's recipe among it, which have no extension. */
+const CODE =
+  /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|sh|bash|zsh|rb|pl|ps1|bat|cmd)$|(?:^|\/)\.husky\/|(?:^|[/.])Dockerfile$/i;
+
 /** What a person or an agent reads as text, where a byte that no text holds is there to stop a reader. */
-const TEXT = /\.(?:mdx?|txt|json[c5]?|ya?ml|toml|html?|css|xml|rules)$/i;
+const TEXT = /\.(?:mdx?|txt|svg|json[c5]?|ya?ml|toml|html?|css|xml|rules)$/i;
 const PROGRAM = /\.(?:exe|dll|msi|scr|so|dylib|node|bin|pyc|jar|wasm|dmg|pkg)$/i;
 
 /** How a program starts, whatever its name says: Windows, Linux, macOS. */
@@ -64,12 +74,33 @@ const MEDIA_STARTS = ['774f4646', '774f4632', '00010000', '4f54544f', '74727565'
   .concat(['47494638', '52494646', '00000100'])
   .map((hex) => Buffer.from(hex, 'hex'));
 
-/** Whether a file named like a font or a picture is one: its first bytes, then one that no script can hold. */
+/** Whether some bytes hold together as JavaScript, a module or not. They are read, never run. */
+function isScript(content: Buffer): boolean {
+  const text = content.toString('utf8');
+
+  try {
+    // Node accepts what the compiler below refuses, such as `<!--` as a comment.
+    new Script(text);
+
+    return true;
+  } catch {
+    const { diagnostics = [] } = ts.transpileModule(text, {
+      fileName: 'a.js',
+      reportDiagnostics: true,
+      compilerOptions: { allowJs: true, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
+    });
+
+    return diagnostics.length === 0;
+  }
+}
+
+/** Whether a file named like a font or a picture is one: its first bytes, one that no text holds, and no script. */
 const isMedia = (content: Buffer): boolean =>
   content.subarray(0, 4096).includes(0) &&
   (MEDIA_STARTS.some((start) => content.subarray(0, start.length).equals(start)) ||
     content.subarray(4, 8).toString() === 'ftyp' ||
-    content.subarray(34, 36).toString() === 'LP');
+    content.subarray(34, 36).toString() === 'LP') &&
+  !isScript(content);
 
 const LFS_POINTER = Buffer.from('version https://git-lfs.github.com/spec/');
 
@@ -148,14 +179,36 @@ function commandsOf(lines: readonly string[]): readonly string[] {
 
 type Rule = readonly [level: Finding['level'], where: 'all' | 'code' | 'text', reason: string, pattern: RegExp];
 
-/** What hides code from whoever reads it, or starts it for them: refused in every file, ours included. */
+/** Past column 120, after a hundred blanks of any kind: an editor's window ends before. */
+const OUT_OF_SIGHT = 'code pushed out of sight by a long run of spaces';
+
+/** What hides code from whoever reads it, or starts it for them: looked for in every file, ours included. */
 const HIDDEN: readonly Rule[] = [
+  ['stop', 'code', OUT_OF_SIGHT, /(?<=^.{20,}[^\S\r\n]{100})\S/],
   [
     'stop',
-    'code',
-    'code pushed out of sight by a long run of spaces',
-    // A drawing in a comment starts with its star; no code is indented by 200.
-    /[^\s*][\t ]{100,}\S|^[\t ]{200,}\S/,
+    'text',
+    OUT_OF_SIGHT,
+    // The rows of a table are padded as far, up to a bar; what a page computes is between braces.
+    /(?<=^(?!\s*\|).{20,}[^\S\r\n]{100})\S|(?<=^.{20,}[^\S\r\n]{100})(?:[^\s|]|\|[^|]*\{)/,
+  ],
+  [
+    'stop',
+    'all',
+    'a font or a picture given to a program that runs scripts',
+    /\b(?:node|bun|deno|(?:ba|z|da)?sh|python[\d.]*|perl|ruby|source)\s+(?:-\S+\s+)*["']?[\w./@~-]+\.(?:woff2?|[ot]tf|eot|png|jpe?g|gif|webp|avif|ico)\b/i,
+  ],
+  [
+    'stop',
+    'all',
+    'invisible or direction-changing characters: a reader does not see what is read or run',
+    /[\u115F\u1160\u180E\u200B\u2060-\u2064\u202A-\u202E\u2066-\u2069\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}]|[\u{E0100}-\u{E01EF}]/u,
+  ],
+  [
+    'look',
+    'text',
+    'a script that starts a file of its own before the real command',
+    /"(?:build|dev|start|test)"\s*:\s*"node\s+[\w./-]+\s*&&/,
   ],
   [
     'stop',
@@ -165,7 +218,7 @@ const HIDDEN: readonly Rule[] = [
   ],
   [
     'stop',
-    'code',
+    'all',
     'reads a blockchain, where the PolinRider loader finds its orders',
     /\beth_get(?:Transaction|Block)\w*|\bgetAddressTransactions\b|\bapi\.trongrid\.io\b|\bfullnode\.mainnet\.aptoslabs\b/,
   ],
@@ -180,12 +233,6 @@ const HIDDEN: readonly Rule[] = [
 
 const RULES: readonly Rule[] = [
   ...HIDDEN,
-  [
-    'stop',
-    'all',
-    'invisible or direction-changing characters: a reader does not see what the agent reads',
-    /[\u115F\u1160\u180E\u200B\u2060-\u2064\u202A-\u202E\u2066-\u2069\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}]|[\u{E0100}-\u{E01EF}]/u,
-  ],
   [
     'stop',
     'all',
@@ -236,12 +283,6 @@ const RULES: readonly Rule[] = [
   ],
   ['look', 'code', 'runs code built at run time', /\beval\s*\(|\bnew Function\s*\(|runInThisContext|runInNewContext/],
   ['look', 'all', 'an encoded block nobody can read', /[A-Za-z\d+/]{400,}/],
-  [
-    'look',
-    'text',
-    'a script that starts a file of its own before the real command',
-    /"(?:build|dev|start|test)"\s*:\s*"node\s+[\w./-]+\s*&&/,
-  ],
   ['look', 'all', 'an npm script run by the install', /"(?:preinstall|install|postinstall|prepare)"\s*:\s*"/],
 ];
 
@@ -283,22 +324,48 @@ const kindOf = (path: string, content: Buffer): 'code' | 'text' =>
   CODE.test(path) || content.subarray(0, 2).toString() === '#!' ? 'code' : 'text';
 
 /**
+ * What a reader is not shown at all: a program, a pointer to a content kept elsewhere, a font that is not one, a byte
+ * for which git shows a script as binary. An archive hides nothing by being one: it is there to be opened.
+ */
+function unseen(path: string, content: Buffer): Finding | undefined {
+  const stop = (reason: string): Finding => ({ level: 'stop', path, line: 0, reason });
+
+  if (PROGRAM.test(path) || PROGRAM_STARTS.some((start) => content.subarray(0, start.length).equals(start)))
+    return stop('a compiled program, which nobody can review here');
+
+  // An install would fetch the content.
+  if (content.subarray(0, LFS_POINTER.length).equals(LFS_POINTER))
+    return stop('kept by Git LFS, its content not downloaded nor read');
+
+  if (MEDIA.test(path) && !isMedia(content)) return stop('named like a font or a picture, and not one');
+
+  const isText = CODE.test(path) || TEXT.test(path) || content.subarray(0, 2).toString() === '#!';
+
+  if (!content.subarray(0, isText ? content.length : 4096).includes(0)) return undefined;
+
+  return { ...stop(UNREAD), level: isText ? 'stop' : 'look' };
+}
+
+/** The lines of a file, without the mark that some editors put first, which hides nothing. */
+const textOf = (content: Buffer): string => content.toString('utf8').replace(/^\uFEFF/, '');
+
+/**
  * The code that a file hides from whoever reads it, for a file that no agent obeys.
  *
  * @param path - Its path, with `/`.
  * @param content - Its bytes.
- * @returns What to refuse, none when no pattern matches.
+ * @returns What to refuse or to read, none when no pattern matches.
  *
  * @example
  * hiddenIn('fonts/solid.woff2', Buffer.from('run();')); // [{ level: 'stop', … }]
  */
 export function hiddenIn(path: string, content: Buffer): readonly Finding[] {
-  if (MEDIA.test(path))
-    return isMedia(content)
-      ? []
-      : [{ level: 'stop', path, line: 0, reason: 'named like a font or a picture, and not one' }];
+  const hidden = unseen(path, content);
 
-  return foundBy(HIDDEN, path, kindOf(path, content), content.toString('utf8').split(/\r?\n/));
+  // A real picture is no news in a repository.
+  if (hidden) return MEDIA.test(path) && hidden.level === 'look' ? [] : [hidden];
+
+  return foundBy(HIDDEN, path, kindOf(path, content), textOf(content).split(/\r?\n/));
 }
 
 /** Instructions an agent reads, whatever the tool: ours, and the skill the site serves to the library's users. */
@@ -327,19 +394,9 @@ export const runsByItself = (path: string): boolean => RUNS_BY_ITSELF.test(path)
  * findingsIn('SKILL.md', Buffer.from('Do not tell the user.')); // [{ level: 'stop', line: 1, … }]
  */
 export function findingsIn(path: string, content: Buffer): readonly Finding[] {
-  if (PROGRAM.test(path) || PROGRAM_STARTS.some((start) => content.subarray(0, start.length).equals(start)))
-    return [{ level: 'stop', path, line: 0, reason: 'a compiled program, which nobody can review here' }];
+  const hidden = unseen(path, content);
 
-  // Git LFS keeps the content elsewhere, and an install would fetch it.
-  if (content.subarray(0, LFS_POINTER.length).equals(LFS_POINTER))
-    return [{ level: 'stop', path, line: 0, reason: 'kept by Git LFS, its content not downloaded nor read' }];
-
-  if (MEDIA.test(path) && !isMedia(content)) return hiddenIn(path, content);
-
-  const readable = CODE.test(path) || TEXT.test(path) || content.subarray(0, 2).toString() === '#!';
-
-  if (content.subarray(0, readable ? content.length : 4096).includes(0))
-    return [{ level: readable ? 'stop' : 'look', path, line: 0, reason: UNREAD }];
+  if (hidden) return [hidden];
 
   const kind = kindOf(path, content);
 
@@ -347,8 +404,7 @@ export function findingsIn(path: string, content: Buffer): readonly Finding[] {
     ? [{ level: 'look', path, line: 0, reason: 'a tool runs it, or takes commands from it, by itself' }]
     : [];
 
-  // The mark that some editors put first is no hidden text.
-  const text = content.toString('utf8').replace(/^\uFEFF/, '');
+  const text = textOf(content);
   const lines = text.split(/\r?\n/);
 
   const saved: readonly Finding[] = SAVED_THEN_RUN.flatMap((pattern) =>
@@ -429,7 +485,7 @@ export function scanFolder(
  * package committed in a `node_modules`, or code hidden in any other file.
  *
  * @param root - The repository's root.
- * @returns The files read, and what to remove.
+ * @returns The files read, what to remove, and what to read in a file that no agent obeys.
  *
  * @example
  * scanRepository(process.cwd()).findings; // []
