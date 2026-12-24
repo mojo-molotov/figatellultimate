@@ -48,8 +48,8 @@ interface Situation {
   /** How a workflow stands on the head; green when it is not said. */
   readonly runs?: Readonly<Record<string, readonly (readonly [status: string, conclusion: string | null])[]>>;
   readonly files?: readonly Changed[];
-  /** Trains merged into `dev`: what their review learned, how `main` stands to them, and whether they left too late. */
-  readonly trains?: readonly { readonly lesson: string; readonly status: string; readonly late?: boolean }[];
+  /** The trains a batch brings, numbered from 50 on: the "Lesson" of each pass of their review. */
+  readonly trains?: readonly (readonly string[])[];
   /** The head that was read; the one to merge when it is not said. */
   readonly seen?: string;
 }
@@ -75,21 +75,6 @@ function github({
       const ok = (value: unknown) => ({ status: 0, stdout: JSON.stringify(value), stderr: '' });
       const call = args.join(' ');
 
-      if (call.startsWith('pr list'))
-        return ok(
-          trains.map(({ lesson }, at) => ({
-            number: 50 + at,
-            headRefName: `train/2026-12-2${String(at)}`,
-            body: table(`| 1 | \`${OLDER}\` | 2 | #4 | #5 | ${lesson} |`),
-            mergeCommit: { oid: `train-${String(at)}` },
-          })),
-        );
-
-      const [, from, train] = /compare\/(main|b{40})\.\.\.train-(\d)/.exec(call) ?? [];
-      const asked = trains[Number(train)];
-
-      if (asked !== undefined) return ok(from === 'main' ? asked.status : asked.late === true ? 'ahead' : 'behind');
-
       if (call.startsWith('pr checks')) return ok(REQUIRED_CHECKS.map((job) => ({ name: `${job}any)`, bucket })));
 
       // As GitHub does: every file page by page, a line each, `null` for a patch it does not show (a large one, a
@@ -101,6 +86,8 @@ function github({
           stderr: '',
         };
 
+      const lessons = trains[Number(/^pr view (\d+)/.exec(call)?.[1]) - 50];
+
       if (call.startsWith('pr view'))
         return ok({
           state: writes.some((write) => write.startsWith('pr merge')) ? 'MERGED' : 'OPEN',
@@ -108,10 +95,33 @@ function github({
           headRefName: head,
           headRefOid: HEAD,
           isCrossRepository: fork,
-          body,
+          body:
+            lessons === undefined
+              ? body
+              : table(...lessons.map((lesson) => `| 1 | \`${OLDER}\` | 2 | #4 | #5 | ${lesson} |`)),
         });
 
       if (call.includes(`/compare/dev...${HEAD}`)) return ok({ status: 'ahead', total: added.length, commits: added });
+
+      // Page by page, a line each.
+      if (call.includes(`/compare/main...${HEAD}`) && head.startsWith('batch/')) {
+        const commits = [
+          FIX,
+          { sha: 'e'.repeat(40), subject: 'Merge pull request #49 from someone/feature/one' },
+          ...trains.map((_, at) => ({
+            sha: String(at).repeat(40),
+            subject: `Merge pull request #${String(50 + at)} from someone/train/2026-12-2${String(at)}`,
+          })),
+        ];
+
+        return {
+          status: 0,
+          stdout: commits
+            .map((commit) => `${JSON.stringify({ status: 'ahead', total: commits.length, commits: [commit] })}\n`)
+            .join(''),
+          stderr: '',
+        };
+      }
 
       if (call.includes(`/compare/${OLDER}...${HEAD}`) || call.includes(`/compare/main...${HEAD}`))
         return ok({ status: 'ahead', total: since.length, commits: since });
@@ -159,16 +169,14 @@ describe('mergeToMain', () => {
       },
     ],
     [
-      'a batch whose trains kept lessons, now written, and one that an earlier batch answered for',
+      'a batch whose trains kept lessons, now written',
       {
         trains: [
-          { lesson: 'later: count what is left', status: 'ahead' },
-          { lesson: 'later: a slip after all', status: 'diverged' },
-          { lesson: 'later: long since written', status: 'behind' },
-          { lesson: 'test-integrity', status: 'ahead' },
-          { lesson: 'later: aboard the next batch', status: 'ahead', late: true },
+          ['later: count what is left', 'none: a slip; later: quote the paths'],
+          ['test-integrity'],
+          ['later: x'],
         ],
-        body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: \`test-integrity\`\n- #51: none: a name typed wrong`,
+        body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: \`test-integrity\`\n- #50: test-integrity\n- #52: none: a name typed wrong`,
       },
     ],
     ['a hotfix that was read', { head: 'hotfix/blank-page', body: table(READ) }],
@@ -217,16 +225,21 @@ describe('mergeToMain', () => {
     ['a hotfix read before its last commit', { head: 'hotfix/a', body: table(READ.replace(HEAD, OLDER)) }, FIX.subject],
     ['a batch with a commit of its own', { added: [FIX] }, FIX.subject],
     ['a batch whose tests nobody went through', { body: '## Tests reviewed\n\n## Not green' }, 'Tests reviewed'],
-    ['a batch whose train kept a lesson', { trains: [{ lesson: 'later: count', status: 'ahead' }] }, 'Train #50 kept'],
+    ['a batch whose train kept a lesson', { trains: [['later: count']] }, 'Train #50 kept 1'],
     [
       'a batch whose train kept a lesson beside a one-off',
-      { trains: [{ lesson: 'none: a slip; later: count', status: 'ahead' }] },
-      'Train #50 kept',
+      { trains: [['none: a slip; later: count']] },
+      'Train #50 kept 1',
+    ],
+    [
+      'a batch that answers one of the two lessons of a train',
+      { trains: [['later: count', 'later: quote']], body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: test-integrity` },
+      '1 written',
     ],
     [
       'a batch that names no skill for a lesson kept',
-      { trains: [{ lesson: 'later: count', status: 'ahead' }], body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: done` },
-      'Train #50 kept',
+      { trains: [['later: count']], body: `${BATCH_BODY}\n\n## Lessons\n\n- #50: done` },
+      'Train #50 kept 1',
     ],
     [
       'a hotfix that keeps its lesson for later',

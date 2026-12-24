@@ -118,7 +118,7 @@ The command reads this table under "## Review" in the train's description, a lin
   2. Once some five reviews are there, or after the last, read them all side by side. Group the findings by the kind of fault, whichever train they come from: what comes back shows there, and nowhere in a single review.
   3. Write one rule for each kind in the skill whose work would have avoided it, or correct the one that did not prevent it, and a test or a lint rule where one can catch it. One pull request for the lot.
 
-  With fewer, and for a hotfix, the lesson is written at once. The batch to `main` is only the net under this: it is refused until each train that said `later:` has its line under `## Lessons` (`- #1057: honest-errors, test-integrity`).
+  With fewer, and for a hotfix, the lesson is written at once. The batch to `main` is only the net under this: it is refused until each lesson kept as `later:` has its line under `## Lessons`, two for a train that kept two (`- #1057: honest-errors, test-integrity`).
 - **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
 - **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, the command under Concerns, and under "Fixed by" the fix it proves. It stands for that fix and the merge of `dev` alone: anything else that boarded still has to be read.
 
@@ -147,7 +147,7 @@ The third pass, when the draw gives one (`node -p "Math.random() < 0.2"`, once, 
 A batch is ready when, on the very commit of `dev` it takes:
 
 - every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. Say what it gave in the batch's description, under `## Tests reviewed`. A hotfix does not wait for this: only the tests it touches are reviewed;
-- the lessons its trains kept are in the skills, a line per train under `## Lessons`;
+- the lessons its trains kept are in the skills, a line for each under `## Lessons`;
 - CI is green;
 - on a Mac with Xcode, `pnpm iphone:check` passes on the example built from that commit; elsewhere, the batch's pull request says it was not run;
 - the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);

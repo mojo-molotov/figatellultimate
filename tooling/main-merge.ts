@@ -13,6 +13,7 @@
  *     - A batch is not reviewed again: every commit it brings was read on its train. What is asked is what only the
  *       batch can get wrong, a commit added on the way, or a workflow that no pull request runs.
  *     - The lessons that its trains kept for later are asked for here: put off once more, they would be forgotten.
+ *       The trains are read in the commits it brings, never in a list of GitHub's, which has an end.
  *     - A hotfix is the risk: it takes no train, so nothing else would ask for its review.
  *     - A workflow that is not green may be set aside, by its name and a reason in the description: a batch had been
  *       merged with two of them running, and only the red one was said.
@@ -38,14 +39,15 @@ import * as v from 'valibot';
 import { gitflowProblem, isTrain } from './gitflow.ts';
 import {
   commitsBetween,
-  isKept,
   isLearned,
+  keptIn,
   markAndMerge,
   ownCommits,
   pullRequestOf,
   reviewProblems,
   reviewTable,
   runMerge,
+  type Commit,
 } from './train-merge.ts';
 import { checkProblems, checksOf, read, runGh, type Gh } from './train.ts';
 
@@ -54,9 +56,6 @@ export const READY = 'Ready for main';
 
 /** The workflows no pull request runs, that a batch waits for. */
 export const BATCH_WORKFLOWS = ['browsers.yml', 'conformance.yml', 'example.yml', 'macos.yml', 'security.yml'] as const;
-
-/** The most trains asked of GitHub: a list that comes back full may lack the oldest. */
-const TRAINS = 500;
 
 /** What `changeset version` writes whole: a changelog, the state of a prerelease. */
 const VERSION_FILE = /^(?:\.changeset\/pre\.json|packages\/[^/]+\/CHANGELOG\.md)$/;
@@ -108,62 +107,34 @@ function stateOf(gh: Gh, workflow: string, head: string): string {
   return last.status === 'completed' ? (last.conclusion ?? 'no conclusion') : last.status;
 }
 
-const mergedTrains = v.array(
-  v.object({
-    number: v.number(),
-    headRefName: v.string(),
-    body: v.string(),
-    mergeCommit: v.object({ oid: v.string() }),
-  }),
-);
+/** The trains whose merge is among these commits, by the subject GitHub gives it. */
+const trainsAmong = (commits: readonly Commit[]): readonly string[] =>
+  commits.flatMap(({ subject }) => {
+    const [, number = '', branch = ''] = /^Merge pull request #(\d+) from [^/]+\/(\S+)$/.exec(subject) ?? [];
+
+    return isTrain(branch) ? [number] : [];
+  });
 
 /** The lessons that the trains a batch brings to `main` kept for later, and that no line of it says learned. */
 function lessonProblems(gh: Gh, body: string, head: string, skills: readonly string[]): readonly string[] {
-  const learned = new Map(
-    sectionOf(body, 'Lessons').flatMap((line) => {
-      const [, number = '', said = ''] = /^(?:[-*] )?#(\d+):\s*(.+)$/.exec(line) ?? [];
+  const learned = sectionOf(body, 'Lessons').flatMap((line) => {
+    const [, number = '', said = ''] = /^(?:[-*] )?#(\d+):\s*(.+)$/.exec(line) ?? [];
 
-      return isLearned(said, skills) ? [[Number(number), said] as const] : [];
-    }),
-  );
+    return isLearned(said, skills) ? [number] : [];
+  });
 
-  const trains = v
-    .parse(
-      mergedTrains,
-      JSON.parse(
-        read(gh, [
-          ...['pr', 'list', '--base', 'dev', '--state', 'merged', '--search', 'head:train/'],
-          ...['--limit', String(TRAINS), '--json', 'number,headRefName,body,mergeCommit'],
-        ]),
-      ),
-    )
-    .filter(({ headRefName }) => isTrain(headRefName));
+  return trainsAmong(commitsBetween(gh, 'main', head).commits).flatMap((number) => {
+    const passes = reviewTable(pullRequestOf(gh, number).body);
+    const kept = typeof passes === 'string' ? [] : passes.flatMap((cells) => keptIn(cells[5] ?? ''));
+    const written = learned.filter((train) => train === number).length;
 
-  if (trains.length === TRAINS) throw new Error(`GitHub lists ${String(TRAINS)} trains and may hold back older ones`);
-
-  return trains.flatMap(({ number, body: review, mergeCommit }) => {
-    const passes = reviewTable(review);
-    const kept = typeof passes === 'string' ? [] : passes.map((cells) => cells[5] ?? '').filter(isKept);
-
-    if (kept.length === 0 || learned.has(number)) return [];
-
-    // An earlier batch answered for what `main` holds, and the next one will for what left after this one.
-    if (holds(gh, 'main', mergeCommit.oid) || !holds(gh, head, mergeCommit.oid)) return [];
+    if (written >= kept.length) return [];
 
     return [
-      `Train #${String(number)} kept a lesson (${kept.join('; ')}): write it, then give it a line under "## Lessons", \`- #${String(number)}: <skills>\`, or \`none: <why>\`.`,
+      `Train #${number} kept ${String(kept.length)} lesson(s) (${kept.join('; ')}), ${String(written)} written: give each a line under "## Lessons", \`- #${number}: <skills>\`, or \`none: <why>\`.`,
     ];
   });
 }
-
-/** Whether a branch, or a head, holds a commit. */
-const holds = (gh: Gh, branch: string, commit: string): boolean =>
-  ['behind', 'identical'].includes(
-    v.parse(
-      v.string(),
-      JSON.parse(read(gh, ['api', `repos/{owner}/{repo}/compare/${branch}...${commit}`, '--jq', '.status | tojson'])),
-    ),
-  );
 
 function batchProblems(gh: Gh, body: string, head: string, skills: readonly string[]): readonly string[] {
   const added = commitsBetween(gh, 'dev', head).commits;

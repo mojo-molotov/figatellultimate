@@ -141,15 +141,20 @@ export const isLearned = (cell: string, skills: readonly string[]): boolean =>
   (cell.split(',').every((part) => skills.includes(part.replaceAll('`', '').trim())) || /^none:\s*\S/i.test(cell));
 
 /**
- * Whether a "Lesson" cell keeps the lesson for later.
+ * The lessons that a "Lesson" cell keeps for later.
  *
  * @param cell - The cell's text.
- * @returns Whether it holds `later:` and the lesson, alone or after what was learned at once.
+ * @returns What follows each `later:`, alone or after what was learned at once.
  *
  * @example
- * isKept('later: a file that two sessions write'); // true
+ * keptIn('later: a file that two sessions write'); // ['a file that two sessions write']
  */
-export const isKept = (cell: string): boolean => /\blater:\s*\S/i.test(cell);
+export const keptIn = (cell: string): readonly string[] =>
+  cell
+    .split(/\blater:/i)
+    .slice(1)
+    .map((lesson) => lesson.trim().replace(/[;,]$/, ''))
+    .filter((lesson) => lesson !== '');
 
 /** The head a line of the table says was read, by 12 characters of its SHA at least. */
 const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
@@ -215,7 +220,7 @@ export function reviewProblems(
 
       if (missing.length > 0) problems.push(`${name} has a fix that is not aboard: ${missing.join(', ')}.`);
 
-      if (!isLearned(lesson, skills) && !(base === 'dev' && isKept(lesson)))
+      if (!isLearned(lesson, skills) && !(base === 'dev' && keptIn(lesson).length > 0))
         problems.push(
           `${name} names no skill it changed: "Lesson" takes their names alone, or "none: <why it is one-off>"${base === 'dev' ? ', or "later: <the lesson>" for a lot of reviews' : ''}.`,
         );
@@ -290,7 +295,7 @@ const comparison = v.object({
 });
 
 /**
- * The commits that one reference holds and another does not, which GitHub lists up to 250.
+ * The commits that one reference holds and another does not, read page by page.
  *
  * @param gh - Runs GitHub's command line.
  * @param from - The reference that lacks them.
@@ -306,17 +311,21 @@ export function commitsBetween(
   from: string,
   to: string,
 ): { readonly status: string; readonly commits: readonly Commit[] } {
-  const { status, total, commits } = v.parse(
-    comparison,
-    JSON.parse(
-      read(gh, [
-        'api',
-        `repos/{owner}/{repo}/compare/${from}...${to}`,
-        '--jq',
-        '{status, total: .total_commits, commits: [.commits[] | {sha, subject: (.commit.message | split("\\n")[0])}]}',
-      ]),
-    ),
-  );
+  const [first, ...others] = read(gh, [
+    'api',
+    '--paginate',
+    `repos/{owner}/{repo}/compare/${from}...${to}?per_page=100`,
+    '--jq',
+    '{status, total: .total_commits, commits: [.commits[] | {sha, subject: (.commit.message | split("\\n")[0])}]}',
+  ])
+    .trim()
+    .split(/\r?\n/)
+    .map((page) => v.parse(comparison, JSON.parse(page)));
+
+  if (first === undefined) throw new Error(`GitHub says nothing of what came since ${from}`);
+
+  const { status, total } = first;
+  const commits = [first, ...others].flatMap((page) => page.commits);
 
   if (total !== commits.length) throw new Error(`${String(total)} commits since ${from}: review its head`);
 
