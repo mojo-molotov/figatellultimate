@@ -10,6 +10,8 @@
  *       place, auto mode may ignore a yes and ask again. Typed after a no, it serves in every mode.
  *     - The danger first, then the choices: a command just stopped is what the person has in mind.
  *     - Diagrams, whose parts are numbered: the person asks for more on the one that worries them, and on no other.
+ *       Each number stands in the margin of the first diagram, and the last list says where: a user once looked for
+ *       one in vain.
  *
  * Invariant, checked by `tooling/__tests__/agent-guard-mod.test.ts`: the danger comes first, and the person's own words
  * are kept.
@@ -25,8 +27,9 @@ const TALK = [
   '- The whole path in one diagram. For a command: who asks, where it comes from, what lands on this computer, what then runs and when, what it can reach. For a choice: where things stand, and where each option leads.',
   '- One smaller diagram for each part that raises the most doubt in this very case, three at most, never one for form: the source (what you checked by reading only, what you could not), what it can read, change or send, what stays afterwards and how to undo it, what differs between the options.',
   '- What you recommend and why, then the other ways, the safest first.',
-  '- Mark in the diagrams what you checked and what you only suppose, and number the parts worth a closer look, [1], [2], [3], the same number for the same part everywhere.',
-  '- End with one clear question, then, last and on a line of its own, in bold: 🔍 ZOOM IN: type a number, followed by what each number shows. When they do, draw that part alone, in more detail, number its own parts, and end with the same line.',
+  '- Give each diagram a title, "Diagram 1: the whole path", and mark in it what you checked and what you only suppose.',
+  '- Number the parts worth a closer look, [1], [2], [3]. Every number is in diagram 1, in the left margin at the start of its line, never in the middle of one. A part keeps the same number and the same name everywhere.',
+  '- End with one clear question, then, last, in bold: 🔍 ZOOM IN: type a number. Under it, one line per number: its name, then where to find it ("diagram 1, line 6; alone in diagram 2"), the lines counted from the first one drawn, under the title. Before sending, look for each number in diagram 1: one that is not there is added to it or taken off the list. When they type one, draw that part alone, in more detail, number its own parts by the same rules, and end with the same list.',
   'Ask in your own text, not with the question tool, and wait for their answer each time.',
 ].join('\n');
 
