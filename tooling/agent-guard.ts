@@ -91,7 +91,8 @@ const RUNNER = String.raw`(?:(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+${FLAGS}dlx|(?:npm
 const AGENT = '(?:claude|codex|grok|gemini|agy|kimi|copilot|cursor-agent|opencode)';
 const SH = '(?:ba|z|da|k|fi)?sh';
 const LANG = String.raw`(?:python[\d.]*|node|bun|deno|perl|ruby|php)`;
-const SHELL = String.raw`&?\s*(?:[^\s;&|]*/(?=env\s))?${WRAP}(?:[^\s;&|]*/)?(?:${SH}\b|${LANG}\s*(?:-\s*)?(?:$|[;&|)'"]))`;
+// Python's flags that take no value: with one, it still runs what it is sent.
+const SHELL = String.raw`&?\s*(?:[^\s;&|]*/(?=env\s))?${WRAP}(?:[^\s;&|]*/)?(?:${SH}\b|${LANG}(?:\s+-[IBuEsSOqv]+)*\s*(?:-\s*)?(?:$|[;&|)'"]))`;
 const DOWNLOAD = String.raw`${START}(?:curl|wget)\b`;
 /** What prints a file from elsewhere. */
 const FETCH = String.raw`(?:curl|wget|gh\s+(?:api|gist\s+view|release\s+download))\b`;
