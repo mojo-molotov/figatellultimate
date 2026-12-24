@@ -1,12 +1,14 @@
+import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 
 import {
+  carOf,
   carriedBy,
   flowDuration,
   flowLayout,
   flowSteps,
   parcelLayout,
-  onItsWay,
+  pipelineAt,
   renderGitflowDashboard,
   trainLayout,
 } from '../dashboards/gitflow.ts';
@@ -329,8 +331,8 @@ describe('the gitflow dashboard', () => {
     },
   );
 
-  it('draws each train with its cars behind it, and each batch as a parcel, larger with what it holds', () => {
-    const { trains, car } = trainLayout(steps);
+  it('draws each train with its cars behind it and its station ahead, and each batch as a parcel, larger with what it holds', () => {
+    const { trains } = trainLayout(steps);
 
     expect(trains.map(({ number, cars }) => [number, cars.map((one) => one.number)])).toEqual([
       [7, [4, 5, 6]],
@@ -338,7 +340,17 @@ describe('the gitflow dashboard', () => {
       [16, []],
     ]);
 
-    for (const { x, cars } of trains) expect(cars.every((one) => one.x + car < x)).toBe(true);
+    for (const [index, { x, cars, station }] of trains.entries()) {
+      expect(cars.every((one, at) => one.x + one.size < (cars[at + 1]?.x ?? x))).toBe(true);
+      expect(station).toBeGreaterThan(x + 94);
+      expect(station + 96).toBeLessThan(trains[index + 1]?.left ?? Infinity);
+    }
+
+    const cars = [0, 60, 299, 300, 900, 1e6].map((additions) => carOf({ additions, deletions: 0 }));
+
+    // Never shorter than the plain car, longer with each step, and the largest stays within limits.
+    expect(cars.map(({ size }) => size)).toEqual([70, 72, 93, 93, 121, 160]);
+    expect(cars.map(({ model }) => model)).toEqual(['box', 'box', 'box', 'reinforced', 'well', 'well']);
 
     // An open wagon is drawn on the train it is for, as in the flow; a train on another one is still a train, whole.
     const open = [
@@ -346,7 +358,7 @@ describe('the gitflow dashboard', () => {
       { number: 18, kind: 'change', head: 'fix/x', base: 'dev', isOpen: false, train: 20 },
       { number: 21, kind: 'train', head: 'train/a', base: 'dev', isOpen: true, train: null },
       { number: 22, kind: 'wagon', head: 'wagon/a', base: 'train/a', isOpen: true, train: null },
-    ];
+    ].map((one) => ({ ...one, additions: 1, deletions: 1 }));
 
     expect(trainLayout(open).trains.map(({ number, cars }) => [number, cars.map((one) => one.number)])).toEqual([
       [20, [18]],
@@ -393,10 +405,38 @@ describe('the gitflow dashboard', () => {
     expect(flowLayout([wagon], 0).arrows).toEqual([]);
   });
 
-  it('lists what is open by the branch it goes to, and the changes that wait for a batch', () => {
-    const lists = Object.entries(onItsWay(steps)).map(([list, of]) => [list, of.map(({ number }) => number)]);
+  it('tells what waits at each step now, and what waited at an earlier date', () => {
+    const numbers = (of: readonly { readonly number: number }[]) => of.map(({ number }) => number);
 
-    expect(Object.fromEntries(lists)).toEqual({ trains: [16], toDev: [14], toMain: [18], waiting: [4, 5, 6, 11] });
+    const at = (when?: string) => {
+      const { toBoard, trains, onDev, toMain, batches } = pipelineAt(steps, when);
+
+      return [
+        numbers(toBoard),
+        trains.map(({ train, cars }) => [train.number, numbers(cars)]),
+        numbers(onDev),
+        numbers(toMain),
+        numbers(batches),
+      ];
+    };
+
+    expect(at()).toEqual([[14], [[16, []]], numbers(steps.filter(({ isWaiting }) => isWaiting)), [18], [3]]);
+
+    // A wagon still open waits too: it must not vanish from the page.
+    const wagons = steps
+      .filter(({ number }) => number === 14)
+      .map((one) => ({ ...one, number: 20, kind: 'wagon', base: 'train/2026-01-07' }));
+
+    expect(numbers(pipelineAt([...steps, ...wagons]).toBoard)).toEqual([14, 20]);
+
+    const merged = (number: number): string => steps.find((one) => one.number === number)?.mergedAt ?? '';
+
+    // Aboard its train, not on dev before the train is; then on dev, until a batch takes it.
+    expect(merged(4) < merged(7)).toBe(true);
+    expect(numbers(pipelineAt(steps, merged(4)).onDev)).not.toContain(4);
+    expect(numbers(pipelineAt(steps, merged(7)).onDev)).toEqual(expect.arrayContaining([4, 5, 6]));
+    expect(numbers(pipelineAt(steps, merged(2)).onDev)).toContain(2);
+    expect(numbers(pipelineAt(steps, merged(3)).onDev)).not.toContain(2);
   });
 
   it('highlights what a selection carries, and what carried it', () => {
@@ -412,6 +452,135 @@ describe('the gitflow dashboard', () => {
     ['2026-01-01T00:00:00Z', '', ''],
   ])('says the time from %s to "%s" in its largest unit', (from, to, expected) => {
     expect(flowDuration(from, to)).toBe(expected);
+  });
+
+  it('gives the commit each train and each batch left, and says of the others that they are not there yet', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const read = (tab: string, name: RegExp) => {
+      const panel = page.getElementById(`panel-${tab}`);
+
+      const found = [...(panel?.querySelectorAll('.flow-node') ?? [])].filter((mark) =>
+        name.test(mark.getAttribute('aria-label') ?? ''),
+      );
+
+      expect(found).toHaveLength(1);
+
+      if (found[0]?.getAttribute('aria-pressed') !== 'true')
+        found[0]?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+      const card = panel?.querySelector('.flow-inspector');
+
+      return [card?.textContent, card?.querySelector('a[href*="/commit/"]')?.getAttribute('href')?.split('/').at(-1)];
+    };
+
+    expect(read('trains', /^Station, dev at c7,/)).toEqual([
+      'dev at c7Train #7 arrived on 2026-01-07 with 3 pull requests.',
+      'c7',
+    ]);
+    expect(read('trains', /^Station, train #16 /)).toEqual([
+      expect.stringMatching(/^The train has not arrived yet.*It still needs its checks to run, a review\.$/),
+      undefined,
+    ]);
+    expect(read('trains', /^#7,/)).toEqual([expect.stringContaining('Commit on dev: c7'), 'c7']);
+    expect(read('batches', /^#3,/)).toEqual([expect.stringContaining('Commit on main: c3'), 'c3']);
+    expect(read('batches', /^#18,/)).toEqual([expect.stringContaining('Not merged into main yet.'), undefined]);
+    await window.happyDOM.close();
+  });
+
+  it.each([
+    ['trains of three and of one', [3, 0, 1]],
+    ['trains of one and of four', [1, 0, 4]],
+    ['a train and another batch', [2, 0, 0, 5]],
+    ['two batches, trains beyond', [5, 0, 0, 0, 2]],
+  ])('places a batch as far from what comes before it as from what comes after it: %s', (_, sizes) => {
+    // A size is a train and the changes it carries; none is a batch.
+    const drawn = sizes.flatMap((size, index) => {
+      const number = (index + 1) * 10;
+      const step = { number, head: '', isOpen: false, train: null };
+
+      return size === 0
+        ? [{ ...step, kind: 'batch', base: 'main' }]
+        : [
+            ...Array.from({ length: size }, (__, at) => ({
+              ...step,
+              number: number - size + at,
+              kind: 'change',
+              train: number,
+              base: 'dev',
+            })),
+            { ...step, kind: 'train', base: 'dev' },
+          ];
+    });
+
+    const { nodes } = flowLayout(drawn, 0);
+    const batches = nodes.filter(({ kind }) => kind === 'batch');
+
+    const sides = batches.map(({ x }) => {
+      const before = nodes.filter((node) => node.x < x).map((node) => x - node.x);
+      const after = nodes.filter((node) => node.x > x).map((node) => node.x - x);
+
+      return [Math.min(...before), Math.min(...after)];
+    });
+
+    expect(sides).toHaveLength(sizes.filter((size) => size === 0).length);
+    expect(sides.filter(([before, after]) => before !== after || before === 0)).toEqual([]);
+  });
+
+  it.each(['flow', 'trains', 'batches'])('lets go of what is selected in the %s drawing', async (tab) => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const panel = page.getElementById(`panel-${tab}`);
+    const marks = () => [...(panel?.querySelectorAll('.flow-node') ?? [])];
+    const selected = () => marks().filter((mark) => mark.getAttribute('aria-pressed') === 'true').length;
+
+    const click = (target: ReturnType<typeof marks>[number] | null | undefined) =>
+      target?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+    const letGo = {
+      'a click where nothing is drawn': () => click(panel?.querySelector('.flow-svg')),
+      'a second click': () => click(marks()[0]),
+      Escape: () => marks()[0]?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    };
+
+    for (const [how, run] of Object.entries(letGo)) {
+      click(marks()[0]);
+      expect([how, selected()]).toEqual([how, 1]);
+      expect(panel?.querySelector('.flow-inspector')?.textContent).not.toMatch(/^Select a/);
+      run();
+      expect([how, selected()]).toEqual([how, 0]);
+      expect(panel?.querySelector('.flow-inspector')?.textContent).toMatch(/^Select a/);
+    }
+
+    await window.happyDOM.close();
+  });
+
+  it('moves nothing when the browser asks for less movement, and ends each loop where it began', () => {
+    const style = /<style>([\s\S]*?)<\/style>/.exec(renderGitflowDashboard(facts) ?? '')?.[1] ?? '';
+    const moving = style.split('@media(prefers-reduced-motion:no-preference){');
+    const loops = [...style.matchAll(/animation:flow-(\w+)/g)].map(([, name]) => name);
+    const drawings = [...style.matchAll(/--tile:(\d+)px;--drawn:url\([^)]*\) 0 0\/(\d+)px/g)];
+
+    expect(new Set(loops)).toEqual(new Set(['pass', 'roll', 'ride', 'turn', 'puff', 'climb']));
+    // Before the first of these blocks, a style may give a duration or a direction, never a movement.
+    expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
+    // What passes goes on by the width of its own tile: any other width would show as a jump.
+    expect(drawings.length).toBeGreaterThan(4);
+    expect(drawings.filter(([, step, drawn]) => step !== drawn && step !== '0')).toEqual([]);
   });
 
   it('carries a title written by others as data, and has no page without a pull request @allure.label.severity:critical', () => {

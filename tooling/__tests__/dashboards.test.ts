@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -544,6 +545,83 @@ describe('custom report dashboards', () => {
     expect(html).toContain('type-only');
     // "Explore files" opens a tab hidden until then: the package list is placed on the package once it is shown.
     expect(html).toMatch(/addEventListener\(["']dash:tab["'], placeSidebar\)/);
+  });
+
+  it('lets go of what is selected in each drawing of the graphs', async () => {
+    const dir = tempDir();
+    const of = (name: string) => ({ id: `packages/${name}`, label: name, group: 'kit', href: '' });
+    const arrows = [{ from: 'packages/ui', to: 'packages/core', types: false }];
+
+    const files = {
+      name: 'ui',
+      nodes: ['a', 'b'].map((one) => ({ id: `packages/ui/src/${one}.ts`, label: `${one}.ts`, href: '' })),
+      arrows: [{ from: 'packages/ui/src/a.ts', to: 'packages/ui/src/b.ts', types: false }],
+      cycles: [],
+    };
+
+    writeFileSync(
+      join(dir, 'graphs.json'),
+      JSON.stringify({
+        workspace: { nodes: [of('core'), of('ui')], arrows, cycles: [] },
+        packages: [files],
+        violations: [],
+      }),
+    );
+
+    const window = new Window({
+      // The page writes what is selected in its address.
+      url: 'https://example.com/',
+      settings: {
+        enableJavaScriptEvaluation: true,
+        suppressInsecureJavaScriptEnvironmentWarning: true,
+        disableJavaScriptFileLoading: true,
+        handleDisabledFileLoadingAsSuccess: true,
+      },
+    });
+
+    const page = window.document;
+    const markdown = '```mermaid\nflowchart LR\n  ui["ui"] --> core["core"]\n```\n';
+
+    writeFileSync(join(dir, 'architecture.md'), markdown);
+
+    // Built by Node, as in CI: Vitest renames the imports of the functions that the page carries as text.
+    const build = `import { buildFamilyDashboard } from ${JSON.stringify(new URL('../dashboards/index.ts', import.meta.url).href)};
+      process.stdout.write(buildFamilyDashboard(JSON.parse(process.argv[1])) ?? '');`;
+
+    page.write(
+      execFileSync(
+        process.execPath,
+        ['--input-type=module', '-e', build, JSON.stringify({ family: 'arch-graphs', markdown, assetsDir: dir })],
+        { encoding: 'utf8', maxBuffer: 2 ** 26 },
+      ),
+    );
+
+    const canvases = () => [...page.querySelectorAll('.svg-canvas')].filter((one) => one.querySelector('[data-id]'));
+    const selected = (at: number) => canvases()[at]?.querySelectorAll('[aria-pressed="true"]').length;
+    const node = (at: number) => canvases()[at]?.querySelector('[role="button"][data-id]');
+
+    const click = (target: ReturnType<typeof node>) =>
+      target?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+    expect(canvases()).toHaveLength(3);
+
+    for (const at of canvases().keys()) {
+      // The map opens on a package.
+      click(canvases()[at]);
+
+      for (const letGo of [
+        () => click(node(at)),
+        () => click(canvases()[at]),
+        () => node(at)?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      ]) {
+        click(node(at));
+        expect([at, selected(at)]).toEqual([at, 1]);
+        letGo();
+        expect([at, selected(at)]).toEqual([at, 0]);
+      }
+    }
+
+    await window.happyDOM.close();
   });
 
   // Two rows whose order differs from one column to the next, so that a sort moves them.

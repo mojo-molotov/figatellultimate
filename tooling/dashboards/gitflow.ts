@@ -4,7 +4,7 @@
  *
  *     gitflow.json ──> flowSteps ──┬──> flowLayout ──> the flow: a lane per branch, a group per train
  *                                  ├──> carriedBy  ──> what a selection highlights, and lists beside it
- *                                  ├──> onItsWay   ──> the overview's two lists
+ *                                  ├──> pipelineAt ──> the overview: what waits at each step, at any date
  *                                  ├──> trainLayout, parcelLayout ──> trains on a track, batches on a belt
  *                                  └──> flowDetails ─> what a click opens under each drawing
  *
@@ -17,15 +17,28 @@
  *     - One pull request is reached by Tab, the others by the arrows: hundreds of stops would trap a keyboard. The same
  *       content is a table under the drawing.
  *     - Trains and batches are drawn as what they are called, on one line that scrolls inside its tab: a car is a pull
- *       request, and a parcel grows with what it holds. Rejected: a card for each, a page of twenty screens.
+ *       request, as long as it is big, and a parcel grows with what it holds. Rejected: a card for each, a page of
+ *       twenty screens.
+ *     - What moves is scenery, slow and in loops: the sleepers, hills and clouds pass, the cars tremble by a pixel,
+ *       each on its own beat, and the parcels never leave their place on the belt. Styles do it, by `transform` and
+ *       `opacity` alone, for the marks in view only; the script changes no more than the speed, when a reader
+ *       scrolls. The dashes of what is on its way climb to the arrow's head: the few that are open, drawn again as
+ *       they go. One button stops all of it (`../report-motion.ts`).
+ *     - The overview is a pipeline, one mark per pull request, and a slider that takes it back to any merge: how work
+ *       piles up and leaves is seen, where a figure gives one moment. It moves only when asked, and `Pause` stops it.
+ *     - A review is a dot per finding, pass by pass. Rejected: a bar of its passes, two for nearly every train.
  *     - The table of a review gives no severity: the page says how many findings there were, and never guesses more.
  *     - Titles and branch names are written by others: always set as text, never as markup.
  *
  * Invariants, checked by `../__tests__/gitflow-report.test.ts`:
  *     - Each pull request is drawn once, on the lane of what it is, and each arrow leaves or reaches one drawn.
  *     - A train stands above the middle of all it carries, and no two groups overlap.
- *     - A selection highlights what it carries and what carried it.
+ *     - The pipeline of the present is what the report says waits, and a train's changes reach `dev` with it.
+ *     - A selection highlights what it carries and what carried it, and can be let go in each drawing.
+ *     - Nothing moves when the browser asks for less movement, and a loop ends where it began.
+ *     - A station gives the commit its train left on `dev`, or says that the train has not arrived.
  */
+import { initReportMotion, motionStyle } from '../report-motion.ts';
 import { arr, f, num, renderDashboardPage, type DashboardRun, type DashRuntime } from './kit.ts';
 
 /** A pull request as the drawing needs it. */
@@ -39,6 +52,8 @@ export interface FlowStep {
   readonly isOpen: boolean;
   readonly openedAt: string;
   readonly mergedAt: string;
+  /** The commit that merged it into its base, empty while it is open. */
+  readonly commit: string;
   readonly files: number;
   readonly additions: number;
   readonly deletions: number;
@@ -61,17 +76,85 @@ export interface FlowStep {
   readonly lacks: readonly string[];
 }
 
+/** A tile of scenery, drawn in lines and repeated along the drawing; its color comes from the page's own. */
+function tile(width: number, height: number, d: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><path fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0/${String(width)}px ${String(height)}px repeat-x`;
+}
+
+/** Clouds, far hills and their trees, near trees: the nearer, the faster they pass. */
+const CLOUDS = tile(
+  520,
+  34,
+  'M40 24a7 7 0 0 1 2-14a11 11 0 0 1 21-3a9 9 0 0 1 14 7a5 5 0 0 1-1 10ZM300 32a5 5 0 0 1 1-10a8 8 0 0 1 15-2a6 6 0 0 1 10 5a4 4 0 0 1-1 7Z',
+);
+
+const HILLS = tile(
+  440,
+  40,
+  'M0 39Q60 4 120 30Q170 2 230 26Q300 8 350 32Q400 20 440 39M150 17v-9m-4 4l4-7l4 7ZM262 17v-7m-3 3l3-6l3 6Z',
+);
+
+const TREES = tile(
+  380,
+  46,
+  'M40 45V31M40 31q-11 0-9-9q-3-10 9-12q12 2 9 12q2 9-9 9ZM178 45v-8M168 37l10-13l10 13ZM171 27l7-11l7 11M306 45v-6M299 39l7-10l7 10ZM322 45V33M322 33q-8 0-7-7q-2-8 7-9q9 1 7 9q1 7-7 7Z',
+);
+
+/** Four steps of a roller's quarter turn, one under the other: its cross then looks the same, and it starts again. */
+const ROLLERS = tile(
+  26,
+  80,
+  [0, 1, 2, 3]
+    .map((step) => {
+      const [x, y] = [Math.cos((step * Math.PI) / 8) * 4, Math.sin((step * Math.PI) / 8) * 4].map((one) =>
+        Number(one.toFixed(2)),
+      );
+
+      const middle = 10 + step * 20;
+
+      return `M8 ${String(middle)}a5 5 0 1 0 10 0a5 5 0 1 0-10 0M${String(13 - (x ?? 0))} ${String(middle - (y ?? 0))}l${String(2 * (x ?? 0))} ${String(2 * (y ?? 0))}M${String(13 + (y ?? 0))} ${String(middle - (x ?? 0))}l${String(-2 * (y ?? 0))} ${String(2 * (x ?? 0))}`;
+    })
+    .join(''),
+);
+
+/** The windows of the workshop, which stay, and the hooks of its overhead rail, which pass. */
+const WINDOWS = tile(320, 60, 'M60 50V10h70V50ZM95 10V50M60 30h70M220 50V10h70V50ZM255 10V50M220 30h70');
+const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
+
+/** All that loops on this page, which its button pauses. */
+const LOOPS = ['.flow-scene i', '.flow-ground i', '.flow-ride', '.flow-spokes', '.flow-puff', '.flow-arrow.open'];
+
 const GITFLOW_STYLE = `
 .flow-frame{display:flex;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:hidden}
 .flow-lanes{flex:none;border-right:1px solid var(--border-soft);background:var(--surface)}
 .flow-lanes text{font:600 12px var(--mono);fill:var(--fg-soft)}
-.flow-box{flex:1 1 auto;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.flow-box svg{display:block}
+.flow-box{position:relative;flex:1 1 auto;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.flow-box svg{display:block;position:relative}
+.flow-frame.scenic{position:relative}
+.flow-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.flow-scene i,.flow-ground i{position:absolute;left:0;right:calc(-1*var(--tile));background:var(--ink,var(--border-soft));mask:var(--drawn)}
+.flow-ground{position:absolute;left:0;min-width:100%;overflow:hidden;pointer-events:none}
+.flow-scene .clouds{--tile:520px;--drawn:${CLOUDS};--time:260s;top:4px;height:34px}
+.flow-scene .hills{--tile:440px;--drawn:${HILLS};--time:110s;top:44px;height:40px}
+.flow-scene .trees{--tile:380px;--drawn:${TREES};--time:38s;--ink:var(--border);top:40px;height:46px;opacity:.7}
+.flow-scene .windows{--tile:320px;--drawn:${WINDOWS};top:34px;height:60px}
+.flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
+.flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
+.flow-ground .tread{--tile:12px;--drawn:none;--time:1.2s;--ink:repeating-linear-gradient(90deg,var(--fg-soft) 0 9px,transparent 9px 12px);height:2px}
+.flow-ground .tread.over{top:0;animation-direction:reverse!important}
+.flow-ground .tread.under{bottom:0}
+.flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
+.flow-chain{position:absolute;inset:0 16px;overflow:hidden}
+.flow-puff{fill:var(--bg);stroke:var(--fg-soft);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.flow-spokes{fill:none;stroke:var(--fg-soft);stroke-width:1.25;transform-box:view-box}
+.flow-node.picked .flow-spokes{stroke:var(--accent-fg)}
 .flow-branch{stroke:var(--fg-soft);stroke-width:3}
 .flow-lane{stroke:var(--border-soft);stroke-width:1}
 .flow-arrow{fill:none;stroke:var(--border);stroke-width:1.5}
 .flow-arrow.on{stroke:var(--accent);stroke-width:2.5}
-.flow-arrow.open{stroke-dasharray:4 4}
+.flow-arrow.open{stroke-dasharray:4 4;stroke-dashoffset:var(--dash)}
 .flow-node{cursor:pointer;outline:none}
 .flow-node .shape{fill:var(--surface);stroke:var(--fg-soft);stroke-width:1.5}
 .flow-node.open .shape{stroke-dasharray:4 3}
@@ -83,16 +166,17 @@ const GITFLOW_STYLE = `
 .flow-node.picked text.kind{fill:var(--accent-fg)}
 .flow-caption{font:500 11px var(--mono);fill:var(--muted)}
 .flow-rail{stroke:var(--fg-soft);stroke-width:2}
-.flow-ties{stroke:var(--border);stroke-width:5;stroke-dasharray:4 12}
 .flow-coupling{stroke:var(--fg-soft);stroke-width:2}
-.flow-belt{fill:var(--surface);stroke:var(--fg-soft);stroke-width:2}
-.flow-roller{fill:var(--bg);stroke:var(--fg-soft);stroke-width:1.5}
+.flow-belt{fill:none;stroke:var(--fg-soft);stroke-width:2}
 .flow-tape{fill:none;stroke:var(--border);stroke-width:1.5}
+.flow-flap{fill:none;stroke:var(--fg-soft);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.flow-node.picked .flow-flap{stroke:var(--accent);stroke-width:2}
 .flow-node.picked .inner{fill:var(--bg)}
 .flow-node.picked .flow-tape{stroke:var(--accent-fg);opacity:.5}
 .flow-badge{pointer-events:none}
-.flow-badge circle{fill:var(--ok-soft);stroke:var(--ok)}
-.flow-badge text{font:600 10px var(--mono);fill:var(--ok)}
+.flow-badge rect{fill:var(--ok-soft,var(--surface));stroke:var(--ok);stroke-width:1.5}
+.flow-badge circle,.flow-badge path{fill:none;stroke:var(--ok);stroke-width:1.75;stroke-linecap:round}
+.flow-badge text{font:600 13px var(--mono);fill:var(--fg)}
 .flow-node.picked .shape{fill:var(--accent);stroke:var(--accent)}
 .flow-node.picked text.in{fill:var(--accent-fg)}
 .flow-svg.picking .flow-node:not(.on):not(.picked){opacity:.45}
@@ -114,6 +198,58 @@ const GITFLOW_STYLE = `
 .flow-card [open]>summary::before,.flow-more[open]>summary::before{content:'▾'}
 .flow-more{margin-top:var(--gutter);min-width:0}
 @media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node.picked text.in{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
+.pipe{display:grid;gap:var(--gutter);align-content:start}
+.pipe-stage{min-width:0;padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.pipe-stage h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font:600 14px/1.4 var(--sans)}
+.pipe-count{font:600 22px/1 var(--mono);font-variant-numeric:tabular-nums}
+.pipe-group{margin-top:12px;min-width:0}
+.pipe-group summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.pipe-group summary::-webkit-details-marker{display:none}
+.pipe-label{flex:1 0 100%;font:500 13px var(--sans);color:var(--fg-soft)}
+.pipe-label::before{content:'▸';margin-right:6px;color:var(--muted)}
+.pipe-group[open] .pipe-label::before{content:'▾'}
+.pipe-marks{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.pipe-crate{width:13px;height:13px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/3px 5px no-repeat var(--surface)}
+.pipe-parcel{width:22px;height:18px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/4px 7px no-repeat var(--surface)}
+.pipe-car{position:relative;width:24px;height:14px;margin-bottom:6px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
+.pipe-car::after{content:'';position:absolute;left:2px;bottom:-6px;width:5px;height:5px;border-radius:50%;background:var(--fg-soft);box-shadow:12px 0 0 var(--fg-soft)}
+.pipe-engine{flex:none;margin-left:-3px;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
+.pipe-time{margin-bottom:20px}
+.pipe-area{display:block;width:calc(100% - 20px);height:52px;margin:8px 10px 0}
+.pipe-area path{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.pipe-range{display:block;width:100%;height:44px;margin:-22px 0 0;appearance:none;background:none;cursor:pointer}
+.pipe-range::-webkit-slider-runnable-track{height:2px;background:var(--fg-soft)}
+.pipe-range::-moz-range-track{height:2px;background:var(--fg-soft)}
+.pipe-range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-9px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
+.pipe-range::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
+.pipe-date{align-self:center;font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.pass-list{display:grid;gap:4px;margin-top:16px}
+.pass-row{display:grid;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--border-soft)}
+.pass-dots{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.pass{display:flex;flex-wrap:wrap;gap:4px;font:500 12px var(--mono);color:var(--muted)}
+.pass+.pass{padding-left:14px;border-left:1.5px solid var(--border)}
+.pass i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.pass i.none{background:none;border:1.5px solid var(--ok)}
+.pass-row .mono{font-size:13px;white-space:nowrap}
+.pass-text{font:500 13px var(--mono);font-variant-numeric:tabular-nums}
+@media(min-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-row{grid-template-columns:170px minmax(0,1fr) auto;align-items:center}}
+@media(min-width:1024px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr)}}
+@media(prefers-reduced-motion:no-preference){
+.flow-scene i:not(.windows),.flow-ground i{animation:flow-pass var(--time) linear infinite}
+.flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}
+.rides .flow-ride{animation:flow-ride var(--beat,1.2s) ease-in-out var(--from,0s) infinite}
+.rides .flow-spokes{animation:flow-turn var(--turn,1.6s) linear infinite}
+.rides .flow-puff{animation:flow-puff 3.6s ease-out var(--from,0s) infinite}
+.flow-arrow.open{animation:flow-climb .9s linear infinite}
+@keyframes flow-climb{to{stroke-dashoffset:calc(var(--dash) - 8px)}}
+@keyframes flow-pass{to{transform:translateX(calc(-1*var(--tile)))}}
+@keyframes flow-roll{to{transform:translateY(-80px)}}
+@keyframes flow-ride{0%,46%,100%{transform:none}18%{transform:translateY(-1px)}30%{transform:translateY(.4px)}64%{transform:translateY(-.6px)}}
+@keyframes flow-turn{to{transform:rotate(1turn)}}
+@keyframes flow-puff{0%{opacity:0;transform:scale(.4)}15%{opacity:.9}100%{opacity:0;transform:translate(-30px,-15px) scale(1.5)}}
+}
+@media(prefers-reduced-motion:no-preference){.new{animation:pipe-in .4s ease-out}@keyframes pipe-in{from{opacity:0;transform:translateY(-6px)}}}
+@media(forced-colors:active){.pass i{background:CanvasText}.pipe-area path{fill:none}}
 .flow-printed{display:none}
 @media print{.flow-svg.picking .flow-node{opacity:1}.flow-frame:has(+.flow-printed){display:none}.flow-printed{display:block}}
 `;
@@ -138,6 +274,7 @@ export function flowSteps(rt: Pick<DashRuntime, 'arr' | 'b' | 'f' | 'n' | 's'>, 
       isOpen: rt.s(rt.f(step, 'state')) === 'open',
       openedAt: rt.s(rt.f(step, 'openedAt')),
       mergedAt: rt.s(rt.f(step, 'mergedAt')),
+      commit: rt.s(rt.f(step, 'commit')),
       files: rt.n(rt.f(step, 'files')),
       additions: rt.n(rt.f(step, 'additions')),
       deletions: rt.n(rt.f(step, 'deletions')),
@@ -176,18 +313,41 @@ export function carriedBy(steps: readonly Pick<FlowStep, 'number' | 'train' | 'b
   return { carried, carriers: [...new Set(carriers)] };
 }
 
-/** What is on its way: the open trains and what waits to board one, what is open to `main`, what waits for a batch. */
-export function onItsWay<Step extends Pick<FlowStep, 'kind' | 'base' | 'isOpen' | 'isWaiting'>>(
-  steps: readonly Step[],
-) {
-  const open = steps.filter(({ isOpen }) => isOpen);
+/**
+ * What waited at each stage at a given moment: for a train, on a train still open, on dev for a batch. `when` is a date
+ * in ISO 8601; without one, the present.
+ */
+export function pipelineAt<
+  Step extends Pick<
+    FlowStep,
+    'number' | 'kind' | 'base' | 'openedAt' | 'mergedAt' | 'train' | 'batch' | 'isWaiting' | 'aboard'
+  >,
+>(steps: readonly Step[], when = '9') {
+  const mergedAt = new Map(steps.map((step) => [step.number, step.mergedAt]));
+  const isPast = (date: string | undefined): boolean => date !== undefined && date !== '' && date <= when;
+  const isMerged = (number: number | null): boolean => number !== null && isPast(mergedAt.get(number));
+  const isOpen = (step: Step): boolean => isPast(step.openedAt) && !isPast(step.mergedAt);
+  const changes = steps.filter(({ kind }) => ['change', 'update', 'wagon'].includes(kind));
 
   return {
-    trains: open.filter(({ kind }) => kind === 'train'),
-    toDev: open.filter(({ kind, base }) => kind !== 'train' && base !== 'main'),
-    // A batch, a release, a hotfix.
-    toMain: open.filter(({ base }) => base === 'main'),
-    waiting: steps.filter(({ isWaiting }) => isWaiting),
+    toBoard: changes.filter((step) => step.base !== 'main' && isOpen(step)),
+    trains: steps
+      .filter((step) => step.kind === 'train' && isOpen(step))
+      .map((train) => ({
+        train,
+        cars: changes.filter((step) => step.train === train.number && isPast(step.mergedAt)),
+      })),
+    // Aboard a train that has no pull request yet: known of the present alone.
+    aboard: when === '9' ? changes.filter(({ aboard }) => aboard !== '') : [],
+    // One that reached main outside a batch, before there were any, never waited there.
+    onDev: changes.filter(
+      (step) =>
+        (step.batch !== null || step.isWaiting) &&
+        (step.train === null ? isPast(step.mergedAt) : isMerged(step.train)) &&
+        !isMerged(step.batch),
+    ),
+    toMain: steps.filter((step) => step.base === 'main' && isOpen(step)),
+    batches: steps.filter((step) => step.kind === 'batch' && isPast(step.mergedAt)),
   };
 }
 
@@ -325,6 +485,15 @@ function flowLink(rt: Pick<DashRuntime, 'el'>, number: number): HTMLAnchorElemen
   return link;
 }
 
+/** A commit's short name, leading to it on GitHub. */
+function flowCommit(rt: Pick<DashRuntime, 'el'>, commit: string): HTMLAnchorElement {
+  const link = rt.el('a', 'mono', commit.slice(0, 7));
+
+  link.href = `https://github.com/mojo-molotov/figatellultimate/commit/${commit}`;
+
+  return link;
+}
+
 /** Pull requests in a list, each with its number, its title and what `note` says of it. */
 function flowList(
   rt: Pick<DashRuntime, 'el'>,
@@ -433,7 +602,16 @@ function flowDetails(rt: DashRuntime, steps: readonly FlowStep[], step: FlowStep
 
   card.append(title, facts);
 
-  if (step.lacks.length > 0) card.append(rt.el('p', 'card-note', `Still needs ${step.lacks.join(', ')}.`));
+  if (step.isOpen) {
+    const needs = step.lacks.length > 0 ? ` It still needs ${step.lacks.join(', ')}.` : '';
+
+    card.append(rt.el('p', 'card-note', `Not merged into ${step.base} yet.${needs}`));
+  } else if (step.commit !== '') {
+    const merge = rt.el('p', 'card-note', `Commit on ${step.base}: `);
+
+    merge.append(flowCommit(rt, step.commit));
+    card.append(merge);
+  }
 
   if (step.packages !== null && step.packages.length > 0)
     card.append(rt.el('p', 'card-note', `Packages: ${step.packages.join(', ')}.`));
@@ -476,128 +654,343 @@ function flowDetails(rt: DashRuntime, steps: readonly FlowStep[], step: FlowStep
   return card;
 }
 
+/** What a station says: the commit its train left on `dev`, or that the train has not arrived. */
+function flowStation(rt: Pick<DashRuntime, 'el'>, steps: readonly FlowStep[], train: FlowStep): HTMLElement {
+  const card = rt.el('article', 'flow-card');
+  const text = rt.el('p', 'card-note');
+  const cars = steps.filter((step) => step.train === train.number).length;
+
+  if (train.isOpen) {
+    const needs = train.lacks.length > 0 ? ` It still needs ${train.lacks.join(', ')}.` : '';
+
+    card.append(rt.el('h3', undefined, 'The train has not arrived yet'));
+    text.append('Expected on dev: ', flowLink(rt, train.number), ` ${train.title}.${needs}`);
+  } else {
+    const title = rt.el('h3', undefined, 'dev at ');
+
+    title.append(train.commit === '' ? 'an unknown commit' : flowCommit(rt, train.commit));
+    card.append(title);
+    text.append(
+      'Train ',
+      flowLink(rt, train.number),
+      ` arrived on ${train.mergedAt.slice(0, 10)} with ${String(cars)} pull ${cars === 1 ? 'request' : 'requests'}.`,
+    );
+  }
+
+  card.append(text);
+
+  return card;
+}
+
+/** The outline of a locomotive, 94 wide and 53 high, its chimney in front. */
+function locomotive(): string {
+  return 'M0 100V50Q0 47 3 47H31Q34 47 34 50V66H54V56H50V51H67V56H63V66H72Q84 66 84 78V86L94 100Z';
+}
+
 function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   const panel = document.getElementById('panel-overview');
 
   if (panel === null) return;
 
   const steps = flowSteps(rt, raw);
-  const { trains, toDev, toMain, waiting } = onItsWay(steps);
-  const others = [...toMain, ...toDev];
-  const grid = rt.el('div', 'grid-2');
+  const moments = [...new Set(steps.map(({ mergedAt }) => mergedAt).filter((date) => date !== ''))].sort();
+  const waited = moments.map((moment) => pipelineAt(steps, moment).onDev.length);
+  const most = Math.max(1, ...waited);
+  const seen = new Set<number>();
+  const opened = new Set<string>();
 
-  const lacking = ({ lacks }: FlowStep): string =>
+  const needs = ({ lacks }: FlowStep): string =>
     lacks.length === 0 ? 'Ready to merge.' : `Still needs ${lacks.join(', ')}.`;
 
-  const section = (heading: string, note: string, content: readonly HTMLElement[]): HTMLElement => {
-    const card = rt.el('section', 'card');
+  /** One mark per pull request, those that just came in coming into view. */
+  const marks = (of: readonly FlowStep[], shape: string): HTMLElement => {
+    const row = rt.el('span', 'pipe-marks');
 
-    card.append(rt.el('h2', undefined, heading), rt.el('p', 'card-note', note), ...content);
+    row.setAttribute('aria-hidden', 'true');
 
-    return card;
+    for (const { number, title } of of) {
+      const mark = rt.el('span', seen.has(number) ? shape : `${shape} new`);
+
+      mark.addEventListener('mousemove', (event) => {
+        rt.tip(event, `#${String(number)} ${title}`);
+      });
+      mark.addEventListener('mouseleave', rt.hideTip);
+      row.append(mark);
+    }
+
+    return row;
   };
 
-  const aboard = [...new Set(steps.map((step) => step.aboard).filter((name) => name !== ''))];
+  /** A group that opens on its list, and stays open as the date changes. */
+  const group = (
+    key: string,
+    label: string,
+    drawing: readonly (Element | string)[],
+    content: readonly HTMLElement[],
+  ): HTMLElement => {
+    const box = rt.el('details', 'pipe-group');
+    const summary = rt.el('summary');
 
-  grid.append(
-    section('Open pull requests', 'Trains first, then the others.', [
-      ...trains.map((train) => {
-        const box = rt.el('div', 'flow-card');
-        const carried = steps.filter((step) => step.train === train.number);
-        const title = rt.el('h3');
+    summary.append(rt.el('span', 'pipe-label', label), ...drawing);
+    box.open = opened.has(key);
+    box.addEventListener('toggle', () => {
+      if (box.open) opened.add(key);
+      else opened.delete(key);
+    });
+    box.append(summary, ...content);
 
-        title.append(flowLink(rt, train.number), ` ${train.title}`);
-        box.append(
-          title,
-          rt.el('p', 'card-note', lacking(train)),
-          flowList(rt, carried, () => ''),
-        );
+    return box;
+  };
 
-        return box;
-      }),
-      ...aboard.map((name) => {
-        const box = rt.el('div', 'flow-card');
+  const stage = (name: string, count: number, empty: string, content: readonly HTMLElement[]): HTMLElement => {
+    const box = rt.el('section', 'pipe-stage');
+    const title = rt.el('h3', undefined, name);
 
-        box.append(
-          rt.el('h3', undefined, name),
-          rt.el('p', 'card-note', 'This train has no pull request yet.'),
-          flowList(
-            rt,
-            steps.filter((step) => step.aboard === name),
-            () => '',
+    title.append(rt.el('span', 'pipe-count', String(count)));
+    box.append(title, ...(content.length === 0 ? [rt.el('p', 'card-note', empty)] : content));
+
+    return box;
+  };
+
+  const engine = (): SVGElement => {
+    const svg = rt.svg('svg', { class: 'pipe-engine', viewBox: '-2 45 98 58', width: '40', height: '24' });
+
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(rt.svg('path', { d: locomotive() }));
+
+    return svg;
+  };
+
+  const stages = rt.el('div', 'pipe');
+  const range = rt.el('input', 'pipe-range');
+  const date = rt.el('output', 'pipe-date');
+  const play = rt.el('button', 'ctl-btn', 'Replay');
+  let timer = 0;
+
+  const draw = (at: number): void => {
+    const isNow = at >= moments.length - 1;
+    const { toBoard, trains, aboard, onDev, toMain, batches } = pipelineAt(steps, isNow ? undefined : moments[at]);
+    const lastBatch = batches.at(-1);
+    const delivered = new Set(batches.map(({ number }) => number));
+    const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
+
+    stages.textContent = '';
+    stages.append(
+      stage(
+        'Waiting for a train',
+        toBoard.length,
+        'No pull requests waiting',
+        toBoard.length === 0
+          ? []
+          : [
+              group(
+                'board',
+                'Pull requests',
+                [marks(toBoard, 'pipe-car')],
+                [flowList(rt, toBoard, isNow ? needs : () => '')],
+              ),
+            ],
+      ),
+      stage('On a train', carried, 'No open trains', [
+        ...trains.map(({ train, cars }) =>
+          group(
+            `train ${String(train.number)}`,
+            `Train #${String(train.number)}`,
+            [marks(cars, 'pipe-car'), engine()],
+            [flowList(rt, [train, ...cars], (step) => (isNow && step.isOpen ? needs(step) : ''))],
           ),
-        );
+        ),
+        ...[...new Set(aboard.map((step) => step.aboard))].map((name) => {
+          const cars = aboard.filter((step) => step.aboard === name);
 
-        return box;
-      }),
-      trains.length + others.length + aboard.length === 0
-        ? rt.el('p', 'empty', 'No open pull requests')
-        : flowList(rt, others, lacking),
-    ]),
-    section('Next batch', waiting.length === 0 ? 'main is up to date with dev.' : 'Merged into dev, not on main yet.', [
-      ...[
-        ['feature', 'Features'],
-        ['fix', 'Fixes'],
-        ['docs', 'Documentation'],
-        ['tooling', 'Tooling'],
-        ['other', 'Other'],
-      ].flatMap(([type = '', label = '']) => {
-        const ofType = waiting.filter((step) => step.type === type);
+          return group(name, name, [marks(cars, 'pipe-car'), engine()], [flowList(rt, cars, () => '')]);
+        }),
+      ]),
+      stage(
+        'Waiting for a batch',
+        onDev.length,
+        'main is up to date with dev.',
+        [
+          ['feature', 'Features'],
+          ['fix', 'Fixes'],
+          ['docs', 'Documentation'],
+          ['tooling', 'Tooling'],
+          ['other', 'Other'],
+        ].flatMap(([type = '', label = '']) => {
+          const ofType = onDev.filter((step) => step.type === type);
 
-        if (ofType.length === 0) return [];
+          return ofType.length === 0
+            ? []
+            : [
+                group(
+                  type,
+                  `${label} ${String(ofType.length)}`,
+                  [marks(ofType, 'pipe-crate')],
+                  [flowList(rt, ofType, () => '')],
+                ),
+              ];
+        }),
+      ),
+      stage(
+        'Merged into main',
+        steps.filter(
+          ({ kind, batch }) => !['train', 'back-merge'].includes(kind) && batch !== null && delivered.has(batch),
+        ).length,
+        'No batches yet',
+        [
+          ...(toMain.length === 0 ? [] : [flowList(rt, toMain, isNow ? needs : () => 'Open')]),
+          ...(lastBatch === undefined
+            ? []
+            : [
+                group(
+                  'main',
+                  `Batches ${String(batches.length)}`,
+                  [marks(batches, 'pipe-parcel')],
+                  [flowList(rt, [...batches].reverse(), ({ mergedAt }) => mergedAt.slice(0, 10))],
+                ),
+                rt.el('p', 'card-note', `Latest: ${lastBatch.mergedAt.slice(0, 10)}`),
+              ]),
+        ],
+      ),
+    );
 
-        const group = rt.el('details', 'flow-more');
+    for (const { number } of [...toBoard, ...trains.flatMap(({ cars }) => cars), ...onDev, ...batches])
+      seen.add(number);
 
-        group.append(
-          rt.el('summary', undefined, `${label}: ${String(ofType.length)}`),
-          flowList(rt, ofType, () => ''),
-        );
+    range.value = String(at);
+    date.textContent = isNow ? 'Now' : `${(moments[at] ?? '').slice(0, 16).replace('T', ' ')} (UTC)`;
+    range.setAttribute('aria-valuetext', `${date.textContent}, ${String(onDev.length)} waiting for a batch`);
+  };
 
-        return [group];
-      }),
-    ]),
+  const stop = (): void => {
+    window.clearInterval(timer);
+    timer = 0;
+    play.textContent = 'Replay';
+  };
+
+  play.type = 'button';
+  play.addEventListener('click', () => {
+    if (timer !== 0) {
+      stop();
+
+      return;
+    }
+
+    const last = moments.length - 1;
+    const stride = Math.max(1, Math.ceil(last / 160));
+    let at = Number(range.value) >= last ? 0 : Number(range.value);
+
+    // As high as it will get, so that nothing under it moves meanwhile.
+    draw(waited.indexOf(most));
+    stages.style.minHeight = `${String(stages.offsetHeight)}px`;
+    seen.clear();
+    draw(at);
+    play.textContent = 'Pause';
+    timer = window.setInterval(() => {
+      at = Math.min(last, at + stride);
+      draw(at);
+
+      if (at === last) stop();
+    }, 90);
+  });
+
+  range.type = 'range';
+  range.min = '0';
+  range.max = String(Math.max(0, moments.length - 1));
+  range.setAttribute('aria-label', 'Date');
+  range.addEventListener('input', () => {
+    stop();
+    draw(Number(range.value));
+  });
+
+  // How many changes waited for a batch at each merge, under the slider that goes through them.
+  const width = Math.max(1, moments.length - 1);
+  const area = rt.svg('svg', { class: 'pipe-area', viewBox: `0 0 ${String(width)} 100`, preserveAspectRatio: 'none' });
+
+  area.setAttribute('aria-hidden', 'true');
+  area.append(
+    rt.svg('path', {
+      d: `M0 100${waited.map((count, index) => `L${String(index)} ${String(100 - (count / most) * 96)}`).join('')}L${String(width)} 100Z`,
+    }),
   );
 
-  const oddities = rt.arr(rt.f(raw, 'oddities')).map((oddity) => ({
-    number: rt.n(rt.f(oddity, 'number')),
-    what: rt.s(rt.f(oddity, 'what')),
-  }));
+  const card = rt.el('section', 'card');
+  const head = rt.el('div', 'card-head');
+  const text = rt.el('div');
+  const ctls = rt.el('div', 'controls');
+  const time = rt.el('div', 'pipe-time');
 
+  text.append(
+    rt.el('h2', undefined, 'Pipeline'),
+    rt.el('p', 'card-note', 'Pull requests at each step. Move the slider to see an earlier date.'),
+  );
+  ctls.append(date, play);
+  head.append(text, ctls);
+  time.append(rt.el('p', 'card-note', `Changes waiting for a batch: ${String(most)} at most`), area, range);
+  card.append(head, ...(moments.length > 1 ? [time] : []), stages);
+  draw(moments.length - 1);
+
+  const exceptions = rt.el('section', 'card');
   const list = rt.el('ul', 'flow-list');
 
-  for (const { number, what } of oddities) {
+  for (const oddity of rt.arr(rt.f(raw, 'oddities'))) {
+    const number = rt.n(rt.f(oddity, 'number'));
     const item = rt.el('li');
 
     item.append(
       flowLink(rt, number),
-      what,
+      rt.s(rt.f(oddity, 'what')),
       rt.el('span', 'muted', steps.find((step) => step.number === number)?.title ?? ''),
     );
     list.append(item);
   }
 
-  panel.append(
-    grid,
-    section('Exceptions', 'Unusual merges, and trains whose CI failed, latest first.', [
-      oddities.length === 0 ? rt.el('p', 'empty', 'No exceptions') : list,
-    ]),
+  exceptions.append(
+    rt.el('h2', undefined, 'Exceptions'),
+    rt.el('p', 'card-note', 'Unusual merges, and trains whose CI failed, latest first.'),
+    list.childElementCount === 0 ? rt.el('p', 'empty', 'No exceptions') : list,
   );
+  panel.append(card, exceptions);
 }
 
-/** What each mark of a drawing answers to: a click, the pointer, and the keys. One is reached by Tab, the others by arrows. */
+/** The button that stops what moves in a drawing, the same beside each: `initReportMotion` gives it its words. */
+function flowMotion(rt: DashRuntime): HTMLButtonElement {
+  const button = rt.el('button', 'ctl-btn');
+
+  button.type = 'button';
+  button.dataset['reportMotion'] = '';
+
+  return button;
+}
+
+/**
+ * What each mark of a drawing answers to: a click, the pointer, and the keys. One is reached by Tab, the others by
+ * arrows. What is selected is let go by a second click, by Escape, or by a click where nothing is drawn.
+ */
 function flowKeys(
   rt: Pick<DashRuntime, 'tip' | 'hideTip'>,
   box: HTMLElement,
-  byNumber: ReadonlyMap<number, FlowStep>,
+  tipOf: (number: number) => string,
   drawn: readonly { readonly number: number; readonly x: number; readonly group: SVGElement }[],
-  on: { readonly pick: (number: number) => void; readonly reach: (number: number) => void },
+  on: {
+    readonly pick: (number: number) => void;
+    readonly reach: (number: number) => void;
+    readonly clear: () => void;
+  },
 ): void {
+  // Set, not added: the Flow tab draws again in the same box.
+  box.onclick = (event) => {
+    const { target } = event;
+
+    if (target instanceof Node && !drawn.some(({ group }) => group.contains(target))) on.clear();
+  };
+
   drawn.forEach(({ number, x, group }, index) => {
     group.addEventListener('click', () => {
       on.pick(number);
     });
     group.addEventListener('mousemove', (event) => {
-      if (event instanceof MouseEvent) rt.tip(event, `#${String(number)} ${byNumber.get(number)?.title ?? ''}`);
+      if (event instanceof MouseEvent) rt.tip(event, tipOf(number));
     });
     group.addEventListener('mouseleave', rt.hideTip);
     group.addEventListener('focus', () => {
@@ -611,6 +1004,12 @@ function flowKeys(
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         on.pick(number);
+
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        on.clear();
 
         return;
       }
@@ -645,6 +1044,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
   const table = rt.el('div', 'table-wrap');
   let picked = 0;
   let reached = 0;
+  let isPlaced = false;
 
   amount.setAttribute('aria-label', 'Pull requests shown');
 
@@ -729,7 +1129,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
 
       // Dashes counted back from the arrow's head: on a stem that several share, theirs fall in the same places.
       if (isOpen && line instanceof SVGPathElement)
-        line.setAttribute('stroke-dashoffset', String(-(line.getTotalLength() % 8)));
+        line.style.setProperty('--dash', `${String(-(line.getTotalLength() % 8))}px`);
 
       return { from, line };
     });
@@ -771,14 +1171,20 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
 
       svg.append(group);
 
-      // How many times it was read, at its corner; none is not zero, the inspector says why. Beside the button rather
-      // than in it: its name says the passes in words.
+      // How many times it was read, beside it: a magnifier and a figure as large as the names. None is not zero, the
+      // inspector says why. Next to the button rather than in it: its name says the passes in words.
       if (passes > 0) {
+        const left = x + (isWide ? 27 : 13);
         const badge = rt.svg('g', { class: 'flow-badge', 'aria-hidden': 'true' });
-        const count = rt.svg('text', { x: String(x + 21), y: String(y - 10), 'text-anchor': 'middle' });
+        const count = rt.svg('text', { x: String(left + 26), y: String(y + 4.5), 'text-anchor': 'middle' });
 
         count.textContent = String(passes);
-        badge.append(rt.svg('circle', { cx: String(x + 21), cy: String(y - 14), r: '8' }), count);
+        badge.append(
+          rt.svg('rect', { x: String(left), y: String(y - 11), width: '36', height: '22', rx: '11' }),
+          rt.svg('circle', { cx: String(left + 12), cy: String(y - 1), r: '3.75' }),
+          rt.svg('path', { d: `M${String(left + 15)} ${String(y + 2)}l3.5 3.5` }),
+          count,
+        );
         svg.append(badge);
       }
 
@@ -817,11 +1223,16 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
       inspect();
     };
 
-    flowKeys(rt, box, byNumber, drawn, {
+    flowKeys(rt, box, (number) => `#${String(number)} ${byNumber.get(number)?.title ?? ''}`, drawn, {
       pick,
       reach: (number) => {
         reached = number;
         mark();
+      },
+      clear: () => {
+        picked = 0;
+        mark();
+        inspect();
       },
     });
 
@@ -875,11 +1286,19 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
     draw();
     inspect();
   });
-  // A hidden box has no width: the latest merges come into view as its tab opens.
-  window.addEventListener('dash:tab', () => {
-    if (box.scrollLeft === 0) box.scrollLeft = box.scrollWidth;
-  });
-  ctls.append(amount);
+
+  // A hidden box has no width, nor one the page has not laid out yet: the latest merges come into view as soon as it
+  // has one. After that, the drawing stays where the reader left it.
+  const toLatest = (): void => {
+    if (isPlaced || box.clientWidth === 0) return;
+
+    isPlaced = true;
+    box.scrollLeft = box.scrollWidth;
+  };
+
+  window.addEventListener('dash:tab', toLatest);
+  requestAnimationFrame(toLatest);
+  ctls.append(amount, flowMotion(rt));
   head.append(rt.el('h2', undefined, 'Flow'), ctls);
   more.append(rt.el('summary', undefined, 'Pull request list'), table);
   draw();
@@ -901,12 +1320,30 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
   panel.append(card);
 }
 
-/** The trains on one track, the latest last: a car for each pull request, and the locomotive in front, on the right. */
+/**
+ * The car that carries a pull request: the more lines it changes, the longer, within limits, and never shorter than its
+ * number needs. The bigger ones ride on another model: a reinforced car, then a well car, its load set low.
+ */
+export function carOf({ additions, deletions }: Pick<FlowStep, 'additions' | 'deletions'>) {
+  const lines = additions + deletions;
+
+  return {
+    size: Math.round(70 + Math.min(90, Math.max(0, 2.2 * (Math.sqrt(lines) - 7)))),
+    model: lines < 300 ? 'box' : lines < 900 ? 'reinforced' : 'well',
+  } as const;
+}
+
+/**
+ * The trains on one track, the latest last: a car for each pull request, the locomotive in front, on the right, and
+ * after it the station where the train arrives.
+ */
 export function trainLayout(
-  steps: readonly Pick<FlowStep, 'number' | 'kind' | 'head' | 'base' | 'isOpen' | 'train'>[],
+  steps: readonly Pick<
+    FlowStep,
+    'number' | 'kind' | 'head' | 'base' | 'isOpen' | 'train' | 'additions' | 'deletions'
+  >[],
 ) {
   const trainOf = flowTrains(steps);
-  const car = 70;
   const coupling = 8;
   let right = 24;
 
@@ -917,16 +1354,23 @@ export function trainLayout(
 
       const cars = steps
         .filter((step) => trainOf.get(step.number) === number)
-        .map((step, index) => ({ number: step.number, x: left + index * (car + coupling) }));
+        .map((step) => {
+          const car = { number: step.number, x: right, ...carOf(step) };
 
-      const x = left + cars.length * (car + coupling);
+          right += car.size + coupling;
 
-      right = x + 94 + 64;
+          return car;
+        });
 
-      return { number, left, x, cars };
+      const x = right;
+      const station = x + 94 + 26;
+
+      right = station + 96 + 44;
+
+      return { number, left, x, cars, station };
     });
 
-  return { trains, car, width: Math.max(300, right - 40) };
+  return { trains, width: Math.max(300, right - 20) };
 }
 
 /**
@@ -968,6 +1412,9 @@ function flowStrip(
     readonly top: number;
     readonly height: number;
     readonly ground: readonly SVGElement[];
+    /** What passes behind, by the name of its style, and what runs under the marks as they scroll. */
+    readonly scene: readonly string[];
+    readonly under: HTMLElement;
     readonly leads: readonly number[];
     /** `lead` is the one of `leads` the mark goes with. */
     readonly marks: readonly {
@@ -975,6 +1422,8 @@ function flowStrip(
       readonly lead: number;
       readonly x: number;
       readonly parts: readonly SVGElement[];
+      /** What a mark that is no pull request is called, and what it opens. */
+      readonly own?: { readonly name: string; readonly isOpen: boolean; readonly details: () => HTMLElement };
     }[];
   },
 ): HTMLElement {
@@ -1002,13 +1451,13 @@ function flowStrip(
 
   svg.append(...strip.ground);
 
-  const drawn = strip.marks.map(({ number, x, parts }) => {
+  const drawn = strip.marks.map(({ number, x, parts, own }) => {
     const step = byNumber.get(number);
 
     const group = rt.svg('g', {
-      class: step?.isOpen === true ? 'flow-node open' : 'flow-node',
+      class: (own ?? step)?.isOpen === true ? 'flow-node open' : 'flow-node',
       role: 'button',
-      'aria-label': `#${String(number)}, ${step?.kind ?? ''}: ${step?.title ?? ''}`,
+      'aria-label': own?.name ?? `#${String(number)}, ${step?.kind ?? ''}: ${step?.title ?? ''}`,
     });
 
     group.append(...parts);
@@ -1020,18 +1469,64 @@ function flowStrip(
   const show = (): void => {
     const step = byNumber.get(picked);
     const { carried } = carriedBy(steps, picked);
+    const mark = strip.marks.find(({ number }) => number === picked);
 
     for (const { number, group } of drawn) {
       group.classList.toggle('picked', number === picked);
-      group.classList.toggle('on', carried.includes(number));
+      group.classList.toggle('on', carried.includes(number) || (mark?.own !== undefined && number === mark.lead));
       group.setAttribute('aria-pressed', String(number === picked));
     }
 
-    choice.value = String(strip.marks.find(({ number }) => number === picked)?.lead ?? picked);
+    choice.value = String(mark?.lead ?? 0);
     inspector.textContent = '';
 
-    if (step !== undefined) inspector.append(flowDetails(rt, steps, step));
+    inspector.append(
+      mark?.own?.details() ??
+        (step === undefined
+          ? rt.el('p', 'card-note', 'Select a mark to see its details.')
+          : flowDetails(rt, steps, step)),
+    );
   };
+
+  // Only what is in view moves: the rest would be drawn again for nobody.
+  const wake = (): void => {
+    const from = box.scrollLeft - 200;
+
+    for (const { x, group } of drawn) group.classList.toggle('rides', x > from && x < from + box.clientWidth + 400);
+  };
+
+  let last = 0;
+  let speed = 1;
+  let isSettling = false;
+
+  // A hard scroll towards the past makes everything run, one towards the present holds it back; then it settles.
+  const settle = (): void => {
+    speed += (1 - speed) * 0.06;
+    isSettling = Math.abs(speed - 1) > 0.02;
+
+    if (!isSettling) speed = 1;
+
+    for (const animation of frame.getAnimations({ subtree: true })) animation.playbackRate = speed;
+
+    if (isSettling) requestAnimationFrame(settle);
+  };
+
+  box.addEventListener(
+    'scroll',
+    () => {
+      const moved = box.scrollLeft - last;
+
+      last = box.scrollLeft;
+      wake();
+      speed = Math.min(5, Math.max(0.2, speed - moved / 60));
+
+      if (!isSettling) {
+        isSettling = true;
+        requestAnimationFrame(settle);
+      }
+    },
+    { passive: true },
+  );
 
   // Moving opens nothing: a screen reader would read a whole card at each arrow.
   const reach = (number: number): void => {
@@ -1041,8 +1536,13 @@ function flowStrip(
   };
 
   const pick = (number: number): void => {
-    picked = number;
+    picked = picked === number ? 0 : number;
     reach(number);
+    show();
+  };
+
+  const clear = (): void => {
+    picked = 0;
     show();
   };
 
@@ -1055,7 +1555,15 @@ function flowStrip(
     const x = drawn.find(({ number }) => number === picked)?.x ?? strip.width;
 
     box.scrollLeft = x - box.clientWidth / 2;
+    last = box.scrollLeft;
+    wake();
   };
+
+  const none = rt.el('option', undefined, 'Go to…');
+
+  none.value = '0';
+  none.hidden = true;
+  choice.append(none);
 
   for (const number of [...strip.leads].reverse()) {
     const step = byNumber.get(number);
@@ -1070,10 +1578,16 @@ function flowStrip(
     choice.append(option);
   }
 
-  flowKeys(rt, box, byNumber, drawn, { pick, reach });
+  const tipOf = (number: number): string =>
+    strip.marks.find((mark) => mark.number === number)?.own?.name ??
+    `#${String(number)} ${byNumber.get(number)?.title ?? ''}`;
+
+  flowKeys(rt, box, tipOf, drawn, { pick, reach, clear });
   choice.setAttribute('aria-label', `${strip.heading}: go to`);
   choice.addEventListener('change', () => {
-    pick(Number(choice.value));
+    picked = Number(choice.value);
+    reach(picked);
+    show();
     center();
   });
   // The latest comes into view the first time its tab opens; after that, the drawing stays where the reader left it.
@@ -1083,10 +1597,17 @@ function flowStrip(
   box.tabIndex = -1;
   inspector.setAttribute('aria-live', 'polite');
   text.append(rt.el('h2', undefined, strip.heading), rt.el('p', 'card-note', strip.note));
-  ctls.append(choice);
+  ctls.append(choice, flowMotion(rt));
   head.append(text, ctls);
-  box.append(svg);
-  frame.append(box);
+  const scene = rt.el('div', 'flow-scene');
+
+  scene.setAttribute('aria-hidden', 'true');
+  scene.append(...strip.scene.map((name) => rt.el('i', name)));
+  strip.under.setAttribute('aria-hidden', 'true');
+  strip.under.style.width = `${String(strip.width)}px`;
+  box.append(strip.under, svg);
+  frame.classList.add('scenic');
+  frame.append(scene, box);
 
   // On paper nothing scrolls: a list takes the drawing's place.
   const printed = flowList(
@@ -1097,10 +1618,28 @@ function flowStrip(
 
   printed.classList.add('flow-printed');
   card.append(head, frame, printed, inspector);
-  pick(picked);
+  reach(picked);
+  show();
   requestAnimationFrame(center);
 
   return card;
+}
+
+/**
+ * What runs along a whole drawing, in lengths side by side that move together: Safari leaves holes in one that moves
+ * and is twenty thousand pixels wide. A length holds whole tiles of 12, 16 and 26 pixels.
+ */
+function flowLengths(rt: Pick<DashRuntime, 'el'>, name: string, width: number): readonly HTMLElement[] {
+  const length = 1248;
+
+  return Array.from({ length: Math.ceil(width / length) }, (_, index) => {
+    const part = rt.el('i', name);
+    const left = index * length;
+
+    part.style.cssText = `left:${String(left)}px;right:auto;width:${String(Math.min(length, width - left))}px`;
+
+    return part;
+  });
 }
 
 function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
@@ -1109,7 +1648,7 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   if (panel === null) return;
 
   const steps = flowSteps(rt, raw);
-  const { trains, car, width } = trainLayout(steps);
+  const { trains, width } = trainLayout(steps);
 
   if (trains.length === 0) {
     panel.append(rt.el('p', 'empty', 'No trains yet'));
@@ -1125,16 +1664,68 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
     return node;
   };
 
-  const wheel = (x: number, r: number): SVGElement =>
-    rt.svg('circle', { class: 'shape inner', cx: String(x), cy: String(110 - r), r: String(r) });
+  // It turns at the speed the sleepers pass: twenty pixels a second.
+  const wheel = (x: number, r: number): SVGElement => {
+    const y = 110 - r;
+
+    const spokes = rt.svg('path', {
+      class: 'flow-spokes',
+      d: `M${String(x - r + 1)} ${String(y)}h${String(2 * r - 2)}M${String(x)} ${String(y - r + 1)}v${String(2 * r - 2)}`,
+      style: `transform-origin:${String(x)}px ${String(y)}px;--turn:${((2 * Math.PI * r) / 20).toFixed(2)}s`,
+    });
+
+    const both = rt.svg('g', {});
+
+    both.append(rt.svg('circle', { class: 'shape inner', cx: String(x), cy: String(y), r: String(r) }), spokes);
+
+    return both;
+  };
+
+  // Each on its own beat, once or so a second, and none starting with its neighbor: together they would look like one.
+  const ride = (order: number, parts: readonly SVGElement[]): SVGElement => {
+    const part = (order * 0.618) % 1;
+
+    const group = rt.svg('g', {
+      class: 'flow-ride',
+      style: `--beat:${(1 + part * 0.7).toFixed(2)}s;--from:-${(part * 5).toFixed(2)}s`,
+    });
+
+    group.append(...parts);
+
+    return group;
+  };
+
+  const box = (x: number, y: number, size: number, height: number): SVGElement =>
+    rt.svg('rect', {
+      class: 'shape',
+      x: String(x),
+      y: String(y),
+      width: String(size),
+      height: String(height),
+      rx: '5',
+    });
+
+  const lines = (d: string): SVGElement => rt.svg('path', { class: 'flow-tape', d });
+
+  // What rides on the track, by model: a plain car, one with ribs and a second roof, one whose load is set low.
+  const body = (x: number, size: number, model: string): readonly SVGElement[] => {
+    if (model === 'well') return [box(x, 88, size, 10), box(x + 20, 52, size - 40, 54)];
+
+    const plain = box(x, 62, size, 40);
+
+    if (model === 'box') return [plain];
+
+    const end = x + size;
+
+    return [box(x + 8, 57, size - 16, 10), plain, lines(`M${String(x + 7)} 63V101M${String(end - 7)} 63V101`)];
+  };
 
   const area = (x: number, size: number): SVGElement =>
     rt.svg('rect', { x: String(x), y: '44', width: String(size), height: '68', fill: 'transparent' });
 
   const ground = [
-    rt.svg('line', { class: 'flow-ties', x1: '0', x2: String(width), y1: '115', y2: '115' }),
     rt.svg('line', { class: 'flow-rail', x1: '0', x2: String(width), y1: '111', y2: '111' }),
-    ...trains.flatMap(({ number, left, x, cars }) => {
+    ...trains.flatMap(({ number, left, x, cars, station }) => {
       const step = steps.find((one) => one.number === number);
       const day = step?.isOpen === true ? 'open' : (step?.mergedAt ?? '').slice(0, 10);
 
@@ -1143,29 +1734,32 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
         ...cars.map((one) =>
           rt.svg('line', {
             class: 'flow-coupling',
-            x1: String(one.x + car),
-            x2: String(one.x + car + 8),
+            x1: String(one.x + one.size),
+            x2: String(one.x + one.size + 8),
             y1: '94',
             y2: '94',
           }),
         ),
         label((left + x + 94) / 2, 140, day, 'flow-caption'),
+        label(station + 48, 140, 'dev', 'flow-caption'),
       ];
     }),
   ];
 
-  const marks = trains.flatMap(({ number, x, cars }) => [
+  const marks = trains.flatMap(({ number, x, cars, station }) => [
     ...cars.map((one) => ({
       number: one.number,
       lead: number,
-      x: one.x + car / 2,
+      x: one.x + one.size / 2,
       parts: [
-        area(one.x, car),
-        rt.svg('rect', { class: 'shape', x: String(one.x), y: '62', width: String(car), height: '40', rx: '5' }),
-        wheel(one.x + 16, 5),
-        wheel(one.x + car - 16, 5),
-        label(one.x + car / 2, 79, `#${String(one.number)}`, 'in'),
-        label(one.x + car / 2, 93, steps.find((step) => step.number === one.number)?.type ?? '', 'in kind'),
+        area(one.x, one.size),
+        ride(one.number, [
+          ...body(one.x, one.size, one.model),
+          label(one.x + one.size / 2, 79, `#${String(one.number)}`, 'in'),
+          label(one.x + one.size / 2, 93, steps.find((step) => step.number === one.number)?.type ?? '', 'in kind'),
+        ]),
+        wheel(one.x + (one.model === 'well' ? 9 : 16), 5),
+        wheel(one.x + one.size - (one.model === 'well' ? 9 : 16), 5),
       ],
     })),
     {
@@ -1174,29 +1768,67 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
       x: x + 47,
       parts: [
         area(x, 94),
-        rt.svg('path', {
-          class: 'shape',
-          transform: `translate(${String(x)} 2)`,
-          d: 'M0 100V50Q0 47 3 47H31Q34 47 34 50V66H54V56H50V51H67V56H63V66H72Q84 66 84 78V86L94 100Z',
-        }),
-        rt.svg('rect', { class: 'shape inner', x: String(x + 8), y: '57', width: '18', height: '13', rx: '2' }),
+        // The chimney's puffs, blown back over the train.
+        ...[0, 1, 2].map((puff) =>
+          rt.svg('circle', {
+            class: 'flow-puff',
+            cx: String(x + 58),
+            cy: '47',
+            r: '4',
+            style: `--from:-${String(puff * 1.2)}s`,
+          }),
+        ),
+        ride(number, [
+          rt.svg('path', { class: 'shape', transform: `translate(${String(x)} 2)`, d: locomotive() }),
+          rt.svg('rect', { class: 'shape inner', x: String(x + 8), y: '57', width: '18', height: '13', rx: '2' }),
+          label(x + 45, 88, `#${String(number)}`, 'in'),
+        ]),
         wheel(x + 16, 7),
         wheel(x + 44, 7),
         wheel(x + 70, 7),
-        label(x + 45, 88, `#${String(number)}`, 'in'),
       ],
     },
+    ...steps
+      .filter((step) => step.number === number)
+      .map((train) => ({
+        // A pull request's number is positive: its station takes the opposite.
+        number: -number,
+        lead: number,
+        x: station + 48,
+        parts: [
+          area(station, 96),
+          lines(`M${String(station + 16)} 60V102M${String(station + 80)} 60V102`),
+          rt.svg('path', { class: 'shape', d: `M${String(station + 4)} 61l9-10h70l9 10Z` }),
+          box(station + 9, 68, 78, 20),
+          rt.svg('rect', { class: 'shape', x: String(station), y: '102', width: '96', height: '7' }),
+          label(station + 48, 82, train.isOpen ? 'expected' : train.commit.slice(0, 7), 'in'),
+        ],
+        own: {
+          name: train.isOpen
+            ? `Station, train #${String(number)} has not arrived yet`
+            : `Station, dev at ${train.commit.slice(0, 7)}, where train #${String(number)} arrived`,
+          isOpen: train.isOpen,
+          details: () => flowStation(rt, steps, train),
+        },
+      })),
   ]);
 
+  const sleepers = rt.el('div', 'flow-ground');
+
+  sleepers.style.cssText = 'top:89px;height:5px';
+  // One more tile, for what the last length uncovers.
+  sleepers.append(...flowLengths(rt, 'ties', Math.max(width, 2600) + 16));
   panel.append(
     flowStrip(rt, steps, {
       heading: 'Trains',
-      note: 'A train groups several pull requests, reviewed and merged into dev together.',
+      note: 'Pull requests reviewed and merged into dev together. The longer a car, the more lines it changes.',
       label: 'Trains, oldest to latest. Use the arrow keys to move, Enter to see the details.',
       width,
       top: 24,
       height: 132,
       ground,
+      scene: ['clouds', 'hills', 'trees'],
+      under: sleepers,
       leads: trains.map(({ number }) => number),
       marks,
     }),
@@ -1228,10 +1860,11 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   };
 
   const ground = [
-    rt.svg('rect', { class: 'flow-belt', x: '6', y: String(belt), width: String(width - 12), height: '20', rx: '10' }),
-    ...Array.from({ length: Math.floor((width - 32) / 26) + 1 }, (_, index) =>
-      rt.svg('circle', { class: 'flow-roller', cx: String(16 + index * 26), cy: String(belt + 10), r: '5' }),
-    ),
+    // The two ends alone: between them, the treads are the outline.
+    rt.svg('path', {
+      class: 'flow-belt',
+      d: `M16 ${String(belt)}a10 10 0 0 0 0 20M${String(width - 16)} ${String(belt)}a10 10 0 0 1 0 20`,
+    }),
     ...parcels.map(({ number, x, size }) => {
       const step = steps.find((one) => one.number === number);
 
@@ -1263,20 +1896,40 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
           rx: '4',
         }),
         rt.svg('path', {
-          class: 'flow-tape',
-          d: `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
+          class: count === null ? 'flow-flap' : 'flow-tape',
+          // Closed and taped once merged; until then its flaps stand open.
+          d:
+            count === null
+              ? `M${String(x)} ${String(top + 3)}l-9 -13h${String(size / 2 - 6)}l7 13M${String(x + size)} ${String(top + 3)}l9 -13h${String(6 - size / 2)}l-7 13`
+              : `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
         }),
         label(middle, top + height / 2 + 9, `#${String(number)}`, 'in'),
         label(
           middle,
           top + height / 2 + 23,
-          kind === 'batch' && count !== null ? `${String(count)} ${count === 1 ? 'change' : 'changes'}` : kind,
+          count === null
+            ? 'not merged'
+            : kind === 'batch'
+              ? `${String(count)} ${count === 1 ? 'change' : 'changes'}`
+              : kind,
           'in kind',
         ),
       ],
     };
   });
 
+  // The treads run around rollers that turn; the parcels stay where they are.
+  const track = rt.el('div', 'flow-ground');
+  const chain = rt.el('div', 'flow-chain');
+
+  track.style.cssText = `top:${String(belt - 12 - 1)}px;height:22px;min-width:0`;
+  chain.append(
+    // Whole ones only: the belt ends where its last parcel does.
+    ...flowLengths(rt, 'rollers', Math.floor((width - 32) / 26) * 26),
+    ...flowLengths(rt, 'tread over', width - 32 + 12),
+    ...flowLengths(rt, 'tread under', width - 32 + 12),
+  );
+  track.append(chain);
   panel.append(
     flowStrip(rt, steps, {
       heading: 'Batches',
@@ -1286,6 +1939,8 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
       top: 12,
       height: 178,
       ground,
+      scene: ['windows', 'hooks'],
+      under: track,
       leads: parcels.map(({ number }) => number),
       marks,
     }),
@@ -1300,31 +1955,50 @@ function mountFlowReviews(rt: DashRuntime, raw: unknown): void {
   const steps = flowSteps(rt, raw);
   const passesOf = ({ passes }: FlowStep) => passes.filter(({ pass }) => /^\d+$/.test(pass));
   const trains = steps.filter((step) => step.kind === 'train' && step.review === 'read').reverse();
-  const most = Math.max(3, ...trains.map((step) => passesOf(step).length));
   const card = rt.el('section', 'card');
-  const bars = rt.el('div', 'bar-list');
+  const bars = rt.el('div', 'pass-list');
 
   for (const step of trains) {
     const passes = passesOf(step);
-    const unknown = passes.some(({ findings }) => findings === null);
-    const found = passes.reduce((total, { findings }) => total + (findings ?? 0), 0);
 
-    bars.append(
-      rt.barRow(
-        `#${String(step.number)} ${step.head.replace('train/', '')}`,
-        (passes.length / most) * 100,
+    const row = rt.el('div', 'pass-row');
+    const dots = rt.el('span', 'pass-dots');
+
+    dots.setAttribute('aria-hidden', 'true');
+
+    for (const { findings } of passes) {
+      const pass = rt.el('span', 'pass');
+
+      for (let index = 0; index < (findings ?? 0); index += 1) pass.append(rt.el('i'));
+
+      if (findings === 0) pass.append(rt.el('i', 'none'));
+
+      if (findings === null) pass.append('n/a');
+
+      dots.append(pass);
+    }
+
+    row.append(
+      rt.el('span', 'mono', `#${String(step.number)} ${step.head.replace('train/', '')}`),
+      dots,
+      rt.el(
+        'span',
+        'pass-text',
         passes.length === 0
-          ? 'no review yet'
-          : `${String(passes.length)} ${passes.length === 1 ? 'pass' : 'passes'}, ${unknown ? 'findings n/a' : `${String(found)} ${found === 1 ? 'finding' : 'findings'}`}`,
-        passes.length > 2 ? 'warn' : 'accent',
-        (2 / most) * 100,
+          ? 'Not reviewed yet'
+          : `${passes.map(({ findings }) => (findings === null ? 'n/a' : String(findings))).join(', then ')} ${passes.length === 1 && passes[0]?.findings === 1 ? 'finding' : 'findings'}`,
       ),
     );
+    bars.append(row);
   }
 
   card.append(
-    rt.el('h2', undefined, 'Review passes per train'),
-    rt.el('p', 'card-note', 'The target is two passes. One train in five, picked at random, gets a third.'),
+    rt.el('h2', undefined, 'Findings per review pass'),
+    rt.el(
+      'p',
+      'card-note',
+      'One dot per finding. The target is two passes; one train in five, picked at random, gets a third.',
+    ),
     trains.length === 0 ? rt.el('p', 'empty', 'No trains with a review in the expected format') : bars,
   );
 
@@ -1402,23 +2076,29 @@ export function renderGitflowDashboard(data: unknown, options: DashboardRun = {}
       { label: 'Exceptions', tab: 'overview', value: String(oddities) },
     ],
     data,
-    extraStyle: GITFLOW_STYLE,
+    extraStyle: `${GITFLOW_STYLE}${motionStyle(LOOPS)}`,
     clientHelpers: [
       flowSteps,
       carriedBy,
-      onItsWay,
+      pipelineAt,
+      locomotive,
       flowTrains,
       flowLayout,
       flowDuration,
       flowLink,
       flowList,
       flowReview,
+      flowCommit,
+      flowStation,
       flowDetails,
       flowKeys,
+      flowMotion,
       flowStrip,
+      flowLengths,
+      carOf,
       trainLayout,
       parcelLayout,
     ],
-    clientFns: [mountFlowOverview, mountFlow, mountFlowTrains, mountFlowBatches, mountFlowReviews],
+    clientFns: [mountFlowOverview, mountFlow, mountFlowTrains, mountFlowBatches, mountFlowReviews, initReportMotion],
   });
 }
