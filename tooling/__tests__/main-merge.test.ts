@@ -313,9 +313,9 @@ describe('mergeToMain', () => {
   });
 });
 
-it('the gitflow skill starts the workflows a batch waits for, and names what its description holds', () => {
-  const skill = readFileSync(join(import.meta.dirname, '../../.claude/skills/gitflow/SKILL.md'), 'utf8');
+it('the gitflow skill’s page on main starts the workflows a batch waits for, and names what its description holds', () => {
+  const page = readFileSync(join(import.meta.dirname, '../../.claude/skills/gitflow/references/main.md'), 'utf8');
 
   for (const said of [...BATCH_WORKFLOWS, '## Tests reviewed', '## Lessons', '## Not green'])
-    expect(skill).toContain(`\`${said}\``);
+    expect(page).toContain(`\`${said}\``);
 });

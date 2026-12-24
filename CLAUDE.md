@@ -78,6 +78,7 @@ A task one of these covers starts by reading its skill, `.claude/skills/<name>/S
 | `test-integrity` | keep automated tests deterministic, isolated, and free of flaky waits or mocks |
 | `test-upkeep` | check the existing tests before keeping a new one: adjust, merge or remove rather than pile up |
 | `todo-to-github` | turn a TODO into a reviewed GitHub plan and reconcile issue links |
+| `verify` | try a change by running the project as a user does, before calling it done |
 | `workflow-security` | add or change a GitHub Actions workflow, review what an outsider could do with one |
 
 **Two reviews of the skills come due by date**, and nothing else starts them. At the start of a session, compare the two dates kept in `TODO.md` with today's: each week, from Monday, what the web could add to them; each month, what to take away from them, with a Claude model only. Both are in the skill-review skill, and the weekly one comes with a pass of session-lessons.
@@ -91,7 +92,7 @@ Write GitHub issues, pull requests and **all comments** on them in **English**. 
 3. **Test first**: scenarios written once and replayed on each implementation, type tests, a regression test for every bug found.
 4. **Implement** the smallest increment that makes the tests pass, one module at a time.
 5. **Document in the code**, as above; the README only if the usage example changes.
-6. **Check**: `pnpm check` from the repository root; the example's `example:build`, `example:verify` and `example:browse` when it is affected; real browsers (`pnpm test:browser`) for components.
+6. **Check**: the tests of what changed as you go, `pnpm check` once at the end, then the change itself, run as a user would (the verify skill).
 7. **Prepare the review**: a changeset for changed packages, the result summarized, a Conventional Commit message proposed. **Finished work is committed and pushed without asking**, on its own branch, with its pull request; a merge into `main` and a publication wait for the user's word.
 
 ### The todolist
@@ -100,10 +101,11 @@ Write GitHub issues, pull requests and **all comments** on them in **English**. 
 
 ### After a review
 
-Each finding of a review or an audit, and **each mistake the user points out**, is sorted without waiting to be asked: a slip in this diff, or a fault the next change could make again. One that could come back goes into the skill whose work would have avoided it, and into a test or a lint rule where one can catch it, in the same pull request or the next, or in lots: when many reviews are coming, their findings are kept, then gone through together (the gitflow skill). "Learn from it" means that a file changes, and the answer names it.
+Each finding of a review or an audit, and **each mistake the user points out**, is sorted without waiting to be asked: a slip in this diff, or a fault the next change could make again. For one that could come back, look for the same fault elsewhere in the repository, fix each place, then keep it from returning: a test or a lint rule where one can catch it, else the skill whose work would have avoided it, in the same pull request or the next, or in lots when many reviews are coming (the gitflow skill). "Learn from it" means that a file changes, and the answer names it.
 
-- **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons, and `tooling/main-merge.ts` a batch while one that was kept for later is not written.
-- A rule enters a skill once a finding has shown it here, written with its case, never as generic advice ahead of a fault, or when the user gives a source to learn from, which the skill then names as such. One that a later finding contradicts is corrected, not stacked with another; one that did not prevent a repeat is rewritten.
+- **This is obligatory**: `tooling/train-merge.ts`, the only way to merge a train, refuses one without its lessons, and `tooling/main-merge.ts` a batch while one is still to write.
+- A rule enters a skill once two pull requests have shown the fault, or the user has pointed it out or gives a source to learn from, named as such; never as generic advice. A fault seen once, and how a rule is written, are in the skill-review skill.
+- **Anthropic's official guidance wins** over a rule written here, the latest article first, read at its source, never as quoted. Applied without asking, unless it loosens a check or a permission: the user decides. Never an agent in CI, nor what costs API usage.
 
 ## Branches
 
@@ -141,7 +143,7 @@ The repository follows **gitflow**. The gitflow skill has the commands, checked 
 - **Fixed by `pnpm exec eslint . --fix`**: airy functions, tests included (a blank line before a `return`, after a group of declarations, around control flow), and no useless fragments. No unused variables.
 - One package's tests: `pnpm vitest run --project <name>`. The packages' own tasks run through Turborepo, cached and in dependency order (`turbo.json`).
 - **Dependencies**: no `pnpm.overrides` nor any equivalent, and no build script allowed to make an install pass (the dependency-gate skill).
-- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed, and nothing in what agents read hides from a reader (`pnpm scan:agents`). `AGENTS.md` sends the other tools here and repeats none of these rules.
+- **Whoever opens the repository starts nothing**: no hook, MCP server, agent settings nor `node_modules` are committed (but `.claude/settings.json`, which only blocks what cannot be undone), and nothing in what agents read hides from a reader (`pnpm scan:agents`). `AGENTS.md` sends the other tools here and repeats none of these rules.
 - **No agent ever runs in CI**: no coding agent, no model, no AI review, in any workflow, whatever its rights or its trigger. Anyone can write what it would read, and so tell it what to do. Actions are pinned to a full commit SHA, images to a digest (the workflow-security skill).
 - No coverage ignore on a whole file or a range (lint-checked); generated output (`.figatellultimate/`, `dist/`) is never committed.
 

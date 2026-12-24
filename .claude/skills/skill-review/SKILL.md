@@ -48,7 +48,14 @@ git log --since=<date of the last review> --stat --format='%h %s' -- .claude/ski
 
 **A procedure is tried by someone who knows nothing of it.** The instructions to make two books were given to an agent that had seen none of the work, with one more question: what was unclear? It made the right books, and found five holes that their author had read past, an old file taken for the new one among them. Do it for a skill of steps (a release, a recovery) when the user agrees to an agent.
 
+
+Ask the user to type `/doctor prompt-audit` too, which compares `CLAUDE.md` and the skills with what the current model needs: at each monthly review, and when a new model comes. Its findings are judged by the three questions above.
+
 A long skill that is read rarely and changes the result is fine: length alone is no fault.
+
+## How a rule enters
+
+A fault seen once is fixed, looked for elsewhere and tested, and the review's lesson says `none: seen once, <the fault in a few words>`. That line is the record: before writing it, search the merged trains for the same fault (`gh search prs --repo mojo-molotov/figatellultimate --merged "seen once" <its words>`), and a fault found there is the second, which makes the rule. Otherwise a rule waits for the user's word, or a source the user gives. A rule says why, with **one** case, the most telling: a list of cases buries the rule. A new case replaces a weaker one, or goes into the skill's `references/`. A rule that a later finding contradicts is corrected; one that did not prevent a repeat is rewritten, or becomes a test.
 
 ## The AI conventions
 
