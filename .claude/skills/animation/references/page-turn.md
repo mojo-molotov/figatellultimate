@@ -100,10 +100,10 @@ Black on light paper, white on dark paper: a dark page shows its bend by what sh
 
 The logic held through the three models:
 
-- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. At the ends of the book the back is blank, below.
+- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. A page that turns alone, and the ends of the book, are apart: [what the model cannot do](#what-the-model-cannot-do).
 - Each has a position and a speed, updated at each frame. It never overtakes the one before it. A new destination adds sheets under the stack or sends some back; one on the other side closes the stack first.
 - The time depends on how many pages turn: [how long it lasts](#how-long-it-lasts). Seven pages in under two seconds were too fast.
-- From two pages on, the book opens one page too far, slows, hangs, and that page comes back with the destination on it. A page that turns alone goes nowhere past its target.
+- From four pages on (from two at first), the book opens one page too far, slows, hangs, and that page comes back with the destination on it. A shorter jump goes nowhere past its target.
 - Past the last article come a blank page, the cover in a long jump, then what the book lies on; before the first, the same the other way round. The cover rises higher and stays a moment. **These sheets are not pages**: taken for one, the blank page sent the pages the wrong way after a click.
 - Meanwhile the menu is `inert` and fades to 45 %, in 300 ms. Back and Forward still work, so a turn must accept a new destination.
 
@@ -116,10 +116,10 @@ Reworked once the movement had been approved, over four versions, until its read
 | Pages turned | What plays |
 | --- | --- |
 | 1 | an ordinary turn, the back of the page blank |
-| 2 or 3 | the blank page shows, then the article lies down over it |
-| 4 to 7 | the cover lifts, the book settles on the blank page, the article lies down over it |
+| 2 | the blank page, without the cover |
+| 3 to 7 | the cover lifts, the book settles on the blank page, the article lies down over it |
 
-The limit, 4, is a choice of the notes' author, for a book that allows seven turns: "many pages" had no figure. Give it a name, and ask the reader.
+The limit was first 4, a choice of the notes' author, since "many pages" had no figure; the last decision is 3. Give it a name, and ask the reader.
 
 **The last article showed twice**: on the back of the sheet before it, and on its own sheet just behind. Three fixes were needed.
 
@@ -155,6 +155,31 @@ Now a small four-sided face stands at the free edge. With `t` the thickness and 
 - The painted band is gone: a cover that lies flat shows no edge.
 
 Neither the time nor the order of the pages moved. The notes had not looked at it in a browser; the maintainer then found it perfect. Nobody has reported on the light theme, Safari, Firefox, a phone or a tablet.
+
+### What the model cannot do
+
+A real book shows two pages at once, the site one article. For a page that turns alone, no back is fully faithful:
+
+| On the back | Result |
+| --- | --- |
+| the destination | it shows twice |
+| a third article | nothing twice, but the wrong order |
+| the rest of the article being left | the right order, but it did not work for one page |
+| **blank, the destination fading in from 0 to 100 % with the turn** | the choice made |
+
+In a jump, the back carries on with its own article.
+
+### Turning back, and closing the book
+
+Turning back is the forward turn played backwards: the spine never moves. On the way back to the start, the book shuts, its whole cover shows for one second, then it opens again on the page. Three faults came with it:
+
+- **It never shut**: the sheet was drawn backwards and still stopped where the forward turn stops. Rewinding a drawing does not rewind what it means: think its stopping points again.
+- **The first fix did nothing**: it removed the sheet that tells the animation to go as far as the cover, and lint, types and build passed. A capture showed it, a log of each sheet's position said why.
+- **It opened again as a white page**: the mark of the cover was taken off when the return began. The captures showed the book shut and the arrival, never the reopening, and it had been reported as working.
+
+The cover also lost its shine, which was tied to the back of the sheet.
+
+The page does not scroll while sheets turn: wheel, touch and keys are held for that time alone, and the scrollbar can still be dragged. Not checked: the keys, a trackpad, the feel of the home page. Very long jumps may show nearly bare sheets (not measured), and the movement was seen in still captures only.
 
 ### How long it lasts
 
