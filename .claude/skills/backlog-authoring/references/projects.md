@@ -12,18 +12,13 @@ Set up and maintain GitHub Projects idempotently through documented interfaces.
 
 ## Move a card
 
-`gh project item-edit` wants ids, not names. Set the project's number, the issue's and the status (`Todo`, `In Progress`, `Done`):
+Use the deterministic wrapper to resolve every linked project's ID, `Status` field option, and item ID (with `--limit 1000` built in) and update all boards atomically:
 
 ```sh
-p=3; n=828; status='In Progress'; owner=mojo-molotov
-project=$(gh project view $p --owner $owner --format json --jq .id)
-field=$(gh project field-list $p --owner $owner --format json --jq '.fields[] | select(.name=="Status") | .id')
-option=$(gh project field-list $p --owner $owner --format json --jq ".fields[] | select(.name==\"Status\") | .options[] | select(.name==\"$status\") | .id")
-item=$(gh project item-list $p --owner $owner --limit 1000 --format json --jq ".items[] | select(.content.number==$n) | .id")
-gh project item-edit --id "$item" --project-id "$project" --field-id "$field" --single-select-option-id "$option"
+pnpm project:move <issue-number> --status "In Progress" [--project <n>] [--assign-me] [--dry-run]
 ```
 
-`item-list` returns 30 cards unless `--limit` says more: an empty `item` can mean a card further down, not a missing one.
+Pass `--project <n>` only when targeting a single board; omitting it updates every linked project holding the issue.
 
 ## Reconcile and close a milestone
 

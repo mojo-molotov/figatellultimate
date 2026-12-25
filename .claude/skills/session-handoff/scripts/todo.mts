@@ -185,24 +185,89 @@ function copy(): void {
   console.log(`${String(lost.length)} lost since the last copy${last === '' ? ', the first one' : ''}.`);
 }
 
+/**
+ * Extracts every unique positive `#<n>` issue or pull request number referenced anywhere in `TODO.md`.
+ *
+ * @param todo - Full `TODO.md` text.
+ * @returns Sorted unique issue/PR numbers.
+ *
+ * @example
+ * referencedNumbers('1. 🔄 Fix #12 and #4, see #12'); // [4, 12]
+ */
+export function referencedNumbers(todo: string): readonly number[] {
+  return [...new Set([...todo.matchAll(/#([1-9]\d*)\b/g)].map(([, digits]) => Number(digits)))].sort((a, b) => a - b);
+}
+
+/**
+ * Fetches the closed/merged subset of ONLY the specific issue/PR numbers present in `TODO.md` using batched GraphQL
+ * lookups instead of listing thousands of historical closed items.
+ *
+ * @param numbers - Unique issue/PR numbers from `referencedNumbers(todo)`.
+ * @param runGh - Runs `gh` CLI arguments and returns stdout: injectable seam for offline tests.
+ * @returns Set of numbers whose state on GitHub is `CLOSED` or `MERGED`.
+ *
+ * @example
+ * fetchClosedNumbers([], () => ''); // Set {}
+ */
+export function fetchClosedNumbers(
+  numbers: readonly number[],
+  runGh: (args: readonly string[]) => string = (args) => execFileSync('gh', args, { encoding: 'utf8' }),
+): ReadonlySet<number> {
+  if (numbers.length === 0) return new Set();
+
+  const repoRaw: unknown = JSON.parse(runGh(['repo', 'view', '--json', 'owner,name']));
+  const ownerObj: unknown = typeof repoRaw === 'object' && repoRaw !== null ? Reflect.get(repoRaw, 'owner') : undefined;
+  const owner = typeof ownerObj === 'object' && ownerObj !== null ? Reflect.get(ownerObj, 'login') : undefined;
+  const name = typeof repoRaw === 'object' && repoRaw !== null ? Reflect.get(repoRaw, 'name') : undefined;
+
+  if (typeof owner !== 'string' || typeof name !== 'string')
+    throw new Error('Could not resolve repository owner/name via gh repo view.');
+
+  const closed = new Set<number>();
+  const CHUNK = 50;
+
+  for (let start = 0; start < numbers.length; start += CHUNK) {
+    const slice = numbers.slice(start, start + CHUNK);
+
+    const fields = slice
+      .map(
+        (n) =>
+          `n${String(n)}: issueOrPullRequest(number: ${String(n)}) { ... on Issue { state } ... on PullRequest { state } }`,
+      )
+      .join(' ');
+
+    const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields} } }`;
+
+    const response: unknown = JSON.parse(
+      runGh(['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`]),
+    );
+
+    const data: unknown = typeof response === 'object' && response !== null ? Reflect.get(response, 'data') : undefined;
+    const repo: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'repository') : undefined;
+
+    if (typeof repo !== 'object' || repo === null) continue;
+
+    for (const n of slice) {
+      const node: unknown = Reflect.get(repo, `n${String(n)}`);
+      const state: unknown = typeof node === 'object' && node !== null ? Reflect.get(node, 'state') : undefined;
+
+      if (state === 'CLOSED' || state === 'MERGED') closed.add(n);
+    }
+  }
+
+  return closed;
+}
+
 if (import.meta.main && process.argv.includes('--copy')) copy();
 else if (import.meta.main) {
-  const closed = new Set(
-    ['pr', 'issue'].flatMap((kind) =>
-      execFileSync(
-        'gh',
-        [kind, 'list', '--state', 'closed', '--limit', '3000', '--json', 'number', '-q', '.[].number'],
-        { encoding: 'utf8' },
-      )
-        .split('\n')
-        .filter((line) => line !== '')
-        .map(Number),
-    ),
-  );
-
-  const lines = staleLines(readFileSync('TODO.md', 'utf8'), closed);
+  const todo = readFileSync('TODO.md', 'utf8');
+  const referenced = referencedNumbers(todo);
+  const closed = fetchClosedNumbers(referenced);
+  const lines = staleLines(todo, closed);
 
   for (const line of lines) console.log(line);
 
-  console.log(`${String(lines.length)} to reread, ${String(closed.size)} closed pull requests and issues known.`);
+  console.log(
+    `${String(lines.length)} to reread, ${String(closed.size)} closed of ${String(referenced.length)} referenced pull requests and issues.`,
+  );
 }

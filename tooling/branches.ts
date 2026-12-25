@@ -1,8 +1,9 @@
 /**
  * The branches that serve nothing any more, on this machine and on GitHub, each judged by its pull request:
  *
- *     pnpm branches            lists them, and those to look at
- *     pnpm branches --delete   deletes the dead ones, and only them
+ *     pnpm branches                                     lists them, and those to look at
+ *     pnpm branches --fetch --worktrees --check-hooks   refreshes refs, checks worktrees and core.hooksPath
+ *     pnpm branches --delete                            deletes the dead ones, and only them
  *
  *     git (branches, worktrees) ──┐
  *     GitHub (pull requests) ─────┴──> judgeBranches ──┬─ open, kept ──> left out
@@ -16,10 +17,13 @@
  *     - A branch without a pull request is shown, never called dead: it may be work nobody published.
  *     - Deletions go through the `pre-push` hook like any push: it lets a deletion through, and refuses only what
  *       `main`, `dev` and an open train must not receive.
+ *     - Deterministic exit codes: `0` when clean or deletions succeed; `1` on hook drift or execution error; `2` on
+ *       invalid CLI arguments.
  *
  * Invariants, checked by `__tests__/branches.test.ts`:
  *     - A branch with a commit its merged pull request never had is not dead, whatever its name.
- *     - A branch checked out in a worktree is dead only once that worktree is gone.
+ *     - A branch checked out in a worktree is dead only once that worktree is gone (or verified clean under
+ *       `--worktrees` outside the current checkout).
  *     - `main`, `dev`, the published reports and the branches of an open pull request, its head or its base (a train
  *       a late wagon still targets), are never listed.
  *
@@ -27,8 +31,13 @@
  * user's to decide.
  */
 import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import process from 'node:process';
+import { parseArgs } from 'node:util';
 
 import * as v from 'valibot';
+
+import { areHooksOurs } from './git-hooks.ts';
 
 /** A branch, where it is, and its last commit. */
 export interface Branch {
@@ -186,8 +195,72 @@ function deleteHere(name: string, sha: string): void {
   spawnSync('git', ['config', '--remove-section', `branch.${name}`]);
 }
 
+/** Cleanup plan for a merged branch checked out in a linked worktree. */
+interface WorktreePlan {
+  readonly branch: string;
+  readonly sha: string;
+  readonly worktree: string;
+  readonly removable: boolean;
+  readonly reason: string;
+}
+
+/**
+ * Classifies merged branches currently checked out in linked worktrees so `--worktrees --delete` removes only clean
+ * linked worktrees outside the current checkout.
+ *
+ * @param verdicts - Verdicts produced by `judgeBranches`.
+ * @param isClean - Returns `true` when the given worktree path has a clean `git status --porcelain`.
+ * @param currentRoot - Current checkout root (never removed).
+ * @returns One plan entry per merged branch held by a linked worktree.
+ *
+ * @example
+ * planWorktreeCleanup([], () => true, '/repo'); // []
+ */
+export function planWorktreeCleanup(
+  verdicts: readonly Verdict[],
+  isClean: (worktreePath: string) => boolean,
+  currentRoot: string,
+): readonly WorktreePlan[] {
+  const current = resolve(currentRoot);
+
+  return verdicts.flatMap((entry): WorktreePlan[] => {
+    if (entry.on !== 'machine' || entry.worktree === undefined || !entry.why.startsWith('merged by #')) return [];
+
+    if (resolve(entry.worktree) === current)
+      return [
+        {
+          branch: entry.name,
+          sha: entry.sha,
+          worktree: entry.worktree,
+          removable: false,
+          reason: 'current checkout',
+        },
+      ];
+
+    const clean = isClean(entry.worktree);
+
+    return [
+      {
+        branch: entry.name,
+        sha: entry.sha,
+        worktree: entry.worktree,
+        removable: clean,
+        reason: clean ? 'clean merged worktree' : 'worktree has uncommitted changes',
+      },
+    ];
+  });
+}
+
 /** Lists the dead branches and those to look at, and deletes the dead ones when `--delete` is given. */
-function main(isDeleting: boolean): void {
+function main(options: {
+  readonly isDeleting: boolean;
+  readonly fetch: boolean;
+  readonly worktrees: boolean;
+  readonly checkHooks: boolean;
+  readonly json: boolean;
+}): void {
+  if (options.fetch) run('git', 'fetch', '--prune', 'origin');
+
   const fields = 'number,headRefName,baseRefName,headRefOid,state,isCrossRepository';
 
   const pulls = v.parse(
@@ -197,31 +270,90 @@ function main(isDeleting: boolean): void {
 
   const verdicts = judgeBranches(readBranches(), pulls, holds);
 
+  const isCleanWorktree = (worktreePath: string): boolean => {
+    const res = spawnSync('git', ['-C', worktreePath, 'status', '--porcelain'], { encoding: 'utf8' });
+
+    return res.status === 0 && res.stdout.trim() === '';
+  };
+
+  const worktreePlans = options.worktrees ? planWorktreeCleanup(verdicts, isCleanWorktree, process.cwd()) : [];
+  const removableByBranch = new Map(worktreePlans.filter((plan) => plan.removable).map((plan) => [plan.branch, plan]));
+  const hooksOk = options.checkHooks ? areHooksOurs(process.cwd()) : null;
+
+  const results: {
+    readonly name: string;
+    readonly on: string;
+    readonly verdict: string;
+    readonly why: string;
+    readonly deleted: boolean;
+  }[] = [];
+
   for (const { name, on, sha, verdict, why } of verdicts) {
-    const isDeleted = verdict === 'dead' && isDeleting;
+    const removableWorktree = on === 'machine' ? removableByBranch.get(name) : undefined;
+    const isDeleted = options.isDeleting && (verdict === 'dead' || removableWorktree !== undefined);
 
-    // Pinned to the commit that was judged: one pushed meanwhile makes git refuse.
-    if (isDeleted && on === 'machine') deleteHere(name, sha);
-    else if (isDeleted)
+    if (isDeleted && removableWorktree !== undefined) {
+      run('git', 'worktree', 'remove', removableWorktree.worktree);
+      deleteHere(name, sha);
+    } else if (isDeleted && on === 'machine') {
+      deleteHere(name, sha);
+    } else if (isDeleted) {
+      // Pinned to the commit that was judged: one pushed meanwhile makes git refuse.
       run('git', 'push', `--force-with-lease=refs/heads/${name}:${sha}`, 'origin', `:refs/heads/${name}`);
+    }
 
-    process.stdout.write(`${isDeleted ? 'deleted' : verdict.padEnd(7)}  ${on.padEnd(7)}  ${name}: ${why}\n`);
+    results.push({ name, on, verdict, why, deleted: isDeleted });
+
+    if (!options.json)
+      process.stdout.write(`${isDeleted ? 'deleted' : verdict.padEnd(7)}  ${on.padEnd(7)}  ${name}: ${why}\n`);
   }
 
-  if (verdicts.length === 0) process.stdout.write('No dead branch.\n');
+  if (options.json) {
+    process.stdout.write(`${JSON.stringify({ verdicts: results, worktrees: worktreePlans, hooksOk }, null, 2)}\n`);
+  } else {
+    if (verdicts.length === 0) process.stdout.write('No dead branch.\n');
+
+    if (options.worktrees && worktreePlans.length > 0) {
+      for (const plan of worktreePlans)
+        process.stdout.write(
+          `worktree  ${plan.removable ? 'clean' : 'kept '}  ${plan.branch} (${plan.worktree}): ${plan.reason}\n`,
+        );
+    }
+
+    if (options.checkHooks) {
+      process.stdout.write(
+        hooksOk === true
+          ? 'hooks: ok (core.hooksPath points to .git/our-hooks)\n'
+          : 'hooks: DRIFT (core.hooksPath does not match tooling/git-hooks.ts; run pnpm prepare)\n',
+      );
+    }
+  }
+
+  if (hooksOk === false) process.exitCode = 1;
 }
 
 if (import.meta.main) {
-  const [flag, ...rest] = process.argv.slice(2);
+  try {
+    const { values } = parseArgs({
+      allowPositionals: false,
+      options: {
+        delete: { type: 'boolean' },
+        fetch: { type: 'boolean' },
+        worktrees: { type: 'boolean' },
+        'check-hooks': { type: 'boolean' },
+        json: { type: 'boolean' },
+      },
+    });
 
-  if (rest.length > 0 || (flag !== undefined && flag !== '--delete')) {
-    process.stderr.write('Usage: pnpm branches [--delete]\n');
+    main({
+      isDeleting: values.delete === true,
+      fetch: values.fetch === true,
+      worktrees: values.worktrees === true,
+      checkHooks: values['check-hooks'] === true,
+      json: values.json === true,
+    });
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 2;
-  } else
-    try {
-      main(flag === '--delete');
-    } catch (error) {
-      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-      process.exitCode = 1;
-    }
+  }
 }

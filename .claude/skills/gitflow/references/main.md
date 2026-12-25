@@ -21,7 +21,7 @@ A batch is ready when, on the very commit of `dev` it takes:
 - the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
 - no subject is half merged, its other half waiting in an open pull request.
 
-Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or `pnpm gitflow:report` for the figures of the moment: what waits on `dev`, what each open pull request lacks, what stands out.
+Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or run `pnpm batch:preflight` (`--pr-body` to draft the batch description, `--json` for structured output) to check `origin/main` ancestry, all five `BATCH_WORKFLOWS` + `ci.yml` on the exact `origin/dev` SHA, changed test files, open `dev` PRs, and unresolved `later:` train lessons in one read-only command.
 
 Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { lostLines, staleLines } from '../../.claude/skills/session-handoff/scripts/todo.mts';
+import {
+  fetchClosedNumbers,
+  lostLines,
+  referencedNumbers,
+  staleLines,
+} from '../../.claude/skills/session-handoff/scripts/todo.mts';
 
 const CLOSED = new Set([12, 13]);
 
@@ -89,5 +94,44 @@ describe('what an edit of the todolist loses', () => {
 
     expect(lostLines('7. 🔄 Tabs', '7. ⬜ Search', done)).toEqual([]);
     expect(lostLines('7. 🔄 Colors', '7. ⬜ Search', done)).toEqual(['7. 🔄 Colors: open in the last copy, gone']);
+  });
+});
+
+describe('narrowed GitHub lookups in todo.mts', () => {
+  it('extracts only unique positive #N references and queries only those numbers via GraphQL', () => {
+    expect(referencedNumbers('1. 🔄 Fix #42 and #7, duplicate #42, ignore #0')).toEqual([7, 42]);
+    expect(referencedNumbers('1. ⬜ No numbers here')).toEqual([]);
+
+    const calls: string[] = [];
+
+    expect(
+      fetchClosedNumbers([], (args) => {
+        calls.push(args.join(' '));
+
+        return '';
+      }),
+    ).toEqual(new Set());
+    expect(calls).toEqual([]);
+
+    const closed = fetchClosedNumbers([7, 42, 99], (args) => {
+      calls.push(args.join(' '));
+
+      if (args[0] === 'repo') return JSON.stringify({ owner: { login: 'owner' }, name: 'repo' });
+
+      return JSON.stringify({
+        data: {
+          repository: {
+            n7: { state: 'CLOSED' },
+            n42: { state: 'OPEN' },
+            n99: { state: 'MERGED' },
+          },
+        },
+      });
+    });
+
+    expect(closed).toEqual(new Set([7, 99]));
+    expect(calls.some((call) => call.includes('--limit 3000'))).toBe(false);
+    expect(calls.some((call) => call.includes('issueOrPullRequest(number: 7)'))).toBe(true);
+    expect(calls.some((call) => call.includes('issueOrPullRequest(number: 42)'))).toBe(true);
   });
 });

@@ -151,10 +151,8 @@ A merged branch is deleted at once, always: on GitHub, where the repository does
 Look after each merge, and from time to time even when nothing was merged, since a branch can die unnoticed (a pull request closed on GitHub, one Dependabot replaced, a trial left on the machine): when starting a feature, before each batch, and when the user asks where things stand. Say what was deleted, or that nothing was dead.
 
 ```sh
-git fetch --prune
-pnpm branches            # what is dead, what is to look at, on the machine and on GitHub
-pnpm branches --delete   # deletes the dead ones alone
-git worktree list
+pnpm branches --fetch --worktrees --check-hooks            # refreshes refs, inspects dead branches, worktrees and core.hooksPath
+pnpm branches --fetch --worktrees --check-hooks --delete   # deletes dead branches and clean merged linked worktrees
 ```
 
 - **Dead** means that a merged pull request holds the branch's last commit. A squash leaves nothing else to compare: `git branch -d` refuses such a branch, and its name proves nothing.
