@@ -11,6 +11,7 @@
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
  *     a notice before a script ──> how to read it, the offer to review it, in the skills that lead to one
  *     repo-audit's tables ──> one row per workflow, skill, check <──> the same, and package.json's scripts
+ *     a skill's commands  ──> `gh search` scoped with `--repo`; `git worktree` linked to `gitflow` / `core.hooksPath`
  *
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
  * (`*`, `<name>`) or a path of another project says nothing that could be looked up. A file git ignores counts as
@@ -210,5 +211,37 @@ describe('the repository’s skills', () => {
 
     expect(rowsOf(triage, /^\| [^|]+ \| `([\w-]+\.yml)` \|/gm)).toEqual(workflows.sort());
     expect(rowsOf(resources, /^\| `([^`]+)` +\|/gm)).toEqual([...workflows, ...others, ...checks].sort());
+  });
+
+  it('scope gh search commands and link gitflow beside git worktree @allure.label.tag:docs', () => {
+    const searches = skills.flatMap(({ pages }) =>
+      pages.flatMap(({ path, text }) =>
+        [...text.matchAll(/gh search[^\n`]*/g)].map(([command]) => ({
+          file: path.slice(SKILLS.length + 1).replaceAll('\\', '/'),
+          command,
+        })),
+      ),
+    );
+
+    const missingRepo = searches
+      .filter(({ command }) => !command.includes('--repo'))
+      .map(({ file, command }) => `${file}: ${command}`);
+
+    const worktrees = skills
+      .filter(({ name }) => name !== 'gitflow')
+      .flatMap(({ pages }) =>
+        pages
+          .filter(({ text }) => text.includes('git worktree'))
+          .map(({ path, text }) => ({ file: path.slice(SKILLS.length + 1).replaceAll('\\', '/'), text })),
+      );
+
+    const missingWorktreeWarning = worktrees
+      .filter(({ text }) => !/gitflow|core\.hooksPath/.test(text))
+      .map(({ file }) => file);
+
+    expect(searches.length).toBeGreaterThan(0);
+    expect(worktrees.length).toBeGreaterThan(0);
+    expect(missingRepo).toEqual([]);
+    expect(missingWorktreeWarning).toEqual([]);
   });
 });
