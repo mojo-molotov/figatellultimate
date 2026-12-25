@@ -1,6 +1,6 @@
 ---
 name: test-families
-description: Write figatellultimate's tests in the right family and the right shape - scenarios in happy-dom on every push, the CLI's surface against the built binary, the same component files replayed in Chromium, Firefox and WebKit, the timing-heavy lab, type tests and fast-check properties - with what each family is for, how to write a test that is right in happy-dom and in a real browser, how to test a process and its signals, which test needs a build first, and the rules on timeouts, randomness and fixtures. Use this skill whenever you write, fix, move or review a test, add a regression test for a bug, a test passes in one environment and fails in another, a test is flaky or slow, or when the user asks how to test something here, even if they only say "add a test", "cover this" or "why does this fail in the browser".
+description: Use this skill whenever choosing a test layer, widening existing tests (`break-code.ts`), or writing regression tests.
 ---
 
 # Writing tests here
@@ -132,4 +132,8 @@ pnpm test:conformance                             # the feed and the sitemap in 
 pnpm test:coverage                            # a report on the pure code, never a threshold
 ```
 
-`references/sources.md` lists what this draws on.
+`references/sources.md` lists what this draws on. Also see:
+
+- **Widening existing tests & mutation checks**: [references/upkeep.md](references/upkeep.md) (`tooling/break-code.ts`).
+- **Bug reproduction & regression proofs**: [references/regression.md](references/regression.md).
+- **Extended test-integrity cases**: [references/integrity-cases.md](references/integrity-cases.md) (core invariants auto-load from `.claude/rules/tests.md`).

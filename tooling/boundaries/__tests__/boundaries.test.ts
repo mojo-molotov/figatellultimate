@@ -126,6 +126,30 @@ describe('boundary rules (negative fixtures)', () => {
     expect(eslintRuleIds(`${CORE}/coverage-ignore.ts`)).toContain('no-warning-comments');
   });
 
+  it('forbids console output in library packages while allowing it in CLIs and tests', async () => {
+    const eslint = new ESLint({
+      cwd: FIXTURES,
+      overrideConfigFile: true,
+      overrideConfig: createEslintConfig(FIXTURES),
+    });
+
+    const [libResult] = await eslint.lintText('console.log("hi");\n', {
+      filePath: join(FIXTURES, 'packages/core/src/clean.ts'),
+    });
+
+    const [testResult] = await eslint.lintText('console.log("hi");\n', {
+      filePath: join(FIXTURES, 'packages/core/src/__tests__/helper.ts'),
+    });
+
+    const [cliResult] = await eslint.lintText('console.log("hi");\n', {
+      filePath: join(FIXTURES, 'packages/cli/src/index.ts'),
+    });
+
+    expect(libResult?.messages.map((message) => message.ruleId)).toContain('no-console');
+    expect(testResult?.messages.map((message) => message.ruleId)).not.toContain('no-console');
+    expect(cliResult?.messages.map((message) => message.ruleId)).not.toContain('no-console');
+  });
+
   it('allows kit to compose adapters while forbidding lower layers from importing kit', () => {
     const core: WorkspacePackage = { name: '@figatellultimate/core', dir: 'packages/core', role: 'core' };
     const runtime: WorkspacePackage = { name: '@figatellultimate/ui', dir: 'packages/ui', role: 'runtime' };

@@ -1,6 +1,7 @@
 ---
 name: npm-release
-description: Release JavaScript/TypeScript libraries to npm the way the ecosystem does it today — tokenless trusted publishing (OIDC) from CI with provenance, optional staged publishing behind a human 2FA approval, changesets for monorepos, and verification of the exact tarballs that will ship (publint, attw, a clean install from a local registry) before anything reaches the registry. Use this skill whenever the user wants to publish, release or version an npm package or a monorepo of packages, set up or fix a release/publish workflow (GitHub Actions, changesets/action, release-please, semantic-release), move off NPM_TOKEN, configure npm trusted publishers or provenance, prepare a first public release, check that packages are publish-ready, cut a prerelease or beta, or recover from a bad publish — even when they just say "ship it to npm", "bump the version" or "why didn't my package publish".
+disable-model-invocation: true
+description: Use this skill whenever preparing, rehearsing, or executing a user-approved npm release with OIDC trusted publishing.
 ---
 
 # Releasing libraries to npm

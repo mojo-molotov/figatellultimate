@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user leaving while the work goes on, the user asking for a handoff document or for the todolist, raw notes left in TODO.md, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
+description: Use this skill whenever starting, resuming, or handing off a session, updating `TODO.md` (`todo.mts`), normalizing raw notes, or working away (`/afk on`).
 ---
 
 # Session Handoff

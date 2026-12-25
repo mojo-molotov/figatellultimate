@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Graphs, Packages, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Use this skill whenever triaging red or cancelled GitHub Actions runs, running `ci-report.mts`, or checking workflow status.
 ---
 
 # Triaging CI

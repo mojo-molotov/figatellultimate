@@ -1,6 +1,7 @@
 ---
 name: experiments
-description: Run figatellultimate's research - keep a backlog of experiments, choose the next one, try it small with its prediction written first, give a verdict, and turn what was learned into a test, a tool, a skill or an issue. Use this skill whenever the user asks to experiment, explore, research, try something new or push the limits, when a question can only be settled by trying, or when the planned work is done or waits on a machine.
+disable-model-invocation: true
+description: Use this skill whenever running prediction-first small research trials and logging results in the experiments journal.
 ---
 
 # Experiments

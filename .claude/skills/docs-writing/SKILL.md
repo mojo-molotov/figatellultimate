@@ -1,6 +1,6 @@
 ---
 name: docs-writing
-description: Write and edit the prose people read on a project's site, in French and English, so that it reads as written by a careful person and not generated - technical documentation pages (tutorials, how-to guides, reference, explanations), the home page and other editorial pages (landing, about, announcements), the troubleshooting page. Covers page type, headings, openings, sentence shape, the "slop" tells of generated text and their fixes, a scanner that flags them, and the site's mascots (the Corsicamons - which one, which mood, where, and how rarely). Use this skill whenever the user asks to write, rewrite, edit, review, shorten or "de-slop" a documentation page, a README section meant for readers, the home page or a landing page, adds or moves a Corsicamon or a speech bubble, documents an error or a fix, or complains that the site's text sounds generated, flat, pompous, dense or "slop", even if they only say "this page is bad" or "rewrite the intro".
+description: Use this skill whenever writing site docs, home/landing pages, package READMEs, mascots, or running `slop-scan.mts` / `readme-examples.mts`.
 ---
 
 # Writing documentation and site pages
@@ -141,6 +141,8 @@ Read the whole page once for each, fixing as you go:
 
 When a passage still reads as generated and no rule names why, describe the fault in one sentence and add it to `references/anti-slop.md`.
 
-## Sources
+## Sources & references
 
-The catalogue draws on Wikipedia's "Signs of AI writing", practitioners' anti-slop guides, Google's developer documentation style guide, the Diátaxis framework, The Economist's style guide via the journalistic-writing-style skill, and the documentation of well-known projects. All are listed in `references/sources.md`.
+- **Home & landing pages**: [references/home-copywriting.md](references/home-copywriting.md) and [references/home-research.md](references/home-research.md).
+- **Package & repo READMEs**: [references/readme-writing.md](references/readme-writing.md) and `scripts/readme-examples.mts`.
+- **Editorial sources**: Wikipedia's "Signs of AI writing", practitioners' anti-slop guides, Google's developer documentation style guide, the Diátaxis framework, The Economist's style guide, and well-known project docs — listed in `references/sources.md`.
