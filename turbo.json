@@ -65,14 +65,9 @@
       "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tooling/styling-surface.json",
-        "$TURBO_ROOT$/tooling/benchmarks.ts",
-        "$TURBO_ROOT$/tooling/benchmarks/caches.ts",
-        "$TURBO_ROOT$/tooling/sizes.ts",
-        "$TURBO_ROOT$/tooling/load-report.ts",
-        "$TURBO_ROOT$/tooling/boundaries/airy.ts",
-        "$TURBO_ROOT$/tooling/boundaries/environment.ts",
-        "$TURBO_ROOT$/tooling/boundaries/fragments.ts"
+        "$TURBO_ROOT$/tooling/**",
+        "!$TURBO_ROOT$/tooling/**/__tests__/**",
+        "!$TURBO_ROOT$/tooling/.tmp/**"
       ],
       "outputs": [".figatellultimate/**", ".next/types/**"]
     },
@@ -132,7 +127,14 @@
     },
     "//#test:tooling:unit": {
       "env": ["ALLURE"],
-      "inputs": ["tooling/**", "package.json", "pnpm-workspace.yaml", "packages/*/package.json"]
+      "inputs": [
+        "tooling/**",
+        "package.json",
+        "pnpm-workspace.yaml",
+        "packages/*/package.json",
+        "packages/core/src/content/code.ts",
+        "packages/core/src/shared/suggest.ts"
+      ]
     },
     "//#test:tooling:github": {
       "env": ["ALLURE"],
