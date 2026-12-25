@@ -355,6 +355,9 @@ describe('workspace invariants', () => {
   it('enables allure-vitest/reporter only in CI or when ALLURE=1 is set', () => {
     expect(reportersFor({})).toEqual(['default']);
     expect(reportersFor({ ALLURE: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: '' })).toEqual(['default']);
+    expect(reportersFor({ CI: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: 'false' })).toEqual(['default']);
     expect(reportersFor({ CI: 'true' })).toHaveLength(2);
     expect(reportersFor({ ALLURE: '1' })).toHaveLength(2);
   });
@@ -377,7 +380,13 @@ describe('workspace invariants', () => {
     ]);
 
     const ran: string[] = [];
+    let releaseA: (() => void) | undefined;
 
+    const waitForB = new Promise<void>((resolve) => {
+      releaseA = resolve;
+    });
+
+    // Step `a` cannot finish until step `b` starts, so a sequential runner would deadlock instead of passing.
     const failed = await runCheckWaves(
       [
         [
@@ -386,15 +395,23 @@ describe('workspace invariants', () => {
         ],
         [{ name: 'c', args: [] }],
       ],
-      (step) => {
+      async (step) => {
         ran.push(step.name);
 
-        return Promise.resolve({ name: step.name, exitCode: step.name === 'b' ? 1 : 0, output: '' });
+        if (step.name === 'a') await waitForB;
+
+        if (step.name === 'b') releaseA?.();
+
+        return { name: step.name, exitCode: 1, output: `${step.name} failed` };
       },
     );
 
     expect(failed.ok).toBe(false);
     expect(ran).toEqual(['a', 'b']);
+    expect(failed.outcomes.map((outcome) => ({ name: outcome.name, exitCode: outcome.exitCode }))).toEqual([
+      { name: 'a', exitCode: 1 },
+      { name: 'b', exitCode: 1 },
+    ]);
 
     const passed = await runCheckWaves([[{ name: 'a', args: [] }], [{ name: 'b', args: [] }]], (step) =>
       Promise.resolve({ name: step.name, exitCode: 0, output: '' }),

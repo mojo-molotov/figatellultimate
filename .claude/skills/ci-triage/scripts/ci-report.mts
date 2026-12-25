@@ -20,7 +20,7 @@
  *     - `--wait` polls each minute until every run has completed, so a single command replaces a hand-written loop.
  *
  * Limitations: the error patterns are vitest's, npm's, pnpm's and GitHub's own; a tool printing errors otherwise
- * shows nothing here, and its log is read with `gh api repos/{owner}/{repo}/actions/jobs/<id>/logs`.
+ * shows nothing here, and its log is read with `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`.
  */
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';

@@ -75,6 +75,9 @@ export function addTestTags(result: {
 /** Type of the Vitest `reporters` list returned by `reportersFor`. */
 export type VitestReporters = ['default'] | ['default', ['allure-vitest/reporter', Record<string, unknown>]];
 
+const isCiEnabled = (value: string | undefined): boolean =>
+  value !== undefined && value !== '' && value !== '0' && value.toLowerCase() !== 'false';
+
 /**
  * Selects Vitest reporters for the given environment: `'default'` alone locally, adding `'allure-vitest/reporter'`
  * in CI or when `ALLURE=1` is explicitly set.
@@ -86,7 +89,7 @@ export type VitestReporters = ['default'] | ['default', ['allure-vitest/reporter
  * reportersFor({ CI: 'true' });
  */
 export function reportersFor(env: Readonly<Record<string, string | undefined>> = process.env): VitestReporters {
-  const enableAllure = Boolean(env['CI'] || env['ALLURE'] === '1');
+  const enableAllure = isCiEnabled(env['CI']) || env['ALLURE'] === '1';
 
   if (!enableAllure) return ['default'];
 
