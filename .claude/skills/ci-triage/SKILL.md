@@ -17,7 +17,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Example app | `example.yml` | weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium, on two operating systems | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
 | Lighthouse | `lighthouse.yml` | weekly, dispatch | Lighthouse on the production deployment, scores informational | the measure-before-optimizing (references/lighthouse.md) skill |
 | Load test | `load.yml` | weekly, dispatch | 2,500 posts per locale against budgets | the job's own steps, rarely worth it locally |
-| macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm test`, `pnpm build`, `pnpm test:cli` on macOS |
+| macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm macos:local-proof --sha <sha> --run <id>` on macOS (or `pnpm test`, `pnpm build`, `pnpm test:cli`) |
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
 | Security | `security.yml` | weekly, dispatch | CodeQL on the code and the workflows, the tests of hostile input; an alert's place is in the Security tab only | `pnpm test:security` |
 | Graphs | `graphs.yml` | push to dev changing a package's `src/` or the generator, dispatch on dev | who imports whom, drawn for the reports' site | `pnpm graphs` |
@@ -55,7 +55,7 @@ Before a batch of `dev` goes to `main`, Browsers, Example app, macOS, Security a
 
    | Bucket | Signs | Fix |
    |---|---|---|
-   | Infra | annotation "not acquired by Runner", "capacity constraints"; cancelled before any step; a network error fetching a third-party tool that a re-run fetches | re-run the failed jobs once (`gh run rerun <id> --failed`); if it happens again, leave it to the next weekly run and say so. Never a code change, never a `timeout-minutes`: it counts running time, not queueing |
+   | Infra | annotation "not acquired by Runner", "capacity constraints"; cancelled before any step; a network error fetching a third-party tool that a re-run fetches | re-run the failed jobs once (`gh run rerun <id> --failed`); for a batch blocked by a zero-step `macos.yml` runner-acquisition timeout, run `pnpm macos:local-proof --sha <head> --run <id>` on a clean Mac (Policy A2: local Node 26 covers Node 26; add a separate `` `macos-node-24`: <why> `` line under `## Not green` if Node 24 also stalled); otherwise leave it to the next weekly run and say so. Never a code change, never a `timeout-minutes`: it counts running time, not queueing |
    | Regression | the last green run of that workflow on dev is older than a commit that touches what failed | reproduce with the table's command, write the failing test first, fix |
    | Environment | the same test passes locally or in another job of the matrix (happy-dom vs a browser, Linux vs macOS, a shell) | fix the test or the code so that both environments are right; `references/known-failures.md` |
    | Workflow | the job fails before its tests: a setup step, an install, a registry, an action | fix the YAML; its rules are checked by `tooling/__tests__/github-actions.test.ts` |

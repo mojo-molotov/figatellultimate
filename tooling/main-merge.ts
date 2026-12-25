@@ -34,9 +34,14 @@
  *     - The iPhone's check runs on a maintainer's Mac and leaves no trace on GitHub: nothing here asks for it.
  *     - GitHub's own button waits for `READY` only once `main` requires it, a setting of the repository.
  */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import process from 'node:process';
+
 import * as v from 'valibot';
 
 import { gitflowProblem, isTrain } from './gitflow.ts';
+import { MACOS_PROOF_STEPS, MACOS_RECEIPT_DIR, parseNotGreenProofLine, validateReceipt } from './macos-local-proof.ts';
 import {
   commitsBetween,
   isLearned,
@@ -86,7 +91,53 @@ function sectionOf(body: string, title: string): readonly string[] {
   return (next === -1 ? rest : rest.slice(0, next)).filter((line) => line !== '');
 }
 
-const workflowRuns = v.array(v.object({ status: v.string(), conclusion: v.nullable(v.string()) }));
+const workflowRuns = v.array(
+  v.object({ id: v.optional(v.number()), status: v.string(), conclusion: v.nullable(v.string()) }),
+);
+
+const workflowJobs = v.array(
+  v.object({
+    id: v.number(),
+    name: v.string(),
+    status: v.string(),
+    conclusion: v.nullable(v.string()),
+    steps: v.optional(
+      v.array(
+        v.object({
+          name: v.optional(v.string()),
+          status: v.string(),
+          conclusion: v.nullable(v.string()),
+        }),
+      ),
+      [],
+    ),
+  }),
+);
+
+const checkAnnotations = v.array(v.object({ message: v.string() }));
+
+const INFRA_RUNNER_PATTERN = /not acquired by Runner|capacity constraints/i;
+
+/** Injectable local-receipt reader seam used by `mergeToMain` when verifying `macos.yml` local proofs. */
+export interface MacosLocalSeam {
+  readonly readReceipt: (sha: string) => unknown;
+}
+
+const defaultMacosLocalSeam: MacosLocalSeam = {
+  readReceipt: (sha) => {
+    const receiptPath = join(process.cwd(), MACOS_RECEIPT_DIR, `${sha}.json`);
+
+    if (!existsSync(receiptPath)) return undefined;
+
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(receiptPath, 'utf8'));
+
+      return parsed;
+    } catch {
+      return undefined;
+    }
+  },
+};
 
 /** How a workflow stands on a commit: `success`, or why it is not green. */
 function stateOf(gh: Gh, workflow: string, head: string): string {
@@ -105,6 +156,139 @@ function stateOf(gh: Gh, workflow: string, head: string): string {
   if (last === undefined) return 'not run';
 
   return last.status === 'completed' ? (last.conclusion ?? 'no conclusion') : last.status;
+}
+
+/** Verifies a `macos.yml` `local-proof` line strictly against GitHub API infra-only evidence and the local receipt. */
+function macosLocalProofProblems(
+  gh: Gh,
+  notGreenLines: readonly string[],
+  proofLine: string,
+  head: string,
+  local: MacosLocalSeam,
+): readonly string[] {
+  const parsed = parseNotGreenProofLine(proofLine);
+
+  if (parsed === undefined)
+    return [
+      'macos.yml local-proof line is malformed: regenerate it with `pnpm macos:local-proof --sha <head> --run <id>`.',
+    ];
+
+  if (parsed.sha !== head) return [`macos.yml local-proof SHA (${parsed.sha}) does not match batch head (${head}).`];
+
+  if (!parsed.clean) return ['macos.yml local-proof reports a dirty working tree (clean=false).'];
+
+  for (const step of MACOS_PROOF_STEPS) {
+    if (parsed.steps[step] !== 0)
+      return [`macos.yml local-proof step "${step}" exited with ${String(parsed.steps[step])}.`];
+  }
+
+  const [last] = v.parse(
+    workflowRuns,
+    JSON.parse(
+      read(gh, [
+        'api',
+        `repos/{owner}/{repo}/actions/workflows/macos.yml/runs?head_sha=${head}`,
+        '--jq',
+        '[.workflow_runs[] | {id, status, conclusion}]',
+      ]),
+    ),
+  );
+
+  if (last === undefined || last.id === undefined)
+    return ['macos.yml has no completed GitHub Actions run on this head: dispatch macos.yml first.'];
+
+  if (last.status !== 'completed')
+    return [`macos.yml run #${String(last.id)} is ${last.status}: wait for it to finish before using local-proof.`];
+
+  if (last.conclusion === 'success') return [];
+
+  if (parsed.runId !== null && parsed.runId !== String(last.id))
+    return [`macos.yml local-proof names run ${parsed.runId}, but latest run on head is ${String(last.id)}.`];
+
+  const jobs = v.parse(
+    workflowJobs,
+    JSON.parse(
+      read(gh, [
+        'api',
+        `repos/{owner}/{repo}/actions/runs/${String(last.id)}/jobs`,
+        '--jq',
+        '[.jobs[] | {id, name, status, conclusion, steps: [(.steps // [])[] | {name, status, conclusion}]}]',
+      ]),
+    ),
+  );
+
+  const failedJobs = jobs.filter(({ conclusion }) => conclusion !== 'success' && conclusion !== 'skipped');
+
+  if (failedJobs.length === 0)
+    return [`macos.yml run #${String(last.id)} has no failed or cancelled jobs eligible for local-proof.`];
+
+  for (const job of failedJobs) {
+    const executed = job.steps.filter((step) => step.conclusion !== null || step.status !== 'queued');
+
+    if (executed.length > 0)
+      return [
+        `macos.yml job "${job.name}" executed ${String(executed.length)} step(s): local-proof is strictly forbidden for real test or build failures.`,
+      ];
+
+    if (job.conclusion !== 'cancelled') {
+      const annotations = v.parse(
+        checkAnnotations,
+        JSON.parse(
+          read(gh, [
+            'api',
+            `repos/{owner}/{repo}/check-runs/${String(job.id)}/annotations`,
+            '--jq',
+            '[.[] | {message}]',
+          ]),
+        ),
+      );
+
+      if (!annotations.some(({ message }) => INFRA_RUNNER_PATTERN.test(message)))
+        return [
+          `macos.yml job "${job.name}" (${job.conclusion ?? 'unknown'}) lacks a runner-acquisition infra annotation.`,
+        ];
+    }
+  }
+
+  const receipt = validateReceipt(local.readReceipt(head));
+
+  if (receipt === undefined)
+    return [`Missing or invalid local macOS proof receipt at ${MACOS_RECEIPT_DIR}/${head}.json.`];
+
+  if (receipt.sha !== head) return [`Local receipt SHA (${receipt.sha}) does not match batch head (${head}).`];
+
+  if (!receipt.cleanBefore || !receipt.cleanAfter) return ['Local macOS proof receipt reports a dirty working tree.'];
+
+  if (receipt.platform !== parsed.platform || receipt.nodeMajor !== parsed.nodeMajor)
+    return ['Local macOS proof receipt does not match the platform or Node version in "## Not green".'];
+
+  for (const step of MACOS_PROOF_STEPS) {
+    if (receipt.steps[step] !== 0) return [`Local macOS proof receipt recorded non-zero exit code for step "${step}".`];
+  }
+
+  const failedMajors = [
+    ...new Set(
+      failedJobs.flatMap(({ name }) => {
+        const match = /Node\s+(\d+)/i.exec(name);
+
+        return match?.[1] === undefined ? [] : [Number.parseInt(match[1], 10)];
+      }),
+    ),
+  ];
+
+  const uncovered = failedMajors.filter((major) => major !== receipt.nodeMajor);
+
+  const missingAck = uncovered.filter(
+    (major) =>
+      !notGreenLines.some((line) => new RegExp(`^(?:[-*] )?\`macos-node-${String(major)}\`:\\s*\\S`).test(line)),
+  );
+
+  if (missingAck.length > 0)
+    return [
+      `macos.yml local-proof ran on Node ${String(receipt.nodeMajor)}, leaving ${missingAck.map((m) => `\`macos-node-${String(m)}\``).join(', ')} uncovered: add an explicit separate line under "## Not green" acknowledging each uncovered leg.`,
+    ];
+
+  return [];
 }
 
 /** The trains whose merge is among these commits, by the subject GitHub gives it. */
@@ -136,13 +320,24 @@ function lessonProblems(gh: Gh, body: string, head: string, skills: readonly str
   });
 }
 
-function batchProblems(gh: Gh, body: string, head: string, skills: readonly string[]): readonly string[] {
+function batchProblems(
+  gh: Gh,
+  body: string,
+  head: string,
+  skills: readonly string[],
+  local: MacosLocalSeam,
+): readonly string[] {
   const added = commitsBetween(gh, 'dev', head).commits;
-  const aside = sectionOf(body, 'Not green').flatMap((line) => /^(?:[-*] )?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
+  const notGreenLines = sectionOf(body, 'Not green');
+  const macosProofLine = notGreenLines.find((line) => /^(?:[-*]\s+)?`macos\.yml`:\s+local-proof\b/i.test(line));
+  const aside = notGreenLines.flatMap((line) => /^(?:[-*] )?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
 
   const late = BATCH_WORKFLOWS.filter((workflow) => !aside.includes(workflow))
     .map((workflow) => ({ workflow, state: stateOf(gh, workflow, head) }))
     .filter(({ state }) => state !== 'success');
+
+  const macosProofErrors =
+    macosProofLine === undefined ? [] : macosLocalProofProblems(gh, notGreenLines, macosProofLine, head, local);
 
   return [
     ...(added.length === 0
@@ -154,6 +349,7 @@ function batchProblems(gh: Gh, body: string, head: string, skills: readonly stri
       ? []
       : ['Its description says nothing under "## Tests reviewed": go through the tests changed since the last batch.']),
     ...lessonProblems(gh, body, head, skills),
+    ...macosProofErrors,
     ...(late.length === 0
       ? []
       : [
@@ -189,6 +385,7 @@ function versionProblems(gh: Gh, number: string): readonly string[] {
  * @param seen - The head that was read, by 12 characters of its SHA at least.
  * @param skills - The names of the repository's skills, which a hotfix's review and a batch's lessons may name.
  * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @param local - Reads local macOS fallback receipts: a seam for the tests.
  * @returns Why it did not merge; nothing once it is in `main`.
  * @throws When GitHub cannot be read, or refuses the status.
  *
@@ -200,6 +397,7 @@ export function mergeToMain(
   seen: string,
   skills: readonly string[],
   gh: Gh = runGh,
+  local: MacosLocalSeam = defaultMacosLocalSeam,
 ): readonly string[] {
   const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
 
@@ -220,7 +418,7 @@ export function mergeToMain(
 
   const problems = [
     ...(headRefName.startsWith('batch/')
-      ? batchProblems(gh, body, headRefOid, skills)
+      ? batchProblems(gh, body, headRefOid, skills, local)
       : headRefName.startsWith('hotfix/')
         ? reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'main', last, headRefOid), 'main')
         : versionProblems(gh, number)),
