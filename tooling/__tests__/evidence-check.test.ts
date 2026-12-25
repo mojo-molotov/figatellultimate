@@ -138,18 +138,21 @@ describe('reviewing the current issue against a PR head', () => {
       if (joined.includes('/issues/34/comments'))
         return {
           status: 0,
-          stdout: JSON.stringify([
-            { id: 700, body: '## Verification for issue #12 and PR #34\nold', html_url: 'https://pr' },
-          ]),
+          stdout: [
+            JSON.stringify({ id: 699, body: 'unrelated comment', html_url: 'https://other' }),
+            JSON.stringify({ id: 700, body: '## Verification for issue #12 and PR #34\nold', html_url: 'https://pr' }),
+          ].join('\n'),
           stderr: '',
         };
 
       if (joined.includes('/issues/12/comments'))
         return {
           status: 0,
-          stdout: JSON.stringify([
-            { id: 800, body: '## Verification for issue #12 and PR #34\nold', html_url: 'https://issue' },
-          ]),
+          stdout: JSON.stringify({
+            id: 800,
+            body: '## Verification for issue #12 and PR #34\nold',
+            html_url: 'https://issue',
+          }),
           stderr: '',
         };
 

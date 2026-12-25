@@ -90,10 +90,20 @@ describe('runProjectMove', () => {
         return ok({ fields: [{ id: 'PVTF_7', name: 'Status', options: BOARD_B.statusOptions }] });
 
       if (call.startsWith('project item-list 3'))
-        return ok({ items: [{ id: 'PVTI_3', status: 'Todo', content: { number: 42 } }] });
+        return ok({
+          items: [
+            { id: 'PVTI_PR', status: 'Todo', content: { number: 42, type: 'PullRequest', repository: 'owner/repo' } },
+            { id: 'PVTI_OTHER', status: 'Todo', content: { number: 42, type: 'Issue', repository: 'other/repo' } },
+            { id: 'PVTI_3', status: 'Todo', content: { number: 42, type: 'Issue', repository: 'owner/repo' } },
+          ],
+        });
 
       if (call.startsWith('project item-list 7'))
-        return ok({ items: [{ id: 'PVTI_7', status: 'In Progress', content: { number: 42 } }] });
+        return ok({
+          items: [
+            { id: 'PVTI_7', status: 'In Progress', content: { number: 42, type: 'Issue', repository: 'owner/repo' } },
+          ],
+        });
 
       mutations.push(call);
 

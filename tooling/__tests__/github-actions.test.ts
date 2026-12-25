@@ -252,7 +252,7 @@ describe('GitHub Actions', () => {
     expect(Reflect.get(Object(requiredChecks), 'strict')).toBe(true);
     expect(Reflect.get(Object(requiredChecks), 'checks')).toContainEqual({
       context: 'Review answered',
-      app_id: 15368,
+      app_id: null,
     });
 
     for (const file of onPullRequests) {

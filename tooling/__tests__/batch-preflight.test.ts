@@ -73,7 +73,11 @@ describe('runBatchPreflight', () => {
         if (args[0] === 'merge-base') return { status: mainAncestor ? 0 : 1, stdout: '', stderr: '' };
 
         if (args[0] === 'diff')
-          return { status: 0, stdout: 'tooling/batch-preflight.ts\ndocs/README.md\n', stderr: '' };
+          return {
+            status: 0,
+            stdout: 'tooling/batch-preflight.ts\0packages/ui/button.test.tsx\0docs/README.md\0',
+            stderr: '',
+          };
 
         if (args[0] === 'log') return { status: 0, stdout: 'feat(tooling): add preflight\n', stderr: '' };
 
@@ -111,11 +115,26 @@ describe('runBatchPreflight', () => {
     };
   }
 
-  it('returns exit 0 when ready, exit 1 when blockers remain, and exit 2 on invalid ref', () => {
-    expect(runBatchPreflight({ ref: 'origin/dev' }, fakeDeps()).exitCode).toBe(0);
+  it('returns exit 0 when ready, exit 1 when blockers remain, and exit 2 on invalid ref or git diff failure', () => {
+    const ready = runBatchPreflight({ ref: 'origin/dev' }, fakeDeps());
+
+    expect(ready.exitCode).toBe(0);
+    expect(ready.report?.changedTestFiles).toContain('packages/ui/button.test.tsx');
     expect(runBatchPreflight({ ref: 'origin/dev' }, fakeDeps({ macosState: 'failure' })).exitCode).toBe(1);
     expect(runBatchPreflight({ ref: 'origin/dev' }, fakeDeps({ lesson: 'later: encode rule' })).exitCode).toBe(1);
     expect(runBatchPreflight({ ref: 'origin/dev' }, fakeDeps({ mainAncestor: false })).exitCode).toBe(1);
     expect(runBatchPreflight({ ref: '--bad' }, fakeDeps()).exitCode).toBe(2);
+
+    const brokenGit = fakeDeps();
+
+    expect(
+      runBatchPreflight(
+        { ref: 'origin/dev' },
+        {
+          ...brokenGit,
+          git: (args) => (args[0] === 'diff' ? { status: 128, stdout: '', stderr: 'fatal' } : brokenGit.git(args)),
+        },
+      ).exitCode,
+    ).toBe(2);
   });
 });

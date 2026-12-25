@@ -71,7 +71,14 @@ const itemListSchema = v.object({
     v.object({
       id: v.string(),
       status: v.nullish(v.string(), null),
-      content: v.nullish(v.object({ number: v.optional(v.number()) }), null),
+      content: v.nullish(
+        v.object({
+          number: v.optional(v.number()),
+          type: v.optional(v.string()),
+          repository: v.optional(v.string()),
+        }),
+        null,
+      ),
     }),
   ),
 });
@@ -155,15 +162,21 @@ export function planProjectMoves(
   return { moves, errors };
 }
 
-function readBoard(gh: Gh, owner: string, projectNumber: number, issue: number): ProjectBoardState {
+function readBoard(
+  gh: Gh,
+  projectOwner: string,
+  repoFullName: string,
+  projectNumber: number,
+  issue: number,
+): ProjectBoardState {
   const proj = v.parse(
     projectViewSchema,
-    JSON.parse(read(gh, ['project', 'view', String(projectNumber), '--owner', owner, '--format', 'json'])),
+    JSON.parse(read(gh, ['project', 'view', String(projectNumber), '--owner', projectOwner, '--format', 'json'])),
   );
 
   const fields = v.parse(
     fieldListSchema,
-    JSON.parse(read(gh, ['project', 'field-list', String(projectNumber), '--owner', owner, '--format', 'json'])),
+    JSON.parse(read(gh, ['project', 'field-list', String(projectNumber), '--owner', projectOwner, '--format', 'json'])),
   );
 
   const statusField = fields.fields.find(({ name }) => name === 'Status');
@@ -176,7 +189,7 @@ function readBoard(gh: Gh, owner: string, projectNumber: number, issue: number):
         'item-list',
         String(projectNumber),
         '--owner',
-        owner,
+        projectOwner,
         '--limit',
         '1000',
         '--format',
@@ -185,7 +198,14 @@ function readBoard(gh: Gh, owner: string, projectNumber: number, issue: number):
     ),
   );
 
-  const match = items.items.find((entry) => entry.content?.number === issue);
+  const wantedRepo = repoFullName.toLowerCase();
+
+  const match = items.items.find(
+    (entry) =>
+      entry.content?.number === issue &&
+      entry.content.type === 'Issue' &&
+      entry.content.repository?.toLowerCase() === wantedRepo,
+  );
 
   return {
     projectNumber,
@@ -236,16 +256,11 @@ export function runProjectMove(
     return { exitCode: 2, message: 'Cannot combine --assign-me and --unassign-me.', moves: [], assignee: null };
 
   const issueNumber = Number.parseInt(options.issue, 10);
-
-  let owner = options.owner;
-  let repoName = '';
-
-  if (owner === undefined || options.project === undefined) {
-    const repo = v.parse(ownerSchema, JSON.parse(read(gh, ['repo', 'view', '--json', 'owner,name'])));
-
-    owner ??= repo.owner.login;
-    repoName = repo.name;
-  }
+  const repo = v.parse(ownerSchema, JSON.parse(read(gh, ['repo', 'view', '--json', 'owner,name'])));
+  const repoOwner = repo.owner.login;
+  const repoName = repo.name;
+  const projectOwner = options.owner ?? repoOwner;
+  const repoFullName = `${repoOwner}/${repoName}`;
 
   let projectNumbers: number[];
 
@@ -263,7 +278,7 @@ export function runProjectMove(
           '-f',
           `query=${query}`,
           '-f',
-          `owner=${owner}`,
+          `owner=${repoOwner}`,
           '-f',
           `name=${repoName}`,
           '-F',
@@ -277,7 +292,10 @@ export function runProjectMove(
     projectNumbers = [...new Set(nodes.map(({ project }) => project.number))].sort((a, b) => a - b);
   }
 
-  const boards = projectNumbers.map((projectNumber) => readBoard(gh, owner, projectNumber, issueNumber));
+  const boards = projectNumbers.map((projectNumber) =>
+    readBoard(gh, projectOwner, repoFullName, projectNumber, issueNumber),
+  );
+
   const { moves, errors } = planProjectMoves(issueNumber, options.status, boards);
 
   if (errors.length > 0) return { exitCode: 1, message: errors.join('\n'), moves: [], assignee: null };

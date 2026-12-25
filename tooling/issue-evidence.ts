@@ -113,7 +113,7 @@ function readReview(issue: string, pr: string): Review {
 }
 
 const KINDS = ['test', 'command', 'file', 'screenshot', 'human'] as const;
-const commentSchema = v.array(v.object({ id: v.number(), body: v.string(), html_url: v.optional(v.string(), '') }));
+const commentEntrySchema = v.object({ id: v.number(), body: v.string(), html_url: v.optional(v.string(), '') });
 
 /**
  * Applies repeatable `--set <1-based-index>:<kind>:<true|false>:<evidence>` entries onto an `evidenceTemplate`
@@ -187,18 +187,16 @@ export function postEvidence(
 
   const publishOne = (kind: 'pr' | 'issue', number: number): string => {
     if (options.updateExisting === true) {
-      const comments = v.parse(
-        commentSchema,
-        JSON.parse(
-          read(gh, [
-            'api',
-            '--paginate',
-            `repos/{owner}/{repo}/issues/${String(number)}/comments`,
-            '--jq',
-            '[.[] | {id, body, html_url}]',
-          ]),
-        ),
-      );
+      const comments = read(gh, [
+        'api',
+        '--paginate',
+        `repos/{owner}/{repo}/issues/${String(number)}/comments?per_page=100`,
+        '--jq',
+        '.[] | {id, body, html_url}',
+      ])
+        .split(/\r?\n/)
+        .filter((line) => line.trim() !== '')
+        .map((line) => v.parse(commentEntrySchema, JSON.parse(line)));
 
       const existing = [...comments].reverse().find(({ body }) => body.startsWith(heading));
 
