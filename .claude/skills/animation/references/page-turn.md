@@ -100,7 +100,7 @@ Black on light paper, white on dark paper: a dark page shows its bend by what sh
 
 The logic held through the three models:
 
-- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. A page that turns alone, and the ends of the book, are apart: [what the model cannot do](#what-the-model-cannot-do).
+- Sheet `n` has page `n` on its front and page `n + 1` on its back; the base shows the last one. A page that turns alone is apart ([what the model cannot do](#what-the-model-cannot-do)), as are [the ends of the book](#the-ends-of-the-book).
 - Each has a position and a speed, updated at each frame. It never overtakes the one before it. A new destination adds sheets under the stack or sends some back; one on the other side closes the stack first.
 - The time depends on how many pages turn: [how long it lasts](#how-long-it-lasts). Seven pages in under two seconds were too fast.
 - From four pages on (from two at first), the book opens one page too far, slows, hangs, and that page comes back with the destination on it. A shorter jump goes nowhere past its target.
