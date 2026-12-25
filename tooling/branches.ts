@@ -31,6 +31,7 @@
  * user's to decide.
  */
 import { spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
@@ -204,13 +205,25 @@ interface WorktreePlan {
   readonly reason: string;
 }
 
+const canonicalPath = (target: string): string => {
+  let normalized: string;
+
+  try {
+    normalized = realpathSync(target);
+  } catch {
+    normalized = resolve(target);
+  }
+
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+};
+
 /**
  * Classifies merged branches currently checked out in linked worktrees so `--worktrees --delete` removes only clean
- * linked worktrees outside the current checkout.
+ * linked worktrees outside the active checkout and main worktree.
  *
  * @param verdicts - Verdicts produced by `judgeBranches`.
  * @param isClean - Returns `true` when the given worktree path has a clean `git status --porcelain`.
- * @param currentRoot - Current checkout root (never removed).
+ * @param protectedRoots - Current checkout top-level (and main worktree root), never removed.
  * @returns One plan entry per merged branch held by a linked worktree.
  *
  * @example
@@ -219,14 +232,14 @@ interface WorktreePlan {
 export function planWorktreeCleanup(
   verdicts: readonly Verdict[],
   isClean: (worktreePath: string) => boolean,
-  currentRoot: string,
+  protectedRoots: string | readonly string[],
 ): readonly WorktreePlan[] {
-  const current = resolve(currentRoot);
+  const roots = new Set((typeof protectedRoots === 'string' ? [protectedRoots] : protectedRoots).map(canonicalPath));
 
   return verdicts.flatMap((entry): WorktreePlan[] => {
     if (entry.on !== 'machine' || entry.worktree === undefined || !entry.why.startsWith('merged by #')) return [];
 
-    if (resolve(entry.worktree) === current)
+    if (roots.has(canonicalPath(entry.worktree)))
       return [
         {
           branch: entry.name,
@@ -276,7 +289,14 @@ function main(options: {
     return res.status === 0 && res.stdout.trim() === '';
   };
 
-  const worktreePlans = options.worktrees ? planWorktreeCleanup(verdicts, isCleanWorktree, process.cwd()) : [];
+  const toplevel = run('git', 'rev-parse', '--show-toplevel').trim();
+
+  const mainWorktree = lines(run('git', 'worktree', 'list', '--porcelain'))
+    .find((line) => line.startsWith('worktree '))
+    ?.slice('worktree '.length);
+
+  const protectedRoots = mainWorktree === undefined ? [toplevel] : [toplevel, mainWorktree];
+  const worktreePlans = options.worktrees ? planWorktreeCleanup(verdicts, isCleanWorktree, protectedRoots) : [];
   const removableByBranch = new Map(worktreePlans.filter((plan) => plan.removable).map((plan) => [plan.branch, plan]));
   const hooksOk = options.checkHooks ? areHooksOurs(process.cwd()) : null;
 
@@ -333,6 +353,8 @@ function main(options: {
 }
 
 if (import.meta.main) {
+  let options: Parameters<typeof main>[0];
+
   try {
     const { values } = parseArgs({
       allowPositionals: false,
@@ -345,15 +367,26 @@ if (import.meta.main) {
       },
     });
 
-    main({
+    options = {
       isDeleting: values.delete === true,
       fetch: values.fetch === true,
       worktrees: values.worktrees === true,
       checkHooks: values['check-hooks'] === true,
       json: values.json === true,
-    });
+    };
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write('Usage: pnpm branches [--fetch] [--worktrees] [--check-hooks] [--delete] [--json]\n');
     process.exitCode = 2;
+    options = { isDeleting: false, fetch: false, worktrees: false, checkHooks: false, json: false };
+  }
+
+  if (process.exitCode !== 2) {
+    try {
+      main(options);
+    } catch (error) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    }
   }
 }

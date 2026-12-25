@@ -174,6 +174,8 @@ const defaultDeps: BatchPreflightDeps = {
   git: (args) => {
     const result = spawnSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
+    if (result.error !== undefined) return { status: 1, stdout: '', stderr: result.error.message };
+
     return { status: result.status, stdout: result.stdout, stderr: result.stderr };
   },
   gh: runGh,
@@ -181,6 +183,7 @@ const defaultDeps: BatchPreflightDeps = {
 
 const isTestPath = (path: string): boolean =>
   path.includes('__tests__') ||
+  /\.test\.[cm]?tsx?$/.test(path) ||
   path.startsWith('tooling/') ||
   path.startsWith('examples/next/scripts/') ||
   /^vitest.*\.config\.ts$/.test(path);
@@ -247,25 +250,20 @@ export function runBatchPreflight(
     return lessons.length === 0 ? [] : [{ train, lessons }];
   });
 
-  const diffRes = deps.git(['diff', '--name-only', '--no-renames', `origin/main...${headSha}`]);
+  const diffRes = deps.git(['diff', '--name-only', '--no-renames', '-z', `origin/main...${headSha}`]);
 
-  const changedTestFiles =
-    diffRes.status === 0
-      ? diffRes.stdout
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter((line) => line !== '' && isTestPath(line))
-      : [];
+  if (diffRes.status !== 0) return { exitCode: 2, message: `git diff failed: ${diffRes.stderr.trim()}` };
+
+  const changedTestFiles = diffRes.stdout.split('\0').filter((line) => line !== '' && isTestPath(line));
 
   const logRes = deps.git(['log', '--no-merges', '--format=%s', `origin/main..${headSha}`]);
 
-  const subjects =
-    logRes.status === 0
-      ? logRes.stdout
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter((line) => line !== '')
-      : [];
+  if (logRes.status !== 0) return { exitCode: 2, message: `git log failed: ${logRes.stderr.trim()}` };
+
+  const subjects = logRes.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
 
   const openPrs = v
     .parse(

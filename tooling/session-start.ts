@@ -9,8 +9,8 @@
  *     - Never prints `TODO.md` contents (only its first-line timestamp when present), respecting the local-state rule.
  *     - Read-only and bounded: caps displayed open PRs to 5 with an explicit overflow count so session startup stays
  *       compact.
- *     - Deterministic exit codes: `0` when collected cleanly; `1` when detached HEAD or dirty/unreadable git state
- *       needs attention; `2` on invalid CLI arguments.
+ *     - Deterministic exit codes: `0` when collected cleanly on an attached branch with valid hooks; `1` when detached
+ *       HEAD, hook drift, or unreadable git state needs attention; `2` on invalid CLI arguments.
  *
  * Invariants, checked by `__tests__/session-start.test.ts`:
  *     - Output stays compact (<= 15 lines even with many open PRs) and never prints `TODO.md` task lines.
@@ -110,6 +110,8 @@ const defaultDeps: SessionStartDeps = {
   run: (command, args) => {
     const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 
+    if (result.error !== undefined) return { status: 1, stdout: '', stderr: result.error.message };
+
     return { status: result.status, stdout: result.stdout, stderr: result.stderr };
   },
   exists: (path) => existsSync(path),
@@ -147,8 +149,9 @@ export function collectSessionStart(deps: SessionStartDeps = defaultDeps): {
   const head = headRes.stdout.trim();
   const statusRes = deps.run('git', ['status', '--porcelain']);
 
-  const dirtyFiles =
-    statusRes.status === 0 ? statusRes.stdout.split(/\r?\n/).filter((line) => line.trim() !== '').length : 0;
+  if (statusRes.status !== 0) return { exitCode: 1, message: `Git status check failed: ${statusRes.stderr.trim()}` };
+
+  const dirtyFiles = statusRes.stdout.split(/\r?\n/).filter((line) => line.trim() !== '').length;
 
   const syncRes = deps.run('git', ['rev-list', '--left-right', '--count', 'dev...origin/dev']);
   const devSync = syncRes.status === 0 ? syncRes.stdout.trim().replace(/\s+/, '/') : 'unknown';

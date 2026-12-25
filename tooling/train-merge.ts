@@ -15,8 +15,8 @@
  *       `main-merge.ts` refuses a batch while any `later:` lesson remains unencoded.
  *     - Every non-proof pass row in `## Review` must correspond to an immutable SHA-pinned `review-record/v1` PR
  *       comment or review body, closing the `reviews=0, comments=0` loophole.
- *     - `--check <pull request>` validates the review read-only so the non-agent GitHub Actions workflow
- *       (`.github/workflows/review-answered.yml`) reports `Review answered` under pinned `app_id: 15368`.
+ *     - `--check <pull request>` validates the review read-only so CI can enforce `Review answered` deterministically
+ *       without merging.
  *     - Two passes are enough, and the last one's fixes merge without another: each more pass read only the fixes of
  *       the one before, and held finished work back for hours. So the commits since are compared with those fixes.
  *     - A proof stands for what it names, and for the branch it joins merged in, never for all that boarded before it:
@@ -102,7 +102,9 @@ const defaultHasFile = (path: string): boolean => existsSync(join(REPO_ROOT, pat
 export function reviewRecordsIn(bodies: readonly string[]): readonly ReviewRecord[] {
   const records: ReviewRecord[] = [];
 
-  for (const body of bodies) {
+  for (const raw of bodies) {
+    const body = raw.replace(/^[ \t]*`{3,}[^\n]*\n[\s\S]*?^[ \t]*`{3,}[ \t]*$/gm, '');
+
     for (const match of body.matchAll(/<!--\s*review-record\/v1\r?\n([\s\S]*?)-->/g)) {
       const fields = new Map<string, string>();
 
@@ -420,8 +422,6 @@ export function reviewProblems(
   return problems;
 }
 
-const commentBody = v.object({ body: v.string() });
-
 const pullRequest = v.object({
   state: v.string(),
   baseRefName: v.string(),
@@ -429,16 +429,16 @@ const pullRequest = v.object({
   headRefOid: v.pipe(v.string(), v.length(40)),
   isCrossRepository: v.boolean(),
   body: v.string(),
-  comments: v.optional(v.array(commentBody), []),
-  reviews: v.optional(v.array(commentBody), []),
 });
+
+const ndjsonBody = v.object({ body: v.nullish(v.string(), '') });
 
 /**
  * What GitHub says of a pull request to merge.
  *
  * @param gh - Runs GitHub's command line.
  * @param number - The pull request's.
- * @returns Its state, its branches, its head, its description, and its PR comments/reviews.
+ * @returns Its state, its branches, its head, and its description.
  * @throws When GitHub cannot be read.
  *
  * @example
@@ -448,15 +448,40 @@ export const pullRequestOf = (gh: Gh, number: string): v.InferOutput<typeof pull
   v.parse(
     pullRequest,
     JSON.parse(
-      read(gh, [
-        'pr',
-        'view',
-        number,
-        '--json',
-        'state,baseRefName,headRefName,headRefOid,isCrossRepository,body,comments,reviews',
-      ]),
+      read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid,isCrossRepository,body']),
     ),
   );
+
+/** Fetches every PR issue-comment and review body with full pagination (avoids `gh pr view`'s 100-item cap). */
+function reviewBodiesOf(gh: Gh, number: string): readonly string[] {
+  const parseLines = (raw: string): readonly string[] =>
+    raw
+      .split(/\r?\n/)
+      .filter((line) => line.trim() !== '')
+      .map((line) => v.parse(ndjsonBody, JSON.parse(line)).body);
+
+  const comments = parseLines(
+    read(gh, [
+      'api',
+      '--paginate',
+      `repos/{owner}/{repo}/issues/${number}/comments?per_page=100`,
+      '--jq',
+      '.[] | {body}',
+    ]),
+  );
+
+  const reviews = parseLines(
+    read(gh, [
+      'api',
+      '--paginate',
+      `repos/{owner}/{repo}/pulls/${number}/reviews?per_page=100`,
+      '--jq',
+      '.[] | {body}',
+    ]),
+  );
+
+  return [...comments, ...reviews];
+}
 
 const comparison = v.object({
   status: v.string(),
@@ -661,7 +686,7 @@ const hasLaterLesson = (body: string): boolean => {
 
 /**
  * Validates a train (or `main` back-merge) pull request's review table, SHA-pinned `review-record/v1` comments, and
- * `later:` debt cap strictly read-only, without mutating GitHub. Used by `.github/workflows/review-answered.yml`.
+ * `later:` debt cap strictly read-only, without mutating GitHub.
  *
  * @param number - The pull request's number.
  * @param skills - Names of the repository's skills.
@@ -678,10 +703,7 @@ export function checkTrainReview(
   gh: Gh = runGh,
   context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
 ): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body, comments, reviews } = pullRequestOf(
-    gh,
-    number,
-  );
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
@@ -692,7 +714,7 @@ export function checkTrainReview(
 
   if (headRefName === 'main') return [];
 
-  const records = reviewRecordsIn([...comments.map((c) => c.body), ...reviews.map((r) => r.body)]);
+  const records = reviewRecordsIn(reviewBodiesOf(gh, number));
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
 
   return reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
@@ -721,10 +743,7 @@ export function mergeTrain(
   gh: Gh = runGh,
   context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
 ): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body, comments, reviews } = pullRequestOf(
-    gh,
-    number,
-  );
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
@@ -735,7 +754,7 @@ export function mergeTrain(
 
   const checks = checksOf(gh, number);
   const late = checkProblems(checks);
-  const records = reviewRecordsIn([...comments.map((c) => c.body), ...reviews.map((r) => r.body)]);
+  const records = headRefName === 'main' ? [] : reviewRecordsIn(reviewBodiesOf(gh, number));
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
 
   const problems = [

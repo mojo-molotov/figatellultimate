@@ -212,6 +212,12 @@ function github(
           }),
         );
 
+      if (call.includes('/issues/7/comments'))
+        return ok((change.comments ?? defaultComments).map((entry) => JSON.stringify(entry)).join('\n'));
+
+      if (call.includes('/pulls/7/reviews'))
+        return ok((change.reviews ?? []).map((entry) => JSON.stringify(entry)).join('\n'));
+
       if (call.startsWith('pr view'))
         return ok(
           JSON.stringify({
@@ -221,8 +227,6 @@ function github(
             headRefOid: HEAD,
             isCrossRepository: false,
             body: change.body ?? body(found, clean),
-            comments: change.comments ?? defaultComments,
-            reviews: change.reviews ?? [],
           }),
         );
 
@@ -306,8 +310,9 @@ it('the gitflow skill shows the table the command reads', () => {
 });
 
 describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --check mode', () => {
-  it('parses valid review-record/v1 blocks and refuses trains missing matching SHA-pinned PR comments', () => {
-    const parsed = reviewRecordsIn([recordComment('1', OLDER, 3), '<!-- review-record/v1\nbroken\n-->']);
+  it('parses valid review-record/v1 blocks, ignores fenced examples, and refuses trains missing matching SHA-pinned PR comments', () => {
+    const fencedExample = `\`\`\`yaml\n${recordComment('9', HEAD.slice(0, 12), 0)}\n\`\`\``;
+    const parsed = reviewRecordsIn([recordComment('1', OLDER, 3), fencedExample, '<!-- review-record/v1\nbroken\n-->']);
 
     expect(parsed).toEqual([{ pass: '1', head: OLDER, reviewer: 'antigravity', findings: 3, verdict: 'needs-fixes' }]);
 

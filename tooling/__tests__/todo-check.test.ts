@@ -133,5 +133,22 @@ describe('narrowed GitHub lookups in todo.mts', () => {
     expect(calls.some((call) => call.includes('--limit 3000'))).toBe(false);
     expect(calls.some((call) => call.includes('issueOrPullRequest(number: 7)'))).toBe(true);
     expect(calls.some((call) => call.includes('issueOrPullRequest(number: 42)'))).toBe(true);
+
+    // Nonexistent #999999 returns GraphQL NOT_FOUND alongside valid data and does not abort the batch.
+    const partial = fetchClosedNumbers([7, 999999], (args) => {
+      if (args[0] === 'repo')
+        return { status: 0, stdout: JSON.stringify({ owner: { login: 'owner' }, name: 'repo' }), stderr: '' };
+
+      return {
+        status: 1,
+        stdout: JSON.stringify({
+          data: { repository: { n7: { state: 'CLOSED' }, n999999: null } },
+          errors: [{ type: 'NOT_FOUND', message: 'Could not resolve' }],
+        }),
+        stderr: 'gh: Could not resolve',
+      };
+    });
+
+    expect(partial).toEqual(new Set([7]));
   });
 });

@@ -23,7 +23,7 @@
  * Limitations:
  *     - A request that never became a line, nor named a link, is not seen: rereading the messages is the only way.
  */
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -200,10 +200,11 @@ export function referencedNumbers(todo: string): readonly number[] {
 
 /**
  * Fetches the closed/merged subset of ONLY the specific issue/PR numbers present in `TODO.md` using batched GraphQL
- * lookups instead of listing thousands of historical closed items.
+ * lookups instead of listing thousands of historical closed items. Missing `#<n>` numbers returning GraphQL
+ * `NOT_FOUND` errors are ignored without aborting valid numbers in the same batch.
  *
  * @param numbers - Unique issue/PR numbers from `referencedNumbers(todo)`.
- * @param runGh - Runs `gh` CLI arguments and returns stdout: injectable seam for offline tests.
+ * @param runGh - Runs `gh` CLI arguments and returns `{ status, stdout, stderr }` (or stdout string for tests).
  * @returns Set of numbers whose state on GitHub is `CLOSED` or `MERGED`.
  *
  * @example
@@ -211,11 +212,29 @@ export function referencedNumbers(todo: string): readonly number[] {
  */
 export function fetchClosedNumbers(
   numbers: readonly number[],
-  runGh: (args: readonly string[]) => string = (args) => execFileSync('gh', args, { encoding: 'utf8' }),
+  runGh: (
+    args: readonly string[],
+  ) => string | { readonly status: number | null; readonly stdout: string; readonly stderr: string } = (args) => {
+    const res = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+
+    if (res.error !== undefined) return { status: 1, stdout: '', stderr: res.error.message };
+
+    return { status: res.status, stdout: res.stdout, stderr: res.stderr };
+  },
 ): ReadonlySet<number> {
   if (numbers.length === 0) return new Set();
 
-  const repoRaw: unknown = JSON.parse(runGh(['repo', 'view', '--json', 'owner,name']));
+  const invoke = (args: readonly string[]) => {
+    const res = runGh(args);
+
+    return typeof res === 'string' ? { status: 0, stdout: res, stderr: '' } : res;
+  };
+
+  const repoRes = invoke(['repo', 'view', '--json', 'owner,name']);
+
+  if (repoRes.status !== 0) throw new Error(`gh repo view failed: ${repoRes.stderr.trim()}`);
+
+  const repoRaw: unknown = JSON.parse(repoRes.stdout);
   const ownerObj: unknown = typeof repoRaw === 'object' && repoRaw !== null ? Reflect.get(repoRaw, 'owner') : undefined;
   const owner = typeof ownerObj === 'object' && ownerObj !== null ? Reflect.get(ownerObj, 'login') : undefined;
   const name = typeof repoRaw === 'object' && repoRaw !== null ? Reflect.get(repoRaw, 'name') : undefined;
@@ -237,10 +256,27 @@ export function fetchClosedNumbers(
       .join(' ');
 
     const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields} } }`;
+    const gqlRes = invoke(['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`]);
 
-    const response: unknown = JSON.parse(
-      runGh(['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`]),
-    );
+    let response: unknown;
+
+    try {
+      response = JSON.parse(gqlRes.stdout);
+    } catch {
+      throw new Error(`gh api graphql failed: ${gqlRes.stderr.trim() || gqlRes.stdout.trim()}`);
+    }
+
+    const errors: unknown =
+      typeof response === 'object' && response !== null ? Reflect.get(response, 'errors') : undefined;
+
+    const onlyNotFound =
+      Array.isArray(errors) &&
+      errors.every(
+        (entry) => typeof entry === 'object' && entry !== null && Reflect.get(entry, 'type') === 'NOT_FOUND',
+      );
+
+    if (gqlRes.status !== 0 && !onlyNotFound)
+      throw new Error(`gh api graphql failed: ${gqlRes.stderr.trim() || gqlRes.stdout.trim()}`);
 
     const data: unknown = typeof response === 'object' && response !== null ? Reflect.get(response, 'data') : undefined;
     const repo: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'repository') : undefined;

@@ -158,8 +158,11 @@ const defaultDeps: CommitSafeDeps = {
     const result = spawnSync(command, args, {
       encoding: 'utf8',
       input,
+      shell: command === 'pnpm' && process.platform === 'win32',
       maxBuffer: 64 * 1024 * 1024,
     });
+
+    if (result.error !== undefined) return { status: 1, stdout: '', stderr: result.error.message };
 
     return { status: result.status, stdout: result.stdout, stderr: result.stderr };
   },
@@ -186,6 +189,9 @@ export function runCommitSafe(
   },
   deps: CommitSafeDeps = defaultDeps,
 ): CommitSafeOutcome {
+  if (options.fix === true && options.dryRun === true)
+    return { exitCode: 2, message: 'Cannot combine --fix with --dry-run (dry-run is strictly read-only).' };
+
   const header = options.header.trim();
 
   if (header === '' || header.includes('\n'))
@@ -199,24 +205,14 @@ export function runCommitSafe(
   if (branchRes.status !== 0) return { exitCode: 2, message: `git rev-parse failed: ${branchRes.stderr.trim()}` };
 
   const branch = branchRes.stdout.trim();
-  const stagedRes = deps.run('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR']);
+  const stagedRes = deps.run('git', ['diff', '--cached', '--name-only', '--no-renames', '-z', '--diff-filter=ACMR']);
 
   if (stagedRes.status !== 0) return { exitCode: 2, message: `git diff --cached failed: ${stagedRes.stderr.trim()}` };
 
-  const staged = stagedRes.stdout
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== '');
-
-  const allStagedRes = deps.run('git', ['diff', '--cached', '--name-only']);
-
-  const allStaged =
-    allStagedRes.status === 0
-      ? allStagedRes.stdout
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter((line) => line !== '')
-      : staged;
+  const splitNull = (raw: string): string[] => raw.split('\0').filter((entry) => entry !== '');
+  const staged = splitNull(stagedRes.stdout);
+  const allStagedRes = deps.run('git', ['diff', '--cached', '--name-only', '--no-renames', '-z']);
+  const allStaged = allStagedRes.status === 0 ? splitNull(allStagedRes.stdout) : staged;
 
   const problems = stagedProblems(branch, allStaged);
 

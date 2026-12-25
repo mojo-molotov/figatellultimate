@@ -59,7 +59,7 @@ describe('runCommitSafe', () => {
         if (command === 'git' && args[0] === 'rev-parse') return { status: 0, stdout: 'feature/test\n', stderr: '' };
 
         if (command === 'git' && args[0] === 'diff')
-          return { status: 0, stdout: 'tooling/commit-safe.ts\n', stderr: '' };
+          return { status: 0, stdout: 'tooling/commit-safe.ts\0', stderr: '' };
 
         const status = overrides[key] ?? 0;
 
@@ -83,6 +83,7 @@ describe('runCommitSafe', () => {
     const dry = fakeDeps();
 
     expect(runCommitSafe({ header: 'feat(tooling): dry run', dryRun: true }, dry.deps).exitCode).toBe(0);
+    expect(runCommitSafe({ header: 'feat(tooling): dry run', fix: true, dryRun: true }, dry.deps).exitCode).toBe(2);
     expect(dry.calls.some((call) => call.startsWith('git commit'))).toBe(false);
 
     const lintFail = fakeDeps({ 'pnpm exec eslint': 1 });
