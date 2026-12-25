@@ -23,8 +23,10 @@ import { basename, join, posix } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { addTestTags } from '../allure.ts';
+import { extractErrorLines, formatLogError, stripAnsi } from '../../.claude/skills/ci-triage/scripts/ci-report.mts';
+import { addTestTags, reportersFor } from '../allure.ts';
 import { discoverPackages } from '../boundaries/roles.ts';
+import { CHECK_WAVES, runCheckWaves } from '../check.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const packages = discoverPackages(ROOT);
@@ -348,6 +350,73 @@ describe('workspace invariants', () => {
     addTestTags(result);
     addTestTags(result);
     expect(labels).toEqual([...original, { name: 'tag', value: 'content' }, { name: 'tag', value: 'types' }]);
+  });
+
+  it('enables allure-vitest/reporter only in CI or when ALLURE=1 is set', () => {
+    expect(reportersFor({})).toEqual(['default']);
+    expect(reportersFor({ ALLURE: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: 'true' })).toHaveLength(2);
+    expect(reportersFor({ ALLURE: '1' })).toHaveLength(2);
+  });
+
+  it('runs check waves concurrently within a wave and stops on the first failing wave', async () => {
+    const names = CHECK_WAVES.flatMap((wave) => wave.map((step) => step.name));
+
+    expect(names).toEqual([
+      'format:check',
+      'depcruise',
+      'knip',
+      'typecheck',
+      'typecheck:coverage',
+      'build',
+      'example:typecheck',
+      'lint:packages',
+      'test',
+      'test:cli',
+      'lint',
+    ]);
+
+    const ran: string[] = [];
+
+    const failed = await runCheckWaves(
+      [
+        [
+          { name: 'a', args: [] },
+          { name: 'b', args: [] },
+        ],
+        [{ name: 'c', args: [] }],
+      ],
+      (step) => {
+        ran.push(step.name);
+
+        return Promise.resolve({ name: step.name, exitCode: step.name === 'b' ? 1 : 0, output: '' });
+      },
+    );
+
+    expect(failed.ok).toBe(false);
+    expect(ran).toEqual(['a', 'b']);
+
+    const passed = await runCheckWaves([[{ name: 'a', args: [] }], [{ name: 'b', args: [] }]], (step) =>
+      Promise.resolve({ name: step.name, exitCode: 0, output: '' }),
+    );
+
+    expect(passed.ok).toBe(true);
+    expect(passed.outcomes).toHaveLength(2);
+  });
+
+  it('strips CSI and OSC escape sequences and preserves stderr details in ci-report.mts', () => {
+    const esc = String.fromCodePoint(27);
+    const bel = String.fromCodePoint(7);
+    const raw = `2026-12-25T05:00:00Z ${esc}]8;;https://example.com${bel}${esc}[31mFAIL${esc}[0m tooling/a.test.ts`;
+
+    expect(stripAnsi(`${esc}]0;title${bel}${esc}[2K${esc}[31mError: boom${esc}[0m`)).toBe('Error: boom');
+    expect(extractErrorLines(raw, 5)).toEqual(['FAIL tooling/a.test.ts']);
+    expect(formatLogError({ stderr: 'HTTP 410: log expired\nsecond line' })).toBe(
+      '(log unavailable: HTTP 410: log expired)',
+    );
+    expect(readFileSync(join(ROOT, '.claude', 'skills', 'ci-triage', 'scripts', 'ci-report.mts'), 'utf8')).toContain(
+      "'--allow-escape-sequences'",
+    );
   });
 
   describe.each(packages)('$name', (pkg) => {
