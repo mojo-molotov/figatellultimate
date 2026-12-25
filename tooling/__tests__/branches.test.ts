@@ -1,7 +1,7 @@
 /** The branches `pnpm branches` may delete: those a merged pull request holds whole, and no other. */
 import { describe, expect, it } from 'vitest';
 
-import { type Branch, judgeBranches, type Pull } from '../branches.ts';
+import { type Branch, judgeBranches, planWorktreeCleanup, type Pull } from '../branches.ts';
 
 const pull = (
   number: number,
@@ -82,5 +82,45 @@ describe('judgeBranches', () => {
     const wagon = pull(12, 'wagon/b', 'OPEN', 'w', false, 'train/x');
 
     expect(judge(branch('train/x'), pull(11, 'train/x', 'MERGED'), wagon)).toEqual([]);
+  });
+});
+
+describe('planWorktreeCleanup', () => {
+  it('marks only clean merged linked worktrees outside the current checkout as removable', () => {
+    const verdicts = judgeBranches(
+      [
+        branch('fix/clean', 'last', { worktree: '/tmp/wt-clean' }),
+        branch('fix/dirty', 'last', { worktree: '/tmp/wt-dirty' }),
+        branch('fix/current', 'last', { worktree: '/repo' }),
+      ],
+      [pull(1, 'fix/clean', 'MERGED'), pull(2, 'fix/dirty', 'MERGED'), pull(3, 'fix/current', 'MERGED')],
+      holds,
+    );
+
+    const plan = planWorktreeCleanup(verdicts, (path) => path === '/tmp/wt-clean', '/repo');
+
+    expect(plan).toEqual([
+      {
+        branch: 'fix/clean',
+        sha: 'last',
+        worktree: '/tmp/wt-clean',
+        removable: true,
+        reason: 'clean merged worktree',
+      },
+      {
+        branch: 'fix/dirty',
+        sha: 'last',
+        worktree: '/tmp/wt-dirty',
+        removable: false,
+        reason: 'worktree has uncommitted changes',
+      },
+      {
+        branch: 'fix/current',
+        sha: 'last',
+        worktree: '/repo',
+        removable: false,
+        reason: 'current checkout',
+      },
+    ]);
   });
 });

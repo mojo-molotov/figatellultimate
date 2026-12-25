@@ -243,6 +243,18 @@ describe('GitHub Actions', () => {
       /^concurrency:\n {2}group: train-notice-\$\{\{ github\.event\.workflow_run\.head_sha \}\}\n {2}cancel-in-progress: false$/m,
     );
 
+    const devProtection: unknown = JSON.parse(
+      readFileSync(join(ROOT, '.github', 'branch-protection', 'dev.json'), 'utf8'),
+    );
+
+    const requiredChecks: unknown = Reflect.get(Object(devProtection), 'required_status_checks');
+
+    expect(Reflect.get(Object(requiredChecks), 'strict')).toBe(true);
+    expect(Reflect.get(Object(requiredChecks), 'checks')).toContainEqual({
+      context: 'Review answered',
+      app_id: null,
+    });
+
     for (const file of onPullRequests) {
       expect(readFileSync(file, 'utf8'), relative(ROOT, file)).toMatch(
         /^concurrency:\n {2}group: .*github\.ref.*\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m,

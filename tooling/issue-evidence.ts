@@ -1,14 +1,28 @@
 /**
- * Generate an evidence checklist from a live GitHub issue and PR, then render the reviewed checklist.
- * Evidence belongs to one pair of issue and PR numbers, one head commit and the exact ordered criteria.
- * This command only reads GitHub. See issue-delivery for publishing the same report to both threads.
+ * Generate an evidence checklist from a live GitHub issue and PR, render the reviewed checklist, and optionally
+ * populate criteria via `--set` and dual-post/update both PR and issue threads (`pnpm issue:evidence`).
+ *
+ *     node tooling/issue-evidence.ts <issue> <pr> [checklist.json]
+ *     pnpm issue:evidence <issue> <pr> --set <index>:<kind>:<true|false>:<evidence>... [--post] [--update-existing]
+ *
+ * Key design decisions:
+ *     - Evidence belongs to one pair of issue and PR numbers, one head commit, and the exact ordered criteria.
+ *     - Deterministic exit codes: `0` when all criteria are verified (and posted when `--post`); `1` when criteria
+ *       still need human review; `2` on invalid arguments, head/criteria drift, or GitHub CLI failure.
+ *
+ * Invariants, checked by `__tests__/evidence-check.test.ts`:
+ *     - Criteria text, issue, PR, and head SHA cannot drift silently when populating via `--set` or checklist JSON.
+ *     - `--post` writes to both PR and issue threads, and `--update-existing` patches matching comments in place.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import process from 'node:process';
+import { parseArgs } from 'node:util';
 
 import * as v from 'valibot';
 
 import { checkDoneWhenEvidence, extractDoneWhenCriteria } from './evidence-check.ts';
+import { read, runGh, type Gh } from './train.ts';
 
 const target = v.object({
   issue: v.number(),
@@ -98,25 +112,165 @@ function readReview(issue: string, pr: string): Review {
   return { issue: item.number, body: item.body, pr: pull.number, head: pull.headRefOid };
 }
 
+const KINDS = ['test', 'command', 'file', 'screenshot', 'human'] as const;
+const commentEntrySchema = v.object({ id: v.number(), body: v.string(), html_url: v.optional(v.string(), '') });
+
+/**
+ * Applies repeatable `--set <1-based-index>:<kind>:<true|false>:<evidence>` entries onto an `evidenceTemplate`
+ * without letting callers mutate immutable `issue`, `pr`, `head`, or `criterion` fields.
+ *
+ * @param template - Fresh template produced by `evidenceTemplate`.
+ * @param setArgs - Raw `--set` flag values.
+ * @returns Updated checklist ready for `evidenceMarkdown`.
+ * @throws When any `--set` entry has invalid syntax, out-of-range index, unknown kind, or invalid boolean.
+ *
+ * @example
+ * applySetFlags(template, ['1:command:true:pnpm check exited 0']);
+ */
+export function applySetFlags(
+  template: v.InferOutput<typeof checklist>,
+  setArgs: readonly string[],
+): v.InferOutput<typeof checklist> {
+  const items = template.items.map((item) => ({ ...item }));
+
+  for (const raw of setArgs) {
+    const match = /^([1-9]\d*):([a-z]+):(true|false):([\s\S]+)$/.exec(raw);
+
+    if (match === null)
+      throw new Error(`Invalid --set "${raw}": expected <1-based-index>:<kind>:<true|false>:<evidence>.`);
+
+    const [, rawIndex = '', rawKind = '', rawVerified = '', evidence = ''] = match;
+    const index = Number.parseInt(rawIndex, 10) - 1;
+
+    if (index < 0 || index >= items.length)
+      throw new Error(`Invalid --set index ${rawIndex}: expected 1..${String(items.length)}.`);
+
+    const kind = KINDS.find((candidate) => candidate === rawKind);
+
+    if (kind === undefined) throw new Error(`Invalid --set kind "${rawKind}": expected one of ${KINDS.join(', ')}.`);
+
+    const existing = items[index];
+
+    if (existing !== undefined) {
+      items[index] = {
+        criterion: existing.criterion,
+        kind,
+        verified: rawVerified === 'true',
+        evidence: evidence.trim(),
+      };
+    }
+  }
+
+  return { ...template, items };
+}
+
+/**
+ * Publishes a rendered verification report to both the PR and issue threads, updating existing matching verification
+ * comments in place when `updateExisting` is set.
+ *
+ * @param review - Target issue and PR numbers.
+ * @param markdown - Rendered verification report from `evidenceMarkdown`.
+ * @param options - Whether to patch existing matching comments in place.
+ * @param gh - Runs `gh` CLI commands: injectable seam for offline unit testing.
+ * @returns Posted or updated URLs for both the PR and issue threads.
+ *
+ * @example
+ * postEvidence({ issue: 12, pr: 34 }, markdown, { updateExisting: true });
+ */
+export function postEvidence(
+  review: { readonly issue: number; readonly pr: number },
+  markdown: string,
+  options: { readonly updateExisting?: boolean | undefined } = {},
+  gh: Gh = runGh,
+): { readonly prUrl: string; readonly issueUrl: string } {
+  const heading = `## Verification for issue #${String(review.issue)} and PR #${String(review.pr)}`;
+
+  const publishOne = (kind: 'pr' | 'issue', number: number): string => {
+    if (options.updateExisting === true) {
+      const comments = read(gh, [
+        'api',
+        '--paginate',
+        `repos/{owner}/{repo}/issues/${String(number)}/comments?per_page=100`,
+        '--jq',
+        '.[] | {id, body, html_url}',
+      ])
+        .split(/\r?\n/)
+        .filter((line) => line.trim() !== '')
+        .map((line) => v.parse(commentEntrySchema, JSON.parse(line)));
+
+      const existing = [...comments].reverse().find(({ body }) => body.startsWith(heading));
+
+      if (existing !== undefined) {
+        const updated = read(gh, [
+          'api',
+          '-X',
+          'PATCH',
+          `repos/{owner}/{repo}/issues/comments/${String(existing.id)}`,
+          '-f',
+          `body=${markdown}`,
+          '--jq',
+          '.html_url',
+        ]).trim();
+
+        return updated || existing.html_url;
+      }
+    }
+
+    return read(gh, [kind, 'comment', String(number), '--body', markdown]).trim();
+  };
+
+  const prUrl = publishOne('pr', review.pr);
+  const issueUrl = publishOne('issue', review.issue);
+
+  return { prUrl, issueUrl };
+}
+
 if (import.meta.main) {
   try {
-    const [issue, pr, file, ...extra] = process.argv.slice(2);
+    const { positionals, values } = parseArgs({
+      allowPositionals: true,
+      options: {
+        set: { type: 'string', multiple: true },
+        post: { type: 'boolean' },
+        'update-existing': { type: 'boolean' },
+      },
+    });
 
-    if (!issue || !pr || extra.length)
-      throw new Error('Usage: node tooling/issue-evidence.ts ISSUE PR [checklist.json]');
+    const [issue, pr, file, ...extra] = positionals;
+
+    if (!issue || !pr || extra.length > 0 || (file !== undefined && values.set !== undefined))
+      throw new Error(
+        'Usage: pnpm issue:evidence ISSUE PR [checklist.json] [--set <index>:<kind>:<true|false>:<evidence>]... [--post] [--update-existing]',
+      );
 
     const review = readReview(issue, pr);
 
-    if (file === undefined) process.stdout.write(JSON.stringify(evidenceTemplate(review), null, 2) + '\n');
-    else {
-      const result = evidenceMarkdown(review, JSON.parse(readFileSync(file, 'utf8')));
+    if (file === undefined && values.set === undefined) {
+      if (values.post === true) throw new Error('--post requires either checklist.json or --set entries.');
+
+      process.stdout.write(`${JSON.stringify(evidenceTemplate(review), null, 2)}\n`);
+    } else {
+      const payload: unknown =
+        file !== undefined
+          ? JSON.parse(readFileSync(file, 'utf8'))
+          : applySetFlags(evidenceTemplate(review), values.set ?? []);
+
+      const result = evidenceMarkdown(review, payload);
 
       process.stdout.write(result.markdown);
+
+      if (values.post === true) {
+        const { prUrl, issueUrl } = postEvidence(review, result.markdown, {
+          updateExisting: values['update-existing'],
+        });
+
+        process.stdout.write(`Posted PR: ${prUrl}\nPosted issue: ${issueUrl}\n`);
+      }
 
       if (!result.ok) process.exitCode = 1;
     }
   } catch (error) {
-    process.stderr.write((error instanceof Error ? error.message : 'Unable to verify evidence') + '\n');
+    process.stderr.write(`${error instanceof Error ? error.message : 'Unable to verify evidence'}\n`);
     process.exitCode = 2;
   }
 }

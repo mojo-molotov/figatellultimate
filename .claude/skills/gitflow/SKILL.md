@@ -114,7 +114,8 @@ The command reads this table under "## Review" in the train's description, a lin
 ```
 
 - **Fixed by**: the wagon, or `answered: <why it stays>`.
-- **Lesson**: the skill changed, `none: <why it cannot come back>` (including `none: enforced by <test/lint/rule path>` when encoded as a test, lint rule, or `.claude/rules/*.md` entry), `none: seen once, <the fault>` (the skill-review skill), or `later: <the lesson, in a few words>`.
+- **Lesson**: the skill changed, `rule: <name>` (matching `.claude/rules/<name>.md`), `test: <path>` (an existing `.test.ts`/`.test.tsx`/`.test.mts` file), `none: <why it cannot come back>` (including `none: seen once, <the fault>`), or `later: <the lesson, in a few words>` (soft-capped at 3 unresolved merged trains since `main`).
+- **Immutable SHA-pinned review comments**: every non-proof pass in `## Review` must have a matching PR comment or review body carrying a `<!-- review-record/v1 ... -->` metadata block (`pass`, `head`, `reviewer`, `findings`, `verdict`); `tooling/train-merge.ts` (`--check` and merge) enforces it.
 - **Learn in lots when many reviews are coming, as they come when there are few.** Count them before the first: a train has two, so three trains to leave are six. From five on, work in lots:
   1. Keep the findings of each review whole, as it gave them, in `.tmp/reviews/<train>-<pass>.json`, and write `later:` in its line. Its faults are fixed at once all the same: only the lesson waits.
   2. Once some five are there, or after the last, read them side by side and group them by kind of fault, whichever train they come from: what comes back shows there, and nowhere in a single review.
@@ -151,10 +152,8 @@ A merged branch is deleted at once, always: on GitHub, where the repository does
 Look after each merge, and from time to time even when nothing was merged, since a branch can die unnoticed (a pull request closed on GitHub, one Dependabot replaced, a trial left on the machine): when starting a feature, before each batch, and when the user asks where things stand. Say what was deleted, or that nothing was dead.
 
 ```sh
-git fetch --prune
-pnpm branches            # what is dead, what is to look at, on the machine and on GitHub
-pnpm branches --delete   # deletes the dead ones alone
-git worktree list
+pnpm branches --fetch --worktrees --check-hooks            # refreshes refs, inspects dead branches, worktrees and core.hooksPath
+pnpm branches --fetch --worktrees --check-hooks --delete   # deletes dead branches and clean merged linked worktrees
 ```
 
 - **Dead** means that a merged pull request holds the branch's last commit. A squash leaves nothing else to compare: `git branch -d` refuses such a branch, and its name proves nothing.

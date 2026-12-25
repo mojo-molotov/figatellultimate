@@ -1,16 +1,16 @@
 {
   "required_status_checks": {
-    "strict": false,
-    "contexts": [
-      "Checks (lint, boundaries, dead code, packages)",
-      "Gitflow (branch rules)",
-      "Joins dev on a train",
-      "Review answered",
-      "Security scan (code, workflows, packages)",
-      "Test (ubuntu-latest, Node 24)",
-      "Test (ubuntu-latest, Node 26)",
-      "Test (windows-latest, Node 24)",
-      "Test (windows-latest, Node 26)"
+    "strict": true,
+    "checks": [
+      { "context": "Checks (lint, boundaries, dead code, packages)", "app_id": 15368 },
+      { "context": "Gitflow (branch rules)", "app_id": 15368 },
+      { "context": "Joins dev on a train", "app_id": 15368 },
+      { "context": "Review answered", "app_id": null },
+      { "context": "Security scan (code, workflows, packages)", "app_id": 15368 },
+      { "context": "Test (ubuntu-latest, Node 24)", "app_id": 15368 },
+      { "context": "Test (ubuntu-latest, Node 26)", "app_id": 15368 },
+      { "context": "Test (windows-latest, Node 24)", "app_id": 15368 },
+      { "context": "Test (windows-latest, Node 26)", "app_id": 15368 }
     ]
   },
   "enforce_admins": true,

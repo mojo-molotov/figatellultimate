@@ -33,7 +33,13 @@ The 100-character limit on body lines is the one most often broken: a paragraph 
 
 ## Check before committing
 
-Pass the exact message through commitlint first; it prints nothing and exits 0 when the message is accepted:
+Prefer the deterministic commit wrapper, which checks branch and staged-file hygiene (refusing Next's generated AGENTS.md beside the example), formats and lints staged files, wraps body lines to 90 columns, validates with `commitlint`, and commits atomically:
+
+```sh
+pnpm commit:safe --header "fix(tooling): keep body lines wrapped" --body "..." --trailer "Refs #123" --fix [--knip] [--dry-run]
+```
+
+To check a raw commit message by hand through commitlint alone (exits 0 when accepted):
 
 ```sh
 printf '%s\n' "$MESSAGE" | pnpm exec commitlint
