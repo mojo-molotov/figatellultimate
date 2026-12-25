@@ -19,6 +19,7 @@ jobs:
   review-answered:
     name: Review answered
     if: >-
+      github.event.pull_request.state == 'open' &&
       github.event.pull_request.base.ref == 'dev' &&
       (startsWith(github.event.pull_request.head.ref, 'train/') || github.event.pull_request.head.ref == 'main')
     timeout-minutes: 5

@@ -249,9 +249,12 @@ export function isLearned(cell: string, skills: readonly string[], context: Less
   return parts.every((part) => {
     if (skills.includes(part)) return true;
 
+    if (/^[a-z0-9-]+$/.test(part) && hasFile(`.claude/skills/${part}/SKILL.md`)) return true;
+
     const ruleMatch = /^rule:\s*([a-z0-9-]+)(?:\.md)?$/i.exec(part);
 
-    if (ruleMatch?.[1] !== undefined) return rules.includes(ruleMatch[1]);
+    if (ruleMatch?.[1] !== undefined)
+      return rules.includes(ruleMatch[1]) || hasFile(`.claude/rules/${ruleMatch[1]}.md`);
 
     const testMatch = /^test:\s*(\S+)$/i.exec(part);
 
@@ -684,6 +687,31 @@ const hasLaterLesson = (body: string): boolean => {
   return typeof passes !== 'string' && passes.some((cells) => keptIn(cells[5] ?? '').length > 0);
 };
 
+/** Checks whether a repo-relative path exists at `head` via GitHub Contents API (covers files added by the train). */
+function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
+  const cache = new Map<string, boolean>();
+
+  return (path: string): boolean => {
+    if (defaultHasFile(path)) return true;
+
+    const cached = cache.get(path);
+
+    if (cached !== undefined) return cached;
+
+    const encoded = path
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
+
+    const result = gh(['api', `repos/{owner}/{repo}/contents/${encoded}?ref=${head}`, '--jq', '.type']);
+    const exists = result.status === 0 && result.stdout.trim() === 'file';
+
+    cache.set(path, exists);
+
+    return exists;
+  };
+}
+
 /**
  * Validates a train (or `main` back-merge) pull request's review table, SHA-pinned `review-record/v1` comments, and
  * `later:` debt cap strictly read-only, without mutating GitHub.
@@ -716,9 +744,11 @@ export function checkTrainReview(
 
   const records = reviewRecordsIn(reviewBodiesOf(gh, number));
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
+  const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   return reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
     ...context,
+    hasFile,
     records,
     laterDebtTrains,
   });
@@ -756,12 +786,14 @@ export function mergeTrain(
   const late = checkProblems(checks);
   const records = headRefName === 'main' ? [] : reviewRecordsIn(reviewBodiesOf(gh, number));
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
+  const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   const problems = [
     ...(headRefName === 'main'
       ? []
       : reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
           ...context,
+          hasFile,
           records,
           laterDebtTrains,
         })),

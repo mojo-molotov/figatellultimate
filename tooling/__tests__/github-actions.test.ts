@@ -251,7 +251,8 @@ describe('GitHub Actions', () => {
 
     const requiredChecks: unknown = Reflect.get(Object(devProtection), 'required_status_checks');
 
-    expect(reviewWorkflow).toContain('name: Review answered');
+    expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
+    expect(reviewWorkflow).toContain("github.event.pull_request.state == 'open'");
     expect(reviewWorkflow).toContain('node tooling/train-merge.ts --check "$PR_NUMBER"');
     expect(reviewWorkflow).toContain('ref: dev');
     expect(Reflect.get(Object(requiredChecks), 'strict')).toBe(true);

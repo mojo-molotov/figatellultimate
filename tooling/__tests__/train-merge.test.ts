@@ -380,4 +380,51 @@ describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --
     expect(mergeTrain('7', SKILLS, atCap.gh).join('\n')).toContain('debt already spans 3 merged trains');
     expect(atCap.writes).toEqual([]);
   });
+
+  it('resolves brand-new test, rule, and skill paths added on the train head even when checking out dev', () => {
+    const newLessonBody = body(
+      [...found.slice(0, 5), 'test: tooling/__tests__/brand-new.test.ts, rule: brand-new-rule, brand-new-skill'],
+      clean,
+    );
+
+    const { gh: baseGh } = github({ body: newLessonBody });
+
+    const headFiles = new Set([
+      'tooling/__tests__/brand-new.test.ts',
+      '.claude/rules/brand-new-rule.md',
+      '.claude/skills/brand-new-skill/SKILL.md',
+    ]);
+
+    const gh = (args: readonly string[]) => {
+      const call = args.join(' ');
+      const match = /contents\/([^?]+)\?ref=b{40}/.exec(call);
+
+      if (match?.[1] !== undefined) {
+        const path = decodeURIComponent(match[1]);
+
+        return headFiles.has(path)
+          ? { status: 0, stdout: 'file\n', stderr: '' }
+          : { status: 1, stdout: '', stderr: '404' };
+      }
+
+      return baseGh(args);
+    };
+
+    expect(checkTrainReview('7', SKILLS, gh)).toEqual([]);
+
+    const missingLessonBody = body([...found.slice(0, 5), 'test: tooling/__tests__/missing-on-head.test.ts'], clean);
+    const { gh: missingBaseGh } = github({ body: missingLessonBody });
+
+    expect(
+      checkTrainReview('7', SKILLS, (args) =>
+        args.join(' ').includes('contents/') ? { status: 1, stdout: '', stderr: '404' } : missingBaseGh(args),
+      ).join('\n'),
+    ).toContain('names no skill, rule, or test it changed');
+
+    expect(
+      checkTrainReview('7', SKILLS, (args) =>
+        args.join(' ').includes('contents/') ? { status: 0, stdout: 'symlink\n', stderr: '' } : missingBaseGh(args),
+      ).join('\n'),
+    ).toContain('names no skill, rule, or test it changed');
+  });
 });
