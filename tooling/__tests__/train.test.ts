@@ -199,6 +199,7 @@ describe('board', () => {
     const pull = { state: 'OPEN', baseRefName: 'dev', headRefName: 'fix/feed', headRefOid: 'b'.repeat(40) };
     const staleFiles = some(MAX_FILES + 5, 'stale/file').join('\n');
     const existingTrainFiles = some(MAX_FILES - 2, 'train/file').join('\n');
+    let compared = false;
 
     const gh = (args: readonly string[]) => {
       const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' });
@@ -213,8 +214,11 @@ describe('board', () => {
       if (
         args[0] === 'api' &&
         args[1] === `repos/{owner}/{repo}/compare/${encodeURIComponent(TRAIN)}...${pull.headRefOid}`
-      )
+      ) {
+        compared = true;
+
         return ok('new-1.ts\nnew-2.ts\n');
+      }
 
       if (args[0] === 'api' && args.some((arg) => arg.includes('/pulls/7/files'))) return ok(staleFiles);
 
@@ -232,10 +236,11 @@ describe('board', () => {
         return ok();
       }
 
-      return ok('');
+      throw new Error(`unexpected gh call: ${args.join(' ')}`);
     };
 
     expect(board('7', TRAIN, undefined, gh)).toEqual([]);
+    expect(compared).toBe(true);
     expect(pull).toMatchObject({ state: 'MERGED', baseRefName: TRAIN });
   });
 });
