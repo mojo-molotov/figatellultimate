@@ -215,12 +215,16 @@ describe('the repository’s skills', () => {
 
   it('scope gh search commands and link gitflow beside git worktree @allure.label.tag:docs', () => {
     const searches = skills.flatMap(({ pages }) =>
-      pages.flatMap(({ path, text }) =>
-        [...text.matchAll(/gh search[^\n`]*/g)].map(([command]) => ({
-          file: path.slice(SKILLS.length + 1).replaceAll('\\', '/'),
-          command,
-        })),
-      ),
+      pages.flatMap(({ path, text }) => {
+        const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
+
+        const matches = [
+          ...[...text.matchAll(/`(gh search[^`]+)`/g)].map(([, command = '']) => command),
+          ...[...text.matchAll(/^[ \t]*(gh search[^\n]*(?:\\\n[^\n]*)*)/gm)].map(([, command = '']) => command),
+        ];
+
+        return [...new Set(matches)].map((command) => ({ file, command }));
+      }),
     );
 
     const missingRepo = searches
@@ -230,13 +234,18 @@ describe('the repository’s skills', () => {
     const worktrees = skills
       .filter(({ name }) => name !== 'gitflow')
       .flatMap(({ pages }) =>
-        pages
-          .filter(({ text }) => text.includes('git worktree'))
-          .map(({ path, text }) => ({ file: path.slice(SKILLS.length + 1).replaceAll('\\', '/'), text })),
+        pages.flatMap(({ path, text }) => {
+          const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
+
+          return text
+            .split(/\r?\n\r?\n/)
+            .filter((paragraph) => /\bgit worktree\b(?!\s+list\b)/.test(paragraph))
+            .map((paragraph) => ({ file, paragraph }));
+        }),
       );
 
     const missingWorktreeWarning = worktrees
-      .filter(({ text }) => !/gitflow|core\.hooksPath/.test(text))
+      .filter(({ paragraph }) => !/gitflow|core\.hooksPath/.test(paragraph))
       .map(({ file }) => file);
 
     expect(searches.length).toBeGreaterThan(0);
