@@ -171,6 +171,10 @@ Notes:
 - **No cache in the release workflow** (`cache:` on setup-node, `actions/cache`). Caches are shared across workflows on the default branch: a workflow that can be fed untrusted input (e.g. `pull_request_target`, issue comments) can write an entry that the release then restores into the build (the Ultralytics compromise, December 2024). The release is rare; its speed doesn't matter.
 - `permissions: {}` at the top, then the minimum per job; `persist-credentials: false` on every checkout.
 - `id-token: write` only on `publish`, which installs with `--ignore-scripts` and builds nothing: no dependency code runs next to the token.
+- `concurrency` on the workflow, so that two publishes never race, and no `[skip ci]` in a version commit.
+- Node 24 on the runner (it bundles npm 11); upgrade npm when the image's is older than the feature needs.
+- Provenance is automatic with trusted publishing from a public repository, for a public package, on a cloud-hosted runner; a private repository gets none.
+- Audit the workflows on pull requests with zizmor (security) and actionlint (correctness): section 6.
 - `publish` needs `verify`: tarballs that fail a check never reach the registry.
 - No `NPM_TOKEN` in `publish`: npm and pnpm try OIDC first and fall back to a token, which hides a trusted publisher that does not match. `registry-url` on setup-node is harmless without one, and needed only for another registry.
 

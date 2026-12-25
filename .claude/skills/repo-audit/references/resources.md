@@ -67,6 +67,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
 | `agent-code-review` | whether what agents obey or run was reviewed, ours and third-party |
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
+| `animation` | whether what moves survives a click halfway, ends without a jump, and stops when asked |
 | `architecture-review` | where the structure resists a change |
 | `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
 | `backlog-consolidation` | whether tracking issues, waves, and duplicate closures keep the backlog coherent |
@@ -80,6 +81,8 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `dependabot` | updates and alerts waiting |
 | `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
 | `docs-writing` | whether the pages can be understood and followed; its scanner |
+| `exercises` | whether what went wrong in a run of work was compared with what was foreseen, and changed a skill |
+| `experiments` | what was already tried, and what it showed |
 | `gitflow` | dead branches, rules of the branches, what `main` lacks |
 | `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |
 | `home-copywriting` | whether the home page says what the project is |
@@ -89,6 +92,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
 | `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
 | `lighthouse-audit` | how to measure the site without being fooled |
+| `llms-wiki` | what was already measured or dropped on the subject, and whether its notes are fed and moved into the repository |
 | `measure-before-optimizing` | whether performance changes rest on before/after measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `package-entry` | whether each entry is declared everywhere it must be |
@@ -102,6 +106,8 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `scope-guard` | whether diffs stay focused on the requested task |
 | `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
+| `session-lessons` | whether past corrections held, its journal what came back |
+| `short-commands` | whether what runs on a person's machine is shown first, short, and explained on request |
 | `single-source` | what is written twice, what disagrees |
 | `skill-review` | whether the skills still help, its changelog what past reviews changed |
 | `split-instructions` | whether `CLAUDE.md` is short, and holds only what every task needs |
@@ -110,6 +116,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
 | `test-upkeep` | which tests repeat or prove nothing |
 | `todo-to-github` | whether TODO imports preserve priorities, open work and existing links |
+| `verify` | whether the project, run as a user does, still works |
 | `workflow-security` | what an outsider could do through CI |
 
 ## Outside the repository

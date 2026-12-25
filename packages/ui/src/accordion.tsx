@@ -16,12 +16,15 @@
  *     - Radix Accordion for keyboard navigation (arrow keys, Home/End), focus management and `aria-expanded` /
  *       `aria-controls` wiring.
  *     - `forceMount` on every content panel so crawlers and Pagefind index every answer even while collapsed.
+ *     - Without scripts and on paper, where nothing opens a panel, the stylesheet shows every one: the text is in the
+ *       page, and hiding it would leave the questions without their answers.
  *     - Smooth fold via an inner `[data-slot="accordion-fold"]` grid wrapper transitioning `grid-template-rows` from
  *       `0fr` to `1fr`, leaving Radix's content node free of height measurement hacks; `prefers-reduced-motion: reduce`
  *       removes the transition.
  *
  * Invariants, checked by `accordion.test.tsx`:
  *     - Closed panels remain in the DOM with `data-state="closed"` and open on trigger click or keyboard activation.
+ *     - Without scripts and on paper, every panel shows (`examples/next/scripts/browse.ts`, in a browser).
  *     - Both `multiple` (default) and `single` collapsible modes work and pass axe accessibility checks.
  */
 import { Accordion as RadixAccordion } from 'radix-ui';

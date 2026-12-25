@@ -15,6 +15,7 @@
 - `<NextUrlBoundary>{(url) => <Listing url={url} />}</NextUrlBoundary>` gives the URL's adapter in a static page, its first view prerendered, and `useFacetedCollection(engine, url)` binds it in `Listing`. `useNextUrl()` gives the same adapter inside a `<Suspense>` of your own. `NextUrlBoundary`, `useNextUrl` and `usePagedLocaleLinks` come from `@figatellultimate/next16/facets`.
 - `FacetOptions`, `SortSelect`, `Pagination`, `PageSelect` and `ListingOptions` of `@figatellultimate/facets/react` render it.
 - The query's page and sort are `page` and `sort` unless `params: { page, sort }` names them. With another page segment (`urls.page`, generated as `pageSegment` of `#figatellultimate/urls`) or page parameter, pass `segment` and `param` to `useNextUrl`, `NextUrlBoundary` and `usePagedLocaleLinks`.
+- For a listing paginated in its path (`first`), pass `selects` to `useNextUrl` or `NextUrlBoundary`: a constant array of the facets' names and the sort's parameter (`['tags', 'sort']`, `[]` without filters). A shared link with `?fbclid=…` or `?utm_source=…` then keeps its page; without it, any parameter reads as a filter and the reader lands on page 1. `isDefaultView` and `pagedSearch` take it too.
 
 ## Blog building blocks
 

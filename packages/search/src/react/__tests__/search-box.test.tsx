@@ -1,10 +1,19 @@
 // @vitest-environment happy-dom
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createSearch, type Search } from '../../index.js';
-import { SearchBox, SearchBoxInput, SearchBoxResults } from '../index.js';
+import {
+  SearchBox,
+  SearchBoxField,
+  SearchBoxFilter,
+  SearchBoxInput,
+  SearchBoxMore,
+  SearchBoxResult,
+  SearchBoxResults,
+  SearchBoxSort,
+} from '../index.js';
 import {
   type Collection,
   pagefind,
@@ -460,6 +469,158 @@ describe('SearchBox', () => {
 
     await user.keyboard('{ArrowUp}');
     expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  it('a part keeps its own behavior beside its caller’s ref and handlers, which run too', async () => {
+    const seen: string[] = [];
+    const elements = new Map<string, HTMLElement | null>();
+    const tabs: string[] = [];
+
+    const keep = (name: string) => (element: HTMLElement | null) => {
+      elements.set(name, element);
+    };
+
+    const note = (name: string) => () => {
+      seen.push(name);
+    };
+
+    const search = createSearch<Collection>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      throttle: 0,
+      load: () => Promise.resolve(pagefind),
+    });
+
+    const user = userEvent.setup();
+
+    render(
+      <div onKeyDown={note('bubbled')}>
+        <SearchBox
+          search={search}
+          filter={{ collections: ['blog', 'pages'], label: '«collections»' }}
+          sort={{ sorts: ['relevance', 'title-desc'], labels: { trigger: '«trier»', sort: (sort) => `«tri ${sort}»` } }}
+          labels={LABELS}
+          onNavigate={vi.fn()}
+          onOpenInNewTab={(url) => tabs.push(url)}
+        >
+          <SearchBoxField ref={keep('field')}>
+            <SearchBoxInput ref={keep('input')} onValueChange={note('value')} />
+            <SearchBoxFilter ref={keep('filter')} onKeyDown={note('filter')} />
+            <SearchBoxSort ref={keep('sort')} onKeyDown={note('sort')} />
+          </SearchBoxField>
+          <SearchBoxResults>
+            <SearchBoxResult
+              ref={keep('result')}
+              result={{ url: '/doc/0', title: '«titre»', collection: 'blog', excerpt: '«extrait»', meta: {} }}
+              onClickCapture={note('click')}
+              onAuxClick={note('middle')}
+            />
+          </SearchBoxResults>
+          <SearchBoxMore ref={keep('more')} />
+        </SearchBox>
+      </div>,
+    );
+    const input = screen.getByRole('combobox', { name: '«rechercher»' });
+
+    // The input's own handler searches; its ref takes the focus back after "see more".
+    await user.type(input, 'chevaux');
+    const more = await screen.findByRole('button', { name: '«voir plus»' });
+
+    expect(elements.get('more')).toBe(more);
+    expect(elements.get('more')?.getAttribute('data-slot')).toBe('search-box-more');
+
+    await user.click(more);
+    expect(document.activeElement).toBe(input);
+    expect(seen.filter((event) => event === 'value')).toHaveLength('chevaux'.length);
+
+    // A result's own handlers open a new tab.
+    const [result] = options();
+
+    if (result === undefined) throw new Error('no result');
+
+    seen.length = 0;
+    await user.keyboard('{Meta>}');
+    await user.click(result);
+    await user.keyboard('{/Meta}');
+    await user.pointer({ keys: '[MouseMiddle]', target: result });
+    expect(tabs).toEqual(['/doc/0', '/doc/0']);
+    expect(seen.filter((event) => event !== 'bubbled')).toEqual(['click', 'middle']);
+
+    // Filter and sort keep their own stopPropagation beside the caller's onKeyDown.
+    const filter = elements.get('filter');
+    const sort = elements.get('sort');
+
+    if (filter === null || filter === undefined) throw new Error('no filter');
+
+    if (sort === null || sort === undefined) throw new Error('no sort');
+
+    seen.length = 0;
+    act(() => {
+      filter.focus();
+    });
+    await user.keyboard('a');
+    act(() => {
+      sort.focus();
+    });
+    await user.keyboard('a');
+    expect(seen).toEqual(['filter', 'sort']);
+
+    // The field's own ref brings it back into view on ↑ from the first result.
+    const scroll = vi.spyOn(input.closest('[data-slot="search-box-field"]') ?? input, 'scrollIntoView');
+
+    await user.click(input);
+    await user.keyboard('{ArrowUp}');
+    expect(scroll).toHaveBeenCalled();
+
+    const slots = [...elements].map(([name, element]) => [name, element?.getAttribute('data-slot')]);
+
+    expect(Object.fromEntries(slots)).toMatchObject({
+      field: 'search-box-field',
+      input: 'search-box-input',
+      filter: 'search-box-filter',
+      sort: 'search-box-sort',
+      result: 'search-box-result',
+    });
+  });
+
+  it('lets a caller’s prevented click or middle-click suppress opening a result in a new tab', async () => {
+    const tabs: string[] = [];
+
+    const search = createSearch<Collection>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      throttle: 0,
+      load: () => Promise.resolve(pagefind),
+    });
+
+    const user = userEvent.setup();
+
+    render(
+      <SearchBox search={search} labels={LABELS} onNavigate={vi.fn()} onOpenInNewTab={(url) => tabs.push(url)}>
+        <SearchBoxInput />
+        <SearchBoxResults>
+          <SearchBoxResult
+            result={{ url: '/doc/0', title: '«titre»', collection: 'blog', excerpt: '«extrait»', meta: {} }}
+            onClickCapture={(event) => {
+              event.preventDefault();
+            }}
+            onAuxClick={(event) => {
+              event.preventDefault();
+            }}
+          />
+        </SearchBoxResults>
+      </SearchBox>,
+    );
+
+    const [result] = options();
+
+    if (result === undefined) throw new Error('no result');
+
+    await user.keyboard('{Meta>}');
+    await user.click(result);
+    await user.keyboard('{/Meta}');
+    await user.pointer({ keys: '[MouseMiddle]', target: result });
+    expect(tabs).toEqual([]);
   });
 
   it('renders optional decorative media per result without altering its accessible name @allure.label.tag:accessibility', async () => {

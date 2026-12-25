@@ -119,25 +119,16 @@ Use `references/ci-workflows.md`. The state of the art with changesets/action v2
 - `verify` job: downloads the pack artifact and checks it (tarball checker, publint, clean install and smoke test) on an OS × Node matrix — `publish` needs it;
 - `publish` job: the only one with `id-token: write`, in a GitHub **environment** (e.g. `npm`, optionally with required reviewers), installing with lifecycle scripts disabled so no dependency code runs next to the OIDC token, publishing the packed artifact and creating GitHub releases/tags.
 
-Rules that matter:
-
-- `permissions: {}` at the top, then per job. `persist-credentials: false` on checkout. Pin **every** action, `actions/*` included, to a full commit SHA with the version in a comment (resolve the tag to its commit, not the annotated tag object); Dependabot keeps the pins current.
-- **No dependency cache in the release workflow**: a poisoned cache entry would flow into the published build.
-- **Audit the workflows on PRs** with zizmor (security) and actionlint (correctness).
-- **No npm token in the publish job**, secret or `.npmrc` line. npm and pnpm both try OIDC first, and fall back to a configured token when the exchange fails: with a token left there, a trusted publisher that does not match goes unnoticed, or fails with an error about the token. `registry-url` on `actions/setup-node`, which npm's own example sets, is harmless without a token; figatellultimate leaves it out, having no use for it.
-- Node 24 on the runner (bundles npm 11); upgrade npm if the image's is older than needed.
-- `concurrency` on the release workflow so two publishes never race; don't put `[skip ci]` in version commits.
-- Repository setting "Allow GitHub Actions to create and approve pull requests" for the version PR; a GitHub App token if that PR must trigger CI.
-- Provenance is automatic with trusted publishing from a **public repo, public package, cloud-hosted runner**; private repos get none. If the package manager's native publish path is in doubt (some pnpm 12 releases were reported publishing without an attestation), verify after the first publish (Step 9) and fall back to `npm publish` of the packed tarballs if needed.
+Its rules (pinned actions, no cache, no npm token in `publish`, least permissions, `concurrency`, provenance) and their reasons are in section 2 of that file: read it before changing a line of the workflow.
 
 ## Step 8 — npm registry setup (the user does these; give them the exact list)
 
-Read `references/npm-setup.md` and turn it into a checklist for the user. In short:
+Read `references/npm-setup.md` and turn it into a checklist for the user, one command at a time. When several commands go into a script, give it with the notice of [short-commands](../short-commands/SKILL.md): they publish under their own name, and must be able to read it first or review it with you. In short:
 
-- **First publish of a package that doesn't exist yet**: `npm trust` requires the package to exist. Either (a) the maintainer publishes the verified tarballs once from their machine with 2FA (`npm publish <file>.tgz --access public`), or (b) uses staged publishing, which can create a new package (a public `0.0.0-stage` placeholder appears until approval). Then configure trust.
-- **Trusted publisher per package**: on npmjs.com or `npm trust github <pkg> --file <workflow>.yml --repo <owner/repo> [--env <environment>] --allow-publish` (or `--allow-stage-publish` only). Since 2026-09-03 new configurations allow only `npm stage publish` unless direct publish is ticked. A new configuration must see its first successful publish within 2 days or it expires. npm doesn't validate it on save: errors appear at publish time (workflow filename and environment must match exactly).
-- **Lock down**: package setting "Require two-factor authentication and disallow tokens"; revoke old automation tokens; 2FA on every maintainer account. 2FA-bypass tokens lose direct publishing (planned around January 2027) — anything still using one must move to OIDC or stage-only.
-- **Staged publishing** (`npm stage publish`, approval with 2FA via `npm stage approve <id>` or the website, batch approval up to 100) is the strongest human gate. changesets has `changeset publish --stage` (CLI 3.1) but its own guide still says staged publishing doesn't work with it in CI — check the current state before relying on it; a GitHub environment with required reviewers is the dependable gate meanwhile.
+- **First publish of a package npm does not know**: by the maintainer, from the verified tarballs, or staged; trust is configured after (section 2).
+- **A trusted publisher per package**, direct publish allowed, its first successful publish within 2 days or it expires (section 3).
+- **Lock down**: 2FA required and tokens disallowed, old tokens revoked (section 5).
+- **Staged publishing** is the strongest human gate, but check first that changesets supports it in CI; a GitHub environment with required reviewers is the dependable one meanwhile (section 4).
 
 ## Step 9 — Release day and after
 

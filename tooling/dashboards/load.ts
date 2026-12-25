@@ -2,8 +2,8 @@
  * Dedicated mobile-first Load & Wire-Budget Observatory (`load/index.html`).
  *
  * Modular tabs: Overview (tightest budgets, build times, generated sizes & runner telemetry), Budgets (clickable risk
- * summary strip, category buttons, 100% ceiling marker, sort & search), Wire Navigation (interactive stacked series
- * chart), Pages & Assets (stacked HTML + JS chart, Raw, Gzip or Brotli, + table), and Pagination (Scandola two-series
+ * summary strip, category buttons, 100% ceiling marker, sort & search), Downloads (interactive stacked series
+ * chart), Pages (stacked HTML + JS chart, Raw, Gzip or Brotli, + table), and Pagination (Scandola two-series
  * paired latency bars + spacious labeled click-burst sparklines).
  */
 import {
@@ -59,7 +59,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
   const grid = rt.el('div', 'grid-2');
   const bCard = rt.el('section', 'card');
 
-  bCard.append(rt.el('h2', undefined, 'Tightest Budgets'));
+  bCard.append(rt.el('h2', undefined, 'Closest to their limit'));
   const bList = rt.el('div', 'bar-list');
 
   bList.style.marginTop = '16px';
@@ -87,7 +87,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
 
   const tCard = rt.el('section', 'card');
 
-  tCard.append(rt.el('h2', undefined, 'Build & Command Times'));
+  tCard.append(rt.el('h2', undefined, 'Build and command times'));
   const maxT = Math.max(1, ...times.map((t) => t.seconds));
   const tList = rt.el('div', 'bar-list');
 
@@ -118,8 +118,12 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
     const tiles = rt.el('div', 'stat-grid');
 
     card.append(
-      rt.el('h2', undefined, 'First Load and Page Changes'),
-      rt.el('p', 'card-note', 'The shell is fetched once and kept: changing page then costs what follows.'),
+      rt.el('h2', undefined, 'First load and page changes'),
+      rt.el(
+        'p',
+        'card-note',
+        'The shell is downloaded once, with the first page. Each page change downloads the rest.',
+      ),
     );
 
     const items: [string, string][] = [
@@ -157,7 +161,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
   if (sizes !== undefined || env !== undefined) {
     const tele = rt.el('section', 'card');
 
-    tele.append(rt.el('h2', undefined, 'Generated Site & Runner Telemetry'));
+    tele.append(rt.el('h2', undefined, 'Generated site and machine'));
     const sg = rt.el('div', 'stat-grid');
 
     const items: [string, string][] = [
@@ -230,7 +234,7 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   }
 
   controls.append(search, sortSel);
-  head.append(rt.el('h2', undefined, 'Budget Utilization'), controls);
+  head.append(rt.el('h2', undefined, 'Budgets used'), controls);
 
   const enriched = budgets.map((b) => ({
     ...b,
@@ -340,7 +344,7 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     riskStrip,
     catBar,
     body,
-    rt.el('p', 'card-note', 'Tap a risk bucket to filter. Vertical hairline marks the 100% ceiling.'),
+    rt.el('p', 'card-note', 'Select a group to filter the list. The vertical line marks the limit.'),
   );
   budgetsPanel.append(card);
 }
@@ -367,7 +371,7 @@ function mountLoadNav(rt: DashRuntime, raw: unknown): void {
   if (navPanel !== null) {
     const card = rt.el('section', 'card');
 
-    card.append(rt.el('h2', undefined, 'Wire Transfer Breakdown by Step'));
+    card.append(rt.el('h2', undefined, 'Data downloaded at each step'));
 
     const series = [
       { key: 'HTML' as const, color: 'var(--g-core)' },
@@ -476,7 +480,7 @@ function mountLoadPages(rt: DashRuntime, raw: unknown): void {
     });
 
     ctls.append(...buttons.map(({ button }) => button));
-    head.append(rt.el('h2', undefined, 'Page Payload Sizes (HTML + JS)'), ctls);
+    head.append(rt.el('h2', undefined, 'Page sizes (HTML and JavaScript)'), ctls);
     const chartBox = rt.el('div', 'bar-list');
     const wrap = rt.el('div', 'table-wrap');
 
@@ -579,7 +583,11 @@ function mountLoadPagination(rt: DashRuntime, raw: unknown): void {
     const card = rt.el('section', 'card');
 
     card.append(
-      rt.el('h2', undefined, `Pagination Click Latency (${String(rt.n(rt.f(pag, 'serverDelayMs')))} ms server delay)`),
+      rt.el(
+        'h2',
+        undefined,
+        `Time of a pagination click (${String(rt.n(rt.f(pag, 'serverDelayMs')))} ms server delay)`,
+      ),
       rt.legend([
         { color: 'var(--ink-bar)', label: 'Without batches (median)' },
         { color: 'var(--accent)', label: 'With batches (median)' },
@@ -732,7 +740,7 @@ export function renderLoadDashboard(rawJson: unknown, options: DashboardRun = {}
       tab: 'budgets',
       value: budgets.length === 0 ? 'n/a' : `${String(passed)} / ${String(budgets.length)}`,
       tone: budgets.length === 0 ? 'neutral' : passed === budgets.length ? 'ok' : 'bad',
-      sub: budgets.length === 0 ? 'No data' : passed === budgets.length ? 'All within limits' : 'Check Budgets tab',
+      sub: budgets.length === 0 ? 'No data' : passed === budgets.length ? 'All within limits' : 'See the Budgets tab',
     },
     { label: 'Workload size', value: `${String(posts)} posts`, sub: 'Generated per locale' },
     {
@@ -759,8 +767,8 @@ export function renderLoadDashboard(rawJson: unknown, options: DashboardRun = {}
     tabs: [
       { id: 'overview', label: 'Overview' },
       { id: 'budgets', label: 'Budgets', badge: `${String(passed)}/${String(budgets.length)}` },
-      { id: 'navigation', label: 'Wire Navigation' },
-      { id: 'pages', label: 'Pages & Assets' },
+      { id: 'navigation', label: 'Downloads' },
+      { id: 'pages', label: 'Pages' },
       { id: 'pagination', label: 'Pagination' },
     ],
     kpis,

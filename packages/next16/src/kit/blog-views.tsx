@@ -22,7 +22,14 @@ import {
   type PaginationIcons,
   type PaginationLabelsInput,
 } from '@figatellultimate/facets/react';
-import type { Facet, PagedFolder, PagedListing, PostItem, SectionData } from '@figatellultimate/site/blog';
+import {
+  POSTS_SELECTION,
+  type Facet,
+  type PagedFolder,
+  type PagedListing,
+  type PostItem,
+  type SectionData,
+} from '@figatellultimate/site/blog';
 import { CATEGORY_CARD_IMAGE_SIZES } from '@figatellultimate/themes';
 import { EntryCard, type EntryCardLabels } from '@figatellultimate/ui';
 import type { Precompiled, RegisteredTable } from '@figatellultimate/use-intl';
@@ -116,7 +123,7 @@ export function NextBlogPosts<
   );
 
   return (
-    <NextUrlBoundary first={paged?.first} page={paged?.page} segment={paged?.segment}>
+    <NextUrlBoundary first={paged?.first} page={paged?.page} segment={paged?.segment} selects={POSTS_SELECTION}>
       {(url) => (
         <BlogListingView
           items={items}
@@ -231,7 +238,7 @@ export function NextBlogFolderSections<
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   return (
-    <NextUrlBoundary first={paged.first} page={paged.page} segment={paged.segment}>
+    <NextUrlBoundary first={paged.first} page={paged.page} segment={paged.segment} selects={POSTS_SELECTION}>
       {(url) => {
         const folders = (
           <BlogFolderSectionsView

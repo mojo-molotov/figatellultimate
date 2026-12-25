@@ -40,9 +40,14 @@ train:   board ──> CI and review ──┬─ nothing left ──> dev ─�
                          └─ fix <──┴─ findings ──> a skill or a test, when it could come back
 
 skills:  a fault seen ──> a rule with its case ──> monthly review ──> kept, shortened or removed
+
+research: an idea ──> a prediction ──> a small trial ──> a verdict ──> a lesson ──> new ideas (the experiments skill)
 ```
 
 - The arrow back is what makes it a loop: a review that only fixes its findings teaches nothing.
+- **When a remark comes back, change one thing, and the right one**: a page turn took three models. Its shape was wrong, then its tool; each time the rest was kept, and the person looked before any figure decided. Tuning the first model four times had brought nothing.
+- **Once the look is approved, stop filming.** A script that prints a line per case ("forward, the cover shows, ends on the right page") says as much, for far less.
+- **Build and try in a worktree**: a build in the user's folder upsets the server they have running. Before the commit, the version tried is the one committed.
 - While one loop waits, advance another: a branch to write during a train's CI. Never two on the same branch.
 - The issue loop ends when the issue is closed with its evidence on `dev`, not when its pull request is open. Pull requests that pile up are cycles left unfinished: land them before opening more.
 

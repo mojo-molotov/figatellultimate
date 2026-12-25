@@ -112,15 +112,21 @@ The command reads this table under "## Review" in the train's description, a lin
 ```
 
 - **Fixed by**: the wagon, or `answered: <why it stays>`.
-- **Lesson**: the skill changed, or `none: <why it cannot come back>`. A lesson that did not prevent a repeat is rewritten, not added to.
+- **Lesson**: the skill changed, `none: <why it cannot come back>`, `none: seen once, <the fault>` (the skill-review skill), or `later: <the lesson, in a few words>`.
+- **Learn in lots when many reviews are coming, as they come when there are few.** Count them before the first: a train has two, so three trains to leave are six. From five on, work in lots:
+  1. Keep the findings of each review whole, as it gave them, in `.tmp/reviews/<train>-<pass>.json`, and write `later:` in its line. Its faults are fixed at once all the same: only the lesson waits.
+  2. Once some five are there, or after the last, read them side by side and group them by kind of fault, whichever train they come from: what comes back shows there, and nowhere in a single review.
+  3. For each kind, a test or a lint rule where one can catch it, else one rule in the skill whose work would have avoided it. One pull request for the lot.
+
+  With fewer, and for a hotfix, the lesson is written at once. The batch to `main` is only the net under this: it is refused until each lesson kept as `later:` has its line under `## Lessons`, two for a train that kept two (`- #1057: honest-errors, test-integrity`).
 - **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
 - **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, the command under Concerns, and under "Fixed by" the fix it proves. It stands for that fix and the merge of `dev` alone: anything else that boarded still has to be read.
 
 Get an independent review of the train's whole diff: the author's own reading and a green CI do not replace it. Note the head it reads, and write in the train's pull request, under "## Review", each pass with that SHA, its findings, and the pull request each one concerns. Fix or answer every finding; a fix is a `wagon/<name>` pull request (step 4), proved by its tests and a green CI.
 
-**Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
+**Two passes at most, one that finds and one that confirms; about one train in five, drawn at random, has a third.** Over 16 trains, the second found something in 14, a third as much as the first (the experiments skill's journal). Never another, whatever the last one found: fix it, let CI prove it, and merge. The lesson goes into a skill, and the next audit reads the code again. Train #874 had four passes, each on the fixes of the one before, and held two finished pull requests back for hours.
 
-What a finding is worth here is in the architecture-review skill ("Reviewing a change"): read it before sorting them. How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
+What a finding is worth here is in [REVIEW.md](../../../REVIEW.md), which `/code-review` reads too. Check each finding against the code before fixing it: a reviewer can be wrong, or ask for more than the fault needs. How deep depends on what the diff touches. Always write the level: without one, `/code-review` takes the last one typed.
 
 - **Code, a test, a script, a workflow or the published skill** in any passenger: `/code-review medium --max-findings all --include-nits <n>`, then a confirming pass on the fixed head, without the nits. A broken rule of CLAUDE.md is ranked as a nit, which the review leaves out unless asked.
 - **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
@@ -134,86 +140,13 @@ What made reviews run longer, with its remedy:
 
 The third pass, when the draw gives one (`node -p "Math.random() < 0.2"`, once, before the first pass), is at the `high` level: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and the review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
 
-## A batch
+## What joins `main`
 
-`main` is fed regularly, each time `dev` holds a good amount of finished work. Merging a batch publishes nothing to npm, but it deploys the public site: propose it when it is ready, and merge it once the user agrees.
-
-A batch is ready when, on the very commit of `dev` it takes:
-
-- every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. Say what it gave in the batch's description, under `## Tests reviewed`. A hotfix does not wait for this: only the tests it touches are reviewed;
-- CI is green;
-- on a Mac with Xcode, `pnpm iphone:check` passes on the example built from that commit; elsewhere, the batch's pull request says it was not run;
-- the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
-- no subject is half merged, its other half waiting in an open pull request.
-
-Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or `pnpm gitflow:report` for the figures of the moment: what waits on `dev`, what each open pull request lacks, what stands out.
-
-Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
-
-When the user asks to merge before all this is done, name each workflow that is not green (red, running or queued) and what it checks, and merge once they agree knowing it, each with its line under `## Not green` in the description: `` - `macos.yml`: <why it does not hold the batch> ``. Then follow those runs to their end, and fix what they find first. Batch #886 was merged with Security red, Example app running and macOS queued, and only the first was said.
-
-1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has been merged back into `dev` (`gh pr list --base main --state merged`).
-2. Start from `dev` on a `batch/<YYYY-MM-DD>` branch (a second batch of the same day ends in `-2`):
-
-   ```sh
-   git fetch origin && git switch -c batch/<YYYY-MM-DD> --no-track origin/dev
-   git push -u origin batch/<YYYY-MM-DD>
-   ```
-
-   If `origin/main` is not yet an ancestor of `origin/dev` because a release or hotfix landed on `main`, merge `main` back into `dev` first (below) before cutting the batch.
-
-3. Open the pull request to `main`, listing what the batch brings by subject (`git log --no-merges --oneline origin/main..origin/dev`, which shows the passengers of a train too):
-
-   ```sh
-   gh pr create --base main --title "chore: batch <YYYY-MM-DD> 📦"
-   ```
-
-   The 🚂 of a train and the 📦 of a batch, at the end, tell them apart in a list of pull requests. They are the only two emojis in our titles, no other pull request nor commit has one.
-
-   Vercel deploys a preview of the `batch/*` branch: check the pages the batch changes there.
-
-4. Note the head whose checks and pages you read, at the time you read them (`gh pr view <n> --json headRefOid --jq .headRefOid`). Once the user agrees, merge that one with `node tooling/main-merge.ts <n> <head read>`, never by hand: it refuses a head pushed since, a commit that `dev` does not hold, a workflow not green on that very commit, and says why. It marks the head `Ready for main`, then merges it by **merge commit**. It asks for no review of the code: each commit was read on its train.
-
-   Then delete its branch, and check that `git diff origin/main origin/dev` is empty, and, once the commit status of `main` says that the deployment is complete, that the public site answers.
-
-A batch carries no change of its own: a fault found on the way is fixed in `dev`, and the batch starts again.
-
-## A release
-
-Publishing is the user's decision, never the consequence of a merge: `release.yml` starts by hand only (checked by `tooling/__tests__/github-actions.test.ts`). It publishes what `main` already holds, so a batch comes first when `dev` has more to publish.
-
-1. With changesets waiting, run `release.yml` on `main` in `release` mode. Its `version` job opens or updates the version pull request from `changeset-release/main`. Note its head, review its versions and changelogs, then `node tooling/main-merge.ts <n> <head read>`, which refuses any other change, a manifest's included.
-   For a manual preparation instead, `git switch -c release/<version> --no-track origin/main`, prepare versions and changelogs with the npm-release skill, then open and merge its pull request the same way.
-2. With no changeset waiting, run `release.yml` on `main` again to pack, verify and publish. The default `rehearse` mode stops before publication.
-3. Merge `main` back into `dev` (below), before the next batch.
-
-## A hotfix
-
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, review the tests it adds or touches (the test-upkeep and test-integrity skills), open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
-
-It is the riskiest way to `main`: no train, no other passenger's review, a hurry. So its review is a train's, whole, in the same table under "## Review" ("The train's review"), and the command refuses it otherwise. Its fixes are commits of its own branch: "Fixed by" takes their SHA, 12 characters at least, where a train's takes `#<n>`.
-
-## Bringing main back into dev
-
-After a release or a hotfix lands on `main`, merge `main` back into `dev` by pull request with a **merge commit** (never pass `--delete-branch` on `main`):
-
-```sh
-gh pr create --base dev --head main --title "chore: merge main back into dev"
-node tooling/train-merge.ts <n>
-```
-
-A batch needs no back-merge: its commit already has `dev`'s tip as a parent, so the next batch merges cleanly from that shared ancestor.
-
-## Vercel deployments are limited
-
-Deployments are counted, and each one builds the whole site. Only `main`, the public site, and the `batch/…` branches, a preview before it changes, get one (`examples/next/vercel.json`). Every other branch deploys nothing, `dev` and Dependabot's included.
-
-- Check a feature's pages locally, with the example's own checks (`example:build`, `example:verify`, `example:browse`), never with a preview deployed for it.
-- Add no branch to that file, start no deployment by hand (`vercel`, `vercel deploy`, a redeploy from the dashboard) and push no empty commit to trigger one, unless the user asks for that deployment.
-- The public site lives in its production deployment: once that one is deleted, every address answers 404 (`DEPLOYMENT_NOT_FOUND`) until the next one is built. Never delete it, nor the latest. When the site answers 404, read the project's events on Vercel before looking in the code.
-- Each push to a batch deploys: push it once, whole.
+A batch (`dev` as it is), a release or a hotfix, always with the user's agreement for that one, and merged by `node tooling/main-merge.ts <n> <head read>`, never by hand. **Read [references/main.md](references/main.md) whole first**: what a batch waits for, how a release starts, the review a hotfix needs, `main` brought back into `dev`, and the deployments, which are counted: only `main` and `batch/…` get one.
 
 ## No dead branch
+
+An older branch brings its older tools: `pnpm install` in a worktree that lacks `tooling/git-hooks.ts` gave `core.hooksPath` back to a folder of husky, for the whole repository. Merge `dev` into such a branch before installing there, and read `git config core.hooksPath` after.
 
 A merged branch is deleted at once, always: on GitHub, where the repository does it and `--delete-branch` makes sure of it, and on the machine, its worktree included. A branch whose pull request is closed without being merged goes too, once the user has agreed to drop its work.
 
@@ -221,13 +154,13 @@ Look after each merge, and from time to time even when nothing was merged, since
 
 ```sh
 git fetch --prune
-git branch -vv | grep ': gone]'          # local branches whose remote is gone
-git ls-remote --heads origin             # what GitHub still holds
+pnpm branches            # what is dead, what is to look at, on the machine and on GitHub
+pnpm branches --delete   # deletes the dead ones alone
 git worktree list
 ```
 
-- A squashed branch (`feature/*`, `fix/*`, `wagon/*`, `dependabot/*`) never looks merged to git, and `git branch -d` refuses it. Check its pull request (`gh pr list --state merged --head <branch>`) and that it has no commit made since (`git rev-parse <branch>` is the pull request's `headRefOid`), then `git branch -D <branch>`.
-- A remote leftover: the same check, then `git push origin --delete <branch>`.
+- **Dead** means that a merged pull request holds the branch's last commit. A squash leaves nothing else to compare: `git branch -d` refuses such a branch, and its name proves nothing.
+- **To look at**: a commit made after the merge, a pull request closed without being merged, a branch never published, or one checked out in a worktree (remove the worktree first, once `git status` is clean there). Say what it holds, open its pull request when it is work to keep, and ask before dropping any.
 - Stay: `main`, `dev`, the branches of open work, and `reports/*`, which hold the published reports.
 
 ## When a commit is on the wrong branch
@@ -248,5 +181,5 @@ git branch --force dev origin/dev
 - Never merge into `main` without the user's agreement for that batch, release or hotfix.
 - Never squash `batch/*`, `release/*`, `changeset-release/*`, `hotfix/*` or `main` back-merges: those use `--merge` to keep `main` and `dev` linked. Nor `train/*`: its passengers would become one commit, their messages lost and none of them revertible alone.
 - Never push to a train once it exists: what it carries was tested because it boarded by pull request (the `pre-push` hook refuses it). One exception, for both rules: the merge of `dev` into a train that conflicts with it ("A train", step 3).
-- Push and merge when the user asks for it, or has said once and for all that finished work goes out.
-- GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing, change nothing without their answer.
+- Push finished work, with its pull request, and merge its train without asking each time. A batch, a release and a hotfix wait for the user's word.
+- GitHub's settings (default branch, protections, merge methods) are the user's: say what is missing and give the exact steps, one at a time; never change one, even with their agreement.

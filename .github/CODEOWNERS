@@ -11,8 +11,10 @@
 
 # What agents obey: every contributor's tool reads it
 /.claude/ @mojo-molotov
+/.ai/ @mojo-molotov
 /AGENTS.md @mojo-molotov
 /CLAUDE.md @mojo-molotov
+/REVIEW.md @mojo-molotov
 
 # Governance
 /SECURITY.md @mojo-molotov

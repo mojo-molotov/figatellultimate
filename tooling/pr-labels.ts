@@ -74,7 +74,7 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'area:agents',
-    /^(?:\.claude\/|(?:AGENTS|CLAUDE)\.md$|tooling\/(?:__tests__\/)?agent-|docs\/contributing\/agent-|examples\/next\/public\/skills\/)/,
+    /^(?:\.(?:claude|ai)\/|(?:AGENTS|CLAUDE)\.md$|tooling\/(?:__tests__\/)?agent-|docs\/contributing\/agent-|examples\/next\/public\/skills\/)/,
   ],
   [
     'area:contributors',

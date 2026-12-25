@@ -29,7 +29,6 @@ import {
   chunkPath,
   chunksOf,
   defineFacetedCollection,
-  isDefaultView,
   readPage,
   type Engine,
   type UrlAdapter,
@@ -218,7 +217,7 @@ export function BlogListingView({
     batches: batchesOf,
   });
 
-  const selecting = !isDefaultView(url.search);
+  const selecting = selectsPosts(url.search);
   const failed = paged !== undefined && index === undefined && error !== undefined;
   const size = index?.chunk;
   const positions = useMemo(() => new Map(index?.items.map((item, position) => [item.url, position])), [index]);

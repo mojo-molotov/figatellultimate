@@ -16,7 +16,8 @@
  * Invariants, checked by `facets.test.ts`:
  *     - A view in the query goes through the History API, never the router.
  *     - With `first`, a default page goes through the router, its number read from the path.
- *     - A location the listing never writes is corrected; any other is left alone.
+ *     - A location the listing never writes is corrected; any other is left alone, a stranger's parameter included
+ *       once `selects` names the listing's own.
  */
 'use client';
 
@@ -52,7 +53,8 @@ function sameLocation(a: string, b: string): boolean {
  * The App Router's URL adapter of faceted collections.
  *
  * @param options - `first`: the listing's own URL when its default pages are prerendered in its path; `segment` and
- *   `param`: the project's page segment (the generated `pageSegment`) and its engine's page parameter, `page` by default.
+ *   `param`: the project's page segment (the generated `pageSegment`) and its engine's page parameter, `page` by
+ *   default; `selects`: the parameters that select, a stable array, so that a shared link's `fbclid` keeps its page.
  * @returns An adapter that reads `useSearchParams` and writes with the History API (`pushState` or `replaceState`,
  *   as the binding asks), which Next's router follows: no request to the server, since the engine computes the
  *   view on the client, and no scrolling. With `first`, a default page is read from the path, linked there, and
@@ -68,10 +70,10 @@ export function useNextUrl(options: NextUrlOptions = {}): UrlAdapter {
   const pathname = usePathname();
   const router = useRouter();
   const raw = params.size === 0 ? '' : `?${params.toString()}`;
-  const { first, segment, param } = options;
+  const { first, segment, param, selects } = options;
 
   const adapter = useMemo((): UrlAdapter => {
-    const names: PagedNames = { segment, param };
+    const names: PagedNames = { segment, param, selects };
 
     const history = (href: string, mode: 'replace' | 'push'): void => {
       if (mode === 'push') window.history.pushState(null, '', href);
@@ -104,16 +106,19 @@ export function useNextUrl(options: NextUrlOptions = {}): UrlAdapter {
         if (!href.includes('?')) router.prefetch(href);
       },
     };
-  }, [raw, pathname, first, segment, param, router]);
+  }, [raw, pathname, first, segment, param, selects, router]);
 
   useEffect(() => {
     if (first === undefined) return;
 
     // A location the listing never writes (typed, or a page in the path mixed with a selection): replaced by the
     // one it reads as, so that the address shows the view.
-    if (!sameLocation(pagedHref(first, adapter.search, { segment, param }), `${pathname}${raw}`))
+    // What does not select stays out of the comparison: a stranger's parameter is left in the address.
+    const written = `${pathname}${pagedSearch({ pathname: first, search: raw }, first, { segment, param, selects })}`;
+
+    if (!sameLocation(pagedHref(first, adapter.search, { segment, param }), written))
       adapter.navigate(adapter.search, { mode: 'replace' });
-  }, [adapter, first, segment, param, pathname, raw]);
+  }, [adapter, first, segment, param, selects, pathname, raw]);
 
   return adapter;
 }
@@ -178,8 +183,8 @@ function prerenderedUrl(first: string | undefined, page: number, names: PagedNam
   };
 }
 
-function LiveUrl({ first, segment, param, children }: NextUrlBoundaryProps): ReactNode {
-  return children(useNextUrl({ first, segment, param }));
+function LiveUrl({ first, segment, param, selects, children }: NextUrlBoundaryProps): ReactNode {
+  return children(useNextUrl({ first, segment, param, selects }));
 }
 
 /**
