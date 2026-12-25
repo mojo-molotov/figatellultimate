@@ -6,7 +6,7 @@
  *                                       green: "UNSEEN file:line from → to"
  *
  * Coverage says that a line ran, not that a test would notice it is wrong: this does. It is run by hand on the
- * package at hand, a break taking a second or two (the test-upkeep skill says how to read its list).
+ * package at hand, a break taking a second or two (`test-families`, `references/upkeep.md`, says how to read it).
  *
  * Key design decisions:
  *     - **The syntax tree, not a pattern**: a `true` in a type, a comment or a text is no code.

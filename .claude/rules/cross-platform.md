@@ -1,6 +1,8 @@
 ---
 paths:
   - packages/cli/src/**
+  - packages/create-figatellultimate/src/**
+  - packages/fs-node/src/**
   - packages/scaffold/src/**
   - packages/core/src/**
   - tooling/**/*.ts

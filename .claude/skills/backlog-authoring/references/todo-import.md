@@ -12,7 +12,7 @@ gh api --paginate 'repos/{owner}/{repo}/milestones?state=all&per_page=100' --jq 
 gh label list --limit 100
 ```
 
-For each task, follow recorded links first. Otherwise search by the source heading, intended behavior and synonyms. Compare the candidate's actual criteria and linked changes using **backlog-consolidation**. A renamed issue may still be the same work. Record confirmed matches, ambiguous candidates, completed work and genuinely new scope separately.
+For each task, follow recorded links first. Otherwise search by the source heading, intended behavior and synonyms. Compare the candidate's actual criteria and linked changes using [consolidation.md](consolidation.md). A renamed issue may still be the same work. Record confirmed matches, ambiguous candidates, completed work and genuinely new scope separately.
 
 ## Propose the mapping
 

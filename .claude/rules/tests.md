@@ -3,7 +3,7 @@ paths:
   - "**/__tests__/**"
   - "**/*.test.ts"
   - "**/*.test.tsx"
-  - examples/next/scripts/browse.ts
+  - examples/next/scripts/browse*.ts
   - examples/next/scripts/verify.ts
 ---
 

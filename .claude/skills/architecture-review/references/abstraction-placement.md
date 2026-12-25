@@ -1,6 +1,6 @@
 # Place abstractions by tracing callers
 
-Start in `examples/next`. Pick one user-visible behavior and trace it from each caller to the lowest primitive that implements it. Record the paths, inputs, defaults, side effects and tests. Use **architecture-review** for a broader survey and **layer-boundaries** for disputed imports.
+Start in `examples/next`. Pick one user-visible behavior and trace it from each caller to the lowest primitive that implements it. Record the paths, inputs, defaults, side effects and tests. Use **architecture-review** for a broader survey and `.claude/rules/packages-architecture.md` for disputed imports.
 
 ## Find the repeated decision
 
@@ -23,4 +23,4 @@ git log --oneline -- examples/next/components/strollers.ts examples/next/compone
 
 For each candidate report **keep**, **reuse** or **move**, with the callers, shared invariant, owner and rejected alternative. Move only a stable rule with demonstrated reuse to the nearest layer that owns it. A single caller, similar syntax with different semantics, or a proposed API full of per-caller switches favors keeping the implementations local.
 
-Before an authorized move, confirm the import direction in `tooling/boundaries/roles.ts`, check existing exports with **public-contract-safety**, and run the relevant behavior tests before and after the edit. Keep existing exports, defaults, error behavior and server/client boundaries intact. Migrate one caller at a time and remove the old helper only after checking remaining uses. Run `pnpm depcruise` and the affected browser checks. For the example above, start with `tooling/__tests__/strollers.test.ts` and `packages/ui/src/__tests__/use-reduced-motion.test.tsx`, then exercise reduced motion and resizing in the example.
+Before an authorized move, confirm the import direction in `tooling/boundaries/roles.ts`, check existing exports with `.claude/rules/public-contracts.md`, and run the relevant behavior tests before and after the edit. Keep existing exports, defaults, error behavior and server/client boundaries intact. Migrate one caller at a time and remove the old helper only after checking remaining uses. Run `pnpm depcruise` and the affected browser checks. For the example above, start with `tooling/__tests__/strollers.test.ts` and `packages/ui/src/__tests__/use-reduced-motion.test.tsx`, then exercise reduced motion and resizing in the example.

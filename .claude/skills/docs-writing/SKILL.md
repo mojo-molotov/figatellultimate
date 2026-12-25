@@ -106,7 +106,7 @@ Short, in sentence case, naming the subject. Tasks take an action noun in French
 
 ## Editorial pages
 
-The home page and landing pages follow the home-copywriting skill: what the project is, the problems it settles, who it is for and not for, one call to action toward the getting-started page, a few questions answered simply; no command and no code. This skill's rules still hold for each sentence, with most force there, because marketing copy is where generated text is most recognizable.
+The home page and landing pages follow `references/home-copywriting.md`: what the project is, the problems it settles, who it is for and not for, one call to action toward the getting-started page, a few questions answered simply; no command and no code. This skill's rules still hold for each sentence, with most force there, because marketing copy is where generated text is most recognizable.
 
 ## The scanner
 

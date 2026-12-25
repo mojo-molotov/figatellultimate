@@ -75,7 +75,7 @@ Look for a new convention that tools actually read, too. A difference becomes an
 
 1. **Propose, change nothing yet**: give the user the list, each line with the skill, the fault, its evidence and the remedy. A rule that holds a decision of the user is named as such.
 2. **Apply what they agreed to** on a `feature/<name>` branch, by pull request (the gitflow skill). A skill removed or merged leaves every text that names it: `git grep <name>` finds them, in `CLAUDE.md`, `docs/` and the other skills.
-3. **Leave the reason of each rule removed** in `.ai/wiki/dead-ends.md` (the llms-wiki skill), so that nobody writes it again.
+3. **Leave the reason of each rule removed** in `.ai/wiki/dead-ends.md` (`.claude/rules/ai-wiki.md`), so that nobody writes it again.
 4. **Write the report** in the same pull request: an entry in [references/changelog.md](references/changelog.md), even when nothing changed. A line per change, no prose, no findings that led nowhere.
 
 ## A source the user gives

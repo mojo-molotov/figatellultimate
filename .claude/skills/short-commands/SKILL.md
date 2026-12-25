@@ -58,7 +58,7 @@ Check its syntax with `sh -n`, and what it will put in place with its own tests,
 
 ## A script from the internet
 
-1. **Download it without running it**, into a new empty folder, and note its exact source and version. For a skill, a plugin, an MCP server or a hook, follow [agent-code-review](../agent-code-review/SKILL.md); for a package's build script, [dependency-gate](../../rules/dependencies.md).
+1. **Download it without running it**, into a new empty folder, and note its exact source and version. For a skill, a plugin, an MCP server or a hook, follow [agent-code-review](../agent-code-review/SKILL.md); for a package's build script, [dependencies](../../rules/dependencies.md).
 2. **Read it whole**, then say in a few lines what it does, what it reaches, and what you could not read. "I scanned it" is not "I read it".
 3. **Give the notice with the path of that copy.** With several files, name the one that starts, say how many others it calls, and give the command that lists them.
 4. **After their yes, run that copy**, never a new download: what the address serves may have changed. An installer that downloads more by itself is said so in the message: that part was not read.

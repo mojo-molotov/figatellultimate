@@ -15,7 +15,7 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 | What an issue has and lacks | a comment on it |
 | Order of the work, next step, what waits for the user | `TODO.md`, its "Resume from" line first |
 | A lesson | the skill it concerns, never the handoff |
-| A figure, a dead end, a platform's behavior | `.ai/wiki/` (**llms-wiki**) |
+| A figure, a dead end, a platform's behavior | `.ai/wiki/` (`.claude/rules/ai-wiki.md`) |
 
 ## The todolist
 
@@ -43,14 +43,14 @@ After each step finished, and before an answer that names this list, `node .clau
 
 ## Handing over
 
-1. Stop starting things. Finish or park the current step; an issue barely begun is released (**issue-pickup**), not left half built.
+1. Stop starting things. Finish or park the current step; an issue barely begun is released (**issue-delivery**), not left half built.
 2. Push every finished branch, with its pull request. An unfinished one is committed and pushed too, without a pull request, so that it does not live on one machine alone: name it in `TODO.md`, with its worktree and what it lacks.
 3. Stop your own background tasks, or say which one still runs and what it will do: a script waiting for green checks merges after you left.
 4. For each branch, write its issue, its head's SHA, the last check **run on that SHA** and its result, then the exact next command. "Checked before the rebase" is not "checked".
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.
    Say what was never explained too: a fault that went away without a cause is not solved, and the next session would take it for so. And for the first step, what to do if it fails.
 6. Copy the user's open questions and standing requests word for word. An approval covers the action it was given for: do not hand it over as a general one.
-7. Write down what was measured, dropped or read (**llms-wiki**), in the pull request it comes from.
+7. Write down what was measured, dropped or read (`.claude/rules/ai-wiki.md`), in the pull request it comes from.
 8. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
 
 ## When the user has something to type

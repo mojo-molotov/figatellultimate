@@ -33,7 +33,7 @@ Give each view a question a maintainer can answer from the first screen. Write d
 
 ## No backward compatibility
 
-A change to the reports is written for the new format alone: no reader of the old one, no migration, no fallback for a field that older runs lack. Retention replaces the old runs with time, and a view that is incomplete until then is accepted. When the change cannot work beside what is published, reset the reports it concerns and run their workflows again (the report-reset skill): the user has agreed to it once for all.
+A change to the reports is written for the new format alone: no reader of the old one, no migration, no fallback for a field that older runs lack. Retention replaces the old runs with time, and a view that is incomplete until then is accepted. When the change cannot work beside what is published, reset the reports it concerns and run their workflows again (the `references/reset.md` skill): the user has agreed to it once for all.
 
 A dashboard without a report, never published or reset, has a page that names the workflow to run (`missingDashboard` in `tooling/dashboards/index.ts`), so a reset leaves no dead link in the menu. A new dashboard is added to `DASHBOARD_WORKFLOWS` there, and to the menu in the kit.
 
@@ -51,7 +51,7 @@ The one shortcut kept is a selection the tab cannot make by itself: in Graphs, `
 
 These rules hold on all nine dashboards and the reports' pages; `tooling/__tests__/dashboards.test.ts` and `reports-index.test.ts` check them on the rendered HTML.
 
-- No em dash (`—`) and no middle dot (`·`), in labels, notes, tooltips and the data the producers write. Write a colon, a comma, a slash or `n/a` for a missing value. Fix the producer rather than the renderer: when its text changes, reset the report branches and run the workflows again (report-reset) instead of parsing the old format.
+- No em dash (`—`) and no middle dot (`·`), in labels, notes, tooltips and the data the producers write. Write a colon, a comma, a slash or `n/a` for a missing value. Fix the producer rather than the renderer: when its text changes, reset the report branches and run the workflows again (`references/reset.md`) instead of parsing the old format.
 - No hover on a phone: write `:hover` rules as usual, and `hoverOnly` (kit, also applied by `reports-index.ts`) moves them into `@media (hover:hover) and (pointer:fine)`. It leaves each where it was written: gathered at the end of the stylesheet, they changed the cascade, and a selected item lost its look when hovered. A state that matters is shown without hovering.
 - The hero is one block on every screen: the title, then its sentence beneath it, never two columns.
 - Think fluid, not in breakpoints: a margin, a padding or a font size that differs between a phone and a wide screen is one `clamp()` growing in a straight line between them, `fluid(min, max)` of the kit, never a value per media query (the idea of [fluid-tailwind](https://github.com/barvian/fluid-tailwind), which is a plugin for Tailwind 3: an inspiration, not a dependency). A font size keeps a `rem` part in its `clamp()`, so that zooming the text still enlarges it. A media query is for what cannot be interpolated: columns appearing, a direction changing. Case: at 640px the margins jumped from 33 to 57px on each side, so a wider screen had less room than a narrower one, and the board's sort menu fell alone on a second line, up to the widest screens.

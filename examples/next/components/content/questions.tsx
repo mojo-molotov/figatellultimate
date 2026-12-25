@@ -5,7 +5,8 @@
  * Corsicamon in its bubble, its answer unfolding under it. Built over `@figatellultimate/ui`'s `<Accordion>` and
  * `<AccordionItem>`.
  *
- * Which questions, in which order, and how they are answered is an editorial rule: the home-copywriting skill.
+ * Which questions, in which order, and how they are answered is an editorial rule
+ * (`docs-writing`, `references/home-copywriting.md`).
  */
 import { Accordion, AccordionItem } from '@figatellultimate/ui';
 import type { ReactNode } from 'react';

@@ -22,7 +22,7 @@ Diátaxis sorts documentation by what the reader is doing. A page serves one of 
 | Reference | looks something up | every option, type, default and error, in a consistent order, usually a table | neutral, present tense, no advice |
 | Explanation | wants to understand | the design, its reasons, the alternatives rejected, the limits | discursive prose, no procedure |
 | Troubleshooting | has a symptom, wants it gone | one entry per symptom: what the reader sees, the cause in one sentence, the fix | the symptom in the reader's words (« Vous modifiez une page »), the fix as an imperative; headings name the symptom (« Recherche indisponible ») |
-| Editorial page | arrives, decides whether to stay | what the project is, its problems settled, for whom, a way in | see the home-copywriting skill |
+| Editorial page | arrives, decides whether to stay | what the project is, its problems settled, for whom, a way in | see `home-copywriting.md` |
 
 Signs a page mixes types: a tutorial that stops to list every option (move them to the reference and link), a reference table cell that tells a story (move it to an explanation), a how-to guide that opens with three paragraphs of design history (cut to one sentence and link).
 

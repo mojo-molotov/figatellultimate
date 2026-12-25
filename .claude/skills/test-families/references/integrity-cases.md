@@ -1,6 +1,6 @@
 # Test Integrity
 
-`.claude/rules/tests.md` holds the rules: the public contract, no network, seeded data, no fixed pause. This skill adds what a test that follows them can still get wrong. Where a test goes is in `test-families`; whether it deserves to exist, in `test-upkeep`.
+`.claude/rules/tests.md` holds the rules: the public contract, no network, seeded data, no fixed pause. This skill adds what a test that follows them can still get wrong. Where a test goes is in `test-families`; whether it deserves to exist, in `upkeep.md`.
 
 ## It passes alone and in any order
 
