@@ -32,7 +32,7 @@
     "typecheck:root": "tsc --noEmit -p tsconfig.check.json",
     "typecheck": "turbo run typecheck:root typecheck",
     "typecheck:coverage": "turbo run typecheck:coverage",
-    "test": "turbo run test test:tooling",
+    "test": "turbo run test test:tooling:unit test:tooling:github test:tooling:docs-skills test:tooling:example test:tooling:packages test:tooling:repo",
     "test:lab": "turbo run build --filter=@figatellultimate/content-collections && vitest run --config vitest.lab.config.ts",
     "test:cli": "turbo run test:cli",
     "test:conformance": "turbo run build --filter=figatellultimate-example-next^... && vitest run --config vitest.conformance.config.ts",
@@ -44,7 +44,7 @@
     "scan:smells": "bash -c 'set -euo pipefail; image=\"$(docker build --quiet tooling/scanners/qlty)\"; test -n \"$image\"; docker run --rm --network none --volume \"$PWD:/src:ro\" --workdir /src \"$image\" smells --all --sarif --quiet --no-upgrade-check | node tooling/smells.ts'",
     "scan:workflows": "bash -c 'set -euo pipefail; image=\"$(docker build --quiet tooling/scanners/zizmor)\"; test -n \"$image\"; docker run --rm --network none --volume \"$PWD/.github:/src/.github:ro\" \"$image\" --offline --min-severity medium /src'",
     "test:codeql": "vitest run --config vitest.codeql.config.ts",
-    "test:coverage": "turbo run coverage test:tooling --continue",
+    "test:coverage": "turbo run coverage test:tooling:unit test:tooling:github test:tooling:docs-skills test:tooling:example test:tooling:packages test:tooling:repo --continue",
     "coverage": "vitest run --config vitest.coverage.config.ts",
     "allure": "allure generate allure-results && allure open allure-report",
     "build": "turbo run build",
@@ -58,7 +58,13 @@
     "styling:breaks": "node tooling/styling-breaks.ts",
     "check": "node tooling/check.ts",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "test:tooling": "vitest run --project tooling"
+    "test:tooling": "turbo run test:tooling:unit test:tooling:github test:tooling:docs-skills test:tooling:example test:tooling:packages test:tooling:repo",
+    "test:tooling:unit": "node tooling/tooling-suites.ts unit",
+    "test:tooling:github": "node tooling/tooling-suites.ts github",
+    "test:tooling:docs-skills": "node tooling/tooling-suites.ts docs-skills",
+    "test:tooling:example": "node tooling/tooling-suites.ts example",
+    "test:tooling:packages": "node tooling/tooling-suites.ts packages",
+    "test:tooling:repo": "node tooling/tooling-suites.ts repo"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

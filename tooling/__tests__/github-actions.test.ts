@@ -5,6 +5,8 @@ import ts from 'typescript';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
+import { TOOLING_SUITE_NAMES, TOOLING_SUITES } from '../tooling-suites.ts';
+
 const ROOT = join(import.meta.dirname, '..', '..');
 
 /** Every workflow and composite action file under `.github/`. */
@@ -537,7 +539,10 @@ describe('GitHub Actions', () => {
     const coverage = turbo.tasks['//#coverage'];
 
     // `--continue`: a failure of the one never cuts the other short, nor its report.
-    expect(scripts['test:coverage']).toBe('turbo run coverage test:tooling --continue');
+    const suiteTasks = TOOLING_SUITE_NAMES.map((name) => `test:tooling:${name}`).join(' ');
+
+    expect(scripts['test:coverage']).toBe(`turbo run coverage ${suiteTasks} --continue`);
+    expect(scripts['test:tooling']).toBe(`turbo run ${suiteTasks}`);
     expect(coverage?.outputs).toEqual(['coverage/**']);
     expect(turbo.tasks['//#typecheck:root']?.inputs?.length).toBeGreaterThan(0);
     expect(turbo.tasks['typecheck:coverage']).toBeDefined();
@@ -558,10 +563,29 @@ describe('GitHub Actions', () => {
       (inputs ?? []).some((input) => {
         const glob = input.replace('$TURBO_ROOT$/', '');
 
-        return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
+        return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob) || glob.startsWith(`${path}/`);
       });
 
-    const tooling = turbo.tasks['//#test:tooling']?.inputs;
+    // Complete, disjoint partition of all tooling tests across the 6 Turbo suites.
+    const discovered = readdirSync(join(ROOT, 'tooling'), { recursive: true, encoding: 'utf8' })
+      .map((path) => `tooling/${path.replaceAll('\\', '/')}`)
+      .filter(
+        (path) => /\.test(?:-d)?\.tsx?$/.test(path) && !/\.(?:codeql|conformance|lab|cli)\.test\.tsx?$/.test(path),
+      )
+      .sort();
+
+    const assigned = TOOLING_SUITE_NAMES.flatMap((suite) => TOOLING_SUITES[suite] ?? []);
+    const counts = new Map<string, number>();
+
+    for (const file of assigned) counts.set(file, (counts.get(file) ?? 0) + 1);
+
+    expect([...counts.entries()].filter(([, count]) => count > 1)).toEqual([]);
+    expect([...new Set(assigned)].sort()).toEqual(discovered);
+
+    // Verify each suite declares its Turbo inputs, including previously omitted docs/skills/root inputs.
+    const githubInputs = turbo.tasks['//#test:tooling:github']?.inputs;
+    const docsSkillsInputs = turbo.tasks['//#test:tooling:docs-skills']?.inputs;
+    const repoInputs = turbo.tasks['//#test:tooling:repo']?.inputs;
 
     for (const input of [
       'vitest.codeql.config.ts',
@@ -570,8 +594,39 @@ describe('GitHub Actions', () => {
       '.dependency-cruiser.mjs',
       '.dependency-cruiser.example.mjs',
       '.husky/pre-push',
+      'turbo.json',
     ]) {
-      expect(covers(tooling, input), input).toBe(true);
+      expect(covers(githubInputs, input), `github:${input}`).toBe(true);
+    }
+
+    for (const input of ['.claude/skills/gitflow/SKILL.md', 'docs/README.md', '.ai/wiki/index.md', '.gitignore']) {
+      expect(covers(docsSkillsInputs, input), `docs-skills:${input}`).toBe(true);
+    }
+
+    for (const input of ['.claude/settings.json', 'CLAUDE.md', 'AGENTS.md', 'REVIEW.md', 'CONTRIBUTING.md']) {
+      expect(covers(repoInputs, input), `repo:${input}`).toBe(true);
+    }
+
+    // Every repo-root path joined by a suite's test files outside tooling/ must match its Turbo inputs.
+    const rootJoin = /join\(\s*ROOT,\s*('[^']+'(?:\s*,\s*'[^']+')*)\s*\)/g;
+
+    for (const suite of TOOLING_SUITE_NAMES) {
+      const inputs = turbo.tasks[`//#test:tooling:${suite}`]?.inputs;
+
+      expect(inputs?.length, `//#test:tooling:${suite}`).toBeGreaterThan(0);
+
+      for (const testFile of TOOLING_SUITES[suite] ?? []) {
+        const source = read(testFile);
+
+        for (const [, parts = ''] of source.matchAll(rootJoin)) {
+          const target = [...parts.matchAll(/'([^']+)'/g)].map(([, part = '']) => part).join('/');
+
+          if (target === '' || target.startsWith('tooling/') || target === 'tooling' || !existsSync(join(ROOT, target)))
+            continue;
+
+          expect(covers(inputs, target), `${suite} (${testFile}) missing input ${target}`).toBe(true);
+        }
+      }
     }
 
     // Precondition: the files read outside were found.
