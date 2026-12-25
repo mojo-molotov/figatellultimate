@@ -565,6 +565,7 @@ describe('GitHub Actions', () => {
     expect(coverageJob).toContain("ALLURE: '0'");
     expect(ci).toContain('needs: [test, coverage]');
     expect(ci).toContain('run: node tooling/ci-matrix.ts >> "$GITHUB_OUTPUT"');
+    expect(readFileSync(join(ROOT, 'tooling', 'ci-matrix.ts'), 'utf8')).toContain("'--no-renames'");
 
     // Fail-closed matrix gating: only verified non-platform-sensitive feature/fix/wagon PRs targeting dev or train/*
     // run the 1x cell; every other event, branch, base, author, diff error, or sensitive path runs the 4x matrix.
