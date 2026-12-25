@@ -136,7 +136,17 @@ export async function contrastsOf(
     await frames(page);
     await page.evaluate(async () => {
       await Promise.all(
-        [...document.images].filter((image) => !image.complete).map((image) => image.decode().catch(() => undefined)),
+        [...document.images]
+          .filter((image) => {
+            if (image.complete) return false;
+
+            const { top, bottom, left, right, width, height } = image.getBoundingClientRect();
+
+            return (
+              width > 0 && height > 0 && bottom > 0 && top < window.innerHeight && right > 0 && left < window.innerWidth
+            );
+          })
+          .map((image) => image.decode().catch(() => undefined)),
       );
     });
     await frames(page);
