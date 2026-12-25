@@ -125,7 +125,7 @@ jobs:
           set -euo pipefail
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          pnpm turbo run example:typecheck --filter=figatellultimate-example-next > "$tmp/example.log" 2>&1 &
+          pnpm example:typecheck > "$tmp/example.log" 2>&1 &
           pid_example=$!
           pnpm lint:packages > "$tmp/packages.log" 2>&1 &
           pid_packages=$!

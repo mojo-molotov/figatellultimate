@@ -481,6 +481,8 @@ describe('workspace invariants', () => {
       // A stylesheet is a side effect by nature: a package exporting one declares exactly its CSS.
       const styles = Object.keys(objectAt(manifest, 'exports')).some((subpath) => subpath.endsWith('.css'));
 
+      expect(objectAt(manifest, 'scripts')['typecheck:coverage']).toBe('type-coverage --at-least 99');
+
       expect(manifest).toMatchObject({
         type: 'module',
         license: 'MIT',

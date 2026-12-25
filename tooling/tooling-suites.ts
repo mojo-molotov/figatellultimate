@@ -141,7 +141,7 @@ export const TOOLING_SUITE_NAMES: readonly string[] = Object.keys(TOOLING_SUITES
 
 if (import.meta.main) {
   const [suite, ...extra] = process.argv.slice(2);
-  const files = suite === undefined ? undefined : TOOLING_SUITES[suite];
+  const files = suite !== undefined && Object.hasOwn(TOOLING_SUITES, suite) ? TOOLING_SUITES[suite] : undefined;
 
   if (files === undefined) {
     process.stderr.write(`Usage: node tooling/tooling-suites.ts <${TOOLING_SUITE_NAMES.join('|')}>\n`);
