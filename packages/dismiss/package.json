@@ -58,6 +58,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/react",
+    "typecheck:coverage": "type-coverage --at-least 99",
     "test": "vitest run --config ../../vitest.config.ts --project dismiss"
   },
   "dependencies": {},

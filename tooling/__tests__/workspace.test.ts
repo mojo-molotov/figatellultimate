@@ -355,6 +355,7 @@ describe('workspace invariants', () => {
   it('enables allure-vitest/reporter only in CI or when ALLURE=1 is set', () => {
     expect(reportersFor({})).toEqual(['default']);
     expect(reportersFor({ ALLURE: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: 'true', ALLURE: '0' })).toEqual(['default']);
     expect(reportersFor({ CI: '' })).toEqual(['default']);
     expect(reportersFor({ CI: '0' })).toEqual(['default']);
     expect(reportersFor({ CI: 'false' })).toEqual(['default']);
@@ -479,6 +480,8 @@ describe('workspace invariants', () => {
       const manifest = readJson(`${pkg.dir}/package.json`);
       // A stylesheet is a side effect by nature: a package exporting one declares exactly its CSS.
       const styles = Object.keys(objectAt(manifest, 'exports')).some((subpath) => subpath.endsWith('.css'));
+
+      expect(objectAt(manifest, 'scripts')['typecheck:coverage']).toBe('type-coverage --at-least 99');
 
       expect(manifest).toMatchObject({
         type: 'module',

@@ -27,9 +27,16 @@ Run from the repository's root with `pnpm <script>`. `pnpm check` already runs t
 | `test:coverage` | what no scenario reaches in the pure code |
 | `test:lab` | races of the watch mode |
 | `test:security` | hostile input |
-| `test:tooling` | the repository's own rules |
+| `test:tooling` | the repository's own rules (all six suites) |
+| `test:tooling:docs-skills` | skills, docs, wiki, and gitflow workflow tests |
+| `test:tooling:example` | example site content, typography, and browse tests |
+| `test:tooling:github` | GitHub Actions, train, and report-publication tests |
+| `test:tooling:packages` | package docs, READMEs, boundaries, and contract tests |
+| `test:tooling:repo` | whole-repository git, agent-code, and workspace invariants |
+| `test:tooling:unit` | self-contained tooling unit tests |
 | `typecheck` | the types |
 | `typecheck:coverage` | the share of identifiers without `any` |
+| `typecheck:root` | the root configuration and tooling types |
 
 The example has its own: `example:build`, then `example:verify` and `example:browse`, run in `examples/next`.
 

@@ -1,6 +1,7 @@
 /**
  * The reporters shared by every vitest configuration: vitest's own, and Allure's official one, enabled in CI or when
- * `ALLURE=1` is set so normal local test runs do not accumulate megabytes in `allure-results/`.
+ * `ALLURE=1` is set (and explicitly disabled whenever `ALLURE=0`) so normal local test runs and coverage-only jobs
+ * do not accumulate megabytes in `allure-results/`.
  *
  * Key design decisions:
  *     - Allure's documented options only. Its tree follows the folders, the files and the `describe` blocks; a test's
@@ -17,7 +18,8 @@
  * Invariants, checked by `workspace.test.ts`:
  *     - Every package has the same area in a package run and a workspace run.
  *     - Tags are additive and unique, with the original severity and runner labels preserved.
- *     - Allure reporter is omitted locally when neither `CI` nor `ALLURE=1` is set, and enabled when either is set.
+ *     - Allure reporter is omitted locally when neither `CI` nor `ALLURE=1` is set, enabled when either is set, and
+ *       forced off whenever `ALLURE=0` (even in CI).
  */
 import { join } from 'node:path';
 
@@ -79,8 +81,8 @@ const isCiEnabled = (value: string | undefined): boolean =>
   value !== undefined && value !== '' && value !== '0' && value.toLowerCase() !== 'false';
 
 /**
- * Selects Vitest reporters for the given environment: `'default'` alone locally, adding `'allure-vitest/reporter'`
- * in CI or when `ALLURE=1` is explicitly set.
+ * Selects Vitest reporters for the given environment: `'default'` alone locally or whenever `ALLURE=0`, adding
+ * `'allure-vitest/reporter'` in CI or when `ALLURE=1` is explicitly set.
  *
  * @param env - Environment variables to inspect (defaults to `process.env`).
  * @returns The `reporters` array for a Vitest configuration.
@@ -89,6 +91,8 @@ const isCiEnabled = (value: string | undefined): boolean =>
  * reportersFor({ CI: 'true' });
  */
 export function reportersFor(env: Readonly<Record<string, string | undefined>> = process.env): VitestReporters {
+  if (env['ALLURE'] === '0') return ['default'];
+
   const enableAllure = isCiEnabled(env['CI']) || env['ALLURE'] === '1';
 
   if (!enableAllure) return ['default'];
