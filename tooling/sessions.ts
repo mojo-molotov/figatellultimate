@@ -124,34 +124,38 @@ const COPIED_WITHIN = 30_000;
 const TELLS =
   /error|\bfail|not found|no matches|no such|denied|refused|exists|exception|cannot|unable|illegal|invalid|✖/i;
 
-/** Removes simple `<tag>` and `</tag>` wrappers, repeating until nested wrappers are gone too. */
+/** Removes simple `<tag>` and `</tag>` wrappers in a single linear pass, nested wrappers included. */
 const stripTags = (text: string): string => {
-  let current = text;
+  const out: string[] = [];
+  const opens: number[] = [];
 
-  for (;;) {
-    let next = '';
-    let changed = false;
+  for (const ch of text) {
+    if (ch === '<') {
+      opens.push(out.length);
+      out.push(ch);
+    } else if (ch === '>') {
+      const top = opens.at(-1);
+      const length = top === undefined ? 0 : out.length - top - 1;
 
-    for (let index = 0; index < current.length;) {
-      if (current[index] === '<') {
-        const end = current.indexOf('>', index + 1);
-        const inside = end === -1 ? '' : current.slice(index + 1, end);
-
-        if (end !== -1 && /^\/?\w+$/.test(inside)) {
-          index = end + 1;
-          changed = true;
-          continue;
-        }
+      if (top !== undefined && length > 0 && !(length === 1 && out[top + 1] === '/')) {
+        opens.pop();
+        out.length = top;
+      } else {
+        opens.length = 0;
+        out.push(ch);
       }
+    } else if (ch === '/') {
+      if (opens.at(-1) !== out.length - 1) opens.length = 0;
 
-      next += current[index] ?? '';
-      index += 1;
+      out.push(ch);
+    } else {
+      if (!/\w/.test(ch)) opens.length = 0;
+
+      out.push(ch);
     }
-
-    if (!changed) return next;
-
-    current = next;
   }
+
+  return out.join('');
 };
 
 /**
@@ -165,7 +169,7 @@ const shapeOf = (text: string): string => {
 
   return stripTags(lines.filter((line) => TELLS.test(line)).at(-1) ?? lines[0] ?? 'nothing printed')
     .replaceAll(/'[^']*'|"[^"]*"|`[^`]*`/g, '…')
-    .replaceAll(/\S*[/\\*]\S*/g, '…')
+    .replaceAll(/\S+/g, (token) => (/[/\\*]/.test(token) ? '…' : token))
     .replaceAll(/\d+/g, '#')
     .slice(0, 90)
     .trim();

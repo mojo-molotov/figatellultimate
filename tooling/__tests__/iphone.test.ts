@@ -86,11 +86,13 @@ describe('iphone:check, the machine', () => {
 });
 
 describe('iphone:check, the server', () => {
-  // As Next does: each page embeds the identifier of its own build.
-  const serve = async (build: string): Promise<string> => {
+  // As Next does: each page embeds the identifier of its own build (unescaped JSON or escaped RSC payload).
+  const serve = async (build: string, escaped = false): Promise<string> => {
+    const marker = escaped ? `\\"b\\":\\"${build}\\"` : `"b":"${build}"`;
+
     const server = createServer(({ url = '' }, response) => {
       if (url === '/') {
-        response.writeHead(200, { 'content-type': 'text/html' }).end(`<script>{"b":"${build}"}</script>`);
+        response.writeHead(200, { 'content-type': 'text/html' }).end(`<script>{${marker}}</script>`);
       } else {
         response.writeHead(404).end();
       }
@@ -118,11 +120,12 @@ describe('iphone:check, the server', () => {
   };
 
   it.each([
-    ['takes the build of this checkout', 'mine', 'mine', undefined],
-    ['refuses another build', 'older', 'mine', 'serves another build'],
-    ['refuses a server when nothing was built here', 'older', undefined, 'no build to compare it with'],
-  ])('%s', async (_, served, built, reason) => {
-    const wrong = await wrongServer(await serve(served), await folder(built));
+    ['takes the build of this checkout', 'mine', 'mine', false, undefined],
+    ['takes the build from an escaped RSC payload', 'mine', 'mine', true, undefined],
+    ['refuses another build', 'older', 'mine', false, 'serves another build'],
+    ['refuses a server when nothing was built here', 'older', undefined, false, 'no build to compare it with'],
+  ])('%s', async (_, served, built, escaped, reason) => {
+    const wrong = await wrongServer(await serve(served, escaped), await folder(built));
 
     if (reason === undefined) expect(wrong).toBeUndefined();
     else expect(wrong).toContain(reason);
