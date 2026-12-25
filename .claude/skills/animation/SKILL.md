@@ -35,6 +35,10 @@ Most of it was learned on two animations built for another documentation site, f
 - **Never show the same content twice**, still in one place and moving over itself in another, or pale on one part just before it arrives on the next: it seems to shimmer, or to come twice.
 - **What settles last, and over what, says where the reader is.** An article that turned into the last sheet of a book felt like its end, though the right text was on it: it needed a blank page under it. Look at the order of what is seen, not only at the picture at the end.
 - **What holds the thing never leaves the screen**, not even during a pause: a moment with nothing at the spine, and the book fell apart.
+- **A movement asked for in phases is checked in each**: closing, pause, reopening. A backwards one has stopping points of its own, and a rule written from the destination misses the departure.
+- **After drawing something another way, look for the effects tied to the old one**: a shine went with the face that carried it. And what is prepared more may delay the rest: a second picture for each page held up those a long jump needs.
+- **Say early that a wish has no faithful answer**, with a small table (front, back, underneath), before building one.
+- **A new look is shown, and shipped apart**, so that it can be refused alone. "Fix everything" approves none: an edge added to a page at rest, never looked at, passed for a broken graphics card.
 - **The last frame is the real page.** Same nodes, same pixels: move what is there rather than draw it again on arrival, and remove a moving part only once nothing of it, nor of its shadow, is visible.
 - **A window that resizes, a menu that opens, a theme that changes, a page left with Back**: drop the movement and show its end. The same when the drawing fails once, or the graphics card is taken away.
 - **A flourish is earned by the distance, not by the destination.** A book that shows its cover on the way to its last page is right from the first one, and absurd from the page beside it: the code asked where the turn ended, never how far it went. Give the limit a name and a figure.

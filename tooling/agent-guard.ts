@@ -802,17 +802,46 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -TypeDefinition '
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 [ComImport, Guid("39E050C3-4E74-441A-8DC0-B81104DF949C"), InterfaceType(ComInterfaceType.InterfaceIsIInspectable)]
 public interface IHello {
   [return: MarshalAs(UnmanagedType.IInspectable)]
   object RequestVerificationForWindowAsync(IntPtr window, [MarshalAs(UnmanagedType.HString)] string message, [In] ref Guid id);
 }
 public static class Hello {
+  [StructLayout(LayoutKind.Sequential)]
+  public struct Msg {
+    public IntPtr hwnd;
+    public uint message;
+    public UIntPtr wParam;
+    public IntPtr lParam;
+    public uint time;
+    public int x;
+    public int y;
+  }
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool PeekMessage(out Msg message, IntPtr window, uint first, uint last, uint remove);
+  [DllImport("user32.dll")] static extern bool TranslateMessage(ref Msg message);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr DispatchMessage(ref Msg message);
   public static IHello From(object factory) { return (IHello)factory; }
   public static object Ask(IHello hello, Guid id) {
     return hello.RequestVerificationForWindowAsync(GetForegroundWindow(), "Turn AFK mode WANTED", ref id);
+  }
+  // Windows PowerShell 5.1 runs in an STA: pump messages while waiting so WinRT completions can marshal back.
+  public static bool Wait(Task task, int limit) {
+    Stopwatch clock = Stopwatch.StartNew();
+    Msg message;
+    while (!task.IsCompleted && clock.ElapsedMilliseconds < limit) {
+      while (PeekMessage(out message, IntPtr.Zero, 0, 0, 1)) {
+        TranslateMessage(ref message);
+        DispatchMessage(ref message);
+      }
+      if (!task.IsCompleted) Thread.Sleep(25);
+    }
+    return task.IsCompleted;
   }
 }'
 $verifier = [Windows.Security.Credentials.UI.UserConsentVerifier, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
@@ -821,21 +850,26 @@ $result = [Windows.Security.Credentials.UI.UserConsentVerificationResult, Window
 $asTask = @([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
   $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation?1'
 })[0]
-function Wait-For($operation, $type) {
+function Wait-For($operation, $type, $limit) {
   $task = $asTask.MakeGenericMethod($type).Invoke($null, @($operation))
-  if ($task.Wait(60000)) { $task.Result } else { 'TimedOut' }
+  if ([Hello]::Wait($task, $limit)) { $task.GetAwaiter().GetResult() } else { 'TimedOut' }
 }
 $hello = [Hello]::From([System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeMarshal]::GetActivationFactory($verifier))
-if ((Wait-For ($verifier::CheckAvailabilityAsync()) $available) -ne 'Available') { 'unavailable'; exit }
+if ((Wait-For ($verifier::CheckAvailabilityAsync()) $available 5000) -ne 'Available') { 'unavailable'; exit }
 if ('MODE' -ne 'ask') { 'refused'; exit }
 $id = $asTask.MakeGenericMethod($result).GetParameters()[0].ParameterType.GUID
-if ((Wait-For ([Hello]::Ask($hello, $id)) $result) -eq 'Verified') { 'proved' } else { 'refused' }`;
+if ((Wait-For ([Hello]::Ask($hello, $id)) $result 60000) -eq 'Verified') { 'proved' } else { 'refused' }`;
 
 /** What `pkcheck` ends with, as `spawnSync` gives it. */
 interface Checked {
   readonly status: number | null;
   readonly stderr: string;
   readonly error?: Error | undefined;
+}
+
+/** What a command ends with, as `spawnSync` gives it. */
+interface Ran extends Checked {
+  readonly stdout: string;
 }
 
 /**
@@ -868,8 +902,10 @@ export function polkitSays(
 /**
  * Asks the system who is at the keyboard, in its own window, which an agent can neither fill in nor read.
  *
- * @param wanted - The mode asked for, named in the window.
  * @param mode - `'quiet'` goes through the same steps and never opens the window: it cannot prove anything.
+ * @param wanted - The mode asked for, named in the window.
+ * @param run - Starts the system's command: a seam for tests, which must never open a window or run PowerShell.
+ * @param platform - The system to ask: a seam for tests.
  * @returns `'proved'` only once the system recognized the person; `'unavailable'` when it has no way to ask. `said` is
  *     what went wrong, for a test to show.
  *
@@ -879,12 +915,12 @@ export function polkitSays(
 export function provePresence(
   mode: 'ask' | 'quiet',
   wanted: 'on' | 'off' = 'on',
+  run: (file: string, args: readonly string[]) => Ran = (file, args) =>
+    spawnSync(file, args, { encoding: 'utf8', timeout: 90_000, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }),
+  platform: NodeJS.Platform = process.platform,
 ): { readonly presence: Presence; readonly said: string } {
-  const start = (file: string, args: readonly string[]) =>
-    spawnSync(file, args, { encoding: 'utf8', timeout: 90_000, windowsHide: true });
-
   // Full paths: a program of the same name earlier in the PATH would answer in the system's place.
-  if (process.platform === 'linux') {
+  if (platform === 'linux') {
     let started: string;
 
     try {
@@ -897,7 +933,7 @@ export function provePresence(
     }
 
     return polkitSays(mode, (more) =>
-      start('/usr/bin/pkcheck', [
+      run('/usr/bin/pkcheck', [
         ...['--action-id', 'org.freedesktop.policykit.exec'],
         ...['--process', [process.pid, started, process.getuid?.()].join(',')],
         ...more,
@@ -908,15 +944,19 @@ export function provePresence(
   const windows = join(process.env['SystemRoot'] ?? String.raw`C:\Windows`, 'System32', 'WindowsPowerShell', 'v1.0');
 
   const { stdout, stderr, error } =
-    process.platform === 'darwin'
-      ? start('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC, mode, wanted])
-      : process.platform === 'win32'
-        ? start(join(windows, 'powershell.exe'), [
+    platform === 'darwin'
+      ? run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC, mode, wanted])
+      : platform === 'win32'
+        ? run(join(windows, 'powershell.exe'), [
             '-NoProfile',
+            '-NonInteractive',
+            '-InputFormat',
+            'None',
+            '-STA',
             '-Command',
             WINDOWS.replace('MODE', mode).replace('WANTED', wanted),
           ])
-        : { stdout: '', stderr: '', error: new Error(`nothing known for ${process.platform}`) };
+        : { stdout: '', stderr: '', error: new Error(`nothing known for ${platform}`) };
 
   // Without its program, `spawnSync` gives no text at all.
   const word = error === undefined ? stdout.trim() : '';
