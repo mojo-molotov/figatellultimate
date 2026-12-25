@@ -1,6 +1,6 @@
 /**
  * What past Claude Code sessions on this repository say of the work itself: what the user asked, which commands keep
- * failing, which skills are read. The `session-lessons` skill draws its lessons from it.
+ * failing, which skills are read. The `skill-review (references/session-lessons.md)` skill draws its lessons from it.
  *
  *     ~/.claude/projects/<repository>/*.jsonl ──> eventsOf ──> signalsOf ──┬──> .tmp/sessions/messages.md
  *                                                                          └──> failures and skills, printed

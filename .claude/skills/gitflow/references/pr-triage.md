@@ -4,7 +4,7 @@ Record which PRs the user authorized for review, repair, closure or merge. Prese
 
 ## Find the change that still matters
 
-Start with `gh pr list --state open --limit 100 --json number,title,baseRefName,headRefName,headRefOid,isDraft,reviewDecision,url`. Page further if needed. For each candidate, read its issue and reviews, inspect `gh pr diff <number>`, then compare with the current base, recent merged PRs and siblings. Use **issue-pickup** to check existing claims.
+Start with `gh pr list --state open --limit 100 --json number,title,baseRefName,headRefName,headRefOid,isDraft,reviewDecision,url`. Page further if needed. For each candidate, read its issue and reviews, inspect `gh pr diff <number>`, then compare with the current base, recent merged PRs and siblings. Use **issue-delivery** to check existing claims.
 
 - Trace the source of truth. If two PRs change generated output, compare the inputs and regeneration commands. If they add parallel implementations, identify which existing helper or contract can serve both.
 - Compare each acceptance criterion, including tests and migration work. Shared files alone do not prove duplication. Keep unique work visible, order prerequisites first, and narrow a partially superseded PR to its remaining change with the author's agreement.

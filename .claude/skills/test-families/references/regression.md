@@ -26,4 +26,4 @@ Never declare a bug fixed without reproducing it and guarding the behavior again
 ## Related skills
 
 - Read `test-families` (`.claude/skills/test-families/SKILL.md`) to place the regression test in the right layer.
-- Read `test-upkeep` (`.claude/skills/test-upkeep/SKILL.md`) to avoid duplicating or weakening existing tests.
+- Read `upkeep.md` (`.claude/skills/test-families/references/upkeep.md`) to avoid duplicating or weakening existing tests.

@@ -145,9 +145,14 @@ describe('boundary rules (negative fixtures)', () => {
       filePath: join(FIXTURES, 'packages/cli/src/index.ts'),
     });
 
+    const [createResult] = await eslint.lintText('console.log("hi");\n', {
+      filePath: join(FIXTURES, 'packages/create-figatellultimate/src/index.ts'),
+    });
+
     expect(libResult?.messages.map((message) => message.ruleId)).toContain('no-console');
     expect(testResult?.messages.map((message) => message.ruleId)).not.toContain('no-console');
     expect(cliResult?.messages.map((message) => message.ruleId)).not.toContain('no-console');
+    expect(createResult?.messages.map((message) => message.ruleId)).not.toContain('no-console');
   });
 
   it('allows kit to compose adapters while forbidding lower layers from importing kit', () => {

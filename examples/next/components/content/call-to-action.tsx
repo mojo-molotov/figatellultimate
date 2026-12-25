@@ -20,7 +20,7 @@
  *     - Prettier puts the button's words on their own line in the MDX, which MDX then wraps in a paragraph, kept
  *       without margins.
  *
- * Where a page holds one, and what it says, is an editorial rule: the home-copywriting skill.
+ * Where a page holds one, and what it says, is an editorial rule (`docs-writing`, `references/home-copywriting.md`).
  */
 import { LightBulbIcon } from '@heroicons/react/24/outline';
 import { useTheme } from '@wrksz/themes/client';

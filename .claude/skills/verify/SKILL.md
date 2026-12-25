@@ -23,7 +23,7 @@ pnpm exec playwright install chromium firefox webkit   # only for a browser
 | a page, a route, the content, a package the site uses | the example site, below | the page, on a phone's width and a desktop's |
 | a component | `pnpm test:browser` | the component on a page of the example too |
 | the command | `node ../../packages/cli/dist/bin.js <command>`, in `examples/next` | what it prints, its exit code, the files it wrote |
-| what `npm create figatellultimate` or `add` writes | "A real run" of the `scaffold-brick` skill | the created site, built and opened |
+| what `npm create figatellultimate` or `add` writes | "A real run" of the ``.claude/rules/scaffold.md`` skill | the created site, built and opened |
 | a published report | the report, below | the page, with the keyboard, in both themes |
 | what npm publishes | `verification.md` of the `npm-release` skill | the packed files, installed elsewhere |
 

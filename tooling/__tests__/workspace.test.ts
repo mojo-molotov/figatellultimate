@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
 
+import { format } from 'prettier';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -437,35 +438,62 @@ describe('workspace invariants', () => {
     );
   });
 
-  it('forbids pnpm.overrides, pins allowBuilds to the reviewed allowlist, and keeps tooling/skill scripts typed', () => {
+  it('forbids pnpm.overrides, pins allowBuilds to the reviewed allowlist, and keeps tooling/skill scripts typed', async () => {
     const manifest = readJson('package.json');
 
     expect(objectAt(manifest, 'pnpm')['overrides']).toBeUndefined();
 
-    const workspaceYaml = readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8');
-    const allowBuildsBlock = /^allowBuilds:\n((?: {2}.*\n?)*)/m.exec(workspaceYaml)?.[1] ?? '';
+    const workspaceYaml = await format(readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8'), { parser: 'yaml' });
 
-    const allowedBuilders = [...allowBuildsBlock.matchAll(/^ {2}['"]?([^'":\n]+)['"]?:\s*true\s*$/gm)].map(
-      ([, name = '']) => name,
-    );
+    expect(workspaceYaml).not.toMatch(/^(?:overrides|onlyBuiltDependencies|dangerouslyAllowAllBuilds):/m);
+
+    const allowBuildsLines: string[] = [];
+    let inAllowBuilds = false;
+
+    for (const rawLine of workspaceYaml.split('\n')) {
+      if (rawLine === 'allowBuilds:') {
+        inAllowBuilds = true;
+        continue;
+      }
+
+      if (!inAllowBuilds) continue;
+
+      if (/^[A-Za-z0-9_-]/.test(rawLine)) break;
+
+      const stripped = rawLine.replace(/\s+#.*$/, '');
+
+      if (stripped.trim() === '') continue;
+
+      allowBuildsLines.push(stripped);
+    }
+
+    expect(allowBuildsLines.length).toBeGreaterThan(0);
+
+    const allowedBuilders = allowBuildsLines.flatMap((line) => {
+      const match = /^ {2}['"]?([^'":]+)['"]?:\s*(\S+)\s*$/.exec(line);
+
+      if (match === null) return [line.trim()];
+
+      const [, name = '', value = ''] = match;
+
+      return value.toLowerCase() === 'false' ? [] : [name];
+    });
 
     expect(allowedBuilders).toEqual(['isolated-vm']);
 
     const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
       cwd: ROOT,
       encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
     })
       .split('\0')
-      .filter(Boolean);
+      .filter((path) => path !== '' && existsSync(join(ROOT, path)));
 
-    const untypedScripts = tracked.filter(
-      (path) =>
-        (path.startsWith('tooling/') || /^\.claude\/skills\/[^/]+\/scripts\//.test(path)) &&
-        /\.[cm]?js$/.test(path) &&
-        path !== 'tooling/__tests__/fixtures/offline.mjs',
-    );
+    const untypedScripts = tracked
+      .filter((path) => (path.startsWith('tooling/') || path.startsWith('.claude/skills/')) && /\.[cm]?js$/i.test(path))
+      .sort();
 
-    expect(untypedScripts).toEqual([]);
+    expect(untypedScripts).toEqual(['tooling/__tests__/fixtures/offline.mjs']);
   });
 
   describe.each(packages)('$name', (pkg) => {

@@ -13,7 +13,7 @@ Some costs are read in the code, no benchmark needed: what is done for everythin
 
 ## Workflow
 
-Search `.ai/wiki/` first (the llms-wiki skill): the figure may be there, or the attempt already dropped. Add yours at the end, the failures too.
+Search `.ai/wiki/` first (`.claude/rules/ai-wiki.md`): the figure may be there, or the attempt already dropped. Add yours at the end, the failures too.
 
 1. **Measure first:** run the relevant benchmark or profiler (`tooling/benchmarks.ts`, `pnpm bundle:size`, or Lighthouse) and record the baseline numbers, OS, Node.js version, and workload.
 2. **Change one thing, then measure the same workload again**, several runs of each. A difference smaller than the one between two runs of the same code is no result. Keep the change only when the measured gain justifies what it costs in complexity, memory and bundle size.

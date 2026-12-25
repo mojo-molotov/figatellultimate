@@ -84,4 +84,4 @@ Close no pull request, change no Dependabot config and migrate no code without t
 
 - Never merge with failing or pending checks, never with `--admin`.
 - Never push to a Dependabot branch: `@dependabot rebase` or `@dependabot recreate` instead.
-- A commit made by hand next to the updates (a sibling bump, an `ignore` entry) follows the commits skill: `build(deps): …` or `ci(dependabot): …`.
+- A commit made by hand next to the updates (a sibling bump, an `ignore` entry) follows `gitflow/references/commits.md`: `build(deps): …` or `ci(dependabot): …`.

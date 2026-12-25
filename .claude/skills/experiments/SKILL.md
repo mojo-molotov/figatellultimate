@@ -43,5 +43,5 @@ ideas ──> choose ──> predict ──> smallest trial ──> verdict ─�
 ## What a trial never does
 
 - Cost money or call a paid API, put an agent in CI, or publish, deploy or write anything outside the machine.
-- Install a dependency on the way: that goes through the dependency-gate skill, or the idea is tried without it.
+- Install a dependency on the way: that goes through `.claude/rules/dependencies.md`, or the idea is tried without it.
 - Reach `dev` by itself. What is adopted takes the ordinary road: an issue or a branch, a test first, a train, its review.

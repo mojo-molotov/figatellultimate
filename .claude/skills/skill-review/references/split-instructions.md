@@ -1,6 +1,6 @@
 # Splitting CLAUDE.md
 
-It is loaded whole at every session, whatever the task, and by every tool `AGENTS.md` sends to it. [Anthropic's guidance](https://code.claude.com/docs/en/memory) is to stay under 200 lines: past that, it costs context and its rules are followed less. What makes it grow is procedures that most tasks never use: the layout of the todolist, the week's search for skills, the branches told twice. `tooling/__tests__/repo-skills.test.ts` holds its limits.
+It is loaded whole at every session, whatever the task, and by every tool `AGENTS.md` sends to it. [Anthropic's guidance](https://code.claude.com/docs/en/memory) is to stay under 60 lines and 5,000 characters: past that, it costs context and its rules are followed less. What makes it grow is procedures that most tasks never use: the layout of the todolist, the week's search for skills, the branches told twice. `tooling/__tests__/repo-skills.test.ts` holds its limits.
 
 To add one rule, read "What stays" and step 4 alone. To split the file, do every step, on a branch of its own.
 
@@ -32,7 +32,7 @@ A decision of the user stays a rule wherever it goes: it may move, never weaken.
 2. **List every rule**, one a line, before cutting anything. A sentence often carries two, and the second is the one that gets lost ("never committed, **and always updated before the conversation is compacted**").
 3. **Give each one a place** with the table above, and look for it there first. Many are there already, sometimes in better words: delete, do not merge. When the two differ, find which is true today, in the code or in the user's last word.
 4. **Write the others in their skill, at the step where they are done**, then cut them here. Three reviews said that the tests of a hotfix had to be reviewed "with the steps of the gitflow skill": its section on hotfixes did not have the step. A subject no skill covers gets a new one only when it is a kind of work; otherwise the rule stays.
-5. **Give each skill's description its new trigger**: the description is all an agent sees before opening it. A new skill has its row in the table of `CLAUDE.md` and its line in the repo-audit skill's `references/resources.md`.
+5. **Give each skill's description its new trigger**: the description is all an agent sees before opening it. A new skill has its entry in `CLAUDE.md` (if a rule) and `.claude/skills/repo-audit/references/resources.md` and its line in the repo-audit skill's `references/resources.md`.
 6. **Correct what names a section that is gone.** `tooling/__tests__/repo-skills.test.ts` refuses a text that quotes the title of one. It reads quoted titles only: search for the subject too, in `AGENTS.md`, `docs/`, the skills and the tests' headers.
 7. **Prove that nothing was lost** (below).
 8. **Leave the limits lower than before.** The same test limits lines and characters, since a limit on lines alone is met by joining lines. Set the second a little above the new size.

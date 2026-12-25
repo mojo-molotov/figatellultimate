@@ -5,7 +5,7 @@ description: Use this skill whenever choosing a test layer, widening existing te
 
 # Writing tests here
 
-`CLAUDE.md` states the rules: test from the outside, one test per behavior, inputs that differ from outputs, no per-test timeout, no network. This skill is about choosing where a test goes and writing it so that it holds in every place it runs. Whether a new test is needed at all comes first: the test-upkeep skill.
+`CLAUDE.md` states the rules: test from the outside, one test per behavior, inputs that differ from outputs, no per-test timeout, no network. This skill is about choosing where a test goes and writing it so that it holds in every place it runs. Whether a new test is needed at all comes first: `references/upkeep.md`.
 
 ## Choose the family
 

@@ -33,7 +33,7 @@ Short-lived work (`feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot
 
    The prefix is `feature/` or `fix/`, never `feat/` or `docs/`: `tooling/gitflow.ts` refuses any other in CI. Name the branch right before pushing, since renaming it on GitHub closes its open pull request, and a new one has to be opened.
 
-2. Commit by subject (the commits skill), run `pnpm check`, then push and open the pull request:
+2. Commit by subject ([references/commits.md](references/commits.md)), run `pnpm check`, then push and open the pull request:
 
    ```sh
    git push -u origin feature/<name>
@@ -109,18 +109,18 @@ The command reads this table under "## Review" in the train's description, a lin
 ```md
 | Pass | Head read | Findings | Concerns | Fixed by | Lesson |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `46e49cba7aef` | 18 | #865, #859 | #876 | test-integrity |
+| 1 | `46e49cba7aef` | 18 | #865, #859 | #876 | test-families |
 | 2 | `38025c309535` | 1 | #865 | #879 | none: a slip in one sentence |
 ```
 
 - **Fixed by**: the wagon, or `answered: <why it stays>`.
-- **Lesson**: the skill changed, `none: <why it cannot come back>`, `none: seen once, <the fault>` (the skill-review skill), or `later: <the lesson, in a few words>`.
+- **Lesson**: the skill changed, `none: <why it cannot come back>` (including `none: enforced by <test/lint/rule path>` when encoded as a test, lint rule, or `.claude/rules/*.md` entry), `none: seen once, <the fault>` (the skill-review skill), or `later: <the lesson, in a few words>`.
 - **Learn in lots when many reviews are coming, as they come when there are few.** Count them before the first: a train has two, so three trains to leave are six. From five on, work in lots:
   1. Keep the findings of each review whole, as it gave them, in `.tmp/reviews/<train>-<pass>.json`, and write `later:` in its line. Its faults are fixed at once all the same: only the lesson waits.
   2. Once some five are there, or after the last, read them side by side and group them by kind of fault, whichever train they come from: what comes back shows there, and nowhere in a single review.
   3. For each kind, a test or a lint rule where one can catch it, else one rule in the skill whose work would have avoided it. One pull request for the lot.
 
-  With fewer, and for a hotfix, the lesson is written at once. The batch to `main` is only the net under this: it is refused until each lesson kept as `later:` has its line under `## Lessons`, two for a train that kept two (`- #1057: honest-errors, test-integrity`).
+  With fewer, and for a hotfix, the lesson is written at once. The batch to `main` is only the net under this: it is refused until each lesson kept as `later:` has its line under `## Lessons`, two for a train that kept two (`- #1057: honest-errors, test-families`).
 - **After the last pass, only its own fixes board**: the command compares the head it read with the head to merge, and refuses any commit that its "Fixed by" does not name. After a single pass that found something, it asks for the second.
 - **What a command proves** is a line too, a fix of prose or `dev` merged in without conflict (`gh pr update-branch <n>`): `proof` as its pass, the new head, 0, the command under Concerns, and under "Fixed by" the fix it proves. It stands for that fix and the merge of `dev` alone: anything else that boarded still has to be read.
 

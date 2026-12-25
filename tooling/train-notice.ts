@@ -14,7 +14,7 @@
  *       which `gh pr checks --watch` would wait for without end.
  *     - The workflow runs `dev`'s copy of this file after CI, and is given a commit's SHA alone: the pull request, a
  *       fork's included, is looked up on GitHub, its code never checked out. Rejected: `pull_request_target`, which
- *       the workflow-security skill refuses.
+ *       the .claude/rules/workflows-and-secrets.md skill refuses.
  *     - No dependency: that workflow installs none.
  *
  * Invariants, checked by `__tests__/train-notice.test.ts`:
