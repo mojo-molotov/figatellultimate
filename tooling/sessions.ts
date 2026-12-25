@@ -124,6 +124,36 @@ const COPIED_WITHIN = 30_000;
 const TELLS =
   /error|\bfail|not found|no matches|no such|denied|refused|exists|exception|cannot|unable|illegal|invalid|✖/i;
 
+/** Removes simple `<tag>` and `</tag>` wrappers, repeating until nested wrappers are gone too. */
+const stripTags = (text: string): string => {
+  let current = text;
+
+  for (;;) {
+    let next = '';
+    let changed = false;
+
+    for (let index = 0; index < current.length;) {
+      if (current[index] === '<') {
+        const end = current.indexOf('>', index + 1);
+        const inside = end === -1 ? '' : current.slice(index + 1, end);
+
+        if (end !== -1 && /^\/?\w+$/.test(inside)) {
+          index = end + 1;
+          changed = true;
+          continue;
+        }
+      }
+
+      next += current[index] ?? '';
+      index += 1;
+    }
+
+    if (!changed) return next;
+
+    current = next;
+  }
+};
+
 /**
  * A failure without what changes from one time to the next: its paths, its quotes and its numbers. A chain of commands
  * prints what worked before what failed, so the last line that names an error is the one kept.
@@ -133,8 +163,7 @@ const shapeOf = (text: string): string => {
     .split('\n')
     .flatMap((line) => (/^\s*(?:Exit code \d+|<\w+>)?\s*$/.test(line) ? [] : [line.trim()]));
 
-  return (lines.filter((line) => TELLS.test(line)).at(-1) ?? lines[0] ?? 'nothing printed')
-    .replaceAll(/<\/?\w+>/g, '')
+  return stripTags(lines.filter((line) => TELLS.test(line)).at(-1) ?? lines[0] ?? 'nothing printed')
     .replaceAll(/'[^']*'|"[^"]*"|`[^`]*`/g, '…')
     .replaceAll(/\S*[/\\*]\S*/g, '…')
     .replaceAll(/\d+/g, '#')

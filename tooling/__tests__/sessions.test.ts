@@ -126,6 +126,12 @@ describe('what comes back', () => {
     expect(failures.map(({ text }) => text)).toEqual(['(eval):#: file exists: notes.txt']);
   });
 
+  it('strips wrapper tags, nested ones included, from a failure shape', () => {
+    const { failures } = signals([failed('<scr<script>ipt>error: cannot read</script>')]);
+
+    expect(failures.map(({ text }) => text)).toEqual(['error: cannot read']);
+  });
+
   it('counts a skill when it is launched or read, never when it is written', () => {
     const { skills } = signals([
       called('Skill', { skill: 'gitflow' }, 'a'),

@@ -86,10 +86,14 @@ describe('iphone:check, the machine', () => {
 });
 
 describe('iphone:check, the server', () => {
-  // As Next does: the pages, and the files of its own build alone.
+  // As Next does: each page embeds the identifier of its own build.
   const serve = async (build: string): Promise<string> => {
     const server = createServer(({ url = '' }, response) => {
-      response.writeHead(url === '/' || url.startsWith(`/_next/static/${build}/`) ? 200 : 404).end();
+      if (url === '/') {
+        response.writeHead(200, { 'content-type': 'text/html' }).end(`<script>{"b":"${build}"}</script>`);
+      } else {
+        response.writeHead(404).end();
+      }
     });
 
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
