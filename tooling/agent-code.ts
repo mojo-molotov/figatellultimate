@@ -381,7 +381,7 @@ export function hiddenIn(path: string, content: Buffer): readonly Finding[] {
 
 /** Instructions an agent reads, whatever the tool: ours, and the skill the site serves to the library's users. */
 const INSTRUCTIONS =
-  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)\.claude\/rules\/[^/]+\.md$|(?:^|\/)(?:(?:\.claude|\.agents|\.github|public)\/skills|\.github\/agents|\.ai)(?:\/|$)/i;
+  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)\.claude\/rules\/[^/]+\.md$|(?:^|\/)\.agents\/skills\.json$|(?:^|\/)(?:(?:\.claude|\.agents|\.github|public)\/skills|\.github\/agents|\.ai)(?:\/|$)/i;
 
 /**
  * Whether a tool runs this file, or takes commands from it, when its folder is open.

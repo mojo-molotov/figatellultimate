@@ -680,6 +680,7 @@ describe('GitHub Actions', () => {
     }
 
     for (const input of [
+      '.agents/skills.json',
       '.claude/settings.json',
       'CLAUDE.md',
       'AGENTS.md',
