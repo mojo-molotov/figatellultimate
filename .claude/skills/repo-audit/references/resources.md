@@ -30,6 +30,7 @@ Run from the repository's root with `pnpm <script>`. `pnpm check` already runs t
 | `test:tooling` | the repository's own rules |
 | `typecheck` | the types |
 | `typecheck:coverage` | the share of identifiers without `any` |
+| `typecheck:root` | the root configuration and tooling types |
 
 The example has its own: `example:build`, then `example:verify` and `example:browse`, run in `examples/next`.
 

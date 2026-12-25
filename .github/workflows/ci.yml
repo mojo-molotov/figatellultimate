@@ -87,14 +87,64 @@ jobs:
         uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
         with:
           team: ${{ vars.TURBO_TEAM }}
-      - name: Check formatting
-        run: pnpm format:check
-      # Build packages first so CSS exports (`@figatellultimate/themes/tailwind.css`) exist for Tailwind ESLint rules.
-      - name: Build every package
-        run: pnpm build
-      # Typed lint needs generated content modules and Next.js route types.
-      - name: Typecheck the example app
-        run: pnpm --filter figatellultimate-example-next example:typecheck
+      - name: Run static checks and build packages in parallel
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          names=(format-check depcruise knip typecheck typecheck-coverage build)
+          cmds=(
+            "pnpm format:check"
+            "pnpm depcruise"
+            "pnpm knip"
+            "pnpm typecheck"
+            "pnpm typecheck:coverage"
+            "pnpm build"
+          )
+          pids=()
+          for i in "${!names[@]}"; do
+            bash -c "${cmds[$i]}" > "$tmp/${names[$i]}.log" 2>&1 &
+            pids+=("$!")
+          done
+          failed=0
+          for i in "${!names[@]}"; do
+            if wait "${pids[$i]}"; then
+              echo "✓ ${names[$i]}"
+            else
+              echo "::error::${names[$i]} failed"
+              cat "$tmp/${names[$i]}.log"
+              failed=1
+            fi
+          done
+          exit "$failed"
+      # Typed lint needs generated content modules and Next.js route types; package lint runs beside it after build.
+      - name: Typecheck example app and validate packages in parallel
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          pnpm turbo run example:typecheck --filter=figatellultimate-example-next > "$tmp/example.log" 2>&1 &
+          pid_example=$!
+          pnpm lint:packages > "$tmp/packages.log" 2>&1 &
+          pid_packages=$!
+          failed=0
+          if wait "$pid_example"; then
+            echo "✓ example:typecheck"
+          else
+            echo "::error::example:typecheck failed"
+            cat "$tmp/example.log"
+            failed=1
+          fi
+          if wait "$pid_packages"; then
+            echo "✓ lint:packages"
+          else
+            echo "::error::lint:packages failed"
+            cat "$tmp/packages.log"
+            failed=1
+          fi
+          exit "$failed"
       # ESLint's cache (`pnpm lint --cache`, by content): a pull request lints only the files changed since its target's last
       # run. A cached file is not linted again when only the types it imports changed, so main and dev lint everything and
       # saves the cache for the next pull requests. The heap typed linting needs is set by the script.
@@ -111,18 +161,8 @@ jobs:
         with:
           path: node_modules/.cache/eslint
           key: eslint-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.ts', 'examples/next/eslint.config.ts', 'tooling/boundaries/**') }}-${{ github.sha }}
-      - name: Check package boundaries
-        run: pnpm depcruise
-      - name: Find unused exports and dependencies
-        run: pnpm knip
-      - name: Typecheck every package
-        run: pnpm typecheck
-      - name: Check how much of each package is typed
-        run: pnpm typecheck:coverage
       - name: No generated artifact is committed
         run: test -z "$(git status --porcelain)"
-      - name: Validate package publication
-        run: pnpm lint:packages
       # Not for Dependabot's pull requests, by their author (a commit pushed on one by someone else keeps it his): they
       # change packages without a changeset (none before the first release). Nor for a version pull request, which has
       # consumed its changesets, or the back-merge of main into dev, which brings released versions without adding a
@@ -236,8 +276,6 @@ jobs:
         uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
         with:
           team: ${{ vars.TURBO_TEAM }}
-      - name: Typecheck every package
-        run: pnpm typecheck
       # Coverage once (a report, no threshold); the same tests elsewhere. The packages' come from Turborepo's cache when a
       # pull request changes none, the summary below included.
       - if: matrix.os == 'ubuntu-latest' && matrix.node == 26
@@ -257,9 +295,7 @@ jobs:
       - if: matrix.os != 'ubuntu-latest' || matrix.node != 26
         name: Run all package tests
         run: pnpm test
-      - name: Build every package
-        run: pnpm build
-      # The command line's surface: the built binary in real processes.
+      # The command line's surface: the built binary in real processes (Turbo builds the CLI dependency closure on demand).
       - name: Test the built CLI
         run: pnpm test:cli
       - name: Upload the Allure results

@@ -39,6 +39,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
+    "typecheck:coverage": "type-coverage --at-least 99",
     "test": "vitest run --config ../../vitest.config.ts --project core",
     "lint:package": "publint --strict && attw --pack . --profile esm-only"
   },
