@@ -204,6 +204,17 @@ const filesOf = (gh: Gh, number: string): readonly string[] =>
     .split(/\r?\n/)
     .filter((file) => file !== '');
 
+// Compare against the current train tip rather than relying on GitHub's PR file list, which stays stale after base moves.
+const compareFiles = (gh: Gh, base: string, head: string): readonly string[] =>
+  read(gh, [
+    'api',
+    `repos/{owner}/{repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`,
+    '--jq',
+    '.files[].filename',
+  ])
+    .split(/\r?\n/)
+    .filter((file) => file !== '');
+
 const pullRequest = v.object({
   state: v.string(),
   baseRefName: v.string(),
@@ -254,7 +265,7 @@ export function board(number: string, train: string, sha: string | undefined, gh
     train,
     checks: checksOf(gh, number),
     read: sha !== undefined,
-    files: filesOf(gh, number),
+    files: compareFiles(gh, train, headRefOid),
     passengers: aboard.map((passenger) => passenger.headRefName),
     trainFiles: aboard
       .filter((passenger) => !isWagon(passenger.headRefName))

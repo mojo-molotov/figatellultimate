@@ -1,9 +1,32 @@
 import { PassThrough, Writable } from 'node:stream';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+
+// Non-interactive shells often set TERM=dumb (where node:readline inserts literal \x7F instead of backspacing)
+// or TERM=linux (where @clack/prompts switches ◆/▲ to ASCII). Normalize before @clack/prompts evaluates TERM.
+const originalTerminal = vi.hoisted(() => {
+  const saved = {
+    TERM: process.env['TERM'],
+    ACCESSIBLE: process.env['ACCESSIBLE'],
+    NO_COLOR: process.env['NO_COLOR'],
+  };
+
+  process.env['TERM'] = 'xterm-256color';
+  delete process.env['ACCESSIBLE'];
+  delete process.env['NO_COLOR'];
+
+  return saved;
+});
 
 import { clackPrompts } from '../prompts.js';
 import { gather } from '../questions.js';
+
+afterAll(() => {
+  for (const [key, value] of Object.entries(originalTerminal)) {
+    if (value === undefined) Reflect.deleteProperty(process.env, key);
+    else process.env[key] = value;
+  }
+});
 
 /** Presses a key each time a question waits for one, until `run` ends. */
 async function pressing<T>(keys: readonly string[], run: (prompts: ReturnType<typeof clackPrompts>) => Promise<T>) {
