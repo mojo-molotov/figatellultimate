@@ -15,8 +15,7 @@
  * Invariants, checked by `__tests__/own-handlers.test.ts`:
  *     - Reported in both orders, never when the name is taken aside or left out of the type.
  *
- * Limitations: a handler put through a second spread (`{...(current ? { ref } : {})}`) is not seen, so it is written as
- * an attribute; whether the caller's handler is then called is the component's tests' to check.
+ * Limitations: whether the caller's handler is then called is the component's tests' to check.
  */
 import type { Linter, Rule } from 'eslint';
 import ts from 'typescript';
@@ -35,6 +34,9 @@ const isTypeServices = (value: unknown): value is TypeServices =>
   'esTreeNodeToTSNodeMap' in value;
 
 const OWN = /^(?:ref|on[A-Z]\w*)$/;
+
+const propertiesOf = (type: ts.Type): readonly ts.Symbol[] =>
+  type.isUnion() ? type.types.flatMap(propertiesOf) : type.getProperties();
 
 const rule: Rule.RuleModule = {
   meta: {
@@ -63,7 +65,7 @@ const rule: Rule.RuleModule = {
         const spread = new Set(
           properties
             .filter(ts.isJsxSpreadAttribute)
-            .flatMap(({ expression }) => checker.getTypeAtLocation(expression).getProperties())
+            .flatMap(({ expression }) => propertiesOf(checker.getTypeAtLocation(expression)))
             .map((property) => property.name),
         );
 

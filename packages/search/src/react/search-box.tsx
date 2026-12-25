@@ -39,6 +39,7 @@ import { Direction, DropdownMenu, Select, ToggleGroup, VisuallyHidden } from 'ra
 import {
   createContext,
   Fragment,
+  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
@@ -550,6 +551,11 @@ export function SearchBox<C extends string>({
     return new Map<string, string>(names.map((name) => [name, collection(name)]));
   }, [binding.results, collection, filterCollections]);
 
+  const registerItem = useCallback((url: string, element: HTMLDivElement | null) => {
+    if (element === null) items.current.delete(url);
+    else items.current.set(url, element);
+  }, []);
+
   const context: SearchBoxContext = {
     binding,
     labels: rest,
@@ -627,10 +633,7 @@ export function SearchBox<C extends string>({
     unhoverResult: (url) => {
       setHovered((currentHover) => (currentHover === url ? '' : currentHover));
     },
-    registerItem: (url, element) => {
-      if (element === null) items.current.delete(url);
-      else items.current.set(url, element);
-    },
+    registerItem,
     dir,
   };
 
@@ -1182,9 +1185,16 @@ export function SearchBoxResult({
   const here = result.url === current;
   const href = safeHrefOf(result);
 
-  const item = useSharedRef<HTMLDivElement>((element) => {
-    registerItem(result.url, element);
-  }, ref);
+  const node = useRef<HTMLDivElement>(null);
+  const item = useSharedRef(node, ref);
+
+  useLayoutEffect(() => {
+    registerItem(result.url, node.current);
+
+    return () => {
+      registerItem(result.url, null);
+    };
+  }, [registerItem, result.url]);
 
   return (
     <Command.Item
@@ -1205,7 +1215,7 @@ export function SearchBoxResult({
       onClickCapture={(event) => {
         onClickCapture?.(event);
 
-        if (!hasModifier(event)) return;
+        if (event.defaultPrevented || !hasModifier(event)) return;
 
         // Before cmdk's own click: a modified click opens a new tab, not the result in place.
         event.preventDefault();
@@ -1216,7 +1226,7 @@ export function SearchBoxResult({
       onAuxClick={(event) => {
         onAuxClick?.(event);
 
-        if (event.button !== 1) return;
+        if (event.defaultPrevented || event.button !== 1) return;
 
         event.preventDefault();
 

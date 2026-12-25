@@ -508,6 +508,7 @@ describe('SearchBox', () => {
         </SearchBoxField>
         <SearchBoxResults>
           <SearchBoxResult
+            ref={keep('result')}
             result={{ url: '/doc/0', title: '«titre»', collection: 'blog', excerpt: '«extrait»', meta: {} }}
             onClickCapture={note('click')}
             onAuxClick={note('middle')}
@@ -551,7 +552,48 @@ describe('SearchBox', () => {
       input: 'search-box-input',
       filter: 'search-box-filter',
       sort: 'search-box-sort',
+      result: 'search-box-result',
     });
+  });
+
+  it('lets a caller’s prevented click or middle-click suppress opening a result in a new tab', async () => {
+    const tabs: string[] = [];
+
+    const search = createSearch<Collection>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      throttle: 0,
+      load: () => Promise.resolve(pagefind),
+    });
+
+    const user = userEvent.setup();
+
+    render(
+      <SearchBox search={search} labels={LABELS} onOpenInNewTab={(url) => tabs.push(url)}>
+        <SearchBoxInput />
+        <SearchBoxResults>
+          <SearchBoxResult
+            result={{ url: '/doc/0', title: '«titre»', collection: 'blog', excerpt: '«extrait»', meta: {} }}
+            onClickCapture={(event) => {
+              event.preventDefault();
+            }}
+            onAuxClick={(event) => {
+              event.preventDefault();
+            }}
+          />
+        </SearchBoxResults>
+      </SearchBox>,
+    );
+
+    const [result] = options();
+
+    if (result === undefined) throw new Error('no result');
+
+    await user.keyboard('{Meta>}');
+    await user.click(result);
+    await user.keyboard('{/Meta}');
+    await user.pointer({ keys: '[MouseMiddle]', target: result });
+    expect(tabs).toEqual([]);
   });
 
   it('renders optional decorative media per result without altering its accessible name @allure.label.tag:accessibility', async () => {
