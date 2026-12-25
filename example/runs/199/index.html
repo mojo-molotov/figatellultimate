@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#199 Example app</title>
+<link rel="alternate" type="application/json" href="data.json">
+<style>
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)}
+.report-github{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;color:inherit}
+.report-github:focus-visible{color:var(--accent,var(--link))}@media (hover:hover) and (pointer:fine){.report-github:hover{color:var(--accent,var(--link))}}
+
+:root{color-scheme:light dark;--bg:#f7f7f6;--surface:#ffffff;--surface-alt:#ececeb;--fg:#141312;--fg-soft:#3a3835;--muted:#635f5a;--border:#d4d2ce;--border-soft:#e5e3df;--accent:#b33814;--accent-fg:#ffffff;--accent-soft:rgba(179,56,20,.10);--ink-bar:#45423e;--ok:#1b6b45;--ok-soft:rgba(27,107,69,.11);--warn:#864b0f;--warn-soft:rgba(154,91,19,.12);--bad:#b42318;--bad-soft:rgba(180,35,24,.10);--g-core:#141312;--g-runtime:#57534e;--g-kit:#2f6b4f;--g-adapter:#9a5b13;--g-tooling:#b33814;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--r-lg:10px;--r-md:6px;--r-sm:4px;--gutter:16px}
+@media(prefers-color-scheme:dark){:root:not([data-theme='light']){--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}}
+:root[data-theme='dark']{--bg:#131110;--surface:#1d1a17;--surface-alt:#26221e;--fg:#f3ede4;--fg-soft:#d5cbbd;--muted:#a69b8c;--border:#38322c;--border-soft:#2a2520;--accent:#f08c54;--accent-fg:#131110;--accent-soft:rgba(240,140,84,.14);--ink-bar:#a39889;--ok:#5bb98b;--ok-soft:rgba(91,185,139,.13);--warn:#e5a94c;--warn-soft:rgba(229,169,76,.14);--bad:#f07167;--bad-soft:rgba(240,113,103,.14);--g-core:#f3ede4;--g-runtime:#b2a696;--g-kit:#5bb98b;--g-adapter:#e5a94c;--g-tooling:#f08c54}
+*{box-sizing:border-box}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:var(--accent);text-decoration:none}@media (hover:hover) and (pointer:fine){a:hover{text-decoration:underline}}
+button,input,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell{max-width:1440px;margin:0 auto;padding:clamp(16px, calc(0px + 2.5vw), 32px) clamp(16px, calc(-8px + 3.75vw), 40px) clamp(64px, calc(40px + 3.75vw), 88px)}
+.topbar{display:flex;flex-direction:column;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border-soft);margin-bottom:20px}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 14px var(--mono);color:var(--muted)}
+.crumbs a{font:inherit;white-space:nowrap;color:var(--fg-soft)}@media (hover:hover) and (pointer:fine){.crumbs a:hover{color:var(--fg);text-decoration:underline}}
+.fam-switch{min-height:40px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--surface);color:var(--fg);font:500 14px var(--mono);cursor:pointer}@media (hover:hover) and (pointer:fine){.fam-switch:hover{border-color:var(--border)}}
+.run-tag{font:500 13px var(--mono);color:var(--muted);padding-left:4px}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-link,.theme-btn,.ctl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface);color:var(--fg-soft);font:500 13.5px var(--sans);cursor:pointer;white-space:nowrap}@media (hover:hover) and (pointer:fine){.pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--border);background:var(--surface-alt);text-decoration:none}}
+.ctl-btn:disabled,.ctl-btn[aria-disabled="true"]{opacity:.55;cursor:default}
+.ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.older-run{color:var(--warn);background:var(--warn-soft);font-size:14px;line-height:1.4}.older-run strong{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.older-bar{display:none;padding:11px 16px;border-bottom:1px solid var(--warn);text-align:center}.older-bar:focus-visible{outline-offset:-4px}
+.older-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:44px;margin-bottom:14px;padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-md)}
+.hero{margin-bottom:20px}
+.hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
+.hero-date{margin:6px 0 0;color:var(--muted);font:500 13px/1.5 var(--mono)}
+.hero-sub{margin:8px 0 0;color:var(--fg-soft);font-size:15px;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
+.kpi{position:relative;text-align:left;border:0;color:inherit}
+button.kpi{cursor:pointer}
+button.kpi:focus-visible{background:var(--surface-alt);outline-offset:-3px}@media (hover:hover) and (pointer:fine){button.kpi:hover{background:var(--surface-alt);outline-offset:-3px}}
+button.kpi .kpi-label{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.kpi-arrow{font:500 16px/1 var(--sans);color:var(--muted)}
+button.kpi:focus-visible .kpi-arrow{color:var(--accent)}@media (hover:hover) and (pointer:fine){button.kpi:hover .kpi-arrow{color:var(--accent)}}
+.kpi-value,.kpi-sub{display:block;overflow-wrap:anywhere}
+.sortable button{padding:0;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--border-soft);border:1px solid var(--border-soft);border-radius:var(--r-lg);margin-bottom:24px;overflow:hidden}
+.kpi{padding:clamp(14px, calc(8px + 0.9375vw), 20px) clamp(14px, calc(6px + 1.25vw), 22px);background:var(--surface);display:flex;flex-direction:column;align-items:stretch}
+.kpi:last-child:nth-child(odd){grid-column:1/-1}
+.kpi-label{display:block;font:500 13px/1.35 var(--sans);color:var(--muted)}
+.kpi-value{margin-top:6px;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg)}
+.kpi[data-tone='ok'] .kpi-value{color:var(--ok)}.kpi[data-tone='warn'] .kpi-value{color:var(--warn)}.kpi[data-tone='bad'] .kpi-value{color:var(--bad)}.kpi[data-tone='accent'] .kpi-value{color:var(--accent)}
+.kpi-sub{margin-top:4px;font:400 13px/1.35 var(--sans);color:var(--muted)}
+.tabs-place{display:block;height:0}
+.tab-row{display:contents}
+.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow:visible;background:var(--bg);border-bottom:1px solid var(--border-soft);margin:0 -16px 24px;padding:4px 0 0;border-inline:16px solid var(--bg)}
+.tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px 12px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:var(--muted);font:500 14.5px var(--sans);cursor:pointer;white-space:nowrap}
+.tab:focus-visible{outline-offset:-3px}@media (hover:hover) and (pointer:fine){.tab:hover{color:var(--fg)}}
+.tab[aria-selected='true']{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.tab-badge{font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tab[aria-selected='true'] .tab-badge{color:var(--accent)}
+.panel{scroll-margin-top:60px}.panel[hidden]{display:none}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);padding:clamp(16px, calc(4px + 1.875vw), 28px) clamp(16px, calc(0px + 2.5vw), 32px);margin-bottom:24px;min-width:0}
+.notice>*,.card.notice>h2{margin:0 0 16px}.notice>pre{margin:0;padding:12px 14px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--surface-alt);font:13.5px var(--mono);overflow-x:auto}
+.card-head{display:flex;flex-direction:column;align-items:stretch;gap:var(--gutter);margin-bottom:var(--gutter)}
+.card h2{margin:0;font:600 18px/1.3 var(--sans);color:var(--fg)}
+.card-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.legend-item{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:2px 10px;border:1px solid var(--border-soft);border-radius:999px;font-size:13px;line-height:1.35;color:var(--fg-soft)}
+.legend-mark{flex:none;width:12px;height:12px;border-radius:3px;background:var(--mark)}
+.legend-mark.dot{border-radius:999px}
+.legend-mark.line{height:3px;width:18px;border-radius:2px}
+.legend-mark.dash{height:0;width:18px;border-top:2px dashed var(--mark);background:none;border-radius:0}
+@media(max-width:639px){.legend{flex-direction:column;align-items:flex-start;gap:6px}}
+.controls{display:flex;align-items:center;gap:var(--gutter);flex-wrap:wrap}
+.search-field{position:relative;display:inline-flex;align-items:center;min-width:0;flex:1 1 160px;max-width:100%}
+.search-field>.search-input{padding-right:40px}
+.search-input,.select-input{min-height:40px;padding:0 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);color:var(--fg);font:400 14px var(--sans);min-width:0;flex:1 1 160px;max-width:100%}
+.search-field>:is(.search-input,.select-input){flex:1 1 auto;min-width:0}
+.search-info{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
+.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}@media (hover:hover) and (pointer:fine){.search-info:hover{color:var(--fg);border-color:var(--accent)}}
+.card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
+:is(h2,h3,h4)+.table-wrap{margin-top:14px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{white-space:nowrap;padding:12px 14px;text-align:left;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+th{background:var(--surface-alt);font:600 13px var(--sans);color:var(--muted);white-space:nowrap;user-select:none}
+th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+th.sortable{cursor:pointer}
+th.num{font-family:var(--sans)}
+td.addr{min-width:calc(20ch + 28px);max-width:44ch;white-space:normal;overflow-wrap:anywhere}
+.spoken{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media (hover:hover) and (pointer:fine){th.sortable:hover{color:var(--fg)}}
+tbody tr:last-child td{border-bottom:0}@media (hover:hover) and (pointer:fine){tbody tr:hover{background:var(--surface-alt)}}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--r-sm);font:500 12.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip-ok{background:var(--ok-soft);color:var(--ok)}
+.chip-warn{background:var(--warn-soft);color:var(--warn)}
+.chip-bad{background:var(--bad-soft);color:var(--bad)}
+.chip-accent{background:var(--accent-soft);color:var(--accent)}
+.chip-neutral{background:var(--surface-alt);color:var(--fg-soft)}
+.bar-list{display:grid;gap:14px}
+.bar-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;font-size:14px}
+.bar-row.interactive{padding:6px 8px;margin:0 -8px;border-radius:var(--r-md)}@media (hover:hover) and (pointer:fine){.bar-row.interactive:hover{background:var(--surface-alt)}}
+.bar-label{overflow-wrap:anywhere;font:500 13.5px/1.4 var(--mono);color:var(--fg-soft)}
+.bar-row>:is(.bar-track,.stack-track,.gz-track){flex-basis:100%}
+.bar-track{order:3;height:10px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden;position:relative}
+.bar-fill{display:block;height:100%;border-radius:var(--r-sm);background:var(--ink-bar)}
+.bar-fill.accent{background:var(--accent)}.bar-fill.ok{background:var(--ok)}.bar-fill.warn{background:var(--warn)}.bar-fill.bad{background:var(--bad)}
+.bar-val{font:600 13.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg);text-align:right}
+.bar-marker{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);opacity:.65}
+.ring-card{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
+.ring-label{font:500 13.5px var(--sans);color:var(--muted);text-align:center}
+.svg-chart{display:block;width:100%;height:auto}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.tip{position:fixed;z-index:80;pointer-events:none;max-width:min(360px,calc(100vw - 24px));overflow-wrap:anywhere;padding:10px 14px;border-radius:var(--r-md);background:var(--fg);color:var(--bg);font:500 13px/1.5 var(--mono);white-space:pre-line}
+.tip[hidden]{display:none}
+.empty{padding:36px 20px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:var(--r-md);font-size:15px}
+.runs-list{display:grid;gap:var(--gutter)}
+.run-row{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:10px 16px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);font:500 14px var(--mono);color:var(--fg)}
+@media(max-width:639px){.runs-list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.run-row{flex-direction:column;justify-content:center;gap:2px;padding:12px 18px;text-align:center}.run-row>*{white-space:nowrap}}@media (hover:hover) and (pointer:fine){.run-row:hover{border-color:var(--border);background:var(--surface-alt);text-decoration:none}}
+.foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--border-soft);color:var(--muted);font-size:13.5px;flex-wrap:wrap}
+.foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+@media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
+.topbar{position:relative;padding-right:82px;align-items:flex-start}
+.topbar .theme-btn{position:absolute;right:0;top:0}
+.crumbs{min-height:40px}
+.fam-switch{max-width:100%;min-width:0}
+@media(forced-colors:none){
+  .fam-switch,.select-input{
+    -webkit-appearance:none;appearance:none;padding-right:34px;
+    background-image:linear-gradient(45deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%),linear-gradient(135deg,transparent 39%,var(--fg-soft) 40% 60%,transparent 61%);
+    background-size:6px 6px;background-position:right 17px center,right 11px center;background-repeat:no-repeat
+  }
+}
+.controls{max-width:100%;min-width:0}
+.controls:has(.more-toggle:not([hidden])){width:100%}
+.button-row{display:flex;flex:1 1 auto;align-items:center;gap:inherit;min-width:0;max-width:100%}
+.button-row>button,.more-list button{white-space:nowrap;flex:none}
+.more-toggle{flex:none;width:40px;min-width:40px;margin-left:auto;padding:0;font-size:21px;align-self:center}
+.more-toggle[hidden]{display:none}
+.more-list{position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 24px);max-height:50dvh;overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:0 6px 24px #0002}
+.more-list:popover-open{display:grid;gap:6px}
+.more-list button{justify-content:flex-start}
+.tabs>.more-list{max-height:none;overflow:visible}
+@media(max-height:500px) and (min-width:540px){.tabs>.more-list:popover-open{grid-template-columns:repeat(2,auto)}}
+@media(max-width:639px), (hover:none), (pointer:coarse){
+.tip,.search-info{display:none}
+.topbar{padding-right:46px}
+.theme-btn{width:40px;font-size:0;gap:0}
+.theme-btn::before{content:'☾';font:22px/1 var(--sans)}
+[data-theme='dark'] .theme-btn::before{content:'☀︎'}
+}
+@media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
+@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
+@media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>.select-input{flex:1 1 auto;field-sizing:content}}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
+  .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
+  .bar-list>*{grid-column:1/-1}
+  .bar-row{display:grid;grid-template-columns:subgrid;gap:16px}
+  .bar-row .bar-val{white-space:normal;overflow-wrap:anywhere}
+  .bar-label{white-space:normal}.bar-track{order:0}}
+@media(min-width:1024px){body{font-size:16px}.card h2{font-size:19px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px),(hover:none),(pointer:coarse){.search-field>.search-input{padding-right:12px}}
+@media print{
+  :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
+  body{print-color-adjust:exact;font-size:11pt}
+  .shell{padding:0}.tabs{position:static;margin:0;padding:0}
+  .tab[aria-selected='false'],.theme-btn,.top-actions,.controls,.search-field,.search-input,.search-info,.select-input,.foot,.tip,.pan-hint,.ctl-btn,.pill-link,.layer-bar{display:none!important}
+  .hero-sub{display:none}.kpis{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.kpi,.card{padding:10px}
+  .kpi-value{font-size:14pt}.grid-2{display:block}
+  .table-wrap,.chart-scroll,.svg-canvas,.svg-canvas.compact{overflow:visible;max-height:none}
+  table{font-size:9pt;table-layout:fixed}th,td,th.num,td.num{white-space:normal;overflow-wrap:anywhere;padding:4px}
+  svg.svg-chart,.chart-scroll svg{min-width:0!important;width:100%!important;height:auto!important}
+  tr,.bar-row,.ring-card,.svg-chart{break-inside:avoid}.card-head,h2,h3{break-after:avoid}
+}
+
+.matrix-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.gz-track{grid-column:1/-1;order:3;position:relative;height:14px;border-radius:var(--r-sm);background:var(--surface-alt);overflow:hidden}
+.gz-raw{position:absolute;inset:0 auto 0 0;background:var(--border);border-radius:var(--r-sm)}
+.gz-zip{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:var(--r-sm)}
+.gz-br{position:absolute;inset:0 auto 0 0;background:var(--ink-bar);border-radius:var(--r-sm)}
+@media(min-width:760px){.gz-track{grid-column:auto;order:0}}
+</style>
+
+</head>
+<body>
+<a class="older-run older-bar" href="../../"><span>This is not the latest run.</span> <strong>Open the latest report<span aria-hidden="true"> →</span></strong></a>
+<div class="shell">
+  <header class="topbar">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="../../../">All reports</a>
+      <span aria-hidden="true">/</span>
+      <select class="fam-switch" data-dash-switch aria-label="Switch report"><option value="../../../arch-graphs/">arch-graphs</option><option value="../../../benchmarks/">benchmarks</option><option value="../../../load/">load</option><option value="../../../lighthouse/">lighthouse</option><option value="../../../example/" selected>example</option><option value="../../../gitflow/">gitflow</option><option value="../../../packages/">packages</option><option value="../../../roadmap/">roadmap</option><option value="../../../scaffolding/">scaffolding</option></select>
+      <span class="run-tag">#199</span>
+    </nav>
+    <div class="top-actions">
+      <a class="pill-link" href="data.json">Raw JSON</a>
+    </div>
+    <button type="button" class="theme-btn" data-dash-theme>Dark</button>
+  </header>
+  <a class="older-run older-line" href="../../"><span>This is not the latest run.</span> <strong>Open the latest report<span aria-hidden="true"> →</span></strong></a>
+  <main>
+  <section class="hero">
+    <h1>Example app</h1>
+    <p class="hero-sub">Acceptance checks and route counts match. Only generated artifacts differ.</p>
+    <p class="hero-date">Run of <time datetime="2026-12-24T03:17:35.758Z">2026-12-24 03:17 (UTC)</time></p>
+  </section>
+  <section class="kpis" aria-label="Key metrics"><button type="button" class="kpi" data-tone="ok" data-view="criteria" aria-controls="panel-criteria" title="Open Criteria"><span class="kpi-label">Criteria passing<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">148 / 148</span></button><button type="button" class="kpi" data-tone="neutral" data-view="diff" aria-controls="panel-diff" title="Open Compare"><span class="kpi-label">Assertions<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">109,021</span></button><button type="button" class="kpi" data-tone="neutral" data-view="overview" aria-controls="panel-overview" title="Open Overview"><span class="kpi-label">Mounted URLs<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">2,270</span><span class="kpi-sub">4,357 static routes</span></button><button type="button" class="kpi" data-tone="neutral" data-view="artifacts" aria-controls="panel-artifacts" title="Open Artifacts"><span class="kpi-label">Client JS (Gzip)<span aria-hidden="true" class="kpi-arrow">↗</span></span><span class="kpi-value">356.0 KiB</span><span class="kpi-sub">367.9 KiB in Brotli (quality 3), 45 chunks</span></button></section>
+  <span class="tabs-place" aria-hidden="true"></span>
+  <nav class="tabs" aria-label="Views"><div class="tab-row" role="tablist" aria-label="Views"><button type="button" role="tab" id="tab-overview" data-tab="overview" aria-selected="true" aria-controls="panel-overview" tabindex="0" class="tab">Overview</button><button type="button" role="tab" id="tab-artifacts" data-tab="artifacts" aria-selected="false" aria-controls="panel-artifacts" tabindex="-1" class="tab">Artifacts<span class="tab-badge">4</span></button><button type="button" role="tab" id="tab-criteria" data-tab="criteria" aria-selected="false" aria-controls="panel-criteria" tabindex="-1" class="tab">Criteria<span class="tab-badge">148</span></button><button type="button" role="tab" id="tab-diff" data-tab="diff" aria-selected="false" aria-controls="panel-diff" tabindex="-1" class="tab">Compare<span class="tab-badge">4</span></button></div></nav>
+  <div id="dash-main"><section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" class="panel"></section><section role="tabpanel" id="panel-artifacts" aria-labelledby="tab-artifacts" class="panel" hidden></section><section role="tabpanel" id="panel-criteria" aria-labelledby="tab-criteria" class="panel" hidden></section><section role="tabpanel" id="panel-diff" aria-labelledby="tab-diff" class="panel" hidden></section></div>
+  <div class="tip" id="dash-tip" hidden></div>
+  </main>
+  <footer class="foot">
+    <span>figatellultimate / example</span>
+    <div class="foot-actions">
+      <span><a href="../../../">Reports index</a></span>
+      <a class="report-github" href="https://github.com/mojo-molotov/figatellultimate" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.53.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.95-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.07 1.61 1.08 1.61 1.08.94 1.6 2.46 1.14 3.06.87.09-.68.37-1.14.67-1.4-2.33-.26-4.78-1.17-4.78-5.19 0-1.15.41-2.08 1.08-2.82-.11-.26-.47-1.33.1-2.78 0 0 .88-.28 2.89 1.08a10.1 10.1 0 0 1 5.26 0c2.01-1.36 2.89-1.08 2.89-1.08.57 1.45.21 2.52.1 2.78.67.74 1.08 1.67 1.08 2.82 0 4.03-2.46 4.92-4.8 5.18.38.33.71.97.71 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.72.5A10.51 10.51 0 0 0 22.5 12C22.5 6.2 17.8 1.5 12 1.5Z" /></svg>
+</a>
+    </div>
+  </footer>
+</div>
+<script type="application/json" id="dash-data">{"family":"example","title":"Example app","run":"199","latestRun":"202","published":"2026-12-24T03:17:35.758Z","summary":"Acceptance checks and route counts match. Only generated artifacts differ.","figures":[{"label":"Criteria passing","value":"148 / 148"},{"label":"Assertions","value":"109,021"},{"label":"Mounted URLs","value":"2,270","detail":"4,357 static routes"},{"label":"Client JS (Gzip)","value":"356.0 KiB","detail":"367.9 KiB in Brotli (quality 3), 45 chunks"}],"previousRuns":[],"data":{"brotliLabel":"Brotli (quality 3)","runs":[{"label":"Linux","locales":[{"locale":"en","urls":1114,"blog":725},{"locale":"fr","urls":1156,"blog":754}],"artifacts":[{"artifact":"Prerendered HTML","files":2313,"rawKib":206653.4,"gzipKib":38882.5,"brotliKib":36815},{"artifact":"Client JavaScript","files":45,"rawKib":1077.9,"gzipKib":356,"brotliKib":367.9},{"artifact":"CSS","files":1,"rawKib":134.7,"gzipKib":21.4,"brotliKib":23.1},{"artifact":"Search indexes","files":1610,"rawKib":4114.9,"gzipKib":3368.4,"brotliKib":3352}],"criteria":[{"area":"Rendering","criterion":"Static routes and prerender manifest","checks":8715,"result":"Passed"},{"area":"Rendering","criterion":"Mounted URLs are prerendered","checks":2270,"result":"Passed"},{"area":"Metadata","criterion":"Canonical URLs","checks":2270,"result":"Passed"},{"area":"Accessibility","criterion":"Skip link and main landmark","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Language alternates and x-default","checks":11266,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph and publication dates","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph URLs and article metadata","checks":4437,"result":"Passed"},{"area":"Rendering","criterion":"Drafts excluded from production","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Default cards and pagination links","checks":10,"result":"Passed"},{"area":"Listings","criterion":"Prerendered pages and listing index","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Large listing chunks","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Batches of listing cards","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Index of the blog root","checks":2,"result":"Passed"},{"area":"Listings","criterion":"Batches of folder sections","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Prerendered controls and translations","checks":12,"result":"Passed"},{"area":"Metadata","criterion":"Site icon","checks":7,"result":"Passed"},{"area":"Metadata","criterion":"Mounted URLs in sitemap","checks":47,"result":"Passed"},{"area":"Navigation","criterion":"List of the tags","checks":73,"result":"Passed"},{"area":"Navigation","criterion":"Navbar and locale links","checks":11353,"result":"Passed"},{"area":"Navigation","criterion":"Prerendered breadcrumbs","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Folder pages and translated hierarchy","checks":37,"result":"Passed"},{"area":"Listings","criterion":"Category pagination and facets","checks":389,"result":"Passed"},{"area":"Images","criterion":"Image availability and reuse","checks":354,"result":"Passed"},{"area":"Navigation","criterion":"Links to category and documentation pages","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog category previews","checks":8,"result":"Passed"},{"area":"Content","criterion":"Table of contents and heading anchors","checks":3042,"result":"Passed"},{"area":"Accessibility","criterion":"Semantic heading order","checks":2270,"result":"Passed"},{"area":"Content","criterion":"Author and tag pages, and pagination","checks":7368,"result":"Passed"},{"area":"Content","criterion":"Folder previews and Open Graph images","checks":301,"result":"Passed"},{"area":"MDX","criterion":"Rendered primitives and post attribution","checks":7496,"result":"Passed"},{"area":"Images","criterion":"Prerendered content images","checks":1530,"result":"Passed"},{"area":"MDX","criterion":"Code highlighting and copy controls","checks":4908,"result":"Passed"},{"area":"Search","criterion":"Pagefind bundles and indexed entries","checks":5,"result":"Passed"},{"area":"Search","criterion":"Search queries, stemming and collection filters","checks":8,"result":"Passed"},{"area":"Search","criterion":"Documentation pages ranked first","checks":10,"result":"Passed"},{"area":"Search","criterion":"Collection filters and search metadata","checks":6,"result":"Passed"},{"area":"Search","criterion":"Sorting and dates on search results","checks":248,"result":"Passed"},{"area":"Metadata","criterion":"Sitemap exclusions, structured data, feeds and robots","checks":2273,"result":"Passed"},{"area":"Payload","criterion":"Client bundles omit message and content registries","checks":15,"result":"Passed"},{"area":"Appearance","criterion":"Theme, palette and appearance controls","checks":4614,"result":"Passed"},{"area":"Discovery","criterion":"Localized llms.txt and Markdown links","checks":90,"result":"Passed"},{"area":"Discovery","criterion":"Markdown content exclusions","checks":6,"result":"Passed"},{"area":"Discovery","criterion":"Agent manifest and skill","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Desktop effects outside prerendered HTML","checks":2278,"result":"Passed"},{"area":"Content","criterion":"Author bios and Markdown tables","checks":41,"result":"Passed"},{"area":"Content","criterion":"Documentation order, pager and section box","checks":13,"result":"Passed"},{"area":"Content","criterion":"Home and section headings","checks":8,"result":"Passed"},{"area":"MDX","criterion":"Prerendered code tabs","checks":6,"result":"Passed"},{"area":"Appearance","criterion":"Print title","checks":1,"result":"Passed"},{"area":"Navigation","criterion":"Footer links and search exclusion","checks":6810,"result":"Passed"},{"area":"Images","criterion":"Optimized images and responsive preloads","checks":2348,"result":"Passed"},{"area":"Listings","criterion":"Documentation section batches","checks":20,"result":"Passed"},{"area":"Metadata","criterion":"Folder and author descriptions","checks":3,"result":"Passed"},{"area":"MDX","criterion":"External link attributes","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Static theme sheets and palette swatches","checks":7,"result":"Passed"},{"area":"Content","criterion":"Series order, badges and structured data","checks":133,"result":"Passed"},{"area":"Metadata","criterion":"Localized oEmbed and authors","checks":4438,"result":"Passed"},{"area":"Content","criterion":"Reading time, related posts, callouts and archive","checks":6014,"result":"Passed"},{"area":"Content","criterion":"Share controls on blog posts only","checks":1530,"result":"Passed"},{"area":"Navigation","criterion":"Archive links and localized navigation","checks":111,"result":"Passed"},{"area":"Metadata","criterion":"Home page title and preview","checks":4,"result":"Passed"},{"area":"Setup","criterion":"Suite prerequisites","checks":2,"result":"Passed"},{"area":"Headers","criterion":"Page, 404 and static file headers","checks":24,"result":"Passed"},{"area":"Navigation","criterion":"Pagination keeps the controls in place","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Forward navigation and Back restore scroll","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Archive scroll during client navigation","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Repeated history traversal","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"In-page anchors","checks":2,"result":"Passed"},{"area":"Accessibility","criterion":"Visible navbar focus ring","checks":1,"result":"Passed"},{"area":"Content","criterion":"Overview tables share a column boundary","checks":2,"result":"Passed"},{"area":"Content","criterion":"Series disclosure state per page","checks":4,"result":"Passed"},{"area":"Effects","criterion":"Corsicamon stacking","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"A post, its tag and the list of the tags","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Filters applied before the index loads","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog root filtered by its address","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Posts loaded on scroll on a phone","checks":45,"result":"Passed"},{"area":"Listings","criterion":"Server and browser card parity","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Lazy chunks for large listings","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Page prefetch","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Listing batch navigation and Back","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Category batch navigation","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Prefetched navigation from a category","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Responsive navbar fits one line","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Keyboard stops in code and tables","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Facet controls","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Compact pagination links","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Right-to-left layout","checks":4,"result":"Passed"},{"area":"Images","criterion":"Zoom image preloads on hover","checks":2,"result":"Passed"},{"area":"Images","criterion":"Zoom left open, Back and Forward","checks":3,"result":"Passed"},{"area":"Appearance","criterion":"Picker transitions and keyboard dismissal","checks":20,"result":"Passed"},{"area":"Accessibility","criterion":"Appearance picker passes axe","checks":1,"result":"Passed"},{"area":"Headers","criterion":"Content security policy in the browser","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Mobile viewport and minimum touch targets","checks":1,"result":"Passed"},{"area":"Search","criterion":"Date and separator wrapping","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Tailwind palette and brightness","checks":1,"result":"Passed"},{"area":"Effects","criterion":"CTA outline animation","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Lazy confetti and dark-mode sunburst","checks":10,"result":"Passed"},{"area":"Effects","criterion":"Confetti fits both layouts","checks":12,"result":"Passed"},{"area":"Content","criterion":"Home branding in both layouts","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Parade and reduced motion","checks":3,"result":"Passed"},{"area":"Effects","criterion":"Walkers stay in view while the window changes size","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Castagna follows the motion preference","checks":1,"result":"Passed"},{"area":"Content","criterion":"Corsicamon layout and questions accordion","checks":5,"result":"Passed"},{"area":"Navigation","criterion":"Appearance changes preserve reading position","checks":1,"result":"Passed"},{"area":"Search","criterion":"Closing search preserves reading position","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Desktop-only pagination code","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Responsive controls follow the effective batch mode","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Dialogs fit landscape phones","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Back restores mobile batches and scroll","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Listing filter trigger size","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Pagination menu size and keyboard access","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Filtered registry initial load CLS","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Locale navigation preserves appearance","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Appearance prefetch and first paint","checks":2,"result":"Passed"},{"area":"Content","criterion":"Animated series disclosure and related posts","checks":27,"result":"Passed"},{"area":"Content","criterion":"Title link hit area","checks":4,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents transitions","checks":10,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents handle beside the text","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Docked table-of-contents position","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar resizing","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents drawer stacking","checks":16,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar overflow","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Footer keyboard focus ring","checks":1,"result":"Passed"},{"area":"Footer","criterion":"Inline return button visibility","checks":2,"result":"Passed"},{"area":"Footer","criterion":"Return button animation and focus","checks":22,"result":"Passed"},{"area":"Footer","criterion":"Return button with partial Reveal","checks":2,"result":"Passed"},{"area":"Discovery","criterion":"Markdown, llms.txt and agent manifest","checks":8,"result":"Passed"},{"area":"Rendering","criterion":"No error in the console","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"No sideways scroll at any width","checks":44,"result":"Passed"},{"area":"Accessibility","criterion":"Text twice as large on a phone","checks":22,"result":"Passed"},{"area":"Rendering","criterion":"Article as wide before its table of contents arrives","checks":4,"result":"Passed"},{"area":"Accessibility","criterion":"Focus ring in forced colors","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"System brightness followed live","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Printed pages","checks":16,"result":"Passed"},{"area":"Search","criterion":"Results on a slow network","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Long list, link and Back in WebKit","checks":2,"result":"Passed"},{"area":"Search","criterion":"Desktop search shortcut","checks":2,"result":"Passed"},{"area":"Search","criterion":"Search accessible label and input","checks":9,"result":"Passed"},{"area":"Accessibility","criterion":"Full pages pass axe","checks":70,"result":"Passed"},{"area":"Accessibility","criterion":"Code contrast across themes","checks":12,"result":"Passed"},{"area":"Footer","criterion":"Desktop Reveal and responsive controls","checks":25,"result":"Passed"},{"area":"Listings","criterion":"Documentation batches and pagination","checks":21,"result":"Passed"},{"area":"Listings","criterion":"Archive batches, years and pagination","checks":15,"result":"Passed"},{"area":"Listings","criterion":"Archive controls on arrival","checks":12,"result":"Passed"},{"area":"Layout","criterion":"Archive controls on a phone","checks":3,"result":"Passed"},{"area":"Layout","criterion":"Short listings at the top in full width","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Navbar keyboard navigation","checks":13,"result":"Passed"},{"area":"Navigation","criterion":"Localized 404 status and links","checks":14,"result":"Passed"}],"mountedUrls":2270,"staticRoutes":4357},{"label":"Linux, Cache Components","locales":[{"locale":"en","urls":1114,"blog":725},{"locale":"fr","urls":1156,"blog":754}],"artifacts":[{"artifact":"Prerendered HTML","files":2333,"rawKib":211694.5,"gzipKib":40164.9,"brotliKib":37357},{"artifact":"Client JavaScript","files":45,"rawKib":1080,"gzipKib":356.5,"brotliKib":368.4},{"artifact":"CSS","files":1,"rawKib":134.7,"gzipKib":21.4,"brotliKib":23.1},{"artifact":"Search indexes","files":1610,"rawKib":4114.9,"gzipKib":3368.4,"brotliKib":3352}],"criteria":[{"area":"Rendering","criterion":"Static routes and prerender manifest","checks":8715,"result":"Passed"},{"area":"Rendering","criterion":"Mounted URLs are prerendered","checks":2270,"result":"Passed"},{"area":"Metadata","criterion":"Canonical URLs","checks":2270,"result":"Passed"},{"area":"Accessibility","criterion":"Skip link and main landmark","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Language alternates and x-default","checks":11266,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph and publication dates","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph URLs and article metadata","checks":4437,"result":"Passed"},{"area":"Rendering","criterion":"Drafts excluded from production","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Default cards and pagination links","checks":10,"result":"Passed"},{"area":"Listings","criterion":"Prerendered pages and listing index","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Large listing chunks","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Batches of listing cards","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Index of the blog root","checks":2,"result":"Passed"},{"area":"Listings","criterion":"Batches of folder sections","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Prerendered controls and translations","checks":12,"result":"Passed"},{"area":"Metadata","criterion":"Site icon","checks":7,"result":"Passed"},{"area":"Metadata","criterion":"Mounted URLs in sitemap","checks":47,"result":"Passed"},{"area":"Navigation","criterion":"List of the tags","checks":73,"result":"Passed"},{"area":"Navigation","criterion":"Navbar and locale links","checks":11353,"result":"Passed"},{"area":"Navigation","criterion":"Prerendered breadcrumbs","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Folder pages and translated hierarchy","checks":37,"result":"Passed"},{"area":"Listings","criterion":"Category pagination and facets","checks":389,"result":"Passed"},{"area":"Images","criterion":"Image availability and reuse","checks":354,"result":"Passed"},{"area":"Navigation","criterion":"Links to category and documentation pages","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog category previews","checks":8,"result":"Passed"},{"area":"Content","criterion":"Table of contents and heading anchors","checks":3042,"result":"Passed"},{"area":"Accessibility","criterion":"Semantic heading order","checks":2270,"result":"Passed"},{"area":"Content","criterion":"Author and tag pages, and pagination","checks":7368,"result":"Passed"},{"area":"Content","criterion":"Folder previews and Open Graph images","checks":301,"result":"Passed"},{"area":"MDX","criterion":"Rendered primitives and post attribution","checks":7496,"result":"Passed"},{"area":"Images","criterion":"Prerendered content images","checks":1530,"result":"Passed"},{"area":"MDX","criterion":"Code highlighting and copy controls","checks":4908,"result":"Passed"},{"area":"Search","criterion":"Pagefind bundles and indexed entries","checks":5,"result":"Passed"},{"area":"Search","criterion":"Search queries, stemming and collection filters","checks":8,"result":"Passed"},{"area":"Search","criterion":"Documentation pages ranked first","checks":10,"result":"Passed"},{"area":"Search","criterion":"Collection filters and search metadata","checks":6,"result":"Passed"},{"area":"Search","criterion":"Sorting and dates on search results","checks":248,"result":"Passed"},{"area":"Metadata","criterion":"Sitemap exclusions, structured data, feeds and robots","checks":2273,"result":"Passed"},{"area":"Payload","criterion":"Client bundles omit message and content registries","checks":15,"result":"Passed"},{"area":"Appearance","criterion":"Theme, palette and appearance controls","checks":4614,"result":"Passed"},{"area":"Discovery","criterion":"Localized llms.txt and Markdown links","checks":90,"result":"Passed"},{"area":"Discovery","criterion":"Markdown content exclusions","checks":6,"result":"Passed"},{"area":"Discovery","criterion":"Agent manifest and skill","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Desktop effects outside prerendered HTML","checks":2278,"result":"Passed"},{"area":"Content","criterion":"Author bios and Markdown tables","checks":41,"result":"Passed"},{"area":"Content","criterion":"Documentation order, pager and section box","checks":13,"result":"Passed"},{"area":"Content","criterion":"Home and section headings","checks":8,"result":"Passed"},{"area":"MDX","criterion":"Prerendered code tabs","checks":6,"result":"Passed"},{"area":"Appearance","criterion":"Print title","checks":1,"result":"Passed"},{"area":"Navigation","criterion":"Footer links and search exclusion","checks":6810,"result":"Passed"},{"area":"Images","criterion":"Optimized images and responsive preloads","checks":2348,"result":"Passed"},{"area":"Listings","criterion":"Documentation section batches","checks":20,"result":"Passed"},{"area":"Metadata","criterion":"Folder and author descriptions","checks":3,"result":"Passed"},{"area":"MDX","criterion":"External link attributes","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Static theme sheets and palette swatches","checks":7,"result":"Passed"},{"area":"Content","criterion":"Series order, badges and structured data","checks":133,"result":"Passed"},{"area":"Metadata","criterion":"Localized oEmbed and authors","checks":4438,"result":"Passed"},{"area":"Content","criterion":"Reading time, related posts, callouts and archive","checks":6014,"result":"Passed"},{"area":"Content","criterion":"Share controls on blog posts only","checks":1530,"result":"Passed"},{"area":"Navigation","criterion":"Archive links and localized navigation","checks":111,"result":"Passed"},{"area":"Metadata","criterion":"Home page title and preview","checks":4,"result":"Passed"},{"area":"Setup","criterion":"Suite prerequisites","checks":2,"result":"Passed"},{"area":"Headers","criterion":"Page, 404 and static file headers","checks":24,"result":"Passed"},{"area":"Navigation","criterion":"Pagination keeps the controls in place","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Forward navigation and Back restore scroll","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Archive scroll during client navigation","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Repeated history traversal","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"In-page anchors","checks":2,"result":"Passed"},{"area":"Accessibility","criterion":"Visible navbar focus ring","checks":1,"result":"Passed"},{"area":"Content","criterion":"Overview tables share a column boundary","checks":2,"result":"Passed"},{"area":"Content","criterion":"Series disclosure state per page","checks":4,"result":"Passed"},{"area":"Effects","criterion":"Corsicamon stacking","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"A post, its tag and the list of the tags","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Filters applied before the index loads","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog root filtered by its address","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Posts loaded on scroll on a phone","checks":45,"result":"Passed"},{"area":"Listings","criterion":"Server and browser card parity","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Lazy chunks for large listings","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Page prefetch","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Listing batch navigation and Back","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Category batch navigation","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Prefetched navigation from a category","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Responsive navbar fits one line","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Keyboard stops in code and tables","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Facet controls","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Compact pagination links","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Right-to-left layout","checks":4,"result":"Passed"},{"area":"Images","criterion":"Zoom image preloads on hover","checks":2,"result":"Passed"},{"area":"Images","criterion":"Zoom left open, Back and Forward","checks":3,"result":"Passed"},{"area":"Appearance","criterion":"Picker transitions and keyboard dismissal","checks":20,"result":"Passed"},{"area":"Accessibility","criterion":"Appearance picker passes axe","checks":1,"result":"Passed"},{"area":"Headers","criterion":"Content security policy in the browser","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Mobile viewport and minimum touch targets","checks":1,"result":"Passed"},{"area":"Search","criterion":"Date and separator wrapping","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Tailwind palette and brightness","checks":1,"result":"Passed"},{"area":"Effects","criterion":"CTA outline animation","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Lazy confetti and dark-mode sunburst","checks":10,"result":"Passed"},{"area":"Effects","criterion":"Confetti fits both layouts","checks":12,"result":"Passed"},{"area":"Content","criterion":"Home branding in both layouts","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Parade and reduced motion","checks":3,"result":"Passed"},{"area":"Effects","criterion":"Walkers stay in view while the window changes size","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Castagna follows the motion preference","checks":1,"result":"Passed"},{"area":"Content","criterion":"Corsicamon layout and questions accordion","checks":5,"result":"Passed"},{"area":"Navigation","criterion":"Appearance changes preserve reading position","checks":1,"result":"Passed"},{"area":"Search","criterion":"Closing search preserves reading position","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Desktop-only pagination code","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Responsive controls follow the effective batch mode","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Dialogs fit landscape phones","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Back restores mobile batches and scroll","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Listing filter trigger size","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Pagination menu size and keyboard access","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Filtered registry initial load CLS","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Locale navigation preserves appearance","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Appearance prefetch and first paint","checks":2,"result":"Passed"},{"area":"Content","criterion":"Animated series disclosure and related posts","checks":27,"result":"Passed"},{"area":"Content","criterion":"Title link hit area","checks":4,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents transitions","checks":10,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents handle beside the text","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Docked table-of-contents position","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar resizing","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents drawer stacking","checks":16,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar overflow","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Footer keyboard focus ring","checks":1,"result":"Passed"},{"area":"Footer","criterion":"Inline return button visibility","checks":2,"result":"Passed"},{"area":"Footer","criterion":"Return button animation and focus","checks":22,"result":"Passed"},{"area":"Footer","criterion":"Return button with partial Reveal","checks":2,"result":"Passed"},{"area":"Discovery","criterion":"Markdown, llms.txt and agent manifest","checks":8,"result":"Passed"},{"area":"Rendering","criterion":"No error in the console","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"No sideways scroll at any width","checks":44,"result":"Passed"},{"area":"Accessibility","criterion":"Text twice as large on a phone","checks":22,"result":"Passed"},{"area":"Rendering","criterion":"Article as wide before its table of contents arrives","checks":4,"result":"Passed"},{"area":"Accessibility","criterion":"Focus ring in forced colors","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"System brightness followed live","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Printed pages","checks":16,"result":"Passed"},{"area":"Search","criterion":"Results on a slow network","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Long list, link and Back in WebKit","checks":2,"result":"Passed"},{"area":"Search","criterion":"Desktop search shortcut","checks":2,"result":"Passed"},{"area":"Search","criterion":"Search accessible label and input","checks":9,"result":"Passed"},{"area":"Accessibility","criterion":"Full pages pass axe","checks":70,"result":"Passed"},{"area":"Accessibility","criterion":"Code contrast across themes","checks":12,"result":"Passed"},{"area":"Footer","criterion":"Desktop Reveal and responsive controls","checks":25,"result":"Passed"},{"area":"Listings","criterion":"Documentation batches and pagination","checks":21,"result":"Passed"},{"area":"Listings","criterion":"Archive batches, years and pagination","checks":15,"result":"Passed"},{"area":"Listings","criterion":"Archive controls on arrival","checks":12,"result":"Passed"},{"area":"Layout","criterion":"Archive controls on a phone","checks":3,"result":"Passed"},{"area":"Layout","criterion":"Short listings at the top in full width","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Navbar keyboard navigation","checks":13,"result":"Passed"},{"area":"Navigation","criterion":"Localized 404 status and links","checks":14,"result":"Passed"}],"mountedUrls":2270,"staticRoutes":4357},{"label":"Windows","locales":[{"locale":"en","urls":1114,"blog":725},{"locale":"fr","urls":1156,"blog":754}],"artifacts":[{"artifact":"Prerendered HTML","files":2313,"rawKib":206629.9,"gzipKib":38862.4,"brotliKib":36827.2},{"artifact":"Client JavaScript","files":45,"rawKib":1077.6,"gzipKib":356,"brotliKib":367.9},{"artifact":"CSS","files":1,"rawKib":134.7,"gzipKib":21.4,"brotliKib":23.1},{"artifact":"Search indexes","files":1610,"rawKib":4118.3,"gzipKib":3368.4,"brotliKib":3352.2}],"criteria":[{"area":"Rendering","criterion":"Static routes and prerender manifest","checks":8715,"result":"Passed"},{"area":"Rendering","criterion":"Mounted URLs are prerendered","checks":2270,"result":"Passed"},{"area":"Metadata","criterion":"Canonical URLs","checks":2270,"result":"Passed"},{"area":"Accessibility","criterion":"Skip link and main landmark","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Language alternates and x-default","checks":11266,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph and publication dates","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph URLs and article metadata","checks":4437,"result":"Passed"},{"area":"Rendering","criterion":"Drafts excluded from production","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Default cards and pagination links","checks":10,"result":"Passed"},{"area":"Listings","criterion":"Prerendered pages and listing index","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Large listing chunks","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Batches of listing cards","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Index of the blog root","checks":2,"result":"Passed"},{"area":"Listings","criterion":"Batches of folder sections","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Prerendered controls and translations","checks":12,"result":"Passed"},{"area":"Metadata","criterion":"Site icon","checks":7,"result":"Passed"},{"area":"Metadata","criterion":"Mounted URLs in sitemap","checks":47,"result":"Passed"},{"area":"Navigation","criterion":"List of the tags","checks":73,"result":"Passed"},{"area":"Navigation","criterion":"Navbar and locale links","checks":11353,"result":"Passed"},{"area":"Navigation","criterion":"Prerendered breadcrumbs","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Folder pages and translated hierarchy","checks":37,"result":"Passed"},{"area":"Listings","criterion":"Category pagination and facets","checks":389,"result":"Passed"},{"area":"Images","criterion":"Image availability and reuse","checks":354,"result":"Passed"},{"area":"Navigation","criterion":"Links to category and documentation pages","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog category previews","checks":8,"result":"Passed"},{"area":"Content","criterion":"Table of contents and heading anchors","checks":3042,"result":"Passed"},{"area":"Accessibility","criterion":"Semantic heading order","checks":2270,"result":"Passed"},{"area":"Content","criterion":"Author and tag pages, and pagination","checks":7368,"result":"Passed"},{"area":"Content","criterion":"Folder previews and Open Graph images","checks":301,"result":"Passed"},{"area":"MDX","criterion":"Rendered primitives and post attribution","checks":7496,"result":"Passed"},{"area":"Images","criterion":"Prerendered content images","checks":1530,"result":"Passed"},{"area":"MDX","criterion":"Code highlighting and copy controls","checks":4908,"result":"Passed"},{"area":"Search","criterion":"Pagefind bundles and indexed entries","checks":5,"result":"Passed"},{"area":"Search","criterion":"Search queries, stemming and collection filters","checks":8,"result":"Passed"},{"area":"Search","criterion":"Documentation pages ranked first","checks":10,"result":"Passed"},{"area":"Search","criterion":"Collection filters and search metadata","checks":6,"result":"Passed"},{"area":"Search","criterion":"Sorting and dates on search results","checks":248,"result":"Passed"},{"area":"Metadata","criterion":"Sitemap exclusions, structured data, feeds and robots","checks":2273,"result":"Passed"},{"area":"Payload","criterion":"Client bundles omit message and content registries","checks":15,"result":"Passed"},{"area":"Appearance","criterion":"Theme, palette and appearance controls","checks":4614,"result":"Passed"},{"area":"Discovery","criterion":"Localized llms.txt and Markdown links","checks":90,"result":"Passed"},{"area":"Discovery","criterion":"Markdown content exclusions","checks":6,"result":"Passed"},{"area":"Discovery","criterion":"Agent manifest and skill","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Desktop effects outside prerendered HTML","checks":2278,"result":"Passed"},{"area":"Content","criterion":"Author bios and Markdown tables","checks":41,"result":"Passed"},{"area":"Content","criterion":"Documentation order, pager and section box","checks":13,"result":"Passed"},{"area":"Content","criterion":"Home and section headings","checks":8,"result":"Passed"},{"area":"MDX","criterion":"Prerendered code tabs","checks":6,"result":"Passed"},{"area":"Appearance","criterion":"Print title","checks":1,"result":"Passed"},{"area":"Navigation","criterion":"Footer links and search exclusion","checks":6810,"result":"Passed"},{"area":"Images","criterion":"Optimized images and responsive preloads","checks":2348,"result":"Passed"},{"area":"Listings","criterion":"Documentation section batches","checks":20,"result":"Passed"},{"area":"Metadata","criterion":"Folder and author descriptions","checks":3,"result":"Passed"},{"area":"MDX","criterion":"External link attributes","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Static theme sheets and palette swatches","checks":7,"result":"Passed"},{"area":"Content","criterion":"Series order, badges and structured data","checks":133,"result":"Passed"},{"area":"Metadata","criterion":"Localized oEmbed and authors","checks":4438,"result":"Passed"},{"area":"Content","criterion":"Reading time, related posts, callouts and archive","checks":6014,"result":"Passed"},{"area":"Content","criterion":"Share controls on blog posts only","checks":1530,"result":"Passed"},{"area":"Navigation","criterion":"Archive links and localized navigation","checks":111,"result":"Passed"},{"area":"Metadata","criterion":"Home page title and preview","checks":4,"result":"Passed"},{"area":"Setup","criterion":"Suite prerequisites","checks":2,"result":"Passed"},{"area":"Headers","criterion":"Page, 404 and static file headers","checks":24,"result":"Passed"},{"area":"Navigation","criterion":"Pagination keeps the controls in place","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Forward navigation and Back restore scroll","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Archive scroll during client navigation","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Repeated history traversal","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"In-page anchors","checks":2,"result":"Passed"},{"area":"Accessibility","criterion":"Visible navbar focus ring","checks":1,"result":"Passed"},{"area":"Content","criterion":"Overview tables share a column boundary","checks":2,"result":"Passed"},{"area":"Content","criterion":"Series disclosure state per page","checks":4,"result":"Passed"},{"area":"Effects","criterion":"Corsicamon stacking","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"A post, its tag and the list of the tags","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Filters applied before the index loads","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog root filtered by its address","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Posts loaded on scroll on a phone","checks":45,"result":"Passed"},{"area":"Listings","criterion":"Server and browser card parity","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Lazy chunks for large listings","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Page prefetch","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Listing batch navigation and Back","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Category batch navigation","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Prefetched navigation from a category","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Responsive navbar fits one line","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Keyboard stops in code and tables","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Facet controls","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Compact pagination links","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Right-to-left layout","checks":4,"result":"Passed"},{"area":"Images","criterion":"Zoom image preloads on hover","checks":2,"result":"Passed"},{"area":"Images","criterion":"Zoom left open, Back and Forward","checks":3,"result":"Passed"},{"area":"Appearance","criterion":"Picker transitions and keyboard dismissal","checks":20,"result":"Passed"},{"area":"Accessibility","criterion":"Appearance picker passes axe","checks":1,"result":"Passed"},{"area":"Headers","criterion":"Content security policy in the browser","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Mobile viewport and minimum touch targets","checks":1,"result":"Passed"},{"area":"Search","criterion":"Date and separator wrapping","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Tailwind palette and brightness","checks":1,"result":"Passed"},{"area":"Effects","criterion":"CTA outline animation","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Lazy confetti and dark-mode sunburst","checks":10,"result":"Passed"},{"area":"Effects","criterion":"Confetti fits both layouts","checks":12,"result":"Passed"},{"area":"Content","criterion":"Home branding in both layouts","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Parade and reduced motion","checks":3,"result":"Passed"},{"area":"Effects","criterion":"Walkers stay in view while the window changes size","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Castagna follows the motion preference","checks":1,"result":"Passed"},{"area":"Content","criterion":"Corsicamon layout and questions accordion","checks":5,"result":"Passed"},{"area":"Navigation","criterion":"Appearance changes preserve reading position","checks":1,"result":"Passed"},{"area":"Search","criterion":"Closing search preserves reading position","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Desktop-only pagination code","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Responsive controls follow the effective batch mode","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Dialogs fit landscape phones","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Back restores mobile batches and scroll","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Listing filter trigger size","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Pagination menu size and keyboard access","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Filtered registry initial load CLS","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Locale navigation preserves appearance","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Appearance prefetch and first paint","checks":2,"result":"Passed"},{"area":"Content","criterion":"Animated series disclosure and related posts","checks":27,"result":"Passed"},{"area":"Content","criterion":"Title link hit area","checks":4,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents transitions","checks":10,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents handle beside the text","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Docked table-of-contents position","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar resizing","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents drawer stacking","checks":16,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar overflow","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Footer keyboard focus ring","checks":1,"result":"Passed"},{"area":"Footer","criterion":"Inline return button visibility","checks":2,"result":"Passed"},{"area":"Footer","criterion":"Return button animation and focus","checks":22,"result":"Passed"},{"area":"Footer","criterion":"Return button with partial Reveal","checks":2,"result":"Passed"},{"area":"Discovery","criterion":"Markdown, llms.txt and agent manifest","checks":8,"result":"Passed"},{"area":"Rendering","criterion":"No error in the console","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"No sideways scroll at any width","checks":44,"result":"Passed"},{"area":"Accessibility","criterion":"Text twice as large on a phone","checks":22,"result":"Passed"},{"area":"Rendering","criterion":"Article as wide before its table of contents arrives","checks":4,"result":"Passed"},{"area":"Accessibility","criterion":"Focus ring in forced colors","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"System brightness followed live","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Printed pages","checks":16,"result":"Passed"},{"area":"Search","criterion":"Results on a slow network","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Long list, link and Back in WebKit","checks":2,"result":"Passed"},{"area":"Search","criterion":"Desktop search shortcut","checks":2,"result":"Passed"},{"area":"Search","criterion":"Search accessible label and input","checks":9,"result":"Passed"},{"area":"Accessibility","criterion":"Full pages pass axe","checks":70,"result":"Passed"},{"area":"Accessibility","criterion":"Code contrast across themes","checks":12,"result":"Passed"},{"area":"Footer","criterion":"Desktop Reveal and responsive controls","checks":25,"result":"Passed"},{"area":"Listings","criterion":"Documentation batches and pagination","checks":21,"result":"Passed"},{"area":"Listings","criterion":"Archive batches, years and pagination","checks":15,"result":"Passed"},{"area":"Listings","criterion":"Archive controls on arrival","checks":12,"result":"Passed"},{"area":"Layout","criterion":"Archive controls on a phone","checks":3,"result":"Passed"},{"area":"Layout","criterion":"Short listings at the top in full width","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Navbar keyboard navigation","checks":13,"result":"Passed"},{"area":"Navigation","criterion":"Localized 404 status and links","checks":14,"result":"Passed"}],"mountedUrls":2270,"staticRoutes":4357},{"label":"Windows, Cache Components","locales":[{"locale":"en","urls":1114,"blog":725},{"locale":"fr","urls":1156,"blog":754}],"artifacts":[{"artifact":"Prerendered HTML","files":2333,"rawKib":211701.3,"gzipKib":40176.7,"brotliKib":37390.1},{"artifact":"Client JavaScript","files":45,"rawKib":1079.8,"gzipKib":356.5,"brotliKib":368.4},{"artifact":"CSS","files":1,"rawKib":134.7,"gzipKib":21.4,"brotliKib":23.1},{"artifact":"Search indexes","files":1610,"rawKib":4118.3,"gzipKib":3368.5,"brotliKib":3352.2}],"criteria":[{"area":"Rendering","criterion":"Static routes and prerender manifest","checks":8715,"result":"Passed"},{"area":"Rendering","criterion":"Mounted URLs are prerendered","checks":2270,"result":"Passed"},{"area":"Metadata","criterion":"Canonical URLs","checks":2270,"result":"Passed"},{"area":"Accessibility","criterion":"Skip link and main landmark","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Language alternates and x-default","checks":11266,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph and publication dates","checks":4540,"result":"Passed"},{"area":"Metadata","criterion":"Open Graph URLs and article metadata","checks":4437,"result":"Passed"},{"area":"Rendering","criterion":"Drafts excluded from production","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Default cards and pagination links","checks":10,"result":"Passed"},{"area":"Listings","criterion":"Prerendered pages and listing index","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Large listing chunks","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Batches of listing cards","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Index of the blog root","checks":2,"result":"Passed"},{"area":"Listings","criterion":"Batches of folder sections","checks":8,"result":"Passed"},{"area":"Listings","criterion":"Prerendered controls and translations","checks":12,"result":"Passed"},{"area":"Metadata","criterion":"Site icon","checks":7,"result":"Passed"},{"area":"Metadata","criterion":"Mounted URLs in sitemap","checks":47,"result":"Passed"},{"area":"Navigation","criterion":"List of the tags","checks":73,"result":"Passed"},{"area":"Navigation","criterion":"Navbar and locale links","checks":11353,"result":"Passed"},{"area":"Navigation","criterion":"Prerendered breadcrumbs","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Folder pages and translated hierarchy","checks":37,"result":"Passed"},{"area":"Listings","criterion":"Category pagination and facets","checks":389,"result":"Passed"},{"area":"Images","criterion":"Image availability and reuse","checks":354,"result":"Passed"},{"area":"Navigation","criterion":"Links to category and documentation pages","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog category previews","checks":8,"result":"Passed"},{"area":"Content","criterion":"Table of contents and heading anchors","checks":3042,"result":"Passed"},{"area":"Accessibility","criterion":"Semantic heading order","checks":2270,"result":"Passed"},{"area":"Content","criterion":"Author and tag pages, and pagination","checks":7368,"result":"Passed"},{"area":"Content","criterion":"Folder previews and Open Graph images","checks":301,"result":"Passed"},{"area":"MDX","criterion":"Rendered primitives and post attribution","checks":7496,"result":"Passed"},{"area":"Images","criterion":"Prerendered content images","checks":1530,"result":"Passed"},{"area":"MDX","criterion":"Code highlighting and copy controls","checks":4908,"result":"Passed"},{"area":"Search","criterion":"Pagefind bundles and indexed entries","checks":5,"result":"Passed"},{"area":"Search","criterion":"Search queries, stemming and collection filters","checks":8,"result":"Passed"},{"area":"Search","criterion":"Documentation pages ranked first","checks":10,"result":"Passed"},{"area":"Search","criterion":"Collection filters and search metadata","checks":6,"result":"Passed"},{"area":"Search","criterion":"Sorting and dates on search results","checks":248,"result":"Passed"},{"area":"Metadata","criterion":"Sitemap exclusions, structured data, feeds and robots","checks":2273,"result":"Passed"},{"area":"Payload","criterion":"Client bundles omit message and content registries","checks":15,"result":"Passed"},{"area":"Appearance","criterion":"Theme, palette and appearance controls","checks":4614,"result":"Passed"},{"area":"Discovery","criterion":"Localized llms.txt and Markdown links","checks":90,"result":"Passed"},{"area":"Discovery","criterion":"Markdown content exclusions","checks":6,"result":"Passed"},{"area":"Discovery","criterion":"Agent manifest and skill","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Desktop effects outside prerendered HTML","checks":2278,"result":"Passed"},{"area":"Content","criterion":"Author bios and Markdown tables","checks":41,"result":"Passed"},{"area":"Content","criterion":"Documentation order, pager and section box","checks":13,"result":"Passed"},{"area":"Content","criterion":"Home and section headings","checks":8,"result":"Passed"},{"area":"MDX","criterion":"Prerendered code tabs","checks":6,"result":"Passed"},{"area":"Appearance","criterion":"Print title","checks":1,"result":"Passed"},{"area":"Navigation","criterion":"Footer links and search exclusion","checks":6810,"result":"Passed"},{"area":"Images","criterion":"Optimized images and responsive preloads","checks":2348,"result":"Passed"},{"area":"Listings","criterion":"Documentation section batches","checks":20,"result":"Passed"},{"area":"Metadata","criterion":"Folder and author descriptions","checks":3,"result":"Passed"},{"area":"MDX","criterion":"External link attributes","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Static theme sheets and palette swatches","checks":7,"result":"Passed"},{"area":"Content","criterion":"Series order, badges and structured data","checks":133,"result":"Passed"},{"area":"Metadata","criterion":"Localized oEmbed and authors","checks":4438,"result":"Passed"},{"area":"Content","criterion":"Reading time, related posts, callouts and archive","checks":6014,"result":"Passed"},{"area":"Content","criterion":"Share controls on blog posts only","checks":1530,"result":"Passed"},{"area":"Navigation","criterion":"Archive links and localized navigation","checks":111,"result":"Passed"},{"area":"Metadata","criterion":"Home page title and preview","checks":4,"result":"Passed"},{"area":"Setup","criterion":"Suite prerequisites","checks":2,"result":"Passed"},{"area":"Headers","criterion":"Page, 404 and static file headers","checks":24,"result":"Passed"},{"area":"Navigation","criterion":"Pagination keeps the controls in place","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Forward navigation and Back restore scroll","checks":12,"result":"Passed"},{"area":"Navigation","criterion":"Archive scroll during client navigation","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Repeated history traversal","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"In-page anchors","checks":2,"result":"Passed"},{"area":"Accessibility","criterion":"Visible navbar focus ring","checks":1,"result":"Passed"},{"area":"Content","criterion":"Overview tables share a column boundary","checks":2,"result":"Passed"},{"area":"Content","criterion":"Series disclosure state per page","checks":4,"result":"Passed"},{"area":"Effects","criterion":"Corsicamon stacking","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"A post, its tag and the list of the tags","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Filters applied before the index loads","checks":3,"result":"Passed"},{"area":"Listings","criterion":"Blog root filtered by its address","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Posts loaded on scroll on a phone","checks":45,"result":"Passed"},{"area":"Listings","criterion":"Server and browser card parity","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Lazy chunks for large listings","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Page prefetch","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Listing batch navigation and Back","checks":5,"result":"Passed"},{"area":"Listings","criterion":"Category batch navigation","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Prefetched navigation from a category","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Responsive navbar fits one line","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Keyboard stops in code and tables","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Facet controls","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Compact pagination links","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Right-to-left layout","checks":4,"result":"Passed"},{"area":"Images","criterion":"Zoom image preloads on hover","checks":2,"result":"Passed"},{"area":"Images","criterion":"Zoom left open, Back and Forward","checks":3,"result":"Passed"},{"area":"Appearance","criterion":"Picker transitions and keyboard dismissal","checks":20,"result":"Passed"},{"area":"Accessibility","criterion":"Appearance picker passes axe","checks":1,"result":"Passed"},{"area":"Headers","criterion":"Content security policy in the browser","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Mobile viewport and minimum touch targets","checks":1,"result":"Passed"},{"area":"Search","criterion":"Date and separator wrapping","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Tailwind palette and brightness","checks":1,"result":"Passed"},{"area":"Effects","criterion":"CTA outline animation","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Lazy confetti and dark-mode sunburst","checks":10,"result":"Passed"},{"area":"Effects","criterion":"Confetti fits both layouts","checks":12,"result":"Passed"},{"area":"Content","criterion":"Home branding in both layouts","checks":11,"result":"Passed"},{"area":"Effects","criterion":"Parade and reduced motion","checks":3,"result":"Passed"},{"area":"Effects","criterion":"Walkers stay in view while the window changes size","checks":8,"result":"Passed"},{"area":"Effects","criterion":"Castagna follows the motion preference","checks":1,"result":"Passed"},{"area":"Content","criterion":"Corsicamon layout and questions accordion","checks":5,"result":"Passed"},{"area":"Navigation","criterion":"Appearance changes preserve reading position","checks":1,"result":"Passed"},{"area":"Search","criterion":"Closing search preserves reading position","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Desktop-only pagination code","checks":4,"result":"Passed"},{"area":"Listings","criterion":"Responsive controls follow the effective batch mode","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Dialogs fit landscape phones","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Back restores mobile batches and scroll","checks":9,"result":"Passed"},{"area":"Listings","criterion":"Listing filter trigger size","checks":1,"result":"Passed"},{"area":"Listings","criterion":"Pagination menu size and keyboard access","checks":6,"result":"Passed"},{"area":"Listings","criterion":"Filtered registry initial load CLS","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"Locale navigation preserves appearance","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Appearance prefetch and first paint","checks":2,"result":"Passed"},{"area":"Content","criterion":"Animated series disclosure and related posts","checks":27,"result":"Passed"},{"area":"Content","criterion":"Title link hit area","checks":4,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents transitions","checks":10,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents handle beside the text","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Docked table-of-contents position","checks":6,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar resizing","checks":3,"result":"Passed"},{"area":"Navigation","criterion":"Table-of-contents drawer stacking","checks":16,"result":"Passed"},{"area":"Navigation","criterion":"Detached navbar overflow","checks":3,"result":"Passed"},{"area":"Accessibility","criterion":"Footer keyboard focus ring","checks":1,"result":"Passed"},{"area":"Footer","criterion":"Inline return button visibility","checks":2,"result":"Passed"},{"area":"Footer","criterion":"Return button animation and focus","checks":22,"result":"Passed"},{"area":"Footer","criterion":"Return button with partial Reveal","checks":2,"result":"Passed"},{"area":"Discovery","criterion":"Markdown, llms.txt and agent manifest","checks":8,"result":"Passed"},{"area":"Rendering","criterion":"No error in the console","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"No sideways scroll at any width","checks":44,"result":"Passed"},{"area":"Accessibility","criterion":"Text twice as large on a phone","checks":22,"result":"Passed"},{"area":"Rendering","criterion":"Article as wide before its table of contents arrives","checks":4,"result":"Passed"},{"area":"Accessibility","criterion":"Focus ring in forced colors","checks":4,"result":"Passed"},{"area":"Appearance","criterion":"System brightness followed live","checks":1,"result":"Passed"},{"area":"Appearance","criterion":"Printed pages","checks":16,"result":"Passed"},{"area":"Search","criterion":"Results on a slow network","checks":2,"result":"Passed"},{"area":"Navigation","criterion":"Long list, link and Back in WebKit","checks":2,"result":"Passed"},{"area":"Search","criterion":"Desktop search shortcut","checks":2,"result":"Passed"},{"area":"Search","criterion":"Search accessible label and input","checks":9,"result":"Passed"},{"area":"Accessibility","criterion":"Full pages pass axe","checks":70,"result":"Passed"},{"area":"Accessibility","criterion":"Code contrast across themes","checks":12,"result":"Passed"},{"area":"Footer","criterion":"Desktop Reveal and responsive controls","checks":25,"result":"Passed"},{"area":"Listings","criterion":"Documentation batches and pagination","checks":21,"result":"Passed"},{"area":"Listings","criterion":"Archive batches, years and pagination","checks":15,"result":"Passed"},{"area":"Listings","criterion":"Archive controls on arrival","checks":12,"result":"Passed"},{"area":"Layout","criterion":"Archive controls on a phone","checks":3,"result":"Passed"},{"area":"Layout","criterion":"Short listings at the top in full width","checks":1,"result":"Passed"},{"area":"Accessibility","criterion":"Navbar keyboard navigation","checks":13,"result":"Passed"},{"area":"Navigation","criterion":"Localized 404 status and links","checks":14,"result":"Passed"}],"mountedUrls":2270,"staticRoutes":4357}],"differences":[{"name":"Artifact / Prerendered HTML / files","values":["2313","2333","2313","2333"]},{"name":"Artifact / Prerendered HTML / raw","values":["206653.4 KiB","211694.5 KiB","206629.9 KiB","211701.3 KiB"]},{"name":"Artifact / Prerendered HTML / gzip","values":["38882.5 KiB","40164.9 KiB","38862.4 KiB","40176.7 KiB"]},{"name":"Artifact / Prerendered HTML / Brotli","values":["36815.0 KiB","37357.0 KiB","36827.2 KiB","37390.1 KiB"]},{"name":"Artifact / Client JavaScript / raw","values":["1077.9 KiB","1080.0 KiB","1077.6 KiB","1079.8 KiB"]},{"name":"Artifact / Client JavaScript / gzip","values":["356.0 KiB","356.5 KiB","356.0 KiB","356.5 KiB"]},{"name":"Artifact / Client JavaScript / Brotli","values":["367.9 KiB","368.4 KiB","367.9 KiB","368.4 KiB"]},{"name":"Artifact / Search indexes / raw","values":["4114.9 KiB","4114.9 KiB","4118.3 KiB","4118.3 KiB"]},{"name":"Artifact / Search indexes / gzip","values":["3368.4 KiB","3368.4 KiB","3368.4 KiB","3368.5 KiB"]},{"name":"Artifact / Search indexes / Brotli","values":["3352.0 KiB","3352.0 KiB","3352.2 KiB","3352.2 KiB"]}]}}</script>
+<script data-dash-shell>function tabScrollTarget(scrollY        , barTop        )                     {
+  const target = Math.max(0, Math.round(barTop));
+
+  return target < Math.round(scrollY) ? target : undefined;
+}(function initDashboardShell(mobile                )       {
+  const tipEl = document.getElementById('dash-tip');
+  const SEARCH_TIP = 'Press / to focus this input field';
+
+  const showSearchTip = (anchor             )       => {
+    if (tipEl === null || mobile.matches) return;
+
+    tipEl.textContent = anchor.getAttribute('aria-label');
+    tipEl.hidden = false;
+    const rect = anchor.getBoundingClientRect();
+    const width = tipEl.offsetWidth || 180;
+    const height = tipEl.offsetHeight || 36;
+    const x = Math.min(window.innerWidth - width - 12, Math.max(12, rect.left + rect.width / 2 - width / 2));
+    const above = rect.top - height - 8;
+    const y = above >= 12 ? above : Math.min(window.innerHeight - height - 12, rect.bottom + 8);
+
+    tipEl.style.left = `${String(x)}px`;
+    tipEl.style.top = `${String(Math.max(12, y))}px`;
+  };
+
+  const hideSearchTip = ()       => {
+    if (tipEl !== null) tipEl.hidden = true;
+  };
+
+  /**
+   * Its field is wide enough for the whole placeholder and the hint (the wrapper's ch, at 15px, is wider than the
+   * input's, at 14px), never wider than its row. The minimum goes on the field, a width along every axis (a flex
+   * basis would set its height in a column), and not on the input, whose percentage would fall back to its default
+   * size inside a field sized by its content.
+   */
+  const sizeField = (input                  )       => {
+    // Named here, where it is sized: a field a tab mounts later is decorated before any other pass.
+    input.placeholder = `${input.getAttribute('aria-label') ?? ''}...`;
+    const field = input.parentElement;
+
+    if (field?.classList.contains('search-field') === true)
+      field.style.minWidth = `min(100%, calc(${String(input.placeholder.length)}ch + ${mobile.matches ? '28px' : '56px'}))`;
+  };
+
+  const decorateSearchInputs = ()       => {
+    for (const input of document.querySelectorAll                  ('.search-input')) {
+      const parent = input.parentElement;
+
+      if (
+        parent === null ||
+        parent.classList.contains('search-field') ||
+        parent.querySelector(':scope > .search-field')
+      )
+        continue;
+
+      const wrap = document.createElement('span');
+
+      wrap.className = 'search-field';
+      const info = document.createElement('button');
+
+      info.type = 'button';
+      info.className = 'search-info';
+      info.textContent = 'i';
+      info.setAttribute('aria-label', SEARCH_TIP);
+      info.addEventListener('mouseenter', () => {
+        showSearchTip(info);
+      });
+      info.addEventListener('focus', () => {
+        showSearchTip(info);
+      });
+      info.addEventListener('mouseleave', hideSearchTip);
+      info.addEventListener('blur', hideSearchTip);
+
+      // Inside the input it describes, on its right: never between two controls.
+      input.before(wrap);
+      wrap.append(input, info);
+      sizeField(input);
+    }
+  };
+
+  const updateInputs = ()       => {
+    for (const input of document.querySelectorAll                  ('.search-input')) {
+      sizeField(input);
+    }
+
+    for (const node of document.querySelectorAll             ('[title],[data-tooltip]')) {
+      if (mobile.matches && node.title) {
+        node.dataset['tooltip'] = node.title;
+        node.removeAttribute('title');
+      } else if (!mobile.matches && node.dataset['tooltip']) node.title = node.dataset['tooltip'];
+    }
+
+    if (mobile.matches) hideSearchTip();
+  };
+
+  mobile.addEventListener('change', updateInputs);
+  const mainEl = document.getElementById('dash-main');
+
+  if (mainEl !== null) {
+    new MutationObserver(() => {
+      decorateSearchInputs();
+    }).observe(mainEl, { childList: true, subtree: true });
+  }
+
+  decorateSearchInputs();
+  updateInputs();
+
+  const key = 'fig-report-theme';
+  const root = document.documentElement;
+  const themeBtn = document.querySelector                   ('[data-dash-theme]');
+
+  const applyTheme = (mode                  )       => {
+    root.setAttribute('data-theme', mode);
+
+    if (themeBtn !== null) {
+      themeBtn.textContent = mode === 'dark' ? 'Light' : 'Dark';
+      themeBtn.setAttribute('aria-label', mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    }
+
+    window.dispatchEvent(new CustomEvent('dash:theme', { detail: mode }));
+  };
+
+  let stored               ;
+
+  try {
+    stored = window.localStorage.getItem(key);
+  } catch {
+    stored = null;
+  }
+
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+  applyTheme(stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light');
+
+  themeBtn?.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+
+    try {
+      window.localStorage.setItem(key, next);
+    } catch {
+      // Storage may be blocked in strict browsing modes.
+    }
+
+    applyTheme(next);
+  });
+
+  const tabs = [...document.querySelectorAll                   ('[role="tab"]')];
+  const panels = [...document.querySelectorAll             ('[role="tabpanel"]')];
+
+  // `up`: a switch from the tabs, which goes back up to the tab's top only from below it, never down. `reveal`: a
+  // control elsewhere on the page (a KPI, a link to a view), which brings the bar to the top of the screen.
+  const activate = (id        , focusTab = false, scroll                           = 'none')       => {
+    // Read before the panels change: a shorter tab would already have pulled the page up.
+    const fromY = window.scrollY;
+
+    for (const tab of tabs) {
+      const selected = tab.dataset['tab'] === id;
+
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+
+    for (const panel of panels) panel.hidden = panel.id !== `panel-${id}`;
+
+    try {
+      window.history.replaceState(null, '', `#${id}`);
+    } catch {
+      // Ignore history restrictions on file:// URLs.
+    }
+
+    window.dispatchEvent(new CustomEvent('dash:tab', { detail: id }));
+
+    // A bar stuck to the top is already in view, so `scrollIntoView` would leave the reader at the old tab's depth:
+    // the empty mark written just before the bar never sticks, so it gives the bar's place in the page.
+    // Rendered with the HTML, it sits above anything a dashboard inserts before the bar (Example's matrix bar).
+    const place = document.querySelector             ('.tabs-place');
+
+    if (scroll !== 'none' && place !== null) {
+      const top = place.getBoundingClientRect().top + window.scrollY;
+      const target = scroll === 'up' ? tabScrollTarget(fromY, top) : Math.max(0, Math.round(top));
+
+      if (target !== undefined) window.scrollTo({ top: target });
+    }
+
+    if (focusTab) tabs.find((tab) => tab.dataset['tab'] === id)?.focus({ preventScroll: true });
+  };
+
+  for (const kpi of document.querySelectorAll                   ('.kpi[data-view]'))
+    kpi.addEventListener('click', () => {
+      const id = kpi.dataset['view'];
+
+      if (id === undefined) return;
+
+      activate(id, true, 'reveal');
+    });
+
+  window.addEventListener('dash:goto', (ev) => {
+    if (ev instanceof CustomEvent && typeof ev.detail === 'string') activate(ev.detail, false, 'reveal');
+  });
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+      const id = tab.dataset['tab'];
+
+      if (id !== undefined) activate(id, false, 'up');
+    });
+
+    tab.addEventListener('keydown', (event) => {
+      let target                    ;
+
+      if (event.key === 'ArrowRight') target = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') target = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') target = 0;
+      else if (event.key === 'End') target = tabs.length - 1;
+
+      if (target === undefined) return;
+
+      event.preventDefault();
+      const nextId = tabs[target]?.dataset['tab'];
+
+      if (nextId !== undefined) activate(nextId, true, 'up');
+    });
+  });
+
+  const followHash = ()       => {
+    const hash = window.location.hash.slice(1);
+    const firstId = tabs[0]?.dataset['tab'];
+
+    if (hash.length > 0 && tabs.some((tab) => tab.dataset['tab'] === hash)) activate(hash);
+    else if (firstId !== undefined) activate(firstId);
+  };
+
+  followHash();
+  window.addEventListener('hashchange', followHash);
+
+  const switcher = document.querySelector                   ('[data-dash-switch]');
+
+  switcher?.addEventListener('change', () => {
+    const raw = switcher.value;
+
+    if (raw.length === 0) return;
+
+    const target = new URL(raw, window.location.href);
+
+    if (target.origin === window.location.origin) window.location.href = target.href;
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      hideSearchTip();
+
+      return;
+    }
+
+    if (mobile.matches || event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+
+    const tag = document.activeElement?.tagName;
+
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    const search = document.querySelector                  ('[role="tabpanel"]:not([hidden]) .search-input');
+
+    if (search === null) return;
+
+    event.preventDefault();
+    search.focus();
+    search.select();
+  });
+})(matchMedia('(max-width:639px), (hover:none), (pointer:coarse)'));</script>
+<script data-dash-app>(()=>{function gaugeTone(pct        )                        {
+  return pct >= 90 ? 'ok' : pct >= 50 ? 'warn' : 'bad';
+}const __rt=(function createDashRuntime(mobile                )              {
+  const tipEl = document.getElementById('dash-tip');
+  let sortStatus                         ;
+  let sortHints = 0;
+
+  const f = (obj         , key        )          =>
+    typeof obj === 'object' && obj !== null ? Reflect.get(obj, key) : undefined;
+
+  const s = (val         , fallback = '')         => (typeof val === 'string' ? val : fallback);
+  const n = (val         , fallback = 0)         => (typeof val === 'number' && Number.isFinite(val) ? val : fallback);
+  const b = (val         )          => val === true;
+  const arr = (val         )                     => (Array.isArray(val) ? val : []);
+
+  const el =                                        (tag   , cls         , text         )                           => {
+    const node = document.createElement(tag);
+
+    if (cls !== undefined && cls.length > 0) node.className = cls;
+
+    // Let keyboard users pan wide data tables and charts with the arrow keys.
+    if (cls === 'table-wrap' || cls === 'chart-scroll' || cls === 'svg-canvas') node.tabIndex = 0;
+
+    if (text !== undefined) node.textContent = text;
+
+    return node;
+  };
+
+  const svg = (tag        , attrs                                  )             => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+
+    return node;
+  };
+
+  const search = (label        )                   => {
+    const input = el('input', 'search-input');
+
+    input.type = 'search';
+    input.setAttribute('aria-label', label);
+    input.placeholder = `${label}...`;
+
+    return input;
+  };
+
+  const tip = (ev            , text        )       => {
+    if (tipEl === null || mobile.matches) return;
+
+    tipEl.textContent = text;
+    tipEl.hidden = false;
+    const width = tipEl.offsetWidth || 220;
+    const height = tipEl.offsetHeight || 48;
+    const x = Math.min(window.innerWidth - width - 12, Math.max(12, ev.clientX + 14));
+    const above = ev.clientY - height - 18;
+    const y = above >= 12 ? above : Math.min(window.innerHeight - height - 12, ev.clientY + 20);
+
+    tipEl.style.left = `${String(x)}px`;
+    tipEl.style.top = `${String(Math.max(12, y))}px`;
+  };
+
+  const hideTip = ()       => {
+    if (tipEl !== null) tipEl.hidden = true;
+  };
+
+  const exportSvg = (node            , filename        )       => {
+    const clone = node.cloneNode(true);
+
+    if (!(clone instanceof SVGElement)) return;
+
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const style = getComputedStyle(document.documentElement);
+
+    const vars = [
+      '--bg',
+      '--surface',
+      '--surface-alt',
+      '--fg',
+      '--fg-soft',
+      '--muted',
+      '--border',
+      '--border-soft',
+      '--accent',
+      '--accent-fg',
+      '--accent-soft',
+      '--ink-bar',
+      '--ok',
+      '--ok-soft',
+      '--warn',
+      '--warn-soft',
+      '--bad',
+      '--bad-soft',
+      '--g-core',
+      '--g-runtime',
+      '--g-kit',
+      '--g-adapter',
+      '--g-tooling',
+      '--mono',
+    ]
+      .map((name) => `${name}:${style.getPropertyValue(name).trim()}`)
+      .join(';');
+
+    const styleTag = svg('style', {});
+
+    styleTag.textContent = `:root{${vars}}svg{background:var(--bg);font-family:var(--mono)}`;
+    clone.prepend(styleTag);
+    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = el('a');
+
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    // Some browsers (Safari) read the blob after the click returns: revoking it at once can save nothing.
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  };
+
+  const copyBtn = (label        , getText              )                    => {
+    const btn = el('button', 'ctl-btn', label);
+
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      void navigator.clipboard.writeText(getText()).then(() => {
+        btn.textContent = 'Copied';
+        setTimeout(() => {
+          btn.textContent = label;
+        }, 1400);
+      });
+    });
+
+    return btn;
+  };
+
+  const legend                        = (items) => {
+    const list = el('ul', 'legend');
+
+    for (const item of items) {
+      const entry = el('li', 'legend-item');
+
+      const mark = el(
+        'span',
+        `legend-mark${item.shape === undefined || item.shape === 'square' ? '' : ` ${item.shape}`}`,
+      );
+
+      mark.style.setProperty('--mark', item.color);
+      mark.setAttribute('aria-hidden', 'true');
+      entry.append(mark, item.label);
+      list.append(entry);
+    }
+
+    return list;
+  };
+
+  const barRow = (label        , pct        , valueText        , tone         , markerPct         )              => {
+    const row = el('div', 'bar-row interactive');
+    const lbl = el('span', 'bar-label', label);
+    const track = el('span', 'bar-track');
+    const fill = el('span', tone === undefined || tone.length === 0 ? 'bar-fill' : `bar-fill ${tone}`);
+
+    if (!mobile.matches) lbl.title = label;
+
+    fill.style.width = `${Math.min(100, Math.max(0, pct)).toFixed(1)}%`;
+    track.append(fill);
+
+    if (markerPct !== undefined) {
+      const m = el('span', 'bar-marker');
+
+      m.style.left = `${Math.min(99, Math.max(1, markerPct)).toFixed(1)}%`;
+      track.append(m);
+    }
+
+    row.append(lbl, track, el('span', 'bar-val', valueText));
+
+    return row;
+  };
+
+  const ring = (label        , pct        , size = 96, suffix = '')              => {
+    const wrap = el('div', 'ring-card');
+    const r = 38;
+    const circ = 2 * Math.PI * r;
+    const color = `var(--${gaugeTone(pct)})`;
+    const sNode = svg('svg', { viewBox: '0 0 96 96', width: String(size), height: String(size) });
+
+    sNode.append(
+      svg('circle', {
+        cx: '48',
+        cy: '48',
+        r: String(r),
+        fill: 'none',
+        stroke: 'var(--surface-alt)',
+        'stroke-width': '6',
+      }),
+      svg('circle', {
+        cx: '48',
+        cy: '48',
+        r: String(r),
+        fill: 'none',
+        stroke: color,
+        'stroke-width': '6',
+        'stroke-linecap': 'round',
+        'stroke-dasharray': circ.toFixed(1),
+        'stroke-dashoffset': (circ * (1 - Math.max(0, Math.min(100, pct)) / 100)).toFixed(1),
+        transform: 'rotate(-90 48 48)',
+      }),
+    );
+
+    const t = svg('text', {
+      x: '48',
+      y: '55',
+      'text-anchor': 'middle',
+      fill: 'var(--fg)',
+      'font-family': 'var(--mono)',
+      'font-size': '20',
+      'font-weight': '600',
+    });
+
+    t.textContent = `${String(Math.round(pct))}${suffix}`;
+    sNode.append(t);
+    wrap.append(sNode, el('span', 'ring-label', label));
+
+    return wrap;
+  };
+
+  const arrowDefs = (node            , prefix        )       => {
+    const defs = svg('defs', {});
+
+    for (const [id, color] of [
+      [`${prefix}-muted`, 'var(--border)'],
+      [`${prefix}-out`, 'var(--ok)'],
+      [`${prefix}-in`, 'var(--warn)'],
+      [`${prefix}-path`, 'var(--accent)'],
+    ]         ) {
+      const m = svg('marker', {
+        id,
+        viewBox: '0 0 10 10',
+        refX: '9',
+        refY: '5',
+        markerWidth: '6.5',
+        markerHeight: '6.5',
+        orient: 'auto-start-reverse',
+      });
+
+      m.append(svg('path', { d: 'M0,1 L10,5 L0,9 z', fill: color }));
+      defs.append(m);
+    }
+
+    node.append(defs);
+  };
+
+  const sortableHead = (
+    cols                           ,
+    start                                                 ,
+    onSort                                     ,
+  )                          => {
+    const thead = el('thead');
+    const hr = el('tr');
+    let { key: sorted, asc } = start;
+
+    const wayOf = (num         , up         )         =>
+      num ? `in ${up ? 'ascending' : 'descending'} order` : up ? 'alphabetically' : 'in reverse alphabetical order';
+
+    // In the page before the first sort: a live region added with its text is not read.
+    if (sortStatus === undefined) {
+      sortStatus = el('p', 'spoken');
+      sortStatus.setAttribute('role', 'status');
+      document.body.append(sortStatus);
+    }
+
+    const status = sortStatus;
+    const updates                 = [];
+
+    for (const col of cols) {
+      const { key, label } = col;
+      const num = col.num === true;
+      const th = el('th', `${num ? 'num' : ''}${key !== undefined ? ' sortable' : ''}`.trim(), label);
+
+      th.scope = 'col';
+      hr.append(th);
+
+      if (key === undefined) {
+        if (col.full !== undefined) th.setAttribute('aria-label', `${label}, ${col.full}`);
+
+        continue;
+      }
+
+      const button = el('button', undefined, label);
+      const arrow = el('span');
+      const hint = el('span');
+      // Numbers start from the highest, text from A.
+      const nextOf = ()          => (sorted === key ? !asc : !num);
+
+      sortHints += 1;
+      hint.id = `sort-hint-${String(sortHints)}`;
+      hint.hidden = true;
+      arrow.setAttribute('aria-hidden', 'true');
+      button.type = 'button';
+      button.setAttribute('aria-describedby', hint.id);
+
+      // Begins with what is shown, so that a person who speaks to the page can name the button they see.
+      if (col.full !== undefined) button.setAttribute('aria-label', `${label}, ${col.full}`);
+
+      button.append(arrow);
+      th.replaceChildren(button, hint);
+
+      updates.push(() => {
+        const active = sorted === key;
+
+        if (active) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+
+        arrow.textContent = active ? (asc ? ' ▲' : ' ▼') : '';
+        hint.textContent = `${active ? `Sorted ${wayOf(num, asc)}` : 'Not sorted'}. Activate to sort ${wayOf(num, nextOf())}.`;
+      });
+
+      th.addEventListener('click', () => {
+        asc = nextOf();
+        sorted = key;
+
+        for (const update of updates) update();
+
+        onSort(key, asc);
+        status.textContent = `Sorted by ${col.full ?? label}, ${wayOf(num, asc)}.`;
+      });
+    }
+
+    for (const update of updates) update();
+
+    thead.append(hr);
+
+    return thead;
+  };
+
+  const plotSeries = (
+    node            ,
+    pts                                        ,
+    color        ,
+    onTip                         ,
+  )       => {
+    // A missing value breaks the line. Keep isolated observations visible as dots.
+    const segment           = [];
+
+    const drawSegment = ()       => {
+      if (segment.length >= 2)
+        node.append(svg('polyline', { points: segment.join(' '), fill: 'none', stroke: color, 'stroke-width': '2.4' }));
+
+      segment.length = 0;
+    };
+
+    for (const [x, y] of pts) {
+      if (Number.isFinite(y)) segment.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      else drawSegment();
+    }
+
+    drawSegment();
+    pts.forEach((p, idx) => {
+      if (!Number.isFinite(p[1])) return;
+
+      const dot = svg('circle', {
+        cx: p[0].toFixed(1),
+        cy: p[1].toFixed(1),
+        r: '4.6',
+        fill: color,
+        stroke: 'var(--surface)',
+        'stroke-width': '1.5',
+        style: 'cursor:pointer',
+      });
+
+      dot.addEventListener('mousemove', (ev) => {
+        if (ev instanceof MouseEvent) tip(ev, onTip(idx));
+      });
+      dot.addEventListener('mouseleave', hideTip);
+      node.append(dot);
+    });
+  };
+
+  return {
+    f,
+    s,
+    n,
+    b,
+    arr,
+    el,
+    svg,
+    mobile,
+    search,
+    tip,
+    hideTip,
+    exportSvg,
+    copyBtn,
+    legend,
+    barRow,
+    ring,
+    arrowDefs,
+    sortableHead,
+    plotSeries,
+  };
+})(matchMedia('(max-width:639px), (hover:none), (pointer:coarse)'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}').data;[function mountExampleApp(rt             , raw         )       {
+  const brotli = rt.s(rt.f(raw, 'brotliLabel'));
+
+  const runs = rt.arr(rt.f(raw, 'runs')).map((r) => ({
+    label: rt.s(rt.f(r, 'label')),
+    mountedUrls: rt.n(rt.f(r, 'mountedUrls')),
+    staticRoutes: rt.n(rt.f(r, 'staticRoutes')),
+    locales: rt
+      .arr(rt.f(r, 'locales'))
+      .map((x) => ({ locale: rt.s(rt.f(x, 'locale')), urls: rt.n(rt.f(x, 'urls')), blog: rt.n(rt.f(x, 'blog')) })),
+    artifacts: rt.arr(rt.f(r, 'artifacts')).map((x) => ({
+      artifact: rt.s(rt.f(x, 'artifact')),
+      files: rt.n(rt.f(x, 'files')),
+      rawKib: rt.n(rt.f(x, 'rawKib')),
+      gzipKib: rt.n(rt.f(x, 'gzipKib')),
+      brotliKib: rt.n(rt.f(x, 'brotliKib')),
+    })),
+    criteria: rt.arr(rt.f(r, 'criteria')).map((x) => ({
+      area: rt.s(rt.f(x, 'area')),
+      criterion: rt.s(rt.f(x, 'criterion')),
+      checks: rt.n(rt.f(x, 'checks')),
+      result: rt.s(rt.f(x, 'result')),
+    })),
+  }));
+
+  if (runs.length === 0) return;
+
+  let activeRun = 0;
+
+  if (runs.length > 1) {
+    const bar = rt.el('div', 'matrix-bar');
+    const left = rt.el('div', 'controls');
+
+    left.append(rt.el('span', 'kpi-label', 'Matrix run:'));
+    runs.forEach((run, idx) => {
+      const btn = rt.el('button', 'ctl-btn', run.label);
+
+      btn.type = 'button';
+      btn.dataset['runIdx'] = String(idx);
+      btn.setAttribute('aria-pressed', String(idx === 0));
+      btn.addEventListener('click', () => {
+        activeRun = idx;
+
+        for (const b of left.querySelectorAll                   ('[data-run-idx]'))
+          b.setAttribute('aria-pressed', String(b.dataset['runIdx'] === String(idx)));
+
+        renderRun();
+      });
+      left.append(btn);
+    });
+
+    const parityOk = rt.arr(rt.f(raw, 'differences')).length === 0;
+
+    bar.append(left);
+
+    if (parityOk) {
+      bar.append(rt.el('span', 'chip chip-ok', `All ${String(runs.length)} runs match on reported metrics`));
+    }
+
+    document.querySelector('.tabs')?.before(bar);
+  }
+
+  const renderRun = ()       => {
+    const run = runs[activeRun] ?? runs[0];
+
+    if (run === undefined) return;
+
+    const areas = new Map                                                           ();
+
+    for (const c of run.criteria) {
+      const prev = areas.get(c.area) ?? { checks: 0, passed: 0, total: 0 };
+
+      areas.set(c.area, {
+        checks: prev.checks + c.checks,
+        passed: prev.passed + (/pass/i.test(c.result) ? 1 : 0),
+        total: prev.total + 1,
+      });
+    }
+
+    const kpis = document.querySelectorAll('.kpi .kpi-value');
+    const passed = run.criteria.filter((c) => /pass/i.test(c.result)).length;
+    const jsArt = run.artifacts.find((a) => /javascript/i.test(a.artifact));
+
+    if (kpis[0] !== undefined) {
+      kpis[0].textContent = run.criteria.length === 0 ? 'n/a' : `${String(passed)} / ${String(run.criteria.length)}`;
+      kpis[0]
+        .closest('.kpi')
+        ?.setAttribute(
+          'data-tone',
+          run.criteria.length === 0 ? 'neutral' : passed === run.criteria.length ? 'ok' : 'bad',
+        );
+    }
+
+    const routes = kpis[2]?.parentElement?.querySelector('.kpi-sub');
+    const chunks = kpis[3]?.parentElement?.querySelector('.kpi-sub');
+
+    if (routes) routes.textContent = `${run.staticRoutes.toLocaleString()} static routes`;
+
+    if (chunks)
+      chunks.textContent =
+        jsArt === undefined
+          ? 'No data'
+          : `${jsArt.brotliKib.toFixed(1)} KiB in ${brotli}, ${String(jsArt.files)} chunks`;
+
+    if (kpis[1] !== undefined) kpis[1].textContent = run.criteria.reduce((s, c) => s + c.checks, 0).toLocaleString();
+
+    if (kpis[2] !== undefined) kpis[2].textContent = run.mountedUrls.toLocaleString();
+
+    if (kpis[3] !== undefined) kpis[3].textContent = jsArt === undefined ? 'n/a' : `${jsArt.gzipKib.toFixed(1)} KiB`;
+
+    const ov = document.getElementById('panel-overview');
+
+    if (ov !== null) {
+      ov.textContent = '';
+      const grid = rt.el('div', 'grid-2');
+      const aCard = rt.el('section', 'card');
+
+      aCard.append(rt.el('h2', undefined, `Assertions by area (${run.label})`));
+      const aList = rt.el('div', 'bar-list');
+      const sortedA = [...areas.entries()].sort((a, b) => b[1].checks - a[1].checks);
+      const maxC = Math.max(1, ...sortedA.map(([, v]) => v.checks));
+
+      aList.style.marginTop = '16px';
+
+      for (const [area, st] of sortedA)
+        aList.append(
+          rt.barRow(
+            `${area} (${String(st.passed)}/${String(st.total)})`,
+            (st.checks / maxC) * 100,
+            st.checks.toLocaleString(),
+            st.passed === st.total ? 'ok' : 'bad',
+          ),
+        );
+
+      aCard.append(aList);
+
+      const lCard = rt.el('section', 'card');
+
+      lCard.append(rt.el('h2', undefined, 'Mounted URLs by locale'));
+      const lList = rt.el('div', 'bar-list');
+      const maxU = Math.max(1, ...run.locales.map((l) => l.urls));
+
+      lList.style.marginTop = '16px';
+
+      for (const l of run.locales)
+        lList.append(
+          rt.barRow(
+            l.locale.toUpperCase(),
+            (l.urls / maxU) * 100,
+            `${l.urls.toLocaleString()} URLs, ${l.blog.toLocaleString()} blog`,
+            'accent',
+          ),
+        );
+
+      lCard.append(lList);
+      grid.append(aCard, lCard);
+      ov.append(grid);
+    }
+
+    const art = document.getElementById('panel-artifacts');
+
+    if (art !== null) {
+      art.textContent = '';
+      const card = rt.el('section', 'card');
+
+      card.append(
+        rt.el('h2', undefined, 'Size of the generated files'),
+        rt.el(
+          'p',
+          'card-note',
+          `${brotli}: the quality Vercel uses for what it sends, where a script can weigh more than in Gzip.`,
+        ),
+        rt.legend([
+          { color: 'var(--border)', label: 'Raw' },
+          { color: 'var(--accent)', label: 'Gzip' },
+          { color: 'var(--ink-bar)', label: brotli },
+        ]),
+      );
+      const bars = rt.el('div', 'bar-list');
+      const maxR = Math.max(1, ...run.artifacts.map((a) => a.rawKib));
+
+      bars.style.margin = '16px 0 20px';
+
+      for (const a of run.artifacts) {
+        const row = rt.el('div', 'bar-row interactive');
+        const track = rt.el('div', 'gz-track');
+        const rawBar = rt.el('span', 'gz-raw');
+        const zipBar = rt.el('span', 'gz-zip');
+        const brBar = rt.el('span', 'gz-br');
+
+        rawBar.style.width = `${Math.max(1.5, (a.rawKib / maxR) * 100).toFixed(1)}%`;
+        zipBar.style.width = `${Math.max(a.gzipKib > 0 ? 1.5 : 0, (a.gzipKib / maxR) * 100).toFixed(1)}%`;
+        brBar.style.width = `${Math.max(a.brotliKib > 0 ? 1.5 : 0, (a.brotliKib / maxR) * 100).toFixed(1)}%`;
+        // The smaller of the two on top, or it would be hidden: Brotli can weigh more than Gzip.
+        track.append(rawBar, ...(a.brotliKib > a.gzipKib ? [brBar, zipBar] : [zipBar, brBar]));
+        row.addEventListener('mousemove', (ev) => {
+          if (ev instanceof MouseEvent)
+            rt.tip(
+              ev,
+              `${a.artifact}\nRaw: ${a.rawKib.toFixed(1)} KiB\nGzip: ${a.gzipKib.toFixed(1)} KiB\n${brotli}: ${a.brotliKib.toFixed(1)} KiB`,
+            );
+        });
+        row.addEventListener('mouseleave', rt.hideTip);
+        row.append(
+          rt.el('span', 'bar-label', a.artifact),
+          track,
+          rt.el('span', 'bar-val', `${a.rawKib.toFixed(1)} / ${a.gzipKib.toFixed(1)} / ${a.brotliKib.toFixed(1)} KiB`),
+        );
+        bars.append(row);
+      }
+
+      const wrap = rt.el('div', 'table-wrap');
+      const table = rt.el('table');
+      const thead = rt.el('thead');
+      const hr = rt.el('tr');
+
+      for (const h of ['Artifact', 'Files', 'Raw', 'Gzip', 'Gzip saves', brotli, 'Brotli saves'])
+        hr.append(rt.el('th', h === 'Artifact' ? undefined : 'num', h));
+
+      thead.append(hr);
+      const tbody = rt.el('tbody');
+
+      for (const a of run.artifacts) {
+        const tr = rt.el('tr');
+
+        const saved = (kib        )              => {
+          const cell = rt.el('td', 'num');
+          const share = a.rawKib > 0 ? ((1 - kib / a.rawKib) * 100).toFixed(1) : '0';
+
+          cell.append(rt.el('span', 'chip chip-ok', `−${share}%`));
+
+          return cell;
+        };
+
+        tr.append(
+          rt.el('td', undefined, a.artifact),
+          rt.el('td', 'num', a.files.toLocaleString()),
+          rt.el('td', 'num', `${a.rawKib.toFixed(1)} KiB`),
+          rt.el('td', 'num', `${a.gzipKib.toFixed(1)} KiB`),
+          saved(a.gzipKib),
+          rt.el('td', 'num', `${a.brotliKib.toFixed(1)} KiB`),
+          saved(a.brotliKib),
+        );
+        tbody.append(tr);
+      }
+
+      table.append(thead, tbody);
+      wrap.append(table);
+      card.append(bars, wrap);
+      art.append(card);
+    }
+
+    const crit = document.getElementById('panel-criteria');
+
+    if (crit !== null) {
+      crit.textContent = '';
+      const card = rt.el('section', 'card');
+      const head = rt.el('div', 'card-head');
+      const ctls = rt.el('div', 'controls');
+      const search = rt.search('Search criteria');
+      const areaSel = rt.el('select', 'select-input');
+
+      areaSel.setAttribute('aria-label', 'Filter criteria by area');
+
+      const allO = rt.el('option', undefined, 'All areas');
+
+      allO.value = '';
+      areaSel.append(allO);
+
+      for (const area of [...areas.keys()].sort()) {
+        const o = rt.el('option', undefined, area);
+
+        o.value = area;
+        areaSel.append(o);
+      }
+
+      ctls.append(search, areaSel);
+      head.append(rt.el('h2', undefined, 'Acceptance criteria'), ctls);
+      const wrap = rt.el('div', 'table-wrap');
+      let sortCol = 'checks';
+      let sortAsc = false;
+
+      const cols = [
+        { label: 'Area', key: 'area' },
+        { label: 'Criterion', key: 'criterion' },
+        { label: 'Checks', key: 'checks', num: true },
+        { label: 'Result' },
+      ]         ;
+
+      const table = rt.el('table');
+      const tbody = rt.el('tbody');
+
+      const drawT = ()       => {
+        const q = search.value.trim().toLowerCase();
+
+        const list = run.criteria
+          .filter((c) => areaSel.value === '' || c.area === areaSel.value)
+          .filter((c) => `${c.area} ${c.criterion}`.toLowerCase().includes(q));
+
+        list.sort((a, b) => {
+          const cmp =
+            sortCol === 'checks'
+              ? a.checks - b.checks
+              : sortCol === 'area'
+                ? a.area.localeCompare(b.area)
+                : a.criterion.localeCompare(b.criterion);
+
+          return sortAsc ? cmp : -cmp;
+        });
+        tbody.textContent = '';
+
+        for (const c of list) {
+          const tr = rt.el('tr');
+          const tdR = rt.el('td');
+
+          tdR.append(rt.el('span', `chip ${/pass/i.test(c.result) ? 'chip-ok' : 'chip-bad'}`, c.result));
+          tr.append(
+            rt.el('td', 'mono', c.area),
+            rt.el('td', undefined, c.criterion),
+            rt.el('td', 'num', c.checks.toLocaleString()),
+            tdR,
+          );
+          tbody.append(tr);
+        }
+      };
+
+      const thead = rt.sortableHead(cols, { key: sortCol, asc: sortAsc }, (key, asc) => {
+        sortCol = key;
+        sortAsc = asc;
+        drawT();
+      });
+
+      table.append(thead, tbody);
+      wrap.append(table);
+
+      search.addEventListener('input', drawT);
+      areaSel.addEventListener('change', drawT);
+      drawT();
+      card.append(head, wrap);
+      crit.append(card);
+    }
+  };
+
+  renderRun();
+},function mountExampleDiff(rt             , raw         )       {
+  const panel = document.getElementById('panel-diff');
+
+  if (panel === null) return;
+
+  const brotli = rt.s(rt.f(raw, 'brotliLabel'));
+
+  const runs = rt.arr(rt.f(raw, 'runs')).map((r) => ({
+    label: rt.s(rt.f(r, 'label')),
+    mountedUrls: rt.n(rt.f(r, 'mountedUrls')),
+    staticRoutes: rt.n(rt.f(r, 'staticRoutes')),
+    artifacts: rt.arr(rt.f(r, 'artifacts')).map((x) => ({
+      artifact: rt.s(rt.f(x, 'artifact')),
+      gzipKib: rt.n(rt.f(x, 'gzipKib')),
+      brotliKib: rt.n(rt.f(x, 'brotliKib')),
+    })),
+    criteria: rt
+      .arr(rt.f(r, 'criteria'))
+      .map((x) => ({ checks: rt.n(rt.f(x, 'checks')), result: rt.s(rt.f(x, 'result')) })),
+  }));
+
+  const card = rt.el('section', 'card');
+
+  card.append(rt.el('h2', undefined, 'All runs'));
+  const wrap = rt.el('div', 'table-wrap');
+
+  wrap.style.marginTop = '16px';
+  const table = rt.el('table');
+  const thead = rt.el('thead');
+  const hr = rt.el('tr');
+
+  for (const h of [
+    'Matrix run',
+    'Criteria',
+    'Assertions',
+    'Mounted URLs',
+    'Static routes',
+    `Client JS (Gzip / ${brotli})`,
+    `HTML (Gzip / ${brotli})`,
+  ])
+    hr.append(rt.el('th', h === 'Matrix run' ? undefined : 'num', h));
+
+  thead.append(hr);
+  const tbody = rt.el('tbody');
+
+  for (const r of runs) {
+    const passed = r.criteria.filter((c) => /pass/i.test(c.result)).length;
+    const checks = r.criteria.reduce((s, c) => s + c.checks, 0);
+    const js = r.artifacts.find((a) => /javascript/i.test(a.artifact));
+    const html = r.artifacts.find((a) => /html/i.test(a.artifact));
+    const tr = rt.el('tr');
+
+    tr.append(
+      rt.el('td', 'mono', r.label),
+      rt.el('td', 'num', `${String(passed)} / ${String(r.criteria.length)}`),
+      rt.el('td', 'num', checks.toLocaleString()),
+      rt.el('td', 'num', r.mountedUrls.toLocaleString()),
+      rt.el('td', 'num', r.staticRoutes.toLocaleString()),
+      rt.el('td', 'num', js === undefined ? 'n/a' : `${js.gzipKib.toFixed(1)} / ${js.brotliKib.toFixed(1)} KiB`),
+      rt.el('td', 'num', html === undefined ? 'n/a' : `${html.gzipKib.toFixed(1)} / ${html.brotliKib.toFixed(1)} KiB`),
+    );
+    tbody.append(tr);
+  }
+
+  table.append(thead, tbody);
+  wrap.append(table);
+  card.append(wrap);
+  const differences = rt.arr(rt.f(raw, 'differences'));
+
+  if (differences.length > 0) {
+    const diff = rt.el('table');
+    const labels = rt.el('tr');
+    const container = rt.el('div', 'table-wrap');
+
+    labels.append(rt.el('th', undefined, 'Changed metric'));
+
+    for (const r of runs) labels.append(rt.el('th', undefined, r.label));
+
+    diff.append(labels);
+
+    for (const d of differences) {
+      const row = rt.el('tr');
+
+      row.append(rt.el('td', undefined, rt.s(rt.f(d, 'name'))));
+
+      for (const value of rt.arr(rt.f(d, 'values'))) row.append(rt.el('td', 'mono', rt.s(value, 'n/a')));
+
+      diff.append(row);
+    }
+
+    container.append(diff);
+    card.append(rt.el('h3', undefined, 'Differences between runs'), container);
+  }
+
+  panel.append(card);
+}].forEach((fn)=>fn(__rt,__data));})();(function initDashboardRows()       {
+  for (const group of document.querySelectorAll             ('.tabs,.controls,.layer-bar,.legend-row,.risk-strip')) {
+    const buttons = [...group.querySelectorAll                   (':scope > button, :scope > .tab-row > button')];
+    const first = buttons[0];
+
+    if (!first || buttons.length < 2) continue;
+
+    if (!('popover' in HTMLElement.prototype)) {
+      group.style.flexWrap = 'wrap';
+      continue;
+    }
+
+    const isTabs = group.classList.contains('tabs');
+    const row = isTabs ? group : document.createElement('div');
+
+    if (!isTabs) {
+      row.className = 'button-row';
+      first.before(row);
+      row.append(...buttons);
+    }
+
+    const more = document.createElement('button');
+    const list = document.createElement('div');
+
+    more.type = 'button';
+    more.className = 'ctl-btn more-toggle';
+    more.textContent = '+';
+    more.setAttribute('aria-label', isTabs ? 'More tabs' : 'More options');
+    list.className = 'more-list';
+    list.popover = 'auto';
+    more.popoverTargetElement = list;
+    row.append(more, list);
+
+    // A list of tabs holds tabs alone: the toggle stays beside it, and the tabs that do not fit get a list of theirs.
+    const tabRow = group.querySelector(':scope > .tab-row');
+
+    if (isTabs) {
+      list.setAttribute('role', 'tablist');
+      list.setAttribute('aria-label', 'More tabs');
+    }
+
+    const fit = ()       => {
+      if (!row.clientWidth) return;
+
+      const focused = document.activeElement;
+
+      if (list.matches(':popover-open')) list.hidePopover();
+
+      // The toggle changes the width of its parent. Always measure the same uncollapsed row first.
+      more.hidden = true;
+
+      if (tabRow === null) for (const button of buttons) row.insertBefore(button, more);
+      else tabRow.append(...buttons);
+
+      if (row.scrollWidth > row.clientWidth) {
+        more.hidden = false;
+        const active = buttons.find((b) => b.matches('[aria-selected=true],[aria-pressed=true]'));
+
+        for (const button of [...buttons].reverse()) {
+          if (button === active) continue;
+
+          list.prepend(button);
+
+          if (row.scrollWidth <= row.clientWidth) break;
+        }
+
+        if (row.scrollWidth > row.clientWidth && active) list.prepend(active);
+      }
+
+      if (focused instanceof HTMLButtonElement && buttons.includes(focused))
+        (list.contains(focused) ? more : focused).focus({ preventScroll: true });
+    };
+
+    list.addEventListener('beforetoggle', (event) => {
+      if (event.newState !== 'open') return;
+
+      const rect = more.getBoundingClientRect();
+      const right = rect.left > window.innerWidth / 2;
+
+      list.style.left = right ? 'auto' : String(rect.left) + 'px';
+      list.style.right = right ? String(window.innerWidth - rect.right) + 'px' : 'auto';
+      list.style.maxWidth = String((right ? rect.right : window.innerWidth - rect.left) - 12) + 'px';
+      const above = rect.bottom > window.innerHeight / 2;
+
+      list.style.top = above ? 'auto' : String(rect.bottom + 4) + 'px';
+      list.style.bottom = above ? String(window.innerHeight - rect.top + 4) + 'px' : 'auto';
+
+      for (const button of buttons) if (list.contains(button)) button.tabIndex = 0;
+    });
+
+    if (isTabs)
+      list.addEventListener('toggle', () => {
+        if (!list.matches(':popover-open')) return;
+
+        const bounds = list.getBoundingClientRect();
+
+        list.style.bottom = 'auto';
+        list.style.top = String(Math.max(8, Math.min(bounds.top, window.innerHeight - bounds.height - 8))) + 'px';
+      });
+
+    window.addEventListener('dash:tab', () => {
+      if (isTabs || row.clientWidth) fit();
+    });
+
+    if (!isTabs)
+      row.addEventListener('click', (event) => {
+        if (event.target !== more) fit();
+      });
+
+    fit();
+    let lastWidth = row.clientWidth;
+
+    new ResizeObserver(() => {
+      if (row.clientWidth === lastWidth) return;
+
+      lastWidth = row.clientWidth;
+      requestAnimationFrame(fit);
+    }).observe(row);
+  }
+})();</script>
+</body>
+</html>
