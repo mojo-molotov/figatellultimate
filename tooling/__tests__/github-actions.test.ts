@@ -243,17 +243,12 @@ describe('GitHub Actions', () => {
       /^concurrency:\n {2}group: train-notice-\$\{\{ github\.event\.workflow_run\.head_sha \}\}\n {2}cancel-in-progress: false$/m,
     );
 
-    const reviewWorkflow = readFileSync(join(ROOT, '.github', 'workflows', 'review-answered.yml'), 'utf8');
-
     const devProtection: unknown = JSON.parse(
       readFileSync(join(ROOT, '.github', 'branch-protection', 'dev.json'), 'utf8'),
     );
 
     const requiredChecks: unknown = Reflect.get(Object(devProtection), 'required_status_checks');
 
-    expect(reviewWorkflow).toContain('name: Review answered');
-    expect(reviewWorkflow).toContain('node tooling/train-merge.ts --check "$PR_NUMBER"');
-    expect(reviewWorkflow).toContain('ref: dev');
     expect(Reflect.get(Object(requiredChecks), 'strict')).toBe(true);
     expect(Reflect.get(Object(requiredChecks), 'checks')).toContainEqual({
       context: 'Review answered',

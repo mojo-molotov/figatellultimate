@@ -57,7 +57,6 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `gitflow.yml` | what each train and batch carried, their reviews, what is on its way, what stands out |
 | `roadmap.yml` | public roadmap generated from GitHub milestones |
 | `train-notice.yml` | what tells a pull request that it arrives on a train |
-| `review-answered.yml` | deterministic verification of a train's `## Review` table and SHA-pinned `review-record/v1` comments |
 | `lighthouse.yml` | performance, accessibility, best practices and SEO of the site in production |
 | `load.yml` | the served site under load, with budgets |
 | `macos.yml` | the packages and the CLI on macOS |
