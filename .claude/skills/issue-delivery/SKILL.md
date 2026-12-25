@@ -19,20 +19,22 @@ Verify readiness and avoid duplicate work before writing a single line of code.
    - **Decide where the code will live before writing it.** A slice is delivered in the package, the workflow or the script that will run it. An audit found that many of the lines added to `tooling/` were "first slices" of product issues that no package could import. None of the issues they cited could be closed. `tooling/__tests__/workspace.test.ts` refuses a `tooling/` module nothing runs; when a slice has nowhere to live yet, write the finding on the issue instead.
 4. **Create an isolated branch from `dev`:** follow `.claude/skills/gitflow/SKILL.md` (`feature/<name>` or `fix/<name>`).
 5. **Check autonomy boundaries:** confirm the planned operations are permitted before making privileged or irreversible changes.
-6. **Claim it, just before the first edit:** assign yourself (`gh issue edit <n> --add-assignee @me`) and move its card to **In Progress** on every project it belongs to. The claim is what another agent sees, not a local note. If the work stops before a pull request, release it: remove the assignee, move the card back, and say on the issue what was found.
+6. **Claim it, just before the first edit:** run `pnpm project:move <n> --status "In Progress" --assign-me` to assign yourself and move its card to **In Progress** on every linked project atomically. The claim is what another agent sees, not a local note. If the work stops before a pull request, release it: `pnpm project:move <n> --status "Todo" --unassign-me`, and say on the issue what was found.
 
 ## Verify the change
 
 Run the focused checks, then `pnpm check`. Include a changeset for changes under `packages/`. Review the actual PR diff, issue and CI for the commit being assessed.
 
-From the repository root, set `issue` and `pr` to the two GitHub numbers. Keep the checklist outside version control.
+From the repository root, populate and verify criteria in one pass without manual JSON editing using `pnpm issue:evidence`:
 
 ```sh
-review=$(mktemp -d)
-node tooling/issue-evidence.ts "$issue" "$pr" > "$review/checklist.json"
+pnpm issue:evidence "$issue" "$pr" \
+  --set "1:test:true:vitest passed 10/10 at $head" \
+  --set "2:command:true:pnpm check exited 0" \
+  --post --update-existing
 ```
 
-Each **Done when** bullet starts pending even when its checkbox is ticked. Keep the issue, PR, head SHA and criterion text intact. For each item fill in the following fields.
+You can also inspect the raw template or pass a JSON checklist (`node tooling/issue-evidence.ts "$issue" "$pr" [checklist.json]`). Each **Done when** bullet starts pending even when its checkbox is ticked. Keep the issue, PR, head SHA and criterion text intact. For each item fill in the following fields.
 
 - Set `kind` to `test`, `command`, `file`, `screenshot` or `human`.
 - In `evidence` give a reproducible check and observed result, a file with relevant lines at the commit, or an accessible screenshot and the behavior it demonstrates. For human checks record the outstanding action and environment, then the reviewer's confirmation or a link to it.

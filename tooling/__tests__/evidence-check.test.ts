@@ -1,4 +1,4 @@
-import { evidenceMarkdown, evidenceTemplate } from '../issue-evidence.ts';
+import { applySetFlags, evidenceMarkdown, evidenceTemplate, postEvidence } from '../issue-evidence.ts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -99,5 +99,72 @@ describe('reviewing the current issue against a PR head', () => {
       }).ok,
     ).toBe(false);
     expect(() => evidenceTemplate({ ...review, body: '## Scope\nSomething' })).toThrow();
+  });
+
+  it('populates criteria via --set flags without letting callers drift criteria or accept invalid indices/kinds', () => {
+    const plan = evidenceTemplate(review);
+
+    const filled = applySetFlags(plan, ['1:command:true:pnpm check exited 0', '2:human:true:Verified with VoiceOver']);
+
+    expect(evidenceMarkdown(review, filled).ok).toBe(true);
+    expect(() => applySetFlags(plan, ['0:command:true:bad'])).toThrow();
+    expect(() => applySetFlags(plan, ['3:command:true:out of range'])).toThrow();
+    expect(() => applySetFlags(plan, ['1:unknown:true:bad kind'])).toThrow();
+  });
+
+  it('dual-posts verification reports to both PR and issue threads and patches in place with --update-existing', () => {
+    const calls: string[] = [];
+
+    const createGh = (args: readonly string[]) => {
+      calls.push(args.join(' '));
+
+      return { status: 0, stdout: `https://github.com/o/r/issues/${args[2] ?? ''}#comment-1\n`, stderr: '' };
+    };
+
+    const posted = postEvidence({ issue: 12, pr: 34 }, '## Verification for issue #12 and PR #34\n', {}, createGh);
+
+    expect(posted.prUrl).toContain('34');
+    expect(posted.issueUrl).toContain('12');
+    expect(calls[0]).toContain('pr comment 34');
+    expect(calls[1]).toContain('issue comment 12');
+
+    const patchCalls: string[] = [];
+
+    const updateGh = (args: readonly string[]) => {
+      const joined = args.join(' ');
+
+      patchCalls.push(joined);
+
+      if (joined.includes('/issues/34/comments'))
+        return {
+          status: 0,
+          stdout: JSON.stringify([
+            { id: 700, body: '## Verification for issue #12 and PR #34\nold', html_url: 'https://pr' },
+          ]),
+          stderr: '',
+        };
+
+      if (joined.includes('/issues/12/comments'))
+        return {
+          status: 0,
+          stdout: JSON.stringify([
+            { id: 800, body: '## Verification for issue #12 and PR #34\nold', html_url: 'https://issue' },
+          ]),
+          stderr: '',
+        };
+
+      return { status: 0, stdout: 'https://updated\n', stderr: '' };
+    };
+
+    const updated = postEvidence(
+      { issue: 12, pr: 34 },
+      '## Verification for issue #12 and PR #34\nnew',
+      { updateExisting: true },
+      updateGh,
+    );
+
+    expect(updated).toEqual({ prUrl: 'https://updated', issueUrl: 'https://updated' });
+    expect(patchCalls.some((call) => call.includes('PATCH repos/{owner}/{repo}/issues/comments/700'))).toBe(true);
+    expect(patchCalls.some((call) => call.includes('PATCH repos/{owner}/{repo}/issues/comments/800'))).toBe(true);
   });
 });

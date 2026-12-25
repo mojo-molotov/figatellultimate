@@ -71,7 +71,7 @@ The user leaves, the session goes on: nobody answers a question, a prompt or a r
 ## Resuming
 
 1. Read `TODO.md`, then any handoff it names. Take each statement as something to check.
-2. Compare with reality before changing anything: `git fetch --prune`, `git status -sb`, `git worktree list`, the open pull requests with their heads and checks, the state of the issues named. Then see that what is there still works (the tests of the branch to resume): a fault found later would be blamed on the new work.
+2. Compare with reality before changing anything: run `pnpm session:start` (~10 lines of ground-truth branch, HEAD, cleanliness, `dev` sync, worktree, hooks, AFK, and open-PR state) and `pnpm branches --fetch --worktrees --check-hooks`. Then see that what is there still works (the tests of the branch to resume): a fault found later would be blamed on the new work.
 3. Look for another session at work: a branch, a pull request or a comment newer than the handoff. Read its author before concluding: seven numbers that appeared at once were Dependabot's. When someone else holds a branch, leave it to them and ask the user who continues.
 4. Where the handoff and GitHub disagree, GitHub is right: correct `TODO.md`, and tell the user what differed.
 5. Delete the handoff file once each of its open points is in `TODO.md`, on an issue or in a skill. Compare them one by one first: git keeps no copy of it.
