@@ -47,7 +47,7 @@ export const CHECK_WAVES: readonly (readonly CheckStep[])[] = [
     { name: 'build', args: ['build'] },
   ],
   [
-    { name: 'example:typecheck', args: ['--filter', 'figatellultimate-example-next', 'example:typecheck'] },
+    { name: 'example:typecheck', args: ['example:typecheck'] },
     { name: 'lint:packages', args: ['lint:packages'] },
     { name: 'test', args: ['test'] },
     { name: 'test:cli', args: ['test:cli'] },

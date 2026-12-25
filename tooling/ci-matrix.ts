@@ -38,6 +38,7 @@ export interface MatrixSelection {
 export interface MatrixPlanInput {
   readonly eventName?: string | undefined;
   readonly headRef?: string | undefined;
+  readonly baseRef?: string | undefined;
   readonly prAuthor?: string | undefined;
   readonly changedFiles?: readonly string[] | undefined;
 }
@@ -54,12 +55,13 @@ export const FULL_MATRIX: readonly MatrixCell[] = [
 export const LIGHT_MATRIX: readonly MatrixCell[] = [{ os: 'ubuntu-latest', node: 26 }];
 
 const LIGHT_BRANCH = /^(?:feature|fix|wagon)\//;
+const LIGHT_BASE = /^(?:dev|train\/)/;
 const SHA40 = /^[0-9a-f]{40}$/i;
 
 const PLATFORM_SENSITIVE: readonly RegExp[] = [
   /^tooling\//,
-  /^packages\/(?:core|fs-node|cli|create-figatellultimate|scaffold|content-collections|pagefind)\//,
-  /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/,
+  /^packages\/(?:core|fs-node|cli|codegen|create-figatellultimate|messages|next16|scaffold|content-collections|pagefind)\//,
+  /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.gitattributes|\.node-version)$/,
   /^\.github\/(?:workflows|actions)\//,
   /^(?:vitest(?:\.[^/]+)?\.config\.ts|tsconfig(?:\.[^/]+)?\.json)$/,
 ];
@@ -86,7 +88,7 @@ export function isPlatformSensitive(path: string): boolean {
  * @returns Selected matrix cells and `fullMatrix` flag.
  *
  * @example
- * selectCiMatrix({ eventName: 'pull_request', headRef: 'feature/docs', changedFiles: ['docs/README.md'] });
+ * selectCiMatrix({ eventName: 'pull_request', headRef: 'feature/docs', baseRef: 'dev', changedFiles: ['docs/README.md'] });
  */
 export function selectCiMatrix(input: MatrixPlanInput): MatrixSelection {
   if (input.eventName !== 'pull_request') return { fullMatrix: true, include: FULL_MATRIX };
@@ -95,6 +97,8 @@ export function selectCiMatrix(input: MatrixPlanInput): MatrixSelection {
 
   if (input.headRef === undefined || !LIGHT_BRANCH.test(input.headRef))
     return { fullMatrix: true, include: FULL_MATRIX };
+
+  if (input.baseRef === undefined || !LIGHT_BASE.test(input.baseRef)) return { fullMatrix: true, include: FULL_MATRIX };
 
   if (input.changedFiles === undefined || input.changedFiles.length === 0)
     return { fullMatrix: true, include: FULL_MATRIX };
@@ -107,7 +111,7 @@ export function selectCiMatrix(input: MatrixPlanInput): MatrixSelection {
 function readChangedFiles(baseSha: string | undefined, headSha: string | undefined): readonly string[] | undefined {
   if (baseSha === undefined || headSha === undefined || !SHA40.test(baseSha) || !SHA40.test(headSha)) return undefined;
 
-  const result = spawnSync('git', ['diff', '--name-only', '-z', baseSha, headSha], {
+  const result = spawnSync('git', ['diff', '--name-only', '-z', `${baseSha}...${headSha}`], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -120,12 +124,13 @@ function readChangedFiles(baseSha: string | undefined, headSha: string | undefin
 if (import.meta.main) {
   const eventName = process.env['EVENT_NAME'];
   const headRef = process.env['HEAD_REF'];
+  const baseRef = process.env['BASE_REF'];
   const prAuthor = process.env['PR_AUTHOR'];
 
   const changedFiles =
     eventName === 'pull_request' ? readChangedFiles(process.env['BASE_SHA'], process.env['HEAD_SHA']) : undefined;
 
-  const selection = selectCiMatrix({ eventName, headRef, prAuthor, changedFiles });
+  const selection = selectCiMatrix({ eventName, headRef, baseRef, prAuthor, changedFiles });
 
   process.stdout.write(`test_matrix=${JSON.stringify({ include: selection.include })}\n`);
   process.stdout.write(`full_matrix=${selection.fullMatrix ? 'true' : 'false'}\n`);

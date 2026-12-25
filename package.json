@@ -32,6 +32,7 @@
     "typecheck:root": "tsc --noEmit -p tsconfig.check.json",
     "typecheck": "turbo run typecheck:root typecheck",
     "typecheck:coverage": "turbo run typecheck:coverage",
+    "example:typecheck": "turbo run example:typecheck --filter=figatellultimate-example-next",
     "test": "turbo run test test:tooling:unit test:tooling:github test:tooling:docs-skills test:tooling:example test:tooling:packages test:tooling:repo",
     "test:lab": "turbo run build --filter=@figatellultimate/content-collections && vitest run --config vitest.lab.config.ts",
     "test:cli": "turbo run test:cli",

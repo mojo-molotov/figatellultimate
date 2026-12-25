@@ -554,46 +554,72 @@ describe('GitHub Actions', () => {
 
     const ci = read('.github/workflows/ci.yml');
     const testJob = /\n {2}test:\n([\s\S]*?)\n {2}coverage:\n/.exec(ci)?.[1] ?? '';
+    const coverageJob = /\n {2}coverage:\n([\s\S]*?)\n {2}report:\n/.exec(ci)?.[1] ?? '';
 
     expect(testJob).not.toContain('pnpm typecheck');
     expect(testJob).not.toContain('pnpm build');
     expect(testJob).not.toContain('pnpm test:coverage');
+    expect(testJob).toContain('needs: plan');
+    expect(testJob).toContain('matrix: ${{ fromJson(needs.plan.outputs.test_matrix) }}');
     expect(testJob).toContain('run: pnpm test');
+    expect(coverageJob).toContain("ALLURE: '0'");
     expect(ci).toContain('needs: [test, coverage]');
     expect(ci).toContain('run: node tooling/ci-matrix.ts >> "$GITHUB_OUTPUT"');
 
-    // Fail-closed matrix gating: only verified non-platform-sensitive feature/fix/wagon PRs run the 1x cell.
-    expect(selectCiMatrix({ eventName: 'push', headRef: 'dev', changedFiles: ['docs/README.md'] })).toEqual({
-      fullMatrix: true,
-      include: FULL_MATRIX,
-    });
-    expect(
-      selectCiMatrix({ eventName: 'pull_request', headRef: 'train/2026-12-25', changedFiles: ['docs/README.md'] }),
-    ).toEqual({ fullMatrix: true, include: FULL_MATRIX });
-    expect(
-      selectCiMatrix({
+    // Fail-closed matrix gating: only verified non-platform-sensitive feature/fix/wagon PRs targeting dev or train/*
+    // run the 1x cell; every other event, branch, base, author, diff error, or sensitive path runs the 4x matrix.
+    const fullCases = [
+      { eventName: 'push', headRef: 'dev', baseRef: 'dev', changedFiles: ['docs/README.md'] },
+      { eventName: 'pull_request', headRef: 'train/2026-12-25', baseRef: 'dev', changedFiles: ['docs/README.md'] },
+      { eventName: 'pull_request', headRef: 'batch/2026-12-25', baseRef: 'main', changedFiles: ['docs/README.md'] },
+      { eventName: 'pull_request', headRef: 'hotfix/urgent', baseRef: 'main', changedFiles: ['docs/README.md'] },
+      { eventName: 'pull_request', headRef: 'release/1.0.0', baseRef: 'main', changedFiles: ['docs/README.md'] },
+      { eventName: 'pull_request', headRef: 'feature/docs', baseRef: 'main', changedFiles: ['docs/README.md'] },
+      { eventName: 'pull_request', headRef: 'feature/docs', baseRef: undefined, changedFiles: ['docs/README.md'] },
+      {
         eventName: 'pull_request',
         headRef: 'feature/docs',
+        baseRef: 'dev',
         prAuthor: 'dependabot[bot]',
         changedFiles: ['docs/README.md'],
-      }),
-    ).toEqual({ fullMatrix: true, include: FULL_MATRIX });
-    expect(selectCiMatrix({ eventName: 'pull_request', headRef: 'feature/docs', changedFiles: undefined })).toEqual({
-      fullMatrix: true,
-      include: FULL_MATRIX,
-    });
-    expect(
-      selectCiMatrix({ eventName: 'pull_request', headRef: 'feature/docs', changedFiles: ['tooling/train.ts'] }),
-    ).toEqual({ fullMatrix: true, include: FULL_MATRIX });
-    expect(isPlatformSensitive('packages/cli/src/index.ts')).toBe(true);
-    expect(isPlatformSensitive('.github/workflows/ci.yml')).toBe(true);
-    expect(
-      selectCiMatrix({
+      },
+      { eventName: 'pull_request', headRef: 'feature/docs', baseRef: 'dev', changedFiles: undefined },
+      { eventName: 'pull_request', headRef: 'feature/docs', baseRef: 'dev', changedFiles: [] },
+      { eventName: 'pull_request', headRef: 'feature/docs', baseRef: 'dev', changedFiles: ['tooling/train.ts'] },
+    ];
+
+    for (const input of fullCases) expect(selectCiMatrix(input)).toEqual({ fullMatrix: true, include: FULL_MATRIX });
+
+    for (const sensitive of [
+      '',
+      'tooling\\train.ts',
+      'packages/cli/src/index.ts',
+      'packages/codegen/src/index.ts',
+      'packages/next16/src/config.ts',
+      'packages/messages/src/index.ts',
+      '.github/workflows/ci.yml',
+      '.gitattributes',
+      '.node-version',
+    ]) {
+      expect(isPlatformSensitive(sensitive), sensitive).toBe(true);
+    }
+
+    for (const light of [
+      {
         eventName: 'pull_request',
         headRef: 'feature/ui-polish',
+        baseRef: 'dev',
         changedFiles: ['packages/ui/src/button.tsx', 'docs/README.md'],
-      }),
-    ).toEqual({ fullMatrix: false, include: LIGHT_MATRIX });
+      },
+      {
+        eventName: 'pull_request',
+        headRef: 'wagon/fix-docs',
+        baseRef: 'train/2026-12-25',
+        changedFiles: ['docs/README.md'],
+      },
+    ]) {
+      expect(selectCiMatrix(light)).toEqual({ fullMatrix: false, include: LIGHT_MATRIX });
+    }
 
     const readers = outsideReads();
 
@@ -601,7 +627,7 @@ describe('GitHub Actions', () => {
       (inputs ?? []).some((input) => {
         const glob = input.replace('$TURBO_ROOT$/', '');
 
-        return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob) || glob.startsWith(`${path}/`);
+        return matchesGlob(path, glob) || matchesGlob(`${path}/file`, glob);
       });
 
     // Complete, disjoint partition of all tooling tests across the 6 Turbo suites.
@@ -623,6 +649,7 @@ describe('GitHub Actions', () => {
     // Verify each suite declares its Turbo inputs, including previously omitted docs/skills/root inputs.
     const githubInputs = turbo.tasks['//#test:tooling:github']?.inputs;
     const docsSkillsInputs = turbo.tasks['//#test:tooling:docs-skills']?.inputs;
+    const packagesInputs = turbo.tasks['//#test:tooling:packages']?.inputs;
     const repoInputs = turbo.tasks['//#test:tooling:repo']?.inputs;
 
     for (const input of [
@@ -641,12 +668,28 @@ describe('GitHub Actions', () => {
       expect(covers(docsSkillsInputs, input), `docs-skills:${input}`).toBe(true);
     }
 
-    for (const input of ['.claude/settings.json', 'CLAUDE.md', 'AGENTS.md', 'REVIEW.md', 'CONTRIBUTING.md']) {
+    for (const input of ['.claude/skills/gitflow/SKILL.md', '.github/dependabot.yml', 'SECURITY.md', 'LICENSE']) {
+      expect(covers(packagesInputs, input), `packages:${input}`).toBe(true);
+    }
+
+    for (const input of [
+      '.claude/settings.json',
+      'CLAUDE.md',
+      'AGENTS.md',
+      'REVIEW.md',
+      'CONTRIBUTING.md',
+      'README.md',
+      'audit/quality-and-ci.md',
+      'tsconfig.check.json',
+      'allurerc.mjs',
+    ]) {
       expect(covers(repoInputs, input), `repo:${input}`).toBe(true);
     }
 
-    // Every repo-root path joined by a suite's test files outside tooling/ must match its Turbo inputs.
-    const rootJoin = /join\(\s*ROOT,\s*('[^']+'(?:\s*,\s*'[^']+')*)\s*\)/g;
+    // Static check for literal `join/resolve(ROOT, ...)` paths and relative cross-folder imports outside `tooling/`
+    // (dynamic `git ls-files` scans are verified by the explicit suite assertions above).
+    const rootJoin = /(?:join|resolve)\(\s*ROOT,\s*('[^']+'(?:\s*,\s*'[^']+')*)\s*\)/g;
+    const relativeImport = /\bfrom\s+'((?:\.\.\/)+[^']+)'/g;
 
     for (const suite of TOOLING_SUITE_NAMES) {
       const inputs = turbo.tasks[`//#test:tooling:${suite}`]?.inputs;
@@ -656,11 +699,29 @@ describe('GitHub Actions', () => {
       for (const testFile of TOOLING_SUITES[suite] ?? []) {
         const source = read(testFile);
 
-        for (const [, parts = ''] of source.matchAll(rootJoin)) {
-          const target = [...parts.matchAll(/'([^']+)'/g)].map(([, part = '']) => part).join('/');
+        const joined = [...source.matchAll(rootJoin)].map(([, parts = '']) =>
+          [...parts.matchAll(/'([^']+)'/g)].map(([, part = '']) => part).join('/'),
+        );
 
+        const imported = [...source.matchAll(relativeImport)].map(([, specifier = '']) =>
+          relative(ROOT, join(dirname(join(ROOT, testFile)), specifier)).replaceAll('\\', '/'),
+        );
+
+        for (const target of [...joined, ...imported]) {
           if (target === '' || target.startsWith('tooling/') || target === 'tooling' || !existsSync(join(ROOT, target)))
             continue;
+
+          // `github-actions.test.ts` lists `packages/` solely to inspect each package's manifest and test files.
+          if (testFile === 'tooling/__tests__/github-actions.test.ts' && target === 'packages') {
+            expect(covers(inputs, 'packages/sample/package.json'), `${suite} missing packages/*/package.json`).toBe(
+              true,
+            );
+            expect(
+              covers(inputs, 'packages/sample/src/__tests__/sample.test.ts'),
+              `${suite} missing packages/*/src/**/__tests__/**`,
+            ).toBe(true);
+            continue;
+          }
 
           expect(covers(inputs, target), `${suite} (${testFile}) missing input ${target}`).toBe(true);
         }

@@ -62,7 +62,7 @@ node .claude/skills/readme-writing/scripts/readme-examples.mts        # compile 
 - a README names a package, entry, export, generated module or command that does not exist (`namedApi`);
 - a README addresses the reader.
 
-Run `pnpm build` and `pnpm --filter figatellultimate-example-next example:typecheck` first. The script compiles each published README’s TypeScript blocks in memory against the built packages and the example’s generated modules. It supplies typed project inputs and reports unresolved imports and unknown names. The CLI and scaffolder use shell examples. Run the check after changing a package’s API and before a release.
+Run `pnpm example:typecheck` (which builds workspace packages first). The script compiles each published README’s TypeScript blocks in memory against the built packages and the example’s generated modules. It supplies typed project inputs and reports unresolved imports and unknown names. The CLI and scaffolder use shell examples. Run the check after changing a package’s API and before a release.
 
 Apply the [claims and originality review](../docs-writing/references/claims-and-originality.md) to comparisons, performance claims and borrowed examples. Check product behavior against the published version. Remove unsupported claims and fabricated citations. Write an independent example or retain the attribution and license required for reused code.
 
