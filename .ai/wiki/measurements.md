@@ -37,3 +37,10 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - evidence: 23 notes on the first day, no session has started from them. The savings in tokens that such wikis announce were read, never measured here.
 - redo: give a fresh session one question a note answers, with and without `.ai/wiki`, by hand; compare the answer first, then the tokens.
 - stale when: that trial is done, or four weeks pass without a note used.
+
+## Published reports weigh 603.8 MB raw; CI and Lighthouse drive the Pages limit, not Gitflow
+- date: 2026-12-25
+- evidence: 15 `origin/reports/*` branches total 603.77 MB (575.80 MiB, 51,364 files) vs `PAGES_MAX_BYTES` 900 MB and GitHub Pages' 1 GB limit (`sizesOf` for gzip/Brotli q3): `ci` 306.23 MB (50.7%; `history` 79.50 MB, `test-results` 121.66 MB, `widgets` 70.10 MB, `_history/*.jsonl.gz` 11.55 MB), `lighthouse` 131.30 MB (21.7%; run 61 `.report.json` 20.46 MB drops 44.8% without `fullPageScreenshot`, 70.4% without any screenshots), `macos` 69.76 MB (11.6%), `benchmarks` 42.48 MB (7.0%; 20 profiles 35.84 MB raw, 2.16 MB gzip, 1.78 MB Brotli q3). `gitflow` is 1.37 MB (0.2%); minifying `dashboardData()` cuts all `data.json` 4.45 to 3.64 MB (-18.3%; `gitflow` 549 to 350 KB, -36.3%).
+- consequence: `dev` grew from 175 test files (2026-12-02) to 348 (2026-12-24), +55.8/wk avg (+75.0/wk recent): `ci` + `macos` add 60.2-81.0 MB/wk raw, reaching 900 MB around 2027-01-19 to 2027-01-28. Orphan-pushed branches keep GitHub at 192.13 MiB, while unpruned local packs can pass 16 GiB.
+- redo: `git ls-tree -r -l origin/reports/<family>` and `sizesOf` (`tooling/sizes.ts`).
+- stale when: Lighthouse strips JSON screenshots, `ci` changes `historyLimit` or matrix output, or `dashboardData()` minifies.
