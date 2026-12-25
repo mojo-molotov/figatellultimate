@@ -445,7 +445,7 @@ describe('workspace invariants', () => {
 
     const workspaceYaml = await format(readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8'), { parser: 'yaml' });
 
-    expect(workspaceYaml).not.toMatch(/^(?:overrides|onlyBuiltDependencies|dangerouslyAllowAllBuilds):/m);
+    expect(workspaceYaml).not.toMatch(/^['"]?(?:overrides|onlyBuiltDependencies|dangerouslyAllowAllBuilds)['"]?:/m);
 
     const allowBuildsLines: string[] = [];
     let inAllowBuilds = false;
