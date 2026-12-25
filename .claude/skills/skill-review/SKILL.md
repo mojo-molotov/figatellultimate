@@ -55,7 +55,7 @@ A long skill that is read rarely and changes the result is fine: length alone is
 
 ## How a rule enters
 
-A fault seen once is fixed, looked for elsewhere and tested, and the review's lesson says `none: seen once, <the fault in a few words>`. That line is the record: before writing it, search the merged trains for the same fault (`gh search prs --repo mojo-molotov/figatellultimate --merged "seen once" <its words>`), and a fault found there is the second, which makes the rule. Otherwise a rule waits for the user's word, or a source the user gives. A rule says why, with **one** case, the most telling: a list of cases buries the rule. A new case replaces a weaker one, or goes into the skill's `references/`. A rule that a later finding contradicts is corrected; one that did not prevent a repeat is rewritten, or becomes a test.
+A fault seen once is fixed, looked for elsewhere and tested, and the review's lesson says `none: seen once, <the fault in a few words>`. That line is the record: before writing it, search the merged trains for the same fault (`gh search prs --repo mojo-molotov/figatellultimate --merged "seen once" <its words>`), and a fault found there is the second, which makes the rule. Otherwise a rule waits for the user's word, or a source the user gives. A rule says why, with **one** case, the most telling: a list of cases buries the rule. A new case replaces a weaker one, or goes into the skill's `references/`. A rule that a later finding contradicts is corrected; one that did not prevent a repeat is rewritten, or becomes a test. Rules that count across pull requests or sessions always name that searchable record format and command scope (`--repo`), and shell commands in skills state their working folder or run cleanly from the repository root.
 
 ## The AI conventions
 
@@ -87,6 +87,7 @@ Notes, a file, a text pasted in the conversation: the user often gives something
 4. **Read it whole, then read what changed** since the copy kept in `.tmp/todo-notes/`. The difference alone hides what was there and never learned; the whole alone hides what became false.
 5. **What a new version contradicts is replaced**, wherever it was written: search its words in every skill. Keep the failed attempt in a line, with what showed it wrong, so that nobody tries it again.
 6. **A contradiction is a finding, not only a text to replace.** Ask why the older version was believed, and write that cause where the next work will meet it, without waiting to be asked. On one page turn, "not perfect, but enough" had been read as an approval: it named a fault still there, and what to try next, a real side face, was the answer. Write such a remark as open. The other causes of that day are in the [animation](../animation/SKILL.md) skill, whose work they are.
+7. **Name the exact tool or hook a copied remedy holds for**, and mark remedies from another site unproven until verified here: in Rollup and Vite, `buildEnd` runs before output files exist, so conversion belongs in `writeBundle` or `closeBundle`.
 
 ## The weekly look outside
 

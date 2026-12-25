@@ -11,6 +11,7 @@
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
  *     a notice before a script ──> how to read it, the offer to review it, in the skills that lead to one
  *     repo-audit's tables ──> one row per workflow, skill, check <──> the same, and package.json's scripts
+ *     a skill's commands  ──> `gh search` scoped with `--repo`; `git worktree` linked to `gitflow` / `core.hooksPath`
  *
  * Key design decision: only whole paths are checked, those in inline code naming a file of a known folder. A pattern
  * (`*`, `<name>`) or a path of another project says nothing that could be looked up. A file git ignores counts as
@@ -210,5 +211,57 @@ describe('the repository’s skills', () => {
 
     expect(rowsOf(triage, /^\| [^|]+ \| `([\w-]+\.yml)` \|/gm)).toEqual(workflows.sort());
     expect(rowsOf(resources, /^\| `([^`]+)` +\|/gm)).toEqual([...workflows, ...others, ...checks].sort());
+  });
+
+  it('scope gh search commands and link gitflow beside git worktree @allure.label.tag:docs', () => {
+    const searches = skills.flatMap(({ pages }) =>
+      pages.flatMap(({ path, text }) => {
+        const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
+        const fenced = [...text.matchAll(/```[^\r\n]*\r?\n([\s\S]*?)```/g)].map(([, block = '']) => block);
+
+        const matches = [
+          ...[...text.matchAll(/`([^`\n]*\bgh search\b[^`\n]*)`/g)].map(([, command = '']) => command),
+          ...fenced.flatMap((block) =>
+            [...block.matchAll(/^[ \t]*(?:[^\r\n]*\b)?gh search[^\r\n]*(?:\\\r?\n[^\r\n]*)*/gm)].map(
+              ([command]) => command,
+            ),
+          ),
+        ];
+
+        return [...new Set(matches)].map((command) => ({ file, command }));
+      }),
+    );
+
+    const missingRepo = searches
+      .filter(({ command }) => !/(?:^|\s)(?:-R|--repo)(?:=|\s|$)/.test(command))
+      .map(({ file, command }) => `${file}: ${command}`);
+
+    const worktrees = skills
+      .filter(({ name }) => name !== 'gitflow')
+      .flatMap(({ pages }) =>
+        pages.flatMap(({ path, text }) => {
+          const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
+          const paragraphs = text.split(/\r?\n\r?\n/);
+
+          return paragraphs.flatMap((paragraph, index) => {
+            if (!/\bgit worktree\b(?!\s+list\b)/.test(paragraph)) return [];
+
+            const context = paragraph.trimStart().startsWith('```')
+              ? `${paragraphs[index - 1] ?? ''}\n${paragraph}`
+              : paragraph;
+
+            return [{ file, context }];
+          });
+        }),
+      );
+
+    const missingWorktreeWarning = worktrees
+      .filter(({ context }) => !/gitflow|core\.hooksPath/.test(context))
+      .map(({ file }) => file);
+
+    expect(searches.length).toBeGreaterThan(0);
+    expect(worktrees.length).toBeGreaterThan(0);
+    expect(missingRepo).toEqual([]);
+    expect(missingWorktreeWarning).toEqual([]);
   });
 });

@@ -120,7 +120,7 @@ node .claude/skills/docs-writing/scripts/slop-scan.mts page.mdx --summary
 node .claude/skills/docs-writing/scripts/slop-scan.mts page.mdx --strict   # exit 1 on any finding
 ```
 
-A finding is a question, not a verdict: justify each one you keep. A page without findings can still be empty: it is done when a reread finds nothing left to cut, clarify or show instead of tell.
+A finding is a question, not a verdict: justify each one you keep. A prose pattern judges the whole sentence, not a starter phrase alone: pair a staged question with its answer and skip contrasts after a condition (`if`, `when`, `si`, `quand`). A page without findings can still be empty: it is done when a reread finds nothing left to cut, clarify or show instead of tell.
 
 ## Judgment passes
 
