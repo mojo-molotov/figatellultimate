@@ -111,7 +111,7 @@ export function selectCiMatrix(input: MatrixPlanInput): MatrixSelection {
 function readChangedFiles(baseSha: string | undefined, headSha: string | undefined): readonly string[] | undefined {
   if (baseSha === undefined || headSha === undefined || !SHA40.test(baseSha) || !SHA40.test(headSha)) return undefined;
 
-  const result = spawnSync('git', ['diff', '--name-only', '-z', `${baseSha}...${headSha}`], {
+  const result = spawnSync('git', ['diff', '--name-only', '--no-renames', '-z', `${baseSha}...${headSha}`], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
