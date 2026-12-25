@@ -18,7 +18,7 @@
  *     - The reader says itself that an option is missing. Rejected: telling it from the options it found, which cannot
  *       tell one it looked for in vain from one that a stopped walk never reached.
  *     - A server on this machine must serve the build of this checkout: one left running, or another checkout's, once
- *       took the port and was walked in its place. Next serves a file under the name of its build and of no other.
+ *       took the port and was walked in its place. Next writes its build's identifier into each page it serves.
  *
  * Invariants, checked by `../__tests__/iphone.test.ts`:
  *     - What is missing on the machine is said all at once, each with its command.
@@ -313,17 +313,15 @@ export function isHere(site: string, host: Host = thisHost()): boolean {
  * await wrongServer('http://localhost:3000', 'examples/next/.next'); // undefined
  */
 export async function wrongServer(site: string, folder: string, wait = ASYNC_TIMEOUT): Promise<string | undefined> {
-  const status = (address: URL | string): Promise<number> =>
-    // A server that takes the connection and never answers (a process suspended) counts as one that does not answer.
-    fetch(address, { signal: AbortSignal.timeout(wait) }).then(
-      (response) => response.status,
-      () => 0,
-    );
-
   const start = 'In examples/next, run "pnpm example:build", then "pnpm exec next start"';
-  const home = await status(site);
 
-  if (home < 200 || home > 299) return `${site} does not answer. ${start}.`;
+  // A server that takes the connection and never answers (a process suspended) counts as one that does not answer.
+  const body = await fetch(site, { signal: AbortSignal.timeout(wait) }).then(
+    async (response) => (response.ok ? await response.text() : undefined),
+    () => undefined,
+  );
+
+  if (body === undefined) return `${site} does not answer. ${start}.`;
 
   if (!isHere(site)) return undefined;
 
@@ -333,7 +331,7 @@ export async function wrongServer(site: string, folder: string, wait = ASYNC_TIM
 
   const build = readFileSync(file, 'utf8').trim();
 
-  return (await status(new URL(`/_next/static/${build}/_buildManifest.js`, site))) === 200
+  return body.includes(`"b":"${build}"`) || body.includes(`\\"b\\":\\"${build}\\"`)
     ? undefined
     : `${site} serves another build than ${folder} (${build}): a server left running, or another checkout's. Stop it, or give --site another port. ${start}.`;
 }
