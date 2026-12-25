@@ -78,8 +78,8 @@
 - consequence: a test of speed that reads the clock, or a ratio of two clocks, fails on a busy runner for no fault of the code.
 - stale when: tests run on a machine of their own.
 
-## Windows: `UserConsentVerifier.CheckAvailabilityAsync()` stalls on headless CI runners
+## Windows: `Add-Type` in Windows PowerShell 5.1 stalls for 45+ seconds under load
 - date: 2026-12-25
-- evidence: on GitHub Actions `windows-latest`, `tooling/__tests__/agent-guard.test.ts` took 64–89.6 s (passing) or hit 90 s `ETIMEDOUT` when `CheckAvailabilityAsync()` shared the 60 s human-prompt wait (runs `51596517693`, `51605801895`, `51724088175`), and dropped to 41.0–47.6 s once bounded to 5 s with STA message pumping (run `51726045649`).
-- consequence: `tooling/agent-guard.ts` bounds the availability probe to 5 s (leaving 60 s for the interactive consent prompt) and pumps Win32 messages via `PeekMessage` in STA, while `powershell.exe` + `Add-Type` alone can still take 36–43 s under parallel Vitest load.
-- stale when: GitHub `windows-latest` runners complete `CheckAvailabilityAsync()` immediately without waiting out the probe bound, or PowerShell startup and `Add-Type` drop well below 30 s.
+- evidence: on GitHub Actions `windows-latest`, `tooling/__tests__/agent-guard.test.ts` hit 90 s `ETIMEDOUT` with `0/24` packages cached (run `51728478757`: `90,167 ms` Node 24, `90,230 ms` Node 26). Per-phase timing (run `51730727761`) measured `292–327 ms` launch, `46,401–48,732 ms` `Add-Type -AssemblyName` (`System.Runtime.WindowsRuntime` + `System.Windows.Forms`), `134–152 ms` WinRT types, `64–65 ms` `QueryInterface` (`hr=0`), and `137–154 ms` `CheckAvailabilityAsync()` (`DeviceNotPresent`). Using `Assembly::Load`, `foreach`, and `Thread::Sleep(25)` dropped it to `1,070 ms` (Node 24) and `1,078 ms` (Node 26) (run `51731416899`).
+- consequence: `tooling/agent-guard.ts` avoids `Add-Type` and `Microsoft.PowerShell.Utility` cmdlet auto-loading before the interactive prompt; `Add-Type -TypeDefinition` runs only once availability returns `'Available'` and mode is `'ask'`.
+- stale when: GitHub `windows-latest` runners load `Add-Type -AssemblyName` in under 1 s under parallel Vitest load.
