@@ -38,20 +38,25 @@
       "dependsOn": ["transit"]
     },
     "test": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit"],
+      "env": ["ALLURE"]
     },
     "@figatellultimate/cli#test": {
-      "dependsOn": ["transit", "@figatellultimate/content-collections#build"]
+      "dependsOn": ["transit", "@figatellultimate/content-collections#build"],
+      "env": ["ALLURE"]
     },
     "@figatellultimate/content-collections#test": {
-      "dependsOn": ["transit", "build"]
+      "dependsOn": ["transit", "build"],
+      "env": ["ALLURE"]
     },
     "create-figatellultimate#test": {
       "dependsOn": ["transit"],
+      "env": ["ALLURE"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.github/workflows/scaffold.yml"]
     },
     "@figatellultimate/scaffold#test": {
       "dependsOn": ["transit"],
+      "env": ["ALLURE"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tooling/scaffold-versions.ts",
@@ -62,11 +67,13 @@
     },
     "@figatellultimate/themes#test": {
       "dependsOn": ["transit"],
+      "env": ["ALLURE"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/src/**/*.css"]
     },
     // Every package's tests in one task, for one report; the tooling's run beside it (`pnpm test:coverage`).
     "//#coverage": {
       "dependsOn": ["@figatellultimate/content-collections#build"],
+      "env": ["ALLURE"],
       "inputs": [
         "package.json",
         "vitest.coverage.config.ts",
@@ -80,10 +87,12 @@
       "outputs": ["coverage/**"]
     },
     "test:cli": {
+      "env": ["ALLURE"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tooling/__tests__/fixtures/offline.mjs"],
       "dependsOn": ["build", "^build"]
     },
     "//#test:tooling": {
+      "env": ["ALLURE"],
       "inputs": [
         ".github/**",
         ".changeset/config.json",

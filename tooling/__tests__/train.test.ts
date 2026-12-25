@@ -210,7 +210,11 @@ describe('board', () => {
 
       if (command === 'pr list') return ok(JSON.stringify([{ number: 1, headRefName: 'feature/first' }]));
 
-      if (args[0] === 'api' && (args[1]?.includes('/compare/') ?? false)) return ok('new-1.ts\nnew-2.ts\n');
+      if (
+        args[0] === 'api' &&
+        args[1] === `repos/{owner}/{repo}/compare/${encodeURIComponent(TRAIN)}...${pull.headRefOid}`
+      )
+        return ok('new-1.ts\nnew-2.ts\n');
 
       if (args[0] === 'api' && args.some((arg) => arg.includes('/pulls/7/files'))) return ok(staleFiles);
 

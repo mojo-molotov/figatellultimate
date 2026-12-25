@@ -401,9 +401,10 @@ function runOne(
   let audits: NonNullable<LighthouseReport['audits']>;
 
   try {
-    const raw: unknown = JSON.parse(readFileSync(`${outPrefix}.report.json`, 'utf8'));
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Lighthouse writes this report. Check the required sections before use.
-    const report: LighthouseReport = JSON.parse(JSON.stringify(raw));
+    const report: LighthouseReport & Record<string, unknown> = JSON.parse(
+      readFileSync(`${outPrefix}.report.json`, 'utf8'),
+    );
 
     if (report.runtimeError) throw new Error(report.runtimeError.message ?? report.runtimeError.code);
     if (!report.categories || !report.audits) throw new Error('Lighthouse returned no category or audit data');
@@ -411,8 +412,8 @@ function runOne(
 
     ({ categories, audits } = report);
 
-    if (isRecord(raw))
-      writeFileSync(`${outPrefix}.report.json`, `${JSON.stringify(stripLighthouseScreenshots(raw))}\n`);
+    if (isRecord(report))
+      writeFileSync(`${outPrefix}.report.json`, `${JSON.stringify(stripLighthouseScreenshots(report))}\n`);
   } catch (error) {
     return { path, mode, error: error instanceof Error ? error.message : String(error) };
   }
