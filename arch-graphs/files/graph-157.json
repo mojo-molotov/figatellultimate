@@ -1,0 +1,5189 @@
+{
+  "workspace": {
+    "name": "workspace",
+    "nodes": [
+      {
+        "id": "packages/cli",
+        "label": "cli",
+        "group": "tooling",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/cli"
+      },
+      {
+        "id": "packages/codegen",
+        "label": "codegen",
+        "group": "tooling",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/codegen"
+      },
+      {
+        "id": "packages/content-collections",
+        "label": "content-collections",
+        "group": "adapter",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/content-collections"
+      },
+      {
+        "id": "packages/core",
+        "label": "core",
+        "group": "core",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/core"
+      },
+      {
+        "id": "packages/create-figatellultimate",
+        "label": "create-figatellultimate",
+        "group": "tooling",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/create-figatellultimate"
+      },
+      {
+        "id": "packages/dismiss",
+        "label": "dismiss",
+        "group": "runtime",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/dismiss"
+      },
+      {
+        "id": "packages/facets",
+        "label": "facets",
+        "group": "runtime",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/facets"
+      },
+      {
+        "id": "packages/fs-node",
+        "label": "fs-node",
+        "group": "adapter",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/fs-node"
+      },
+      {
+        "id": "packages/messages",
+        "label": "messages",
+        "group": "tooling",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/messages"
+      },
+      {
+        "id": "packages/next16",
+        "label": "next16",
+        "group": "kit",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/next16"
+      },
+      {
+        "id": "packages/pagefind",
+        "label": "pagefind",
+        "group": "adapter",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/pagefind"
+      },
+      {
+        "id": "packages/scaffold",
+        "label": "scaffold",
+        "group": "tooling",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/scaffold"
+      },
+      {
+        "id": "packages/search",
+        "label": "search",
+        "group": "runtime",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/search"
+      },
+      {
+        "id": "packages/site",
+        "label": "site",
+        "group": "runtime",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/site"
+      },
+      {
+        "id": "packages/themes",
+        "label": "themes",
+        "group": "adapter",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/themes"
+      },
+      {
+        "id": "packages/toc",
+        "label": "toc",
+        "group": "runtime",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/toc"
+      },
+      {
+        "id": "packages/ui",
+        "label": "ui",
+        "group": "adapter",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/ui"
+      },
+      {
+        "id": "packages/use-intl",
+        "label": "use-intl",
+        "group": "adapter",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/use-intl"
+      },
+      {
+        "id": "packages/visual-effects",
+        "label": "visual-effects",
+        "group": "adapter",
+        "href": "https://github.com/mojo-molotov/figatellultimate/tree/dev/packages/visual-effects"
+      }
+    ],
+    "arrows": [
+      {
+        "from": "packages/cli",
+        "to": "packages/codegen",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/cli",
+        "to": "packages/messages",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/messages",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/cli",
+        "to": "packages/scaffold",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/scaffold",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/scaffold",
+        "to": "packages/themes",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/cli",
+        "to": "packages/fs-node",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/fs-node",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/codegen",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/codegen",
+        "to": "packages/messages",
+        "types": true,
+        "exports": false
+      },
+      {
+        "from": "packages/cli",
+        "to": "packages/pagefind",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/pagefind",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/content-collections",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/content-collections",
+        "to": "packages/toc",
+        "types": true,
+        "exports": false
+      },
+      {
+        "from": "packages/create-figatellultimate",
+        "to": "packages/scaffold",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/facets",
+        "to": "packages/dismiss",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/next16",
+        "to": "packages/fs-node",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/site",
+        "to": "packages/facets",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/site",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/next16",
+        "to": "packages/ui",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/next16",
+        "to": "packages/use-intl",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/ui",
+        "to": "packages/site",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/ui",
+        "to": "packages/toc",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/next16",
+        "to": "packages/themes",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/next16",
+        "to": "packages/visual-effects",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/visual-effects",
+        "to": "packages/facets",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/next16",
+        "to": "packages/search",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/search",
+        "to": "packages/core",
+        "types": false,
+        "exports": false
+      },
+      {
+        "from": "packages/search",
+        "to": "packages/dismiss",
+        "types": false,
+        "exports": false
+      }
+    ],
+    "cycles": []
+  },
+  "packages": [
+    {
+      "name": "cli",
+      "nodes": [
+        {
+          "id": "packages/cli/src/bin.ts",
+          "label": "bin.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/bin.ts"
+        },
+        {
+          "id": "packages/cli/src/main.ts",
+          "label": "main.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/main.ts"
+        },
+        {
+          "id": "packages/cli/src/input/args.ts",
+          "label": "args.ts",
+          "group": "input/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/input/args.ts"
+        },
+        {
+          "id": "packages/cli/src/input/completions.ts",
+          "label": "completions.ts",
+          "group": "input/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/input/completions.ts"
+        },
+        {
+          "id": "packages/cli/src/input/load-config.ts",
+          "label": "load-config.ts",
+          "group": "input/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/input/load-config.ts"
+        },
+        {
+          "id": "packages/cli/src/input/next-app.ts",
+          "label": "next-app.ts",
+          "group": "input/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/input/next-app.ts"
+        },
+        {
+          "id": "packages/cli/src/output/report.ts",
+          "label": "report.ts",
+          "group": "output/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/output/report.ts"
+        },
+        {
+          "id": "packages/cli/src/output/ui.ts",
+          "label": "ui.ts",
+          "group": "output/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/output/ui.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/add.ts",
+          "label": "add.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/add.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/inspect.ts",
+          "label": "inspect.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/inspect.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/migrate.ts",
+          "label": "migrate.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/migrate.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/redirects.ts",
+          "label": "redirects.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/redirects.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/links.ts",
+          "label": "links.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/links.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/run.ts",
+          "label": "run.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/run.ts"
+        },
+        {
+          "id": "packages/cli/src/input/load-messages.ts",
+          "label": "load-messages.ts",
+          "group": "input/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/input/load-messages.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/build-cache.ts",
+          "label": "build-cache.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/build-cache.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/images.ts",
+          "label": "images.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/images.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/mdx.ts",
+          "label": "mdx.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/mdx.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/own-roots.ts",
+          "label": "own-roots.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/own-roots.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/usage-ahead.ts",
+          "label": "usage-ahead.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/usage-ahead.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/usage-cache.ts",
+          "label": "usage-cache.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/usage-cache.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/usage.ts",
+          "label": "usage.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/usage.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/search.ts",
+          "label": "search.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/search.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/serialize.ts",
+          "label": "serialize.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/serialize.ts"
+        },
+        {
+          "id": "packages/cli/src/next.ts",
+          "label": "next.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/next.ts"
+        },
+        {
+          "id": "packages/cli/src/pipeline/usage-worker.ts",
+          "label": "usage-worker.ts",
+          "group": "pipeline/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/cli/src/pipeline/usage-worker.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/cli/src/bin.ts",
+          "to": "packages/cli/src/main.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/input/args.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/input/load-config.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/output/ui.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/pipeline/add.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/pipeline/inspect.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/pipeline/migrate.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/pipeline/search.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/main.ts",
+          "to": "packages/cli/src/pipeline/serialize.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/input/args.ts",
+          "to": "packages/cli/src/input/completions.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/input/load-config.ts",
+          "to": "packages/cli/src/input/next-app.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/output/ui.ts",
+          "to": "packages/cli/src/output/report.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/add.ts",
+          "to": "packages/cli/src/input/args.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/add.ts",
+          "to": "packages/cli/src/output/ui.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/migrate.ts",
+          "to": "packages/cli/src/input/load-config.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/migrate.ts",
+          "to": "packages/cli/src/pipeline/run.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/redirects.ts",
+          "to": "packages/cli/src/pipeline/links.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/run.ts",
+          "to": "packages/cli/src/input/args.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/run.ts",
+          "to": "packages/cli/src/input/load-messages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/run.ts",
+          "to": "packages/cli/src/pipeline/images.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/run.ts",
+          "to": "packages/cli/src/pipeline/mdx.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/run.ts",
+          "to": "packages/cli/src/pipeline/own-roots.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/run.ts",
+          "to": "packages/cli/src/pipeline/redirects.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/run.ts",
+          "to": "packages/cli/src/pipeline/usage-ahead.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/own-roots.ts",
+          "to": "packages/cli/src/pipeline/links.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/usage-ahead.ts",
+          "to": "packages/cli/src/pipeline/usage-cache.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/usage-cache.ts",
+          "to": "packages/cli/src/pipeline/build-cache.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/usage-cache.ts",
+          "to": "packages/cli/src/pipeline/usage.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/search.ts",
+          "to": "packages/cli/src/pipeline/run.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/next.ts",
+          "to": "packages/cli/src/main.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/cli/src/pipeline/usage-worker.ts",
+          "to": "packages/cli/src/pipeline/usage-cache.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "codegen",
+      "nodes": [
+        {
+          "id": "packages/codegen/src/emit.ts",
+          "label": "emit.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/emit.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/entry.ts",
+          "label": "entry.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/entry.ts"
+        },
+        {
+          "id": "packages/codegen/src/model.ts",
+          "label": "model.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/model.ts"
+        },
+        {
+          "id": "packages/codegen/src/render.ts",
+          "label": "render.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/render.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/index-module.ts",
+          "label": "index-module.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/index-module.ts"
+        },
+        {
+          "id": "packages/codegen/src/folders.ts",
+          "label": "folders.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/folders.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/type-builders.ts",
+          "label": "type-builders.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/type-builders.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/locales.ts",
+          "label": "locales.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/locales.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/mdx.ts",
+          "label": "mdx.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/mdx.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/messages.ts",
+          "label": "messages.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/messages.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/navigation.ts",
+          "label": "navigation.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/navigation.ts"
+        },
+        {
+          "id": "packages/codegen/src/navigation.ts",
+          "label": "navigation.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/navigation.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/site.ts",
+          "label": "site.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/site.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/terms.ts",
+          "label": "terms.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/terms.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/taxonomies.ts",
+          "label": "taxonomies.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/taxonomies.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/types.ts",
+          "label": "types.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/types.ts"
+        },
+        {
+          "id": "packages/codegen/src/files/urls.ts",
+          "label": "urls.ts",
+          "group": "files/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/files/urls.ts"
+        },
+        {
+          "id": "packages/codegen/src/seo.ts",
+          "label": "seo.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/seo.ts"
+        },
+        {
+          "id": "packages/codegen/src/term-lists.ts",
+          "label": "term-lists.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/codegen/src/term-lists.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/entry.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/index-module.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/locales.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/mdx.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/messages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/navigation.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/site.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/taxonomies.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/types.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/files/urls.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/folders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/emit.ts",
+          "to": "packages/codegen/src/term-lists.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/entry.ts",
+          "to": "packages/codegen/src/model.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/entry.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/index-module.ts",
+          "to": "packages/codegen/src/folders.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/index-module.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/index-module.ts",
+          "to": "packages/codegen/src/files/type-builders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/folders.ts",
+          "to": "packages/codegen/src/model.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/type-builders.ts",
+          "to": "packages/codegen/src/model.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/locales.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/locales.ts",
+          "to": "packages/codegen/src/files/type-builders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/mdx.ts",
+          "to": "packages/codegen/src/model.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/mdx.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/messages.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/messages.ts",
+          "to": "packages/codegen/src/files/type-builders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/navigation.ts",
+          "to": "packages/codegen/src/navigation.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/navigation.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/navigation.ts",
+          "to": "packages/codegen/src/model.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/site.ts",
+          "to": "packages/codegen/src/files/terms.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/terms.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/terms.ts",
+          "to": "packages/codegen/src/files/type-builders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/taxonomies.ts",
+          "to": "packages/codegen/src/model.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/taxonomies.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/types.ts",
+          "to": "packages/codegen/src/render.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/types.ts",
+          "to": "packages/codegen/src/files/type-builders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/urls.ts",
+          "to": "packages/codegen/src/seo.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/files/urls.ts",
+          "to": "packages/codegen/src/files/terms.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/seo.ts",
+          "to": "packages/codegen/src/files/terms.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/codegen/src/term-lists.ts",
+          "to": "packages/codegen/src/seo.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "content-collections",
+      "nodes": [
+        {
+          "id": "packages/content-collections/src/callouts.ts",
+          "label": "callouts.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/callouts.ts"
+        },
+        {
+          "id": "packages/content-collections/src/code-groups.ts",
+          "label": "code-groups.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/code-groups.ts"
+        },
+        {
+          "id": "packages/content-collections/src/config.ts",
+          "label": "config.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/config.ts"
+        },
+        {
+          "id": "packages/content-collections/src/external-links.ts",
+          "label": "external-links.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/external-links.ts"
+        },
+        {
+          "id": "packages/content-collections/src/figures.ts",
+          "label": "figures.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/figures.ts"
+        },
+        {
+          "id": "packages/content-collections/src/headings.ts",
+          "label": "headings.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/headings.ts"
+        },
+        {
+          "id": "packages/content-collections/src/image-files.ts",
+          "label": "image-files.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/image-files.ts"
+        },
+        {
+          "id": "packages/content-collections/src/llm-exclude.ts",
+          "label": "llm-exclude.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/llm-exclude.ts"
+        },
+        {
+          "id": "packages/content-collections/src/mdx.ts",
+          "label": "mdx.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/mdx.ts"
+        },
+        {
+          "id": "packages/content-collections/src/mdx-literals.ts",
+          "label": "mdx-literals.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/mdx-literals.ts"
+        },
+        {
+          "id": "packages/content-collections/src/mdx-pool.ts",
+          "label": "mdx-pool.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/mdx-pool.ts"
+        },
+        {
+          "id": "packages/content-collections/src/plugins-fingerprint.ts",
+          "label": "plugins-fingerprint.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/plugins-fingerprint.ts"
+        },
+        {
+          "id": "packages/content-collections/src/session.ts",
+          "label": "session.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/session.ts"
+        },
+        {
+          "id": "packages/content-collections/src/image-sizes.ts",
+          "label": "image-sizes.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/image-sizes.ts"
+        },
+        {
+          "id": "packages/content-collections/src/images.ts",
+          "label": "images.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/images.ts"
+        },
+        {
+          "id": "packages/content-collections/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/index.ts"
+        },
+        {
+          "id": "packages/content-collections/src/schema-issues.ts",
+          "label": "schema-issues.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/schema-issues.ts"
+        },
+        {
+          "id": "packages/content-collections/src/static-mdx.ts",
+          "label": "static-mdx.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/static-mdx.ts"
+        },
+        {
+          "id": "packages/content-collections/src/sync-plan.ts",
+          "label": "sync-plan.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/sync-plan.ts"
+        },
+        {
+          "id": "packages/content-collections/src/watcher.ts",
+          "label": "watcher.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/watcher.ts"
+        },
+        {
+          "id": "packages/content-collections/src/llms.ts",
+          "label": "llms.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/llms.ts"
+        },
+        {
+          "id": "packages/content-collections/src/mdx-worker.ts",
+          "label": "mdx-worker.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/mdx-worker.ts"
+        },
+        {
+          "id": "packages/content-collections/src/shiki.ts",
+          "label": "shiki.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/content-collections/src/shiki.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/content-collections/src/config.ts",
+          "to": "packages/content-collections/src/mdx.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/headings.ts",
+          "to": "packages/content-collections/src/image-files.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/callouts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/code-groups.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/external-links.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/figures.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/headings.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/llm-exclude.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/mdx-literals.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/mdx-pool.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/plugins-fingerprint.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx.ts",
+          "to": "packages/content-collections/src/session.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/session.ts",
+          "to": "packages/content-collections/src/mdx-pool.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/image-sizes.ts",
+          "to": "packages/content-collections/src/headings.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/image-sizes.ts",
+          "to": "packages/content-collections/src/image-files.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/images.ts",
+          "to": "packages/content-collections/src/image-sizes.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/index.ts",
+          "to": "packages/content-collections/src/config.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/content-collections/src/index.ts",
+          "to": "packages/content-collections/src/schema-issues.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/index.ts",
+          "to": "packages/content-collections/src/static-mdx.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/index.ts",
+          "to": "packages/content-collections/src/sync-plan.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/index.ts",
+          "to": "packages/content-collections/src/watcher.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/static-mdx.ts",
+          "to": "packages/content-collections/src/mdx-literals.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/llms.ts",
+          "to": "packages/content-collections/src/mdx-literals.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/llms.ts",
+          "to": "packages/content-collections/src/mdx.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/content-collections/src/mdx-worker.ts",
+          "to": "packages/content-collections/src/session.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "core",
+      "nodes": [
+        {
+          "id": "packages/core/src/config.ts",
+          "label": "config.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/config.ts"
+        },
+        {
+          "id": "packages/core/src/content/ports.ts",
+          "label": "ports.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/ports.ts"
+        },
+        {
+          "id": "packages/core/src/shared/diagnostics.ts",
+          "label": "diagnostics.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/diagnostics.ts"
+        },
+        {
+          "id": "packages/core/src/shared/result.ts",
+          "label": "result.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/result.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/code-groups.ts",
+          "label": "code-groups.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/code-groups.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/collection.ts",
+          "label": "collection.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/collection.ts"
+        },
+        {
+          "id": "packages/core/src/shared/inherit-field.ts",
+          "label": "inherit-field.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/inherit-field.ts"
+        },
+        {
+          "id": "packages/core/src/shared/names.ts",
+          "label": "names.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/names.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/grammar.ts",
+          "label": "grammar.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/grammar.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/locales.ts",
+          "label": "locales.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/locales.ts"
+        },
+        {
+          "id": "packages/core/src/shared/records.ts",
+          "label": "records.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/records.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/mdx-evaluation.ts",
+          "label": "mdx-evaluation.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/mdx-evaluation.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/taxonomy.ts",
+          "label": "taxonomy.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/taxonomy.ts"
+        },
+        {
+          "id": "packages/core/src/paths/parse/context.ts",
+          "label": "context.ts",
+          "group": "paths/parse/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/parse/context.ts"
+        },
+        {
+          "id": "packages/core/src/paths/url.ts",
+          "label": "url.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/url.ts"
+        },
+        {
+          "id": "packages/core/src/paths/descriptor.ts",
+          "label": "descriptor.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/descriptor.ts"
+        },
+        {
+          "id": "packages/core/src/content/assemble.ts",
+          "label": "assemble.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/assemble.ts"
+        },
+        {
+          "id": "packages/core/src/paths/analyze.ts",
+          "label": "analyze.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/analyze.ts"
+        },
+        {
+          "id": "packages/core/src/shared/suggest.ts",
+          "label": "suggest.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/suggest.ts"
+        },
+        {
+          "id": "packages/core/src/paths/entry-path.ts",
+          "label": "entry-path.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/entry-path.ts"
+        },
+        {
+          "id": "packages/core/src/paths/folders.ts",
+          "label": "folders.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/folders.ts"
+        },
+        {
+          "id": "packages/core/src/paths/parse.ts",
+          "label": "parse.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/parse.ts"
+        },
+        {
+          "id": "packages/core/src/paths/parse/checks.ts",
+          "label": "checks.ts",
+          "group": "paths/parse/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/parse/checks.ts"
+        },
+        {
+          "id": "packages/core/src/paths/parse/describe.ts",
+          "label": "describe.ts",
+          "group": "paths/parse/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/parse/describe.ts"
+        },
+        {
+          "id": "packages/core/src/paths/parse/shape.ts",
+          "label": "shape.ts",
+          "group": "paths/parse/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/parse/shape.ts"
+        },
+        {
+          "id": "packages/core/src/shared/dates.ts",
+          "label": "dates.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/dates.ts"
+        },
+        {
+          "id": "packages/core/src/shared/robots.ts",
+          "label": "robots.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/robots.ts"
+        },
+        {
+          "id": "packages/core/src/content/published-time.ts",
+          "label": "published-time.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/published-time.ts"
+        },
+        {
+          "id": "packages/core/src/content/related-key.ts",
+          "label": "related-key.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/related-key.ts"
+        },
+        {
+          "id": "packages/core/src/content/images.ts",
+          "label": "images.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/images.ts"
+        },
+        {
+          "id": "packages/core/src/content/code.ts",
+          "label": "code.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/code.ts"
+        },
+        {
+          "id": "packages/core/src/content/last-modified.ts",
+          "label": "last-modified.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/last-modified.ts"
+        },
+        {
+          "id": "packages/core/src/content/links.ts",
+          "label": "links.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/links.ts"
+        },
+        {
+          "id": "packages/core/src/paths/redirects.ts",
+          "label": "redirects.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/redirects.ts"
+        },
+        {
+          "id": "packages/core/src/content/term-pages.ts",
+          "label": "term-pages.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/term-pages.ts"
+        },
+        {
+          "id": "packages/core/src/content/load.ts",
+          "label": "load.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/load.ts"
+        },
+        {
+          "id": "packages/core/src/content/canonical.ts",
+          "label": "canonical.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/canonical.ts"
+        },
+        {
+          "id": "packages/core/src/content/declared.ts",
+          "label": "declared.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/declared.ts"
+        },
+        {
+          "id": "packages/core/src/content/inherit.ts",
+          "label": "inherit.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/inherit.ts"
+        },
+        {
+          "id": "packages/core/src/content/routes.ts",
+          "label": "routes.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/routes.ts"
+        },
+        {
+          "id": "packages/core/src/content/reading.ts",
+          "label": "reading.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/reading.ts"
+        },
+        {
+          "id": "packages/core/src/content/related.ts",
+          "label": "related.ts",
+          "group": "content/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/content/related.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/json-schema.ts",
+          "label": "json-schema.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/json-schema.ts"
+        },
+        {
+          "id": "packages/core/src/declarations/presets.ts",
+          "label": "presets.ts",
+          "group": "declarations/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/declarations/presets.ts"
+        },
+        {
+          "id": "packages/core/src/messages/code-groups.ts",
+          "label": "code-groups.ts",
+          "group": "messages/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/messages/code-groups.ts"
+        },
+        {
+          "id": "packages/core/src/messages/content-tree.ts",
+          "label": "content-tree.ts",
+          "group": "messages/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/messages/content-tree.ts"
+        },
+        {
+          "id": "packages/core/src/paths/migration.ts",
+          "label": "migration.ts",
+          "group": "paths/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/paths/migration.ts"
+        },
+        {
+          "id": "packages/core/src/shared/pagefind.ts",
+          "label": "pagefind.ts",
+          "group": "shared/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/core/src/shared/pagefind.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/core/src/config.ts",
+          "to": "packages/core/src/content/ports.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/config.ts",
+          "to": "packages/core/src/declarations/code-groups.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/config.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/config.ts",
+          "to": "packages/core/src/declarations/mdx-evaluation.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/config.ts",
+          "to": "packages/core/src/declarations/taxonomy.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/config.ts",
+          "to": "packages/core/src/paths/parse/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/config.ts",
+          "to": "packages/core/src/paths/url.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/ports.ts",
+          "to": "packages/core/src/shared/diagnostics.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/ports.ts",
+          "to": "packages/core/src/shared/result.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/collection.ts",
+          "to": "packages/core/src/shared/inherit-field.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/collection.ts",
+          "to": "packages/core/src/shared/names.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/collection.ts",
+          "to": "packages/core/src/declarations/grammar.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/locales.ts",
+          "to": "packages/core/src/shared/records.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/taxonomy.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/context.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/context.ts",
+          "to": "packages/core/src/declarations/locales.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/context.ts",
+          "to": "packages/core/src/shared/diagnostics.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/context.ts",
+          "to": "packages/core/src/shared/result.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/url.ts",
+          "to": "packages/core/src/declarations/locales.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/url.ts",
+          "to": "packages/core/src/shared/names.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/url.ts",
+          "to": "packages/core/src/paths/descriptor.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/assemble.ts",
+          "to": "packages/core/src/declarations/taxonomy.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/assemble.ts",
+          "to": "packages/core/src/paths/analyze.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/assemble.ts",
+          "to": "packages/core/src/shared/robots.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/assemble.ts",
+          "to": "packages/core/src/content/ports.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/assemble.ts",
+          "to": "packages/core/src/content/published-time.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/assemble.ts",
+          "to": "packages/core/src/content/related-key.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/analyze.ts",
+          "to": "packages/core/src/paths/entry-path.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/analyze.ts",
+          "to": "packages/core/src/paths/folders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/analyze.ts",
+          "to": "packages/core/src/paths/parse.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/entry-path.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/entry-path.ts",
+          "to": "packages/core/src/declarations/locales.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/folders.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/folders.ts",
+          "to": "packages/core/src/paths/url.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse.ts",
+          "to": "packages/core/src/paths/parse/checks.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse.ts",
+          "to": "packages/core/src/paths/parse/describe.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse.ts",
+          "to": "packages/core/src/paths/parse/shape.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/checks.ts",
+          "to": "packages/core/src/shared/names.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/checks.ts",
+          "to": "packages/core/src/paths/parse/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/describe.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/describe.ts",
+          "to": "packages/core/src/paths/descriptor.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/describe.ts",
+          "to": "packages/core/src/paths/parse/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/describe.ts",
+          "to": "packages/core/src/paths/parse/shape.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/shape.ts",
+          "to": "packages/core/src/shared/suggest.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/parse/shape.ts",
+          "to": "packages/core/src/paths/parse/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/published-time.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/published-time.ts",
+          "to": "packages/core/src/paths/descriptor.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/published-time.ts",
+          "to": "packages/core/src/shared/dates.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/images.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/images.ts",
+          "to": "packages/core/src/content/code.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/links.ts",
+          "to": "packages/core/src/paths/folders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/links.ts",
+          "to": "packages/core/src/paths/redirects.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/links.ts",
+          "to": "packages/core/src/shared/suggest.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/links.ts",
+          "to": "packages/core/src/content/code.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/links.ts",
+          "to": "packages/core/src/content/term-pages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/term-pages.ts",
+          "to": "packages/core/src/declarations/taxonomy.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/term-pages.ts",
+          "to": "packages/core/src/paths/url.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/term-pages.ts",
+          "to": "packages/core/src/shared/diagnostics.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/term-pages.ts",
+          "to": "packages/core/src/content/assemble.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/load.ts",
+          "to": "packages/core/src/content/assemble.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/load.ts",
+          "to": "packages/core/src/content/canonical.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/load.ts",
+          "to": "packages/core/src/content/declared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/load.ts",
+          "to": "packages/core/src/content/inherit.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/load.ts",
+          "to": "packages/core/src/content/routes.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/load.ts",
+          "to": "packages/core/src/content/term-pages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/canonical.ts",
+          "to": "packages/core/src/shared/diagnostics.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/canonical.ts",
+          "to": "packages/core/src/shared/suggest.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/canonical.ts",
+          "to": "packages/core/src/content/term-pages.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/declared.ts",
+          "to": "packages/core/src/declarations/taxonomy.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/declared.ts",
+          "to": "packages/core/src/paths/analyze.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/declared.ts",
+          "to": "packages/core/src/paths/parse/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/declared.ts",
+          "to": "packages/core/src/shared/suggest.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/inherit.ts",
+          "to": "packages/core/src/declarations/collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/inherit.ts",
+          "to": "packages/core/src/declarations/locales.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/inherit.ts",
+          "to": "packages/core/src/paths/descriptor.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/inherit.ts",
+          "to": "packages/core/src/shared/diagnostics.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/inherit.ts",
+          "to": "packages/core/src/shared/inherit-field.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/inherit.ts",
+          "to": "packages/core/src/shared/result.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/inherit.ts",
+          "to": "packages/core/src/shared/suggest.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/routes.ts",
+          "to": "packages/core/src/shared/diagnostics.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/routes.ts",
+          "to": "packages/core/src/content/term-pages.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/reading.ts",
+          "to": "packages/core/src/content/code.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/content/related.ts",
+          "to": "packages/core/src/content/assemble.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/json-schema.ts",
+          "to": "packages/core/src/declarations/taxonomy.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/presets.ts",
+          "to": "packages/core/src/declarations/grammar.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/declarations/presets.ts",
+          "to": "packages/core/src/declarations/taxonomy.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/messages/code-groups.ts",
+          "to": "packages/core/src/declarations/code-groups.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/messages/content-tree.ts",
+          "to": "packages/core/src/declarations/code-groups.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/messages/content-tree.ts",
+          "to": "packages/core/src/declarations/taxonomy.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/messages/content-tree.ts",
+          "to": "packages/core/src/paths/descriptor.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/messages/content-tree.ts",
+          "to": "packages/core/src/shared/diagnostics.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/migration.ts",
+          "to": "packages/core/src/paths/analyze.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/core/src/paths/migration.ts",
+          "to": "packages/core/src/paths/redirects.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "create-figatellultimate",
+      "nodes": [
+        {
+          "id": "packages/create-figatellultimate/src/args.ts",
+          "label": "args.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/args.ts"
+        },
+        {
+          "id": "packages/create-figatellultimate/src/install.ts",
+          "label": "install.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/install.ts"
+        },
+        {
+          "id": "packages/create-figatellultimate/src/bin.ts",
+          "label": "bin.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/bin.ts"
+        },
+        {
+          "id": "packages/create-figatellultimate/src/main.ts",
+          "label": "main.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/main.ts"
+        },
+        {
+          "id": "packages/create-figatellultimate/src/folder.ts",
+          "label": "folder.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/folder.ts"
+        },
+        {
+          "id": "packages/create-figatellultimate/src/output.ts",
+          "label": "output.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/output.ts"
+        },
+        {
+          "id": "packages/create-figatellultimate/src/prompts.ts",
+          "label": "prompts.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/prompts.ts"
+        },
+        {
+          "id": "packages/create-figatellultimate/src/questions.ts",
+          "label": "questions.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/create-figatellultimate/src/questions.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/create-figatellultimate/src/args.ts",
+          "to": "packages/create-figatellultimate/src/install.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/create-figatellultimate/src/bin.ts",
+          "to": "packages/create-figatellultimate/src/main.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/create-figatellultimate/src/main.ts",
+          "to": "packages/create-figatellultimate/src/args.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/create-figatellultimate/src/main.ts",
+          "to": "packages/create-figatellultimate/src/output.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/create-figatellultimate/src/main.ts",
+          "to": "packages/create-figatellultimate/src/prompts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/create-figatellultimate/src/prompts.ts",
+          "to": "packages/create-figatellultimate/src/questions.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/create-figatellultimate/src/questions.ts",
+          "to": "packages/create-figatellultimate/src/args.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/create-figatellultimate/src/questions.ts",
+          "to": "packages/create-figatellultimate/src/folder.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "dismiss",
+      "nodes": [
+        {
+          "id": "packages/dismiss/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/dismiss/src/index.ts"
+        },
+        {
+          "id": "packages/dismiss/src/react/index.ts",
+          "label": "index.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/dismiss/src/react/index.ts"
+        },
+        {
+          "id": "packages/dismiss/src/react/use-popup-state.ts",
+          "label": "use-popup-state.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/dismiss/src/react/use-popup-state.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/dismiss/src/react/index.ts",
+          "to": "packages/dismiss/src/index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/dismiss/src/react/index.ts",
+          "to": "packages/dismiss/src/react/use-popup-state.ts",
+          "types": false,
+          "exports": true
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "facets",
+      "nodes": [
+        {
+          "id": "packages/facets/src/batches.ts",
+          "label": "batches.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/batches.ts"
+        },
+        {
+          "id": "packages/facets/src/codec.ts",
+          "label": "codec.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/codec.ts"
+        },
+        {
+          "id": "packages/facets/src/page-number.ts",
+          "label": "page-number.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/page-number.ts"
+        },
+        {
+          "id": "packages/facets/src/types.ts",
+          "label": "types.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/types.ts"
+        },
+        {
+          "id": "packages/facets/src/index-strategy.ts",
+          "label": "index-strategy.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/index-strategy.ts"
+        },
+        {
+          "id": "packages/facets/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/index.ts"
+        },
+        {
+          "id": "packages/facets/src/paged.ts",
+          "label": "paged.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/paged.ts"
+        },
+        {
+          "id": "packages/facets/src/pagination.ts",
+          "label": "pagination.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/pagination.ts"
+        },
+        {
+          "id": "packages/facets/src/reconcile.ts",
+          "label": "reconcile.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/reconcile.ts"
+        },
+        {
+          "id": "packages/facets/src/react/batch-scroll-context.ts",
+          "label": "batch-scroll-context.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/batch-scroll-context.ts"
+        },
+        {
+          "id": "packages/facets/src/react/components/batch-pagination-layout.tsx",
+          "label": "batch-pagination-layout.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/batch-pagination-layout.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/use-batch-pagination.ts",
+          "label": "use-batch-pagination.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/use-batch-pagination.ts"
+        },
+        {
+          "id": "packages/facets/src/react/use-faceted-collection.ts",
+          "label": "use-faceted-collection.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/use-faceted-collection.ts"
+        },
+        {
+          "id": "packages/facets/src/react/components/page-select.tsx",
+          "label": "page-select.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/page-select.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/context.ts",
+          "label": "context.ts",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/context.ts"
+        },
+        {
+          "id": "packages/facets/src/react/components/pagination-links.tsx",
+          "label": "pagination-links.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/pagination-links.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/batch-pagination.tsx",
+          "label": "batch-pagination.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/batch-pagination.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/pagination-ellipsis.tsx",
+          "label": "pagination-ellipsis.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/pagination-ellipsis.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/menu-navigation.ts",
+          "label": "menu-navigation.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/menu-navigation.ts"
+        },
+        {
+          "id": "packages/facets/src/react/components/batch-status.tsx",
+          "label": "batch-status.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/batch-status.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/facet-options-context.ts",
+          "label": "facet-options-context.ts",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/facet-options-context.ts"
+        },
+        {
+          "id": "packages/facets/src/react/components/facet-options-parts.tsx",
+          "label": "facet-options-parts.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/facet-options-parts.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/facet-options.tsx",
+          "label": "facet-options.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/facet-options.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/facets-reset.tsx",
+          "label": "facets-reset.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/facets-reset.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/lazy-batch-pagination.tsx",
+          "label": "lazy-batch-pagination.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/lazy-batch-pagination.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/lazy-resilient.ts",
+          "label": "lazy-resilient.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/lazy-resilient.ts"
+        },
+        {
+          "id": "packages/facets/src/react/use-idle-preload.ts",
+          "label": "use-idle-preload.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/use-idle-preload.ts"
+        },
+        {
+          "id": "packages/facets/src/react/use-responsive-batches.ts",
+          "label": "use-responsive-batches.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/use-responsive-batches.ts"
+        },
+        {
+          "id": "packages/facets/src/react/media.ts",
+          "label": "media.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/media.ts"
+        },
+        {
+          "id": "packages/facets/src/react/use-batch-restoration.ts",
+          "label": "use-batch-restoration.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/use-batch-restoration.ts"
+        },
+        {
+          "id": "packages/facets/src/react/components/pagination-menus.ts",
+          "label": "pagination-menus.ts",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/pagination-menus.ts"
+        },
+        {
+          "id": "packages/facets/src/react/components/listing-options.tsx",
+          "label": "listing-options.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/listing-options.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/pagination.tsx",
+          "label": "pagination.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/pagination.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/responsive-batch-list.tsx",
+          "label": "responsive-batch-list.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/responsive-batch-list.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/components/sort-select.tsx",
+          "label": "sort-select.tsx",
+          "group": "react/components/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/components/sort-select.tsx"
+        },
+        {
+          "id": "packages/facets/src/react/idle.ts",
+          "label": "idle.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/idle.ts"
+        },
+        {
+          "id": "packages/facets/src/react/pagination-labels.ts",
+          "label": "pagination-labels.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/pagination-labels.ts"
+        },
+        {
+          "id": "packages/facets/src/react/use-index-chunks.ts",
+          "label": "use-index-chunks.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/use-index-chunks.ts"
+        },
+        {
+          "id": "packages/facets/src/react/use-paged-collection.ts",
+          "label": "use-paged-collection.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/facets/src/react/use-paged-collection.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/facets/src/codec.ts",
+          "to": "packages/facets/src/page-number.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/codec.ts",
+          "to": "packages/facets/src/types.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/index.ts",
+          "to": "packages/facets/src/batches.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/facets/src/index.ts",
+          "to": "packages/facets/src/codec.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/index.ts",
+          "to": "packages/facets/src/index-strategy.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/facets/src/index.ts",
+          "to": "packages/facets/src/paged.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/facets/src/index.ts",
+          "to": "packages/facets/src/pagination.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/facets/src/index.ts",
+          "to": "packages/facets/src/reconcile.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/paged.ts",
+          "to": "packages/facets/src/codec.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/paged.ts",
+          "to": "packages/facets/src/page-number.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/reconcile.ts",
+          "to": "packages/facets/src/types.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/batch-pagination-layout.tsx",
+          "to": "packages/facets/src/react/use-batch-pagination.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/batch-pagination-layout.tsx",
+          "to": "packages/facets/src/react/components/page-select.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/batch-pagination-layout.tsx",
+          "to": "packages/facets/src/react/components/pagination-links.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-batch-pagination.ts",
+          "to": "packages/facets/src/index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-batch-pagination.ts",
+          "to": "packages/facets/src/react/use-faceted-collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-faceted-collection.ts",
+          "to": "packages/facets/src/index.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/page-select.tsx",
+          "to": "packages/facets/src/react/use-faceted-collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/page-select.tsx",
+          "to": "packages/facets/src/react/components/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination-links.tsx",
+          "to": "packages/facets/src/index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination-links.tsx",
+          "to": "packages/facets/src/react/use-faceted-collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination-links.tsx",
+          "to": "packages/facets/src/react/components/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/batch-pagination.tsx",
+          "to": "packages/facets/src/react/components/batch-pagination-layout.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/batch-pagination.tsx",
+          "to": "packages/facets/src/react/components/page-select.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/batch-pagination.tsx",
+          "to": "packages/facets/src/react/components/pagination-ellipsis.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination-ellipsis.tsx",
+          "to": "packages/facets/src/react/menu-navigation.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination-ellipsis.tsx",
+          "to": "packages/facets/src/react/components/pagination-links.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/facet-options-context.ts",
+          "to": "packages/facets/src/react/use-faceted-collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/facet-options-context.ts",
+          "to": "packages/facets/src/react/components/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/facet-options-parts.tsx",
+          "to": "packages/facets/src/react/components/facet-options-context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/facet-options.tsx",
+          "to": "packages/facets/src/react/components/facet-options-parts.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/facets-reset.tsx",
+          "to": "packages/facets/src/react/use-faceted-collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/lazy-batch-pagination.tsx",
+          "to": "packages/facets/src/react/lazy-resilient.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/lazy-batch-pagination.tsx",
+          "to": "packages/facets/src/react/use-idle-preload.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/lazy-batch-pagination.tsx",
+          "to": "packages/facets/src/react/components/batch-pagination-layout.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/lazy-batch-pagination.tsx",
+          "to": "packages/facets/src/react/components/pagination-menus.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-idle-preload.ts",
+          "to": "packages/facets/src/react/use-responsive-batches.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-responsive-batches.ts",
+          "to": "packages/facets/src/react/media.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-responsive-batches.ts",
+          "to": "packages/facets/src/react/use-batch-restoration.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-batch-restoration.ts",
+          "to": "packages/facets/src/react/batch-scroll-context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination-menus.ts",
+          "to": "packages/facets/src/react/components/page-select.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination-menus.ts",
+          "to": "packages/facets/src/react/components/pagination-ellipsis.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/listing-options.tsx",
+          "to": "packages/facets/src/react/components/facet-options.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/pagination.tsx",
+          "to": "packages/facets/src/react/components/pagination-ellipsis.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/responsive-batch-list.tsx",
+          "to": "packages/facets/src/react/use-responsive-batches.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/responsive-batch-list.tsx",
+          "to": "packages/facets/src/react/components/batch-status.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/sort-select.tsx",
+          "to": "packages/facets/src/react/use-faceted-collection.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/components/sort-select.tsx",
+          "to": "packages/facets/src/react/components/context.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/pagination-labels.ts",
+          "to": "packages/facets/src/react/components/page-select.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/pagination-labels.ts",
+          "to": "packages/facets/src/react/components/pagination.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-index-chunks.ts",
+          "to": "packages/facets/src/react/idle.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-paged-collection.ts",
+          "to": "packages/facets/src/index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-paged-collection.ts",
+          "to": "packages/facets/src/react/idle.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/facets/src/react/use-paged-collection.ts",
+          "to": "packages/facets/src/react/use-faceted-collection.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "fs-node",
+      "nodes": [
+        {
+          "id": "packages/fs-node/src/file-writer.ts",
+          "label": "file-writer.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/fs-node/src/file-writer.ts"
+        },
+        {
+          "id": "packages/fs-node/src/errors.ts",
+          "label": "errors.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/fs-node/src/errors.ts"
+        },
+        {
+          "id": "packages/fs-node/src/last-modified.ts",
+          "label": "last-modified.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/fs-node/src/last-modified.ts"
+        },
+        {
+          "id": "packages/fs-node/src/path-lister.ts",
+          "label": "path-lister.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/fs-node/src/path-lister.ts"
+        },
+        {
+          "id": "packages/fs-node/src/renames.ts",
+          "label": "renames.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/fs-node/src/renames.ts"
+        },
+        {
+          "id": "packages/fs-node/src/next-build.ts",
+          "label": "next-build.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/fs-node/src/next-build.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/fs-node/src/file-writer.ts",
+          "to": "packages/fs-node/src/errors.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/fs-node/src/path-lister.ts",
+          "to": "packages/fs-node/src/errors.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "messages",
+      "nodes": [
+        {
+          "id": "packages/messages/src/analyze.ts",
+          "label": "analyze.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/messages/src/analyze.ts"
+        },
+        {
+          "id": "packages/messages/src/diagnostics.ts",
+          "label": "diagnostics.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/messages/src/diagnostics.ts"
+        },
+        {
+          "id": "packages/messages/src/model.ts",
+          "label": "model.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/messages/src/model.ts"
+        },
+        {
+          "id": "packages/messages/src/icu.ts",
+          "label": "icu.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/messages/src/icu.ts"
+        },
+        {
+          "id": "packages/messages/src/navigation.ts",
+          "label": "navigation.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/messages/src/navigation.ts"
+        },
+        {
+          "id": "packages/messages/src/unused.ts",
+          "label": "unused.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/messages/src/unused.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/messages/src/analyze.ts",
+          "to": "packages/messages/src/icu.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/messages/src/diagnostics.ts",
+          "to": "packages/messages/src/model.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/messages/src/icu.ts",
+          "to": "packages/messages/src/diagnostics.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/messages/src/navigation.ts",
+          "to": "packages/messages/src/diagnostics.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/messages/src/unused.ts",
+          "to": "packages/messages/src/diagnostics.ts",
+          "types": true,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "next16",
+      "nodes": [
+        {
+          "id": "packages/next16/src/build.ts",
+          "label": "build.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/build.ts"
+        },
+        {
+          "id": "packages/next16/src/config.ts",
+          "label": "config.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/config.ts"
+        },
+        {
+          "id": "packages/next16/src/facets.ts",
+          "label": "facets.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/facets.ts"
+        },
+        {
+          "id": "packages/next16/src/feed-posts.ts",
+          "label": "feed-posts.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/feed-posts.ts"
+        },
+        {
+          "id": "packages/next16/src/images.ts",
+          "label": "images.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/images.ts"
+        },
+        {
+          "id": "packages/next16/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/index.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/archive-list.tsx",
+          "label": "archive-list.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/archive-list.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/next-interop.ts",
+          "label": "next-interop.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/next-interop.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/pagination.tsx",
+          "label": "pagination.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/pagination.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/section-loaders.ts",
+          "label": "section-loaders.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/section-loaders.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/archive-pages.tsx",
+          "label": "archive-pages.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/archive-pages.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/lists.ts",
+          "label": "lists.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/lists.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/blog-views.tsx",
+          "label": "blog-views.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/blog-views.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/blog-labels.ts",
+          "label": "blog-labels.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/blog-labels.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/blog-listing-views.tsx",
+          "label": "blog-listing-views.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/blog-listing-views.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/blog-loaders.ts",
+          "label": "blog-loaders.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/blog-loaders.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/post-card.tsx",
+          "label": "post-card.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/post-card.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/section-list.tsx",
+          "label": "section-list.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/section-list.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/blog-pages.tsx",
+          "label": "blog-pages.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/blog-pages.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/site-shell.tsx",
+          "label": "site-shell.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/site-shell.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/blog-post.tsx",
+          "label": "blog-post.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/blog-post.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/blog.ts",
+          "label": "blog.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/blog.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/create-blog.tsx",
+          "label": "create-blog.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/create-blog.tsx"
+        },
+        {
+          "id": "packages/next16/src/pages.ts",
+          "label": "pages.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/pages.ts"
+        },
+        {
+          "id": "packages/next16/src/routes.ts",
+          "label": "routes.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/routes.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/create-site.tsx",
+          "label": "create-site.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/create-site.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/entry-page.tsx",
+          "label": "entry-page.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/entry-page.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/loaded-entry.ts",
+          "label": "loaded-entry.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/loaded-entry.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/routes.ts",
+          "label": "routes.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/routes.ts"
+        },
+        {
+          "id": "packages/next16/src/listing-index.ts",
+          "label": "listing-index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/listing-index.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/required-messages.ts",
+          "label": "required-messages.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/required-messages.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/locale-document.tsx",
+          "label": "locale-document.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/locale-document.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/error-page.tsx",
+          "label": "error-page.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/error-page.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/ui-provider.tsx",
+          "label": "ui-provider.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/ui-provider.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/mdx-components.tsx",
+          "label": "mdx-components.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/mdx-components.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/site-footer.tsx",
+          "label": "site-footer.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/site-footer.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/site-header.tsx",
+          "label": "site-header.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/site-header.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/header-bar.tsx",
+          "label": "header-bar.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/header-bar.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/create-sections.tsx",
+          "label": "create-sections.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/create-sections.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/section-pages.tsx",
+          "label": "section-pages.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/section-pages.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/global-error.tsx",
+          "label": "global-error.tsx",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/global-error.tsx"
+        },
+        {
+          "id": "packages/next16/src/kit/header.ts",
+          "label": "header.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/header.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/lazy-lists.ts",
+          "label": "lazy-lists.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/lazy-lists.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/mdx.ts",
+          "label": "mdx.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/mdx.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/messages.ts",
+          "label": "messages.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/messages.ts"
+        },
+        {
+          "id": "packages/next16/src/kit/sections.ts",
+          "label": "sections.ts",
+          "group": "kit/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/kit/sections.ts"
+        },
+        {
+          "id": "packages/next16/src/next-dynamic.d.ts",
+          "label": "next-dynamic.d.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/next-dynamic.d.ts"
+        },
+        {
+          "id": "packages/next16/src/themes.ts",
+          "label": "themes.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/next16/src/themes.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/next16/src/kit/archive-list.tsx",
+          "to": "packages/next16/src/facets.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/archive-list.tsx",
+          "to": "packages/next16/src/kit/next-interop.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/archive-list.tsx",
+          "to": "packages/next16/src/kit/pagination.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/archive-list.tsx",
+          "to": "packages/next16/src/kit/section-loaders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/archive-pages.tsx",
+          "to": "packages/next16/src/kit/lists.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/lists.ts",
+          "to": "packages/next16/src/kit/archive-list.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/lists.ts",
+          "to": "packages/next16/src/kit/blog-views.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/lists.ts",
+          "to": "packages/next16/src/kit/section-list.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-views.tsx",
+          "to": "packages/next16/src/facets.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-views.tsx",
+          "to": "packages/next16/src/kit/blog-labels.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-views.tsx",
+          "to": "packages/next16/src/kit/blog-listing-views.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-views.tsx",
+          "to": "packages/next16/src/kit/next-interop.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-views.tsx",
+          "to": "packages/next16/src/kit/post-card.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-labels.ts",
+          "to": "packages/next16/src/kit/blog-listing-views.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-listing-views.tsx",
+          "to": "packages/next16/src/kit/blog-loaders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/section-list.tsx",
+          "to": "packages/next16/src/facets.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/section-list.tsx",
+          "to": "packages/next16/src/kit/pagination.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/section-list.tsx",
+          "to": "packages/next16/src/kit/section-loaders.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-pages.tsx",
+          "to": "packages/next16/src/images.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-pages.tsx",
+          "to": "packages/next16/src/kit/site-shell.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog-pages.tsx",
+          "to": "packages/next16/src/kit/lists.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/blog.ts",
+          "to": "packages/next16/src/kit/create-blog.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-blog.tsx",
+          "to": "packages/next16/src/pages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-blog.tsx",
+          "to": "packages/next16/src/routes.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-blog.tsx",
+          "to": "packages/next16/src/kit/blog-pages.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-blog.tsx",
+          "to": "packages/next16/src/kit/blog-post.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-blog.tsx",
+          "to": "packages/next16/src/kit/create-site.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-blog.tsx",
+          "to": "packages/next16/src/kit/loaded-entry.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/pages.ts",
+          "to": "packages/next16/src/index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/pages.ts",
+          "to": "packages/next16/src/routes.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/routes.ts",
+          "to": "packages/next16/src/feed-posts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/images.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/pages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/kit/entry-page.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/kit/loaded-entry.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/kit/locale-document.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/kit/mdx-components.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/kit/site-footer.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-site.tsx",
+          "to": "packages/next16/src/kit/site-header.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/entry-page.tsx",
+          "to": "packages/next16/src/kit/site-shell.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/loaded-entry.ts",
+          "to": "packages/next16/src/kit/routes.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/routes.ts",
+          "to": "packages/next16/src/index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/routes.ts",
+          "to": "packages/next16/src/listing-index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/routes.ts",
+          "to": "packages/next16/src/routes.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/routes.ts",
+          "to": "packages/next16/src/kit/required-messages.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/locale-document.tsx",
+          "to": "packages/next16/src/kit/ui-provider.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/error-page.tsx",
+          "to": "packages/next16/src/kit/next-interop.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/ui-provider.tsx",
+          "to": "packages/next16/src/kit/error-page.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/site-footer.tsx",
+          "to": "packages/next16/src/kit/next-interop.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/site-header.tsx",
+          "to": "packages/next16/src/kit/header-bar.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/header-bar.tsx",
+          "to": "packages/next16/src/facets.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/header-bar.tsx",
+          "to": "packages/next16/src/kit/next-interop.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-sections.tsx",
+          "to": "packages/next16/src/pages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-sections.tsx",
+          "to": "packages/next16/src/kit/archive-pages.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-sections.tsx",
+          "to": "packages/next16/src/kit/create-site.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-sections.tsx",
+          "to": "packages/next16/src/kit/loaded-entry.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/create-sections.tsx",
+          "to": "packages/next16/src/kit/section-pages.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/section-pages.tsx",
+          "to": "packages/next16/src/images.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/section-pages.tsx",
+          "to": "packages/next16/src/kit/lists.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/header.ts",
+          "to": "packages/next16/src/kit/site-header.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/lazy-lists.ts",
+          "to": "packages/next16/src/kit/archive-list.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/lazy-lists.ts",
+          "to": "packages/next16/src/kit/blog-views.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/lazy-lists.ts",
+          "to": "packages/next16/src/kit/section-list.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/mdx.ts",
+          "to": "packages/next16/src/kit/mdx-components.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/next16/src/kit/sections.ts",
+          "to": "packages/next16/src/kit/create-sections.tsx",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "pagefind",
+      "nodes": [
+        {
+          "id": "packages/pagefind/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/pagefind/src/index.ts"
+        },
+        {
+          "id": "packages/pagefind/src/markers.ts",
+          "label": "markers.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/pagefind/src/markers.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/pagefind/src/index.ts",
+          "to": "packages/pagefind/src/markers.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "scaffold",
+      "nodes": [
+        {
+          "id": "packages/scaffold/src/apply/apply.ts",
+          "label": "apply.ts",
+          "group": "apply/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/apply/apply.ts"
+        },
+        {
+          "id": "packages/scaffold/src/plan/resolve.ts",
+          "label": "resolve.ts",
+          "group": "plan/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/plan/resolve.ts"
+        },
+        {
+          "id": "packages/scaffold/src/features/define.ts",
+          "label": "define.ts",
+          "group": "features/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/features/define.ts"
+        },
+        {
+          "id": "packages/scaffold/src/features/edits.ts",
+          "label": "edits.ts",
+          "group": "features/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/features/edits.ts"
+        },
+        {
+          "id": "packages/scaffold/src/plan/diagnostics.ts",
+          "label": "diagnostics.ts",
+          "group": "plan/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/plan/diagnostics.ts"
+        },
+        {
+          "id": "packages/scaffold/src/plan/selection.ts",
+          "label": "selection.ts",
+          "group": "plan/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/plan/selection.ts"
+        },
+        {
+          "id": "packages/scaffold/src/apply/conflicts.ts",
+          "label": "conflicts.ts",
+          "group": "apply/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/apply/conflicts.ts"
+        },
+        {
+          "id": "packages/scaffold/src/apply/files.ts",
+          "label": "files.ts",
+          "group": "apply/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/apply/files.ts"
+        },
+        {
+          "id": "packages/scaffold/src/apply/manifest.ts",
+          "label": "manifest.ts",
+          "group": "apply/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/apply/manifest.ts"
+        },
+        {
+          "id": "packages/scaffold/src/apply/source.ts",
+          "label": "source.ts",
+          "group": "apply/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/apply/source.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/code.ts",
+          "label": "code.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/code.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/messages.ts",
+          "label": "messages.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/messages.ts"
+        },
+        {
+          "id": "packages/scaffold/src/apply/installed.ts",
+          "label": "installed.ts",
+          "group": "apply/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/apply/installed.ts"
+        },
+        {
+          "id": "packages/scaffold/src/apply/locale.ts",
+          "label": "locale.ts",
+          "group": "apply/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/apply/locale.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/locales.ts",
+          "label": "locales.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/locales.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/texts.ts",
+          "label": "texts.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/texts.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/registry.ts",
+          "label": "registry.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/registry.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/base.ts",
+          "label": "base.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/base.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/blog.ts",
+          "label": "blog.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/blog.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/search.ts",
+          "label": "search.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/search.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/landing.ts",
+          "label": "landing.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/landing.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/llms.ts",
+          "label": "llms.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/llms.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/pages.ts",
+          "label": "pages.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/pages.ts"
+        },
+        {
+          "id": "packages/scaffold/src/catalog/tailwind.ts",
+          "label": "tailwind.ts",
+          "group": "catalog/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/catalog/tailwind.ts"
+        },
+        {
+          "id": "packages/scaffold/src/describe.ts",
+          "label": "describe.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/describe.ts"
+        },
+        {
+          "id": "packages/scaffold/src/versions.ts",
+          "label": "versions.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/scaffold/src/versions.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/scaffold/src/apply/apply.ts",
+          "to": "packages/scaffold/src/plan/resolve.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/apply.ts",
+          "to": "packages/scaffold/src/apply/files.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/apply.ts",
+          "to": "packages/scaffold/src/apply/manifest.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/apply.ts",
+          "to": "packages/scaffold/src/apply/source.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/plan/resolve.ts",
+          "to": "packages/scaffold/src/plan/selection.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/features/define.ts",
+          "to": "packages/scaffold/src/features/edits.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/plan/selection.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/plan/selection.ts",
+          "to": "packages/scaffold/src/plan/diagnostics.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/source.ts",
+          "to": "packages/scaffold/src/catalog/messages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/source.ts",
+          "to": "packages/scaffold/src/features/edits.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/source.ts",
+          "to": "packages/scaffold/src/apply/conflicts.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/messages.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/messages.ts",
+          "to": "packages/scaffold/src/catalog/code.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/installed.ts",
+          "to": "packages/scaffold/src/apply/files.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/installed.ts",
+          "to": "packages/scaffold/src/apply/manifest.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/installed.ts",
+          "to": "packages/scaffold/src/apply/source.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/locale.ts",
+          "to": "packages/scaffold/src/catalog/locales.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/locale.ts",
+          "to": "packages/scaffold/src/catalog/texts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/apply/locale.ts",
+          "to": "packages/scaffold/src/apply/apply.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/locales.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/texts.ts",
+          "to": "packages/scaffold/src/catalog/messages.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/registry.ts",
+          "to": "packages/scaffold/src/catalog/base.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/registry.ts",
+          "to": "packages/scaffold/src/catalog/blog.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/registry.ts",
+          "to": "packages/scaffold/src/catalog/landing.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/registry.ts",
+          "to": "packages/scaffold/src/catalog/llms.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/registry.ts",
+          "to": "packages/scaffold/src/catalog/pages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/registry.ts",
+          "to": "packages/scaffold/src/catalog/tailwind.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/base.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/base.ts",
+          "to": "packages/scaffold/src/plan/selection.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/base.ts",
+          "to": "packages/scaffold/src/catalog/code.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/base.ts",
+          "to": "packages/scaffold/src/catalog/locales.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/base.ts",
+          "to": "packages/scaffold/src/catalog/texts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/blog.ts",
+          "to": "packages/scaffold/src/catalog/locales.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/blog.ts",
+          "to": "packages/scaffold/src/catalog/messages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/blog.ts",
+          "to": "packages/scaffold/src/catalog/search.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/blog.ts",
+          "to": "packages/scaffold/src/catalog/texts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/search.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/landing.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/landing.ts",
+          "to": "packages/scaffold/src/catalog/locales.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/landing.ts",
+          "to": "packages/scaffold/src/catalog/texts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/llms.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/llms.ts",
+          "to": "packages/scaffold/src/catalog/locales.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/llms.ts",
+          "to": "packages/scaffold/src/catalog/messages.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/llms.ts",
+          "to": "packages/scaffold/src/catalog/texts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/pages.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/pages.ts",
+          "to": "packages/scaffold/src/catalog/locales.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/pages.ts",
+          "to": "packages/scaffold/src/catalog/texts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/catalog/tailwind.ts",
+          "to": "packages/scaffold/src/features/define.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/describe.ts",
+          "to": "packages/scaffold/src/apply/conflicts.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/scaffold/src/describe.ts",
+          "to": "packages/scaffold/src/plan/diagnostics.ts",
+          "types": true,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "search",
+      "nodes": [
+        {
+          "id": "packages/search/src/react/search-box.tsx",
+          "label": "search-box.tsx",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/search-box.tsx"
+        },
+        {
+          "id": "packages/search/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/index.ts"
+        },
+        {
+          "id": "packages/search/src/safe-url.ts",
+          "label": "safe-url.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/safe-url.ts"
+        },
+        {
+          "id": "packages/search/src/react/grid-navigation.ts",
+          "label": "grid-navigation.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/grid-navigation.ts"
+        },
+        {
+          "id": "packages/search/src/react/media.ts",
+          "label": "media.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/media.ts"
+        },
+        {
+          "id": "packages/search/src/react/use-search.ts",
+          "label": "use-search.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/use-search.ts"
+        },
+        {
+          "id": "packages/search/src/react/search-dialog.tsx",
+          "label": "search-dialog.tsx",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/search-dialog.tsx"
+        },
+        {
+          "id": "packages/search/src/react/scripts.ts",
+          "label": "scripts.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/scripts.ts"
+        },
+        {
+          "id": "packages/search/src/react/search-labels.ts",
+          "label": "search-labels.ts",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/search-labels.ts"
+        },
+        {
+          "id": "packages/search/src/react/searchable-content.tsx",
+          "label": "searchable-content.tsx",
+          "group": "react/",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/search/src/react/searchable-content.tsx"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/search/src/react/search-box.tsx",
+          "to": "packages/search/src/safe-url.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/search-box.tsx",
+          "to": "packages/search/src/react/grid-navigation.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/search-box.tsx",
+          "to": "packages/search/src/react/media.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/search-box.tsx",
+          "to": "packages/search/src/react/use-search.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/index.ts",
+          "to": "packages/search/src/safe-url.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/use-search.ts",
+          "to": "packages/search/src/index.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/search-dialog.tsx",
+          "to": "packages/search/src/react/scripts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/search-dialog.tsx",
+          "to": "packages/search/src/react/search-box.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/search-labels.ts",
+          "to": "packages/search/src/index.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/search/src/react/search-labels.ts",
+          "to": "packages/search/src/react/search-dialog.tsx",
+          "types": true,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "site",
+      "nodes": [
+        {
+          "id": "packages/site/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/index.ts"
+        },
+        {
+          "id": "packages/site/src/agents.ts",
+          "label": "agents.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/agents.ts"
+        },
+        {
+          "id": "packages/site/src/shared.ts",
+          "label": "shared.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/shared.ts"
+        },
+        {
+          "id": "packages/site/src/types.ts",
+          "label": "types.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/types.ts"
+        },
+        {
+          "id": "packages/site/src/archive.ts",
+          "label": "archive.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/archive.ts"
+        },
+        {
+          "id": "packages/site/src/dates.ts",
+          "label": "dates.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/dates.ts"
+        },
+        {
+          "id": "packages/site/src/feed.ts",
+          "label": "feed.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/feed.ts"
+        },
+        {
+          "id": "packages/site/src/llms.ts",
+          "label": "llms.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/llms.ts"
+        },
+        {
+          "id": "packages/site/src/manifest.ts",
+          "label": "manifest.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/manifest.ts"
+        },
+        {
+          "id": "packages/site/src/oembed.ts",
+          "label": "oembed.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/oembed.ts"
+        },
+        {
+          "id": "packages/site/src/security.ts",
+          "label": "security.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/security.ts"
+        },
+        {
+          "id": "packages/site/src/sitemap.ts",
+          "label": "sitemap.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/sitemap.ts"
+        },
+        {
+          "id": "packages/site/src/structured-data.ts",
+          "label": "structured-data.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/structured-data.ts"
+        },
+        {
+          "id": "packages/site/src/blog.ts",
+          "label": "blog.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/blog.ts"
+        },
+        {
+          "id": "packages/site/src/blog-card.ts",
+          "label": "blog-card.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/blog-card.ts"
+        },
+        {
+          "id": "packages/site/src/blog-facets.ts",
+          "label": "blog-facets.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/site/src/blog-facets.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/agents.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/archive.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/feed.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/llms.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/manifest.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/oembed.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/security.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/sitemap.ts",
+          "types": false,
+          "exports": true
+        },
+        {
+          "from": "packages/site/src/index.ts",
+          "to": "packages/site/src/structured-data.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/agents.ts",
+          "to": "packages/site/src/shared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/shared.ts",
+          "to": "packages/site/src/types.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/archive.ts",
+          "to": "packages/site/src/dates.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/dates.ts",
+          "to": "packages/site/src/shared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/feed.ts",
+          "to": "packages/site/src/shared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/llms.ts",
+          "to": "packages/site/src/shared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/oembed.ts",
+          "to": "packages/site/src/shared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/sitemap.ts",
+          "to": "packages/site/src/shared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/structured-data.ts",
+          "to": "packages/site/src/shared.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/blog.ts",
+          "to": "packages/site/src/blog-card.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/blog.ts",
+          "to": "packages/site/src/blog-facets.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/site/src/blog.ts",
+          "to": "packages/site/src/index.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "ui",
+      "nodes": [
+        {
+          "id": "packages/ui/src/scripts.ts",
+          "label": "scripts.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/scripts.ts"
+        },
+        {
+          "id": "packages/ui/src/accordion.tsx",
+          "label": "accordion.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/accordion.tsx"
+        },
+        {
+          "id": "packages/ui/src/appearance-hooks.ts",
+          "label": "appearance-hooks.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/appearance-hooks.ts"
+        },
+        {
+          "id": "packages/ui/src/browser.ts",
+          "label": "browser.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/browser.ts"
+        },
+        {
+          "id": "packages/ui/src/appearance-picker.tsx",
+          "label": "appearance-picker.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/appearance-picker.tsx"
+        },
+        {
+          "id": "packages/ui/src/brightness.ts",
+          "label": "brightness.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/brightness.ts"
+        },
+        {
+          "id": "packages/ui/src/stylesheets.ts",
+          "label": "stylesheets.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/stylesheets.ts"
+        },
+        {
+          "id": "packages/ui/src/archive.tsx",
+          "label": "archive.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/archive.tsx"
+        },
+        {
+          "id": "packages/ui/src/link.tsx",
+          "label": "link.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/link.tsx"
+        },
+        {
+          "id": "packages/ui/src/back-to-top.tsx",
+          "label": "back-to-top.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/back-to-top.tsx"
+        },
+        {
+          "id": "packages/ui/src/breadcrumb.tsx",
+          "label": "breadcrumb.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/breadcrumb.tsx"
+        },
+        {
+          "id": "packages/ui/src/callout.tsx",
+          "label": "callout.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/callout.tsx"
+        },
+        {
+          "id": "packages/ui/src/code-block.tsx",
+          "label": "code-block.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/code-block.tsx"
+        },
+        {
+          "id": "packages/ui/src/scroll-region.tsx",
+          "label": "scroll-region.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/scroll-region.tsx"
+        },
+        {
+          "id": "packages/ui/src/code-tabs-key.ts",
+          "label": "code-tabs-key.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/code-tabs-key.ts"
+        },
+        {
+          "id": "packages/ui/src/code-tabs.tsx",
+          "label": "code-tabs.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/code-tabs.tsx"
+        },
+        {
+          "id": "packages/ui/src/entry-card-author.tsx",
+          "label": "entry-card-author.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/entry-card-author.tsx"
+        },
+        {
+          "id": "packages/ui/src/image.tsx",
+          "label": "image.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/image.tsx"
+        },
+        {
+          "id": "packages/ui/src/entry-card.tsx",
+          "label": "entry-card.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/entry-card.tsx"
+        },
+        {
+          "id": "packages/ui/src/entry-card-tags.tsx",
+          "label": "entry-card-tags.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/entry-card-tags.tsx"
+        },
+        {
+          "id": "packages/ui/src/image-zoom.tsx",
+          "label": "image-zoom.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/image-zoom.tsx"
+        },
+        {
+          "id": "packages/ui/src/labels.ts",
+          "label": "labels.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/labels.ts"
+        },
+        {
+          "id": "packages/ui/src/layout-previews.tsx",
+          "label": "layout-previews.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/layout-previews.tsx"
+        },
+        {
+          "id": "packages/ui/src/lazy-mdx.tsx",
+          "label": "lazy-mdx.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/lazy-mdx.tsx"
+        },
+        {
+          "id": "packages/ui/src/lazy-table-of-contents.tsx",
+          "label": "lazy-table-of-contents.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/lazy-table-of-contents.tsx"
+        },
+        {
+          "id": "packages/ui/src/table-of-contents.tsx",
+          "label": "table-of-contents.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/table-of-contents.tsx"
+        },
+        {
+          "id": "packages/ui/src/locale-switcher.tsx",
+          "label": "locale-switcher.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/locale-switcher.tsx"
+        },
+        {
+          "id": "packages/ui/src/mdx.tsx",
+          "label": "mdx.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/mdx.tsx"
+        },
+        {
+          "id": "packages/ui/src/navbar.tsx",
+          "label": "navbar.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/navbar.tsx"
+        },
+        {
+          "id": "packages/ui/src/pager.tsx",
+          "label": "pager.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/pager.tsx"
+        },
+        {
+          "id": "packages/ui/src/post.tsx",
+          "label": "post.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/post.tsx"
+        },
+        {
+          "id": "packages/ui/src/share-button.tsx",
+          "label": "share-button.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/share-button.tsx"
+        },
+        {
+          "id": "packages/ui/src/print-margins.tsx",
+          "label": "print-margins.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/print-margins.tsx"
+        },
+        {
+          "id": "packages/ui/src/provider.tsx",
+          "label": "provider.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/provider.tsx"
+        },
+        {
+          "id": "packages/ui/src/series.tsx",
+          "label": "series.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/series.tsx"
+        },
+        {
+          "id": "packages/ui/src/skip-link.tsx",
+          "label": "skip-link.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/skip-link.tsx"
+        },
+        {
+          "id": "packages/ui/src/structured-data-script.tsx",
+          "label": "structured-data-script.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/structured-data-script.tsx"
+        },
+        {
+          "id": "packages/ui/src/term-list.tsx",
+          "label": "term-list.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/term-list.tsx"
+        },
+        {
+          "id": "packages/ui/src/use-reduced-motion.ts",
+          "label": "use-reduced-motion.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/ui/src/use-reduced-motion.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/ui/src/appearance-hooks.ts",
+          "to": "packages/ui/src/browser.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/appearance-picker.tsx",
+          "to": "packages/ui/src/brightness.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/appearance-picker.tsx",
+          "to": "packages/ui/src/scripts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/appearance-picker.tsx",
+          "to": "packages/ui/src/stylesheets.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/brightness.ts",
+          "to": "packages/ui/src/browser.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/archive.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/breadcrumb.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/code-block.tsx",
+          "to": "packages/ui/src/scroll-region.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/code-tabs.tsx",
+          "to": "packages/ui/src/browser.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/code-tabs.tsx",
+          "to": "packages/ui/src/code-tabs-key.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/entry-card-author.tsx",
+          "to": "packages/ui/src/image.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/entry-card-author.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/entry-card.tsx",
+          "to": "packages/ui/src/entry-card-author.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/entry-card.tsx",
+          "to": "packages/ui/src/entry-card-tags.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/image-zoom.tsx",
+          "to": "packages/ui/src/browser.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/image-zoom.tsx",
+          "to": "packages/ui/src/image.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/labels.ts",
+          "to": "packages/ui/src/appearance-picker.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/labels.ts",
+          "to": "packages/ui/src/entry-card.tsx",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/lazy-mdx.tsx",
+          "to": "packages/ui/src/code-block.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/lazy-mdx.tsx",
+          "to": "packages/ui/src/code-tabs.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/lazy-mdx.tsx",
+          "to": "packages/ui/src/image-zoom.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/lazy-table-of-contents.tsx",
+          "to": "packages/ui/src/table-of-contents.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/table-of-contents.tsx",
+          "to": "packages/ui/src/browser.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/table-of-contents.tsx",
+          "to": "packages/ui/src/scripts.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/locale-switcher.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/mdx.tsx",
+          "to": "packages/ui/src/callout.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/mdx.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/mdx.tsx",
+          "to": "packages/ui/src/scroll-region.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/navbar.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/pager.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/post.tsx",
+          "to": "packages/ui/src/entry-card-author.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/post.tsx",
+          "to": "packages/ui/src/share-button.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/share-button.tsx",
+          "to": "packages/ui/src/browser.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/provider.tsx",
+          "to": "packages/ui/src/image.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/provider.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/series.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/ui/src/term-list.tsx",
+          "to": "packages/ui/src/link.tsx",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "use-intl",
+      "nodes": [
+        {
+          "id": "packages/use-intl/src/index.ts",
+          "label": "index.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/use-intl/src/index.ts"
+        },
+        {
+          "id": "packages/use-intl/src/types.ts",
+          "label": "types.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/use-intl/src/types.ts"
+        },
+        {
+          "id": "packages/use-intl/src/format.ts",
+          "label": "format.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/use-intl/src/format.ts"
+        },
+        {
+          "id": "packages/use-intl/src/precompile.ts",
+          "label": "precompile.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/use-intl/src/precompile.ts"
+        },
+        {
+          "id": "packages/use-intl/src/react.ts",
+          "label": "react.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/use-intl/src/react.ts"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/use-intl/src/index.ts",
+          "to": "packages/use-intl/src/types.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/use-intl/src/format.ts",
+          "to": "packages/use-intl/src/types.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/use-intl/src/precompile.ts",
+          "to": "packages/use-intl/src/types.ts",
+          "types": true,
+          "exports": false
+        },
+        {
+          "from": "packages/use-intl/src/react.ts",
+          "to": "packages/use-intl/src/types.ts",
+          "types": true,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    },
+    {
+      "name": "visual-effects",
+      "nodes": [
+        {
+          "id": "packages/visual-effects/src/backdrop.tsx",
+          "label": "backdrop.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/backdrop.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/collector.tsx",
+          "label": "collector.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/collector.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/media.ts",
+          "label": "media.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/media.ts"
+        },
+        {
+          "id": "packages/visual-effects/src/confetti.tsx",
+          "label": "confetti.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/confetti.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/confetti-engine.ts",
+          "label": "confetti-engine.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/confetti-engine.ts"
+        },
+        {
+          "id": "packages/visual-effects/src/cursor-glow.tsx",
+          "label": "cursor-glow.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/cursor-glow.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/effects.tsx",
+          "label": "effects.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/effects.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/sparkles.tsx",
+          "label": "sparkles.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/sparkles.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/hearts.tsx",
+          "label": "hearts.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/hearts.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/reveal.tsx",
+          "label": "reveal.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/reveal.tsx"
+        },
+        {
+          "id": "packages/visual-effects/src/site-theme-transition.ts",
+          "label": "site-theme-transition.ts",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/site-theme-transition.ts"
+        },
+        {
+          "id": "packages/visual-effects/src/whirl.tsx",
+          "label": "whirl.tsx",
+          "group": "",
+          "href": "https://github.com/mojo-molotov/figatellultimate/blob/dev/packages/visual-effects/src/whirl.tsx"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "packages/visual-effects/src/collector.tsx",
+          "to": "packages/visual-effects/src/media.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/confetti.tsx",
+          "to": "packages/visual-effects/src/confetti-engine.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/cursor-glow.tsx",
+          "to": "packages/visual-effects/src/media.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/effects.tsx",
+          "to": "packages/visual-effects/src/cursor-glow.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/effects.tsx",
+          "to": "packages/visual-effects/src/sparkles.tsx",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/sparkles.tsx",
+          "to": "packages/visual-effects/src/media.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/hearts.tsx",
+          "to": "packages/visual-effects/src/media.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/site-theme-transition.ts",
+          "to": "packages/visual-effects/src/media.ts",
+          "types": false,
+          "exports": false
+        },
+        {
+          "from": "packages/visual-effects/src/whirl.tsx",
+          "to": "packages/visual-effects/src/media.ts",
+          "types": false,
+          "exports": false
+        }
+      ],
+      "cycles": []
+    }
+  ],
+  "violations": []
+}
