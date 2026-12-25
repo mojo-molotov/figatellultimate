@@ -236,7 +236,7 @@ describe('reasonFor', () => {
 
 describe('answerTo', () => {
   it.each(TOOLS)('stops an install in %s, and what it cannot read, in the words this tool knows', (tool) => {
-    const stopped = tool === 'codex' || tool === 'gemini' ? '"deny"' : '"ask"';
+    const stopped = tool === 'codex' || tool === 'gemini' || tool === 'agy' ? '"deny"' : '"ask"';
     const event = (command: string) => JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
 
     expect(answerTo(tool, event('claude mcp add x'))).toContain(stopped);
@@ -301,28 +301,34 @@ describe('what the user is asked', () => {
   });
 
   it.each([
-    ['git push --force origin x', true],
-    ['git push -f', true],
-    ['git push origin +x', true],
-    ['cd a && git push --force-with-lease', true],
-    ['pnpm publish', true],
-    ['npm unpublish a@1.0.0', true],
-    ['npm stage publish', true],
-    ['pnpm changeset publish', true],
-    ['pnpm exec changeset publish --no-git-tag', true],
-    ['npx -y @changesets/cli@3 publish', true],
-    ['changeset publish', true],
-    ['pnpm changeset publish-plan -o plan.json', false],
-    ['pnpm changeset version', false],
-    ['gh repo delete a/b --yes', true],
-    ['gh release delete v1', true],
-    ['git push -u origin x', false],
-    ['npm pack', false],
-    ['gh release view v1', false],
-    ["git commit -m 'never git push --force'", false],
-  ])('refuses %j while the user is away only: %s', (command, isRefused) => {
-    expect(answerTo('claude', event(command))).toBeUndefined();
-    expect(answerTo('claude', event(command), { isAway: true })?.includes('"deny"') ?? false).toBe(isRefused);
+    ['git push --force origin x', true, true],
+    ['git push -f', true, true],
+    ['git push --mirror origin', true, true],
+    ['git push origin +x', true, true],
+    ['git push origin main', true, true],
+    ['git push origin feature/x:dev', true, true],
+    ['git push origin HEAD:refs/heads/main', true, true],
+    ['cd a && git push --force-with-lease', false, true],
+    ['pnpm publish', true, true],
+    ['npm unpublish a@1.0.0', true, true],
+    ['npm deprecate a@1.0.0 "old"', true, true],
+    ['npm dist-tag add a@1.0.0 latest', true, true],
+    ['npm stage publish', true, true],
+    ['pnpm changeset publish', true, true],
+    ['pnpm exec changeset publish --no-git-tag', true, true],
+    ['npx -y @changesets/cli@3 publish', true, true],
+    ['changeset publish', true, true],
+    ['pnpm changeset publish-plan -o plan.json', false, false],
+    ['pnpm changeset version', false, false],
+    ['gh repo delete a/b --yes', true, true],
+    ['gh release delete v1', true, true],
+    ['git push -u origin feature/x', false, false],
+    ['npm pack', false, false],
+    ['gh release view v1', false, false],
+    ["git commit -m 'never git push --force'", false, false],
+  ])('refuses %j (always=%s, away=%s)', (command, alwaysRefused, awayRefused) => {
+    expect(answerTo('claude', event(command))?.includes('"deny"') ?? false).toBe(alwaysRefused);
+    expect(answerTo('claude', event(command), { isAway: true })?.includes('"deny"') ?? false).toBe(awayRefused);
   });
 
   it('stops a script of a skill that carries its own node_modules, wherever the agent keeps it', () => {
@@ -583,6 +589,17 @@ describe('install', () => {
     expect([say(), say('off')]).toEqual(['Off.\n', 'Already off.\n']);
     switchAfk('on', flag, () => ({ presence: 'proved' }));
     expect([say(), say('on')]).toEqual(['On.\n', 'Already on.\n']);
+
+    const status = execFileSync(
+      process.execPath,
+      [join(import.meta.dirname, '..', 'agent-guard-install.ts'), 'afk', 'status'],
+      {
+        env: { ...process.env, HOME: home, USERPROFILE: home },
+        encoding: 'utf8',
+      },
+    );
+
+    expect(status).toBe('On.\n');
   });
 
   it.each(TOOLS)('adds its hooks to the file of %s, once, and keeps what it held', (tool) => {
@@ -653,6 +670,7 @@ describe('install', () => {
     ['claude', 'CLAUDE_CONFIG_DIR', 'settings.json'],
     ['codex', 'CODEX_HOME', 'hooks.json'],
     ['copilot', 'COPILOT_HOME', join('hooks', 'agent-guard.json')],
+    ['agy', 'ANTIGRAVITY_HOME', 'hooks.json'],
   ] as const)('writes where %s reads when %s moved its folder', (tool, variable, name) => {
     const home = temporary();
     const moved = join(home, 'elsewhere');

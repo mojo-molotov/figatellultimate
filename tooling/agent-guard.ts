@@ -28,8 +28,9 @@
  *     - The question is a card: where the thing comes from, what it could cost, and what follows a yes and a no,
  *       drawn. A person who is asked "are you sure?" without that says yes by habit. Nine short lines, for Claude Code
  *       hides what comes after some ten.
- *     - While the user is away, what cannot be undone is refused too (a forced push, a publication, the deletion of a
- *       repository): when they are there, they see it and can stop it.
+ *     - What cannot be undone (force-push, direct push to `main`/`dev`, publishing, repository deletion) is always
+ *       refused across every supported tool; `--force-with-lease` stays allowed for own-branch rebases when present
+ *       and is refused while the user is away.
  *     - A script of a skill that carries its own `node_modules`, and a program that a skill starts while it loads, are
  *       stopped: the campaign of December 2026 against skills.sh (LeaderboardCoup) hid its code in the one and started
  *       it by the other. While a skill loads nobody can be asked, so the guard refuses.
@@ -73,7 +74,7 @@ import { dirname, join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
 /** The tools whose hook can call the guard. Grok reads Claude Code's. */
-export const TOOLS = ['claude', 'codex', 'gemini', 'copilot'] as const;
+export const TOOLS = ['claude', 'codex', 'gemini', 'copilot', 'agy'] as const;
 
 /** A tool the guard answers. */
 export type Tool = (typeof TOOLS)[number];
@@ -248,14 +249,22 @@ const RULES: readonly (readonly [reason: Reason, patterns: readonly RegExp[]])[]
   ),
 ];
 
-/** What cannot be undone, refused while the user is away. */
-const UNDONE = rule(
+/** What cannot be undone, refused even when the user is present (mirrors `.claude/settings.json` for all tools). */
+const ALWAYS_UNDONE = rule(
   'does what cannot be undone',
-  String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*\s(?:-\w*f\w*|--force(?:-with-lease)?(?:=\S+)?|--mirror|\+\S+)(?=$|[\s;&|)])`,
-  String.raw`${START}(?:npm|pnpm|yarn|bun)\s+${FLAGS}(?:(?:npm|stage)\s+)?(?:publish|unpublish)\b`,
+  String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*\s(?:-\w*f\w*|--force(?!=|-with-lease)(?!-with-lease)|--mirror|\+\S+)(?=$|[\s;&|)])`,
+  String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*(?:\s|:|refs/heads/)(?:main|dev)(?=$|[\s;&|)])`,
+  String.raw`${START}(?:npm|pnpm|yarn|bun)\s+${FLAGS}(?:(?:npm|stage)\s+)?(?:publish|unpublish|deprecate|approve)\b`,
+  String.raw`${START}npm\s+${FLAGS}dist-tag\s+(?:add|rm)\b`,
   // The versions' tool publishes every package at once, by its own command or through any runner.
   String.raw`${START}(?:${RUNNER}|(?:pnpm|yarn|bun)\s+${FLAGS}(?:(?:exec|run)\s+)?)?(?:changeset|@changesets/cli(?:@\S+)?)\s+publish(?=$|[\s;&|)])`,
   String.raw`${START}gh\s+(?:repo\s+(?:delete|archive|rename)|release\s+delete)\b`,
+);
+
+/** Force-with-lease stays allowed for own-branch rebases when present, but is refused while away. */
+const AFK_UNDONE = rule(
+  'does what cannot be undone',
+  String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*\s--force-with-lease(?:=\S+)?(?=$|[\s;&|)])`,
 );
 
 /** A shell or a language given a file or a text, or a file of a skill started by its path. */
@@ -626,7 +635,7 @@ export function answerTo(
     seen.found =
       foundBy(text, RULES) ??
       carriedBy(text, folder, home) ??
-      foundBy<string>(text, [...(isAway ? [UNDONE] : []), ...(isLoading ? [LOADING] : [])]);
+      foundBy<string>(text, [ALWAYS_UNDONE, ...(isAway ? [AFK_UNDONE] : []), ...(isLoading ? [LOADING] : [])]);
   };
 
   try {
@@ -645,7 +654,10 @@ export function answerTo(
   const isLoading = asked?.isLoading === true;
   // An input that could not be read tells nothing of who sent it: Cursor then says so to its hooks.
   const isCursor = asked?.isCursor ?? process.env['CURSOR_VERSION'] !== undefined;
-  const refuses = isAway || isLoading || isCursor || tool === 'codex' || tool === 'gemini';
+  const isUndone = why === 'does what cannot be undone';
+
+  const refuses =
+    isAway || isLoading || isCursor || isUndone || tool === 'codex' || tool === 'gemini' || tool === 'agy';
 
   if (isAway) onRefused?.(why, asked?.command ?? '');
 
@@ -653,14 +665,16 @@ export function answerTo(
     ? `agent-guard: this command ${why}. Refused without a question: the user is away. Do not reword it. Write it down with its exact source among what waits for them, and go on with something else.`
     : isLoading
       ? `agent-guard: a line of this skill ${why}. Not run. Do not run it yourself: tell the user which skill it is and where it comes from, and read its files before anything else.`
-      : refuses
-        ? `agent-guard: this command ${why}. Has the exact source been read? Refused: download it apart, read it, give your verdict, then let the user run the command themselves.`
-        : isCard(why)
-          ? cardOf(
-              { reason: why, part },
-              tool === 'claude' ? 'TYPE  /afk consider  OR ASK WHAT IT DOES' : 'ASK WHAT IT DOES',
-            )
-          : `This command ${why}.\n\nSay no: the agent is told, and tries another way.`;
+      : isUndone
+        ? `agent-guard: this command ${why}. Refused: destructive pushes, direct pushes to main/dev, package publishes, and repository deletions are always blocked by the guard.`
+        : refuses
+          ? `agent-guard: this command ${why}. Has the exact source been read? Refused: download it apart, read it, give your verdict, then let the user run the command themselves.`
+          : isCard(why)
+            ? cardOf(
+                { reason: why, part },
+                tool === 'claude' ? 'TYPE  /afk consider  OR ASK WHAT IT DOES' : 'ASK WHAT IT DOES',
+              )
+            : `This command ${why}.\n\nSay no: the agent is told, and tries another way.`;
 
   if (tool === 'gemini') return JSON.stringify({ decision: 'deny', reason });
 
