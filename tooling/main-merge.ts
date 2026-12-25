@@ -182,6 +182,9 @@ function macosLocalProofProblems(
       return [`macos.yml local-proof step "${step}" exited with ${String(parsed.steps[step])}.`];
   }
 
+  if (parsed.runId === null)
+    return ['macos.yml local-proof must name the failed GitHub Actions run ID (`run=<id>`), never `run=local`.'];
+
   const [last] = v.parse(
     workflowRuns,
     JSON.parse(
@@ -202,7 +205,7 @@ function macosLocalProofProblems(
 
   if (last.conclusion === 'success') return [];
 
-  if (parsed.runId !== null && parsed.runId !== String(last.id))
+  if (parsed.runId !== String(last.id))
     return [`macos.yml local-proof names run ${parsed.runId}, but latest run on head is ${String(last.id)}.`];
 
   const jobs = v.parse(
@@ -230,24 +233,17 @@ function macosLocalProofProblems(
         `macos.yml job "${job.name}" executed ${String(executed.length)} step(s): local-proof is strictly forbidden for real test or build failures.`,
       ];
 
-    if (job.conclusion !== 'cancelled') {
-      const annotations = v.parse(
-        checkAnnotations,
-        JSON.parse(
-          read(gh, [
-            'api',
-            `repos/{owner}/{repo}/check-runs/${String(job.id)}/annotations`,
-            '--jq',
-            '[.[] | {message}]',
-          ]),
-        ),
-      );
+    const annotations = v.parse(
+      checkAnnotations,
+      JSON.parse(
+        read(gh, ['api', `repos/{owner}/{repo}/check-runs/${String(job.id)}/annotations`, '--jq', '[.[] | {message}]']),
+      ),
+    );
 
-      if (!annotations.some(({ message }) => INFRA_RUNNER_PATTERN.test(message)))
-        return [
-          `macos.yml job "${job.name}" (${job.conclusion ?? 'unknown'}) lacks a runner-acquisition infra annotation.`,
-        ];
-    }
+    if (!annotations.some(({ message }) => INFRA_RUNNER_PATTERN.test(message)))
+      return [
+        `macos.yml job "${job.name}" (${job.conclusion ?? 'unknown'}) lacks a runner-acquisition infra annotation.`,
+      ];
   }
 
   const receipt = validateReceipt(local.readReceipt(head));
@@ -257,30 +253,42 @@ function macosLocalProofProblems(
 
   if (receipt.sha !== head) return [`Local receipt SHA (${receipt.sha}) does not match batch head (${head}).`];
 
+  if (receipt.runId !== String(last.id))
+    return [
+      `Local macOS proof receipt runId (${receipt.runId ?? 'null'}) does not match latest run ${String(last.id)}.`,
+    ];
+
   if (!receipt.cleanBefore || !receipt.cleanAfter) return ['Local macOS proof receipt reports a dirty working tree.'];
 
-  if (receipt.platform !== parsed.platform || receipt.nodeMajor !== parsed.nodeMajor)
+  if (
+    receipt.platform !== parsed.platform ||
+    receipt.nodeVersion !== parsed.nodeVersion ||
+    receipt.nodeMajor !== parsed.nodeMajor
+  )
     return ['Local macOS proof receipt does not match the platform or Node version in "## Not green".'];
 
   for (const step of MACOS_PROOF_STEPS) {
     if (receipt.steps[step] !== 0) return [`Local macOS proof receipt recorded non-zero exit code for step "${step}".`];
   }
 
-  const failedMajors = [
-    ...new Set(
-      failedJobs.flatMap(({ name }) => {
-        const match = /Node\s+(\d+)/i.exec(name);
+  const failedMajors: number[] = [];
 
-        return match?.[1] === undefined ? [] : [Number.parseInt(match[1], 10)];
-      }),
-    ),
-  ];
+  for (const job of failedJobs) {
+    const match = /Node\s+(\d+)/i.exec(job.name);
+
+    if (match?.[1] === undefined)
+      return [`macos.yml failed job "${job.name}" is not a Node test matrix leg: local-proof cannot cover it.`];
+
+    const major = Number.parseInt(match[1], 10);
+
+    if (!failedMajors.includes(major)) failedMajors.push(major);
+  }
 
   const uncovered = failedMajors.filter((major) => major !== receipt.nodeMajor);
 
   const missingAck = uncovered.filter(
     (major) =>
-      !notGreenLines.some((line) => new RegExp(`^(?:[-*] )?\`macos-node-${String(major)}\`:\\s*\\S`).test(line)),
+      !notGreenLines.some((line) => new RegExp(`^(?:[-*]\\s+)?\`macos-node-${String(major)}\`:\\s*\\S`).test(line)),
   );
 
   if (missingAck.length > 0)
@@ -289,6 +297,49 @@ function macosLocalProofProblems(
     ];
 
   return [];
+}
+
+/** Ensures a free-text `macos.yml` entry under `## Not green` never bypasses a completed job that executed steps. */
+function macosCompletedFailureProblems(gh: Gh, head: string): readonly string[] {
+  const [last] = v.parse(
+    workflowRuns,
+    JSON.parse(
+      read(gh, [
+        'api',
+        `repos/{owner}/{repo}/actions/workflows/macos.yml/runs?head_sha=${head}`,
+        '--jq',
+        '[.workflow_runs[] | {id, status, conclusion}]',
+      ]),
+    ),
+  );
+
+  if (last === undefined || last.status !== 'completed' || last.conclusion === 'success' || last.id === undefined)
+    return [];
+
+  const jobs = v.parse(
+    workflowJobs,
+    JSON.parse(
+      read(gh, [
+        'api',
+        `repos/{owner}/{repo}/actions/runs/${String(last.id)}/jobs`,
+        '--jq',
+        '[.jobs[] | {id, name, status, conclusion, steps: [(.steps // [])[] | {name, status, conclusion}]}]',
+      ]),
+    ),
+  );
+
+  const failedWithSteps = jobs.find(
+    ({ conclusion, steps }) =>
+      conclusion !== 'success' &&
+      conclusion !== 'skipped' &&
+      steps.some((step) => step.conclusion !== null || step.status !== 'queued'),
+  );
+
+  return failedWithSteps === undefined
+    ? []
+    : [
+        `macos.yml job "${failedWithSteps.name}" failed a real test or build step and cannot be set aside under "## Not green".`,
+      ];
 }
 
 /** The trains whose merge is among these commits, by the subject GitHub gives it. */
@@ -329,15 +380,21 @@ function batchProblems(
 ): readonly string[] {
   const added = commitsBetween(gh, 'dev', head).commits;
   const notGreenLines = sectionOf(body, 'Not green');
-  const macosProofLine = notGreenLines.find((line) => /^(?:[-*]\s+)?`macos\.yml`:\s+local-proof\b/i.test(line));
-  const aside = notGreenLines.flatMap((line) => /^(?:[-*] )?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
+  const macosLines = notGreenLines.filter((line) => /^(?:[-*]\s+)?`macos\.yml`:\s*\S/.test(line));
+  const aside = notGreenLines.flatMap((line) => /^(?:[-*]\s+)?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
 
   const late = BATCH_WORKFLOWS.filter((workflow) => !aside.includes(workflow))
     .map((workflow) => ({ workflow, state: stateOf(gh, workflow, head) }))
     .filter(({ state }) => state !== 'success');
 
   const macosProofErrors =
-    macosProofLine === undefined ? [] : macosLocalProofProblems(gh, notGreenLines, macosProofLine, head, local);
+    macosLines.length > 1
+      ? ['Multiple `macos.yml` entries under "## Not green": list `macos.yml` once.']
+      : macosLines.length === 1
+        ? /^(?:[-*]\s+)?`macos\.yml`:\s+local-proof\b/i.test(macosLines[0] ?? '')
+          ? macosLocalProofProblems(gh, notGreenLines, macosLines[0] ?? '', head, local)
+          : macosCompletedFailureProblems(gh, head)
+        : [];
 
   return [
     ...(added.length === 0

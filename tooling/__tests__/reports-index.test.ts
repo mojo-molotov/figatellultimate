@@ -1095,9 +1095,47 @@ describe('compact report digests', () => {
       files: 12,
       reviewsOnGitHub: 1,
       aboard: [400, 401],
+      aboardTruncated: false,
     });
     expect(digest.openPullRequests.length).toBeLessThanOrEqual(MAX_GITFLOW_OPEN_PRS);
     expect(digest.openPullRequestsTruncated).toBe(true);
+
+    // A massive aboard list is truncated with aboardTruncated=true before evicting open PRs.
+    const bigTrainDigest = buildGitflowDigest({
+      meta,
+      facts: {
+        spared: 200,
+        oddities: [],
+        steps: [
+          ...Array.from({ length: 400 }, (_, index) => ({
+            number: 1000 + index,
+            title: `feat: passenger ${String(index)}`,
+            kind: 'change',
+            base: 'dev',
+            state: 'merged',
+            train: 9999,
+            isWaiting: false,
+          })),
+          {
+            number: 9999,
+            title: 'chore: big train 🚂',
+            kind: 'train',
+            base: 'dev',
+            state: 'merged',
+            mergedAt: '2026-11-19T06:00:00Z',
+            commit: 'abcdef1234567890',
+            files: 40,
+            reviewsOnGitHub: 1,
+            isWaiting: false,
+          },
+          openSteps[0],
+        ],
+      },
+    });
+
+    expect(Buffer.byteLength(serializeDigest(bigTrainDigest), 'utf8')).toBeLessThanOrEqual(FAMILY_DIGEST_MAX_BYTES);
+    expect(bigTrainDigest.latestTrain?.aboardTruncated).toBe(true);
+    expect(bigTrainDigest.openPullRequests).toHaveLength(1);
   });
 
   it('builds root reports-digest.json across all 15 families with SLA staleness and growth signals under 4 KiB', () => {
@@ -1174,6 +1212,49 @@ describe('compact report digests', () => {
       staleReason: 'never-published',
     });
     expect(index.growthSignals).toHaveLength(2);
+
+    // Blank devHead normalizes to null, 40-char commit.sha compares by 7-char prefix, and >25 families still obey cap.
+    const blankHead = buildReportsDigest({
+      reports: [
+        {
+          family: 'ci',
+          title: 'CI',
+          frequency: 'push',
+          published: '2026-11-19T06:00:00.000Z',
+          commit: { sha: '3342e8cc9a1b2c3d4e5f', url: 'https://github.com/o/r/commit/3342e8cc9a1b2c3d4e5f' },
+        },
+      ],
+      now: NOW,
+      devHead: '   ',
+    });
+
+    expect(blankHead.devHead).toBeNull();
+    expect(blankHead.families.find((row) => row.family === 'ci')).toMatchObject({ stale: false, staleReason: null });
+
+    const longShaMatch = buildReportsDigest({
+      reports: [
+        {
+          family: 'ci',
+          title: 'CI',
+          frequency: 'push',
+          published: '2026-11-19T06:00:00.000Z',
+          commit: { sha: '3342e8cc9a1b2c3d4e5f', url: 'https://github.com/o/r/commit/3342e8cc9a1b2c3d4e5f' },
+        },
+      ],
+      now: NOW,
+      devHead: '3342e8cc9a1b2c3d4e5f',
+    });
+
+    expect(longShaMatch.families.find((row) => row.family === 'ci')).toMatchObject({ stale: false, staleReason: null });
+
+    const oversized = buildReportsDigest({
+      reports: [],
+      now: NOW,
+      families: Array.from({ length: 40 }, (_, index) => `family-${String(index).padStart(2, '0')}`),
+    });
+
+    expect(Buffer.byteLength(serializeDigest(oversized), 'utf8')).toBeLessThanOrEqual(INDEX_DIGEST_MAX_BYTES);
+    expect(oversized.familiesTruncated).toBe(true);
   });
 
   it('writes ci/digest.json, gitflow/digest.json, and reports-digest.json through the CLI subcommands', () => {

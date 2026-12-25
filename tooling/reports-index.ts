@@ -1498,12 +1498,15 @@ if (import.meta.main) {
       writeFileSync(join(site, 'index.html'), renderIndex(reports));
       writeFileSync(join(site, REPORTS_FILE), reportsList(site, reports));
 
+      const rawMaxBytes = Number(process.env['PAGES_MAX_BYTES'] ?? '900000000');
+      const maxBytes = Number.isFinite(rawMaxBytes) && rawMaxBytes > 0 ? rawMaxBytes : 900_000_000;
+
       const digestIndex = buildReportsDigest({
         reports,
         now,
         devHead: process.env['GITHUB_SHA'] ?? null,
         site,
-        growthSignals: collectGrowthSignals(site, siteBudget(site)),
+        growthSignals: collectGrowthSignals(site, siteBudget(site, maxBytes)),
       });
 
       writeFileSync(join(site, REPORTS_DIGEST_FILE), `${serializeDigest(digestIndex)}\n`);

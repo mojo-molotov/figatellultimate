@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, matchesGlob, relative } from 'node:path';
 
 import ts from 'typescript';
@@ -565,7 +567,50 @@ describe('GitHub Actions', () => {
     expect(coverageJob).toContain("ALLURE: '0'");
     expect(ci).toContain('needs: [test, coverage]');
     expect(ci).toContain('run: node tooling/ci-matrix.ts >> "$GITHUB_OUTPUT"');
-    expect(readFileSync(join(ROOT, 'tooling', 'ci-matrix.ts'), 'utf8')).toContain("'--no-renames'");
+
+    // Moving a file out of a platform-sensitive directory into a non-sensitive one must keep the full 4x matrix.
+    const renameRepo = mkdtempSync(join(tmpdir(), 'fig-ci-matrix-'));
+
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: 'Test',
+        GIT_AUTHOR_EMAIL: 'test@example.com',
+        GIT_COMMITTER_NAME: 'Test',
+        GIT_COMMITTER_EMAIL: 'test@example.com',
+      };
+
+      execFileSync('git', ['init', '-q'], { cwd: renameRepo, env: gitEnv });
+      mkdirSync(join(renameRepo, 'tooling'), { recursive: true });
+      mkdirSync(join(renameRepo, 'docs'), { recursive: true });
+      writeFileSync(join(renameRepo, 'tooling', 'helper.ts'), 'export const value = 1;\n');
+      execFileSync('git', ['add', '.'], { cwd: renameRepo, env: gitEnv });
+      execFileSync('git', ['commit', '-q', '-m', 'base'], { cwd: renameRepo, env: gitEnv });
+
+      const baseSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: renameRepo, encoding: 'utf8' }).trim();
+
+      execFileSync('git', ['mv', 'tooling/helper.ts', 'docs/helper.ts'], { cwd: renameRepo, env: gitEnv });
+      execFileSync('git', ['commit', '-q', '-m', 'rename out of sensitive dir'], { cwd: renameRepo, env: gitEnv });
+
+      const headSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: renameRepo, encoding: 'utf8' }).trim();
+
+      const planOut = execFileSync(process.execPath, [join(ROOT, 'tooling', 'ci-matrix.ts')], {
+        cwd: renameRepo,
+        encoding: 'utf8',
+        env: {
+          ...gitEnv,
+          EVENT_NAME: 'pull_request',
+          HEAD_REF: 'feature/move-helper',
+          BASE_REF: 'dev',
+          BASE_SHA: baseSha,
+          HEAD_SHA: headSha,
+        },
+      });
+
+      expect(planOut).toContain('full_matrix=true');
+    } finally {
+      rmSync(renameRepo, { recursive: true, force: true });
+    }
 
     // Fail-closed matrix gating: only verified non-platform-sensitive feature/fix/wagon PRs targeting dev or train/*
     // run the 1x cell; every other event, branch, base, author, diff error, or sensitive path runs the 4x matrix.

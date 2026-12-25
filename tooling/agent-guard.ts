@@ -12,7 +12,8 @@
  *       project the agent works in runs it, which may know neither types nor `import.meta.main`, and would then do
  *       nothing without a word.
  *     - Asks where the tool can ask (Claude Code, Grok through its file, Copilot), refuses where it cannot: Codex runs
- *       a command whose hook asks, and so does Cursor, which reads Claude Code's file; Gemini knows no such answer.
+ *       a command whose hook asks, and so does Cursor, which reads Claude Code's file; Gemini and Antigravity (`agy`)
+ *       know no such answer.
  *     - A quoted heredoc written to a file or a message is text: documentation that quotes an install command must not
  *       stop the work, and nor does the message of a `git` or `gh` command. One that a shell or a program runs is read
  *       as what it runs.
@@ -104,7 +105,7 @@ const POWERSHELL = String.raw`(?:^|[;&|({]|\s-[Cc](?:ommand)?\s+['"])\s*`;
 const IRM = '[Ii](?:[Rr][Mm]|[Ww][Rr]|nvoke-(?:WebRequest|RestMethod))';
 const IEX = '(?:[Ii][Ee][Xx]|[Ii]nvoke-[Ee]xpression)';
 const INSTALL = '(?:add|a|install|i|update|upgrade)';
-const AGENT_FOLDER = String.raw`\.(?:claude|codex|agents|grok|cursor|gemini|copilot)/(?:skills|plugins|extensions)\b`;
+const AGENT_FOLDER = String.raw`\.(?:claude|codex|agents|grok|cursor|gemini(?:/antigravity)?|copilot)/(?:skills|plugins|extensions)\b`;
 /** What runs a file: a shell, a language, `source`, or the file itself. */
 const RUNS = String.raw`${WRAP}(?:(?:\S*/)?(?:${SH}|${LANG})\s+${FLAGS}|source\s+|\.\s+)?(?:\./)?`;
 const CLONE = String.raw`${START}(?:git\s+${FLAGS}clone|gh\s+repo\s+clone)\s+${FLAGS}`;
@@ -252,9 +253,10 @@ const RULES: readonly (readonly [reason: Reason, patterns: readonly RegExp[]])[]
 /** What cannot be undone, refused even when the user is present (mirrors `.claude/settings.json` for all tools). */
 const ALWAYS_UNDONE = rule(
   'does what cannot be undone',
-  String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*\s(?:-\w*f\w*|--force(?!=|-with-lease)(?!-with-lease)|--mirror|\+\S+)(?=$|[\s;&|)])`,
+  String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*\s(?:-\w*f\w*|--force|--mirror|\+\S+)(?=$|[\s;&|)])`,
   String.raw`${START}git\s+${FLAGS}push\b[^\n;&|]*(?:\s|:|refs/heads/)(?:main|dev)(?=$|[\s;&|)])`,
-  String.raw`${START}(?:npm|pnpm|yarn|bun)\s+${FLAGS}(?:(?:npm|stage)\s+)?(?:publish|unpublish|deprecate|approve)\b`,
+  String.raw`${START}(?:npm|pnpm|yarn|bun)\s+${FLAGS}(?:(?:npm|stage)\s+)?(?:publish|unpublish|deprecate)\b`,
+  String.raw`${START}npm\s+${FLAGS}stage\s+approve\b`,
   String.raw`${START}npm\s+${FLAGS}dist-tag\s+(?:add|rm)\b`,
   // The versions' tool publishes every package at once, by its own command or through any runner.
   String.raw`${START}(?:${RUNNER}|(?:pnpm|yarn|bun)\s+${FLAGS}(?:(?:exec|run)\s+)?)?(?:changeset|@changesets/cli(?:@\S+)?)\s+publish(?=$|[\s;&|)])`,
@@ -282,10 +284,19 @@ const LOADING = rule(
 const THROWAWAY = /[\w-]\.(?:surge\.sh|trycloudflare\.com|loca\.lt|lhr\.life|pinggy\.\w+|ngrok(?:-free)?\.\w+)\b/i;
 
 /** Where the agents keep their skills, in the home folder or in a project. */
-const AGENT_HOMES = ['.claude', '.agents', '.codex', '.cursor', '.grok', '.gemini', '.copilot'];
+const AGENT_HOMES = [
+  '.claude',
+  '.agents',
+  '.codex',
+  '.cursor',
+  '.grok',
+  '.gemini',
+  join('.gemini', 'antigravity'),
+  '.copilot',
+];
 
 /** The variables that put one of them elsewhere. */
-const MOVED_BY = ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'COPILOT_HOME'];
+const MOVED_BY = ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'COPILOT_HOME', 'ANTIGRAVITY_HOME'];
 
 /** A heredoc whose tag is quoted: the shell runs nothing inside it, not even a `$(…)`. */
 const HEREDOC = /^([^\n]*?)<<-?[ \t]*(['"])(\w+)\2([^\n]*)\n([\s\S]*?)^[ \t]*\3[ \t]*$/gm;
@@ -573,7 +584,7 @@ function askedIn(input: string): Asked | undefined {
   if (!isRecord(args)) return undefined;
 
   const isListening = event['tool_name'] === 'Monitor' && args['command'] === undefined && isRecord(args['ws']);
-  const command = isListening ? '' : args['command'];
+  const command = isListening ? '' : (args['command'] ?? args['CommandLine']);
 
   if (typeof command !== 'string') return undefined;
 

@@ -103,7 +103,13 @@ describe('formatNotGreenLine and parseNotGreenProofLine', () => {
       clean: true,
     });
     expect(parseNotGreenProofLine('- `macos.yml`: local-proof broken')).toBeUndefined();
+    expect(
+      parseNotGreenProofLine(
+        `- \`macos.yml\`: local-proof run=LOCAL sha=${SHA.toUpperCase()} platform=DARWIN-ARM64 node=26.15.1 steps=typecheck:0,test:0,build:0,test:cli:0 clean=true`,
+      ),
+    ).toMatchObject({ runId: null, sha: SHA, platform: 'darwin-arm64' });
     expect(validateReceipt(receipt)).toEqual(receipt);
+    expect(validateReceipt({ ...receipt, nodeMajor: 24 })).toBeUndefined();
     expect(validateReceipt({ schema: 'macos-local-proof/v1' })).toBeUndefined();
   });
 });

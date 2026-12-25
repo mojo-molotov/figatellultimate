@@ -10,6 +10,7 @@ on:
       - 'tooling/gitflow-report.ts'
       - 'tooling/dashboards/**'
       - 'tooling/reports-index.ts'
+      - 'tooling/report-digests.ts'
       - 'tooling/report-motion.ts'
       - 'tooling/assets/**'
       - '.github/workflows/gitflow.yml'

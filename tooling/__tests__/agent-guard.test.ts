@@ -691,4 +691,17 @@ describe('install', () => {
     expect(install(['codex'], home).at(-1)).toContain('yourself');
     expect(readFileSync(file, 'utf8')).toBe('{ // mine\n}');
   });
+
+  it('allows pnpm approve-builds while still blocking npm stage approve and reads Antigravity CommandLine payloads', () => {
+    expect(answerTo('agy', JSON.stringify({ tool_input: { CommandLine: 'pnpm approve-builds' } }))).toBeUndefined();
+    expect(answerTo('agy', JSON.stringify({ tool_input: { CommandLine: 'npm stage approve' } }))).toContain('deny');
+    expect(
+      answerTo(
+        'agy',
+        JSON.stringify({
+          tool_input: { CommandLine: 'git clone https://example.com/a ~/.gemini/antigravity/skills/a' },
+        }),
+      ),
+    ).toContain('deny');
+  });
 });

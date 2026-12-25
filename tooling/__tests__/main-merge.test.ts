@@ -371,6 +371,7 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
   };
 
   const PROOF_LINE = formatNotGreenLine(RECEIPT);
+  const INFRA_NOTE = [{ message: 'The job was not acquired by Runner of type hosted due to capacity constraints.' }];
   const seam = (receipt: unknown = RECEIPT): MacosLocalSeam => ({ readReceipt: () => receipt });
 
   it('accepts local Node 26 proof when only macOS Node 26 stalled on runner acquisition and Node 24 passed', () => {
@@ -382,6 +383,7 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
           { id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] },
         ],
       },
+      annotations: { '2': INFRA_NOTE },
       body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
     });
 
@@ -398,9 +400,7 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
           { id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] },
         ],
       },
-      annotations: {
-        '1': [{ message: 'The job was not acquired by Runner of type hosted due to capacity constraints.' }],
-      },
+      annotations: { '1': INFRA_NOTE, '2': INFRA_NOTE },
       body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}\n- \`macos-node-24\`: runner acquisition stalled; Node 24 passed on Linux and Windows`,
     });
 
@@ -417,6 +417,7 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
           { id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] },
         ],
       },
+      annotations: { '1': INFRA_NOTE, '2': INFRA_NOTE },
       body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
     });
 
@@ -424,9 +425,9 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
     expect(writes).toEqual([]);
   });
 
-  it('hard-refuses local proof when any macOS job executed a real test or build step', () => {
-    const { gh, writes } = github({
-      runs: { 'macos.yml': [['completed', 'failure', 9001]] },
+  it('hard-refuses both local-proof and free-text Not green when any macOS job executed a real test or build step', () => {
+    const failedRun = {
+      runs: { 'macos.yml': [['completed', 'failure', 9001]] } as const,
       jobs: {
         '9001': [
           {
@@ -438,23 +439,68 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
           },
         ],
       },
-      body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
-    });
+    };
 
-    expect(mergeToMain('7', HEAD, SKILLS, gh, seam()).join('\n')).toContain(
+    const withProof = github({ ...failedRun, body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}` });
+
+    expect(mergeToMain('7', HEAD, SKILLS, withProof.gh, seam()).join('\n')).toContain(
       'strictly forbidden for real test or build failures',
     );
-    expect(writes).toEqual([]);
+    expect(withProof.writes).toEqual([]);
+
+    const withProse = github({
+      ...failedRun,
+      body: `${BATCH_BODY}\n\n## Not green\n\n- \`macos.yml\`: runner stalled`,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, withProse.gh, seam()).join('\n')).toContain(
+      'failed a real test or build step',
+    );
+    expect(withProse.writes).toEqual([]);
   });
 
-  it('refuses when the local receipt is missing, dirty, or mismatches the batch head or run ID', () => {
+  it('refuses cancelled jobs without infra annotations, non-Node jobs, duplicate entries, run=local, and receipt mismatches', () => {
     const stalled = {
       runs: { 'macos.yml': [['completed', 'cancelled', 9001]] } as const,
       jobs: {
         '9001': [{ id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] }],
       },
+      annotations: { '2': INFRA_NOTE },
       body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
     };
+
+    const manualCancel = github({ ...stalled, annotations: {} });
+
+    expect(mergeToMain('7', HEAD, SKILLS, manualCancel.gh, seam()).join('\n')).toContain('infra annotation');
+    expect(manualCancel.writes).toEqual([]);
+
+    const nonNodeJob = github({
+      ...stalled,
+      jobs: {
+        '9001': [{ id: 2, name: 'Publish the report', status: 'completed', conclusion: 'cancelled', steps: [] }],
+      },
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, nonNodeJob.gh, seam()).join('\n')).toContain('not a Node test matrix leg');
+    expect(nonNodeJob.writes).toEqual([]);
+
+    const duplicate = github({
+      ...stalled,
+      body: `${BATCH_BODY}\n\n## Not green\n\n- \`macos.yml\`: first\n${PROOF_LINE}`,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, duplicate.gh, seam()).join('\n')).toContain('Multiple `macos.yml`');
+    expect(duplicate.writes).toEqual([]);
+
+    const runLocal = github({
+      ...stalled,
+      body: `${BATCH_BODY}\n\n## Not green\n\n${formatNotGreenLine({ ...RECEIPT, runId: null })}`,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, runLocal.gh, seam({ ...RECEIPT, runId: null })).join('\n')).toContain(
+      'never `run=local`',
+    );
+    expect(runLocal.writes).toEqual([]);
 
     const missing = github(stalled);
 
@@ -467,6 +513,20 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
       'dirty working tree',
     );
     expect(dirty.writes).toEqual([]);
+
+    const wrongReceiptRun = github(stalled);
+
+    expect(
+      mergeToMain('7', HEAD, SKILLS, wrongReceiptRun.gh, seam({ ...RECEIPT, runId: '8888' })).join('\n'),
+    ).toContain('does not match latest run 9001');
+    expect(wrongReceiptRun.writes).toEqual([]);
+
+    const wrongPatchVersion = github(stalled);
+
+    expect(
+      mergeToMain('7', HEAD, SKILLS, wrongPatchVersion.gh, seam({ ...RECEIPT, nodeVersion: '26.0.0' })).join('\n'),
+    ).toContain('platform or Node version');
+    expect(wrongPatchVersion.writes).toEqual([]);
 
     const wrongRun = github({ ...stalled, runs: { 'macos.yml': [['completed', 'cancelled', 9999]] } });
 
