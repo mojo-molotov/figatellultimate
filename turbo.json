@@ -113,41 +113,88 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tooling/__tests__/fixtures/offline.mjs"],
       "dependsOn": ["build", "^build"]
     },
-    "//#test:tooling": {
+    "//#test:tooling:unit": {
+      "env": ["ALLURE"],
+      "inputs": ["tooling/**", "package.json", "pnpm-workspace.yaml", "packages/*/package.json"]
+    },
+    "//#test:tooling:github": {
       "env": ["ALLURE"],
       "inputs": [
         ".github/**",
-        ".changeset/config.json",
         "allurerc.mjs",
-        "knip.config.ts",
+        "CONTRIBUTING.md",
+        "package.json",
+        "turbo.json",
+        "eslint.config.ts",
+        ".dependency-cruiser*.mjs",
+        ".husky/**",
+        "vitest.*.config.ts",
+        "examples/next/package.json",
+        "packages/*/package.json",
+        "packages/*/src/**/__tests__/**",
+        "tooling/**"
+      ]
+    },
+    "//#test:tooling:docs-skills": {
+      "env": ["ALLURE"],
+      "inputs": [
+        ".claude/skills/**",
+        "docs/**",
+        ".ai/**",
+        ".gitignore",
+        ".husky/pre-push",
+        ".github/workflows/{ci,macos}.yml",
+        ".github/dependabot.yml",
+        "examples/next/{package.json,vercel.json}",
+        "package.json",
+        "tooling/**"
+      ]
+    },
+    "//#test:tooling:example": {
+      "env": ["ALLURE"],
+      "inputs": ["examples/next/**", "!examples/next/{.next,.figatellultimate,node_modules}/**", "tooling/**"]
+    },
+    "//#test:tooling:packages": {
+      "env": ["ALLURE"],
+      "inputs": [
+        "packages/**",
+        "!packages/**/{node_modules,dist,.turbo,.tmp}/**",
+        "examples/next/**",
+        "!examples/next/{.next,.figatellultimate,node_modules}/**",
+        "docs/**",
+        "README.md",
+        "vitest.*.config.ts",
+        ".github/workflows/**",
+        "package.json",
+        "tooling/**"
+      ]
+    },
+    "//#test:tooling:repo": {
+      "env": ["ALLURE"],
+      "inputs": [
+        ".claude/**",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "REVIEW.md",
+        "CONTRIBUTING.md",
+        "docs/**",
+        ".ai/**",
+        ".github/**",
+        ".husky/**",
+        ".changeset/config.json",
+        ".gitignore",
+        "packages/**",
+        "!packages/**/{node_modules,dist,.turbo,.tmp}/**",
+        "examples/next/**",
+        "!examples/next/{.next,.figatellultimate,node_modules}/**",
+        "tooling/**",
         "package.json",
         "pnpm-workspace.yaml",
         "eslint.config.ts",
         ".dependency-cruiser*.mjs",
-        ".husky/**",
-        "vitest.browser.config.ts",
-        "vitest.codeql.config.ts",
-        "vitest.conformance.config.ts",
-        "vitest.coverage.config.ts",
-        "vitest.lab.config.ts",
-        "README.md",
-        "examples/next/README.md",
-        "tooling/README.md",
-        "examples/next/public/skills/**",
-        "examples/next/public/corsicamojis/**",
-        "examples/next/app/globals.css",
-        "examples/next/package.json",
-        "tooling/**",
-        "packages/*/package.json",
-        "packages/*/tsconfig.json",
-        "packages/*/*.{ts,tsx,mjs}",
-        "packages/*/src/**",
-        "packages/*/README.md",
-        "examples/next/tsconfig.json",
-        "examples/next/figatellultimate.config.ts",
-        "examples/next/**/*.{ts,tsx,mjs}",
-        "examples/next/content/**",
-        "examples/next/messages/**"
+        "knip.config.ts",
+        "turbo.json",
+        "vitest.*.config.ts"
       ]
     },
     "lint:package": {
