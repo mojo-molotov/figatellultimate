@@ -538,4 +538,19 @@ describe('reports publication', () => {
     expect(indexHtml).not.toContain('markdown.html');
     expect(() => readFileSync(join(dir, 'markdown.html'))).toThrow();
   });
+
+  it('sets Allure historyLimit to 1 for the ci family and keeps 3 for smaller families', () => {
+    const readLimit = (family: string): number => {
+      const output = execFileSync(
+        process.execPath,
+        ['-e', "import('./allurerc.mjs').then((m) => process.stdout.write(String(m.default.historyLimit)))"],
+        { cwd: ROOT, env: { ...process.env, FAMILY: family }, encoding: 'utf8' },
+      );
+
+      return Number(output);
+    };
+
+    expect(readLimit('ci')).toBe(1);
+    expect(readLimit('browsers')).toBe(3);
+  });
 });
