@@ -1,6 +1,7 @@
 ---
 name: repo-audit
-description: Audit the whole figatellultimate repository, or one side of it (code, architecture, duplication, tests, security, performance, accessibility, documentation, packages, CI), with every tool, workflow report and skill the project has, and always write the result as a dated Markdown report with a grade, proven findings and what was left alone - then teach the skills what it found. Use this skill whenever the user asks for an audit, a full review, a health check, a grade or "what is wrong with the project", before a batch to main or a release that deserves a close look, or when a tool, a workflow or a skill is added and the audit has to know it, even if they only say "check everything".
+disable-model-invocation: true
+description: Use this skill whenever running a full or partial repository health audit across scripts, workflows, skills, and rules.
 ---
 
 # Auditing the repository
@@ -22,13 +23,13 @@ An audit says what is true of the project today, with proof, and what to do firs
    | Side | Skill |
    | --- | --- |
    | structure, seams, depth | `architecture-review` |
-   | copies, two truths | `single-source` |
-   | tests: missing, weak, piled up | `test-upkeep`, `test-families` |
-   | workflows, rights, supply chain | `workflow-security` |
-   | build time and memory | `benchmark-analysis` |
-   | speed, accessibility and SEO of the site | `lighthouse-audit` |
-   | comments, READMEs, pages | `code-comments`, `readme-writing`, `docs-writing` |
-   | packages as npm would serve them | `npm-release`, `package-entry` |
+   | copies, two truths | `architecture-review (`references/single-source.md`)` |
+   | tests: missing, weak, piled up | `test-families (`references/upkeep.md`)`, `test-families` |
+   | workflows, rights, supply chain | ``.claude/rules/workflows-and-secrets.md`` |
+   | build time and memory | `measure-before-optimizing (`references/benchmarks.md`)` |
+   | speed, accessibility and SEO of the site | `measure-before-optimizing (`references/lighthouse.md`)` |
+   | comments, READMEs, pages | `code-comments`, `docs-writing (`references/readme-writing.md`)`, `docs-writing` |
+   | packages as npm would serve them | `npm-release`, ``.claude/rules/package-entries.md`` |
 
 3. **Use it as a user would.** Start in a disposable project with a documented install path. Create a site, add a feature, compare CLI help and documentation to the resulting files and lockfile, and try the diagnosis and recovery of a broken document. Follow a public page through an everyday interaction such as searching, switching languages, or following a filtered link. Record the browser, viewport, and input method.
 4. **Look where nothing looks**: a rule of `CLAUDE.md` or of a header without a check, an option without a page, a workflow nobody reads, a limit known to nobody but its author.
@@ -71,7 +72,7 @@ Compare the grade with the previous one and explain whether the change comes fro
 ## After
 
 1. **Wait for the user's choice** before fixing anything the audit was not asked to fix.
-2. **Update the skills**: each finding that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script. A wrong or outdated instruction met on the way is corrected. Where a test or a lint rule can catch the fault, it is written too (`test-upkeep` first).
+2. **Update the skills**: each finding that could come back goes into the skill whose work would have avoided it, as a rule, a known case or a check of its script. A wrong or outdated instruction met on the way is corrected. Where a test or a lint rule can catch the fault, it is written too (`test-families (`references/upkeep.md`)` first).
 3. **List the skills changed** in the report, or say why none was: one line per finding, with the skill, test or lint rule that now holds its lesson, or "one-off" and why. A finding tracked by an issue is not a lesson learned: one audit opened thirteen issues, and its main lesson, code delivered where nothing runs it, had a test the same day but no skill to avoid the fault before the code is written. A test catches it, a skill avoids it: say which of the two is missing.
 
 ## Growing

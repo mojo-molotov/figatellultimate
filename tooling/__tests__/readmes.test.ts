@@ -14,8 +14,8 @@
  *     - The names a README gives of the API are checked by `namedApi` (`tooling/named-api.ts`), as for the
  *       documentation and the agent skills.
  *
- * Limitations: the readme-writing skill's `readme-examples.mts` compiles TypeScript examples on demand against the
- * generated example site. These tests run before that site is built.
+ * Limitations: `docs-writing` (`references/readme-writing.md`) compiles TypeScript examples on demand via
+ * `readme-examples.mts` against the generated example site. These tests run before that site is built.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';

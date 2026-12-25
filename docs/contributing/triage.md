@@ -76,17 +76,17 @@ Answer three questions from the text, the code and the linked work: who is stuck
 | Objection | Proof | Offer instead | Skill |
 | --- | --- | --- | --- |
 | **Already possible** | The option, page or test that does it | The example they needed, added where they looked for it | [docs-writing](../../.claude/skills/docs-writing/SKILL.md) |
-| **A question, not a task** | Nothing to change in the repository once it is answered | The answer, in a discussion where the next person finds it | [issue-pickup](../../.claude/skills/issue-pickup/SKILL.md) |
-| **No known need** | Nobody stuck, no case after asking | A discussion, with what would settle it | [issue-pickup](../../.claude/skills/issue-pickup/SKILL.md) |
-| **Over-engineered** | One caller today; options or layers nobody uses | The direct code now, the abstraction at the second or third real use | [abstraction-placement](../../.claude/skills/abstraction-placement/SKILL.md) |
+| **A question, not a task** | Nothing to change in the repository once it is answered | The answer, in a discussion where the next person finds it | [issue-delivery](../../.claude/skills/issue-delivery/SKILL.md) |
+| **No known need** | Nobody stuck, no case after asking | A discussion, with what would settle it | [issue-delivery](../../.claude/skills/issue-delivery/SKILL.md) |
+| **Over-engineered** | One caller today; options or layers nobody uses | The direct code now, the abstraction at the second or third real use | [abstraction-placement](../../.claude/skills/architecture-review/references/abstraction-placement.md) |
 | **Premature optimization** | No measurement, or a gain nobody would notice | A benchmark first, and the figure from which it is worth doing | [measure-before-optimizing](../../.claude/skills/measure-before-optimizing/SKILL.md) |
-| **Breaks the core** | The rule or the import it breaks, quoted | A port and an adapter, a callback, or code in the app | [layer-boundaries](../../.claude/skills/layer-boundaries/SKILL.md) |
-| **Breaks users** | The use that stops working | An addition beside the old way, a deprecation, or the next breaking version | [public-contract-safety](../../.claude/skills/public-contract-safety/SKILL.md) |
-| **Too specific** | It serves one site or one taste | A recipe in the docs, or the smallest extension point that lets the app do it | [package-entry](../../.claude/skills/package-entry/SKILL.md) |
-| **Costs more than it brings** | What must follow it for ever: code, docs, tests, a dependency | The simpler way to the same result, or an existing tool | [dependency-gate](../../.claude/skills/dependency-gate/SKILL.md) |
+| **Breaks the core** | The rule or the import it breaks, quoted | A port and an adapter, a callback, or code in the app | [packages-architecture](../../.claude/rules/packages-architecture.md) |
+| **Breaks users** | The use that stops working | An addition beside the old way, a deprecation, or the next breaking version | [public-contracts](../../.claude/rules/public-contracts.md) |
+| **Too specific** | It serves one site or one taste | A recipe in the docs, or the smallest extension point that lets the app do it | [package-entries](../../.claude/rules/package-entries.md) |
+| **Costs more than it brings** | What must follow it for ever: code, docs, tests, a dependency | The simpler way to the same result, or an existing tool | [dependencies](../../.claude/rules/dependencies.md) |
 | **Too large** | Several results in one request | A first part useful by itself, the others in their own issues | [backlog-authoring](../../.claude/skills/backlog-authoring/SKILL.md) |
-| **Hides the cause** | The symptom goes, the fault stays | The fix of the cause, the workaround written on the issue meanwhile | [regression-first](../../.claude/skills/regression-first/SKILL.md) |
-| **Lowers a guard** | The test, threshold or permission it weakens | The same result with the guard kept | [test-integrity](../../.claude/skills/test-integrity/SKILL.md), [workflow-security](../../.claude/skills/workflow-security/SKILL.md) |
+| **Hides the cause** | The symptom goes, the fault stays | The fix of the cause, the workaround written on the issue meanwhile | [regression](../../.claude/skills/test-families/references/regression.md) |
+| **Lowers a guard** | The test, threshold or permission it weakens | The same result with the guard kept | [tests](../../.claude/rules/tests.md), [workflows-and-secrets](../../.claude/rules/workflows-and-secrets.md) |
 
 Give the strongest objection, not the whole list. If the proof does not come, the objection falls.
 
@@ -131,7 +131,7 @@ The maintainer decides on a refusal: an agent proposes it, and closes only once 
 gh issue close <n> --reason "not planned" --comment "<the need, why not, what to do today, what would reopen it>"
 ```
 
-Use `completed` only when every criterion is proved, and `duplicate` when another issue covers every outcome. For a pull request, the [pr-triage skill](../../.claude/skills/pr-triage/SKILL.md#say-no) says what changes.
+Use `completed` only when every criterion is proved, and `duplicate` when another issue covers every outcome. For a pull request, the [pr-triage reference](../../.claude/skills/gitflow/references/pr-triage.md#say-no) says what changes.
 
 ## Inactive issues and pull requests (reversible)
 

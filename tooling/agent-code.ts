@@ -312,7 +312,7 @@ const BUILDS_CODE =
  * submodule in git's list; the case counts for nothing on macOS and Windows.
  */
 const RUNS_BY_ITSELF =
-  /(?:^|\/)(?:\.(?:claude|codex|cursor|gemini|grok|opencode|agents)|\.github\/(?:hooks|copilot)(?:\/.+)?|\.mcp\.json|hooks\.json|opencode\.jsonc?|\.claude\/(?!skills\/).+|\.claude-plugin\/.+|\.(?:codex|cursor|gemini|grok|opencode)\/.+|\.vscode\/(?:tasks|mcp)\.json|\.husky\/(?!(?:commit-msg|pre-commit|pre-push)$).+|\.(?:windsurf|kiro)\/.+|\.envrc|\.?mise(?:\.local)?\.toml|\.pnpmfile\.[cm]?js)$/i;
+  /(?:^|\/)(?:\.(?:claude|codex|cursor|gemini|grok|opencode|agents)|\.github\/(?:hooks|copilot)(?:\/.+)?|\.mcp\.json|hooks\.json|opencode\.jsonc?|\.claude\/(?!skills\/|rules\/[^/]+\.md$).+|\.claude-plugin\/.+|\.(?:codex|cursor|gemini|grok|opencode)\/.+|\.vscode\/(?:tasks|mcp)\.json|\.husky\/(?!(?:commit-msg|pre-commit|pre-push)$).+|\.(?:windsurf|kiro)\/.+|\.envrc|\.?mise(?:\.local)?\.toml|\.pnpmfile\.[cm]?js)$/i;
 
 /** The findings of some rules in a text, line by line. */
 const foundBy = (
@@ -381,7 +381,7 @@ export function hiddenIn(path: string, content: Buffer): readonly Finding[] {
 
 /** Instructions an agent reads, whatever the tool: ours, and the skill the site serves to the library's users. */
 const INSTRUCTIONS =
-  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)(?:(?:\.claude|\.agents|\.github|public)\/skills|\.github\/agents|\.ai)(?:\/|$)/i;
+  /(?:^|\/)(?:(?:AGENTS|CLAUDE|GEMINI)(?:\.[a-z]+)?\.md|SKILL\.md|\.cursorrules|\.windsurfrules|copilot-instructions\.md|[\w-]+\.instructions\.md)$|(?:^|\/)\.claude\/rules\/[^/]+\.md$|(?:^|\/)(?:(?:\.claude|\.agents|\.github|public)\/skills|\.github\/agents|\.ai)(?:\/|$)/i;
 
 /**
  * Whether a tool runs this file, or takes commands from it, when its folder is open.

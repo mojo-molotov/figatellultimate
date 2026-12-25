@@ -1,6 +1,7 @@
 ---
 name: architecture-review
-description: Review figatellultimate's architecture and changes with evidence and diagrams - the structure of a package or of the whole repository (modules too shallow, seams that leak, functions too complex, decisions gone stale), or what a branch, a commit range or a pull request changed and where it propagates - by combining Archify's code analysis and diagrams with a reading of the module headers, then ranking a few refactorings worth doing. Use this skill whenever the user asks for an architecture review, an audit of the repository or of an external audit report, what was done since a commit, which module to refactor, split or deepen, whether the code is healthy, or to explain or visualize a change, even if they only say "inspect this", "what changed here" or "what would you improve". For bugs in a diff alone, code-review is enough.
+disable-model-invocation: true
+description: Use this skill whenever running an Archify structural review, checking abstraction placement, or eliminating single-source duplication.
 ---
 
 # Reviewing the architecture
@@ -95,3 +96,8 @@ Then look where the audit did not: the neighbors of each confirmed defect, and w
 - Read only, until the user picks something. Throwaway tests are removed, and `git status` proves it.
 - No number without the command that gave it, no severity without the failure it causes.
 - The tool's "no finding" means that its rules found nothing, not that the package is sound.
+
+## References
+
+- **Shared abstraction placement**: [references/abstraction-placement.md](references/abstraction-placement.md).
+- **Single-source duplication checks**: [references/single-source.md](references/single-source.md) (`pnpm scan:smells`).

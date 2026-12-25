@@ -66,7 +66,7 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'area:scaffolding',
-    /^(?:packages\/(?:scaffold|create-figatellultimate)\/|\.github\/workflows\/scaffold|\.claude\/skills\/scaffold|tooling\/(?:__tests__\/)?scaffold)/,
+    /^(?:packages\/(?:scaffold|create-figatellultimate)\/|\.github\/workflows\/scaffold|\.claude\/rules\/scaffold\.md$|tooling\/(?:__tests__\/)?scaffold)/,
   ],
   [
     'area:reports',

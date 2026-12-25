@@ -1,11 +1,11 @@
 ---
 name: honest-errors
-description: How figatellultimate says that something failed, is missing or was not checked - errors as values, diagnostics, exit codes, empty states - and the faults met here. Use this skill whenever designing error handling, CLI exit codes, fallbacks, UI error or empty states, or diagnostic messages in packages, tooling or reports.
+description: Use this skill whenever designing `Result` diagnostics, CLI exit codes, error/empty states, or read-back checks including `/afk off`.
 ---
 
 # Honest errors
 
-`CLAUDE.md` ("Errors") has the rules: expected failures are `Result` values with a discriminated `code`, and a diagnostic says where, why and how to fix. What they do not say, learned here:
+`.claude/rules/packages-architecture.md` has the rules: expected failures are `Result` values with a discriminated `code`, and a diagnostic says where, why and how to fix. What they do not say, learned here:
 
 - **A command that failed says so in its exit code**, whatever it printed, and a required step that failed is never replaced by an empty list, a default or yesterday's data. A workflow's pipe kept the status of its last command: the list of open alerts could be `[]` because GitHub had refused to give it.
 - **An input that names something gone answers "not found", never everything.** The blog's filtered feed built its filters from the terms the posts still carried: once the last post of a series was gone, `?series=tour` was an unknown parameter, ignored, and subscribers would have received the whole blog. Declare what can be asked for, then check it against what exists.

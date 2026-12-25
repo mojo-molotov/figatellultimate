@@ -1,0 +1,20 @@
+---
+paths:
+  - packages/ui/**
+  - packages/themes/**
+  - packages/visual-effects/**
+  - examples/next/app/**
+  - examples/next/components/**
+  - tooling/dashboards/**
+---
+
+# Accessible interaction & UI
+
+- **Focus preservation**: use `aria-disabled` (never `disabled`) on controls that can become unavailable during interaction; follow every control whose use removes it from the DOM and verify `document.activeElement`; pass `{ preventScroll: true }` on programmatic focus unless scrolling is the goal.
+- **Visual & contrast verification**: inspect light/dark modes, narrow widths, and forced colors; `axe-core` `incomplete` over blurs/gradients is not a pass — verify with `examples/next/scripts/browse-contrast.ts`.
+- **Screen readers & naming**: hide decorative glyphs (`aria-hidden`); keep button names to visible text and put sort state/next action in description + pre-existing `role="status"`; spell common words out (`Average`, `Performance`, `against`), expand acronyms after their letters (`aria-label="LCP, Largest Contentful Paint"`), keep help buttons to one clear sentence, and verify via `Accessibility.getFullAXTree`.
+- **Progressive enhancement & touch**: hide script-replaced controls only inside `@media (scripting: enabled)` and script-only controls under `@media (scripting: none)`; open script-toggled content in `@media print` and without JS; scope sticky `:hover` effects to `@media (hover: hover) and (pointer: fine)`; ensure inline link tap targets >=24 px via block padding; verify zero hydration layout shift at 320/390 px; test long/empty/French content and nested links/headings/tables.
+- **Refs & handlers**: compose own `ref` and event handlers alongside caller props (`useSharedRef`, checked by `tooling/boundaries/own-handlers.ts`); never query the DOM from React components (`figatellultimate/react-no-dom-queries`) or use environment detection (`useSyncExternalStore` instead).
+- **Honest scope**: never report a real screen reader or real phone as verified unless the user tested it.
+
+See `.claude/skills/animation/SKILL.md` for motion physics and `.claude/skills/report-dashboards/SKILL.md` for CI dashboards.

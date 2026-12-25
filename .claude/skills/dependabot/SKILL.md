@@ -1,6 +1,7 @@
 ---
 name: dependabot
-description: Merge figatellultimate's Dependabot pull requests cleanly and leave nothing behind - list them, read each update against the repository's rules (the lowest supported Node, versions already ignored for a bug, sibling packages that move together, pnpm's supply-chain policy), merge them by squash on trains of their own, never with our work, rebase the ones a previous merge made conflict, then check main and remove every leftover dependabot branch on GitHub. Use this skill whenever the user mentions Dependabot, dependency bumps, "merge the PRs", "update the deps", security alerts on the default branch, stale or leftover branches on GitHub, or prepares a release (the npm-release skill calls it), even if they only say "clean up the PRs" or "what's waiting on GitHub".
+disable-model-invocation: true
+description: Use this skill whenever auditing or merging Dependabot PRs on `train/dependabot-<date>` and cleaning leftover branches.
 ---
 
 # Merging Dependabot pull requests
@@ -83,4 +84,4 @@ Close no pull request, change no Dependabot config and migrate no code without t
 
 - Never merge with failing or pending checks, never with `--admin`.
 - Never push to a Dependabot branch: `@dependabot rebase` or `@dependabot recreate` instead.
-- A commit made by hand next to the updates (a sibling bump, an `ignore` entry) follows the commits skill: `build(deps): …` or `ci(dependabot): …`.
+- A commit made by hand next to the updates (a sibling bump, an `ignore` entry) follows `gitflow/references/commits.md`: `build(deps): …` or `ci(dependabot): …`.

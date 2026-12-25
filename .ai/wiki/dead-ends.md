@@ -37,3 +37,10 @@
 - consequence: a false note there reaches every later session unread. Here it comes with the change it is about, is reviewed with it, and follows the branch.
 - lesson: the place was chosen before it was questioned. Ask first who reviews what is written there, whether it follows the branches, and whether a plain folder does the same.
 - cost accepted: two branches that edit one page can conflict. If that happens often, one file per note, as the changesets do.
+
+## Standalone `exercises` and `scope-guard` skills added idle token tax without use
+- date: 2026-12-25
+- tried: keeping standalone `exercises` (69 lines, 122 desc tokens) and `scope-guard` (16 lines, 55 desc tokens) skills in `.claude/skills/`.
+- evidence: across 290 real transcripts (2026-11-19 to 2026-12-25), `exercises` had 0 reads and `scope-guard` had 1 read; `exercises` overlapped `agent-loops` caps/proofs and `issue-delivery` evidence, while `scope-guard`'s only repo-specific clause (disclose adjacent cleanup in commit/PR) fits in one line of `gitflow/references/commits.md`.
+- consequence: both skills were dropped during the 56-to-22 consolidation; adjacent-cleanup disclosure lives in `gitflow/references/commits.md`.
+- stale when: repeated review findings show scope drift that `REVIEW.md` and `gitflow` fail to prevent.

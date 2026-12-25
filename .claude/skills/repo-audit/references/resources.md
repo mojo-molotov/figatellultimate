@@ -70,64 +70,30 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 
 | Skill | Tells |
 | --- | --- |
-| `abstraction-placement` | whether shared abstractions sit at the right architectural layer |
-| `accessible-interaction` | whether UI and interactive reports work with keyboard, touch, screen readers, and themes |
 | `agent-code-review` | whether what agents obey or run was reviewed, ours and third-party |
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `animation` | whether what moves survives a click halfway, ends without a jump, and stops when asked |
-| `architecture-review` | where the structure resists a change |
-| `backlog-authoring` | whether issues follow Scope, testable Done when, milestone, label, and effort conventions |
-| `backlog-consolidation` | whether tracking issues, waves, and duplicate closures keep the backlog coherent |
-| `benchmark-analysis` | what costs time or memory |
-| `change-sync` | whether behavior changes stay synchronized across code, tests, docs, and skills |
+| `architecture-review` | where the structure resists a change, abstraction placement, and single-source duplication |
+| `backlog-authoring` | whether issues, Projects, templates, waves, and TODO imports stay coherent |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
-| `commits` | whether the history can be read |
-| `cross-platform` | whether scripts, paths, and tests stay portable across Windows, macOS, and Linux |
-| `dead-code-sweep` | whether dead code removals are backed by knip and repo search |
 | `dependabot` | updates and alerts waiting |
-| `dependency-gate` | whether dependency additions/removals respect platform reuse, licenses, and supply chain |
-| `docs-writing` | whether the pages can be understood and followed; its scanner |
-| `exercises` | whether what went wrong in a run of work was compared with what was foreseen, and changed a skill |
+| `docs-writing` | whether site pages, home copy, and READMEs can be understood and followed |
 | `experiments` | what was already tried, and what it showed |
-| `gitflow` | dead branches, rules of the branches, what `main` lacks |
-| `github-projects` | whether GitHub Projects stay linked, documented, and synchronized idempotently |
-| `home-copywriting` | whether the home page says what the project is |
+| `gitflow` | commits, PR triage, dead branches, branch rules, trains, and what `main` lacks |
 | `honest-errors` | whether diagnostics, fallbacks, exit codes, and error states stay truthful |
-| `internal-docs` | whether internal `docs/` stay organized and separate from public site docs |
-| `issue-delivery` | whether PRs carry verified evidence, changesets, lessons, and post-merge cleanup |
-| `issue-pickup` | whether issues are ready, unclaimed, and branched cleanly before work starts |
-| `layer-boundaries` | whether dependency violations are fixed structurally without silences or cycles |
-| `lighthouse-audit` | how to measure the site without being fooled |
-| `llms-wiki` | what was already measured or dropped on the subject, and whether its notes are fed and moved into the repository |
-| `measure-before-optimizing` | whether performance changes rest on before/after measurements |
+| `issue-delivery` | whether issues are picked up cleanly and PRs carry verified evidence, changesets, and cleanup |
+| `measure-before-optimizing` | whether performance changes rest on benchmarks, profiles, and Lighthouse measurements |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
-| `package-entry` | whether each entry is declared everywhere it must be |
-| `pr-triage` | whether PR reviews preserve unique work, verify checks and respect merge holds |
-| `public-contract-safety` | whether exports, configs, CLI outputs, and schemas preserve compatibility |
-| `readme-writing` | whether the READMEs are short and true |
-| `regression-first` | whether bug fixes are reproduced and guarded by meaningful regression tests |
-| `report-dashboards` | whether dashboard decisions, comparisons, accessibility and retention match the published data |
-| `report-reset` | whether report resets leave main and dev untouched and rebuild cleanly |
-| `scaffold-brick` | whether what the scaffolder writes follows the library |
-| `scope-guard` | whether diffs stay focused on the requested task |
-| `secrets-hygiene` | whether secrets and private paths stay out of logs, artifacts, reports, and packages |
-| `session-handoff` | whether unfinished work is pushed, recorded once, and resumable |
-| `session-lessons` | whether past corrections held, its journal what came back |
+| `report-dashboards` | whether dashboard decisions, comparisons, accessibility, retention, and resets hold |
+| `session-handoff` | whether unfinished work is pushed, recorded once, and resumable (including `/afk`) |
 | `short-commands` | whether what runs on a person's machine is shown first, short, and explained on request |
-| `single-source` | what is written twice, what disagrees |
-| `skill-review` | whether the skills still help, its changelog what past reviews changed |
-| `split-instructions` | whether `CLAUDE.md` is short, and holds only what every task needs |
-| `template-review` | whether the issue forms and the pull request template match what people really write |
-| `test-families` | whether each test is where it catches the most |
-| `test-integrity` | whether tests stay deterministic, isolated, and free of flaky waits or retries |
-| `test-upkeep` | which tests repeat or prove nothing |
-| `todo-to-github` | whether TODO imports preserve priorities, open work and existing links |
+| `skill-review` | external tech-watch, skill pruning, session lessons, and `CLAUDE.md` length |
+| `test-families` | where tests live, regression proofs, and test upkeep (`break-code.ts`) |
 | `verify` | whether the project, run as a user does, still works |
-| `workflow-security` | what an outsider could do through CI |
 
 ## Outside the repository
 
 - The security alerts of the repository on GitHub: Dependabot's, and CodeQL's.
-- The "Review" sections of the last pull requests: a finding that came back several times is a rule to write (CLAUDE.md, "After a review").
+- The "Review" sections of the last pull requests: a finding that came back several times is a rule to write (CLAUDE.md, "Workflow").
 - The site in production, opened by hand on a phone's width and with the keyboard alone.

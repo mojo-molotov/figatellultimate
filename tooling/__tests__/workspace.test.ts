@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
 
+import { format } from 'prettier';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -186,7 +187,7 @@ function callsIn(path: string, isCode: boolean): string[] {
   const PATH = String.raw`tooling\/[\w./-]+?\.m?ts\b`;
   const isManifest = /(^|\/)package\.json$/.test(path);
   const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path) || /^\.husky\/[^/_]+$/.test(path);
-  const isGuide = /^(?:\.claude\/skills|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
+  const isGuide = /^(?:\.claude\/(?:skills|rules)|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
   const isScript = isCode && !path.startsWith('tooling/') && !isTestCode(path) && path !== 'knip.config.ts';
 
   if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
@@ -435,6 +436,64 @@ describe('workspace invariants', () => {
     expect(readFileSync(join(ROOT, '.claude', 'skills', 'ci-triage', 'scripts', 'ci-report.mts'), 'utf8')).toContain(
       "'--allow-escape-sequences'",
     );
+  });
+
+  it('forbids pnpm.overrides, pins allowBuilds to the reviewed allowlist, and keeps tooling/skill scripts typed', async () => {
+    const manifest = readJson('package.json');
+
+    expect(objectAt(manifest, 'pnpm')['overrides']).toBeUndefined();
+
+    const workspaceYaml = await format(readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8'), { parser: 'yaml' });
+
+    expect(workspaceYaml).not.toMatch(/^['"]?(?:overrides|onlyBuiltDependencies|dangerouslyAllowAllBuilds)['"]?:/m);
+
+    const allowBuildsLines: string[] = [];
+    let inAllowBuilds = false;
+
+    for (const rawLine of workspaceYaml.split('\n')) {
+      if (rawLine === 'allowBuilds:') {
+        inAllowBuilds = true;
+        continue;
+      }
+
+      if (!inAllowBuilds) continue;
+
+      if (/^[A-Za-z0-9_-]/.test(rawLine)) break;
+
+      const stripped = rawLine.replace(/\s+#.*$/, '');
+
+      if (stripped.trim() === '') continue;
+
+      allowBuildsLines.push(stripped);
+    }
+
+    expect(allowBuildsLines.length).toBeGreaterThan(0);
+
+    const allowedBuilders = allowBuildsLines.flatMap((line) => {
+      const match = /^ {2}['"]?([^'":]+)['"]?:\s*(\S+)\s*$/.exec(line);
+
+      if (match === null) return [line.trim()];
+
+      const [, name = '', value = ''] = match;
+
+      return value.toLowerCase() === 'false' ? [] : [name];
+    });
+
+    expect(allowedBuilders).toEqual(['isolated-vm']);
+
+    const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
+      .split('\0')
+      .filter((path) => path !== '' && existsSync(join(ROOT, path)));
+
+    const untypedScripts = tracked
+      .filter((path) => (path.startsWith('tooling/') || path.startsWith('.claude/skills/')) && /\.[cm]?js$/i.test(path))
+      .sort();
+
+    expect(untypedScripts).toEqual(['tooling/__tests__/fixtures/offline.mjs']);
   });
 
   describe.each(packages)('$name', (pkg) => {

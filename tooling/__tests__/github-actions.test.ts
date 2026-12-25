@@ -668,7 +668,14 @@ describe('GitHub Actions', () => {
       expect(covers(docsSkillsInputs, input), `docs-skills:${input}`).toBe(true);
     }
 
-    for (const input of ['.claude/skills/gitflow/SKILL.md', '.github/dependabot.yml', 'SECURITY.md', 'LICENSE']) {
+    for (const input of [
+      '.claude/skills/gitflow/SKILL.md',
+      '.claude/skills/gitflow/references/pr-triage.md',
+      '.claude/rules/dependencies.md',
+      '.github/dependabot.yml',
+      'SECURITY.md',
+      'LICENSE',
+    ]) {
       expect(covers(packagesInputs, input), `packages:${input}`).toBe(true);
     }
 

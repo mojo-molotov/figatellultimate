@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Read, triage and fix figatellultimate's GitHub Actions runs - the CI of each push and pull request and the other workflows (Browsers, Example app, Lighthouse, Load test, macOS, Conformance, Security, Scaffolding, Watch lab, Benchmarks, Graphs, Packages, Reports site) - with a script that waits for runs and prints each failed job's annotations and error lines, a method that tells a GitHub outage from a regression, the local command that reproduces each job, and the causes already met here. Use this skill whenever a run is red or cancelled, a job waits for a runner, the user asks to trigger, re-run or "relaunch everything in CI", to watch runs until they finish, to analyze what CI says, or after a push when they want to know whether it is green, even if they only say "CI is broken", "check the runs" or "trigger everything".
+description: Use this skill whenever triaging red or cancelled GitHub Actions runs, running `ci-report.mts`, or checking workflow status.
 ---
 
 # Triaging CI
@@ -15,7 +15,7 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Browsers | `browsers.yml` | weekly, dispatch | component tests in Chromium, Firefox, WebKit | `pnpm test:browser <file>` |
 | Example app on a pull request | `example-pr.yml` | pull request, when packages, the example or the lockfile change | the example's `next build` and its verification | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify` |
 | Example app | `example.yml` | weekly, dispatch | the example's `next build`, its verification, its navigation in Chromium, on two operating systems | `pnpm --filter figatellultimate-example-next example:build`, then `example:verify`, `example:browse` |
-| Lighthouse | `lighthouse.yml` | weekly, dispatch | Lighthouse on the production deployment, scores informational | the lighthouse-audit skill |
+| Lighthouse | `lighthouse.yml` | weekly, dispatch | Lighthouse on the production deployment, scores informational | the measure-before-optimizing (references/lighthouse.md) skill |
 | Load test | `load.yml` | weekly, dispatch | 2,500 posts per locale against budgets | the job's own steps, rarely worth it locally |
 | macOS | `macos.yml` | weekly, dispatch | package and CLI tests on macOS with Node 24 and 26 | `pnpm test`, `pnpm build`, `pnpm test:cli` on macOS |
 | Conformance | `conformance.yml` | weekly, dispatch | the example's feed and sitemap read by FreshRSS, the W3C's validator, the official schema and a crawler, in containers | `pnpm test:conformance`, Docker running |
@@ -25,9 +25,9 @@ A red run has one of four causes, and each has its own fix. A GitHub outage is f
 | Gitflow | `gitflow.yml` | started by `train-merge.ts` and `main-merge.ts`, daily, push to dev changing the generator, dispatch on dev | what each train and batch carried and what is on its way, read from GitHub and git | `pnpm gitflow:report` |
 | Roadmap | `roadmap.yml` | daily, push to dev changing the generator, dispatch on dev | public roadmap generated from GitHub milestones | `pnpm roadmap` |
 | Train notice | `train-notice.yml` | the end of a pull request's CI, when green | the comment that says a pull request arrives on a train; the status `Joins dev on a train`, for trains and the back-merge of `main` | `node tooling/train-notice.ts <sha>`, which writes on GitHub |
-| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | "A real run" of the `scaffold-brick` skill: pack, serve from a local registry, create a site |
+| Scaffolding | `scaffold.yml` | weekly, dispatch | `npm create figatellultimate` from a local registry, then `add` | "A real run" of the `.claude/rules/scaffold.md` skill: pack, serve from a local registry, create a site |
 | Watch lab | `watch-lab.yml` | weekly, dispatch | the watch under bursts of changes | `pnpm test:lab` |
-| Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the benchmark-analysis skill |
+| Benchmarks | `benchmarks.yml` | dispatch only | build steps timed with hyperfine, memory, V8 profiles; no budget | the job's own steps, on Linux; read its report with the measure-before-optimizing (references/benchmarks.md) skill |
 | Release | `release.yml` | dispatch only | the packages packed, then installed from a local registry on Linux and Windows; published to npm in `release` mode only, which the user starts | the npm-release skill, Step 5 |
 | Reports site | `reports-site.yml` | after each workflow above, dispatch | the reports' branches assembled and deployed to GitHub Pages | none: read its log |
 

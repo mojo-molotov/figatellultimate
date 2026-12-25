@@ -1,6 +1,7 @@
 ---
 name: agent-loops
-description: Use this skill whenever work repeats until something is true - taking issues one after the other, following a train or a red CI to green, sweeping many files or issues for one question, writing a `/goal`, a `/loop` or a dynamic workflow - to choose the loop, its proof, its stop and its cap before starting it.
+disable-model-invocation: true
+description: Use this skill whenever choosing `/goal`, `/loop`, or multi-agent workflows with explicit proofs, stops, and caps.
 ---
 
 # Agent loops

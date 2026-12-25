@@ -2,8 +2,8 @@
  * The ESLint configuration, built from the package roles: typescript-eslint `strictTypeChecked`, the role boundaries,
  * no cycles, no extraneous dependencies, no type assertions (`as const` aside), no DOM queries in React code (refs
  * instead), no environment detection (`environment.ts`), no module of Node in a test that browsers replay
- * (`browser-tests.ts`), no caller's handler replacing the component's own (`own-handlers.ts`), no whole-range
- * coverage ignore. Run with `--max-warnings 0`.
+ * (`browser-tests.ts`), no caller's handler replacing the component's own (`own-handlers.ts`), no console output in
+ * library packages (`no-console`), no whole-range coverage ignore. Run with `--max-warnings 0`.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -221,6 +221,15 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
             message: 'Use a ref to the element instead of querying the DOM.',
           })),
         ],
+      },
+    },
+    {
+      // Library packages are silent: diagnostics are returned values, and only the CLIs print to stdout/stderr.
+      name: 'figatellultimate/silent-libraries',
+      files: ['packages/*/src/**/*.{ts,tsx}'],
+      ignores: ['packages/cli/**', 'packages/create-figatellultimate/**', '**/__tests__/**'],
+      rules: {
+        'no-console': 'error',
       },
     },
     dependencyConfigs(root),

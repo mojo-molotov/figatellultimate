@@ -1,6 +1,6 @@
 ---
 name: animation
-description: Design, correct and check something that moves on a page, so that it looks like the thing it imitates, survives a click halfway, ends without a jump and stays smooth in the reader's own browser. Use this skill whenever adding or changing an animation, a transition, a scroll effect, a page turn, a list that slides from one page to the next, a decor or an effect of `@figatellultimate/visual-effects`, whenever something flickers, jerks, blinks or jumps at its end, and whenever a remark on a movement comes back after it was tuned.
+description: Use this skill whenever building or fixing UI motion, transitions, `@figatellultimate/visual-effects`, or page-turn flicker/jumps.
 ---
 
 # Animation
