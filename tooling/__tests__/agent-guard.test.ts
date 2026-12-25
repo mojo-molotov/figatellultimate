@@ -487,6 +487,54 @@ describe('install', () => {
     expect(answer.presence).toBe(presence);
   });
 
+  it.each([
+    [
+      'win32',
+      { status: null, stdout: 'proved\r\n', stderr: '', error: new Error('spawnSync powershell.exe ETIMEDOUT') },
+      'unavailable',
+      'spawnSync powershell.exe ETIMEDOUT',
+    ],
+    ['win32', { status: 1, stdout: '', stderr: 'Add-Type failed' }, 'unavailable', 'Add-Type failed'],
+    ['win32', { status: 0, stdout: 'proved\r\n', stderr: '' }, 'proved', ''],
+    ['win32', { status: 0, stdout: 'refused\r\n', stderr: '' }, 'refused', ''],
+    ['win32', { status: 0, stdout: 'unavailable\r\n', stderr: '' }, 'unavailable', ''],
+    ['darwin', { status: 0, stdout: 'proved\n', stderr: '' }, 'proved', ''],
+    ['darwin', { status: 0, stdout: 'refused\n', stderr: '' }, 'refused', ''],
+    ['aix', { status: 0, stdout: 'proved\n', stderr: '' }, 'unavailable', 'nothing known for aix'],
+  ] as const)('reports presence honestly on %s without masking errors: %j', (platform, reply, presence, said) => {
+    const answer = provePresence('quiet', 'on', () => reply, platform);
+
+    expect(answer).toEqual({ presence, said });
+  });
+
+  it('starts Windows PowerShell non-interactively in STA and pumps messages with bounded probes', () => {
+    let seenFile = '';
+    let seenArgs: readonly string[] = [];
+
+    const answer = provePresence(
+      'quiet',
+      'off',
+      (file, args) => {
+        seenFile = file;
+        seenArgs = args;
+
+        return { status: 0, stdout: 'refused\r\n', stderr: '' };
+      },
+      'win32',
+    );
+
+    const script = seenArgs[6] ?? '';
+
+    expect(answer).toEqual({ presence: 'refused', said: '' });
+    expect(seenFile.replaceAll('\\', '/')).toMatch(/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe$/);
+    expect(seenArgs.slice(0, 6)).toEqual(['-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-STA', '-Command']);
+    expect(script).toContain('PeekMessage');
+    expect(script).toContain('Wait-For ($verifier::CheckAvailabilityAsync()) $available 5000');
+    expect(script).toContain('Wait-For ([Hello]::Ask($hello, $id)) $result 60000');
+    expect(script).toContain("if ('quiet' -ne 'ask')");
+    expect(script).toContain('"Turn AFK mode off"');
+  });
+
   it('gives Claude Code /afk beside the guard, and says the line that adds it', () => {
     const home = temporary();
     const mod = join(home, '.agent-guard', 'claude');

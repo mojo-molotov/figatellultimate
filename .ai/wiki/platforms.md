@@ -77,3 +77,9 @@
 - evidence: under four times the load, a linear parser's long run took up to 18 times its short one by the clock, and under 80 ms of processor time for 400,000 characters.
 - consequence: a test of speed that reads the clock, or a ratio of two clocks, fails on a busy runner for no fault of the code.
 - stale when: tests run on a machine of their own.
+
+## Windows: `UserConsentVerifier.CheckAvailabilityAsync()` stalls on headless CI runners
+- date: 2026-12-25
+- evidence: on GitHub Actions `windows-latest`, `tooling/__tests__/agent-guard.test.ts` took 64–89.6 s (passing) or hit 90 s `ETIMEDOUT` when `CheckAvailabilityAsync()` shared the 60 s human-prompt wait (runs `51596517693`, `51605801895`, `51724088175`), and dropped to 41.0–47.6 s once bounded to 5 s with STA message pumping (run `51726045649`).
+- consequence: `tooling/agent-guard.ts` bounds the availability probe to 5 s (leaving 60 s for the interactive consent prompt) and pumps Win32 messages via `PeekMessage` in STA, while `powershell.exe` + `Add-Type` alone can still take 36–43 s under parallel Vitest load.
+- stale when: GitHub `windows-latest` runners complete `CheckAvailabilityAsync()` immediately without waiting out the probe bound, or PowerShell startup and `Add-Type` drop well below 30 s.
