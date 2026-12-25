@@ -795,68 +795,62 @@ function run(args) {
 
 /**
  * Windows Hello: a face, a fingerprint or the PIN. A program without a window of its own must go through the interface
- * below, which is reached before anything is asked: a machine without Hello still proves that this part works.
+ * below. `Assembly::Load` by strong name and `QueryInterface` avoid `Add-Type`, `Microsoft.PowerShell.Utility` module
+ * auto-loading, and `csc.exe`, so a machine without Hello and a quiet probe stay fast; `Add-Type -TypeDefinition` runs
+ * only when about to show the interactive prompt.
  */
 const WINDOWS = `
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Runtime.WindowsRuntime
+[void][System.Reflection.Assembly]::Load('System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089')
+[void][System.Reflection.Assembly]::Load('System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089')
+$verifier = [Windows.Security.Credentials.UI.UserConsentVerifier, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
+$available = [Windows.Security.Credentials.UI.UserConsentVerifierAvailability, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
+$result = [Windows.Security.Credentials.UI.UserConsentVerificationResult, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
+$asTask = $null
+foreach ($method in [System.WindowsRuntimeSystemExtensions].GetMethods()) {
+  if ($method.Name -eq 'AsTask' -and $method.GetParameters().Count -eq 1 -and $method.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation?1') {
+    $asTask = $method
+    break
+  }
+}
+function Wait-For($operation, $type, $limit) {
+  $task = $asTask.MakeGenericMethod($type).Invoke($null, @($operation))
+  $clock = [System.Diagnostics.Stopwatch]::StartNew()
+  while (-not $task.IsCompleted -and $clock.ElapsedMilliseconds -lt $limit) {
+    [System.Windows.Forms.Application]::DoEvents()
+    if (-not $task.IsCompleted) { [System.Threading.Thread]::Sleep(25) }
+  }
+  if ($task.IsCompleted) { $task.GetAwaiter().GetResult() } else { 'TimedOut' }
+}
+$factory = [System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeMarshal]::GetActivationFactory($verifier)
+$unk = [System.Runtime.InteropServices.Marshal]::GetIUnknownForObject($factory)
+$iid = [Guid]'39E050C3-4E74-441A-8DC0-B81104DF949C'
+$ptr = [IntPtr]::Zero
+try {
+  $hr = [System.Runtime.InteropServices.Marshal]::QueryInterface($unk, [ref]$iid, [ref]$ptr)
+  if ($ptr -ne [IntPtr]::Zero) { [void][System.Runtime.InteropServices.Marshal]::Release($ptr) }
+} finally {
+  [void][System.Runtime.InteropServices.Marshal]::Release($unk)
+}
+if ($hr -ne 0) { throw "IUserConsentVerifierInterop missing: $hr" }
+if ((Wait-For ($verifier::CheckAvailabilityAsync()) $available 5000) -ne 'Available') { 'unavailable'; exit }
+if ('MODE' -ne 'ask') { 'refused'; exit }
 Add-Type -TypeDefinition '
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
 [ComImport, Guid("39E050C3-4E74-441A-8DC0-B81104DF949C"), InterfaceType(ComInterfaceType.InterfaceIsIInspectable)]
 public interface IHello {
   [return: MarshalAs(UnmanagedType.IInspectable)]
   object RequestVerificationForWindowAsync(IntPtr window, [MarshalAs(UnmanagedType.HString)] string message, [In] ref Guid id);
 }
 public static class Hello {
-  [StructLayout(LayoutKind.Sequential)]
-  public struct Msg {
-    public IntPtr hwnd;
-    public uint message;
-    public UIntPtr wParam;
-    public IntPtr lParam;
-    public uint time;
-    public int x;
-    public int y;
-  }
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool PeekMessage(out Msg message, IntPtr window, uint first, uint last, uint remove);
-  [DllImport("user32.dll")] static extern bool TranslateMessage(ref Msg message);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr DispatchMessage(ref Msg message);
   public static IHello From(object factory) { return (IHello)factory; }
   public static object Ask(IHello hello, Guid id) {
     return hello.RequestVerificationForWindowAsync(GetForegroundWindow(), "Turn AFK mode WANTED", ref id);
   }
-  // Windows PowerShell 5.1 runs in an STA: pump messages while waiting so WinRT completions can marshal back.
-  public static bool Wait(Task task, int limit) {
-    Stopwatch clock = Stopwatch.StartNew();
-    Msg message;
-    while (!task.IsCompleted && clock.ElapsedMilliseconds < limit) {
-      while (PeekMessage(out message, IntPtr.Zero, 0, 0, 1)) {
-        TranslateMessage(ref message);
-        DispatchMessage(ref message);
-      }
-      if (!task.IsCompleted) Thread.Sleep(25);
-    }
-    return task.IsCompleted;
-  }
 }'
-$verifier = [Windows.Security.Credentials.UI.UserConsentVerifier, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
-$available = [Windows.Security.Credentials.UI.UserConsentVerifierAvailability, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
-$result = [Windows.Security.Credentials.UI.UserConsentVerificationResult, Windows.Security.Credentials.UI, ContentType = WindowsRuntime]
-$asTask = @([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
-  $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation?1'
-})[0]
-function Wait-For($operation, $type, $limit) {
-  $task = $asTask.MakeGenericMethod($type).Invoke($null, @($operation))
-  if ([Hello]::Wait($task, $limit)) { $task.GetAwaiter().GetResult() } else { 'TimedOut' }
-}
-$hello = [Hello]::From([System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeMarshal]::GetActivationFactory($verifier))
-if ((Wait-For ($verifier::CheckAvailabilityAsync()) $available 5000) -ne 'Available') { 'unavailable'; exit }
-if ('MODE' -ne 'ask') { 'refused'; exit }
+$hello = [Hello]::From($factory)
 $id = $asTask.MakeGenericMethod($result).GetParameters()[0].ParameterType.GUID
 if ((Wait-For ([Hello]::Ask($hello, $id)) $result 60000) -eq 'Verified') { 'proved' } else { 'refused' }`;
 

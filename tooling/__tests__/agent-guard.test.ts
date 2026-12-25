@@ -524,14 +524,23 @@ describe('install', () => {
     );
 
     const script = seenArgs[6] ?? '';
+    const askAt = script.indexOf("if ('quiet' -ne 'ask')");
+    const beforeAsk = script.slice(0, askAt);
 
     expect(answer).toEqual({ presence: 'refused', said: '' });
     expect(seenFile.replaceAll('\\', '/')).toMatch(/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe$/);
     expect(seenArgs.slice(0, 6)).toEqual(['-NoProfile', '-NonInteractive', '-InputFormat', 'None', '-STA', '-Command']);
-    expect(script).toContain('PeekMessage');
+    expect(askAt).toBeGreaterThan(0);
+    expect(beforeAsk).toContain("[System.Reflection.Assembly]::Load('System.Runtime.WindowsRuntime");
+    expect(beforeAsk).not.toContain('Add-Type');
+    expect(beforeAsk).not.toContain('Start-Sleep');
+    expect(beforeAsk).not.toContain('Where-Object');
+    expect(script).toContain('[System.Windows.Forms.Application]::DoEvents()');
+    expect(script).toContain('QueryInterface');
+    expect(script).toContain('39E050C3-4E74-441A-8DC0-B81104DF949C');
     expect(script).toContain('Wait-For ($verifier::CheckAvailabilityAsync()) $available 5000');
     expect(script).toContain('Wait-For ([Hello]::Ask($hello, $id)) $result 60000');
-    expect(script).toContain("if ('quiet' -ne 'ask')");
+    expect(script.indexOf('Add-Type -TypeDefinition')).toBeGreaterThan(askAt);
     expect(script).toContain('"Turn AFK mode off"');
   });
 
