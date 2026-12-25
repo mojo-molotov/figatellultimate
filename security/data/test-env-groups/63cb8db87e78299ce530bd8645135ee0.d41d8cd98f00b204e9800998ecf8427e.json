@@ -1,0 +1,1 @@
+{"id":"63cb8db87e78299ce530bd8645135ee0.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/path-injection: Uncontrolled data used in path expressi…","name":"js/path-injection: Uncontrolled data used in path expressi…","status":"passed","testResultsByEnv":{"linux-node-26":"5520d760b3c454c0d13e270b5933c838"}}

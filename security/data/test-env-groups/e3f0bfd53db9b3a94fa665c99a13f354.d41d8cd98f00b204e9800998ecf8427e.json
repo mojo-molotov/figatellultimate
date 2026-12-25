@@ -1,0 +1,1 @@
+{"id":"e3f0bfd53db9b3a94fa665c99a13f354.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/loop-bound-injection: Loop bound injection","name":"js/loop-bound-injection: Loop bound injection","status":"passed","testResultsByEnv":{"linux-node-26":"846242ab95fb32f24444e5ed1316fcc9"}}

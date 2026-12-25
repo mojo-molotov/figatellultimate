@@ -1,0 +1,1 @@
+{"id":"9069d3053e60cb27c7858122c5e2ed42.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/request-forgery: Server-side request forgery","name":"js/request-forgery: Server-side request forgery","status":"passed","testResultsByEnv":{"linux-node-26":"fbbe7b2c1541ebe049a326789f03cc47"}}

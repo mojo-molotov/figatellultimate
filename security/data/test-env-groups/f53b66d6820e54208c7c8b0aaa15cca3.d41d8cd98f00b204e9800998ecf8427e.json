@@ -1,0 +1,1 @@
+{"id":"f53b66d6820e54208c7c8b0aaa15cca3.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL actions/vulnerable-action: Use of a known vulnerable action","name":"actions/vulnerable-action: Use of a known vulnerable action","status":"passed","testResultsByEnv":{"linux-node-26":"3c4d4104872e317c156e7ca8dd60f155"}}

@@ -1,0 +1,1 @@
+{"id":"6f384fd75d7f8701bc40ad8eb4c6f79a.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/sql-injection: Database query built from user-controll…","name":"js/sql-injection: Database query built from user-controll…","status":"passed","testResultsByEnv":{"linux-node-26":"1042d3e1f9a6697ccc7a74f8e14f49c0"}}

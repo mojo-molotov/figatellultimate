@@ -1,0 +1,17 @@
+{
+  "family": "security",
+  "title": "Security (weekly)",
+  "frequency": "weekly",
+  "published": "2026-12-25T23:34:59.898Z",
+  "counts": {
+    "passed": 266
+  },
+  "commit": {
+    "sha": "e542fc4",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/e542fc4dc02af6d18bd4d3b819fe5ad9d16c9220"
+  },
+  "run": {
+    "number": "37",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/51864467719"
+  }
+}

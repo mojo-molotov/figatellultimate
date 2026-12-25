@@ -1,0 +1,1 @@
+{"id":"dbad49c884962d40c7177095841bd577.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/exposure-of-private-files: Exposure of private files","name":"js/exposure-of-private-files: Exposure of private files","status":"passed","testResultsByEnv":{"linux-node-26":"e323e7c93b3212eacfd5e369befd077b"}}

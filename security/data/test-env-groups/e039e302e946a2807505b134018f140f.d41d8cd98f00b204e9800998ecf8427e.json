@@ -1,0 +1,1 @@
+{"id":"e039e302e946a2807505b134018f140f.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/xxe: XML external entity expansion","name":"js/xxe: XML external entity expansion","status":"passed","testResultsByEnv":{"linux-node-26":"be3b74ccba6cf589864d7f24e5a1d25f"}}

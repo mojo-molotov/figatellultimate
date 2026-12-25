@@ -1,0 +1,1 @@
+{"id":"8224edd0923cb0c60bc2cacd16a1f32a.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/xml-bomb: XML internal entity expansion","name":"js/xml-bomb: XML internal entity expansion","status":"passed","testResultsByEnv":{"linux-node-26":"8fc962d05d0f2bc4604cd323d05774b9"}}

@@ -1,0 +1,1 @@
+{"id":"8a02358344038d86e580f5ebd398a73e.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/double-escaping: Double escaping or unescaping","name":"js/double-escaping: Double escaping or unescaping","status":"passed","testResultsByEnv":{"linux-node-26":"72f3b642e5fb5bbce44f143bf3be4e8a"}}

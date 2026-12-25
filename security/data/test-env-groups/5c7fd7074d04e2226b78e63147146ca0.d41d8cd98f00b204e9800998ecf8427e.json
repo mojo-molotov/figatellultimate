@@ -1,0 +1,1 @@
+{"id":"5c7fd7074d04e2226b78e63147146ca0.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/session-fixation: Failure to abandon session","name":"js/session-fixation: Failure to abandon session","status":"passed","testResultsByEnv":{"linux-node-26":"4ba34aa23e6ba924b35b6afcea4b42df"}}

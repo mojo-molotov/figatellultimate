@@ -1,0 +1,1 @@
+{"id":"3aa125b05d3de56339c9dbc7b741c254.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/xss: Client-side cross-site scripting","name":"js/xss: Client-side cross-site scripting","status":"passed","testResultsByEnv":{"linux-node-26":"f8ba3482cd691e0908b32cb735856cba"}}

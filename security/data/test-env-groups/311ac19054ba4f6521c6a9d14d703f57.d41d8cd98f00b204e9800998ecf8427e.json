@@ -1,0 +1,1 @@
+{"id":"311ac19054ba4f6521c6a9d14d703f57.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/log-injection: Log injection","name":"js/log-injection: Log injection","status":"passed","testResultsByEnv":{"linux-node-26":"c30dcc95af7bff29057ae426e903e4b1"}}

@@ -1,0 +1,1 @@
+{"id":"5ddc6b361c1ac4b2a7bb0149fa9708f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/zipslip: Arbitrary file access during archive ex…","name":"js/zipslip: Arbitrary file access during archive ex…","status":"passed","testResultsByEnv":{"linux-node-26":"2cf58ea4fc875c0c49d860be7821b487"}}

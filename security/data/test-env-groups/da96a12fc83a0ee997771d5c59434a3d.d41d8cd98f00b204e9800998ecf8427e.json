@@ -1,0 +1,1 @@
+{"id":"da96a12fc83a0ee997771d5c59434a3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:packages/scaffold/src/apply/__tests__/files.test.ts#createNodeFiles refuses the unsafe path \"./site.txt\"","name":"refuses the unsafe path \"./site.txt\"","status":"passed","testResultsByEnv":{"linux-node-26":"0e7b1716757b6553c938b2a7e49cefb0"}}
