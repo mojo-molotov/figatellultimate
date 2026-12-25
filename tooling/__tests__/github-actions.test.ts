@@ -5,6 +5,7 @@ import ts from 'typescript';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
+import { FULL_MATRIX, isPlatformSensitive, LIGHT_MATRIX, selectCiMatrix } from '../ci-matrix.ts';
 import { TOOLING_SUITE_NAMES, TOOLING_SUITES } from '../tooling-suites.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -552,10 +553,47 @@ describe('GitHub Actions', () => {
     ]);
 
     const ci = read('.github/workflows/ci.yml');
-    const testJob = /\n {2}test:\n([\s\S]*?)\n {2}report:\n/.exec(ci)?.[1] ?? '';
+    const testJob = /\n {2}test:\n([\s\S]*?)\n {2}coverage:\n/.exec(ci)?.[1] ?? '';
 
     expect(testJob).not.toContain('pnpm typecheck');
     expect(testJob).not.toContain('pnpm build');
+    expect(testJob).not.toContain('pnpm test:coverage');
+    expect(testJob).toContain('run: pnpm test');
+    expect(ci).toContain('needs: [test, coverage]');
+    expect(ci).toContain('run: node tooling/ci-matrix.ts >> "$GITHUB_OUTPUT"');
+
+    // Fail-closed matrix gating: only verified non-platform-sensitive feature/fix/wagon PRs run the 1x cell.
+    expect(selectCiMatrix({ eventName: 'push', headRef: 'dev', changedFiles: ['docs/README.md'] })).toEqual({
+      fullMatrix: true,
+      include: FULL_MATRIX,
+    });
+    expect(
+      selectCiMatrix({ eventName: 'pull_request', headRef: 'train/2026-12-25', changedFiles: ['docs/README.md'] }),
+    ).toEqual({ fullMatrix: true, include: FULL_MATRIX });
+    expect(
+      selectCiMatrix({
+        eventName: 'pull_request',
+        headRef: 'feature/docs',
+        prAuthor: 'dependabot[bot]',
+        changedFiles: ['docs/README.md'],
+      }),
+    ).toEqual({ fullMatrix: true, include: FULL_MATRIX });
+    expect(selectCiMatrix({ eventName: 'pull_request', headRef: 'feature/docs', changedFiles: undefined })).toEqual({
+      fullMatrix: true,
+      include: FULL_MATRIX,
+    });
+    expect(
+      selectCiMatrix({ eventName: 'pull_request', headRef: 'feature/docs', changedFiles: ['tooling/train.ts'] }),
+    ).toEqual({ fullMatrix: true, include: FULL_MATRIX });
+    expect(isPlatformSensitive('packages/cli/src/index.ts')).toBe(true);
+    expect(isPlatformSensitive('.github/workflows/ci.yml')).toBe(true);
+    expect(
+      selectCiMatrix({
+        eventName: 'pull_request',
+        headRef: 'feature/ui-polish',
+        changedFiles: ['packages/ui/src/button.tsx', 'docs/README.md'],
+      }),
+    ).toEqual({ fullMatrix: false, include: LIGHT_MATRIX });
 
     const readers = outsideReads();
 
@@ -660,9 +698,7 @@ describe('GitHub Actions', () => {
 
       expect(/^ {4}if: (.+)$/m.exec(report)?.[1], file).toBe(`always() && ${publish}`);
       expect(guards('allure-results'), file).toEqual([`always() && ${publish}`]);
-      expect(guards('coverage'), file).toEqual(
-        ci ? [`always() && matrix.os == 'ubuntu-latest' && matrix.node == 26 && ${publish}`] : [],
-      );
+      expect(guards('coverage'), file).toEqual(ci ? [`always() && ${publish}`] : []);
     }
 
     // An artifact asked for by its name stops the job when the run failed before leaving it: the red run would be the

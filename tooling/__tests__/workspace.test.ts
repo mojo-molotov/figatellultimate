@@ -355,6 +355,7 @@ describe('workspace invariants', () => {
   it('enables allure-vitest/reporter only in CI or when ALLURE=1 is set', () => {
     expect(reportersFor({})).toEqual(['default']);
     expect(reportersFor({ ALLURE: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: 'true', ALLURE: '0' })).toEqual(['default']);
     expect(reportersFor({ CI: '' })).toEqual(['default']);
     expect(reportersFor({ CI: '0' })).toEqual(['default']);
     expect(reportersFor({ CI: 'false' })).toEqual(['default']);
