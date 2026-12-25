@@ -35,6 +35,16 @@ describe('own handlers', () => {
     ['replaced by the caller’s', '(props: Props) => <button onClick={own} {...props} />', ['onClick']],
     ['hiding the caller’s', '(props: Props) => <button {...props} onClick={own} />', ['onClick']],
     ['a ref', '({ onClick, ...props }: Props) => <button ref={own} {...props}>{String(onClick)}</button>', ['ref']],
+    [
+      'an optional spread',
+      '({ extra }: { readonly extra?: Props }) => <button onClick={own} {...extra} />',
+      ['onClick'],
+    ],
+    [
+      'a conditional spread',
+      '({ cond, onClick }: { readonly cond: boolean; readonly onClick?: () => void }) => <button onClick={own} {...(cond ? { onClick } : {})} />',
+      ['onClick'],
+    ],
     ['taken aside', '({ onClick, ...props }: Props) => <button onClick={onClick ?? own} {...props} />', []],
     ['left out of the type', "(props: Omit<Props, 'onClick'>) => <button onClick={own} {...props} />", []],
     ['another attribute', '(props: Props) => <button type="button" aria-label="a" {...props} />', []],
