@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { BATCH_WORKFLOWS, mergeToMain, READY } from '../main-merge.ts';
+import { formatNotGreenLine, type MacosProofReceipt } from '../macos-local-proof.ts';
+import { BATCH_WORKFLOWS, mergeToMain, READY, type MacosLocalSeam } from '../main-merge.ts';
 import { COLUMNS } from '../train-merge.ts';
 import { REQUIRED_CHECKS } from '../train.ts';
 
@@ -46,7 +47,28 @@ interface Situation {
   /** A hotfix's commits since `OLDER`. */
   readonly since?: readonly { readonly sha: string; readonly subject: string }[];
   /** How a workflow stands on the head; green when it is not said. */
-  readonly runs?: Readonly<Record<string, readonly (readonly [status: string, conclusion: string | null])[]>>;
+  readonly runs?: Readonly<
+    Record<string, readonly (readonly [status: string, conclusion: string | null, id?: number])[]>
+  >;
+  /** Jobs returned for `/actions/runs/<id>/jobs`, keyed by run ID. */
+  readonly jobs?: Readonly<
+    Record<
+      string,
+      readonly {
+        readonly id: number;
+        readonly name: string;
+        readonly status: string;
+        readonly conclusion: string | null;
+        readonly steps?: readonly {
+          readonly name?: string;
+          readonly status: string;
+          readonly conclusion: string | null;
+        }[];
+      }[]
+    >
+  >;
+  /** Annotations returned for `/check-runs/<id>/annotations`, keyed by job ID. */
+  readonly annotations?: Readonly<Record<string, readonly { readonly message: string }[]>>;
   readonly files?: readonly Changed[];
   /** The trains a batch brings, numbered from 50 on: the "Lesson" of each pass of their review. */
   readonly trains?: readonly (readonly string[])[];
@@ -63,6 +85,8 @@ function github({
   fork = false,
   added = [],
   runs = {},
+  jobs = {},
+  annotations = {},
   files = [],
   since = [FIX],
   trains = [],
@@ -130,8 +154,20 @@ function github({
 
       if (workflow !== '')
         return ok(
-          (runs[workflow] ?? [['completed', 'success']]).map(([status, conclusion]) => ({ status, conclusion })),
+          (runs[workflow] ?? [['completed', 'success']]).map(([status, conclusion, id]) => ({
+            ...(id === undefined ? {} : { id }),
+            status,
+            conclusion,
+          })),
         );
+
+      const [, runId = ''] = /actions\/runs\/(\d+)\/jobs/.exec(call) ?? [];
+
+      if (runId !== '') return ok(jobs[runId] ?? []);
+
+      const [, checkRunId = ''] = /check-runs\/(\d+)\/annotations/.exec(call) ?? [];
+
+      if (checkRunId !== '') return ok(annotations[checkRunId] ?? []);
 
       writes.push(call);
 
@@ -318,4 +354,123 @@ it('the gitflow skill’s page on main starts the workflows a batch waits for, a
 
   for (const said of [...BATCH_WORKFLOWS, '## Tests reviewed', '## Lessons', '## Not green'])
     expect(page).toContain(`\`${said}\``);
+});
+
+describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
+  const RECEIPT: MacosProofReceipt = {
+    schema: 'macos-local-proof/v1',
+    sha: HEAD,
+    runId: '9001',
+    platform: 'darwin-arm64',
+    nodeVersion: '26.15.1',
+    nodeMajor: 26,
+    cleanBefore: true,
+    cleanAfter: true,
+    steps: { typecheck: 0, test: 0, build: 0, 'test:cli': 0 },
+    completedAt: '2026-12-25T18:00:00.000Z',
+  };
+
+  const PROOF_LINE = formatNotGreenLine(RECEIPT);
+  const seam = (receipt: unknown = RECEIPT): MacosLocalSeam => ({ readReceipt: () => receipt });
+
+  it('accepts local Node 26 proof when only macOS Node 26 stalled on runner acquisition and Node 24 passed', () => {
+    const { gh, writes } = github({
+      runs: { 'macos.yml': [['completed', 'cancelled', 9001]] },
+      jobs: {
+        '9001': [
+          { id: 1, name: 'Test (macOS, Node 24)', status: 'completed', conclusion: 'success', steps: [] },
+          { id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] },
+        ],
+      },
+      body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh, seam())).toEqual([]);
+    expect(writes).toHaveLength(2);
+  });
+
+  it('accepts local Node 26 proof when both Node 24 and 26 stalled and macos-node-24 is explicitly acknowledged', () => {
+    const { gh, writes } = github({
+      runs: { 'macos.yml': [['completed', 'failure', 9001]] },
+      jobs: {
+        '9001': [
+          { id: 1, name: 'Test (macOS, Node 24)', status: 'completed', conclusion: 'failure', steps: [] },
+          { id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] },
+        ],
+      },
+      annotations: {
+        '1': [{ message: 'The job was not acquired by Runner of type hosted due to capacity constraints.' }],
+      },
+      body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}\n- \`macos-node-24\`: runner acquisition stalled; Node 24 passed on Linux and Windows`,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh, seam())).toEqual([]);
+    expect(writes).toHaveLength(2);
+  });
+
+  it('refuses when both Node 24 and 26 stalled and macos-node-24 has no separate acknowledgment', () => {
+    const { gh, writes } = github({
+      runs: { 'macos.yml': [['completed', 'cancelled', 9001]] },
+      jobs: {
+        '9001': [
+          { id: 1, name: 'Test (macOS, Node 24)', status: 'completed', conclusion: 'cancelled', steps: [] },
+          { id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] },
+        ],
+      },
+      body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh, seam()).join('\n')).toContain('`macos-node-24`');
+    expect(writes).toEqual([]);
+  });
+
+  it('hard-refuses local proof when any macOS job executed a real test or build step', () => {
+    const { gh, writes } = github({
+      runs: { 'macos.yml': [['completed', 'failure', 9001]] },
+      jobs: {
+        '9001': [
+          {
+            id: 2,
+            name: 'Test (macOS, Node 26)',
+            status: 'completed',
+            conclusion: 'failure',
+            steps: [{ name: 'Run all package tests', status: 'completed', conclusion: 'failure' }],
+          },
+        ],
+      },
+      body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh, seam()).join('\n')).toContain(
+      'strictly forbidden for real test or build failures',
+    );
+    expect(writes).toEqual([]);
+  });
+
+  it('refuses when the local receipt is missing, dirty, or mismatches the batch head or run ID', () => {
+    const stalled = {
+      runs: { 'macos.yml': [['completed', 'cancelled', 9001]] } as const,
+      jobs: {
+        '9001': [{ id: 2, name: 'Test (macOS, Node 26)', status: 'completed', conclusion: 'cancelled', steps: [] }],
+      },
+      body: `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}`,
+    };
+
+    const missing = github(stalled);
+
+    expect(mergeToMain('7', HEAD, SKILLS, missing.gh, seam(null)).join('\n')).toContain('Missing or invalid');
+    expect(missing.writes).toEqual([]);
+
+    const dirty = github(stalled);
+
+    expect(mergeToMain('7', HEAD, SKILLS, dirty.gh, seam({ ...RECEIPT, cleanAfter: false })).join('\n')).toContain(
+      'dirty working tree',
+    );
+    expect(dirty.writes).toEqual([]);
+
+    const wrongRun = github({ ...stalled, runs: { 'macos.yml': [['completed', 'cancelled', 9999]] } });
+
+    expect(mergeToMain('7', HEAD, SKILLS, wrongRun.gh, seam()).join('\n')).toContain('latest run on head is 9999');
+    expect(wrongRun.writes).toEqual([]);
+  });
 });

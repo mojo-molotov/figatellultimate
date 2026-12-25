@@ -27,6 +27,8 @@ Meanwhile, merge nothing into `dev`: the content tested would no longer be the c
 
 When the user asks to merge before all this is done, name each workflow that is not green (red, running or queued) and what it checks, and merge once they agree knowing it, each with its line under `## Not green` in the description: `` - `macos.yml`: <why it does not hold the batch> ``. Then follow those runs to their end, and fix what they find first. Batch #886 was merged with Security red, Example app running and macOS queued, and only the first was said.
 
+For a `macos.yml` runner-acquisition timeout (zero executed/failed steps on GitHub), you may run `pnpm macos:local-proof --sha <40-char-head> --run <run-id>` on a clean macOS checkout of the exact batch commit and paste its sanitized `## Not green` `local-proof` line. `tooling/main-merge.ts` verifies the GitHub API zero-step infra failure and the gitignored `.tmp/macos-local-proof/<sha>.json` receipt under Policy A2: local Node 26 covers the Node 26 leg, and if `macos-node-24` also stalled you must add a separate `` - `macos-node-24`: <why> `` acknowledgment line under `## Not green`. Real test or build failures are always hard-refused.
+
 1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has been merged back into `dev` (`gh pr list --base main --state merged`).
 2. Start from `dev` on a `batch/<YYYY-MM-DD>` branch (a second batch of the same day ends in `-2`):
 
