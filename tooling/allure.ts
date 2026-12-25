@@ -89,6 +89,8 @@ const isCiEnabled = (value: string | undefined): boolean =>
  * reportersFor({ CI: 'true' });
  */
 export function reportersFor(env: Readonly<Record<string, string | undefined>> = process.env): VitestReporters {
+  if (env['ALLURE'] === '0') return ['default'];
+
   const enableAllure = isCiEnabled(env['CI']) || env['ALLURE'] === '1';
 
   if (!enableAllure) return ['default'];

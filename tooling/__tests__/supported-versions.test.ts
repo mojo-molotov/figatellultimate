@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { FULL_MATRIX } from '../ci-matrix.ts';
+
 const ROOT = resolve(import.meta.dirname, '../..');
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -68,17 +70,19 @@ describe('docs/guides/supported-versions.md', () => {
   });
 
   it('matches Node.js versions and operating systems exercised in CI workflows', () => {
-    const ciMatrixOs = /os:\s*\[([^\]]+)\]/.exec(ciWorkflow)?.[1] ?? '';
-    const ciMatrixNode = /node:\s*\[([^\]]+)\]/.exec(ciWorkflow)?.[1] ?? '';
+    const ciMatrixOs = [...new Set(FULL_MATRIX.map((cell) => cell.os))];
+    const ciMatrixNode = [...new Set(FULL_MATRIX.map((cell) => String(cell.node)))];
     const macMatrixNode = /node:\s*\[([^\]]+)\]/.exec(macosWorkflow)?.[1] ?? '';
 
-    for (const os of ciMatrixOs.split(',').map((entry) => entry.trim())) {
-      expect(os.length).toBeGreaterThan(0);
+    expect(ciWorkflow).toContain('node tooling/ci-matrix.ts');
+    expect(ciMatrixOs.length).toBeGreaterThan(0);
+    expect(ciMatrixNode.length).toBeGreaterThan(0);
+
+    for (const os of ciMatrixOs) {
       expect(doc).toContain(`\`${os}\``);
     }
 
-    for (const node of ciMatrixNode.split(',').map((entry) => entry.trim())) {
-      expect(node.length).toBeGreaterThan(0);
+    for (const node of ciMatrixNode) {
       expect(doc).toContain(`\`${node}\``);
     }
 
