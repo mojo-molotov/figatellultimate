@@ -193,9 +193,9 @@ export function parseNotGreenProofLine(line: string): ParsedNotGreenProof | unde
   if (!Number.isSafeInteger(nodeMajor) || nodeMajor < 24) return undefined;
 
   return {
-    runId: rawRun === 'local' ? null : rawRun,
+    runId: rawRun.toLowerCase() === 'local' ? null : rawRun,
     sha: sha.toLowerCase(),
-    platform,
+    platform: platform.toLowerCase(),
     nodeVersion,
     nodeMajor,
     steps: {
@@ -220,7 +220,11 @@ export function parseNotGreenProofLine(line: string): ParsedNotGreenProof | unde
 export function validateReceipt(raw: unknown): MacosProofReceipt | undefined {
   const parsed = v.safeParse(receiptSchema, raw);
 
-  return parsed.success ? parsed.output : undefined;
+  if (!parsed.success) return undefined;
+
+  const parsedMajor = Number.parseInt(parsed.output.nodeVersion.split('.')[0] ?? '', 10);
+
+  return parsedMajor === parsed.output.nodeMajor ? parsed.output : undefined;
 }
 
 const defaultDeps = (): MacosProofDeps => ({

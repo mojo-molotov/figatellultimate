@@ -14,6 +14,7 @@ on:
       - 'tooling/sizes.ts'
       - 'tooling/dashboards/**'
       - 'tooling/reports-index.ts'
+      - 'tooling/report-digests.ts'
       - '.github/workflows/packages.yml'
   workflow_dispatch:
 

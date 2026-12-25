@@ -121,6 +121,7 @@ interface GitflowDigestTrain {
   readonly files: number | null;
   readonly reviewsOnGitHub: number | null;
   readonly aboard: readonly number[];
+  readonly aboardTruncated: boolean;
 }
 
 /** Compact open pull request summary in a Gitflow digest. */
@@ -183,11 +184,12 @@ export interface ReportsDigestIndex {
   readonly asOf: string;
   readonly devHead: string | null;
   readonly families: readonly ReportDigestRow[];
+  readonly familiesTruncated?: boolean;
   readonly growthSignals: readonly GrowthSignal[];
 }
 
 const field = (value: unknown, key: string): unknown =>
-  typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
+  typeof value === 'object' && value !== null && Object.hasOwn(value, key) ? Reflect.get(value, key) : undefined;
 
 const str = (value: unknown): string | null => (typeof value === 'string' && value.length > 0 ? value : null);
 
@@ -259,7 +261,7 @@ function testResultEntries(testResults: unknown): readonly unknown[] {
 function readById(testResults: unknown, id: string): unknown {
   const byId = field(testResults, 'byId');
 
-  return typeof byId === 'object' && byId !== null ? Reflect.get(byId, id) : undefined;
+  return typeof byId === 'object' && byId !== null && Object.hasOwn(byId, id) ? Reflect.get(byId, id) : undefined;
 }
 
 /**
@@ -479,6 +481,7 @@ export function buildGitflowDigest(input: {
         files: num(field(latestRaw, 'files')),
         reviewsOnGitHub: num(field(latestRaw, 'reviewsOnGitHub')),
         aboard,
+        aboardTruncated: false,
       };
     }
   }
@@ -540,14 +543,27 @@ export function buildGitflowDigest(input: {
 
   let digest = assemble();
 
+  if (
+    utf8Bytes(serializeDigest(digest)) + 1 > FAMILY_DIGEST_MAX_BYTES &&
+    latestTrain !== null &&
+    latestTrain.aboard.length > 10
+  ) {
+    latestTrain = { ...latestTrain, aboard: latestTrain.aboard.slice(0, 10), aboardTruncated: true };
+    digest = assemble();
+  }
+
   while (utf8Bytes(serializeDigest(digest)) + 1 > FAMILY_DIGEST_MAX_BYTES && openPullRequests.length > 0) {
     openPullRequests = openPullRequests.slice(0, -1);
     openPullRequestsTruncated = true;
     digest = assemble();
   }
 
-  if (utf8Bytes(serializeDigest(digest)) + 1 > FAMILY_DIGEST_MAX_BYTES && latestTrain !== null) {
-    latestTrain = { ...latestTrain, aboard: latestTrain.aboard.slice(0, 10) };
+  while (
+    utf8Bytes(serializeDigest(digest)) + 1 > FAMILY_DIGEST_MAX_BYTES &&
+    latestTrain !== null &&
+    latestTrain.aboard.length > 0
+  ) {
+    latestTrain = { ...latestTrain, aboard: latestTrain.aboard.slice(0, -1), aboardTruncated: true };
     digest = assemble();
   }
 
@@ -576,7 +592,9 @@ function stalenessOf(
 
     if (commit === undefined) return { stale: true, staleReason: 'missing-commit' };
 
-    return commit === devHead ? { stale: false, staleReason: null } : { stale: true, staleReason: 'behind-dev' };
+    return commit.slice(0, 7) === devHead
+      ? { stale: false, staleReason: null }
+      : { stale: true, staleReason: 'behind-dev' };
   }
 
   const age = now.getTime() - publishedAt;
@@ -615,9 +633,10 @@ export function buildReportsDigest(input: {
     ...new Set(input.families ?? [...known.keys(), ...DASHBOARD_FAMILIES, ...ALLURE_FAMILIES]),
   ].sort();
 
-  const devHead = input.devHead === undefined || input.devHead === null ? null : input.devHead.slice(0, 7);
+  const trimmedHead = input.devHead?.trim() ?? '';
+  const devHead = trimmedHead === '' ? null : trimmedHead.slice(0, 7);
 
-  const families: ReportDigestRow[] = familyNames.map((family) => {
+  let families: ReportDigestRow[] = familyNames.map((family) => {
     const meta = known.get(family);
     const { stale, staleReason } = stalenessOf(meta, input.now, devHead);
     const failed = (meta?.counts?.failed ?? 0) + (meta?.counts?.broken ?? 0);
@@ -641,12 +660,14 @@ export function buildReportsDigest(input: {
   });
 
   let growthSignals = [...(input.growthSignals ?? [])];
+  let familiesTruncated = false;
 
   const assemble = (): ReportsDigestIndex => ({
     schema: 'digest-index/v1',
     asOf: input.now.toISOString(),
     devHead,
     families,
+    ...(familiesTruncated ? { familiesTruncated: true } : {}),
     growthSignals,
   });
 
@@ -654,6 +675,12 @@ export function buildReportsDigest(input: {
 
   while (utf8Bytes(serializeDigest(index)) + 1 > INDEX_DIGEST_MAX_BYTES && growthSignals.length > 0) {
     growthSignals = growthSignals.slice(0, -1);
+    index = assemble();
+  }
+
+  while (utf8Bytes(serializeDigest(index)) + 1 > INDEX_DIGEST_MAX_BYTES && families.length > 0) {
+    families = families.slice(0, -1);
+    familiesTruncated = true;
     index = assemble();
   }
 
@@ -724,7 +751,9 @@ export function collectGrowthSignals(site: string, budget: DigestBudget): readon
 
       if (typeof gzip !== 'object' || gzip === null) return null;
 
-      const values = Object.values(gzip).filter((value): value is number => typeof value === 'number');
+      const values = Object.values(gzip).filter(
+        (value): value is number => typeof value === 'number' && Number.isFinite(value),
+      );
 
       return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0);
     };
