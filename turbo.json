@@ -198,6 +198,7 @@
     "//#test:tooling:repo": {
       "env": ["ALLURE"],
       "inputs": [
+        ".agents/skills.json",
         ".claude/**",
         "*.md",
         "audit/**",

@@ -153,6 +153,36 @@ describe('the repository’s skills', () => {
     expect(linksOf('.claude/skills/gitflow/SKILL.md')).toContain('../../../REVIEW.md');
     // A review reads it beside the diff: long, it would dilute what matters.
     expect(readFileSync(join(ROOT, 'REVIEW.md'), 'utf8').length).toBeLessThan(4_000);
+    expect(readFileSync(join(ROOT, 'REVIEW.md'), 'utf8')).toContain('## Fresh-Context Review Protocol');
+
+    const indexSchema = v.object({
+      version: v.literal(1),
+      skills: v.array(
+        v.object({
+          name: v.string(),
+          path: v.string(),
+          userInvoked: v.boolean(),
+          description: v.string(),
+        }),
+      ),
+    });
+
+    const parsedIndex = v.parse(indexSchema, JSON.parse(readFileSync(join(ROOT, '.agents/skills.json'), 'utf8')));
+
+    const expectedIndex = skills
+      .map(({ name, main }) => {
+        const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(main)?.[1] ?? '';
+
+        return {
+          name,
+          path: `.claude/skills/${name}/SKILL.md`,
+          userInvoked: /^disable-model-invocation:\s*true$/m.test(frontmatter),
+          description: /^description:\s*(.+)$/m.exec(frontmatter)?.[1]?.trim() ?? '',
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    expect(parsedIndex.skills).toEqual(expectedIndex);
   });
 
   it.each(skills)(

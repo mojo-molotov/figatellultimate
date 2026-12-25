@@ -10,6 +10,7 @@ on:
       - 'tooling/dashboards/**'
       - 'tooling/image-viewer.ts'
       - 'tooling/reports-index.ts'
+      - 'tooling/report-digests.ts'
       - 'tooling/assets/**'
       - '.github/workflows/graphs.yml'
   workflow_dispatch:

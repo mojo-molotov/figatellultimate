@@ -9,6 +9,20 @@ import { DASHBOARD_WORKFLOWS } from '../dashboards/index.ts';
 import { GAUGE_COLORS } from '../dashboards/kit.ts';
 
 import {
+  buildCiDigest,
+  buildGitflowDigest,
+  buildReportsDigest,
+  collectGrowthSignals,
+  DIGEST_FILE,
+  FAMILY_DIGEST_MAX_BYTES,
+  INDEX_DIGEST_MAX_BYTES,
+  MAX_CI_FAILURES,
+  MAX_CI_RETRIED,
+  MAX_GITFLOW_OPEN_PRS,
+  REPORTS_DIGEST_FILE,
+  serializeDigest,
+} from '../report-digests.ts';
+import {
   allureMeta,
   BUDGET_WARNING_RATIO,
   budgetWarning,
@@ -895,6 +909,474 @@ describe('siteBudget and budgetWarning', () => {
       expect(cli.stdout).toContain('Assembled Pages site budget:');
       expect(cli.stderr).toContain('::warning::');
       expect(cli.stderr).toContain('Top contributors: ci:');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('compact report digests', () => {
+  it('emits explicit null fields and missing status when CI summary or Gitflow facts are absent', () => {
+    const ciMissing = buildCiDigest({ meta: { family: 'ci', title: 'CI' } });
+
+    expect(ciMissing.schema).toBe('digest/v1');
+    expect(ciMissing.status).toBe('missing');
+    expect(ciMissing.counts).toEqual({
+      total: null,
+      passed: null,
+      failed: null,
+      broken: null,
+      skipped: null,
+      retries: null,
+    });
+    expect(ciMissing.coverageLinesPct).toBeNull();
+    expect(ciMissing.flakyCount).toBeNull();
+    expect(ciMissing.failures).toEqual([]);
+    expect(ciMissing.failuresTruncated).toBe(false);
+
+    const gitflowMissing = buildGitflowDigest({ meta: { family: 'gitflow', title: 'Gitflow' } });
+
+    expect(gitflowMissing.schema).toBe('digest/v1');
+    expect(gitflowMissing.status).toBe('missing');
+    expect(gitflowMissing.figures).toEqual({
+      waitingForBatch: null,
+      trainsMerged: null,
+      batchesMerged: null,
+      mergesAvoided: null,
+      exceptions: null,
+    });
+    expect(gitflowMissing.latestTrain).toBeNull();
+    expect(gitflowMissing.openPullRequests).toEqual([]);
+  });
+
+  it('bounds CI failures and retried entries, marks truncation, and fits within 2 KiB minified', () => {
+    const meta = allureMeta({
+      family: 'ci',
+      title: 'CI',
+      frequency: 'push',
+      summary: { stats: { total: 200, passed: 185, failed: 12, broken: 3, retries: 7 }, status: 'failed' },
+      coverage: { total: { lines: { pct: 99.044 } } },
+      coverageHref: 'ci/coverage/',
+      env: ENV,
+      now: NOW,
+    });
+
+    const byId = Object.fromEntries(
+      Array.from({ length: 15 }, (_, index) => [
+        `fail-${String(index)}`,
+        {
+          id: `fail-${String(index)}`,
+          name: `fails case number ${String(index)} with a descriptive test title`,
+          status: index < 12 ? 'failed' : 'broken',
+        },
+      ]),
+    );
+
+    const retryTests = Array.from({ length: 8 }, (_, index) => `retry-${String(index)}`);
+
+    const detail = (id: string) =>
+      id.startsWith('fail-')
+        ? {
+            name: `fails ${id}`,
+            fullName: `@figatellultimate/core:src/__tests__/sample.test.ts#suite ${id}`,
+            error: { message: `AssertionError on ${id}: expected true to be false\nsecond line` },
+          }
+        : {
+            name: `retried ${id}`,
+            fullName: `@figatellultimate/cli:src/__tests__/retry.test.ts#retries ${id}`,
+            retriesCount: Number(id.split('-')[1]) + 1,
+          };
+
+    const digest = buildCiDigest({
+      meta,
+      summary: {
+        stats: { total: 200, passed: 185, failed: 12, broken: 3, retries: 7 },
+        status: 'failed',
+        flakyTests: ['flaky-1'],
+        retryTests,
+      },
+      testResults: { byId },
+      readDetail: detail,
+    });
+
+    const raw = serializeDigest(digest);
+
+    expect(raw).not.toContain('\n');
+    expect(Buffer.byteLength(raw, 'utf8')).toBeLessThanOrEqual(FAMILY_DIGEST_MAX_BYTES);
+    expect(digest.status).toBe('failed');
+    expect(digest.coverageLinesPct).toBe(99.04);
+    expect(digest.flakyCount).toBe(1);
+    expect(digest.failures.length).toBeLessThanOrEqual(MAX_CI_FAILURES);
+    expect(digest.failuresTruncated).toBe(true);
+    expect(digest.failures[0]?.suite).toBe('@figatellultimate/core:src/__tests__/sample.test.ts');
+    expect(digest.failures[0]?.error).not.toContain('\n');
+    expect(digest.topRetried.length).toBeLessThanOrEqual(MAX_CI_RETRIED);
+    expect(digest.topRetriedTruncated).toBe(true);
+    expect((digest.topRetried[0]?.retries ?? 0) >= (digest.topRetried[1]?.retries ?? 0)).toBe(true);
+  });
+
+  it('summarizes Gitflow latest train, figures, and bounded open PRs within 2 KiB minified', () => {
+    const meta = markdownMeta({
+      family: 'gitflow',
+      title: 'Gitflow',
+      frequency: 'push',
+      markdown: '# Gitflow',
+      env: ENV,
+      now: NOW,
+    });
+
+    const openSteps = Array.from({ length: 14 }, (_, index) => ({
+      number: 500 + index,
+      title: `feat(tooling): open change ${String(index)} with a fairly long title`,
+      kind: 'change',
+      base: 'dev',
+      state: 'open',
+      isWaiting: false,
+      lacks: index === 0 ? ['CI checks failed'] : [],
+    }));
+
+    const facts = {
+      spared: 42,
+      oddities: [],
+      steps: [
+        {
+          number: 400,
+          title: 'feat: passenger a',
+          kind: 'change',
+          base: 'dev',
+          state: 'merged',
+          train: 410,
+          isWaiting: true,
+        },
+        {
+          number: 401,
+          title: 'fix: passenger b',
+          kind: 'change',
+          base: 'dev',
+          state: 'merged',
+          train: 410,
+          isWaiting: true,
+        },
+        {
+          number: 410,
+          title: 'chore: train 2026-11-19 (1) 🚂',
+          kind: 'train',
+          base: 'dev',
+          state: 'merged',
+          mergedAt: '2026-11-19T06:00:00Z',
+          commit: 'abcdef1234567890',
+          files: 12,
+          reviewsOnGitHub: 1,
+          isWaiting: false,
+        },
+        { number: 390, title: 'chore: batch', kind: 'batch', base: 'main', state: 'merged', isWaiting: false },
+        ...openSteps,
+      ],
+    };
+
+    const digest = buildGitflowDigest({ meta, facts });
+    const raw = serializeDigest(digest);
+
+    expect(raw).not.toContain('\n');
+    expect(Buffer.byteLength(raw, 'utf8')).toBeLessThanOrEqual(FAMILY_DIGEST_MAX_BYTES);
+    expect(digest.status).toBe('attention');
+    expect(digest.figures).toEqual({
+      waitingForBatch: 2,
+      trainsMerged: 1,
+      batchesMerged: 1,
+      mergesAvoided: 42,
+      exceptions: 0,
+    });
+    expect(digest.latestTrain).toEqual({
+      number: 410,
+      title: 'chore: train 2026-11-19 (1) 🚂',
+      mergedAt: '2026-11-19T06:00:00Z',
+      commit: 'abcdef123456',
+      files: 12,
+      reviewsOnGitHub: 1,
+      aboard: [400, 401],
+      aboardTruncated: false,
+    });
+    expect(digest.openPullRequests.length).toBeLessThanOrEqual(MAX_GITFLOW_OPEN_PRS);
+    expect(digest.openPullRequestsTruncated).toBe(true);
+
+    // A massive aboard list is truncated with aboardTruncated=true before evicting open PRs.
+    const bigTrainDigest = buildGitflowDigest({
+      meta,
+      facts: {
+        spared: 200,
+        oddities: [],
+        steps: [
+          ...Array.from({ length: 400 }, (_, index) => ({
+            number: 1000 + index,
+            title: `feat: passenger ${String(index)}`,
+            kind: 'change',
+            base: 'dev',
+            state: 'merged',
+            train: 9999,
+            isWaiting: false,
+          })),
+          {
+            number: 9999,
+            title: 'chore: big train 🚂',
+            kind: 'train',
+            base: 'dev',
+            state: 'merged',
+            mergedAt: '2026-11-19T06:00:00Z',
+            commit: 'abcdef1234567890',
+            files: 40,
+            reviewsOnGitHub: 1,
+            isWaiting: false,
+          },
+          openSteps[0],
+        ],
+      },
+    });
+
+    expect(Buffer.byteLength(serializeDigest(bigTrainDigest), 'utf8')).toBeLessThanOrEqual(FAMILY_DIGEST_MAX_BYTES);
+    expect(bigTrainDigest.latestTrain?.aboardTruncated).toBe(true);
+    expect(bigTrainDigest.openPullRequests).toHaveLength(1);
+  });
+
+  it('builds root reports-digest.json across all 15 families with SLA staleness and growth signals under 4 KiB', () => {
+    const reports: ReportMeta[] = [
+      {
+        family: 'ci',
+        title: 'CI',
+        frequency: 'push',
+        published: '2026-11-19T06:00:00.000Z',
+        counts: { passed: 100 },
+        commit: { sha: '3342e8c', url: 'https://github.com/o/r/commit/3342e8c' },
+        run: { number: '17', url: 'https://github.com/o/r/actions/runs/17' },
+      },
+      {
+        family: 'gitflow',
+        title: 'Gitflow',
+        frequency: 'push',
+        published: '2026-11-19T05:00:00.000Z',
+        commit: { sha: '0000000', url: 'https://github.com/o/r/commit/0000000' },
+        run: { number: '16', url: 'https://github.com/o/r/actions/runs/16' },
+      },
+      {
+        family: 'security',
+        title: 'Security',
+        frequency: 'daily',
+        published: '2026-11-17T00:00:00.000Z',
+        counts: { passed: 10 },
+      },
+      {
+        family: 'watch-lab',
+        title: 'Watch lab',
+        frequency: 'weekly',
+        published: '2026-11-01T00:00:00.000Z',
+        counts: { passed: 5, failed: 1 },
+      },
+      {
+        family: 'benchmarks',
+        title: 'Benchmarks',
+        frequency: 'manual',
+        published: '2026-10-01T00:00:00.000Z',
+      },
+    ];
+
+    const index = buildReportsDigest({
+      reports,
+      now: NOW,
+      devHead: '3342e8cc9a1b2c3d4e5f',
+      growthSignals: [
+        { name: 'pages-site', unit: 'MB', current: 120.5, previous: 110.0, delta: 10.5, limit: 900 },
+        { name: 'packages-gzip', unit: 'KiB', current: 84.2, previous: null, delta: null, limit: null },
+      ],
+    });
+
+    const raw = serializeDigest(index);
+
+    expect(raw).not.toContain('\n');
+    expect(Buffer.byteLength(raw, 'utf8')).toBeLessThanOrEqual(INDEX_DIGEST_MAX_BYTES);
+    expect(index.schema).toBe('digest-index/v1');
+    expect(index.devHead).toBe('3342e8c');
+    expect(index.families).toHaveLength(15);
+
+    const byFamily = new Map(index.families.map((row) => [row.family, row]));
+
+    expect(byFamily.get('ci')).toMatchObject({ status: 'ok', stale: false, staleReason: null });
+    expect(byFamily.get('gitflow')).toMatchObject({ status: 'ok', stale: true, staleReason: 'behind-dev' });
+    expect(byFamily.get('security')).toMatchObject({ status: 'ok', stale: true, staleReason: 'older-than-36h' });
+    expect(byFamily.get('watch-lab')).toMatchObject({ status: 'failed', stale: true, staleReason: 'older-than-8d' });
+    expect(byFamily.get('benchmarks')).toMatchObject({ status: 'ok', stale: false, staleReason: null });
+    expect(byFamily.get('macos')).toMatchObject({
+      published: null,
+      commit: null,
+      status: 'missing',
+      stale: true,
+      staleReason: 'never-published',
+    });
+    expect(index.growthSignals).toHaveLength(2);
+
+    // Blank devHead normalizes to null, 40-char commit.sha compares by 7-char prefix, and >25 families still obey cap.
+    const blankHead = buildReportsDigest({
+      reports: [
+        {
+          family: 'ci',
+          title: 'CI',
+          frequency: 'push',
+          published: '2026-11-19T06:00:00.000Z',
+          commit: { sha: '3342e8cc9a1b2c3d4e5f', url: 'https://github.com/o/r/commit/3342e8cc9a1b2c3d4e5f' },
+        },
+      ],
+      now: NOW,
+      devHead: '   ',
+    });
+
+    expect(blankHead.devHead).toBeNull();
+    expect(blankHead.families.find((row) => row.family === 'ci')).toMatchObject({ stale: false, staleReason: null });
+
+    const longShaMatch = buildReportsDigest({
+      reports: [
+        {
+          family: 'ci',
+          title: 'CI',
+          frequency: 'push',
+          published: '2026-11-19T06:00:00.000Z',
+          commit: { sha: '3342e8cc9a1b2c3d4e5f', url: 'https://github.com/o/r/commit/3342e8cc9a1b2c3d4e5f' },
+        },
+      ],
+      now: NOW,
+      devHead: '3342e8cc9a1b2c3d4e5f',
+    });
+
+    expect(longShaMatch.families.find((row) => row.family === 'ci')).toMatchObject({ stale: false, staleReason: null });
+
+    const oversized = buildReportsDigest({
+      reports: [],
+      now: NOW,
+      families: Array.from({ length: 40 }, (_, index) => `family-${String(index).padStart(2, '0')}`),
+    });
+
+    expect(Buffer.byteLength(serializeDigest(oversized), 'utf8')).toBeLessThanOrEqual(INDEX_DIGEST_MAX_BYTES);
+    expect(oversized.familiesTruncated).toBe(true);
+  });
+
+  it('writes ci/digest.json, gitflow/digest.json, and reports-digest.json through the CLI subcommands', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fig-digests-'));
+    const script = join(import.meta.dirname, '..', 'reports-index.ts');
+
+    try {
+      const site = join(dir, 'site');
+      const ciDir = join(site, 'ci');
+      const gitflowAssets = join(dir, 'gitflow-assets');
+      const gitflowMd = join(dir, 'gitflow.md');
+
+      mkdirSync(ciDir, { recursive: true });
+      mkdirSync(gitflowAssets, { recursive: true });
+      mkdirSync(join(site, 'benchmarks', 'files'), { recursive: true });
+      mkdirSync(join(site, 'packages', 'files'), { recursive: true });
+
+      writeFileSync(
+        join(ciDir, 'summary.json'),
+        JSON.stringify({ stats: { total: 42, passed: 42 }, status: 'passed' }),
+      );
+      writeFileSync(join(ciDir, 'coverage-summary.json'), JSON.stringify({ total: { lines: { pct: 98.5 } } }));
+      writeFileSync(gitflowMd, '# Gitflow\n');
+      writeFileSync(join(gitflowAssets, 'gitflow.json'), JSON.stringify({ steps: [], oddities: [], spared: 3 }));
+      writeFileSync(
+        join(site, 'benchmarks', 'files', 'benchmark-history.json'),
+        JSON.stringify([
+          { run: '1', published: NOW.toISOString(), coldMs: 1000, nextMs: 5000 },
+          { run: '2', published: NOW.toISOString(), coldMs: 1120, nextMs: 4900 },
+        ]),
+      );
+      writeFileSync(
+        join(site, 'packages', 'files', 'package-history.json'),
+        JSON.stringify([{ run: '1', published: NOW.toISOString(), gzip: { core: 2048 } }]),
+      );
+
+      const env = { ...process.env, ...ENV };
+
+      expect(
+        spawnSync(
+          process.execPath,
+          [
+            script,
+            'meta',
+            '--site',
+            site,
+            '--family',
+            'ci',
+            '--title',
+            'CI',
+            '--frequency',
+            'push',
+            '--report',
+            ciDir,
+            '--coverage',
+            join(ciDir, 'coverage-summary.json'),
+          ],
+          { env, encoding: 'utf8' },
+        ).status,
+      ).toBe(0);
+
+      expect(
+        spawnSync(
+          process.execPath,
+          [
+            script,
+            'page',
+            '--site',
+            site,
+            '--family',
+            'gitflow',
+            '--title',
+            'Gitflow',
+            '--frequency',
+            'push',
+            '--markdown',
+            gitflowMd,
+            '--dir',
+            join(site, 'gitflow'),
+            '--keep',
+            '1',
+            '--assets',
+            gitflowAssets,
+          ],
+          { env, encoding: 'utf8' },
+        ).status,
+      ).toBe(0);
+
+      expect(spawnSync(process.execPath, [script, 'index', '--site', site], { env, encoding: 'utf8' }).status).toBe(0);
+
+      const ciDigest: unknown = JSON.parse(readFileSync(join(ciDir, DIGEST_FILE), 'utf8'));
+      const gfDigest: unknown = JSON.parse(readFileSync(join(site, 'gitflow', DIGEST_FILE), 'utf8'));
+      const rootDigest: unknown = JSON.parse(readFileSync(join(site, REPORTS_DIGEST_FILE), 'utf8'));
+
+      expect(ciDigest).toMatchObject({ schema: 'digest/v1', family: 'ci', status: 'passed', coverageLinesPct: 98.5 });
+      expect(gfDigest).toMatchObject({
+        schema: 'digest/v1',
+        family: 'gitflow',
+        status: 'ok',
+        figures: { mergesAvoided: 3 },
+      });
+      const rootFamilies: unknown = Reflect.get(Object(rootDigest), 'families');
+
+      expect(Reflect.get(Object(rootDigest), 'schema')).toBe('digest-index/v1');
+      expect(Array.isArray(rootFamilies)).toBe(true);
+      expect(rootFamilies).toContainEqual(expect.objectContaining({ family: 'ci', digest: 'ci/digest.json' }));
+      expect(rootFamilies).toContainEqual(
+        expect.objectContaining({ family: 'gitflow', digest: 'gitflow/digest.json' }),
+      );
+
+      const signals = collectGrowthSignals(site, siteBudget(site));
+
+      expect(signals.find((s) => s.name === 'benchmarks-cold')).toMatchObject({
+        current: 1120,
+        previous: 1000,
+        delta: 120,
+      });
+      expect(signals.find((s) => s.name === 'packages-gzip')).toMatchObject({
+        current: 2,
+        previous: null,
+        delta: null,
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

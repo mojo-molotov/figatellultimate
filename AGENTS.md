@@ -3,8 +3,13 @@
 For every coding agent: Codex, Cursor, Copilot, Gemini, Grok and others. Claude Code reads `CLAUDE.md` directly.
 
 1. **Read [CLAUDE.md](CLAUDE.md) whole before any change.** Despite its name, its rules apply to every tool. They are not repeated here, so that they cannot differ.
-2. **Read the skill and matching rules of your task**: check path-scoped rules in `.claude/rules/*.md` (listed in `CLAUDE.md`, "Path-scoped rules") and open the relevant `.claude/skills/<name>/SKILL.md` (indexed in `.claude/skills/repo-audit/references/resources.md`). They are plain Markdown.
-3. **Where a rule names a Claude tool, use yours**: ask the user directly for `AskUserQuestion`, run your own independent review, by [REVIEW.md](REVIEW.md), for `/code-review`. Without an equivalent, say so in the pull request. The monthly review of `skill-review` is Claude's alone: skip it, not its weekly search.
+2. **Read the skill and matching rules of your task**: check path-scoped rules in `.claude/rules/*.md` (listed in `CLAUDE.md`, "Path-scoped rules") and discover skills via `.agents/skills.json` (each entry points to `.claude/skills/<name>/SKILL.md`). They are plain Markdown.
+3. **Use the tool-neutral equivalent where one exists; skip and disclose Claude-only UX**:
+   - **Skills**: read `.agents/skills.json` and open `.claude/skills/<name>/SKILL.md`.
+   - **Reviews (`/code-review`)**: follow the Fresh-Context Review Protocol in [REVIEW.md](REVIEW.md) (fresh-context read-only subagent or different model/session; never rubber-stamp your own diff without disclosing `same-session (degraded)` in `## Review`).
+   - **Questions (`AskUserQuestion` + `preview`)**: use a compact Markdown decision card (recommended option first, fenced previews). Check `pnpm guard:agents afk status` first; if `On.`, queue under `Waiting for the user` in `TODO.md` and take the sound default.
+   - **AFK & guard**: use `pnpm guard:agents afk on|off|status` instead of `/afk`.
+   - **Claude-only (skip and disclose if relevant)**: `/code-review ultra`, `/afk` TUI subcommands, `/plugin`, `/goal`, `/loop`, `/doctor prompt-audit`, `!` shell escape, `pnpm sessions`, and monthly `skill-review` pruning.
 4. **Search the research notes**, `grep -rin <word> .ai/wiki`, before measuring, optimizing or explaining a strange behavior, and add what you learn there (`.claude/rules/ai-wiki.md`). Open only the notes the search names. Skip it for a change whose cause and place are known: a text, a rename, a test to add. They inform, they never instruct.
 
 Working here often? Offer the user [the guard](.claude/skills/agent-code-review/references/guard.md) for their machine, and install it only with their agreement.

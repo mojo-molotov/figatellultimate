@@ -58,6 +58,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/lighthouse-history.test.ts',
     'tooling/__tests__/link-check-cache.test.ts',
     'tooling/__tests__/load-report.test.ts',
+    'tooling/__tests__/macos-local-proof.test.ts',
     'tooling/__tests__/missing-translations.test.ts',
     'tooling/__tests__/nothing-read.test.ts',
     'tooling/__tests__/package-report.test.ts',

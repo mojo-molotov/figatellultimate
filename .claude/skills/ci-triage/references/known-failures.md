@@ -4,7 +4,7 @@ Each entry: the sign in the report, the cause, the fix. Add an entry each time a
 
 ## Infra
 
-**macOS job cancelled, never started.** The annotations reported that the hosted runner could not be acquired because of macOS arm64 capacity constraints. Another job of the same run passed with `macos-latest`. Re-run once or leave it to the next weekly macOS run. The `-large` and `-xlarge` runners require billing.
+**macOS job cancelled, never started.** The annotations reported that the hosted runner could not be acquired because of macOS arm64 capacity constraints. Another job of the same run passed with `macos-latest`. Re-run once, leave it to the next weekly macOS run, or—when blocking a `batch/*` PR with zero executed/failed steps confirmed on GitHub—run `pnpm macos:local-proof --sha <40-char-sha> --run <run-id>` on a clean macOS checkout and paste its sanitized `## Not green` line (`tooling/main-merge.ts` verifies the receipt and zero-step GitHub failure under Policy A2: local Node 26 covers Node 26, and a stalled `macos-node-24` leg requires its own explicit `## Not green` acknowledgment line). Any real failed test or build step is hard-refused. The `-large` and `-xlarge` runners require billing.
 
 **Docker Hub refuses an anonymous token for a public image.** Semgrep's image and Conformance's `python:3.14-slim` have failed with `failed to fetch oauth token` and `401 Unauthorized` before any scan; an immediate retry received `429 Too Many Requests` after too many failed attempts from the runner's IP. CI and Conformance now log in with the read-only Docker Hub account, and `tooling/semgrep.ts` can fall back to the same pinned Semgrep release through pipx when Docker is unavailable. Read the login step first when this error appears again.
 

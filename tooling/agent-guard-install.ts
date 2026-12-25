@@ -3,7 +3,7 @@
  *
  *     pnpm guard:agents claude codex           what would change, nothing written
  *     pnpm guard:agents claude codex --write   copies the guard, then adds its hook to each tool's own file
- *     pnpm guard:agents afk on                 refuses instead of asking, until `afk off`
+ *     pnpm guard:agents afk on|off|status      switches or reports AFK mode (`On.` / `Off.`)
  *
  * Key design decisions:
  *     - Nothing by default: it changes files outside the repository, which a person decides after reading what.
@@ -113,6 +113,13 @@ const HOOKS: Readonly<
     file: 'hooks/agent-guard.json',
     events: ['PreToolUse'],
     hook: (command) => ({ matcher: 'Bash', hooks: [{ type: 'command', command, timeout: 10 }] }),
+  },
+  agy: {
+    folder: join('.gemini', 'antigravity'),
+    moved: 'ANTIGRAVITY_HOME',
+    file: 'hooks.json',
+    events: ['PreToolUse'],
+    hook: (command) => ({ matcher: 'run_command', hooks: [{ type: 'command', command, timeout: 10 }] }),
   },
 };
 
@@ -298,11 +305,13 @@ if (import.meta.main) {
 
   const tools = TOOLS.filter((tool) => names.includes(tool));
 
-  if (command === 'afk' && (state === 'on' || state === 'off')) {
-    process.stdout.write(`${switchAfk(state, join(homedir(), '.agent-guard', 'afk'))}\n`);
+  if (command === 'afk' && (state === 'on' || state === 'off' || state === 'status')) {
+    process.stdout.write(
+      `${switchAfk(state === 'status' ? undefined : state, join(homedir(), '.agent-guard', 'afk'))}\n`,
+    );
   } else if (tools.length === 0 || names.some((name) => !TOOLS.some((tool) => tool === name))) {
     process.stderr.write(
-      `Usage: pnpm guard:agents <${[...TOOLS, 'grok', 'cursor'].join(' | ')}>… [--write]\n       pnpm guard:agents afk <on | off>\n`,
+      `Usage: pnpm guard:agents <${[...TOOLS, 'grok', 'cursor'].join(' | ')}>… [--write]\n       pnpm guard:agents afk <on | off | status>\n`,
     );
     process.exitCode = 2;
   } else if (args.includes('--write')) {
