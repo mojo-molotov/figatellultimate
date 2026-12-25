@@ -99,7 +99,7 @@ The train that arrives second was tested on a `dev` that no longer exists. Bring
 
    One commit per pull request boarded, and the merge of `dev` when there was one.
 6. Review it, once nothing more boards (below).
-7. Merge with `node tooling/train-merge.ts <n>`, never by hand: it refuses while its review is not answered, a commit is aboard that no pass read, a lesson is missing or a check is not green, and says why. It marks the head `Review answered`, then merges it. Then `git switch dev && git pull`, and check that no dead branch is left (below).
+7. Merge with `node tooling/train-merge.ts <n>`, never by hand: it refuses while its review is not answered, a commit is aboard that no pass read, a lesson is missing or a check is not green, and says why. `.github/workflows/review-answered.yml` reports the pinned `Review answered` check (`app_id: 15368`) on GitHub Actions. Then `git switch dev && git pull`, and check that no dead branch is left (below).
 8. Dispatch once the report workflows its passengers need.
 
 ### The train's review
@@ -115,7 +115,7 @@ The command reads this table under "## Review" in the train's description, a lin
 
 - **Fixed by**: the wagon, or `answered: <why it stays>`.
 - **Lesson**: the skill changed, `rule: <name>` (matching `.claude/rules/<name>.md`), `test: <path>` (an existing `.test.ts`/`.test.tsx`/`.test.mts` file), `none: <why it cannot come back>` (including `none: seen once, <the fault>`), or `later: <the lesson, in a few words>` (soft-capped at 3 unresolved merged trains since `main`).
-- **Immutable SHA-pinned review comments**: every non-proof pass in `## Review` must have a matching PR comment or review body carrying a `<!-- review-record/v1 ... -->` metadata block (`pass`, `head`, `reviewer`, `findings`, `verdict`); `tooling/train-merge.ts` (`--check` and merge) enforces it.
+- **Immutable SHA-pinned review comments**: every non-proof pass in `## Review` must have a matching PR comment or review body carrying a `<!-- review-record/v1 ... -->` metadata block (`pass`, `head`, `reviewer`, `findings`, `verdict`); both `tooling/train-merge.ts` and `.github/workflows/review-answered.yml` enforce it. Post the PR comment before editing `## Review` (or submit via `gh pr review --comment`) so `review-answered.yml` sees it on the `pull_request` / `pull_request_review` trigger.
 - **Learn in lots when many reviews are coming, as they come when there are few.** Count them before the first: a train has two, so three trains to leave are six. From five on, work in lots:
   1. Keep the findings of each review whole, as it gave them, in `.tmp/reviews/<train>-<pass>.json`, and write `later:` in its line. Its faults are fixed at once all the same: only the lesson waits.
   2. Once some five are there, or after the last, read them side by side and group them by kind of fault, whichever train they come from: what comes back shows there, and nowhere in a single review.
