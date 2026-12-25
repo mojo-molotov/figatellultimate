@@ -911,6 +911,16 @@ summary[data-slot='callout-title']::after {
     display: none;
   }
 
+  /* A folded callout opens on paper, where nobody can: its mark, which says that it is folded, goes. */
+  [data-slot='callout']:not([open])::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+
+  summary[data-slot='callout-title']::after {
+    display: none;
+  }
+
   [data-slot='code-block-pre'] {
     overflow: visible;
     white-space: pre-wrap;

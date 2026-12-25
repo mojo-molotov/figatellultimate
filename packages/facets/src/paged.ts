@@ -9,6 +9,9 @@
  *       selection or a sort has too many combinations, and stays in the query.
  *     - A location mixing both (`/page/3?tags=bot`) reads as the selection on its first page: a selection already
  *       resets the page, and nothing published links there.
+ *     - A parameter nobody here writes (a campaign's `utm_source`, the `fbclid` a social network adds) is told from a
+ *       selection by the names that select (`PagedNames.selects`): `/page/3?fbclid=…` is page 3. Rejected: a list of
+ *       the known ones, never complete.
  *     - The listing's own trailing slash, when it has one, is kept on its pages (`/blog/news/page/2/`).
  *     - The names are the project's (`PagedNames`): the page segment of its URLs (`urls.page`, the generated
  *       `pageSegment`) and the page parameter of its engine (`params.page`); `page` for both by default.
@@ -16,6 +19,7 @@
  * Invariants, checked by `paged.test.ts`:
  *     - Every state survives a write and a read (a round trip).
  *     - A default page lives in the path, never in the query, and a default view is told from the query alone.
+ *     - With the names that select, any other parameter changes neither the page nor the view.
  */
 import type { Search } from './codec.js';
 import { pageNumberOf } from './page-number.js';
@@ -26,6 +30,11 @@ export interface PagedNames {
   readonly segment?: string | undefined;
   /** The engine's page parameter (`params.page`); default `page`. */
   readonly param?: string | undefined;
+  /**
+   * The query's parameters that select: the facets' names and the sort's (`engine.facets`, `engine.params.sort`), `[]`
+   * for a listing with nothing to filter. Any other one but the page's then means nothing; by default, each one does.
+   */
+  readonly selects?: readonly string[] | undefined;
 }
 
 const escape = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -52,6 +61,16 @@ function names(search: string): string[] {
   });
 }
 
+/** A query string with the pairs whose name is kept, as they are written; a malformed name is `undefined`. */
+function withPairs(search: string, kept: (name: string | undefined) => boolean): string {
+  const query = (search.startsWith('?') ? search.slice(1) : search)
+    .split('&')
+    .filter((pair) => pair !== '' && kept(decodeName(pair)))
+    .join('&');
+
+  return query === '' ? '' : `?${query}`;
+}
+
 /** A path without its trailing slash (the root aside), and that slash. */
 function split(path: string): { readonly base: string; readonly slash: string } {
   return path.length > 1 && path.endsWith('/') ? { base: path.slice(0, -1), slash: '/' } : { base: path, slash: '' };
@@ -62,17 +81,18 @@ function split(path: string): { readonly base: string; readonly slash: string } 
  * whatever items are loaded, so that a selection is told apart before the whole collection is there.
  *
  * @param search - A query string (`''`, `?page=2`, `?tags=bot`…).
- * @param paged - The engine's page parameter; default `page`.
- * @returns `true` when it holds no parameter but the page's (the views a build prerenders), `false` otherwise.
+ * @param paged - The engine's page parameter (`page` by default), and the parameters that select.
+ * @returns `true` when it holds no parameter that selects (the views a build prerenders), `false` otherwise.
  *
  * @example
  * isDefaultView('?page=2'); // true
  * isDefaultView('?tags=bot'); // false
+ * isDefaultView('?utm_source=mail', { selects: ['tags', 'sort'] }); // true
  */
 export function isDefaultView(search: Search, paged: PagedNames = {}): boolean {
-  const param = paged.param ?? 'page';
+  const { param = 'page', selects } = paged;
 
-  return names(search.toString()).every((name) => name === param);
+  return names(search.toString()).every((name) => name === param || selects?.includes(name) === false);
 }
 
 /**
@@ -113,7 +133,8 @@ export function pagedHref(first: string, search: Search, paged: PagedNames = {})
  * @param location - The location's path and query string.
  * @param first - The listing's own URL, its first page.
  * @param paged - The page segment and parameter; default `page` for both.
- * @returns `?page=N` for a default page in the path, the query string otherwise; a location mixing a page in the path
+ * @returns `?page=N` for a default page in the path, the query string otherwise, without what does not select when
+ *   `paged.selects` names what does; a location mixing a page in the path
  *   with a selection or a sort reads as that selection on its first page.
  *
  * @example
@@ -125,8 +146,14 @@ export function pagedSearch(
   first: string,
   paged: PagedNames = {},
 ): string {
-  const search = location.search.toString();
-  const param = paged.param ?? 'page';
+  const { param = 'page', selects } = paged;
+  const raw = location.search.toString();
+
+  const search =
+    selects === undefined
+      ? raw
+      : withPairs(raw, (name) => name !== undefined && (name === param || selects.includes(name)));
+
   const { base } = split(first);
   const { base: path } = split(location.pathname);
   const prefix = `${base === '/' ? '' : base}/${paged.segment ?? 'page'}/`;
@@ -134,16 +161,9 @@ export function pagedSearch(
 
   if (page === undefined) return search;
 
-  const params = names(search).filter((name) => name !== param);
+  const selection = withPairs(search, (name) => name !== param);
 
-  if (params.length > 0) {
-    const query = (search.startsWith('?') ? search.slice(1) : search)
-      .split('&')
-      .filter((pair) => pair !== '' && decodeName(pair) !== param)
-      .join('&');
-
-    return query === '' ? '' : `?${query}`;
-  }
+  if (names(selection).length > 0) return selection;
 
   return page > 1 ? `?${param}=${String(page)}` : '';
 }

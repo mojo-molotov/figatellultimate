@@ -95,6 +95,21 @@ describe('a listing paginated in its path', () => {
     expect(pagedSearch({ pathname, search: query }, '/blog/news')).toBe(expected);
   });
 
+  // A campaign's or a social network's parameter (`utm_source`, `fbclid`), which no listing writes.
+  it.each([
+    ['/blog/news/page/3', '?fbclid=a', '?page=3', true],
+    ['/blog/news', '?utm_source=mail', '', true],
+    ['/blog/news', '?utm_source=mail&page=2', '?page=2', true],
+    ['/blog/news/page/3', '?fbclid=a&tags=bot', '?tags=bot', false],
+    ['/blog/news', '?tags=bot&fbclid=a&sort=date-asc&page=2', '?tags=bot&sort=date-asc&page=2', false],
+    ['/blog/news', '?tag%73=bot', '?tag%73=bot', false],
+  ])("reads %s%s by the names that select, a stranger's meaning nothing", (pathname, query, expected, isDefault) => {
+    const names = { selects: ['tags', 'sort'] };
+
+    expect(pagedSearch({ pathname, search: query }, '/blog/news', names)).toBe(expected);
+    expect(isDefaultView(query, names)).toBe(isDefault);
+  });
+
   it("writes and reads the project's own names: its page segment in the path, its page parameter in the query", () => {
     const names = { segment: 'seite', param: 'p' };
 

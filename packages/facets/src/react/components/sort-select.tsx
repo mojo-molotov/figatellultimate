@@ -18,7 +18,7 @@
  *     - Escape closes the list without changing the sort.
  *     - The current sort's name is in the first render, so that the trigger never resizes.
  */
-import { usePopupState, useTapToClose } from '@figatellultimate/dismiss/react';
+import { usePopupState, useSharedRef, useTapToClose } from '@figatellultimate/dismiss/react';
 import { Select, VisuallyHidden } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -128,18 +128,11 @@ export function SortSelectTrigger({
   ...props
 }: ComponentProps<typeof Select.Trigger>): ReactNode {
   const { binding, labels, triggerRef, swallowsReopen } = use('SortSelectTrigger');
+  const trigger = useSharedRef(triggerRef, ref);
 
   return (
     <Select.Trigger
-      ref={(element) => {
-        triggerRef.current = element;
-
-        if (typeof ref === 'function') return ref(element);
-
-        if (ref !== undefined && ref !== null) ref.current = element;
-
-        return undefined;
-      }}
+      ref={trigger}
       data-slot="sort-select-trigger"
       aria-label={labels.trigger}
       onClick={(event) => {

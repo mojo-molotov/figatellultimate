@@ -17,6 +17,7 @@
  *       the arrows, Escape closes back to the trigger), no text of its own, slots and props.
  *     - An option's selected state is its checked filter; its active state is only visual and `aria-activedescendant`.
  */
+import { useSharedRef } from '@figatellultimate/dismiss/react';
 import type { Command } from 'cmdk';
 import { Popover, VisuallyHidden } from 'radix-ui';
 import {
@@ -343,11 +344,13 @@ export function FacetOptionsItem({
   id,
   onClick,
   onPointerMove,
+  ref,
   ...props
 }: FacetOptionsItemProps): ReactNode {
   const context = use('FacetOptionsItem');
   const nav = useNavigation();
   const node = useRef<HTMLDivElement>(null);
+  const option = useSharedRef(node, ref);
   const selected = selectedOf(context).includes(term);
   const name = context.labels.term(term);
   const state = selected ? 'checked' : 'unchecked';
@@ -379,7 +382,7 @@ export function FacetOptionsItem({
 
   return (
     <div
-      ref={node}
+      ref={option}
       id={itemId}
       role="option"
       aria-selected={selected}
@@ -440,11 +443,13 @@ export function FacetOptionsClear({
   id,
   onClick,
   onPointerMove,
+  ref,
   ...props
 }: Omit<ComponentProps<typeof Command.Item>, 'value' | 'onSelect'>): ReactNode {
   const context = use('FacetOptionsClear');
   const nav = useNavigation();
   const node = useRef<HTMLDivElement>(null);
+  const option = useSharedRef(node, ref);
   const value = '\u0000clear';
   const generatedId = useId();
   const itemId = id ?? generatedId;
@@ -477,7 +482,7 @@ export function FacetOptionsClear({
 
   return (
     <div
-      ref={node}
+      ref={option}
       id={itemId}
       role="option"
       aria-selected={false}
