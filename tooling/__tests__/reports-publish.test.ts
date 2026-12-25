@@ -276,6 +276,7 @@ describe('reports publication', () => {
     cpSync(join(ROOT, 'tooling', 'image-viewer.ts'), join(site, 'tooling', 'image-viewer.ts'));
     cpSync(join(ROOT, 'tooling', 'lighthouse-history.ts'), join(site, 'tooling', 'lighthouse-history.ts'));
     cpSync(join(ROOT, 'tooling', 'lighthouse-images.ts'), join(site, 'tooling', 'lighthouse-images.ts'));
+    cpSync(join(ROOT, 'tooling', 'report-digests.ts'), join(site, 'tooling', 'report-digests.ts'));
     cpSync(join(ROOT, 'tooling', 'report-shell.ts'), join(site, 'tooling', 'report-shell.ts'));
     cpSync(join(ROOT, 'tooling', 'report-motion.ts'), join(site, 'tooling', 'report-motion.ts'));
     cpSync(join(ROOT, 'tooling', 'report-theme.ts'), join(site, 'tooling', 'report-theme.ts'));
@@ -316,6 +317,10 @@ describe('reports publication', () => {
     expect(readFileSync(join(site, '.site', 'arch-graphs', 'data.json'), 'utf8')).toContain(
       'gh workflow run graphs.yml',
     );
+
+    const rootDigest: unknown = JSON.parse(readFileSync(join(site, '.site', 'reports-digest.json'), 'utf8'));
+
+    expect(rootDigest).toMatchObject({ schema: 'digest-index/v1' });
 
     // The index's tile is published beside it, byte for byte.
     expect(readFileSync(join(site, '.site', 'reports-tile.avif'))).toEqual(
