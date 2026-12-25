@@ -217,10 +217,15 @@ describe('the repository’s skills', () => {
     const searches = skills.flatMap(({ pages }) =>
       pages.flatMap(({ path, text }) => {
         const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
+        const fenced = [...text.matchAll(/```[^\r\n]*\r?\n([\s\S]*?)```/g)].map(([, block = '']) => block);
 
         const matches = [
-          ...[...text.matchAll(/`(gh search[^`]+)`/g)].map(([, command = '']) => command),
-          ...[...text.matchAll(/^[ \t]*(gh search[^\n]*(?:\\\n[^\n]*)*)/gm)].map(([, command = '']) => command),
+          ...[...text.matchAll(/`([^`\n]*\bgh search\b[^`\n]*)`/g)].map(([, command = '']) => command),
+          ...fenced.flatMap((block) =>
+            [...block.matchAll(/^[ \t]*(?:[^\r\n]*\b)?gh search[^\r\n]*(?:\\\r?\n[^\r\n]*)*/gm)].map(
+              ([command]) => command,
+            ),
+          ),
         ];
 
         return [...new Set(matches)].map((command) => ({ file, command }));
@@ -228,7 +233,7 @@ describe('the repository’s skills', () => {
     );
 
     const missingRepo = searches
-      .filter(({ command }) => !command.includes('--repo'))
+      .filter(({ command }) => !/(?:^|\s)(?:-R|--repo)(?:=|\s|$)/.test(command))
       .map(({ file, command }) => `${file}: ${command}`);
 
     const worktrees = skills
@@ -236,16 +241,22 @@ describe('the repository’s skills', () => {
       .flatMap(({ pages }) =>
         pages.flatMap(({ path, text }) => {
           const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
+          const paragraphs = text.split(/\r?\n\r?\n/);
 
-          return text
-            .split(/\r?\n\r?\n/)
-            .filter((paragraph) => /\bgit worktree\b(?!\s+list\b)/.test(paragraph))
-            .map((paragraph) => ({ file, paragraph }));
+          return paragraphs.flatMap((paragraph, index) => {
+            if (!/\bgit worktree\b(?!\s+list\b)/.test(paragraph)) return [];
+
+            const context = paragraph.trimStart().startsWith('```')
+              ? `${paragraphs[index - 1] ?? ''}\n${paragraph}`
+              : paragraph;
+
+            return [{ file, context }];
+          });
         }),
       );
 
     const missingWorktreeWarning = worktrees
-      .filter(({ paragraph }) => !/gitflow|core\.hooksPath/.test(paragraph))
+      .filter(({ context }) => !/gitflow|core\.hooksPath/.test(context))
       .map(({ file }) => file);
 
     expect(searches.length).toBeGreaterThan(0);
