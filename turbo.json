@@ -37,6 +37,28 @@
     "typecheck": {
       "dependsOn": ["transit"]
     },
+    "//#typecheck:root": {
+      "inputs": [
+        "tsconfig.json",
+        "tsconfig.check.json",
+        "*.ts",
+        "tooling/**/*.ts",
+        "tooling/**/*.mts",
+        ".claude/skills/*/scripts/*.mts",
+        "packages/*/package.json",
+        "packages/*/src/**",
+        "!packages/**/{node_modules,dist,.turbo,.tmp}/**",
+        "!tooling/boundaries/__tests__/fixtures/**",
+        "!playground.*"
+      ]
+    },
+    "typecheck:coverage": {
+      "dependsOn": ["transit"]
+    },
+    "figatellultimate-example-next#example:typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": [".figatellultimate/**", ".next/types/**"]
+    },
     "test": {
       "dependsOn": ["transit"],
       "env": ["ALLURE"]

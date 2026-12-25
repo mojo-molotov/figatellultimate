@@ -539,6 +539,18 @@ describe('GitHub Actions', () => {
     // `--continue`: a failure of the one never cuts the other short, nor its report.
     expect(scripts['test:coverage']).toBe('turbo run coverage test:tooling --continue');
     expect(coverage?.outputs).toEqual(['coverage/**']);
+    expect(turbo.tasks['//#typecheck:root']?.inputs?.length).toBeGreaterThan(0);
+    expect(turbo.tasks['typecheck:coverage']).toBeDefined();
+    expect(turbo.tasks['figatellultimate-example-next#example:typecheck']?.outputs).toEqual([
+      '.figatellultimate/**',
+      '.next/types/**',
+    ]);
+
+    const ci = read('.github/workflows/ci.yml');
+    const testJob = /\n {2}test:\n([\s\S]*?)\n {2}report:\n/.exec(ci)?.[1] ?? '';
+
+    expect(testJob).not.toContain('pnpm typecheck');
+    expect(testJob).not.toContain('pnpm build');
 
     const readers = outsideReads();
 
