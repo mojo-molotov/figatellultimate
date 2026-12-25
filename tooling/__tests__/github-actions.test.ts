@@ -686,33 +686,47 @@ describe('GitHub Actions', () => {
       expect(covers(repoInputs, input), `repo:${input}`).toBe(true);
     }
 
-    // Static check for literal `join/resolve(ROOT, ...)` paths and relative cross-folder imports outside `tooling/`
-    // (dynamic `git ls-files` scans are verified by the explicit suite assertions above).
+    // Static check for literal `join/resolve(ROOT, ...)` paths in tests and transitive relative imports through
+    // `tooling/` modules into files outside `tooling/` (dynamic `git ls-files` scans are verified explicitly above).
     const rootJoin = /(?:join|resolve)\(\s*ROOT,\s*('[^']+'(?:\s*,\s*'[^']+')*)\s*\)/g;
-    const relativeImport = /\bfrom\s+'((?:\.\.\/)+[^']+)'/g;
+    const relativeImport = /\bfrom\s+'(\.\.?\/[^']+)'/g;
 
     for (const suite of TOOLING_SUITE_NAMES) {
       const inputs = turbo.tasks[`//#test:tooling:${suite}`]?.inputs;
 
       expect(inputs?.length, `//#test:tooling:${suite}`).toBeGreaterThan(0);
 
-      for (const testFile of TOOLING_SUITES[suite] ?? []) {
-        const source = read(testFile);
+      const visited = new Set<string>();
+      const queue = [...(TOOLING_SUITES[suite] ?? [])];
 
-        const joined = [...source.matchAll(rootJoin)].map(([, parts = '']) =>
-          [...parts.matchAll(/'([^']+)'/g)].map(([, part = '']) => part).join('/'),
-        );
+      for (let current = queue.pop(); current !== undefined; current = queue.pop()) {
+        if (visited.has(current) || !existsSync(join(ROOT, current))) continue;
+
+        visited.add(current);
+        const source = read(current);
+        const isTest = (TOOLING_SUITES[suite] ?? []).includes(current);
+
+        const joined = isTest
+          ? [...source.matchAll(rootJoin)].map(([, parts = '']) =>
+              [...parts.matchAll(/'([^']+)'/g)].map(([, part = '']) => part).join('/'),
+            )
+          : [];
 
         const imported = [...source.matchAll(relativeImport)].map(([, specifier = '']) =>
-          relative(ROOT, join(dirname(join(ROOT, testFile)), specifier)).replaceAll('\\', '/'),
+          relative(ROOT, join(dirname(join(ROOT, current)), specifier)).replaceAll('\\', '/'),
         );
+
+        for (const target of imported) {
+          if (target.startsWith('tooling/') && existsSync(join(ROOT, target)) && !visited.has(target))
+            queue.push(target);
+        }
 
         for (const target of [...joined, ...imported]) {
           if (target === '' || target.startsWith('tooling/') || target === 'tooling' || !existsSync(join(ROOT, target)))
             continue;
 
           // `github-actions.test.ts` lists `packages/` solely to inspect each package's manifest and test files.
-          if (testFile === 'tooling/__tests__/github-actions.test.ts' && target === 'packages') {
+          if (current === 'tooling/__tests__/github-actions.test.ts' && target === 'packages') {
             expect(covers(inputs, 'packages/sample/package.json'), `${suite} missing packages/*/package.json`).toBe(
               true,
             );
@@ -723,7 +737,7 @@ describe('GitHub Actions', () => {
             continue;
           }
 
-          expect(covers(inputs, target), `${suite} (${testFile}) missing input ${target}`).toBe(true);
+          expect(covers(inputs, target), `${suite} (${current}) missing input ${target}`).toBe(true);
         }
       }
     }
