@@ -126,6 +126,28 @@ describe('what comes back', () => {
     expect(failures.map(({ text }) => text)).toEqual(['(eval):#: file exists: notes.txt']);
   });
 
+  it('strips wrapper tags, nested ones included, from a failure shape', () => {
+    const { failures } = signals([
+      failed('<scr<script>ipt>error: cannot read</script>'),
+      failed('<<script>error: cannot write', 'call-2', at(1, 11)),
+      failed('<a<b>>error: cannot open', 'call-3', at(1, 12)),
+    ]);
+
+    expect(failures.map(({ text }) => text)).toEqual([
+      'error: cannot read',
+      '<error: cannot write',
+      'error: cannot open',
+    ]);
+  });
+
+  it('strips thousands of unclosed or nested tag openers linearly', () => {
+    const unclosed = '<a'.repeat(50_000);
+    const nested = `${'<a'.repeat(25_000)}${'>'.repeat(25_000)}error: failed`;
+    const { failures } = signals([failed(unclosed, 'call-1', at(1)), failed(nested, 'call-2', at(1, 11))]);
+
+    expect(failures.map(({ text }) => text)).toEqual([unclosed.slice(0, 90), 'error: failed']);
+  });
+
   it('counts a skill when it is launched or read, never when it is written', () => {
     const { skills } = signals([
       called('Skill', { skill: 'gitflow' }, 'a'),

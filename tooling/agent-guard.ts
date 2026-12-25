@@ -57,13 +57,15 @@
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  closeSync,
   existsSync,
+  futimesSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
-  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -722,16 +724,27 @@ const lastModeAt = (flag: string) =>
  * isAwayAt(join(homedir(), '.agent-guard', 'afk'));
  */
 function isAwayAt(flag: string): boolean {
-  if (existsSync(flag)) return true;
-
   const last = lastModeAt(flag);
 
-  if (last?.['mode'] !== 'on') return false;
+  if (last?.['mode'] !== 'on') return existsSync(flag);
 
   const since = new Date(String(last['at']));
+  let fd: number;
 
-  writeFileSync(flag, '');
-  utimesSync(flag, since, since);
+  try {
+    fd = openSync(flag, 'wx');
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST') return true;
+
+    throw error;
+  }
+
+  try {
+    futimesSync(fd, since, since);
+  } finally {
+    closeSync(fd);
+  }
+
   note(flag, { lost: 'the file of the mode had disappeared, and was put back' });
 
   return true;

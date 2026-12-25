@@ -500,6 +500,7 @@ describe('SearchBox', () => {
           filter={{ collections: ['blog', 'pages'], label: '«collections»' }}
           sort={{ sorts: ['relevance', 'title-desc'], labels: { trigger: '«trier»', sort: (sort) => `«tri ${sort}»` } }}
           labels={LABELS}
+          onNavigate={vi.fn()}
           onOpenInNewTab={(url) => tabs.push(url)}
         >
           <SearchBoxField ref={keep('field')}>
@@ -595,7 +596,7 @@ describe('SearchBox', () => {
     const user = userEvent.setup();
 
     render(
-      <SearchBox search={search} labels={LABELS} onOpenInNewTab={(url) => tabs.push(url)}>
+      <SearchBox search={search} labels={LABELS} onNavigate={vi.fn()} onOpenInNewTab={(url) => tabs.push(url)}>
         <SearchBoxInput />
         <SearchBoxResults>
           <SearchBoxResult
