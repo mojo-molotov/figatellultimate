@@ -1,4 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -8,12 +10,15 @@ import { GAUGE_COLORS } from '../dashboards/kit.ts';
 
 import {
   allureMeta,
+  BUDGET_WARNING_RATIO,
+  budgetWarning,
   keptRuns,
   markdownMeta,
   metaOf,
   renderIndex,
   renderMarkdownPage,
   safeHref,
+  siteBudget,
   type ReportMeta,
 } from '../reports-index.ts';
 
@@ -840,5 +845,58 @@ describe('safeHref', () => {
     expect(indexHtml).not.toContain('data-report-shell');
     expect(indexHtml).not.toContain('report-kpis');
     expect(indexHtml).not.toContain('report-bench-chart');
+  });
+});
+
+describe('siteBudget and budgetWarning', () => {
+  it('warns with the top three contributors above 75% of the budget and stays silent below it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fig-budget-'));
+
+    try {
+      mkdirSync(join(dir, 'ci'), { recursive: true });
+      mkdirSync(join(dir, 'lighthouse'), { recursive: true });
+      mkdirSync(join(dir, 'macos'), { recursive: true });
+      mkdirSync(join(dir, 'load'), { recursive: true });
+
+      writeFileSync(join(dir, 'ci', 'a.bin'), Buffer.alloc(500));
+      writeFileSync(join(dir, 'lighthouse', 'b.bin'), Buffer.alloc(200));
+      writeFileSync(join(dir, 'macos', 'c.bin'), Buffer.alloc(100));
+      writeFileSync(join(dir, 'load', 'd.bin'), Buffer.alloc(10));
+
+      expect(BUDGET_WARNING_RATIO).toBe(0.75);
+
+      const safe = siteBudget(dir, 1200);
+
+      expect(safe.warning).toBe(false);
+      expect(safe.exceeded).toBe(false);
+      expect(budgetWarning(safe)).toBeUndefined();
+
+      const warn = siteBudget(dir, 1000);
+
+      expect(warn.warnBytes).toBe(750);
+      expect(warn.warning).toBe(true);
+      expect(warn.exceeded).toBe(false);
+
+      const annotation = budgetWarning(warn);
+
+      expect(annotation).toContain('::warning::');
+      expect(annotation).toContain('Top contributors: ci:');
+      expect(annotation).toContain('lighthouse:');
+      expect(annotation).toContain('macos:');
+      expect(annotation).not.toContain('load:');
+
+      const cli = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, '..', 'reports-index.ts'), 'budget', '--site', dir, '--max-bytes', '1000'],
+        { encoding: 'utf8' },
+      );
+
+      expect(cli.status).toBe(0);
+      expect(cli.stdout).toContain('Assembled Pages site budget:');
+      expect(cli.stderr).toContain('::warning::');
+      expect(cli.stderr).toContain('Top contributors: ci:');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

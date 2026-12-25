@@ -1368,7 +1368,7 @@ export function dashboardData(html: string): string {
 
   if (embedded === undefined) throw new Error('This page is not a dashboard: it embeds no data.');
 
-  return `${JSON.stringify(JSON.parse(embedded), null, 2)}\n`;
+  return `${JSON.stringify(JSON.parse(embedded))}\n`;
 }
 
 /**

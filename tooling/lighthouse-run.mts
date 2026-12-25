@@ -12,11 +12,19 @@
  *   --out <dir>          Directory for Lighthouse HTML and JSON reports (default: temp dir)
  *   --chrome <path>      Explicit Chrome/Chromium binary path
  *   --strict             Also fail on Perf < 99, A11y/BP/SEO < 100, or CLS > 0.01
+ *
+ * Key design decisions:
+ *     - Published `.report.json` files strip embedded base64 screenshots (`fullPageScreenshot`,
+ *       `audits.screenshot-thumbnails`, `audits.final-screenshot`) after summary extraction while keeping the full
+ *       `.report.html` viewer intact, cutting JSON weight without losing numeric scores or audit details.
+ *
+ * Invariants, checked by `__tests__/lighthouse-history.test.ts`:
+ *     - `stripLighthouseScreenshots` removes the three screenshot payloads without altering categories or other audits.
  */
 import { spawnSync } from 'node:child_process';
 import console from 'node:console';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -315,6 +323,43 @@ function printEvidence(items: readonly DetailItem[]): void {
   for (const row of rows) console.log(`| ${columns.map((key) => markdownCell(row[key])).join(' | ')} |`);
 }
 
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Strips embedded base64 screenshot payloads from a parsed Lighthouse JSON report while preserving all category
+ * scores, numeric metrics, and non-screenshot audit details.
+ *
+ * @param report - Parsed Lighthouse `.report.json` object.
+ * @returns Shallow copy without `fullPageScreenshot`, `audits.screenshot-thumbnails`, or `audits.final-screenshot`.
+ *
+ * @example
+ * stripLighthouseScreenshots({ fullPageScreenshot: {}, audits: { 'final-screenshot': {}, lcp: { score: 1 } } });
+ */
+export function stripLighthouseScreenshots(report: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const cleaned: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(report)) {
+    if (key === 'fullPageScreenshot') continue;
+
+    if (key === 'audits' && isRecord(value)) {
+      const audits: Record<string, unknown> = {};
+
+      for (const [auditId, auditValue] of Object.entries(value)) {
+        if (auditId === 'screenshot-thumbnails' || auditId === 'final-screenshot') continue;
+
+        audits[auditId] = auditValue;
+      }
+
+      cleaned[key] = audits;
+    } else {
+      cleaned[key] = value;
+    }
+  }
+
+  return cleaned;
+}
+
 function runOne(
   origin: string,
   path: string,
@@ -356,14 +401,18 @@ function runOne(
   let audits: NonNullable<LighthouseReport['audits']>;
 
   try {
+    const raw: unknown = JSON.parse(readFileSync(`${outPrefix}.report.json`, 'utf8'));
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Lighthouse writes this report. Check the required sections before use.
-    const report: LighthouseReport = JSON.parse(readFileSync(`${outPrefix}.report.json`, 'utf8'));
+    const report: LighthouseReport = JSON.parse(JSON.stringify(raw));
 
     if (report.runtimeError) throw new Error(report.runtimeError.message ?? report.runtimeError.code);
     if (!report.categories || !report.audits) throw new Error('Lighthouse returned no category or audit data');
     if (!existsSync(`${outPrefix}.report.html`)) throw new Error('Lighthouse did not write its HTML report');
 
     ({ categories, audits } = report);
+
+    if (isRecord(raw))
+      writeFileSync(`${outPrefix}.report.json`, `${JSON.stringify(stripLighthouseScreenshots(raw))}\n`);
   } catch (error) {
     return { path, mode, error: error instanceof Error ? error.message : String(error) };
   }
@@ -444,11 +493,80 @@ function runOne(
   };
 }
 
-const options = parseArgs(process.argv.slice(2));
-const outDir = options.out
-  ? (mkdirSync(options.out, { recursive: true }), options.out)
-  : mkdtempSync(join(tmpdir(), 'fig-lh-'));
-const chromePath = resolveChrome(options.chrome);
+async function main(): Promise<void> {
+  const options = parseArgs(process.argv.slice(2));
+  const outDir = options.out
+    ? (mkdirSync(options.out, { recursive: true }), options.out)
+    : mkdtempSync(join(tmpdir(), 'fig-lh-'));
+  const chromePath = resolveChrome(options.chrome);
+
+  console.error(`Chrome: ${chromePath ?? 'default (auto)'}\nReports: ${outDir}`);
+  const provenance = {
+    origin: options.origin,
+    auditedAt: new Date().toISOString(),
+    auditorRevision: process.env['GITHUB_SHA'] ?? null,
+    auditedRevision: await detectAuditedRevision(options.origin),
+  };
+  const repositoryUrl = `${process.env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${process.env['GITHUB_REPOSITORY'] ?? 'mojo-molotov/figatellultimate'}`;
+  const commitLink = (revision: string | null): string =>
+    revision === null || !/^[0-9a-f]{7,40}$/i.test(revision)
+      ? 'unknown'
+      : `[${revision.slice(0, 7)}](${repositoryUrl}/commit/${revision})`;
+  const auditedAt = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
+  }).format(new Date(provenance.auditedAt));
+
+  console.log(
+    [
+      '# Lighthouse audit',
+      '',
+      `- Audited origin [${provenance.origin}](${provenance.origin})`,
+      `- Audit started \`${auditedAt}\``,
+      `- Audit workflow commit ${commitLink(provenance.auditorRevision)}`,
+      `- Audited website commit ${commitLink(provenance.auditedRevision)}`,
+      `- Lighthouse \`${LIGHTHOUSE_VERSION}\``,
+      '',
+    ].join('\n'),
+  );
+
+  const results: (FailedRun | AuditedRun)[] = [];
+
+  for (const mode of options.modes) {
+    for (const path of options.paths) {
+      results.push(runOne(options.origin, path, mode, outDir, chromePath));
+    }
+  }
+
+  for (const mode of options.modes) {
+    printMode(
+      mode,
+      results.filter((r) => r.mode === mode),
+    );
+  }
+
+  const failed = results.filter((r) => r.error !== undefined).length;
+
+  await writeFile(
+    join(outDir, 'results.json'),
+    JSON.stringify({ ...provenance, passed: results.length - failed, failed, skipped: 0 }, null, 2) + '\n',
+  );
+  const hasStrictFailure =
+    options.strict &&
+    results.some(
+      (r) => r.error === undefined && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01),
+    );
+
+  if (failed > 0 || hasStrictFailure) process.exit(1);
+}
 
 async function detectAuditedRevision(origin: string): Promise<string | null> {
   const configured = process.env['LIGHTHOUSE_AUDITED_REVISION']?.trim();
@@ -465,52 +583,6 @@ async function detectAuditedRevision(origin: string): Promise<string | null> {
     return revision && /^[0-9a-f]{7,40}$/i.test(revision) ? revision : null;
   } catch {
     return null;
-  }
-}
-
-console.error(`Chrome: ${chromePath ?? 'default (auto)'}\nReports: ${outDir}`);
-const provenance = {
-  origin: options.origin,
-  auditedAt: new Date().toISOString(),
-  auditorRevision: process.env['GITHUB_SHA'] ?? null,
-  auditedRevision: await detectAuditedRevision(options.origin),
-};
-const repositoryUrl = `${process.env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${process.env['GITHUB_REPOSITORY'] ?? 'mojo-molotov/figatellultimate'}`;
-const commitLink = (revision: string | null): string =>
-  revision === null || !/^[0-9a-f]{7,40}$/i.test(revision)
-    ? 'unknown'
-    : `[${revision.slice(0, 7)}](${repositoryUrl}/commit/${revision})`;
-const auditedAt = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'short',
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-  timeZone: 'UTC',
-  timeZoneName: 'short',
-}).format(new Date(provenance.auditedAt));
-
-console.log(
-  [
-    '# Lighthouse audit',
-    '',
-    `- Audited origin [${provenance.origin}](${provenance.origin})`,
-    `- Audit started \`${auditedAt}\``,
-    `- Audit workflow commit ${commitLink(provenance.auditorRevision)}`,
-    `- Audited website commit ${commitLink(provenance.auditedRevision)}`,
-    `- Lighthouse \`${LIGHTHOUSE_VERSION}\``,
-    '',
-  ].join('\n'),
-);
-
-const results: (FailedRun | AuditedRun)[] = [];
-
-for (const mode of options.modes) {
-  for (const path of options.paths) {
-    results.push(runOne(options.origin, path, mode, outDir, chromePath));
   }
 }
 
@@ -606,23 +678,4 @@ function printMode(mode: string, results: readonly (FailedRun | AuditedRun)[]): 
   }
 }
 
-for (const mode of options.modes) {
-  printMode(
-    mode,
-    results.filter((r) => r.mode === mode),
-  );
-}
-
-const failed = results.filter((r) => r.error !== undefined).length;
-
-await writeFile(
-  join(outDir, 'results.json'),
-  JSON.stringify({ ...provenance, passed: results.length - failed, failed, skipped: 0 }, null, 2) + '\n',
-);
-const hasStrictFailure =
-  options.strict &&
-  results.some(
-    (r) => r.error === undefined && (r.perf < 99 || r.a11y < 100 || r.bp < 100 || r.seo < 100 || r.cls > 0.01),
-  );
-
-if (failed > 0 || hasStrictFailure) process.exit(1);
+if (import.meta.main) await main();

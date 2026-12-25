@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { lighthouseHistoryTooltips, renderLighthouseHistory } from '../lighthouse-history.ts';
+import { stripLighthouseScreenshots } from '../lighthouse-run.mts';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -77,5 +78,39 @@ describe('renderLighthouseHistory', () => {
     expect(html).toContain('<td><code>/docs</code></td><td class="num">91</td>');
     expect(html).toContain('<td><code>/blog</code></td><td class="num">88</td>');
     expect(html).toContain('<td class="num">n/a</td>');
+  });
+});
+
+describe('stripLighthouseScreenshots', () => {
+  it('removes embedded base64 screenshot payloads while preserving scores and non-screenshot audits', () => {
+    const fakeShot = `data:image/jpeg;base64,${'A'.repeat(4000)}`;
+
+    const report = {
+      lighthouseVersion: '13.7.0',
+      fullPageScreenshot: { screenshot: { data: fakeShot, width: 1200, height: 2400 } },
+      categories: {
+        performance: { score: 0.99, auditRefs: [{ id: 'largest-contentful-paint', weight: 25 }] },
+        accessibility: { score: 1, auditRefs: [] },
+      },
+      audits: {
+        'largest-contentful-paint': { title: 'LCP', score: 0.99, displayValue: '0.8 s' },
+        'screenshot-thumbnails': { details: { items: [{ data: fakeShot }, { data: fakeShot }] } },
+        'final-screenshot': { details: { data: fakeShot } },
+      },
+    };
+
+    const beforeBytes = Buffer.byteLength(JSON.stringify(report), 'utf8');
+    const stripped = stripLighthouseScreenshots(report);
+    const afterBytes = Buffer.byteLength(JSON.stringify(stripped), 'utf8');
+
+    expect(afterBytes).toBeLessThan(beforeBytes * 0.6);
+    expect(stripped).not.toHaveProperty('fullPageScreenshot');
+    expect(stripped).toMatchObject({
+      lighthouseVersion: '13.7.0',
+      categories: report.categories,
+      audits: { 'largest-contentful-paint': report.audits['largest-contentful-paint'] },
+    });
+    expect(stripped['audits']).not.toHaveProperty('screenshot-thumbnails');
+    expect(stripped['audits']).not.toHaveProperty('final-screenshot');
   });
 });

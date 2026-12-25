@@ -85,7 +85,11 @@ function expectDashboardRules(html: string | undefined): void {
     at = end;
   }
 
-  const data: unknown = JSON.parse(dashboardData(html ?? ''));
+  const serialized = dashboardData(html ?? '');
+  const data: unknown = JSON.parse(serialized);
+
+  expect(serialized.endsWith('\n')).toBe(true);
+  expect(serialized.trimEnd()).not.toContain('\n');
 
   expect(html).toContain('<link rel="alternate" type="application/json" href="data.json">');
   expect(html).toContain('href="data.json">Raw JSON</a>');
