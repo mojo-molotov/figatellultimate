@@ -4,8 +4,8 @@
 //
 // - `historyPath`: one JSONL file appended on every generation; CI keeps one per test family on its
 //   `reports/<family>` branch (`.github/actions/reports-publish`), so trends span builds without mixing families.
-// - `historyLimit`: the last 3 runs only, enough for a trend while keeping GitHub Pages reports light. Each run adds
-//   ~20–30 MB of uncompressed history across environments; stored compressed (about 1–3 MB a run).
+// - `historyLimit`: 1 for the large `ci` family (~27 MB per run across 4 matrix legs) and 3 for smaller families,
+//   keeping GitHub Pages reports well within the 1 GB limit.
 // - `environments`: one per system and Node version of the CI and macOS matrices, matched by the `os` and `node` labels
 //   every result carries (`tooling/allure.ts`).
 // - `variables`: the run the report comes from (commit, branch, trigger, its page), from GitHub Actions' variables.
@@ -49,7 +49,7 @@ export default {
   name: 'figatellultimate',
   output: 'allure-report',
   ...(noHistory ? {} : { historyPath: './history.jsonl' }),
-  historyLimit: 3,
+  historyLimit: env.FAMILY === 'ci' ? 1 : 3,
   environments,
   variables: run,
   plugins: {
