@@ -30,7 +30,7 @@ pnpm install
 | `pnpm test:tooling`  | Tooling and workflow contract tests                               |
 | `pnpm check`         | Full local gate (format, example, lint, boundaries, tests, build) |
 
-[`CLAUDE.md`](CLAUDE.md) holds the project's rules, and its table of skills says which guide of `.claude/skills/` to read before a recurring task. Which package may import which is written in [`tooling/boundaries/roles.ts`](tooling/boundaries/roles.ts). The [published reports](https://mojo-molotov.github.io/figatellultimate/) show the state of `dev`.
+[`CLAUDE.md`](CLAUDE.md) holds the project's rules, with task guides in `.claude/skills/` and path-scoped rules in `.claude/rules/`. Which package may import which is written in [`tooling/boundaries/roles.ts`](tooling/boundaries/roles.ts). The [published reports](https://mojo-molotov.github.io/figatellultimate/) show the state of `dev`.
 
 ## Working with an AI agent
 

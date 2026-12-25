@@ -5,8 +5,8 @@
  *     packages/<name>/src, examples/next, tooling (.ts, .tsx, .mjs) ──> the compiler's scanner ──> identifiers, and
  *                                                                       strings in tests ──> words ──> findings
  *
- * The rule (CLAUDE.md, "Language"): `center`, `meter`, `liter`, `theater`, `fiber`, `caliber`, `specter`, `luster`,
- * and `color`, `behavior`, `neighbor`, never their British spellings.
+ * The rule (CLAUDE.md, "Language & interaction"): `center`, `meter`, `liter`, `theater`, `fiber`, `caliber`,
+ * `specter`, `luster`, `color`, `behavior`, `neighbor`, never their British spellings.
  *
  * Key design decisions:
  *     - The compiler's scanner, not a regular expression over the text: comments are prose, left to the writer.

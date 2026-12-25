@@ -1,6 +1,6 @@
 ---
 name: code-comments
-description: The comment policy of figatellultimate's code - module headers, JSDoc on exports and members, inline `//` comments, test comments and CSS comments in TypeScript, JavaScript and stylesheets - with a catalogue of comment smells, a template per kind of comment, a method for repository-wide passes, and a scanner that flags what a machine can find. Use this skill whenever you write, rewrite, review or clean up comments or JSDoc in this repository, add a module, an export or a stylesheet rule, change code whose comments might now be wrong, or when the user says comments are slop, telegraphic, dense, pompous, out of date or "too much", even if they only say "clean up this file", "document this" or "pass the chainsaw".
+description: Use this skill whenever writing or auditing module headers, JSDoc, `@example` doctests, or running `comment-scan.mts`.
 ---
 
 # Comment policy

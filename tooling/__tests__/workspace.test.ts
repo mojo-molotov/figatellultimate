@@ -186,7 +186,7 @@ function callsIn(path: string, isCode: boolean): string[] {
   const PATH = String.raw`tooling\/[\w./-]+?\.m?ts\b`;
   const isManifest = /(^|\/)package\.json$/.test(path);
   const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path) || /^\.husky\/[^/_]+$/.test(path);
-  const isGuide = /^(?:\.claude\/skills|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
+  const isGuide = /^(?:\.claude\/(?:skills|rules)|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
   const isScript = isCode && !path.startsWith('tooling/') && !isTestCode(path) && path !== 'knip.config.ts';
 
   if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
@@ -435,6 +435,37 @@ describe('workspace invariants', () => {
     expect(readFileSync(join(ROOT, '.claude', 'skills', 'ci-triage', 'scripts', 'ci-report.mts'), 'utf8')).toContain(
       "'--allow-escape-sequences'",
     );
+  });
+
+  it('forbids pnpm.overrides, pins allowBuilds to the reviewed allowlist, and keeps tooling/skill scripts typed', () => {
+    const manifest = readJson('package.json');
+
+    expect(objectAt(manifest, 'pnpm')['overrides']).toBeUndefined();
+
+    const workspaceYaml = readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8');
+    const allowBuildsBlock = /^allowBuilds:\n((?: {2}.*\n?)*)/m.exec(workspaceYaml)?.[1] ?? '';
+
+    const allowedBuilders = [...allowBuildsBlock.matchAll(/^ {2}['"]?([^'":\n]+)['"]?:\s*true\s*$/gm)].map(
+      ([, name = '']) => name,
+    );
+
+    expect(allowedBuilders).toEqual(['isolated-vm']);
+
+    const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    })
+      .split('\0')
+      .filter(Boolean);
+
+    const untypedScripts = tracked.filter(
+      (path) =>
+        (path.startsWith('tooling/') || /^\.claude\/skills\/[^/]+\/scripts\//.test(path)) &&
+        /\.[cm]?js$/.test(path) &&
+        path !== 'tooling/__tests__/fixtures/offline.mjs',
+    );
+
+    expect(untypedScripts).toEqual([]);
   });
 
   describe.each(packages)('$name', (pkg) => {

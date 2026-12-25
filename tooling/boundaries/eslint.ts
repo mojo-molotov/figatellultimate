@@ -223,6 +223,15 @@ export function createEslintConfig(root: string, ignores: readonly string[] = []
         ],
       },
     },
+    {
+      // Library packages are silent: diagnostics are returned values, and only the CLIs print to stdout/stderr.
+      name: 'figatellultimate/silent-libraries',
+      files: ['packages/*/src/**/*.{ts,tsx}'],
+      ignores: ['packages/cli/**', 'packages/create-figatellultimate/**', '**/__tests__/**'],
+      rules: {
+        'no-console': 'error',
+      },
+    },
     dependencyConfigs(root),
     boundaryConfigs(root),
     {

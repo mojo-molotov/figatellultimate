@@ -3,13 +3,13 @@
  * description leads there, then follows it to the letter. The skill published for the library's users has its own
  * test (`skills.test.ts`).
  *
- *     CLAUDE.md, "Skills" ──> one row per skill                  <──> .claude/skills/<name>/SKILL.md
+ *     CLAUDE.md, "Path-scoped rules" ──> one entry per rule      <──> .claude/rules/*.md (paths: match git ls-files)
  *     CLAUDE.md, whole    ──> its size, its sections             <──> the texts that quote one
  *     REVIEW.md           ──> its size, its links                <──> AGENTS.md, the gitflow skill
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
- *     a notice before a script ──> how to read it, the offer to review it, in the skills that lead to one
+ *     a notice before a script ──> how to read it, the offer to review it, in the skills and rules that lead to one
  *     repo-audit's tables ──> one row per workflow, skill, check <──> the same, and package.json's scripts
  *     a skill's commands  ──> `gh search` scoped with `--repo`; `git worktree` linked to `gitflow` / `core.hooksPath`
  *
@@ -22,7 +22,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, matchesGlob } from 'node:path';
 
 import { format } from 'prettier';
 import * as v from 'valibot';
@@ -30,6 +30,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SKILLS = join(ROOT, '.claude', 'skills');
+const RULES = join(ROOT, '.claude', 'rules');
 
 const skills = readdirSync(SKILLS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -61,21 +62,47 @@ const files = new Set(
 );
 
 describe('the repository’s skills', () => {
-  it('are all listed in CLAUDE.md, which lists no other @allure.label.tag:docs', () => {
+  it('pair with path-scoped rules in .claude/rules/ whose paths: globs match tracked files @allure.label.tag:docs', async () => {
     const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-    const section = /\n## Skills\n([\s\S]*?)\n## /.exec(guide)?.[1] ?? '';
-    const listed = [...section.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map(([, name]) => name);
 
-    expect(listed.length).toBeGreaterThan(0);
-    expect(listed).toEqual(skills.map(({ name }) => name).sort());
+    const ruleFiles = readdirSync(RULES)
+      .filter((file) => file.endsWith('.md'))
+      .sort();
+
+    const tracked = [...files].filter(Boolean);
+
+    expect(guide).toContain('.claude/skills/<name>/SKILL.md');
+    expect(guide).toContain('.claude/rules/*.md');
+    expect(ruleFiles.length).toBeGreaterThan(0);
+
+    for (const file of ruleFiles) {
+      expect(guide, `CLAUDE.md missing rule ${file}`).toContain(`\`${file}\``);
+
+      const content = readFileSync(join(RULES, file), 'utf8');
+      const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(content)?.[1] ?? '';
+
+      await expect(format(frontmatter, { parser: 'yaml' })).resolves.toContain('paths:');
+
+      const globs = [...frontmatter.matchAll(/^ {2}-\s+["']?([^"'\n]+?)["']?\s*$/gm)].map(([, glob = '']) => glob);
+
+      expect(globs.length, `${file} must declare paths: globs`).toBeGreaterThan(0);
+
+      for (const glob of globs) {
+        expect(
+          tracked.some((path) => matchesGlob(path, glob)),
+          `${file} glob "${glob}" matched no tracked file`,
+        ).toBe(true);
+      }
+    }
   });
 
-  it('leave CLAUDE.md short: past its limits, a rule moves into a skill (split-instructions) @allure.label.tag:docs', () => {
+  it('leave CLAUDE.md short: past its limits, a rule moves into a skill or .claude/rules/ @allure.label.tag:docs', () => {
     const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-    const remedy = 'CLAUDE.md is too long: read .claude/skills/split-instructions/SKILL.md';
+    const remedy = 'CLAUDE.md is too long: read .claude/skills/skill-review/references/split-instructions.md';
 
-    expect(guide.split('\n').length, remedy).toBeLessThan(200);
-    expect(guide.length, remedy).toBeLessThan(20_000);
+    expect(guide.split('\n').length, remedy).toBeLessThanOrEqual(60);
+    expect(guide.length, remedy).toBeLessThanOrEqual(5_000);
+    expect(guide).toContain('never apply Anthropic recommendations without asking');
   });
 
   it('and the other texts quote sections CLAUDE.md still has @allure.label.tag:docs', () => {
@@ -165,7 +192,9 @@ describe('the repository’s skills', () => {
   });
 
   it('merge a pull request by the commands that check it, never by hand, as CLAUDE.md and docs/ do @allure.label.tag:docs', () => {
-    const texts = [...files].filter((path) => /^(?:CLAUDE\.md|(?:\.claude|docs)\/.+\.md)$/.test(path));
+    const texts = [...files].filter(
+      (path) => /^(?:CLAUDE\.md|(?:\.claude|docs)\/.+\.md)$/.test(path) && existsSync(join(ROOT, path)),
+    );
 
     // The words of a command to run, a mention aside: what follows is a number, a placeholder or an option.
     const byHand = /gh pr merge [<\d"$-]|--match-head-commit [<"$]/;
@@ -183,7 +212,7 @@ describe('the repository’s skills', () => {
       [...text.matchAll(/\| ℹ️ \*\*READ IT FIRST\*\* \|\n(?:.*\|.*\n)*/g)].map(([notice]) => ({ path, notice })),
     );
 
-    const leading = ['agent-code-review', 'dependency-gate', 'npm-release', 'session-handoff'];
+    const leading = ['agent-code-review', 'npm-release', 'session-handoff'];
 
     expect(shown.length).toBeGreaterThan(1);
     expect(shown.filter(({ notice }) => !/`cat [^`]+`[\s\S]*"review it with me"/.test(notice))).toEqual([]);
@@ -191,6 +220,7 @@ describe('the repository’s skills', () => {
     expect(
       leading.filter((name) => !skills.some((skill) => skill.name === name && skill.main.includes('/short-commands/'))),
     ).toEqual([]);
+    expect(readFileSync(join(RULES, 'dependencies.md'), 'utf8')).toContain('/short-commands/');
   });
 
   it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone @allure.label.tag:docs', () => {

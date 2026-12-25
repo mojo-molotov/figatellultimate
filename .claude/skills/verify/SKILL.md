@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Try a change of figatellultimate by running it as a user does - the example site in a browser, the command, a project created from the packages, a component, a published report - from a fresh clone, without a screen, with test data only. Use this skill whenever a change is about to be committed, called done or put in a pull request, or when asked to run, start, try or check the project for real.
+description: Use this skill whenever verifying a change by running the example site, built CLI, browser tests, or report preview as a user.
 ---
 
 # Verify by using it

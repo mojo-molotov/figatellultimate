@@ -1,6 +1,7 @@
 ---
 name: repo-audit
-description: Audit the whole figatellultimate repository, or one side of it (code, architecture, duplication, tests, security, performance, accessibility, documentation, packages, CI), with every tool, workflow report and skill the project has, and always write the result as a dated Markdown report with a grade, proven findings and what was left alone - then teach the skills what it found. Use this skill whenever the user asks for an audit, a full review, a health check, a grade or "what is wrong with the project", before a batch to main or a release that deserves a close look, or when a tool, a workflow or a skill is added and the audit has to know it, even if they only say "check everything".
+disable-model-invocation: true
+description: Use this skill whenever running a full or partial repository health audit across scripts, workflows, skills, and rules.
 ---
 
 # Auditing the repository

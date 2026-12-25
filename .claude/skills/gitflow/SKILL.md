@@ -1,6 +1,6 @@
 ---
 name: gitflow
-description: Work on figatellultimate's branches the gitflow way - start a feature or fix from dev, open its pull request, merge it by squash or, several at once, on a train, feed main with a batch of stable work by merge commit, prepare a release, fix main with a hotfix, and merge main back into dev - with the exact commands, and how to recover from a commit made on the wrong branch. Use this skill whenever you are about to create a branch, push, open or merge a pull request, or start a train, a batch, a release, a fix or a hotfix, or the user mentions gitflow, dev, a feature branch, a train, a batch, a release branch or a hotfix, or asks whether dev can go to main, even if they only say "push it", "open a PR" or "put it on main".
+description: Use this skill whenever branching, committing, triaging PRs, boarding trains (`tooling/train.ts`), merging trains/batches, or cleaning dead branches.
 ---
 
 # Gitflow
@@ -54,7 +54,9 @@ Every merge into `dev` starts its CI, the graphs, the roadmap and the reports' s
 
 Dependabot's updates never share a train with our work: they take `train/dependabot-<date>` (the dependabot skill), which follows the same steps. CI refuses the mix, both ways.
 
-**What a person waits for leaves first, alone.** The user could make a setting only once a command had run (#903). Its own tests were green, and it still waited 25 minutes more: it shared its train with other changes, whose review findings and test runs held it. Ask of each pull request whether someone's next step depends on it; if so, it takes the next train by itself, and the others the one after.
+**Batch non-urgent PRs to 3–5 passengers; what a person waits for leaves first, alone.** Non-urgent PRs share a train (3–5 passengers, up to 40 files) to amortize CI and review cost while `tooling/train-merge.ts` keeps waiting for `ARRIVAL`. Urgent PRs whose next step someone waits for leave solo on the next train. Ask of each PR whether someone's next step depends on it.
+
+**Stop rule (regex-as-parser):** when a review or fix touches structured syntax (Markdown, YAML, HTML, shell, TypeScript), switch to a real parser/AST instead of stacking regexes. Commit formatting and PR queue triage live in [references/commits.md](references/commits.md) and [references/pr-triage.md](references/pr-triage.md).
 
 One train of each kind may be open at once, never two of the same: updates change versions and the lockfile, which our work rarely touches, and neither has to wait for the other's review. Nothing else merges into `dev` meanwhile: a pull request boards or waits, and a back-merge of `main` goes in before the trains start.
 
@@ -131,14 +133,10 @@ What a finding is worth here is in [REVIEW.md](../../../REVIEW.md), which `/code
 - **Code, a test, a script, a workflow or the published skill** in any passenger: `/code-review medium --max-findings all --include-nits <n>`, then a confirming pass on the fixed head, without the nits. A broken rule of CLAUDE.md is ranked as a nit, which the review leaves out unless asked.
 - **Prose only** (CLAUDE.md, a skill's text, `docs/`, a changeset): one pass, with the same command: `low` does not check the rules of CLAUDE.md, which is what prose breaks. A fix is then proved by a command that would show the fault anywhere in the repository, its output and the new head's SHA noted in the review section, in place of a confirming pass. Four `medium` passes on nine lines of prose, at about 87,000 tokens each, each found one more path missing from a list written by hand: the command that compared the list with the whole repository settled it at once.
 
-**A large train can have the cloud review instead**, `/code-review ultra <n>` (formerly `/ultrareview`), as its first pass, while the user has free ones left. Only the user can start it and see how many remain: when the train is worth it, give them the command in one line of an answer, as information, never as a question (`AskUserQuestion` stops the work until it is answered). It is worth it with code in several packages, or more than about a thousand changed lines without counting the lockfile and generated files. On a small train it is wasted: do not suggest it. When none is free, or the user has not started it by the time the train's checks are green, run the review above without waiting.
+- **A large train can have `/code-review ultra <n>`** as Pass 1 if the user has free ones left (>~1,000 non-generated lines across packages); give the command as info, never `AskUserQuestion`, and proceed without waiting once CI is green.
+- **Keep reviews short**: always run Pass 1 with `--max-findings all`, and fix each finding's whole pattern across the diff before pushing.
 
-What made reviews run longer, with its remedy:
-
-- **The review reports only its top findings.** Run the first pass with `--max-findings all`, so that every finding comes at once instead of one batch per pass.
-- **A fix mended the instance, not its kind.** Before pushing a fix, look for the same fault in the rest of the diff: after the way exports were read was fixed, the way names were matched in the text, the same question of how precise a match is, was the next pass's finding.
-
-The third pass, when the draw gives one (`node -p "Math.random() < 0.2"`, once, before the first pass), is at the `high` level: a probe, not a gate. What it finds that no skill names goes into a skill under "After a review", and the review section says it was a probe. The probe is what keeps feeding the skills once two passes have become the rule.
+The third pass, when the draw gives one (`node -p "Math.random() < 0.2"`, once, before Pass 1), is a `high` probe, not a gate. Record it in `## Review` as a probe and feed any new pattern into a test, rule, or skill.
 
 ## What joins `main`
 

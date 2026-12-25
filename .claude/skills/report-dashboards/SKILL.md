@@ -1,6 +1,6 @@
 ---
 name: report-dashboards
-description: Design and review the nine custom CI dashboards, their data and their publication on GitHub Pages. Use this skill whenever changing a report view, interpreting benchmark trends, checking graph results, adjusting retention or auditing the dashboards on mobile and desktop. For failing jobs start with ci-triage.
+description: Use this skill whenever building, reviewing, or safely resetting the published CI dashboards and their data retention.
 ---
 
 # Custom report dashboards
@@ -84,6 +84,7 @@ These rules hold on all nine dashboards and the reports' pages; `tooling/__tests
 
 - **A layout, a control, a search field, a tooltip or a row of buttons**: [references/phone.md](references/phone.md), what a phone needs of the nine dashboards, with the kit's helper for each.
 - **One dashboard, a client script or an animation**: its entry in [references/cases.md](references/cases.md), the faults it had, to try again before saying it works.
+- **Resetting a `reports/<family>` branch**: [references/reset.md](references/reset.md) (never touches `main` or `dev`).
 
 ## Trace the publication
 
