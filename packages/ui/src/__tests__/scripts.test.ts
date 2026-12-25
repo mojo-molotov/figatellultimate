@@ -98,6 +98,13 @@ describe('filtered listings', () => {
     run(filteredListingScript());
     expect(root.dataset['filteredListing']).toBe('loading');
     expect(root.dataset['selectsPosts']).toBeUndefined();
+    delete root.dataset['filteredListing'];
+    // The names that select, once given, are the only ones to hide what was served.
+    run(filteredListingScript('page', ['tags']));
+    expect(root.dataset['filteredListing']).toBeUndefined();
+    window.history.replaceState({}, '', '/blog?utm_source=mail&tags=bot');
+    run(filteredListingScript('page', ['tags']));
+    expect(root.dataset['filteredListing']).toBe('loading');
   });
 
   it('leaves a default page alone', () => {

@@ -20,6 +20,7 @@ import {
   PaginationContent,
   PaginationItem,
   PaginationLink,
+  PaginationNext,
   PageSelect,
   SortSelect,
   useFacetedCollection,
@@ -1095,6 +1096,38 @@ describe('conventions', () => {
     // Precondition: the components rendered texts at all.
     expect(seen.size).toBeGreaterThan(10);
     expect([...seen].filter((text) => !allowed(text))).toEqual([]);
+  });
+
+  it('keeps its own behavior beside a caller’s ref: focus on the new current page, the ref on its element', async () => {
+    const links = new Map<number, HTMLAnchorElement | null>();
+
+    const { user } = renderListing('?page=5', (binding) => (
+      <Pagination binding={binding} labels={PAGES} locale="fr">
+        <PaginationContent>
+          {[5, 6].map((page) => (
+            <PaginationItem key={page}>
+              <PaginationLink
+                page={page}
+                ref={(element) => {
+                  links.set(page, element);
+                }}
+              />
+            </PaginationItem>
+          ))}
+          <PaginationItem>
+            <PaginationNext />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+    ));
+
+    // From "next", so that the click alone does not leave the focus on the right link.
+    await user.click(screen.getByRole('link', { name: PAGES.next }));
+
+    const current = screen.getByRole('link', { name: '«page 6 sur 10»' });
+
+    expect(focused() === current).toBe(true);
+    expect(links.get(6) === current).toBe(true);
   });
 
   it('every part carries its data-slot and forwards className and props', async () => {

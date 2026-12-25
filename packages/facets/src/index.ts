@@ -124,7 +124,7 @@ function paramsOf(input: FacetedCollection<unknown>['params'], facets: readonly 
  *
  * @param definition - The items and their key, the facets, the sort registry (its first sort is the default), the
  *   page size, and optionally a reconciliation strategy and precomputed indexes.
- * @returns A frozen engine: `read`, `write`, `view`, `transition`, its items, its sorts' names and its URL parameters.
+ * @returns A frozen engine: `read`, `write`, `view`, `transition`, its items, its facets' and its sorts' names and its URL parameters.
  * @throws {FacetedCollectionError} When `params` are not URL names, are the same name, or one is a facet's.
  *
  * @example
@@ -304,6 +304,7 @@ export function defineFacetedCollection<I>(definition: FacetedCollection<I>): En
 
   const engine: Engine<I> = {
     items,
+    facets: Object.freeze([...facetNames]),
     sorts: Object.freeze([...sortNames]),
     params,
     read(search) {

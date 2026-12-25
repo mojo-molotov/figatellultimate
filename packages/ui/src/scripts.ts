@@ -63,25 +63,25 @@ export function archiveViewScript(storageKey: string = ARCHIVE_VIEW_STORAGE_KEY)
 
 /**
  * The inline script that marks a filtered listing before the first paint, so its default cards never flash before
- * the selected view's index is loaded. Any query parameter except the page's means a non-default view.
+ * the selected view's index is loaded: for the parameters that select, or, when they are not given, for any query
+ * parameter except the page's.
  *
  * It also marks an address that selects posts (`data-selects-posts`), for a page that shows something else without a
  * selection: hidden for any parameter, a blog's folders would stay blank for a campaign's until hydration.
  *
  * @param pageParam - The pagination's query parameter; default `page`.
- * @param selection - The parameters that select posts; default a blog's facets and sort.
+ * @param selection - The parameters that select posts, the only ones to mark a filtered listing; without them, any does,
+ *   and a blog's facets and sort select posts.
  * @returns The script's text, for a `<script>` in the `<head>`.
  *
  * @example
  * <script dangerouslySetInnerHTML={{ __html: filteredListingScript() }} />
  */
-export function filteredListingScript(
-  pageParam: string = 'page',
-  selection: readonly string[] = ['tags', 'authors', 'sort'],
-): string {
-  const names = `[${selection.map((name) => literal(name)).join(',')}]`;
+export function filteredListingScript(pageParam: string = 'page', selection?: readonly string[]): string {
+  const names = `[${(selection ?? ['tags', 'authors', 'sort']).map((name) => literal(name)).join(',')}]`;
+  const filters = selection === undefined ? `n!==${literal(pageParam)}` : `${names}.includes(n)`;
 
-  return `try{var k=[...new URLSearchParams(location.search).keys()],d=document.documentElement.dataset;if(k.some(function(n){return n!==${literal(pageParam)}}))d.filteredListing='loading';if(k.some(function(n){return ${names}.includes(n)}))d.selectsPosts=''}catch(e){}`;
+  return `try{var k=[...new URLSearchParams(location.search).keys()],d=document.documentElement.dataset;if(k.some(function(n){return ${filters}}))d.filteredListing='loading';if(k.some(function(n){return ${names}.includes(n)}))d.selectsPosts=''}catch(e){}`;
 }
 
 /**

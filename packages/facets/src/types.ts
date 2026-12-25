@@ -218,6 +218,8 @@ export interface Engine<I> {
   transition(state: SelectionState, action: Action): { readonly state: SelectionState; readonly search: string };
   /** The definition's items, for the app's rendering (e.g. keys to cards). */
   readonly items: readonly I[];
+  /** The facets' names, in order: with the sort's parameter, what selects in a query string (`PagedNames.selects`). */
+  readonly facets: readonly string[];
   /** The sort registry's names, in order: the default first. */
   readonly sorts: readonly string[];
   /** The URL parameters of the page and the sort (`params`, `page` and `sort` by default). */

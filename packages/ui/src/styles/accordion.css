@@ -73,6 +73,23 @@
   margin-top: 0;
 }
 
+/* Nothing opens a panel without scripts, nor on paper: every one shows, and the chevron, which says otherwise, goes. */
+@media print, (scripting: none) {
+  [data-slot='accordion-content'][data-state='closed'] > [data-slot='accordion-fold'] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: none;
+  }
+
+  [data-slot='accordion-trigger'] {
+    cursor: auto;
+  }
+
+  [data-slot='accordion-chevron'] {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot='accordion-chevron'],
   [data-slot='accordion-fold'] {

@@ -50,6 +50,7 @@ import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 
 import { Link } from './link.js';
@@ -629,15 +630,16 @@ export function Navbar<K extends string>({
 /**
  * Shows or hides the list while the bar is compact (the stylesheet shows it then only).
  *
- * @param props - A button's props.
+ * @param props - The button's ref: closing the list gives it the focus back.
  * @returns A disclosure button (`aria-expanded`, `aria-controls`), named by the labels' `menu`.
  */
-function NavbarToggle(props: ComponentProps<'button'>): ReactNode {
+function NavbarToggle({ ref }: { readonly ref: Ref<HTMLButtonElement> }): ReactNode {
   const { labels, open, setOpen, listId } = use('NavbarToggle');
 
   return (
     <button
       type="button"
+      ref={ref}
       data-slot="navbar-toggle"
       aria-label={labels.menu}
       aria-expanded={open}
@@ -645,7 +647,6 @@ function NavbarToggle(props: ComponentProps<'button'>): ReactNode {
       onClick={() => {
         setOpen(!open);
       }}
-      {...props}
     >
       <span data-slot="navbar-toggle-icon" aria-hidden />
     </button>

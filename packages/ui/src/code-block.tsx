@@ -15,6 +15,7 @@
  * Invariants, checked by `code-block.test.tsx`, in happy-dom and in real browsers:
  *     - The exact text copied, the announcement, the failure, axe and the keyboard.
  */
+import { useSharedRef } from '@figatellultimate/dismiss/react';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
 import { useOverflowFocus } from './scroll-region.js';
@@ -57,8 +58,9 @@ export type CodeBlockProps = ComponentProps<'pre'> & {
  * @example
  * const components = { pre: (props) => <CodeBlock {...props} labels={{ copy: 'Copier le code', copied: 'Code copié' }} /> };
  */
-export function CodeBlock({ labels, filename, children, ...props }: CodeBlockProps): ReactNode {
+export function CodeBlock({ labels, filename, children, ref, ...props }: CodeBlockProps): ReactNode {
   const pre = useRef<HTMLPreElement>(null);
+  const code = useSharedRef(pre, ref);
   // In the Tab order only while it overflows (to scroll it with the keyboard), never for a highlighter's `tabindex`.
   const stop = useOverflowFocus(pre);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -99,7 +101,7 @@ export function CodeBlock({ labels, filename, children, ...props }: CodeBlockPro
   return (
     <div data-slot="code-block" data-has-filename={resolvedFilename !== undefined ? '' : undefined}>
       {resolvedFilename === undefined ? null : <div data-slot="code-block-header">{resolvedFilename}</div>}
-      <pre {...props} ref={pre} tabIndex={stop} data-slot="code-block-pre">
+      <pre {...props} ref={code} tabIndex={stop} data-slot="code-block-pre">
         {children}
       </pre>
       <button

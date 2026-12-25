@@ -130,6 +130,23 @@ describe('useNextUrl', () => {
     },
   );
 
+  it('shows the page a shared link names, whatever a network added to it, and leaves its address alone @allure.label.tag:navigation', () => {
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const selects = ['tags', 'sort'];
+
+    for (const [pathname, search, reads] of [
+      ['/blog/news/page/3', 'fbclid=a', '?page=3'],
+      ['/blog/news', 'utm_source=mail', ''],
+      ['/blog/news', 'tags=bot&fbclid=a', '?tags=bot'],
+    ] as const) {
+      Object.assign(at, { pathname, search });
+      expect(renderHook(() => useNextUrl({ first: '/blog/news', selects })).result.current.search).toBe(reads);
+    }
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it('leaves alone a location the listing writes, with or without a trailing slash (`trailingSlash: true`) @allure.label.tag:navigation', () => {
     const replace = vi.spyOn(window.history, 'replaceState');
 

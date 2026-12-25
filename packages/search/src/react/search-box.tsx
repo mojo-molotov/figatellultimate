@@ -50,11 +50,10 @@ import {
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
-  type Ref,
   type RefObject,
 } from 'react';
 
-import { usePopupState, useTapToClose } from '@figatellultimate/dismiss/react';
+import { usePopupState, useSharedRef, useTapToClose } from '@figatellultimate/dismiss/react';
 import { useSearch, type SearchBinding } from './use-search.js';
 
 /** Every text of the search box, visible or for assistive technologies: no default, no English. */
@@ -718,11 +717,12 @@ const hasModifier = (event: {
  * @param props - A div's props; `children` replace the default input, spinner and select.
  * @returns The row, styled as one field.
  */
-export function SearchBoxField({ children, ...props }: ComponentProps<'div'>): ReactNode {
+export function SearchBoxField({ children, ref, ...props }: ComponentProps<'div'>): ReactNode {
   const { field, desktopFilter } = use('SearchBoxField');
+  const row = useSharedRef(field, ref);
 
   return (
-    <div ref={field} data-slot="search-box-field" {...props}>
+    <div ref={row} data-slot="search-box-field" {...props}>
       {children ?? (
         <>
           <SearchBoxInput />
@@ -777,9 +777,15 @@ const DESKTOP_FILTER_MEDIA = '(min-width: 40rem)';
  * @returns A dropdown button holding checkbox items for each declared collection or scope; nothing without a filter.
  *   Checking or unchecking an item keeps the menu open so several filters can be combined in one pass.
  */
-export function SearchBoxFilter(props: ComponentProps<typeof DropdownMenu.Trigger>): ReactNode {
+export function SearchBoxFilter({
+  onClick,
+  onKeyDown,
+  ref,
+  ...props
+}: ComponentProps<typeof DropdownMenu.Trigger>): ReactNode {
   const { filter, collectionLabel, only, setOnly, dir } = use('SearchBoxFilter');
   const { trigger, closesOnTrigger, swallowsReopen } = useTapToClose();
+  const button = useSharedRef(trigger, ref);
   const popup = usePopupState();
 
   if (filter === undefined) return null;
@@ -797,12 +803,16 @@ export function SearchBoxFilter(props: ComponentProps<typeof DropdownMenu.Trigge
   return (
     <DropdownMenu.Root modal={false} {...(dir === undefined ? {} : { dir })} {...popup}>
       <DropdownMenu.Trigger
-        ref={trigger}
-        onClick={swallowsReopen}
+        ref={button}
+        onClick={(event) => {
+          swallowsReopen(event);
+          onClick?.(event);
+        }}
         data-slot="search-box-filter"
         data-active={selected.length > 0 ? '' : undefined}
         // Keep arrows and Enter local so the menu trigger never moves or activates a search result behind it.
         onKeyDown={(event) => {
+          onKeyDown?.(event);
           event.stopPropagation();
         }}
         {...props}
@@ -862,9 +872,10 @@ export function SearchBoxFilter(props: ComponentProps<typeof DropdownMenu.Trigge
  *   open it, never move the list's active result; Enter in its list chooses a sort, as Space does, never opening a
  *   result.
  */
-export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): ReactNode {
+export function SearchBoxSort({ onClick, onKeyDown, ref, ...props }: ComponentProps<typeof Select.Trigger>): ReactNode {
   const { sortBy, sort, setSort, dir } = use('SearchBoxSort');
   const { trigger, closesOnTrigger, swallowsReopen } = useTapToClose();
+  const button = useSharedRef(trigger, ref);
   const popup = usePopupState();
 
   if (sortBy === undefined) return null;
@@ -881,12 +892,16 @@ export function SearchBoxSort(props: ComponentProps<typeof Select.Trigger>): Rea
       {...popup}
     >
       <Select.Trigger
-        ref={trigger}
-        onClick={swallowsReopen}
+        ref={button}
+        onClick={(event) => {
+          swallowsReopen(event);
+          onClick?.(event);
+        }}
         data-slot="search-box-sort"
         aria-label={sortBy.labels.trigger}
         // The select's arrow keys open it instead of moving the active result of the list around it.
         onKeyDown={(event) => {
+          onKeyDown?.(event);
           event.stopPropagation();
         }}
         {...props}
@@ -937,6 +952,8 @@ export function SearchBoxInput({
   onKeyDown,
   onFocus,
   onBlur,
+  onValueChange,
+  ref,
   ...props
 }: ComponentProps<typeof Command.Input>): ReactNode {
   const { labels, term, setTerm, input, autoFocus, activeHref, openInNewTab, onInputFocusChange } =
@@ -944,18 +961,22 @@ export function SearchBoxInput({
 
   const description = useId();
   const spoken = labels.spoken?.placeholder;
+  const field = useSharedRef(input, ref);
 
   return (
     <span data-slot="search-box-input-frame">
       <Command.Input
-        ref={input}
+        ref={field}
         autoFocus={autoFocus}
         data-slot="search-box-input"
         // With a spoken placeholder, the visible one is drawn below for sighted readers only, and the spoken one
         // describes the field.
         {...(spoken === undefined ? { placeholder: labels.placeholder } : { 'aria-describedby': description })}
         value={term}
-        onValueChange={setTerm}
+        onValueChange={(next) => {
+          onValueChange?.(next);
+          setTerm(next);
+        }}
         onFocus={(event) => {
           onFocus?.(event);
           onInputFocusChange(true);
@@ -1111,11 +1132,6 @@ function Pause(): ReactNode {
   return labels.pause === undefined ? null : <VisuallyHidden.Root>{labels.pause}</VisuallyHidden.Root>;
 }
 
-function assignRef<T>(target: Ref<T> | undefined, value: T | null): void {
-  if (typeof target === 'function') target(value);
-  else if (target !== undefined && target !== null) target.current = value;
-}
-
 /** Places the search field's caret at the end so 4-way grid arrows stay active after Tab focus or text edits. */
 function collapseCaretToEnd(element: HTMLInputElement | null): void {
   if (element === null) return;
@@ -1140,6 +1156,8 @@ export function SearchBoxResult({
   ref,
   onPointerMoveCapture,
   onPointerLeave,
+  onClickCapture,
+  onAuxClick,
   ...props
 }: SearchBoxResultProps): ReactNode {
   const {
@@ -1164,12 +1182,13 @@ export function SearchBoxResult({
   const here = result.url === current;
   const href = safeHrefOf(result);
 
+  const item = useSharedRef<HTMLDivElement>((element) => {
+    registerItem(result.url, element);
+  }, ref);
+
   return (
     <Command.Item
-      ref={(element) => {
-        registerItem(result.url, element);
-        assignRef(ref, element);
-      }}
+      ref={item}
       value={result.url}
       onSelect={() => {
         if (href !== undefined) navigate(href);
@@ -1184,6 +1203,8 @@ export function SearchBoxResult({
         unhoverResult(result.url);
       }}
       onClickCapture={(event) => {
+        onClickCapture?.(event);
+
         if (!hasModifier(event)) return;
 
         // Before cmdk's own click: a modified click opens a new tab, not the result in place.
@@ -1193,6 +1214,8 @@ export function SearchBoxResult({
         if (href !== undefined) openInNewTab(href);
       }}
       onAuxClick={(event) => {
+        onAuxClick?.(event);
+
         if (event.button !== 1) return;
 
         event.preventDefault();
@@ -1287,9 +1310,11 @@ export function SearchBoxMore({
   onClick,
   onKeyDown,
   onPointerDown,
+  ref,
   ...props
 }: ComponentProps<'button'>): ReactNode {
   const { binding, labels, input, more: button, activateFrom } = use('SearchBoxMore');
+  const seeMore = useSharedRef(button, ref);
   const lastPointer = useRef('');
   const sentinel = useRef<HTMLDivElement>(null);
   const autoLoad = useMedia(MOBILE_MORE_MEDIA);
@@ -1335,7 +1360,7 @@ export function SearchBoxMore({
     <>
       {autoLoad ? <div ref={sentinel} data-slot="search-box-more-sentinel" aria-hidden="true" /> : null}
       <button
-        ref={button}
+        ref={seeMore}
         type="button"
         data-slot="search-box-more"
         data-auto-load={autoLoad ? '' : undefined}

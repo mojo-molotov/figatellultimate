@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import axe from 'axe-core';
+import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CodeBlock } from '../index.js';
@@ -48,6 +49,20 @@ describe('CodeBlock', () => {
     const result = await axe.run(document.body, { rules: { region: { enabled: false } } });
 
     expect(result.violations).toEqual([]);
+  });
+
+  it('gives its pre to a caller’s ref, and still copies it', async () => {
+    const user = userEvent.setup();
+    const pre = createRef<HTMLPreElement>();
+
+    render(
+      <CodeBlock labels={LABELS} ref={pre}>
+        <code>pnpm check</code>
+      </CodeBlock>,
+    );
+    expect(pre.current?.getAttribute('data-slot')).toBe('code-block-pre');
+    await user.click(screen.getByRole('button', { name: '«copier le code»' }));
+    expect(await navigator.clipboard.readText()).toBe('pnpm check');
   });
 
   it('copies the exact code (not the button), with the keyboard (Enter, Space) @allure.label.tag:accessibility', async () => {
