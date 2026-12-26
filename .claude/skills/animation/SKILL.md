@@ -4,6 +4,7 @@ description: Use this skill whenever building or fixing UI motion, transitions, 
 ---
 
 # Animation
+> When the view moves or changes size, [check the edges throughout the motion](references/page-turn.md#check-coverage-throughout-the-motion). A background can fill both endpoints and still run out halfway through a pan.
 
 Most of it was learned on two animations built for another documentation site, from notes the maintainer asked to keep here: what a fault of ours showed says so. Read the one that is close to yours, with its formulas, its figures and what nobody has seen yet:
 
