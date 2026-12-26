@@ -1,0 +1,1 @@
+{"id":"4fd18b1d030f4069d5780c24adb7fd8f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/fs-node:src/__tests__/file-writer.test.ts#createNodeFileWriter accepts a stream of files","name":"accepts a stream of files","status":"passed","testResultsByEnv":{"darwin-node-26":"3c375dcba343738f0a815d8d3a3164d1","darwin-node-24":"eca8ef2fbbd8ca5a0812fec0329b3388"}}

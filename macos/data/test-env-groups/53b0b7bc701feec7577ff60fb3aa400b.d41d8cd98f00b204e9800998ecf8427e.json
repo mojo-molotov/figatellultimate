@@ -1,0 +1,1 @@
+{"id":"53b0b7bc701feec7577ff60fb3aa400b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/completions.test.ts#the words zsh offers after \"build --config my\"","name":"after \"build --config my\"","status":"passed","testResultsByEnv":{"darwin-node-26":"22ce3b1f81566994a5e1561490659814","darwin-node-24":"ee56ef7a9162c72207121163e2028e24"}}

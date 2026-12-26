@@ -1,0 +1,1 @@
+{"id":"e6b4f74797bace3037941494c8aad8a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/visual-effects:src/__tests__/hearts.test.tsx#Hearts stops its timer once unmounted","name":"stops its timer once unmounted","status":"passed","testResultsByEnv":{"darwin-node-24":"2194d4233b1967912f4dd8c5b0d4fcfd","darwin-node-26":"e7ccfcde88b29575c8c5e4750754c5b1"}}

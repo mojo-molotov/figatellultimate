@@ -1,0 +1,1 @@
+{"id":"64d6a1d988ee9911af1ba883afc9f471.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/api-diff.test.ts#compareApis an enum that loses a member","name":"an enum that loses a member","status":"passed","testResultsByEnv":{"darwin-node-24":"e226a17b8b830c2637704dcd66bf0024","darwin-node-26":"87e3700a5856cfe3369877f91f74471c"}}

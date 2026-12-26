@@ -1,0 +1,1 @@
+{"id":"7e4563cc2691e5b63d1fcfa6a385500c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/__tests__/add-e2e.test.ts#figatellultimate add writes nothing for a dry run","name":"writes nothing for a dry run","status":"passed","testResultsByEnv":{"darwin-node-24":"61cf4850263d6555f48777d3ce29921f","darwin-node-26":"dc7bb4a642d212ba35d839e04fb4d285"}}

@@ -1,0 +1,1 @@
+{"id":"28e63912520bc163e41870aaa935398d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/__tests__/config.test.ts#defineConfig: navigation throws on a negative depth","name":"throws on a negative depth","status":"passed","testResultsByEnv":{"darwin-node-24":"e0beedeee713609883d0b995f128b27e","darwin-node-26":"7c6be7b5319121f0c1dfdab18b0852d7"}}

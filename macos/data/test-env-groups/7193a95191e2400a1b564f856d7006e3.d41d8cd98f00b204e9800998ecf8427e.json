@@ -1,0 +1,1 @@
+{"id":"7193a95191e2400a1b564f856d7006e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/__tests__/config.test.ts#defineConfig: navigation throws on an unknown collection","name":"throws on an unknown collection","status":"passed","testResultsByEnv":{"darwin-node-24":"064397502e1bc0ee3a344483d6e657b2","darwin-node-26":"31ab2994e38de73071c266fa536cefff"}}

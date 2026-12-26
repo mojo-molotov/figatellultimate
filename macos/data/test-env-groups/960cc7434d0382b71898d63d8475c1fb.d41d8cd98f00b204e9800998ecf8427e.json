@@ -1,0 +1,1 @@
+{"id":"960cc7434d0382b71898d63d8475c1fb.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-code.test.ts#findingsIn refuses a step to run on install","name":"refuses a step to run on install","status":"passed","testResultsByEnv":{"darwin-node-24":"b0d04d5bc6d8f24cfb072bcdb3dfa5b0","darwin-node-26":"fcf309c40fdb436141d38ed5a919d0a4"}}

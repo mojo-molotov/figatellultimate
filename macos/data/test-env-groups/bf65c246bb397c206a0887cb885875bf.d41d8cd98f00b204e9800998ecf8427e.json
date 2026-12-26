@@ -1,0 +1,1 @@
+{"id":"bf65c246bb397c206a0887cb885875bf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/declarations/__tests__/collection.test.ts#defineCollection: strict throws on a non-boolean","name":"throws on a non-boolean","status":"passed","testResultsByEnv":{"darwin-node-24":"ad0d6e0f670904ab4d0825636e99d59a","darwin-node-26":"8303eb749d3c29d65748c2cc7f6ab3c9"}}

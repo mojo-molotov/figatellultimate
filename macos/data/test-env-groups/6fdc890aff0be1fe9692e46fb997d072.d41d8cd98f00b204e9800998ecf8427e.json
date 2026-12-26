@@ -1,0 +1,1 @@
+{"id":"6fdc890aff0be1fe9692e46fb997d072.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/names.test.ts#isValidName rejects \"été\"","name":"rejects \"été\"","status":"passed","testResultsByEnv":{"darwin-node-26":"3b0a7b301063ffadd70b540756ed3471","darwin-node-24":"c38106cfc1bfc8351b68cf728bb64b9d"}}

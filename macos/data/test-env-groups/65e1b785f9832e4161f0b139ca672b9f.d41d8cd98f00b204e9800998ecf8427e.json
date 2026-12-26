@@ -1,0 +1,1 @@
+{"id":"65e1b785f9832e4161f0b139ca672b9f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/content/__tests__/reading.test.ts#readingOf reads a bare URL as no prose","name":"reads a bare URL as no prose","status":"passed","testResultsByEnv":{"darwin-node-24":"3074e131dbe1fa90dec503871d48d541","darwin-node-26":"19e9a5dde423bac03e3a9ee8cc01a118"}}

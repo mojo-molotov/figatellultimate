@@ -1,0 +1,1 @@
+{"id":"4bd730fa5c2962fcdac5d63f094c224c.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-code.test.ts#findingsIn refuses a throwaway host","name":"refuses a throwaway host","status":"passed","testResultsByEnv":{"darwin-node-26":"e95bb10cdc80d58b130dbe2d59e2b9c8","darwin-node-24":"907a120ff4570ed01217d2744e0c9773"}}

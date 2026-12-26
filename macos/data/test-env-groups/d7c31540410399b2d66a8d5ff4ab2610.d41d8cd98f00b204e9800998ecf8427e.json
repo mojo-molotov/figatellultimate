@@ -1,0 +1,1 @@
+{"id":"d7c31540410399b2d66a8d5ff4ab2610.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/api-diff.test.ts#compareApis an accessor that lost its setter","name":"an accessor that lost its setter","status":"passed","testResultsByEnv":{"darwin-node-24":"39f529f997040905b7b423ec0cd9822d","darwin-node-26":"db21ca25b8d2ad57253296d614be561a"}}

@@ -1,0 +1,1 @@
+{"id":"7d0681d1617087f9689f6821b84eef14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/scaffold:src/apply/__tests__/locale.test.ts#addLocale writes nothing on a dry run","name":"writes nothing on a dry run","status":"passed","testResultsByEnv":{"darwin-node-24":"ff84478b0bd6979d3f2241f62b6722a2","darwin-node-26":"e8f3c7836b60d9763a1754aab345ba2b"}}

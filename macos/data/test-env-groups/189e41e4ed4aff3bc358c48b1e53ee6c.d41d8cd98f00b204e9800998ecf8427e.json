@@ -1,0 +1,1 @@
+{"id":"189e41e4ed4aff3bc358c48b1e53ee6c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/suggest.test.ts#damerauLevenshtein distance(\"\", \"\") = 0","name":"distance(\"\", \"\") = 0","status":"passed","testResultsByEnv":{"darwin-node-24":"7ec0fd366f54afb516f6106314e8d7e2","darwin-node-26":"97880c526508de594546bcb4a6df67dd"}}

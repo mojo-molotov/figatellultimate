@@ -1,0 +1,1 @@
+{"id":"9073b9dc0648d928b9df422ebf48556b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/paths/__tests__/redirects.test.ts#requestPath writes /日本/😀 as a browser sends it","name":"writes /日本/😀 as a browser sends it","status":"passed","testResultsByEnv":{"darwin-node-24":"dc2b4605266ddf3bd88262c3815a630b","darwin-node-26":"c17ace3814a4cd812d502f5b671789a4"}}

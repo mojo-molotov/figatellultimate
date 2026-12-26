@@ -1,0 +1,1 @@
+{"id":"4ddd173c42e166e3496acec894fd6cf6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/scaffold:src/apply/__tests__/files.test.ts#createNodeFiles refuses the unsafe path \".\"","name":"refuses the unsafe path \".\"","status":"passed","testResultsByEnv":{"darwin-node-24":"9b7d19df1ff4bf274e654fde19da83cb","darwin-node-26":"7394c35bc064dd89dfece7fd798fe815"}}

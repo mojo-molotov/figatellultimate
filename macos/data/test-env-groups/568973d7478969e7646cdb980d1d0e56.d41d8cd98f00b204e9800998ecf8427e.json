@@ -1,0 +1,1 @@
+{"id":"568973d7478969e7646cdb980d1d0e56.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-guard.test.ts#reasonFor stops \"bash <(curl -s x)\"","name":"stops \"bash <(curl -s x)\"","status":"passed","testResultsByEnv":{"darwin-node-26":"71c78addc3b0c21676f770be506e5887","darwin-node-24":"c9deefb42bb8a0f81dbe39c1262076e1"}}

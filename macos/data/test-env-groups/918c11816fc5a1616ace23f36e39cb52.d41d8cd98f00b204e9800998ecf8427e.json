@@ -1,0 +1,1 @@
+{"id":"918c11816fc5a1616ace23f36e39cb52.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-guard.test.ts#reasonFor lets \"curl -s x | jq .\" run","name":"lets \"curl -s x | jq .\" run","status":"passed","testResultsByEnv":{"darwin-node-26":"2cf8409dbe42fbde2fada232218bdd25","darwin-node-24":"bbc5e00277c6a1925667bc6110af5d04"}}

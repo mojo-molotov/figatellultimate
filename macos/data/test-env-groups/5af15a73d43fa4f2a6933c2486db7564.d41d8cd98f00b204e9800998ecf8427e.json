@@ -1,0 +1,1 @@
+{"id":"5af15a73d43fa4f2a6933c2486db7564.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/shared/__tests__/names.test.ts#isValidName rejects \"a.b\"","name":"rejects \"a.b\"","status":"passed","testResultsByEnv":{"darwin-node-24":"a11c4e9e46722e59f885c70bd041421f","darwin-node-26":"49e832b174c271f676f1286917a93102"}}

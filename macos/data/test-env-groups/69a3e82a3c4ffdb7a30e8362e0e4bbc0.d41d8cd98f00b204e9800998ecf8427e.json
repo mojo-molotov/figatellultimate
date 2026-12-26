@@ -1,0 +1,1 @@
+{"id":"69a3e82a3c4ffdb7a30e8362e0e4bbc0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/facets:src/__tests__/batches.test.ts#batches refuses a batch of -1 pages","name":"refuses a batch of -1 pages","status":"passed","testResultsByEnv":{"darwin-node-24":"feba92c374f7d1234f30e997018cc8e9","darwin-node-26":"2bfe46392c08a99e9a23973de2a43ff9"}}

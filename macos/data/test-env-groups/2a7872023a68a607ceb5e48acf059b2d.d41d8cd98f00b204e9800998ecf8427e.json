@@ -1,0 +1,1 @@
+{"id":"2a7872023a68a607ceb5e48acf059b2d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/__tests__/config.test.ts#defineConfig: navigation throws on a fractional depth","name":"throws on a fractional depth","status":"passed","testResultsByEnv":{"darwin-node-24":"39e024098fb60aa2ba8c00c47cb68e4b","darwin-node-26":"2678dffecf5a6132a687119f3bd552e0"}}

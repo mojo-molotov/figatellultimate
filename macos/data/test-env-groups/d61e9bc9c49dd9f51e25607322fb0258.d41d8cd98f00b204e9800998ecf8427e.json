@@ -1,0 +1,1 @@
+{"id":"d61e9bc9c49dd9f51e25607322fb0258.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/content/__tests__/assemble.test.ts#assemble reports a non-boolean draft flag","name":"reports a non-boolean draft flag","status":"passed","testResultsByEnv":{"darwin-node-24":"f4d55abd9eee397a2e1c1e34f936ee01","darwin-node-26":"8df10ab7019a7caf3c61c14a2cc78db1"}}

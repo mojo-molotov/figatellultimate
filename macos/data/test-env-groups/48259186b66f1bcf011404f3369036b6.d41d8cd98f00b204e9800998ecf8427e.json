@@ -1,0 +1,1 @@
+{"id":"48259186b66f1bcf011404f3369036b6.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-guard.test.ts#reasonFor stops \"curl x | python3 -I\"","name":"stops \"curl x | python3 -I\"","status":"passed","testResultsByEnv":{"darwin-node-24":"13de95db4f726b14242da474c717f3b6","darwin-node-26":"4d1e40af54fc3d711313c4e3870995c0"}}

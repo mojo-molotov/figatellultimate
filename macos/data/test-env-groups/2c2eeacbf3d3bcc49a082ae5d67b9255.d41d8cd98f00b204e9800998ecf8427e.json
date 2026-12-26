@@ -1,0 +1,1 @@
+{"id":"2c2eeacbf3d3bcc49a082ae5d67b9255.d41d8cd98f00b204e9800998ecf8427e","fullName":"create-figatellultimate:src/__tests__/install.test.ts#the package manager runs a script with bun","name":"runs a script with bun","status":"passed","testResultsByEnv":{"darwin-node-24":"97008e34448af340fe074dc78675f723","darwin-node-26":"baa3d12f28a1ec58f6799c2f39a5eac8"}}

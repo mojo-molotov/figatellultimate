@@ -1,0 +1,1 @@
+{"id":"72b5c22f70afb6a47373cd667d810093.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/codegen:src/__tests__/emit.test.ts#generated getters (types) compile cleanly on their own","name":"compile cleanly on their own","status":"passed","testResultsByEnv":{"darwin-node-26":"02df89f708bd19cafea94047293f3e7f","darwin-node-24":"bd31d75152b4837a40ae5e5165a8487f"}}

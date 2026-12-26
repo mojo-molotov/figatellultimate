@@ -1,0 +1,17 @@
+{
+  "family": "macos",
+  "title": "macOS",
+  "frequency": "weekly",
+  "published": "2026-12-26T00:03:13.269Z",
+  "counts": {
+    "passed": 11018
+  },
+  "commit": {
+    "sha": "e542fc4",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/e542fc4dc02af6d18bd4d3b819fe5ad9d16c9220"
+  },
+  "run": {
+    "number": "51",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/51864462474"
+  }
+}

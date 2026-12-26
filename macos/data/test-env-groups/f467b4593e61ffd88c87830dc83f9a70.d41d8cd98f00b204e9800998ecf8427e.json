@@ -1,0 +1,1 @@
+{"id":"f467b4593e61ffd88c87830dc83f9a70.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-code.test.ts#findingsIn refuses the same as a text","name":"refuses the same as a text","status":"passed","testResultsByEnv":{"darwin-node-26":"793dbf1b912189a3cfc21584b60b513d","darwin-node-24":"6e0e143c178448dbcbd1221d467bdd4f"}}

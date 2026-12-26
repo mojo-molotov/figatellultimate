@@ -1,0 +1,1 @@
+{"id":"8c3192709ae78e943e2937c25a96e88d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/completions.test.ts#the words bash offers after \"build -m p\"","name":"after \"build -m p\"","status":"passed","testResultsByEnv":{"darwin-node-24":"2838802eecc2fe4de338776249a2cf87","darwin-node-26":"f6fdeb57b4c20be6e3a4cc232673137e"}}

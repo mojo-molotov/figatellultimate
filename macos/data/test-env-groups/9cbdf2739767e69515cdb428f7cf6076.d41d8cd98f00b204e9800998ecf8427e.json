@@ -1,0 +1,1 @@
+{"id":"9cbdf2739767e69515cdb428f7cf6076.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/completions.test.ts#the words zsh offers after \"build --workers \"","name":"after \"build --workers \"","status":"passed","testResultsByEnv":{"darwin-node-24":"8064280449b304a6e98ca0e32ecd9e97","darwin-node-26":"702e8f0ffdd5164ef2242cf9b06b0685"}}

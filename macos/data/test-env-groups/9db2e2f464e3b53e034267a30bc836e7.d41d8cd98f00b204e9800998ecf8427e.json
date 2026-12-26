@@ -1,0 +1,1 @@
+{"id":"9db2e2f464e3b53e034267a30bc836e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/core:src/paths/__tests__/redirects.test.ts#requestPath writes / as a browser sends it","name":"writes / as a browser sends it","status":"passed","testResultsByEnv":{"darwin-node-24":"4103e43ea71f7f32bea3b32a952be452","darwin-node-26":"d49230dff825c2895acd07a41d565877"}}

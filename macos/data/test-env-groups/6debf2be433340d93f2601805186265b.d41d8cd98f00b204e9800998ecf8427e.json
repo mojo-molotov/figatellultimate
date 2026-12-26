@@ -1,0 +1,1 @@
+{"id":"6debf2be433340d93f2601805186265b.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/agent-code.test.ts#findingsIn refuses the same on Windows","name":"refuses the same on Windows","status":"passed","testResultsByEnv":{"darwin-node-24":"386eeb92642a7ecf39567de893d5a97a","darwin-node-26":"1f80c81a53e16d7c0eaeb1a582a5c981"}}

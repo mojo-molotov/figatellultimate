@@ -1,0 +1,1 @@
+{"id":"67a80bd3ee9ee84a3c4b73c276d93e11.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/pipeline/__tests__/migrate.test.ts#editLocalesConfig leaves a variable to the author","name":"leaves a variable to the author","status":"passed","testResultsByEnv":{"darwin-node-26":"a27f1a3fc156fc2bd60d56f44a2c208c","darwin-node-24":"aeb72ea87a0c3228f29c4398792db2b0"}}
