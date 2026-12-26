@@ -1469,6 +1469,16 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     )
     .join('\n');
 
+  // The parser can paint empty panels while the embedded data is still arriving. Keep layout measurable during
+  // mounting, then reveal at interactive, before deferred scripts (Mermaid) and even if mounting threw.
+  const firstPaint =
+    options.notice === undefined
+      ? `<script>
+document.body.style.visibility = 'hidden';
+document.addEventListener('readystatechange', () => document.body.style.removeProperty('visibility'), { once: true });
+</script>`
+      : '';
+
   const helpersCode = (options.clientHelpers ?? []).map((fn) => fn.toString()).join('\n');
   const appBoot = `(()=>{${gaugeTone.toString()}const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}').data;${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
 
@@ -1483,6 +1493,7 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 ${externalScriptTags}
 </head>
 <body>
+${firstPaint}
 ${olderRunHtml('bar', options)}
 <div class="shell">
   <header class="topbar">

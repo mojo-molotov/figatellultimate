@@ -16,7 +16,7 @@ import {
 } from '../dashboards/index.ts';
 import { listScrollBy } from '../dashboards/graphs.ts';
 import { ASYNC_TIMEOUT } from '../timeouts.ts';
-import { dashboardData, fluid, hoverOnly, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
+import { dashboardData, fluid, hoverOnly, renderDashboardPage, safeJson, tabScrollTarget } from '../dashboards/kit.ts';
 
 const tempDirs: string[] = [];
 
@@ -175,6 +175,47 @@ describe('custom report dashboards', () => {
     ['from below a bar placed at the very top, to the top', 900, -3, 0],
   ])('switches tab %s', (_case, scrollY, barTop, expected) => {
     expect(tabScrollTarget(scrollY, barTop)).toBe(expected);
+  });
+
+  it.each(Object.keys(DASHBOARD_WORKFLOWS))('reveals %s with the requested panel already mounted', async (family) => {
+    const html = renderDashboardPage({
+      family,
+      title: family,
+      subtitle: 'Summary',
+      tabs: [
+        { id: 'first', label: 'First' },
+        { id: 'second', label: 'Second' },
+      ],
+      kpis: [],
+      data: {},
+      clientFns: [
+        () => {
+          const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
+
+          if (panel) panel.textContent = document.body.style.visibility || 'visible';
+        },
+      ],
+    });
+
+    const window = new Window({
+      url: 'https://example.com/#second',
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    try {
+      const page = window.document;
+
+      // Pause at the start of the data block, before either the tab selection or the mount script can run.
+      const probe = `<script>document.body.dataset.early = getComputedStyle(document.body).visibility;</script>`;
+
+      page.write(html.replace('<script type="application/json"', probe + '<script type="application/json"'));
+      await window.happyDOM.waitUntilComplete();
+      expect(page.body.dataset['early']).toBe('hidden');
+      expect(page.querySelector('#panel-second:not([hidden])')?.textContent).toBe('hidden');
+      expect(page.body.style.visibility).toBe('');
+    } finally {
+      await window.happyDOM.close();
+    }
   });
 
   it('never scrolls the page down on a tab switch', () => {
