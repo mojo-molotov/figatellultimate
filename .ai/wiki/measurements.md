@@ -44,3 +44,9 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - consequence: `dev` grew from 175 test files (2026-12-02) to 348 (2026-12-24), +55.8/wk avg (+75.0/wk recent): `ci` + `macos` add 60.2-81.0 MB/wk raw, reaching 900 MB around 2027-01-19 to 2027-01-28. Orphan-pushed branches keep GitHub at 192.13 MiB, while unpruned local packs can pass 16 GiB.
 - redo: `git ls-tree -r -l origin/reports/<family>` and `sizesOf` (`tooling/sizes.ts`).
 - stale when: Lighthouse strips JSON screenshots, `ci` changes `historyLimit` or matrix output, or `dashboardData()` minifies.
+
+## All nine custom reports could paint an empty panel while receiving their data
+
+- date: 2026-12-26
+- evidence: Chromium on the published Gitflow HTML and the other eight reports from origin/reports/* showed the tabs with an empty active panel in 9/9 paused responses. With the visibility guard in tooling/dashboards/kit.ts, 0/9 showed the tabs early. The first and second tabs had content on direct navigation in all nine.
+- redo: serve index.html over loopback, stop writing just before the dash-data script, inspect the tab strip after two animation frames, then finish the response. Repeat with scripts disabled for the static summary. The guard trades early partial content for a later first paint.
