@@ -24,7 +24,7 @@ Direct pushes (`non_fast_forward`), force pushes, and branch deletions (`deletio
 `dev` requires two statuses more. They are given only to what may join it, so that GitHub holds any other merge there, in yellow:
 
 - `Joins dev on a train`, by `tooling/train-notice.ts` once CI is green, to trains and to the back-merge of `main`.
-- `Review answered`, by `.github/workflows/review-answered.yml` (pinned GitHub Actions `app_id: 15368`, running `node tooling/train-merge.ts --check`), verifying each train's `## Review` table, SHA-pinned `review-record/v1` comments, and `later:` lesson debt.
+- `Review answered`, by `.github/workflows/review-answered.yml` (pinned GitHub Actions `integration_id: 15368`, running `node tooling/train-merge.ts --check`), verifying each train's `## Review` table, SHA-pinned `review-record/v1` comments, and `later:` lesson debt.
 
 `main` requires one more, `Ready for main`: `tooling/main-merge.ts` gives it just before it merges, to a batch that brings `dev` alone and whose workflows are green, to a hotfix whose review is answered, to a version pull request that changes nothing else. Because it is posted via the `gh` CLI rather than a GitHub Actions workflow, `Ready for main` must stay on *Any source* (`integration_id: null`).
 
@@ -43,7 +43,7 @@ Note: `strict_required_status_checks_policy` is `true` on `dev` (preventing stal
 
    A status can be selected there only after GitHub has received it once: `Review answered` waited for the first `.github/workflows/review-answered.yml` run on a train PR, and `Ready for main` waited for the first merge made by `tooling/main-merge.ts`.
 
-   To create or update a ruleset from a snapshot, the maintainer runs:
+   To create a ruleset from a snapshot on a fresh repository, the maintainer runs:
 
 ```sh
 gh api --method POST repos/mojo-molotov/figatellultimate/rulesets \
@@ -51,6 +51,13 @@ gh api --method POST repos/mojo-molotov/figatellultimate/rulesets \
 
 gh api --method POST repos/mojo-molotov/figatellultimate/rulesets \
   --input .github/branch-protection/main.json
+```
+
+   To update an existing ruleset, pass its numeric `<id>` with `PUT` (never `POST`, which only creates a duplicate):
+
+```sh
+gh api --method PUT repos/mojo-molotov/figatellultimate/rulesets/<id> \
+  --input .github/branch-protection/dev.json
 ```
 
 4. Verify the live state matches the versioned snapshots (read-only drift check):

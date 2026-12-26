@@ -9,8 +9,11 @@
  *     - Strictly read-only: only calls `gh api` GET endpoints and never mutates GitHub settings.
  *     - Ignores ephemeral server fields (`id`, `node_id`, timestamps, `_links`, `source*`).
  *     - Compares required status checks as sorted `(context, integration_id)` pairs so ordering noise never drifts.
+ *     - Canonicalizes `bypass_actors` by sorted stable-key JSON so ordering noise never causes false drift.
+ *     - Flags duplicate live ruleset names and unexpected live rulesets targeting protected refs.
  *     - Flags missing rulesets, enforcement mismatches, bypass actor drift, extra/missing rules (including
- *       `required_linear_history`), strict policy drift, and unpinned or missing required status checks.
+ *       `required_linear_history`), all versioned `required_status_checks` and `pull_request` parameters, and
+ *       unpinned or missing required status checks.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -57,6 +60,39 @@ export type RulesetRule = v.InferOutput<typeof RulesetRuleSchema>;
 /** Normalized subset of a GitHub Ruleset used for drift checking. */
 export type RulesetSnapshot = v.InferOutput<typeof RulesetSnapshotSchema>;
 
+const STATUS_SCALAR_PARAMS = ['strict_required_status_checks_policy', 'do_not_enforce_on_create'] as const;
+
+const PR_SCALAR_PARAMS = [
+  'required_approving_review_count',
+  'dismiss_stale_reviews_on_push',
+  'require_code_owner_review',
+  'require_last_push_approval',
+  'required_review_thread_resolution',
+  'require_extra_approval_for_unattributed_changes',
+] as const;
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item: unknown) => stableJson(item)).join(',')}]`;
+  }
+
+  if (typeof value === 'object' && value !== null) {
+    const entries = Object.entries(value)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, val]) => `${JSON.stringify(key)}:${stableJson(val)}`);
+
+    return `{${entries.join(',')}}`;
+  }
+
+  return JSON.stringify(value);
+}
+
+function canonicalList(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+
+  return values.map((item: unknown) => stableJson(item)).sort();
+}
+
 function sortedChecks(rule: RulesetRule | undefined): string[] {
   const raw = rule?.parameters?.['required_status_checks'];
 
@@ -76,6 +112,23 @@ function sortedStrings(values: unknown): string[] {
   if (!Array.isArray(values)) return [];
 
   return values.map((item: unknown) => String(item)).sort();
+}
+
+function compareScalarParams(
+  label: string,
+  expParams: Record<string, unknown> | undefined,
+  liveParams: Record<string, unknown> | undefined,
+  keys: readonly string[],
+  drift: string[],
+): void {
+  for (const key of keys) {
+    const expectedValue = expParams?.[key];
+    const liveValue = liveParams?.[key];
+
+    if (expectedValue !== undefined && expectedValue !== liveValue) {
+      drift.push(`${label}: ${key} expected ${stableJson(expectedValue)}, got ${stableJson(liveValue)}`);
+    }
+  }
 }
 
 function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | undefined): string[] {
@@ -107,11 +160,11 @@ function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | un
     drift.push(`${label}: exclude refs expected [${expExclude.join(', ')}], got [${liveExclude.join(', ')}]`);
   }
 
-  const expBypass = JSON.stringify(expected.bypass_actors ?? []);
-  const liveBypass = JSON.stringify(live.bypass_actors ?? []);
+  const expBypass = canonicalList(expected.bypass_actors);
+  const liveBypass = canonicalList(live.bypass_actors);
 
-  if (expBypass !== liveBypass) {
-    drift.push(`${label}: bypass_actors expected ${expBypass}, got ${liveBypass}`);
+  if (JSON.stringify(expBypass) !== JSON.stringify(liveBypass)) {
+    drift.push(`${label}: bypass_actors expected [${expBypass.join(', ')}], got [${liveBypass.join(', ')}]`);
   }
 
   const expByType = new Map(expected.rules.map((rule) => [rule.type, rule]));
@@ -133,14 +186,7 @@ function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | un
   const liveStatus = liveByType.get('required_status_checks');
 
   if (expStatus && liveStatus) {
-    const expStrict = expStatus.parameters?.['strict_required_status_checks_policy'];
-    const liveStrict = liveStatus.parameters?.['strict_required_status_checks_policy'];
-
-    if (expStrict !== liveStrict) {
-      drift.push(
-        `${label}: strict_required_status_checks_policy expected ${String(expStrict)}, got ${String(liveStrict)}`,
-      );
-    }
+    compareScalarParams(label, expStatus.parameters, liveStatus.parameters, STATUS_SCALAR_PARAMS, drift);
 
     const expChecks = sortedChecks(expStatus);
     const liveChecks = sortedChecks(liveStatus);
@@ -162,13 +208,19 @@ function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | un
   const livePr = liveByType.get('pull_request');
 
   if (expPr && livePr) {
-    const expApprovals = expPr.parameters?.['required_approving_review_count'];
-    const liveApprovals = livePr.parameters?.['required_approving_review_count'];
+    compareScalarParams(label, expPr.parameters, livePr.parameters, PR_SCALAR_PARAMS, drift);
 
-    if (expApprovals !== liveApprovals) {
-      drift.push(
-        `${label}: required_approving_review_count expected ${String(expApprovals)}, got ${String(liveApprovals)}`,
-      );
+    const expReviewers = expPr.parameters?.['required_reviewers'];
+
+    if (expReviewers !== undefined) {
+      const expCanonical = canonicalList(expReviewers);
+      const liveCanonical = canonicalList(livePr.parameters?.['required_reviewers']);
+
+      if (JSON.stringify(expCanonical) !== JSON.stringify(liveCanonical)) {
+        drift.push(
+          `${label}: required_reviewers expected [${expCanonical.join(', ')}], got [${liveCanonical.join(', ')}]`,
+        );
+      }
     }
 
     const expMethods = sortedStrings(expPr.parameters?.['allowed_merge_methods']);
@@ -186,9 +238,36 @@ function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | un
 
 /** Compare expected ruleset snapshots against live GitHub rulesets, returning human-readable drift messages. */
 export function compareRulesets(expected: readonly RulesetSnapshot[], live: readonly RulesetSnapshot[]): string[] {
-  const liveByName = new Map(live.map((ruleset) => [ruleset.name, ruleset]));
+  const drift: string[] = [];
+  const expectedNames = new Set(expected.map((ruleset) => ruleset.name));
+  const protectedRefs = new Set(expected.flatMap((ruleset) => ruleset.conditions?.ref_name?.include ?? []));
+  const liveByName = new Map<string, RulesetSnapshot>();
+  const duplicateNames = new Set<string>();
 
-  return expected.flatMap((exp) => compareOneRuleset(exp, liveByName.get(exp.name)));
+  for (const ruleset of live) {
+    if (liveByName.has(ruleset.name)) {
+      duplicateNames.add(ruleset.name);
+      drift.push(`${ruleset.name}: duplicate live ruleset name`);
+    } else {
+      liveByName.set(ruleset.name, ruleset);
+    }
+
+    if (!expectedNames.has(ruleset.name)) {
+      const overlapping = (ruleset.conditions?.ref_name?.include ?? []).filter((ref) => protectedRefs.has(ref));
+
+      if (overlapping.length > 0) {
+        drift.push(`${ruleset.name}: unexpected live ruleset targeting protected ref [${overlapping.join(', ')}]`);
+      }
+    }
+  }
+
+  for (const exp of expected) {
+    if (!duplicateNames.has(exp.name)) {
+      drift.push(...compareOneRuleset(exp, liveByName.get(exp.name)));
+    }
+  }
+
+  return drift;
 }
 
 function readSnapshot(name: 'dev' | 'main'): RulesetSnapshot {
