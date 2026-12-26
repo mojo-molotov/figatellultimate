@@ -1,0 +1,14 @@
+{
+  "family": "gitflow",
+  "title": "Gitflow",
+  "frequency": "daily",
+  "published": "2026-12-26T13:39:04.678Z",
+  "commit": {
+    "sha": "808e038",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/808e0383a8e4feac72b3c5061dd10af44152501e"
+  },
+  "run": {
+    "number": "45",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/51955430134"
+  }
+}
