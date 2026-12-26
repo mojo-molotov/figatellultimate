@@ -58,7 +58,7 @@ export type RulesetRule = v.InferOutput<typeof RulesetRuleSchema>;
 export type RulesetSnapshot = v.InferOutput<typeof RulesetSnapshotSchema>;
 
 function sortedChecks(rule: RulesetRule | undefined): string[] {
-  const raw = rule?.parameters?.required_status_checks;
+  const raw = rule?.parameters?.['required_status_checks'];
 
   if (!Array.isArray(raw)) return [];
 
@@ -133,8 +133,8 @@ function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | un
   const liveStatus = liveByType.get('required_status_checks');
 
   if (expStatus && liveStatus) {
-    const expStrict = expStatus.parameters?.strict_required_status_checks_policy;
-    const liveStrict = liveStatus.parameters?.strict_required_status_checks_policy;
+    const expStrict = expStatus.parameters?.['strict_required_status_checks_policy'];
+    const liveStrict = liveStatus.parameters?.['strict_required_status_checks_policy'];
 
     if (expStrict !== liveStrict) {
       drift.push(
@@ -162,8 +162,8 @@ function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | un
   const livePr = liveByType.get('pull_request');
 
   if (expPr && livePr) {
-    const expApprovals = expPr.parameters?.required_approving_review_count;
-    const liveApprovals = livePr.parameters?.required_approving_review_count;
+    const expApprovals = expPr.parameters?.['required_approving_review_count'];
+    const liveApprovals = livePr.parameters?.['required_approving_review_count'];
 
     if (expApprovals !== liveApprovals) {
       drift.push(
@@ -171,8 +171,8 @@ function compareOneRuleset(expected: RulesetSnapshot, live: RulesetSnapshot | un
       );
     }
 
-    const expMethods = sortedStrings(expPr.parameters?.allowed_merge_methods);
-    const liveMethods = sortedStrings(livePr.parameters?.allowed_merge_methods);
+    const expMethods = sortedStrings(expPr.parameters?.['allowed_merge_methods']);
+    const liveMethods = sortedStrings(livePr.parameters?.['allowed_merge_methods']);
 
     if (JSON.stringify(expMethods) !== JSON.stringify(liveMethods)) {
       drift.push(
