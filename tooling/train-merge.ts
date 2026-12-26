@@ -33,8 +33,8 @@
  *     - Nothing is written on GitHub while a reason to wait remains, and `--check` never writes to GitHub.
  *
  * Limitations:
- *     - GitHub's button waits for pinned `Review answered` (`app_id: 15368`) once `dev` branch protection is updated in
- *       repository settings (`.github/branch-protection/dev.json`).
+ *     - GitHub's button waits for pinned `Review answered` (`integration_id: 15368`) on the `dev` ruleset
+ *       (`.github/branch-protection/dev.json`).
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

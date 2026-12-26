@@ -1,30 +1,74 @@
 {
-  "required_status_checks": {
-    "strict": false,
-    "contexts": [
-      "Checks (lint, boundaries, dead code, packages)",
-      "Gitflow (branch rules)",
-      "Ready for main",
-      "Security scan (code, workflows, packages)",
-      "Test (ubuntu-latest, Node 24)",
-      "Test (ubuntu-latest, Node 26)",
-      "Test (windows-latest, Node 24)",
-      "Test (windows-latest, Node 26)"
-    ]
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": ["refs/heads/main"]
+    }
   },
-  "enforce_admins": true,
-  "required_pull_request_reviews": {
-    "dismiss_stale_reviews": false,
-    "require_code_owner_reviews": false,
-    "require_last_push_approval": false,
-    "required_approving_review_count": 0
-  },
-  "restrictions": null,
-  "required_linear_history": false,
-  "allow_force_pushes": false,
-  "allow_deletions": false,
-  "block_creations": false,
-  "required_conversation_resolution": false,
-  "lock_branch": false,
-  "allow_fork_syncing": false
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": true,
+        "required_status_checks": [
+          {
+            "context": "Checks (lint, boundaries, dead code, packages)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Gitflow (branch rules)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Ready for main",
+            "integration_id": null
+          },
+          {
+            "context": "Security scan (code, workflows, packages)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Test (ubuntu-latest, Node 24)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Test (ubuntu-latest, Node 26)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Test (windows-latest, Node 24)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Test (windows-latest, Node 26)",
+            "integration_id": 15368
+          }
+        ]
+      }
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": false,
+        "required_reviewers": [],
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false,
+        "require_extra_approval_for_unattributed_changes": true,
+        "allowed_merge_methods": ["merge", "squash", "rebase"]
+      }
+    }
+  ],
+  "bypass_actors": []
 }
