@@ -1,0 +1,1 @@
+{"id":"5689ca98fa1bdb728aa2c471ae44786b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@figatellultimate/cli:src/input/__tests__/completions.test.ts#the words bash offers after \"build --workers \"","name":"after \"build --workers \"","status":"passed","testResultsByEnv":{"linux-node-24":"41d3386739ad4e3da37e0ad37d05f2ad","linux-node-26":"88dc95fe59bbd593199f1d65a48a73f8"}}
