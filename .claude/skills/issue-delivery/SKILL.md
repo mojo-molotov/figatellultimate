@@ -67,6 +67,16 @@ Check both returned links and the current head. After a push or an issue edit, r
 - **Acceptance criteria are amended in the open.** When a criterion cannot be met as written (a tool cannot do what it names), replace its bullet under `## Done when` with the new criterion, since that section is all `tooling/issue-evidence.ts` reads, and add an `## Amended (<date>)` section quoting the original bullets and the reason. Never rewrite a criterion silently to fit the work after the fact.
 - **The state of an issue lives on GitHub.** Assignee and project status when starting, a comment when stopping or blocked, saying what exists, the results verified, what remains and the next step. `TODO.md` keeps only the order of the work and the next step (**session-handoff**): the maintainer does not see it, and the state of an issue written there goes stale.
 
+## Keep the boxes up to date
+
+The `Done when` boxes are part of the state of an issue, so they live on GitHub and follow the work.
+
+- **Tick a box when its evidence exists**, not when the issue closes. An issue closed with open boxes looks the same as one whose work was never checked.
+- **Every tick has a comment**: what was done, why the box counts, and the proof anyone can check (pull request, commit SHA, command and result, file and lines). Several boxes can be ticked in one pass with one recap comment that gives each box its own proof.
+- **A box that cannot be met as written is amended in the open** (see above), never ticked to make the list look finished.
+- **Close only when every box is ticked with its comment**, or amended or declined with a reason. Closing as not planned says why the open boxes stay open.
+- **Comments stand alone.** Cite things any reader can open; never a local file only you have (a personal task list, `.tmp/`).
+
 ## After the merge
 
 Leave nothing behind: `git fetch --prune`, then `git worktree list` and `pnpm branches`. The worktree and the branch of the merged pull request go at once, checked as the **gitflow** skill says under "No dead branch"; what holds work without a pull request gets one, or a question to the maintainer.
