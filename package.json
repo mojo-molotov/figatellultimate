@@ -17,6 +17,7 @@
     "bug:report": "node tooling/bug-report.ts",
     "roadmap": "node tooling/roadmap.ts",
     "branches": "node tooling/branches.ts",
+    "rulesets:check": "node tooling/rulesets-check.ts",
     "batch:preflight": "node tooling/batch-preflight.ts",
     "commit:safe": "node tooling/commit-safe.ts",
     "gitflow:report": "node tooling/gitflow-report.ts",
