@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Use this skill whenever a work session ends or resumes - credits or context running out, a machine restarting, another agent or session taking over, the user leaving while the work goes on, the user asking for a handoff document or for the todolist, raw notes left in TODO.md, a subagent needing context passed by file, or a first message like "continue" or "resume the todo" - so that nothing is lost, done twice, or done by two sessions at once.
+description: Use this skill whenever starting, resuming, or handing off a session, updating `TODO.md` (`todo.mts`), normalizing raw notes, or working away (`/afk on`).
 ---
 
 # Session Handoff
@@ -15,7 +15,7 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 | What an issue has and lacks | a comment on it |
 | Order of the work, next step, what waits for the user | `TODO.md`, its "Resume from" line first |
 | A lesson | the skill it concerns, never the handoff |
-| A figure, a dead end, a platform's behavior | `.ai/wiki/` (**llms-wiki**) |
+| A figure, a dead end, a platform's behavior | `.ai/wiki/` (`.claude/rules/ai-wiki.md`) |
 
 ## The todolist
 
@@ -43,14 +43,14 @@ After each step finished, and before an answer that names this list, `node .clau
 
 ## Handing over
 
-1. Stop starting things. Finish or park the current step; an issue barely begun is released (**issue-pickup**), not left half built.
+1. Stop starting things. Finish or park the current step; an issue barely begun is released (**issue-delivery**), not left half built.
 2. Push every finished branch, with its pull request. An unfinished one is committed and pushed too, without a pull request, so that it does not live on one machine alone: name it in `TODO.md`, with its worktree and what it lacks.
 3. Stop your own background tasks, or say which one still runs and what it will do: a script waiting for green checks merges after you left.
 4. For each branch, write its issue, its head's SHA, the last check **run on that SHA** and its result, then the exact next command. "Checked before the rebase" is not "checked".
 5. Write what the next session cannot guess: a rebase that must skip a commit (`git rebase --onto`), a file two branches both change, a command that failed and why.
    Say what was never explained too: a fault that went away without a cause is not solved, and the next session would take it for so. And for the first step, what to do if it fails.
 6. Copy the user's open questions and standing requests word for word. An approval covers the action it was given for: do not hand it over as a general one.
-7. Write down what was measured, dropped or read (**llms-wiki**), in the pull request it comes from.
+7. Write down what was measured, dropped or read (`.claude/rules/ai-wiki.md`), in the pull request it comes from.
 8. Say that you stop, then do stop. A session that announced its end and went on made the user believe two agents were on the same work.
 
 ## When the user has something to type
@@ -71,7 +71,7 @@ The user leaves, the session goes on: nobody answers a question, a prompt or a r
 ## Resuming
 
 1. Read `TODO.md`, then any handoff it names. Take each statement as something to check.
-2. Compare with reality before changing anything: `git fetch --prune`, `git status -sb`, `git worktree list`, the open pull requests with their heads and checks, the state of the issues named. Then see that what is there still works (the tests of the branch to resume): a fault found later would be blamed on the new work.
+2. Compare with reality before changing anything: run `pnpm session:start` (~10 lines of ground-truth branch, HEAD, cleanliness, `dev` sync, worktree, hooks, AFK, and open-PR state) and `pnpm branches --fetch --worktrees --check-hooks`. Then see that what is there still works (the tests of the branch to resume): a fault found later would be blamed on the new work.
 3. Look for another session at work: a branch, a pull request or a comment newer than the handoff. Read its author before concluding: seven numbers that appeared at once were Dependabot's. When someone else holds a branch, leave it to them and ask the user who continues.
 4. Where the handoff and GitHub disagree, GitHub is right: correct `TODO.md`, and tell the user what differed.
 5. Delete the handoff file once each of its open points is in `TODO.md`, on an issue or in a skill. Compare them one by one first: git keeps no copy of it.

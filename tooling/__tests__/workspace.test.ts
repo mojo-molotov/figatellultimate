@@ -20,11 +20,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
 
+import { format } from 'prettier';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { addTestTags } from '../allure.ts';
+import { extractErrorLines, formatLogError, stripAnsi } from '../../.claude/skills/ci-triage/scripts/ci-report.mts';
+import { addTestTags, reportersFor } from '../allure.ts';
 import { discoverPackages } from '../boundaries/roles.ts';
+import { CHECK_WAVES, runCheckWaves } from '../check.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const packages = discoverPackages(ROOT);
@@ -184,7 +187,7 @@ function callsIn(path: string, isCode: boolean): string[] {
   const PATH = String.raw`tooling\/[\w./-]+?\.m?ts\b`;
   const isManifest = /(^|\/)package\.json$/.test(path);
   const isWorkflow = /^\.github\/.*\.ya?ml$/.test(path) || /^\.husky\/[^/_]+$/.test(path);
-  const isGuide = /^(?:\.claude\/skills|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
+  const isGuide = /^(?:\.claude\/(?:skills|rules)|docs)\/.*\.md$/.test(path) || path === 'CLAUDE.md';
   const isScript = isCode && !path.startsWith('tooling/') && !isTestCode(path) && path !== 'knip.config.ts';
 
   if (!isManifest && !isWorkflow && !isGuide && !isScript) return [];
@@ -350,6 +353,149 @@ describe('workspace invariants', () => {
     expect(labels).toEqual([...original, { name: 'tag', value: 'content' }, { name: 'tag', value: 'types' }]);
   });
 
+  it('enables allure-vitest/reporter only in CI or when ALLURE=1 is set', () => {
+    expect(reportersFor({})).toEqual(['default']);
+    expect(reportersFor({ ALLURE: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: 'true', ALLURE: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: '' })).toEqual(['default']);
+    expect(reportersFor({ CI: '0' })).toEqual(['default']);
+    expect(reportersFor({ CI: 'false' })).toEqual(['default']);
+    expect(reportersFor({ CI: 'true' })).toHaveLength(2);
+    expect(reportersFor({ ALLURE: '1' })).toHaveLength(2);
+  });
+
+  it('runs check waves concurrently within a wave and stops on the first failing wave', async () => {
+    const names = CHECK_WAVES.flatMap((wave) => wave.map((step) => step.name));
+
+    expect(names).toEqual([
+      'format:check',
+      'depcruise',
+      'knip',
+      'typecheck',
+      'typecheck:coverage',
+      'build',
+      'example:typecheck',
+      'lint:packages',
+      'test',
+      'test:cli',
+      'lint',
+    ]);
+
+    const ran: string[] = [];
+    let releaseA: (() => void) | undefined;
+
+    const waitForB = new Promise<void>((resolve) => {
+      releaseA = resolve;
+    });
+
+    // Step `a` cannot finish until step `b` starts, so a sequential runner would deadlock instead of passing.
+    const failed = await runCheckWaves(
+      [
+        [
+          { name: 'a', args: [] },
+          { name: 'b', args: [] },
+        ],
+        [{ name: 'c', args: [] }],
+      ],
+      async (step) => {
+        ran.push(step.name);
+
+        if (step.name === 'a') await waitForB;
+
+        if (step.name === 'b') releaseA?.();
+
+        return { name: step.name, exitCode: 1, output: `${step.name} failed` };
+      },
+    );
+
+    expect(failed.ok).toBe(false);
+    expect(ran).toEqual(['a', 'b']);
+    expect(failed.outcomes.map((outcome) => ({ name: outcome.name, exitCode: outcome.exitCode }))).toEqual([
+      { name: 'a', exitCode: 1 },
+      { name: 'b', exitCode: 1 },
+    ]);
+
+    const passed = await runCheckWaves([[{ name: 'a', args: [] }], [{ name: 'b', args: [] }]], (step) =>
+      Promise.resolve({ name: step.name, exitCode: 0, output: '' }),
+    );
+
+    expect(passed.ok).toBe(true);
+    expect(passed.outcomes).toHaveLength(2);
+  });
+
+  it('strips CSI and OSC escape sequences and preserves stderr details in ci-report.mts', () => {
+    const esc = String.fromCodePoint(27);
+    const bel = String.fromCodePoint(7);
+    const raw = `2026-12-25T05:00:00Z ${esc}]8;;https://example.com${bel}${esc}[31mFAIL${esc}[0m tooling/a.test.ts`;
+
+    expect(stripAnsi(`${esc}]0;title${bel}${esc}[2K${esc}[31mError: boom${esc}[0m`)).toBe('Error: boom');
+    expect(extractErrorLines(raw, 5)).toEqual(['FAIL tooling/a.test.ts']);
+    expect(formatLogError({ stderr: 'HTTP 410: log expired\nsecond line' })).toBe(
+      '(log unavailable: HTTP 410: log expired)',
+    );
+    expect(readFileSync(join(ROOT, '.claude', 'skills', 'ci-triage', 'scripts', 'ci-report.mts'), 'utf8')).toContain(
+      "'--allow-escape-sequences'",
+    );
+  });
+
+  it('forbids pnpm.overrides, pins allowBuilds to the reviewed allowlist, and keeps tooling/skill scripts typed', async () => {
+    const manifest = readJson('package.json');
+
+    expect(objectAt(manifest, 'pnpm')['overrides']).toBeUndefined();
+
+    const workspaceYaml = await format(readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8'), { parser: 'yaml' });
+
+    expect(workspaceYaml).not.toMatch(/^['"]?(?:overrides|onlyBuiltDependencies|dangerouslyAllowAllBuilds)['"]?:/m);
+
+    const allowBuildsLines: string[] = [];
+    let inAllowBuilds = false;
+
+    for (const rawLine of workspaceYaml.split('\n')) {
+      if (rawLine === 'allowBuilds:') {
+        inAllowBuilds = true;
+        continue;
+      }
+
+      if (!inAllowBuilds) continue;
+
+      if (/^[A-Za-z0-9_-]/.test(rawLine)) break;
+
+      const stripped = rawLine.replace(/\s+#.*$/, '');
+
+      if (stripped.trim() === '') continue;
+
+      allowBuildsLines.push(stripped);
+    }
+
+    expect(allowBuildsLines.length).toBeGreaterThan(0);
+
+    const allowedBuilders = allowBuildsLines.flatMap((line) => {
+      const match = /^ {2}['"]?([^'":]+)['"]?:\s*(\S+)\s*$/.exec(line);
+
+      if (match === null) return [line.trim()];
+
+      const [, name = '', value = ''] = match;
+
+      return value.toLowerCase() === 'false' ? [] : [name];
+    });
+
+    expect(allowedBuilders).toEqual(['isolated-vm']);
+
+    const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
+      .split('\0')
+      .filter((path) => path !== '' && existsSync(join(ROOT, path)));
+
+    const untypedScripts = tracked
+      .filter((path) => (path.startsWith('tooling/') || path.startsWith('.claude/skills/')) && /\.[cm]?js$/i.test(path))
+      .sort();
+
+    expect(untypedScripts).toEqual(['tooling/__tests__/fixtures/offline.mjs']);
+  });
+
   describe.each(packages)('$name', (pkg) => {
     it('extends the shared strict tsconfig', () => {
       expect(readJson(`${pkg.dir}/tsconfig.json`)).toMatchObject({ extends: '../../tsconfig.base.json' });
@@ -393,6 +539,8 @@ describe('workspace invariants', () => {
       const manifest = readJson(`${pkg.dir}/package.json`);
       // A stylesheet is a side effect by nature: a package exporting one declares exactly its CSS.
       const styles = Object.keys(objectAt(manifest, 'exports')).some((subpath) => subpath.endsWith('.css'));
+
+      expect(objectAt(manifest, 'scripts')['typecheck:coverage']).toBe('type-coverage --at-least 99');
 
       expect(manifest).toMatchObject({
         type: 'module',

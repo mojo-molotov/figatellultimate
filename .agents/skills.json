@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "name": "agent-code-review",
+      "path": ".claude/skills/agent-code-review/SKILL.md",
+      "userInvoked": false,
+      "description": "Review what an agent would obey or run - a third-party skill, plugin, MCP server or hook before it is installed, updated or copied from - whatever the tool (Claude Code, Codex, Cursor, Copilot, Gemini, Grok). Use this skill whenever someone is about to find, install, add or update one of those, pastes an install command or a script to pipe into a shell, asks whether one is safe, or does the weekly search for skills, and when a repository or a machine may already be infected. Never a step of an ordinary pull request."
+    },
+    {
+      "name": "agent-loops",
+      "path": ".claude/skills/agent-loops/SKILL.md",
+      "userInvoked": true,
+      "description": "Use this skill whenever choosing `/goal`, `/loop`, or multi-agent workflows with explicit proofs, stops, and caps."
+    },
+    {
+      "name": "animation",
+      "path": ".claude/skills/animation/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever building or fixing UI motion, transitions, `@figatellultimate/visual-effects`, or page-turn flicker/jumps."
+    },
+    {
+      "name": "architecture-review",
+      "path": ".claude/skills/architecture-review/SKILL.md",
+      "userInvoked": true,
+      "description": "Use this skill whenever running an Archify structural review, checking abstraction placement, or eliminating single-source duplication."
+    },
+    {
+      "name": "backlog-authoring",
+      "path": ".claude/skills/backlog-authoring/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever drafting or consolidating GitHub issues, auditing Projects, reviewing templates, or importing TODOs (`pnpm issues:bulk`)."
+    },
+    {
+      "name": "ci-triage",
+      "path": ".claude/skills/ci-triage/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever triaging red or cancelled GitHub Actions runs, running `ci-report.mts`, or checking workflow status."
+    },
+    {
+      "name": "code-comments",
+      "path": ".claude/skills/code-comments/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever writing or auditing module headers, JSDoc, `@example` doctests, or running `comment-scan.mts`."
+    },
+    {
+      "name": "dependabot",
+      "path": ".claude/skills/dependabot/SKILL.md",
+      "userInvoked": true,
+      "description": "Use this skill whenever auditing or merging Dependabot PRs on `train/dependabot-<date>` and cleaning leftover branches."
+    },
+    {
+      "name": "docs-writing",
+      "path": ".claude/skills/docs-writing/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever writing site docs, home/landing pages, package READMEs, mascots, or running `slop-scan.mts` / `readme-examples.mts`."
+    },
+    {
+      "name": "experiments",
+      "path": ".claude/skills/experiments/SKILL.md",
+      "userInvoked": true,
+      "description": "Use this skill whenever running prediction-first small research trials and logging results in the experiments journal."
+    },
+    {
+      "name": "gitflow",
+      "path": ".claude/skills/gitflow/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever branching, committing, triaging PRs, boarding trains (`tooling/train.ts`), merging trains/batches, or cleaning dead branches."
+    },
+    {
+      "name": "honest-errors",
+      "path": ".claude/skills/honest-errors/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever designing `Result` diagnostics, CLI exit codes, error/empty states, or read-back checks including `/afk off`."
+    },
+    {
+      "name": "issue-delivery",
+      "path": ".claude/skills/issue-delivery/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever picking up an issue (`issue-readiness.ts`), verifying `Done when` evidence (`issue-evidence.ts`), or closing out after merge."
+    },
+    {
+      "name": "measure-before-optimizing",
+      "path": ".claude/skills/measure-before-optimizing/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever optimizing performance, reading benchmarks/profiles (`benchmark-report.mts`), or running Lighthouse audits."
+    },
+    {
+      "name": "npm-release",
+      "path": ".claude/skills/npm-release/SKILL.md",
+      "userInvoked": true,
+      "description": "Use this skill whenever preparing, rehearsing, or executing a user-approved npm release with OIDC trusted publishing."
+    },
+    {
+      "name": "repo-audit",
+      "path": ".claude/skills/repo-audit/SKILL.md",
+      "userInvoked": true,
+      "description": "Use this skill whenever running a full or partial repository health audit across scripts, workflows, skills, and rules."
+    },
+    {
+      "name": "report-dashboards",
+      "path": ".claude/skills/report-dashboards/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever building, reviewing, or safely resetting the published CI dashboards and their data retention."
+    },
+    {
+      "name": "session-handoff",
+      "path": ".claude/skills/session-handoff/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever starting, resuming, or handing off a session, updating `TODO.md` (`todo.mts`), normalizing raw notes, or working away (`/afk on`)."
+    },
+    {
+      "name": "short-commands",
+      "path": ".claude/skills/short-commands/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever giving the user a command or copyable text, running a downloaded/generated script (`READ IT FIRST`), or reviewing `/afk consider` steps."
+    },
+    {
+      "name": "skill-review",
+      "path": ".claude/skills/skill-review/SKILL.md",
+      "userInvoked": true,
+      "description": "Use this skill whenever running periodic external tech-watch, monthly Claude-only skill pruning, session-lessons, or splitting `CLAUDE.md`."
+    },
+    {
+      "name": "test-families",
+      "path": ".claude/skills/test-families/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever choosing a test layer, widening existing tests (`break-code.ts`), or writing regression tests."
+    },
+    {
+      "name": "verify",
+      "path": ".claude/skills/verify/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever verifying a change by running the example site, built CLI, browser tests, or report preview as a user."
+    }
+  ]
+}

@@ -4,7 +4,18 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { COLUMNS, mergeTrain, REVIEWED, reviewProblems, startReport, type Commit } from '../train-merge.ts';
+import {
+  checkTrainReview,
+  COLUMNS,
+  isLearned,
+  LATER_DEBT_CAP,
+  mergeTrain,
+  REVIEWED,
+  reviewProblems,
+  reviewRecordsIn,
+  startReport,
+  type Commit,
+} from '../train-merge.ts';
 import { ARRIVAL } from '../train-notice.ts';
 import { REQUIRED_CHECKS } from '../train.ts';
 
@@ -128,22 +139,35 @@ describe('reviewProblems', () => {
 /** A commit of `dev`, that its merge brought aboard: read on the train that took it there. */
 const OTHER: Commit = { sha: 'f'.repeat(40), subject: 'feat: from another train (#3)' };
 
+const recordComment = (
+  pass: string,
+  head: string,
+  findings: number,
+  verdict = findings === 0 ? 'pass' : 'needs-fixes',
+): string =>
+  `<!-- review-record/v1\npass: ${pass}\nhead: ${head}\nreviewer: antigravity\nfindings: ${String(findings)}\nverdict: ${verdict}\n-->\nPass ${pass} review.`;
+
 /** GitHub with one pull request; `after` is what it says once the merge was asked. */
 function github(
   change: {
     head?: string;
     base?: string;
     body?: string;
+    comments?: readonly { readonly body: string }[];
+    reviews?: readonly { readonly body: string }[];
     bucket?: string;
     arrival?: string;
     compared?: string;
     merge?: number;
     after?: string;
+    mergedTrains?: readonly (readonly [number: number, lesson: string])[];
   } = {},
 ) {
   const { head = 'train/2026-12-22', base = 'dev', bucket = 'pass', arrival = ARRIVAL } = change;
-  const { compared = 'ahead', merge = 0, after = 'MERGED' } = change;
+  const { compared = 'ahead', merge = 0, after = 'MERGED', mergedTrains = [] } = change;
   const writes: string[] = [];
+
+  const defaultComments = [{ body: recordComment('1', OLDER, 3) }, { body: recordComment('2', HEAD.slice(0, 12), 0) }];
 
   return {
     writes,
@@ -156,11 +180,43 @@ function github(
           JSON.stringify([...REQUIRED_CHECKS.map((job) => `${job}any)`), arrival].map((name) => ({ name, bucket }))),
         );
 
+      if (call.includes('/compare/main...dev'))
+        return ok(
+          JSON.stringify({
+            status: 'ahead',
+            total: mergedTrains.length,
+            commits: mergedTrains.map(([num]) => ({
+              sha: String(num).padStart(40, '0'),
+              subject: `Merge pull request #${String(num)} from owner/train/2026-12-22-${String(num)}`,
+            })),
+          }),
+        );
+
       if (call.includes(`/compare/${OLDER}...${HEAD}`))
         return ok(JSON.stringify({ status: compared, total: 2, commits: [OTHER, FIX] }));
 
       if (call.includes(`/compare/dev...${HEAD}`))
         return ok(JSON.stringify({ status: 'diverged', total: 1, commits: [FIX] }));
+
+      const priorTrain = mergedTrains.find(([num]) => call.startsWith(`pr view ${String(num)} `));
+
+      if (priorTrain !== undefined)
+        return ok(
+          JSON.stringify({
+            state: 'MERGED',
+            baseRefName: 'dev',
+            headRefName: `train/2026-12-22-${String(priorTrain[0])}`,
+            headRefOid: HEAD,
+            isCrossRepository: false,
+            body: body(['1', `\`${OLDER}\``, '1', '#1', '#4', priorTrain[1]]),
+          }),
+        );
+
+      if (call.includes('/issues/7/comments'))
+        return ok((change.comments ?? defaultComments).map((entry) => JSON.stringify(entry)).join('\n'));
+
+      if (call.includes('/pulls/7/reviews'))
+        return ok((change.reviews ?? []).map((entry) => JSON.stringify(entry)).join('\n'));
 
       if (call.startsWith('pr view'))
         return ok(
@@ -194,11 +250,16 @@ describe('mergeTrain', () => {
 
   it('merges the fixes of the last pass without another one', () => {
     const twice = body(['1', `\`${OLDER}\``, '0', '', '', ''], ['2', ...found.slice(1)]);
-    const { gh, writes } = github({ body: twice });
+
+    const comments = [{ body: recordComment('1', OLDER, 0) }, { body: recordComment('2', OLDER, 3) }];
+
+    const { gh, writes } = github({ body: twice, comments });
 
     expect(mergeTrain('7', SKILLS, gh)).toEqual([]);
     expect(writes).toHaveLength(2);
-    expect(() => mergeTrain('7', SKILLS, github({ body: twice, compared: 'diverged' }).gh)).toThrow('does not hold');
+    expect(() => mergeTrain('7', SKILLS, github({ body: twice, comments, compared: 'diverged' }).gh)).toThrow(
+      'does not hold',
+    );
   });
 
   it('asks no review section of main, which brings commits already reviewed', () => {
@@ -246,4 +307,124 @@ it('the gitflow skill shows the table the command reads', () => {
   const skill = readFileSync(join(import.meta.dirname, '../../.claude/skills/gitflow/SKILL.md'), 'utf8');
 
   expect(skill).toContain(line(COLUMNS));
+});
+
+describe('SHA-pinned review records, broadened isLearned, later-debt cap, and --check mode', () => {
+  it('parses valid review-record/v1 blocks, ignores fenced examples, and refuses trains missing matching SHA-pinned PR comments', () => {
+    const fencedExample = `\`\`\`yaml\n${recordComment('9', HEAD.slice(0, 12), 0)}\n\`\`\``;
+    const parsed = reviewRecordsIn([recordComment('1', OLDER, 3), fencedExample, '<!-- review-record/v1\nbroken\n-->']);
+
+    expect(parsed).toEqual([{ pass: '1', head: OLDER, reviewer: 'antigravity', findings: 3, verdict: 'needs-fixes' }]);
+
+    const noComments = github({ comments: [] });
+
+    expect(mergeTrain('7', SKILLS, noComments.gh).join('\n')).toContain('review-record/v1');
+    expect(noComments.writes).toEqual([]);
+
+    const wrongSha = github({
+      comments: [{ body: recordComment('1', 'd'.repeat(12), 3) }, { body: recordComment('2', HEAD.slice(0, 12), 0) }],
+    });
+
+    expect(mergeTrain('7', SKILLS, wrongSha.gh).join('\n')).toContain('Pass 1 lacks a matching immutable SHA-pinned');
+    expect(wrongSha.writes).toEqual([]);
+
+    const viaReviewBody = github({
+      comments: [{ body: recordComment('1', OLDER, 3) }],
+      reviews: [{ body: recordComment('2', HEAD.slice(0, 12), 0) }],
+    });
+
+    expect(checkTrainReview('7', SKILLS, viaReviewBody.gh)).toEqual([]);
+    expect(viaReviewBody.writes).toEqual([]);
+  });
+
+  it('accepts rule: <name> and existing test: <path> in isLearned() while rejecting missing rules/tests or traversal', () => {
+    const ctx = {
+      rules: ['tests', 'cross-platform'],
+      hasFile: (path: string) => path === 'tooling/__tests__/a.test.ts',
+    };
+
+    expect(isLearned('rule: tests', SKILLS, ctx)).toBe(true);
+    expect(isLearned('rule: cross-platform.md, test: tooling/__tests__/a.test.ts', SKILLS, ctx)).toBe(true);
+    expect(isLearned('`commits`, rule: tests', SKILLS, ctx)).toBe(true);
+    expect(isLearned('rule: nonexistent', SKILLS, ctx)).toBe(false);
+    expect(isLearned('test: tooling/__tests__/missing.test.ts', SKILLS, ctx)).toBe(false);
+    expect(isLearned('test: ../escape.test.ts', SKILLS, ctx)).toBe(false);
+    expect(isLearned('test: tooling/not-a-test.ts', SKILLS, ctx)).toBe(false);
+    expect(isLearned('rule: tests; later: defer more', SKILLS, ctx)).toBe(false);
+  });
+
+  it('enforces the 3-train later: lesson debt soft cap across merged trains since main', () => {
+    const deferredBody = body([...found.slice(0, 5), 'later: consolidate rule'], clean);
+
+    const underCap = github({
+      body: deferredBody,
+      mergedTrains: [
+        [101, 'later: one'],
+        [102, 'later: two'],
+      ],
+    });
+
+    expect(LATER_DEBT_CAP).toBe(3);
+    expect(checkTrainReview('7', SKILLS, underCap.gh)).toEqual([]);
+
+    const atCap = github({
+      body: deferredBody,
+      mergedTrains: [
+        [101, 'later: one'],
+        [102, 'later: two'],
+        [103, 'later: three'],
+      ],
+    });
+
+    expect(checkTrainReview('7', SKILLS, atCap.gh).join('\n')).toContain('debt already spans 3 merged trains');
+    expect(mergeTrain('7', SKILLS, atCap.gh).join('\n')).toContain('debt already spans 3 merged trains');
+    expect(atCap.writes).toEqual([]);
+  });
+
+  it('resolves brand-new test, rule, and skill paths added on the train head even when checking out dev', () => {
+    const newLessonBody = body(
+      [...found.slice(0, 5), 'test: tooling/__tests__/brand-new.test.ts, rule: brand-new-rule, brand-new-skill'],
+      clean,
+    );
+
+    const { gh: baseGh } = github({ body: newLessonBody });
+
+    const headFiles = new Set([
+      'tooling/__tests__/brand-new.test.ts',
+      '.claude/rules/brand-new-rule.md',
+      '.claude/skills/brand-new-skill/SKILL.md',
+    ]);
+
+    const gh = (args: readonly string[]) => {
+      const call = args.join(' ');
+      const match = /contents\/([^?]+)\?ref=b{40}/.exec(call);
+
+      if (match?.[1] !== undefined) {
+        const path = decodeURIComponent(match[1]);
+
+        return headFiles.has(path)
+          ? { status: 0, stdout: 'file\n', stderr: '' }
+          : { status: 1, stdout: '', stderr: '404' };
+      }
+
+      return baseGh(args);
+    };
+
+    expect(checkTrainReview('7', SKILLS, gh)).toEqual([]);
+
+    const missingLessonBody = body([...found.slice(0, 5), 'test: tooling/__tests__/missing-on-head.test.ts'], clean);
+    const { gh: missingBaseGh } = github({ body: missingLessonBody });
+
+    expect(
+      checkTrainReview('7', SKILLS, (args) =>
+        args.join(' ').includes('contents/') ? { status: 1, stdout: '', stderr: '404' } : missingBaseGh(args),
+      ).join('\n'),
+    ).toContain('names no skill, rule, or test it changed');
+
+    expect(
+      checkTrainReview('7', SKILLS, (args) =>
+        args.join(' ').includes('contents/') ? { status: 0, stdout: 'symlink\n', stderr: '' } : missingBaseGh(args),
+      ).join('\n'),
+    ).toContain('names no skill, rule, or test it changed');
+  });
 });

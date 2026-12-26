@@ -23,7 +23,7 @@
  * Limitations:
  *     - A request that never became a line, nor named a link, is not seen: rereading the messages is the only way.
  */
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -185,24 +185,125 @@ function copy(): void {
   console.log(`${String(lost.length)} lost since the last copy${last === '' ? ', the first one' : ''}.`);
 }
 
+/**
+ * Extracts every unique positive `#<n>` issue or pull request number referenced anywhere in `TODO.md`.
+ *
+ * @param todo - Full `TODO.md` text.
+ * @returns Sorted unique issue/PR numbers.
+ *
+ * @example
+ * referencedNumbers('1. 🔄 Fix #12 and #4, see #12'); // [4, 12]
+ */
+export function referencedNumbers(todo: string): readonly number[] {
+  return [...new Set([...todo.matchAll(/#([1-9]\d*)\b/g)].map(([, digits]) => Number(digits)))].sort((a, b) => a - b);
+}
+
+/**
+ * Fetches the closed/merged subset of ONLY the specific issue/PR numbers present in `TODO.md` using batched GraphQL
+ * lookups instead of listing thousands of historical closed items. Missing `#<n>` numbers returning GraphQL
+ * `NOT_FOUND` errors are ignored without aborting valid numbers in the same batch.
+ *
+ * @param numbers - Unique issue/PR numbers from `referencedNumbers(todo)`.
+ * @param runGh - Runs `gh` CLI arguments and returns `{ status, stdout, stderr }` (or stdout string for tests).
+ * @returns Set of numbers whose state on GitHub is `CLOSED` or `MERGED`.
+ *
+ * @example
+ * fetchClosedNumbers([], () => ''); // Set {}
+ */
+export function fetchClosedNumbers(
+  numbers: readonly number[],
+  runGh: (
+    args: readonly string[],
+  ) => string | { readonly status: number | null; readonly stdout: string; readonly stderr: string } = (args) => {
+    const res = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+
+    if (res.error !== undefined) return { status: 1, stdout: '', stderr: res.error.message };
+
+    return { status: res.status, stdout: res.stdout, stderr: res.stderr };
+  },
+): ReadonlySet<number> {
+  if (numbers.length === 0) return new Set();
+
+  const invoke = (args: readonly string[]) => {
+    const res = runGh(args);
+
+    return typeof res === 'string' ? { status: 0, stdout: res, stderr: '' } : res;
+  };
+
+  const repoRes = invoke(['repo', 'view', '--json', 'owner,name']);
+
+  if (repoRes.status !== 0) throw new Error(`gh repo view failed: ${repoRes.stderr.trim()}`);
+
+  const repoRaw: unknown = JSON.parse(repoRes.stdout);
+  const ownerObj: unknown = typeof repoRaw === 'object' && repoRaw !== null ? Reflect.get(repoRaw, 'owner') : undefined;
+  const owner = typeof ownerObj === 'object' && ownerObj !== null ? Reflect.get(ownerObj, 'login') : undefined;
+  const name = typeof repoRaw === 'object' && repoRaw !== null ? Reflect.get(repoRaw, 'name') : undefined;
+
+  if (typeof owner !== 'string' || typeof name !== 'string')
+    throw new Error('Could not resolve repository owner/name via gh repo view.');
+
+  const closed = new Set<number>();
+  const CHUNK = 50;
+
+  for (let start = 0; start < numbers.length; start += CHUNK) {
+    const slice = numbers.slice(start, start + CHUNK);
+
+    const fields = slice
+      .map(
+        (n) =>
+          `n${String(n)}: issueOrPullRequest(number: ${String(n)}) { ... on Issue { state } ... on PullRequest { state } }`,
+      )
+      .join(' ');
+
+    const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields} } }`;
+    const gqlRes = invoke(['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`]);
+
+    let response: unknown;
+
+    try {
+      response = JSON.parse(gqlRes.stdout);
+    } catch {
+      throw new Error(`gh api graphql failed: ${gqlRes.stderr.trim() || gqlRes.stdout.trim()}`);
+    }
+
+    const errors: unknown =
+      typeof response === 'object' && response !== null ? Reflect.get(response, 'errors') : undefined;
+
+    const onlyNotFound =
+      Array.isArray(errors) &&
+      errors.every(
+        (entry) => typeof entry === 'object' && entry !== null && Reflect.get(entry, 'type') === 'NOT_FOUND',
+      );
+
+    if (gqlRes.status !== 0 && !onlyNotFound)
+      throw new Error(`gh api graphql failed: ${gqlRes.stderr.trim() || gqlRes.stdout.trim()}`);
+
+    const data: unknown = typeof response === 'object' && response !== null ? Reflect.get(response, 'data') : undefined;
+    const repo: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'repository') : undefined;
+
+    if (typeof repo !== 'object' || repo === null) continue;
+
+    for (const n of slice) {
+      const node: unknown = Reflect.get(repo, `n${String(n)}`);
+      const state: unknown = typeof node === 'object' && node !== null ? Reflect.get(node, 'state') : undefined;
+
+      if (state === 'CLOSED' || state === 'MERGED') closed.add(n);
+    }
+  }
+
+  return closed;
+}
+
 if (import.meta.main && process.argv.includes('--copy')) copy();
 else if (import.meta.main) {
-  const closed = new Set(
-    ['pr', 'issue'].flatMap((kind) =>
-      execFileSync(
-        'gh',
-        [kind, 'list', '--state', 'closed', '--limit', '3000', '--json', 'number', '-q', '.[].number'],
-        { encoding: 'utf8' },
-      )
-        .split('\n')
-        .filter((line) => line !== '')
-        .map(Number),
-    ),
-  );
-
-  const lines = staleLines(readFileSync('TODO.md', 'utf8'), closed);
+  const todo = readFileSync('TODO.md', 'utf8');
+  const referenced = referencedNumbers(todo);
+  const closed = fetchClosedNumbers(referenced);
+  const lines = staleLines(todo, closed);
 
   for (const line of lines) console.log(line);
 
-  console.log(`${String(lines.length)} to reread, ${String(closed.size)} closed pull requests and issues known.`);
+  console.log(
+    `${String(lines.length)} to reread, ${String(closed.size)} closed of ${String(referenced.length)} referenced pull requests and issues.`,
+  );
 }

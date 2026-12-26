@@ -1,6 +1,7 @@
 ---
 name: npm-release
-description: Release JavaScript/TypeScript libraries to npm the way the ecosystem does it today — tokenless trusted publishing (OIDC) from CI with provenance, optional staged publishing behind a human 2FA approval, changesets for monorepos, and verification of the exact tarballs that will ship (publint, attw, a clean install from a local registry) before anything reaches the registry. Use this skill whenever the user wants to publish, release or version an npm package or a monorepo of packages, set up or fix a release/publish workflow (GitHub Actions, changesets/action, release-please, semantic-release), move off NPM_TOKEN, configure npm trusted publishers or provenance, prepare a first public release, check that packages are publish-ready, cut a prerelease or beta, or recover from a bad publish — even when they just say "ship it to npm", "bump the version" or "why didn't my package publish".
+disable-model-invocation: true
+description: Use this skill whenever preparing, rehearsing, or executing a user-approved npm release with OIDC trusted publishing.
 ---
 
 # Releasing libraries to npm
@@ -59,11 +60,11 @@ Check, and fix with the user's agreement:
 - `name`, `version`, `description`, `license`, `repository` (with `directory` in a monorepo), `homepage`, `bugs`, `keywords`, `engines`.
 - `exports` as the single source of entry points (with `types` conditions first in each entry), `type: "module"` for ESM, `sideEffects` when true.
 - `files` (an allowlist, usually `["dist"]`). npm always adds `package.json`, `README*`, `LICENSE*` from the package's own folder. In a monorepo, **pnpm** copies the workspace root's LICENSE into a package that has none; **npm and Yarn don't**, so a root-only LICENSE ships in no tarball there, which breaks the MIT/Apache requirement to include the notice. Check the packed tarball rather than assuming.
-- A README per package: what it does, install, one example — it is the npm page. Its shape and checks are the readme-writing skill's (Step 4).
+- A README per package: what it does, install, one example — it is the npm page. Its shape and checks are in `.claude/skills/docs-writing/references/readme-writing.md` (Step 4).
 - Workspace-only conditions (e.g. a `source` export condition) must be replaced at pack time (`publishConfig.exports` with pnpm) or removed.
 - No dependency on a private workspace package (pnpm refuses: `ERR_PNPM_PRIVATE_WORKSPACE_DEPENDENCY`); bundle it or publish it.
 
-Read `pnpm package:report` first, on built packages: what changed since the version on npm, and the changesets that announce too little (`public-contract-safety`).
+Read `pnpm package:report` first, on built packages: what changed since the version on npm, and the changesets that announce too little (`.claude/rules/public-contracts.md`).
 
 Run the static checkers on each package: `publint`, `attw --pack .` (or `--profile esm-only` for ESM-only packages), and knip for unlisted dependencies. Wire them into CI if they aren't.
 
@@ -80,7 +81,7 @@ If a pull request cannot be merged, stop the release there and hand back to the 
 Every release of figatellultimate starts with a pass of the two documentation skills, on every package the release changes: what ships is read by users, and it drifts between releases. The JSDoc becomes their editor's tooltips, and the README becomes the npm page, frozen until the next version.
 
 1. **code-comments**: run its scanner over the changed packages (`node .claude/skills/code-comments/scripts/comment-scan.mts packages/<name> --summary`), then its judgment passes on the modules changed since the last release (`git diff --stat <last-tag>..HEAD`; every module at the first release). The JSDoc of every export must match what the code does now.
-2. **readme-writing**: check every published package's README and `description` against its manifest and its code, then compile the examples (`node .claude/skills/readme-writing/scripts/readme-examples.mts`). `tooling/__tests__/readmes.test.ts` must pass.
+2. **READMEs**: check every published package's README and `description` against its manifest and its code (`.claude/skills/docs-writing/references/readme-writing.md`), then compile the examples (`node .claude/skills/docs-writing/scripts/readme-examples.mts`). `tooling/__tests__/readmes.test.ts` must pass.
 3. Send the fixes to `dev` before the batch, so that the tarballs verified in Step 5 hold them.
 
 A release does not start with this pass skipped: if it finds nothing, say so in the summary to the user.

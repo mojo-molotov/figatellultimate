@@ -88,6 +88,15 @@ import { graphArchive } from './dashboards/graph-snapshots.ts';
 import { roadmapCompletion } from './dashboards/roadmap.ts';
 import { isLighthouseImagesHeading } from './lighthouse-images.ts';
 import { IMAGE_VIEWER_HTML, IMAGE_VIEWER_STYLE } from './image-viewer.ts';
+import {
+  buildCiDigest,
+  buildGitflowDigest,
+  buildReportsDigest,
+  collectGrowthSignals,
+  DIGEST_FILE,
+  REPORTS_DIGEST_FILE,
+  serializeDigest,
+} from './report-digests.ts';
 import { REPORT_CHART_STYLE, REPORT_SHELL_SCRIPT, REPORT_SHELL_STYLE } from './report-shell.ts';
 import { motionStyle, REPORT_MOTION_LINE } from './report-motion.ts';
 import { REPORT_THEME_BUTTON, REPORT_THEME_SCRIPT, REPORT_THEME_TOGGLE_STYLE } from './report-theme.ts';
@@ -1126,11 +1135,16 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   };
 }
 
+/** Ratio of `maxBytes` at which `siteBudget` warns ahead of the hard Pages gate (675 MB for 900 MB). */
+export const BUDGET_WARNING_RATIO = 0.75;
+
 /** Size breakdown of an assembled Pages site, used to guard against GitHub Pages' 1 GB limit. */
-interface SiteBudget {
+export interface SiteBudget {
   readonly totalBytes: number;
   readonly totalFiles: number;
   readonly maxBytes: number;
+  readonly warnBytes: number;
+  readonly warning: boolean;
   readonly exceeded: boolean;
   readonly entries: readonly { readonly name: string; readonly bytes: number; readonly files: number }[];
 }
@@ -1167,10 +1181,16 @@ function measureTree(target: string): { bytes: number; files: number } {
  *
  * @param site - The assembled `.site` directory.
  * @param maxBytes - Maximum allowed uncompressed size in bytes (default: 900 MB, under GitHub Pages' 1 GB limit).
- * @returns Per-entry and total byte/file counts, plus whether the budget was exceeded.
+ * @returns Per-entry and total byte/file counts, plus warning and exceeded flags.
+ *
+ * @example
+ * siteBudget('.site', 900_000_000);
  */
-function siteBudget(site: string, maxBytes = 900_000_000): SiteBudget {
-  if (!existsSync(site)) return { totalBytes: 0, totalFiles: 0, maxBytes, exceeded: false, entries: [] };
+export function siteBudget(site: string, maxBytes = 900_000_000): SiteBudget {
+  const warnBytes = Math.floor(maxBytes * BUDGET_WARNING_RATIO);
+
+  if (!existsSync(site))
+    return { totalBytes: 0, totalFiles: 0, maxBytes, warnBytes, warning: false, exceeded: false, entries: [] };
 
   const entries = readdirSync(site)
     .map((name) => ({ name, ...measureTree(join(site, name)) }))
@@ -1179,7 +1199,38 @@ function siteBudget(site: string, maxBytes = 900_000_000): SiteBudget {
   const totalBytes = entries.reduce((sum, entry) => sum + entry.bytes, 0);
   const totalFiles = entries.reduce((sum, entry) => sum + entry.files, 0);
 
-  return { totalBytes, totalFiles, maxBytes, exceeded: totalBytes > maxBytes, entries };
+  return {
+    totalBytes,
+    totalFiles,
+    maxBytes,
+    warnBytes,
+    warning: totalBytes > warnBytes,
+    exceeded: totalBytes > maxBytes,
+    entries,
+  };
+}
+
+const formatMegabytes = (bytes: number): string => `${(bytes / 1_000_000).toFixed(1)} MB`;
+
+/**
+ * Formats a GitHub Actions warning annotation when a site exceeds its warning threshold, naming the top three
+ * contributors.
+ *
+ * @param report - Budget breakdown produced by `siteBudget`.
+ * @returns The `::warning::` annotation line, or `undefined` when within the warning threshold.
+ *
+ * @example
+ * budgetWarning(siteBudget('.site'));
+ */
+export function budgetWarning(report: SiteBudget): string | undefined {
+  if (!report.warning) return undefined;
+
+  const top = report.entries
+    .slice(0, 3)
+    .map((entry) => `${entry.name}: ${formatMegabytes(entry.bytes)}`)
+    .join(', ');
+
+  return `::warning::Assembled Pages site (${formatMegabytes(report.totalBytes)}, ${String(report.totalFiles)} files) exceeds the ${formatMegabytes(report.warnBytes)} warning threshold (75% of ${formatMegabytes(report.maxBytes)} budget). Top contributors: ${top}.`;
 }
 
 /** Every family's metadata in a site: its recorded one, else its name alone. */
@@ -1361,14 +1412,20 @@ if (import.meta.main) {
   switch (positionals[0]) {
     case 'meta': {
       const { family = '', title = '', frequency, site = '.' } = values;
-      const summary = values.report === undefined ? undefined : join(values.report, 'summary.json');
+      const summaryPath = values.report === undefined ? undefined : join(values.report, 'summary.json');
+
+      const summary: unknown =
+        summaryPath !== undefined && existsSync(summaryPath)
+          ? JSON.parse(readFileSync(summaryPath, 'utf8'))
+          : undefined;
+
       const coverage = values.coverage;
 
       const meta = allureMeta({
         family,
         title,
         frequency,
-        summary: summary !== undefined && existsSync(summary) ? JSON.parse(readFileSync(summary, 'utf8')) : undefined,
+        summary,
         ...(coverage !== undefined && existsSync(coverage)
           ? { coverage: JSON.parse(readFileSync(coverage, 'utf8')), coverageHref: `${family}/coverage/` }
           : {}),
@@ -1377,6 +1434,34 @@ if (import.meta.main) {
       });
 
       writeMetadata(site, meta);
+
+      if (family === 'ci' && values.report !== undefined && existsSync(values.report)) {
+        const resultsPath = join(values.report, 'test-results.json');
+        const detailDir = join(values.report, 'data', 'test-results');
+
+        const testResults: unknown = existsSync(resultsPath)
+          ? JSON.parse(readFileSync(resultsPath, 'utf8'))
+          : undefined;
+
+        const readDetail = (id: string): unknown => {
+          if (!/^[a-zA-Z0-9_-]+$/.test(id)) return undefined;
+
+          const detailPath = join(detailDir, `${id}.json`);
+
+          if (!existsSync(detailPath)) return undefined;
+
+          try {
+            return JSON.parse(readFileSync(detailPath, 'utf8'));
+          } catch {
+            return undefined;
+          }
+        };
+
+        const digest = buildCiDigest({ meta, summary, testResults, readDetail });
+
+        writeFileSync(join(values.report, DIGEST_FILE), `${serializeDigest(digest)}\n`);
+      }
+
       break;
     }
 
@@ -1412,6 +1497,19 @@ if (import.meta.main) {
       fillMissingDashboards(site);
       writeFileSync(join(site, 'index.html'), renderIndex(reports));
       writeFileSync(join(site, REPORTS_FILE), reportsList(site, reports));
+
+      const rawMaxBytes = Number(process.env['PAGES_MAX_BYTES'] ?? '900000000');
+      const maxBytes = Number.isFinite(rawMaxBytes) && rawMaxBytes > 0 ? rawMaxBytes : 900_000_000;
+
+      const digestIndex = buildReportsDigest({
+        reports,
+        now,
+        devHead: process.env['GITHUB_SHA'] ?? null,
+        site,
+        growthSignals: collectGrowthSignals(site, siteBudget(site, maxBytes)),
+      });
+
+      writeFileSync(join(site, REPORTS_DIGEST_FILE), `${serializeDigest(digestIndex)}\n`);
       copyFileSync(new URL('assets/reports-tile.avif', import.meta.url), join(site, 'reports-tile.avif'));
       break;
     }
@@ -1423,21 +1521,23 @@ if (import.meta.main) {
       if (!Number.isFinite(maxBytes) || maxBytes <= 0) throw new Error('Invalid --max-bytes value');
 
       const report = siteBudget(site, maxBytes);
-      const mb = (bytes: number): string => `${(bytes / 1_000_000).toFixed(1)} MB`;
+      const warning = budgetWarning(report);
 
       process.stdout.write('Assembled Pages site budget:\n');
 
       for (const entry of report.entries) {
-        process.stdout.write(`  ${entry.name}: ${mb(entry.bytes)} (${String(entry.files)} files)\n`);
+        process.stdout.write(`  ${entry.name}: ${formatMegabytes(entry.bytes)} (${String(entry.files)} files)\n`);
       }
 
       process.stdout.write(
-        `  Total: ${mb(report.totalBytes)} (${String(report.totalFiles)} files) / ${mb(report.maxBytes)} budget\n`,
+        `  Total: ${formatMegabytes(report.totalBytes)} (${String(report.totalFiles)} files) / ${formatMegabytes(report.maxBytes)} budget\n`,
       );
+
+      if (warning !== undefined) process.stderr.write(`${warning}\n`);
 
       if (report.exceeded) {
         process.stderr.write(
-          `::error::Assembled Pages site (${mb(report.totalBytes)}, ${String(report.totalFiles)} files) exceeds the ${mb(report.maxBytes)} budget (GitHub Pages limit is 1 GB).\n`,
+          `::error::Assembled Pages site (${formatMegabytes(report.totalBytes)}, ${String(report.totalFiles)} files) exceeds the ${formatMegabytes(report.maxBytes)} budget (GitHub Pages limit is 1 GB).\n`,
         );
         process.exitCode = 1;
       }
@@ -1531,6 +1631,14 @@ if (import.meta.main) {
         rmSync(join(dir, 'markdown.html'), { force: true });
         writePage(dir, dashboardHtml, renderMarkdownPage(title, markdown, '../', { family, run }));
 
+        if (family === 'gitflow') {
+          const factsPath = join(rootAssets, 'gitflow.json');
+          const facts: unknown = existsSync(factsPath) ? JSON.parse(readFileSync(factsPath, 'utf8')) : undefined;
+          const digest = buildGitflowDigest({ meta, facts });
+
+          writeFileSync(join(dir, DIGEST_FILE), `${serializeDigest(digest)}\n`);
+        }
+
         if (values.site !== undefined)
           writeMetadata(values.site, { ...meta, family, title, frequency: meta.frequency ?? values.frequency });
 
@@ -1601,6 +1709,14 @@ if (import.meta.main) {
         dashboardHtml,
         renderMarkdownPage(title, newestMarkdown, '../', { family, run: newest, previous, history }),
       );
+
+      if (family === 'gitflow' && latest !== undefined) {
+        const factsPath = join(latestAssets, 'gitflow.json');
+        const facts: unknown = existsSync(factsPath) ? JSON.parse(readFileSync(factsPath, 'utf8')) : undefined;
+        const digest = buildGitflowDigest({ meta: latest, facts });
+
+        writeFileSync(join(dir, DIGEST_FILE), `${serializeDigest(digest)}\n`);
+      }
 
       if (values.site !== undefined && latest !== undefined)
         writeMetadata(values.site, { ...latest, family, title, frequency: latest.frequency ?? values.frequency });

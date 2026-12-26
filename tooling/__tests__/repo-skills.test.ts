@@ -3,13 +3,13 @@
  * description leads there, then follows it to the letter. The skill published for the library's users has its own
  * test (`skills.test.ts`).
  *
- *     CLAUDE.md, "Skills" ──> one row per skill                  <──> .claude/skills/<name>/SKILL.md
+ *     CLAUDE.md, "Path-scoped rules" ──> one entry per rule      <──> .claude/rules/*.md (paths: match git ls-files)
  *     CLAUDE.md, whole    ──> its size, its sections             <──> the texts that quote one
  *     REVIEW.md           ──> its size, its links                <──> AGENTS.md, the gitflow skill
  *     a skill's text      ──> `references/…`, `scripts/…`, its links ──> files of the skill
  *                         ──> `packages/…`, `tooling/…`, `.github/…` ──> files of the repository
  *     ci-triage's table   ──> one row per workflow               <──> .github/workflows/*.yml
- *     a notice before a script ──> how to read it, the offer to review it, in the skills that lead to one
+ *     a notice before a script ──> how to read it, the offer to review it, in the skills and rules that lead to one
  *     repo-audit's tables ──> one row per workflow, skill, check <──> the same, and package.json's scripts
  *     a skill's commands  ──> `gh search` scoped with `--repo`; `git worktree` linked to `gitflow` / `core.hooksPath`
  *
@@ -22,7 +22,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, matchesGlob } from 'node:path';
 
 import { format } from 'prettier';
 import * as v from 'valibot';
@@ -30,6 +30,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SKILLS = join(ROOT, '.claude', 'skills');
+const RULES = join(ROOT, '.claude', 'rules');
 
 const skills = readdirSync(SKILLS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -48,8 +49,14 @@ const skills = readdirSync(SKILLS, { withFileTypes: true })
     };
   });
 
+const rulePages = readdirSync(RULES)
+  .filter((file) => file.endsWith('.md'))
+  .sort()
+  .map((file) => ({ name: file, path: join(RULES, file), text: readFileSync(join(RULES, file), 'utf8') }));
+
 /** A path to a file, whole: no pattern, no placeholder. */
-const FILE = /`((?:packages|tooling|examples|\.github)\/[\w./[\]-]+\.[a-z]+)`/g;
+const FILE = /`((?:packages|tooling|examples|\.github|\.claude)\/[\w./[\]-]+\.[a-z]+)`/g;
+const NODE_CLAUDE_FILE = /\bnode\s+(\.claude\/[\w./[\]-]+\.[a-z]+)\b/g;
 
 /** The repository's files, tracked or about to be: none that git ignores. */
 const files = new Set(
@@ -61,21 +68,61 @@ const files = new Set(
 );
 
 describe('the repository’s skills', () => {
-  it('are all listed in CLAUDE.md, which lists no other @allure.label.tag:docs', () => {
+  it('pair with path-scoped rules in .claude/rules/ whose paths: globs match tracked files @allure.label.tag:docs', async () => {
     const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-    const section = /\n## Skills\n([\s\S]*?)\n## /.exec(guide)?.[1] ?? '';
-    const listed = [...section.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map(([, name]) => name);
+    const ruleFiles = rulePages.map(({ name }) => name);
+    const tracked = [...files].filter((path) => path !== '' && existsSync(join(ROOT, path)));
+    const section = /\n## Path-scoped rules\n([\s\S]*?)(?:\n## |$)/.exec(guide)?.[1] ?? '';
+    const listed = [...section.matchAll(/`([a-z0-9-]+\.md)`/g)].map(([, name = '']) => name).sort();
 
-    expect(listed.length).toBeGreaterThan(0);
-    expect(listed).toEqual(skills.map(({ name }) => name).sort());
+    expect(guide).toContain('.claude/skills/<name>/SKILL.md');
+    expect(guide).toContain('.claude/rules/*.md');
+    expect(ruleFiles.length).toBeGreaterThan(0);
+    expect(listed).toEqual(ruleFiles);
+
+    for (const { name: file, text: content } of rulePages) {
+      const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(content)?.[1] ?? '';
+      const formatted = await format(frontmatter, { parser: 'yaml' });
+
+      expect(formatted).toContain('paths:');
+
+      const globs: string[] = [];
+      let inPaths = false;
+
+      for (const rawLine of formatted.split('\n')) {
+        if (rawLine === 'paths:') {
+          inPaths = true;
+          continue;
+        }
+
+        if (!inPaths) continue;
+
+        if (/^[A-Za-z0-9_-]/.test(rawLine)) break;
+
+        const cleaned = rawLine.replace(/\s+#.*$/, '');
+        const match = /^ {2}-\s+["']?([^"'\n]+?)["']?\s*$/.exec(cleaned);
+
+        if (match?.[1] !== undefined) globs.push(match[1]);
+      }
+
+      expect(globs.length, `${file} must declare paths: globs`).toBeGreaterThan(0);
+
+      for (const glob of globs) {
+        expect(
+          tracked.some((path) => matchesGlob(path, glob)),
+          `${file} glob "${glob}" matched no tracked file`,
+        ).toBe(true);
+      }
+    }
   });
 
-  it('leave CLAUDE.md short: past its limits, a rule moves into a skill (split-instructions) @allure.label.tag:docs', () => {
+  it('leave CLAUDE.md short: past its limits, a rule moves into a skill or .claude/rules/ @allure.label.tag:docs', () => {
     const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-    const remedy = 'CLAUDE.md is too long: read .claude/skills/split-instructions/SKILL.md';
+    const remedy = 'CLAUDE.md is too long: read .claude/skills/skill-review/references/split-instructions.md';
 
-    expect(guide.split('\n').length, remedy).toBeLessThan(200);
-    expect(guide.length, remedy).toBeLessThan(20_000);
+    expect(guide.split('\n').length, remedy).toBeLessThanOrEqual(60);
+    expect(guide.length, remedy).toBeLessThanOrEqual(5_000);
+    expect(guide).toContain('never apply Anthropic recommendations without asking');
   });
 
   it('and the other texts quote sections CLAUDE.md still has @allure.label.tag:docs', () => {
@@ -106,6 +153,36 @@ describe('the repository’s skills', () => {
     expect(linksOf('.claude/skills/gitflow/SKILL.md')).toContain('../../../REVIEW.md');
     // A review reads it beside the diff: long, it would dilute what matters.
     expect(readFileSync(join(ROOT, 'REVIEW.md'), 'utf8').length).toBeLessThan(4_000);
+    expect(readFileSync(join(ROOT, 'REVIEW.md'), 'utf8')).toContain('## Fresh-Context Review Protocol');
+
+    const indexSchema = v.object({
+      version: v.literal(1),
+      skills: v.array(
+        v.object({
+          name: v.string(),
+          path: v.string(),
+          userInvoked: v.boolean(),
+          description: v.string(),
+        }),
+      ),
+    });
+
+    const parsedIndex = v.parse(indexSchema, JSON.parse(readFileSync(join(ROOT, '.agents/skills.json'), 'utf8')));
+
+    const expectedIndex = skills
+      .map(({ name, main }) => {
+        const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(main)?.[1] ?? '';
+
+        return {
+          name,
+          path: `.claude/skills/${name}/SKILL.md`,
+          userInvoked: /^disable-model-invocation:\s*true$/m.test(frontmatter),
+          description: /^description:\s*(.+)$/m.exec(frontmatter)?.[1]?.trim() ?? '',
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    expect(parsedIndex.skills).toEqual(expectedIndex);
   });
 
   it.each(skills)(
@@ -131,7 +208,10 @@ describe('the repository’s skills', () => {
         ([, path]) => path ?? '',
       );
 
-      const repository = [...text.matchAll(FILE)].map(([, path]) => path ?? '');
+      const repository = [
+        ...[...text.matchAll(FILE)].map(([, path]) => path ?? ''),
+        ...[...text.matchAll(NODE_CLAUDE_FILE)].map(([, path]) => path ?? ''),
+      ];
 
       // A link is read from the page that holds it: a line moved into `references/` keeps a path that no longer leads.
       const linked = pages.flatMap(({ path, text: page }) =>
@@ -152,6 +232,23 @@ describe('the repository’s skills', () => {
     },
   );
 
+  it('every path-scoped rule names and links only files that exist @allure.label.tag:docs', () => {
+    const missing = rulePages.flatMap(({ name, path, text }) => {
+      const repository = [
+        ...[...text.matchAll(FILE)].map(([, target]) => target ?? ''),
+        ...[...text.matchAll(NODE_CLAUDE_FILE)].map(([, target]) => target ?? ''),
+      ].filter((target) => !files.has(target) || !existsSync(join(ROOT, target)));
+
+      const linked = [...text.matchAll(/\]\((\.{1,2}\/[^)#\s]+)/g)].flatMap(([, link = '']) =>
+        existsSync(join(dirname(path), link)) ? [] : [`${name} -> ${link}`],
+      );
+
+      return [...linked, ...repository.map((target) => `${name} -> ${target}`)];
+    });
+
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
   it('dates every skill review, the newest first, with its model and figures @allure.label.tag:docs', () => {
     const changelog = readFileSync(join(SKILLS, 'skill-review', 'references', 'changelog.md'), 'utf8');
     const headings = [...(changelog.split('\n## Reviews\n')[1] ?? '').matchAll(/^### (.+)$/gm)].map(([, text]) => text);
@@ -165,7 +262,9 @@ describe('the repository’s skills', () => {
   });
 
   it('merge a pull request by the commands that check it, never by hand, as CLAUDE.md and docs/ do @allure.label.tag:docs', () => {
-    const texts = [...files].filter((path) => /^(?:CLAUDE\.md|(?:\.claude|docs)\/.+\.md)$/.test(path));
+    const texts = [...files].filter(
+      (path) => /^(?:CLAUDE\.md|(?:\.claude|docs)\/.+\.md)$/.test(path) && existsSync(join(ROOT, path)),
+    );
 
     // The words of a command to run, a mention aside: what follows is a number, a placeholder or an option.
     const byHand = /gh pr merge [<\d"$-]|--match-head-commit [<"$]/;
@@ -183,7 +282,7 @@ describe('the repository’s skills', () => {
       [...text.matchAll(/\| ℹ️ \*\*READ IT FIRST\*\* \|\n(?:.*\|.*\n)*/g)].map(([notice]) => ({ path, notice })),
     );
 
-    const leading = ['agent-code-review', 'dependency-gate', 'npm-release', 'session-handoff'];
+    const leading = ['agent-code-review', 'npm-release', 'session-handoff'];
 
     expect(shown.length).toBeGreaterThan(1);
     expect(shown.filter(({ notice }) => !/`cat [^`]+`[\s\S]*"review it with me"/.test(notice))).toEqual([]);
@@ -191,6 +290,7 @@ describe('the repository’s skills', () => {
     expect(
       leading.filter((name) => !skills.some((skill) => skill.name === name && skill.main.includes('/short-commands/'))),
     ).toEqual([]);
+    expect(readFileSync(join(RULES, 'dependencies.md'), 'utf8')).toContain('/short-commands/');
   });
 
   it('ci-triage describes every workflow, repo-audit every workflow, skill and checking script, and none that is gone @allure.label.tag:docs', () => {
@@ -214,46 +314,47 @@ describe('the repository’s skills', () => {
   });
 
   it('scope gh search commands and link gitflow beside git worktree @allure.label.tag:docs', () => {
-    const searches = skills.flatMap(({ pages }) =>
-      pages.flatMap(({ path, text }) => {
-        const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
-        const fenced = [...text.matchAll(/```[^\r\n]*\r?\n([\s\S]*?)```/g)].map(([, block = '']) => block);
+    const allPages = [...skills.flatMap(({ pages }) => pages), ...rulePages.map(({ path, text }) => ({ path, text }))];
 
-        const matches = [
-          ...[...text.matchAll(/`([^`\n]*\bgh search\b[^`\n]*)`/g)].map(([, command = '']) => command),
-          ...fenced.flatMap((block) =>
-            [...block.matchAll(/^[ \t]*(?:[^\r\n]*\b)?gh search[^\r\n]*(?:\\\r?\n[^\r\n]*)*/gm)].map(
-              ([command]) => command,
-            ),
+    const searches = allPages.flatMap(({ path, text }) => {
+      const file = path.slice(join(ROOT, '.claude').length + 1).replaceAll('\\', '/');
+      const fenced = [...text.matchAll(/```[^\r\n]*\r?\n([\s\S]*?)```/g)].map(([, block = '']) => block);
+
+      const matches = [
+        ...[...text.matchAll(/`([^`\n]*\bgh search\b[^`\n]*)`/g)].map(([, command = '']) => command),
+        ...fenced.flatMap((block) =>
+          [...block.matchAll(/^[ \t]*(?:[^\r\n]*\b)?gh search[^\r\n]*(?:\\\r?\n[^\r\n]*)*/gm)].map(
+            ([command]) => command,
           ),
-        ];
+        ),
+      ];
 
-        return [...new Set(matches)].map((command) => ({ file, command }));
-      }),
-    );
+      return [...new Set(matches)].map((command) => ({ file, command }));
+    });
 
     const missingRepo = searches
       .filter(({ command }) => !/(?:^|\s)(?:-R|--repo)(?:=|\s|$)/.test(command))
       .map(({ file, command }) => `${file}: ${command}`);
 
-    const worktrees = skills
-      .filter(({ name }) => name !== 'gitflow')
-      .flatMap(({ pages }) =>
-        pages.flatMap(({ path, text }) => {
-          const file = path.slice(SKILLS.length + 1).replaceAll('\\', '/');
-          const paragraphs = text.split(/\r?\n\r?\n/);
+    const worktreePages = [
+      ...skills.filter(({ name }) => name !== 'gitflow').flatMap(({ pages }) => pages),
+      ...rulePages.map(({ path, text }) => ({ path, text })),
+    ];
 
-          return paragraphs.flatMap((paragraph, index) => {
-            if (!/\bgit worktree\b(?!\s+list\b)/.test(paragraph)) return [];
+    const worktrees = worktreePages.flatMap(({ path, text }) => {
+      const file = path.slice(join(ROOT, '.claude').length + 1).replaceAll('\\', '/');
+      const paragraphs = text.split(/\r?\n\r?\n/);
 
-            const context = paragraph.trimStart().startsWith('```')
-              ? `${paragraphs[index - 1] ?? ''}\n${paragraph}`
-              : paragraph;
+      return paragraphs.flatMap((paragraph, index) => {
+        if (!/\bgit worktree\b(?!\s+list\b)/.test(paragraph)) return [];
 
-            return [{ file, context }];
-          });
-        }),
-      );
+        const context = paragraph.trimStart().startsWith('```')
+          ? `${paragraphs[index - 1] ?? ''}\n${paragraph}`
+          : paragraph;
+
+        return [{ file, context }];
+      });
+    });
 
     const missingWorktreeWarning = worktrees
       .filter(({ context }) => !/gitflow|core\.hooksPath/.test(context))

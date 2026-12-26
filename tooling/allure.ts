@@ -1,10 +1,13 @@
 /**
- * The reporters shared by every vitest configuration: vitest's own, and Allure's official one, which writes every
- * family's results to `allure-results/` for `pnpm allure` to render.
+ * The reporters shared by every vitest configuration: vitest's own, and Allure's official one, enabled in CI or when
+ * `ALLURE=1` is set (and explicitly disabled whenever `ALLURE=0`) so normal local test runs and coverage-only jobs
+ * do not accumulate megabytes in `allure-results/`.
  *
  * Key design decisions:
  *     - Allure's documented options only. Its tree follows the folders, the files and the `describe` blocks; a test's
  *       severity is read from the end of its title (`@allure.label.severity:critical`).
+ *     - Local runs omit the Allure reporter unless `CI` or `ALLURE=1` is set, preventing unbounded local disk bloat
+ *       while keeping CI reports and explicit `ALLURE=1 pnpm test` / `pnpm allure` runs complete.
  *     - Every result carries its runner's system and Node version, which `allurerc.mjs` turns into environments.
  *     - The reporter adds a package area just before writing each result, after Allure reads the title's own tags.
  *       A title can add a behavior across areas, such as accessibility. Test selection and history IDs stay intact.
@@ -15,6 +18,8 @@
  * Invariants, checked by `workspace.test.ts`:
  *     - Every package has the same area in a package run and a workspace run.
  *     - Tags are additive and unique, with the original severity and runner labels preserved.
+ *     - Allure reporter is omitted locally when neither `CI` nor `ALLURE=1` is set, enabled when either is set, and
+ *       forced off whenever `ALLURE=0` (even in CI).
  */
 import { join } from 'node:path';
 
@@ -69,17 +74,43 @@ export function addTestTags(result: {
   if (file?.includes('.test-d.')) add('types');
 }
 
+/** Type of the Vitest `reporters` list returned by `reportersFor`. */
+export type VitestReporters = ['default'] | ['default', ['allure-vitest/reporter', Record<string, unknown>]];
+
+const isCiEnabled = (value: string | undefined): boolean =>
+  value !== undefined && value !== '' && value !== '0' && value.toLowerCase() !== 'false';
+
+/**
+ * Selects Vitest reporters for the given environment: `'default'` alone locally or whenever `ALLURE=0`, adding
+ * `'allure-vitest/reporter'` in CI or when `ALLURE=1` is explicitly set.
+ *
+ * @param env - Environment variables to inspect (defaults to `process.env`).
+ * @returns The `reporters` array for a Vitest configuration.
+ *
+ * @example
+ * reportersFor({ CI: 'true' });
+ */
+export function reportersFor(env: Readonly<Record<string, string | undefined>> = process.env): VitestReporters {
+  if (env['ALLURE'] === '0') return ['default'];
+
+  const enableAllure = isCiEnabled(env['CI']) || env['ALLURE'] === '1';
+
+  if (!enableAllure) return ['default'];
+
+  return [
+    'default',
+    [
+      'allure-vitest/reporter',
+      {
+        // Absolute: a package's `test` script runs vitest from the package's folder.
+        resultsDir: join(import.meta.dirname, '..', 'allure-results'),
+        reportMatchers: false,
+        globalLabels: { os: process.platform, node: process.versions.node.split('.')[0] ?? '' },
+        listeners: [{ beforeTestResultWrite: addTestTags }],
+      } satisfies AllureVitestReporterConfig,
+    ],
+  ];
+}
+
 /** The `reporters` of a vitest configuration. */
-export const REPORTERS: ['default', ['allure-vitest/reporter', Record<string, unknown>]] = [
-  'default',
-  [
-    'allure-vitest/reporter',
-    {
-      // Absolute: a package's `test` script runs vitest from the package's folder.
-      resultsDir: join(import.meta.dirname, '..', 'allure-results'),
-      reportMatchers: false,
-      globalLabels: { os: process.platform, node: process.versions.node.split('.')[0] ?? '' },
-      listeners: [{ beforeTestResultWrite: addTestTags }],
-    } satisfies AllureVitestReporterConfig,
-  ],
-];
+export const REPORTERS: VitestReporters = reportersFor();

@@ -28,6 +28,13 @@ Anything else is a nit, style and naming included: five at most, the others as a
 - **Something emptied before it is used**: follow each early return after it, and each case the use leaves out. The watch emptied the changes reported to it, then returned: they were lost, with nothing said. What was taken and not used goes back.
 - **A part that broke before**: read the last fixes of the files changed (`git log --oneline --grep='^fix' -- <file>`), and check that none is undone.
 
+## Fresh-Context Review Protocol
+
+Independent reviews use either `/code-review` (Claude Code) or a tool-neutral fresh-context review:
+
+- **Tier 1 (standard):** invoke a **different model/session** or a **read-only fresh-context subagent** receiving only `REVIEW.md`, `CLAUDE.md`, the diff (`git diff origin/dev...HEAD`), and recent `fix` log — never the author's rationale or conversation history.
+- **Tier 2 (fallback only):** if no isolated session or second model is available, disclose `same-session (degraded)` explicitly in the train's `## Review` section.
+
 ## Leave out
 
 - What CI fails on: formatting, lint, types, the boundaries between packages, an export that the package checks find missing.

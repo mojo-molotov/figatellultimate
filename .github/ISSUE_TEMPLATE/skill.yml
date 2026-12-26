@@ -32,7 +32,7 @@ body:
       description: Acceptance criteria, including how triggering and outputs will be verified.
       placeholder: |
         - Skill instructions and references are added under .claude/skills/<name>/.
-        - Listed in the table of CLAUDE.md and in .claude/skills/repo-audit/references/resources.md.
+        - Listed in .claude/skills/repo-audit/references/resources.md.
         - `tooling/__tests__/repo-skills.test.ts` passes.
     validations:
       required: true

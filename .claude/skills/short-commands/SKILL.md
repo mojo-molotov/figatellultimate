@@ -1,6 +1,6 @@
 ---
 name: short-commands
-description: Show a person what is about to run on their machine, so that they can read it first, review it with you, and copy the command whole. Use this skill whenever the user has something to type or to paste - a script written for them, an installation, a sign-in, a setting only they may change, a `!` command, a prompt or a message they asked for - and whenever you are about to start a script that comes from the internet yourself, such as an installer, a package's build script or a tool never run here, before writing that message or running that command.
+description: Use this skill whenever giving the user a command or copyable text, running a downloaded/generated script (`READ IT FIRST`), or reviewing `/afk consider` steps.
 ---
 
 # Short commands
@@ -58,7 +58,7 @@ Check its syntax with `sh -n`, and what it will put in place with its own tests,
 
 ## A script from the internet
 
-1. **Download it without running it**, into a new empty folder, and note its exact source and version. For a skill, a plugin, an MCP server or a hook, follow [agent-code-review](../agent-code-review/SKILL.md); for a package's build script, [dependency-gate](../dependency-gate/SKILL.md).
+1. **Download it without running it**, into a new empty folder, and note its exact source and version. For a skill, a plugin, an MCP server or a hook, follow [agent-code-review](../agent-code-review/SKILL.md); for a package's build script, [dependencies](../../rules/dependencies.md).
 2. **Read it whole**, then say in a few lines what it does, what it reaches, and what you could not read. "I scanned it" is not "I read it".
 3. **Give the notice with the path of that copy.** With several files, name the one that starts, say how many others it calls, and give the command that lists them.
 4. **After their yes, run that copy**, never a new download: what the address serves may have changed. An installer that downloads more by itself is said so in the message: that part was not read.

@@ -14,18 +14,20 @@ Read whole before a batch, a release or a hotfix. The branches, the trains and t
 
 A batch is ready when, on the very commit of `dev` it takes:
 
-- every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with the test-upkeep skill (tests that run the same behavior merged or removed) and the test-integrity skill (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into those two skills (CLAUDE.md, "After a review"), so that each review starts from the last one's lessons. Say what it gave in the batch's description, under `## Tests reviewed`. A hotfix does not wait for this: only the tests it touches are reviewed;
+- every test added or changed since the last batch, up to that commit, has been reviewed (`git diff --stat origin/main...origin/dev -- '*__tests__*' examples/next/scripts tooling 'vitest*.config.ts'` lists their files, and more: checks also live outside `__tests__`, in the example's scripts and all over `tooling/`, so whole folders are listed and what checks nothing is skipped by eye), with `test-families/references/upkeep.md` (tests that run the same behavior merged or removed) and `.claude/rules/tests.md` (flaky waits, mocks of our own code). Do it first: its fixes reach `dev` by pull request, which moves the commit and makes older workflow runs stale; tests merged after it are reviewed too. What could come back goes into a test, rule, or skill (CLAUDE.md, "Workflow"), so that each review starts from the last one's lessons. Say what it gave in the batch's description, under `## Tests reviewed`. A hotfix does not wait for this: only the tests it touches are reviewed;
 - the lessons its trains kept are in the skills, a line for each under `## Lessons`;
 - CI is green;
 - on a Mac with Xcode, `pnpm iphone:check` passes on the example built from that commit; elsewhere, the batch's pull request says it was not run;
 - the workflows a pull request does not run are green too: `browsers.yml`, `example.yml`, `macos.yml`, `security.yml` and `conformance.yml`. A report older than that commit proves nothing: start them again (`gh workflow run <file> --ref dev`, then the ci-triage skill);
 - no subject is half merged, its other half waiting in an open pull request.
 
-Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or `pnpm gitflow:report` for the figures of the moment: what waits on `dev`, what each open pull request lacks, what stands out.
+Read the [Gitflow report](https://mojo-molotov.github.io/figatellultimate/gitflow/) first, or run `pnpm batch:preflight` (`--pr-body` to draft the batch description, `--json` for structured output) to check `origin/main` ancestry, all five `BATCH_WORKFLOWS` + `ci.yml` on the exact `origin/dev` SHA, changed test files, open `dev` PRs, and unresolved `later:` train lessons in one read-only command.
 
 Meanwhile, merge nothing into `dev`: the content tested would no longer be the content taken.
 
 When the user asks to merge before all this is done, name each workflow that is not green (red, running or queued) and what it checks, and merge once they agree knowing it, each with its line under `## Not green` in the description: `` - `macos.yml`: <why it does not hold the batch> ``. Then follow those runs to their end, and fix what they find first. Batch #886 was merged with Security red, Example app running and macOS queued, and only the first was said.
+
+For a `macos.yml` runner-acquisition timeout (zero executed/failed steps on GitHub), you may run `pnpm macos:local-proof --sha <40-char-head> --run <run-id>` on a clean macOS checkout of the exact batch commit and paste its sanitized `## Not green` `local-proof` line. `tooling/main-merge.ts` verifies the GitHub API zero-step infra failure and the gitignored `.tmp/macos-local-proof/<sha>.json` receipt under Policy A2: local Node 26 covers the Node 26 leg, and if `macos-node-24` also stalled you must add a separate `` - `macos-node-24`: <why> `` acknowledgment line under `## Not green`. Real test or build failures are always hard-refused.
 
 1. Check that everything `main` gained since the last batch is in `dev`: each hotfix and each release has been merged back into `dev` (`gh pr list --base main --state merged`).
 2. Start from `dev` on a `batch/<YYYY-MM-DD>` branch (a second batch of the same day ends in `-2`):
@@ -64,7 +66,7 @@ Publishing is the user's decision, never the consequence of a merge: `release.ym
 
 ## A hotfix
 
-Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, review the tests it adds or touches (the test-upkeep and test-integrity skills), open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
+Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, review the tests it adds or touches (the `test-families/references/upkeep.md` and `.claude/rules/tests.md` skills), open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
 
 It is the riskiest way to `main`: no train, no other passenger's review, a hurry. So its review is a train's, whole, in the same table under "## Review" ("The train's review", in the skill), and the command refuses it otherwise. Its fixes are commits of its own branch: "Fixed by" takes their SHA, 12 characters at least, where a train's takes `#<n>`.
 

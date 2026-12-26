@@ -2,19 +2,21 @@
  * Merges a train into `dev`, or says what its review still lacks:
  *
  *     node tooling/train-merge.ts <pull request>
+ *     node tooling/train-merge.ts --check <pull request>
  *
- *     its description, "## Review" ──> reviewProblems ──┐
- *     its checks ──────────────────> checkProblems ─────┴─ none ──> a status on its head ──> merge commit, pinned
+ *     its description, "## Review" ──> reviewProblems (with SHA-pinned PR comments) ──┐
+ *     its checks ──────────────────> checkProblems ───────────────────────────────────┴─ none ──> status + merge
  *
  * Key design decisions:
  *     - The lesson of a review is asked for where nobody can skip it, at the merge: a review that only fixes its
- *       findings teaches nothing, and a rule that nothing checks had been forgotten.
- *     - A lesson may wait (`later: <the lesson>`): when many reviews follow one another, they are gone through in lots,
- *       where what comes back shows. `main-merge.ts` is the net: it refuses a batch while one is in no skill.
- *     - The table is read, never the text around it: a sentence saying that all is answered proves nothing.
- *     - The status `REVIEWED` is given by this command alone, just before it merges. Required on `dev`, GitHub's own
- *       button waits for it, in yellow. Rejected: a workflow started by each edit of the description, which would hold
- *       the right to write statuses for what a command already knows.
+ *       findings teaches nothing, and a rule that nothing checks had been forgotten. `isLearned` accepts skill names,
+ *       `rule: <name>` (`.claude/rules/<name>.md`), `test: <path>` (existing test file), or `none: <reason>`.
+ *     - A lesson may wait (`later: <the lesson>`), soft-capped at 3 unresolved merged trains since `main`, and
+ *       `main-merge.ts` refuses a batch while any `later:` lesson remains unencoded.
+ *     - Every non-proof pass row in `## Review` must correspond to an immutable SHA-pinned `review-record/v1` PR
+ *       comment or review body, closing the `reviews=0, comments=0` loophole.
+ *     - `--check <pull request>` validates the review read-only so CI can enforce `Review answered` deterministically
+ *       without merging.
  *     - Two passes are enough, and the last one's fixes merge without another: each more pass read only the fixes of
  *       the one before, and held finished work back for hours. So the commits since are compared with those fixes.
  *     - A proof stands for what it names, and for the branch it joins merged in, never for all that boarded before it:
@@ -24,17 +26,17 @@
  *
  * Invariants, checked by `__tests__/train-merge.test.ts`:
  *     - Every commit aboard was read by a pass, fixes a finding of the last one, or is proved by a command.
+ *     - Every non-proof pass in a train's `## Review` table has a matching SHA-pinned `review-record/v1` comment.
  *     - The fixes that any pass asked for are aboard, and those of a first pass are read by a second.
- *     - Each pass that found something names a skill that exists, says why nothing could be learned, or, on a train,
- *       what waits to be written.
- *     - Nothing is written on GitHub while a reason to wait remains.
+ *     - Each pass that found something names a skill, `rule: <name>`, `test: <path>`, `none: <reason>`, or (within the
+ *       3-train debt cap on a train) `later: <lesson>`.
+ *     - Nothing is written on GitHub while a reason to wait remains, and `--check` never writes to GitHub.
  *
  * Limitations:
- *     - It reads what the table says: that a pass took place, that a command proves a fix, or that the skill named
- *       holds the lesson, stays a matter of honesty.
- *     - GitHub's button waits for `REVIEWED` only because `dev` requires it, a setting of the repository.
+ *     - GitHub's button waits for pinned `Review answered` (`app_id: 15368`) once `dev` branch protection is updated in
+ *       repository settings (`.github/branch-protection/dev.json`).
  */
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as v from 'valibot';
@@ -46,8 +48,99 @@ import { checkProblems, checksOf, read, runGh, type Check, type Gh } from './tra
 /** The status of a head whose review is answered. */
 export const REVIEWED = 'Review answered';
 
+/** Maximum merged trains since `main` allowed to carry unresolved `later:` lessons before blocking another deferral. */
+export const LATER_DEBT_CAP = 3;
+
 /** The columns of the review's table, in order. */
 export const COLUMNS = ['Pass', 'Head read', 'Findings', 'Concerns', 'Fixed by', 'Lesson'] as const;
+
+const REPO_ROOT = join(import.meta.dirname, '..');
+const SAFE_TEST_PATH = /^(?!\/)(?!.*\.\.)[a-zA-Z0-9._/-]+\.test\.(?:ts|tsx|mts)$/;
+
+/** Machine-readable metadata parsed from an immutable SHA-pinned `review-record/v1` PR comment or review. */
+interface ReviewRecord {
+  readonly pass: string;
+  readonly head: string;
+  readonly reviewer: string;
+  readonly findings: number;
+  readonly verdict: string;
+}
+
+/** Optional validation context passed to `isLearned` and `reviewProblems`. */
+interface LessonContext {
+  readonly rules?: readonly string[] | undefined;
+  readonly hasFile?: ((path: string) => boolean) | undefined;
+}
+
+/** Additional review verification options for `reviewProblems`. */
+interface ReviewOptions extends LessonContext {
+  readonly records?: readonly ReviewRecord[] | undefined;
+  readonly laterDebtTrains?: number | undefined;
+}
+
+const defaultRuleNames = (): readonly string[] => {
+  const dir = join(REPO_ROOT, '.claude', 'rules');
+
+  if (!existsSync(dir)) return [];
+
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name.slice(0, -3));
+};
+
+const defaultHasFile = (path: string): boolean => existsSync(join(REPO_ROOT, path));
+
+/**
+ * Extracts immutable `review-record/v1` metadata blocks from PR comment and review bodies.
+ *
+ * @param bodies - Raw Markdown bodies of PR comments and GitHub reviews.
+ * @returns Parsed `ReviewRecord` entries in order; malformed blocks are ignored.
+ *
+ * @example
+ * reviewRecordsIn(['<!-- review-record/v1\npass: 1\nhead: aaaaaaaaaaaa\nreviewer: antigravity\nfindings: 0\nverdict: pass\n-->']);
+ */
+export function reviewRecordsIn(bodies: readonly string[]): readonly ReviewRecord[] {
+  const records: ReviewRecord[] = [];
+
+  for (const raw of bodies) {
+    const body = raw.replace(/^[ \t]*`{3,}[^\n]*\n[\s\S]*?^[ \t]*`{3,}[ \t]*$/gm, '');
+
+    for (const match of body.matchAll(/<!--\s*review-record\/v1\r?\n([\s\S]*?)-->/g)) {
+      const fields = new Map<string, string>();
+
+      for (const line of (match[1] ?? '').split(/\r?\n/)) {
+        const entry = /^\s*([a-z-]+)\s*:\s*([^#\r\n]+)/i.exec(line);
+
+        if (entry?.[1] !== undefined && entry[2] !== undefined) fields.set(entry[1].toLowerCase(), entry[2].trim());
+      }
+
+      const pass = fields.get('pass') ?? '';
+      const head = (fields.get('head') ?? '').replaceAll('`', '').toLowerCase();
+      const reviewer = fields.get('reviewer') ?? '';
+      const rawFindings = fields.get('findings') ?? '';
+      const verdict = fields.get('verdict') ?? '';
+
+      if (
+        pass === '' ||
+        !/^[0-9a-f]{12,40}$/.test(head) ||
+        reviewer === '' ||
+        !/^\d+$/.test(rawFindings) ||
+        verdict === ''
+      )
+        continue;
+
+      records.push({
+        pass,
+        head,
+        reviewer,
+        findings: Number.parseInt(rawFindings, 10),
+        verdict,
+      });
+    }
+  }
+
+  return records;
+}
 
 /** A commit aboard a train, by the first line of its message. */
 export interface Commit {
@@ -127,18 +220,49 @@ export const fixesIn = (cell: string, base: Base): readonly string[] =>
 export const isAnswered = (cell: string): boolean => /\banswered:\s*\S/i.test(cell);
 
 /**
- * Whether a "Lesson" cell says that something was learned, or why nothing could be.
+ * Whether a "Lesson" cell says that something was learned in a skill, `.claude/rules/<name>.md` (`rule: <name>`),
+ * existing test file (`test: <path>`), or why nothing could be (`none: <why>`).
  *
  * @param cell - The cell's text.
  * @param skills - The names of the repository's skills.
- * @returns Whether it holds the names of skills alone, or `none:` and a reason, and keeps nothing for later.
+ * @param context - Optional rule names and file-existence seam for tests.
+ * @returns Whether every part is a valid skill/rule/test encoding, or `none:` with a reason, with nothing deferred.
  *
  * @example
- * isLearned('`commits`, gitflow', ['commits', 'gitflow']); // true
+ * isLearned('`commits`, rule: tests', ['commits'], { rules: ['tests'] }); // true
  */
-export const isLearned = (cell: string, skills: readonly string[]): boolean =>
-  !/\blater:/i.test(cell) &&
-  (cell.split(',').every((part) => skills.includes(part.replaceAll('`', '').trim())) || /^none:\s*\S/i.test(cell));
+export function isLearned(cell: string, skills: readonly string[], context: LessonContext = {}): boolean {
+  if (/\blater:/i.test(cell)) return false;
+
+  if (/^none:\s*\S/i.test(cell.trim())) return true;
+
+  const rules = context.rules ?? defaultRuleNames();
+  const hasFile = context.hasFile ?? defaultHasFile;
+
+  const parts = cell
+    .split(',')
+    .map((part) => part.replaceAll('`', '').trim())
+    .filter((part) => part !== '');
+
+  if (parts.length === 0) return false;
+
+  return parts.every((part) => {
+    if (skills.includes(part)) return true;
+
+    if (/^[a-z0-9-]+$/.test(part) && hasFile(`.claude/skills/${part}/SKILL.md`)) return true;
+
+    const ruleMatch = /^rule:\s*([a-z0-9-]+)(?:\.md)?$/i.exec(part);
+
+    if (ruleMatch?.[1] !== undefined)
+      return rules.includes(ruleMatch[1]) || hasFile(`.claude/rules/${ruleMatch[1]}.md`);
+
+    const testMatch = /^test:\s*(\S+)$/i.exec(part);
+
+    if (testMatch?.[1] !== undefined) return SAFE_TEST_PATH.test(testMatch[1]) && hasFile(testMatch[1]);
+
+    return false;
+  });
+}
 
 /**
  * The lessons that a "Lesson" cell keeps for later.
@@ -175,6 +299,7 @@ const mergedIn = ({ subject }: Commit): string | undefined =>
  * @param skills - The names of the repository's skills.
  * @param since - Gives its own commits between a head that was read and the one to merge.
  * @param base - The branch it joins, whose merge into it a proof covers.
+ * @param options - Optional SHA-pinned review records, rule names, file-existence seam, and unresolved `later:` debt count.
  * @returns Every reason to wait; none when the review is answered.
  *
  * @example
@@ -186,6 +311,7 @@ export function reviewProblems(
   skills: readonly string[],
   since: (read: string) => readonly Commit[],
   base: Base = 'dev',
+  options: ReviewOptions = {},
 ): readonly string[] {
   const passes = reviewTable(body);
 
@@ -200,6 +326,8 @@ export function reviewProblems(
 
   if (passes.every(isProof)) problems.push('Its review has no pass: a proof only stands for the one that confirms.');
 
+  let addsLaterDebt = false;
+
   for (const [index, cells] of passes.entries()) {
     const [pass = '', , findings = '', concerns = '', fixed = '', lesson = ''] = cells;
     const name = `Pass ${pass || String(index + 1)}`;
@@ -207,8 +335,11 @@ export function reviewProblems(
     if (isProof(cells) && !/`[^`]+`/.test(concerns))
       problems.push(`${name} gives no command: write under "Concerns" the one that shows the fault is nowhere left.`);
 
-    if (!/^\d+\b/.test(findings)) problems.push(`${name} does not say how many findings it had.`);
-    else if (Number.parseInt(findings, 10) > 0) {
+    const hasFindingsCount = /^\d+\b/.test(findings);
+    const findingsCount = hasFindingsCount ? Number.parseInt(findings, 10) : null;
+
+    if (!hasFindingsCount) problems.push(`${name} does not say how many findings it had.`);
+    else if (findingsCount !== null && findingsCount > 0) {
       if (fixesIn(fixed, base).length === 0 && !isAnswered(fixed))
         problems.push(
           `${name} has findings neither fixed nor answered: "Fixed by" takes ${FIX[base].asked}, or "answered: <why>".`,
@@ -220,11 +351,45 @@ export function reviewProblems(
 
       if (missing.length > 0) problems.push(`${name} has a fix that is not aboard: ${missing.join(', ')}.`);
 
-      if (!isLearned(lesson, skills) && !(base === 'dev' && keptIn(lesson).length > 0))
+      const deferred = keptIn(lesson);
+
+      if (deferred.length > 0) addsLaterDebt = true;
+
+      if (!isLearned(lesson, skills, options) && !(base === 'dev' && deferred.length > 0))
         problems.push(
-          `${name} names no skill it changed: "Lesson" takes their names alone, or "none: <why it is one-off>"${base === 'dev' ? ', or "later: <the lesson>" for a lot of reviews' : ''}.`,
+          `${name} names no skill, rule, or test it changed: "Lesson" takes skill names, "rule: <name>", "test: <path>", or "none: <why it is one-off>"${base === 'dev' ? ', or "later: <the lesson>" for a lot of reviews' : ''}.`,
         );
     }
+
+    if (!isProof(cells) && options.records !== undefined) {
+      const read = headOf(cells);
+
+      const matched =
+        read !== undefined &&
+        findingsCount !== null &&
+        options.records.some(
+          (record) =>
+            record.pass.toLowerCase() === (pass || String(index + 1)).toLowerCase() &&
+            (record.head.startsWith(read) || read.startsWith(record.head)) &&
+            record.findings === findingsCount,
+        );
+
+      if (!matched)
+        problems.push(
+          `${name} lacks a matching immutable SHA-pinned \`review-record/v1\` PR comment for head \`${read ?? 'unknown'}\` (${findingsCount === null ? '?' : String(findingsCount)} finding(s)).`,
+        );
+    }
+  }
+
+  if (
+    base === 'dev' &&
+    addsLaterDebt &&
+    options.laterDebtTrains !== undefined &&
+    options.laterDebtTrains >= LATER_DEBT_CAP
+  ) {
+    problems.push(
+      `Unresolved \`later:\` lesson debt already spans ${String(options.laterDebtTrains)} merged trains (cap ${String(LATER_DEBT_CAP)}): encode pending lessons in a skill, \`rule: <name>\`, or \`test: <path>\` before deferring another.`,
+    );
   }
 
   const reads = passes.filter((cells) => !isProof(cells));
@@ -269,12 +434,14 @@ const pullRequest = v.object({
   body: v.string(),
 });
 
+const ndjsonBody = v.object({ body: v.nullish(v.string(), '') });
+
 /**
  * What GitHub says of a pull request to merge.
  *
  * @param gh - Runs GitHub's command line.
  * @param number - The pull request's.
- * @returns Its state, its branches, its head and its description.
+ * @returns Its state, its branches, its head, and its description.
  * @throws When GitHub cannot be read.
  *
  * @example
@@ -287,6 +454,37 @@ export const pullRequestOf = (gh: Gh, number: string): v.InferOutput<typeof pull
       read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid,isCrossRepository,body']),
     ),
   );
+
+/** Fetches every PR issue-comment and review body with full pagination (avoids `gh pr view`'s 100-item cap). */
+function reviewBodiesOf(gh: Gh, number: string): readonly string[] {
+  const parseLines = (raw: string): readonly string[] =>
+    raw
+      .split(/\r?\n/)
+      .filter((line) => line.trim() !== '')
+      .map((line) => v.parse(ndjsonBody, JSON.parse(line)).body);
+
+  const comments = parseLines(
+    read(gh, [
+      'api',
+      '--paginate',
+      `repos/{owner}/{repo}/issues/${number}/comments?per_page=100`,
+      '--jq',
+      '.[] | {body}',
+    ]),
+  );
+
+  const reviews = parseLines(
+    read(gh, [
+      'api',
+      '--paginate',
+      `repos/{owner}/{repo}/pulls/${number}/reviews?per_page=100`,
+      '--jq',
+      '.[] | {body}',
+    ]),
+  );
+
+  return [...comments, ...reviews];
+}
 
 const comparison = v.object({
   status: v.string(),
@@ -464,19 +662,117 @@ export function runMerge(
   }
 }
 
+/** Counts merged trains on `dev` since `main` whose `## Review` table still carries a `later:` lesson. */
+function unresolvedLaterDebtTrains(gh: Gh): number {
+  const trains = commitsBetween(gh, 'main', 'dev').commits.flatMap(({ subject }) => {
+    const [, number = '', branch = ''] = /^Merge pull request #(\d+) from [^/]+\/(\S+)$/.exec(subject) ?? [];
+
+    return isTrain(branch) ? [number] : [];
+  });
+
+  let count = 0;
+
+  for (const number of trains) {
+    const passes = reviewTable(pullRequestOf(gh, number).body);
+
+    if (typeof passes !== 'string' && passes.some((cells) => keptIn(cells[5] ?? '').length > 0)) count += 1;
+  }
+
+  return count;
+}
+
+const hasLaterLesson = (body: string): boolean => {
+  const passes = reviewTable(body);
+
+  return typeof passes !== 'string' && passes.some((cells) => keptIn(cells[5] ?? '').length > 0);
+};
+
+/** Checks whether a repo-relative path exists at `head` via GitHub Contents API (covers files added by the train). */
+function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
+  const cache = new Map<string, boolean>();
+
+  return (path: string): boolean => {
+    if (defaultHasFile(path)) return true;
+
+    const cached = cache.get(path);
+
+    if (cached !== undefined) return cached;
+
+    const encoded = path
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
+
+    const result = gh(['api', `repos/{owner}/{repo}/contents/${encoded}?ref=${head}`, '--jq', '.type']);
+    const exists = result.status === 0 && result.stdout.trim() === 'file';
+
+    cache.set(path, exists);
+
+    return exists;
+  };
+}
+
+/**
+ * Validates a train (or `main` back-merge) pull request's review table, SHA-pinned `review-record/v1` comments, and
+ * `later:` debt cap strictly read-only, without mutating GitHub.
+ *
+ * @param number - The pull request's number.
+ * @param skills - Names of the repository's skills.
+ * @param gh - Runs GitHub's command line: injectable seam for tests.
+ * @param context - Optional rule names, file-existence seam, and precomputed `laterDebtTrains`.
+ * @returns Every reason the review is not answered; empty array when valid.
+ *
+ * @example
+ * checkTrainReview('874', ['gitflow']);
+ */
+export function checkTrainReview(
+  number: string,
+  skills: readonly string[],
+  gh: Gh = runGh,
+  context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
+): readonly string[] {
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
+
+  if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
+
+  if (baseRefName !== 'dev') return [`It targets ${baseRefName}: this check validates pull requests to dev alone.`];
+
+  if (isCrossRepository || (!isTrain(headRefName) && headRefName !== 'main'))
+    return [`${headRefName} boards a train: node tooling/train.ts ${number} train/<date>`];
+
+  if (headRefName === 'main') return [];
+
+  const records = reviewRecordsIn(reviewBodiesOf(gh, number));
+  const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
+  const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
+
+  return reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
+    ...context,
+    hasFile,
+    records,
+    laterDebtTrains,
+  });
+}
+
 /**
  * Merges a train, or the back-merge of `main`, into `dev`.
  *
  * @param number - The pull request's.
  * @param skills - The names of the repository's skills.
  * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @param context - Optional rule names, file-existence seam, and precomputed `laterDebtTrains`.
  * @returns Why it did not merge; nothing once it is in `dev`.
  * @throws When GitHub cannot be read, or refuses the status.
  *
  * @example
  * mergeTrain('874', ['gitflow']); // []
  */
-export function mergeTrain(number: string, skills: readonly string[], gh: Gh = runGh): readonly string[] {
+export function mergeTrain(
+  number: string,
+  skills: readonly string[],
+  gh: Gh = runGh,
+  context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
+): readonly string[] {
   const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
@@ -488,16 +784,54 @@ export function mergeTrain(number: string, skills: readonly string[], gh: Gh = r
 
   const checks = checksOf(gh, number);
   const late = checkProblems(checks);
+  const records = headRefName === 'main' ? [] : reviewRecordsIn(reviewBodiesOf(gh, number));
+  const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
+  const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   const problems = [
     ...(headRefName === 'main'
       ? []
-      : reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid))),
+      : reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
+          ...context,
+          hasFile,
+          records,
+          laterDebtTrains,
+        })),
     ...(late.length > 0 ? late : arrivalProblems(checks)),
   ];
 
   return problems.length > 0 ? problems : markAndMerge(gh, number, headRefOid, REVIEWED);
 }
 
-if (import.meta.main)
-  runMerge('tooling/train-merge.ts <pull request>', 'dev', ([number = ''], skills) => mergeTrain(number, skills));
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+
+  if (args[0] === '--check') {
+    const number = args[1] ?? '';
+
+    if (args.length !== 2 || !/^\d+$/.test(number)) {
+      process.stderr.write('Usage: node tooling/train-merge.ts --check <pull request>\n');
+      process.exitCode = 2;
+    } else {
+      try {
+        const skills = readdirSync(join(REPO_ROOT, '.claude', 'skills'), { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map(({ name }) => name);
+
+        const problems = checkTrainReview(number, skills);
+
+        for (const problem of problems) process.stderr.write(`#${number} review not answered: ${problem}\n`);
+
+        if (problems.length > 0) process.exitCode = 1;
+        else process.stdout.write(`#${number} review answered.\n`);
+      } catch (error) {
+        process.stderr.write(
+          `#${number} review check failed: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+        process.exitCode = 1;
+      }
+    }
+  } else {
+    runMerge('tooling/train-merge.ts <pull request>', 'dev', ([number = ''], skills) => mergeTrain(number, skills));
+  }
+}

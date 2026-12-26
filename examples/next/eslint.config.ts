@@ -1,7 +1,7 @@
 /**
- * The app, components and libraries use type-aware TypeScript and React Hooks checks. Run example:typecheck first
- * so the generated content modules and Next.js route helpers exist. Scripts and configuration share the workspace
- * conventions and unused variable checks. Tailwind rules cover every TSX file.
+ * The app, components and libraries use type-aware TypeScript and React Hooks checks. Run `pnpm example:typecheck`
+ * first so the generated content modules and Next.js route helpers exist. Scripts and configuration share the
+ * workspace conventions and unused variable checks. Tailwind rules cover every TSX file.
  */
 import { join } from 'node:path';
 

@@ -6,7 +6,7 @@
  *
  * Key design decisions:
  *     - Duplicated code fails, whatever its age: the repository has none, and the second copy is the moment to share
- *       it. Tests are left out, where a repeated setup is the test-upkeep skill's to judge.
+ *       it. Tests are left out, where a repeated setup is the test-families (references/upkeep.md) skill's to judge.
  *     - Complexity only fails above a ceiling no function reaches today, and the highest are printed. Qlty's own
  *       threshold reports over a hundred and fifty, most of them components and parsers read without trouble: splitting
  *       them to please a number would scatter what is read together.

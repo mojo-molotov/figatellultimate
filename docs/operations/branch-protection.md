@@ -24,7 +24,7 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 `dev` requires two statuses more. They are given only to what may join it, so that GitHub holds any other merge there, in yellow:
 
 - `Joins dev on a train`, by `tooling/train-notice.ts` once CI is green, to trains and to the back-merge of `main`.
-- `Review answered`, by `tooling/train-merge.ts` just before it merges.
+- `Review answered`, by `.github/workflows/review-answered.yml` (pinned GitHub Actions `app_id: 15368`, running `node tooling/train-merge.ts --check`), verifying each train's `## Review` table, SHA-pinned `review-record/v1` comments, and `later:` lesson debt.
 
 `main` requires one more, `Ready for main`: `tooling/main-merge.ts` gives it just before it merges, to a batch that brings `dev` alone and whose workflows are green, to a hotfix whose review is answered, to a version pull request that changes nothing else.
 
@@ -33,7 +33,7 @@ Direct pushes, force pushes, and branch deletions are disabled on both branches,
 - [`.github/branch-protection/dev.json`](../../.github/branch-protection/dev.json)
 - [`.github/branch-protection/main.json`](../../.github/branch-protection/main.json)
 
-Note: `required_status_checks.strict` is `false` so independent pull requests can run in parallel without constant rebasing; CI also runs again on `dev` after each merge.
+Note: `required_status_checks.strict` is `true` on `dev` (preventing stale trains from landing without re-checking against `dev`) and `false` on `main`.
 
 ## Changing or restoring rules
 
@@ -41,7 +41,7 @@ Note: `required_status_checks.strict` is `false` so independent pull requests ca
 2. Update `.github/branch-protection/dev.json` and `.github/branch-protection/main.json` and this document in the same pull request.
 3. A maintainer applies the change, by hand, in **Settings → Branches**, once the pull request is merged. An agent never does: it reads the live state, says which page to open and what to click, then checks the result with step 4. The rules of both branches were once set through the API by an agent, and the maintainer found out a week later.
 
-   A status can be selected there only after GitHub has received it once: `Review answered` and `Ready for main` each waited for the first merge made by its command.
+   A status can be selected there only after GitHub has received it once: `Review answered` waited for the first `.github/workflows/review-answered.yml` run on a train PR, and `Ready for main` waited for the first merge made by `tooling/main-merge.ts`.
 
    To restore a whole snapshot, the maintainer runs:
 

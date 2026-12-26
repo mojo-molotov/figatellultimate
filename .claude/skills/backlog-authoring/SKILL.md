@@ -1,6 +1,6 @@
 ---
 name: backlog-authoring
-description: Use this skill whenever drafting or editing GitHub issues so scope, testable Done when criteria, milestones, labels, and effort estimates follow repository conventions.
+description: Use this skill whenever drafting or consolidating GitHub issues, auditing Projects, reviewing templates, or importing TODOs (`pnpm issues:bulk`).
 ---
 
 # Backlog Authoring
@@ -18,3 +18,10 @@ Write clear, English-only issues that both humans and agents can execute without
 6. **Verify readiness:** review drafts against the [pickup criteria](../../../docs/contributing/triage.md#check-an-issue-before-pickup). Run the check on the filed issue before handoff.
 7. **Several at once:** search closed issues and the limitations written in module headers for what is already known, hold each one against the [objections of the triage guide](../../../docs/contributing/triage.md#say-no), show the user the short list, then check the drafts with `tooling/bulk-issues-cli.ts` before creating any.
 8. **Work nobody filed gets its issue too**: what the user asks for in the conversation, an addition of one's own, a fault a review found that deserves more than its fix. Filed when the work starts, in the milestone of its subject, and assigned; never for a slip corrected on the way. The user follows the work by the issues: a day of unfiled work left their count still, and nothing told them whether it moved forward.
+
+## References
+
+- **Overlap, waves & duplicate closures**: [references/consolidation.md](references/consolidation.md) (`tooling/issue-overlap.ts`).
+- **GitHub Projects & milestones**: [references/projects.md](references/projects.md) (`tooling/project-audit.ts`).
+- **Issue & PR templates**: [references/templates.md](references/templates.md) (`tooling/issue-template-review.ts`).
+- **Importing local TODOs**: [references/todo-import.md](references/todo-import.md) (`pnpm issues:bulk`).

@@ -1,6 +1,6 @@
 ---
 name: measure-before-optimizing
-description: Use this skill whenever proposing or implementing a performance optimization, so every change is backed by before/after measurements and explicit cost trade-offs.
+description: Use this skill whenever optimizing performance, reading benchmarks/profiles (`benchmark-report.mts`), or running Lighthouse audits.
 ---
 
 # Measure Before Optimizing
@@ -13,8 +13,13 @@ Some costs are read in the code, no benchmark needed: what is done for everythin
 
 ## Workflow
 
-Search `.ai/wiki/` first (the llms-wiki skill): the figure may be there, or the attempt already dropped. Add yours at the end, the failures too.
+Search `.ai/wiki/` first (`.claude/rules/ai-wiki.md`): the figure may be there, or the attempt already dropped. Add yours at the end, the failures too.
 
 1. **Measure first:** run the relevant benchmark or profiler (`tooling/benchmarks.ts`, `pnpm bundle:size`, or Lighthouse) and record the baseline numbers, OS, Node.js version, and workload.
 2. **Change one thing, then measure the same workload again**, several runs of each. A difference smaller than the one between two runs of the same code is no result. Keep the change only when the measured gain justifies what it costs in complexity, memory and bundle size.
 3. **Keep a guard:** add or update a test or a budget only where the measurement is stable and reproducible.
+
+## References
+
+- **Published benchmarks & V8 profiles**: [references/benchmarks.md](references/benchmarks.md) (`scripts/benchmark-report.mts`, `scripts/watch-heap.mts`).
+- **Lighthouse audits & Core Web Vitals**: [references/lighthouse.md](references/lighthouse.md) (`tooling/lighthouse-run.mts`).

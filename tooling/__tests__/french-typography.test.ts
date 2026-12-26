@@ -6,7 +6,7 @@
  *                                      └─> its frontmatter, the character U+00A0       ─┼─> prose ──> findings
  *     messages/fr.ts (its strings)    ───> the character U+00A0                        ─┘
  *
- * The rule (CLAUDE.md, "Language"):
+ * The rule (CLAUDE.md, "Language & interaction"):
  *     - a no-break space before ":", ";", "!" and "?", and inside « »;
  *     - never an ordinary space there, nor none at all before ";", "!" and "?";
  *     - in an MDX body, the no-break space written `&nbsp;`, never the character (U+00A0, nor the narrow U+202F);
