@@ -153,8 +153,8 @@ function github(
     head?: string;
     base?: string;
     body?: string;
-    comments?: readonly { readonly body: string }[];
-    reviews?: readonly { readonly body: string }[];
+    comments?: readonly { readonly body: string; readonly at?: string; readonly ref?: string }[];
+    reviews?: readonly { readonly body: string; readonly at?: string }[];
     bucket?: string;
     arrival?: string;
     compared?: string;
@@ -196,7 +196,9 @@ function github(
         return ok(JSON.stringify({ status: compared, total: 2, commits: [OTHER, FIX] }));
 
       if (call.includes(`/compare/dev...${HEAD}`))
-        return ok(JSON.stringify({ status: 'diverged', total: 1, commits: [FIX] }));
+        return ok(
+          JSON.stringify({ status: 'diverged', total: 1, commits: [{ ...FIX, committedAt: '2026-01-03T00:00:00Z' }] }),
+        );
 
       const priorTrain = mergedTrains.find(([num]) => call.startsWith(`pr view ${String(num)} `));
 
@@ -212,11 +214,27 @@ function github(
           }),
         );
 
+      if (call.includes('/issues/88 ')) return ok('true');
+
+      if (call.includes('/issues/89 ')) return ok('false');
+
       if (call.includes('/issues/7/comments'))
-        return ok((change.comments ?? defaultComments).map((entry) => JSON.stringify(entry)).join('\n'));
+        return ok(
+          (change.comments ?? defaultComments)
+            .map((entry, index) =>
+              JSON.stringify({ ref: 'issuecomment-' + String(index + 1), at: '2026-01-01T00:00:00Z', ...entry }),
+            )
+            .join('\n'),
+        );
 
       if (call.includes('/pulls/7/reviews'))
-        return ok((change.reviews ?? []).map((entry) => JSON.stringify(entry)).join('\n'));
+        return ok(
+          (change.reviews ?? [])
+            .map((entry, index) =>
+              JSON.stringify({ ref: 'pullrequestreview-' + String(index + 1), at: '2026-01-01T00:00:00Z', ...entry }),
+            )
+            .join('\n'),
+        );
 
       if (call.startsWith('pr view'))
         return ok(
@@ -260,6 +278,132 @@ describe('mergeTrain', () => {
     expect(() => mergeTrain('7', SKILLS, github({ body: twice, comments, compared: 'diverged' }).gh)).toThrow(
       'does not hold',
     );
+  });
+
+  it('holds a reviewed train with a fix aboard until both later findings have destinations', () => {
+    const twice = body(nothing, ['2', ...found.slice(1)]);
+
+    const comments = [
+      { body: recordComment('1', OLDER, 0) },
+      { body: recordComment('2', OLDER, 3) },
+      {
+        ref: 'issuecomment-42',
+        at: '2026-01-04T00:00:00Z',
+        body: 'Checked the fix.\n**Two fixes left before the merge**\n\n1. Empty rectangle\n2. Placeholder ink',
+      },
+    ];
+
+    const blocked = github({ body: twice, comments });
+
+    expect(mergeTrain('7', SKILLS, blocked.gh).join(' ')).toContain('issuecomment-42');
+    expect(blocked.writes).toEqual([]);
+
+    const partial = twice + '\n- issuecomment-42/1: #88\n';
+    const answered = partial + '- issuecomment-42/2: ' + FIX.sha;
+
+    expect(checkTrainReview('7', SKILLS, github({ body: partial, comments }).gh).join(' ')).toContain(
+      'issuecomment-42/2',
+    );
+    expect(checkTrainReview('7', SKILLS, github({ body: answered, comments }).gh).join(' ')).toContain(
+      'issuecomment-42/2',
+    );
+    expect(
+      checkTrainReview('7', SKILLS, github({ body: partial + '- issuecomment-42/2: #89', comments }).gh).join(' '),
+    ).toContain('issuecomment-42/2');
+    expect(mergeTrain('7', SKILLS, github({ body: partial + '- issuecomment-42/2: #88', comments }).gh)).toEqual([]);
+
+    const earlier = comments.map((entry) => ({
+      ...entry,
+      at: entry.ref ? '2026-01-02T00:00:00Z' : '2026-01-01T00:00:00Z',
+    }));
+
+    expect(checkTrainReview('7', SKILLS, github({ body: answered, comments: earlier }).gh)).toEqual([]);
+    expect(
+      mergeTrain(
+        '7',
+        SKILLS,
+        github({
+          body: twice,
+          comments: [...comments.slice(0, 2), { body: 'Checked. Nothing left.', at: '2026-01-04T00:00:00Z' }],
+        }).gh,
+      ),
+    ).toEqual([]);
+  });
+
+  it('counts top-level findings under formatted review headings and ignores other sections', () => {
+    const reviews = [
+      {
+        at: '2026-01-05T00:00:00Z',
+        body: [
+          '```example```',
+          '### **Two fixes left before the merge**',
+          '**Both apply to mobile.**',
+          '1. First',
+          '   - Example',
+          '   **Why it matters**',
+          '2. Second',
+          '  ## Already verified',
+          '- Clean',
+          '~~~',
+          '## To fix',
+          '- Example',
+          '~~~',
+        ].join('\n'),
+      },
+    ];
+
+    const description = body(found, clean);
+    const problems = checkTrainReview('7', SKILLS, github({ body: description, reviews }).gh);
+
+    expect(problems).toHaveLength(2);
+    expect(problems[1]).toContain('pullrequestreview-1/2');
+
+    for (const fence of ['~~~', '```']) {
+      const example = [description, fence, '- pullrequestreview-1/1: #88', fence + fence].join('\n');
+
+      expect(checkTrainReview('7', SKILLS, github({ body: example, reviews }).gh)).toEqual(problems);
+    }
+
+    expect(
+      checkTrainReview(
+        '7',
+        SKILLS,
+        github({
+          reviews: [
+            {
+              at: '2026-01-05T00:00:00Z',
+              body: 'No fixes left.\nTo fix this I changed the parser.\nChanges requested earlier are resolved.',
+            },
+          ],
+        }).gh,
+      ),
+    ).toEqual([]);
+
+    const followUps = checkTrainReview(
+      '7',
+      SKILLS,
+      github({
+        reviews: [
+          {
+            at: '2026-01-05T00:00:00Z',
+            body: [
+              '## Two fixes left before the merge',
+              '1. First',
+              '2. Second',
+              '',
+              '**Already verified:**',
+              '- Clean',
+              '- Tested locally',
+              '',
+              'To fix: handle escaped brackets.',
+            ].join('\n'),
+          },
+        ],
+      }).gh,
+    ).join('\n');
+
+    expect(followUps).toContain('pullrequestreview-1/3');
+    expect(followUps).not.toContain('pullrequestreview-1/4');
   });
 
   it('asks no review section of main, which brings commits already reviewed', () => {

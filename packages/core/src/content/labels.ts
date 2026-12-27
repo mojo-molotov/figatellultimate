@@ -1,6 +1,5 @@
 /**
- * How Markdown writes the label of a link and of an image, in patterns that `images.ts`, `links.ts` and `reading.ts`
- * share.
+ * Markdown labels and destinations shared by `images.ts`, `links.ts` and `reading.ts`.
  *
  * Key design decisions:
  *     - Patterns, not a Markdown parser: three checks read every body at each build, and need no tree.
@@ -12,7 +11,8 @@
  *     - Brackets go in pairs in an image's label, as Markdown reads them: `![a [2]](/b.png)` is an image, and
  *       `![a [2](/b.png)` is none, but `![a ` and a link. So the label never runs on to a later link of the text.
  *
- * Limitation: a link's label holding brackets of its own, an image in a link among them, is not read as one label.
+ * Limitations: up to 32 nested pairs in a bare destination. After images are removed, a link's label cannot hold
+ * further unescaped brackets.
  */
 
 /** One character of a link's label, an escaped one with its backslash. */
@@ -29,3 +29,45 @@ export const LINK: string = String.raw`${unescaped(String.raw`\[`)}(${LINK_LABEL
 
 /** An image up to its address. */
 export const IMAGE: string = String.raw`${unescaped(String.raw`!\[`)}${IMAGE_LABEL}*\]\(`;
+
+/** A character of an address without parentheses, an escaped one with its backslash; it holds no space. */
+const PLAIN = String.raw`\\\S|\\(?!\S)|[^\s()\\]`;
+
+// CommonMark readers may limit nesting. Each deeper pair adds one alternative with a distinct opening character.
+let bare = PLAIN;
+
+for (let depth = 0; depth < 32; depth += 1) bare = String.raw`${PLAIN}|\((?:${bare})*\)`;
+
+/** An address after its opening parenthesis, and its closing one: Markdown wants its own parentheses in pairs. */
+export const ADDRESS: string = String.raw`\s*(?:(?:<(?<angle>[^<>\n]*)>|(?<bare>(?:${bare})+))(?:\s+(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)))?\s*)?\)`;
+
+/** A whole image, including any brackets in its alternative text, can stand inside a link's label. */
+export const MARKDOWN_IMAGE: RegExp = new RegExp(IMAGE + ADDRESS, 'g');
+
+/**
+ * Decodes CommonMark backslash escapes for ASCII punctuation in a destination.
+ *
+ * @param raw - Raw destination text as written in Markdown.
+ * @returns The decoded destination string.
+ */
+export function unescapeAddress(raw: string): string {
+  let address = '';
+
+  for (let index = 0; index < raw.length; index += 1) {
+    if (raw[index] === '\\' && /[!-/:-@[-`{-~]/.test(raw[index + 1] ?? '')) index += 1;
+
+    address += raw.charAt(index);
+  }
+
+  return address;
+}
+
+/**
+ * Markdown backslash escapes quote ASCII punctuation in a destination.
+ *
+ * @param groups - Named captures from the shared destination pattern.
+ * @returns The decoded bare or angle-bracketed destination, or an empty string when absent.
+ */
+export function addressOf(groups: Record<string, string> | undefined): string {
+  return unescapeAddress(groups?.['bare'] ?? groups?.['angle'] ?? '');
+}

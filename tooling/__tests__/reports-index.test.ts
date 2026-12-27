@@ -1276,6 +1276,18 @@ describe('compact report digests', () => {
         join(ciDir, 'summary.json'),
         JSON.stringify({ stats: { total: 42, passed: 42 }, status: 'passed' }),
       );
+      writeFileSync(
+        join(ciDir, 'test-results.json'),
+        JSON.stringify({
+          byId: {
+            a: { environment: 'linux-node-24' },
+            b: { environment: 'linux-node-24' },
+            c: { environment: 'win32-node-26' },
+            d: { environment: 'default' },
+            e: {},
+          },
+        }),
+      );
       writeFileSync(join(ciDir, 'coverage-summary.json'), JSON.stringify({ total: { lines: { pct: 98.5 } } }));
       writeFileSync(gitflowMd, '# Gitflow\n');
       writeFileSync(join(gitflowAssets, 'gitflow.json'), JSON.stringify({ steps: [], oddities: [], spared: 3 }));
@@ -1344,6 +1356,12 @@ describe('compact report digests', () => {
       ).toBe(0);
 
       expect(spawnSync(process.execPath, [script, 'index', '--site', site], { env, encoding: 'utf8' }).status).toBe(0);
+
+      const index = readFileSync(join(site, 'index.html'), 'utf8');
+
+      expect(index).toMatch(/42<span class="sr"> passed.*2 environments.*2 envs.*coverage 98.5%/);
+      expect(renderIndex([{ family: 'ci', title: 'CI', environments: 1 }])).toMatch(/>1 environment<.*>1 env</);
+      expect(renderIndex([{ family: 'ci', title: 'CI' }])).not.toContain('class="environments"');
 
       const ciDigest: unknown = JSON.parse(readFileSync(join(ciDir, DIGEST_FILE), 'utf8'));
       const gfDigest: unknown = JSON.parse(readFileSync(join(site, 'gitflow', DIGEST_FILE), 'utf8'));

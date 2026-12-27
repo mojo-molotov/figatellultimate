@@ -22,7 +22,7 @@
  */
 
 import { withoutCode } from './code.js';
-import { IMAGE, LINK } from './labels.js';
+import { ADDRESS, IMAGE, LINK } from './labels.js';
 
 /** The pace of reading: words of prose a minute. */
 export const WORDS_PER_MINUTE = 230;
@@ -79,12 +79,6 @@ function withoutEsm(text: string): string {
 
   return kept.join('\n');
 }
-
-/** A character of an address without parentheses, an escaped one with its backslash; it holds no space. */
-const PLAIN = String.raw`\\\S|\\(?!\S)|[^\s()\\]`;
-
-/** An address after its opening parenthesis, and its closing one: Markdown wants its own parentheses in pairs. */
-const ADDRESS = String.raw`\s*(?:(?:<[^<>\n]*>|(?:${PLAIN}|\((?:${PLAIN}|\((?:${PLAIN})*\))*\))+)(?:\s+(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)))?\s*)?\)`;
 
 /**
  * What is never prose once the code is out, in the order it is removed: a block before the inline syntax it may hold. No

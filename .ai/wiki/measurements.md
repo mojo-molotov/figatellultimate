@@ -44,3 +44,8 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - consequence: `dev` grew from 175 test files (2026-12-02) to 348 (2026-12-24), +55.8/wk avg (+75.0/wk recent): `ci` + `macos` add 60.2-81.0 MB/wk raw, reaching 900 MB around 2027-01-19 to 2027-01-28. Orphan-pushed branches keep GitHub at 192.13 MiB, while unpruned local packs can pass 16 GiB.
 - redo: `git ls-tree -r -l origin/reports/<family>` and `sizesOf` (`tooling/sizes.ts`).
 - stale when: Lighthouse strips JSON screenshots, `ci` changes `historyLimit` or matrix output, or `dashboardData()` minifies.
+
+## Markdown diagnostics agreed with the parser on 1,000 generated inline examples
+- date: 2026-12-27
+- evidence: the built core’s deadLinks and localImageReferences matched mdast-util-from-markdown 2.1.0 on 799 links and 761 images. The sample mixed standalone images, plain links and images inside links, bare and angle destinations, titles and zero to eight nested pairs of parentheses.
+- redo: compare the two lists of local destinations with the parser’s link and image nodes in document order. The long unclosed inputs in packages/core/src/content/__tests__/links.test.ts and images.test.ts cover the separate cost of scanning malformed text.
