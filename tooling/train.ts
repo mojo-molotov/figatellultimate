@@ -257,7 +257,13 @@ export function parseArgs(args: readonly string[]):
   const numbers = args.slice(0, -1);
   const train = args.at(-1);
 
-  if (train === undefined || !numbers.every((value) => /^\d+$/.test(value)) || /^\d+$/.test(train)) return undefined;
+  if (
+    train === undefined ||
+    !numbers.every((value) => /^\d+$/.test(value)) ||
+    /^\d+$/.test(train) ||
+    new Set(numbers).size !== numbers.length
+  )
+    return undefined;
 
   return { numbers, train, sha: undefined };
 }
@@ -341,6 +347,17 @@ export function boardBatch(
 
   const candidates: Candidate[] = [];
   const failed: { number: string; problems: readonly string[] }[] = [];
+  const seen = new Set<string>();
+
+  for (const number of numbers) {
+    if (seen.has(number)) {
+      failed.push({ number, problems: [`Pull request #${number} is listed more than once.`] });
+    }
+
+    seen.add(number);
+  }
+
+  if (failed.length > 0) return { boarded: [], failed };
 
   let aboard: { number: number; headRefName: string }[] | undefined;
   let cumulativePassengers: string[] = [];
@@ -405,7 +422,10 @@ export function boardBatch(
       trainFiles: cumulativeTrainFiles,
     });
 
-    if (problems.length > 0) failed.push({ number, problems });
+    if (problems.length > 0) {
+      failed.push({ number, problems });
+      continue;
+    }
 
     if (!isWagon(headRefName)) {
       cumulativePassengers.push(headRefName);
