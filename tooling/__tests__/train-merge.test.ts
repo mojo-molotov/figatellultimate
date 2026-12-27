@@ -337,6 +337,7 @@ describe('mergeTrain', () => {
         body: [
           '```example```',
           '### **Two fixes left before the merge**',
+          '**Both apply to mobile.**',
           '1. First',
           '   - Example',
           '   **Why it matters**',
@@ -364,7 +365,18 @@ describe('mergeTrain', () => {
     }
 
     expect(
-      checkTrainReview('7', SKILLS, github({ reviews: [{ at: '2026-01-05T00:00:00Z', body: 'No fixes left.' }] }).gh),
+      checkTrainReview(
+        '7',
+        SKILLS,
+        github({
+          reviews: [
+            {
+              at: '2026-01-05T00:00:00Z',
+              body: 'No fixes left.\nTo fix this I changed the parser.\nChanges requested earlier are resolved.',
+            },
+          ],
+        }).gh,
+      ),
     ).toEqual([]);
   });
 
