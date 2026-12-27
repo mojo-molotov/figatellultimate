@@ -75,6 +75,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `animation` | whether what moves survives a click halfway, ends without a jump, and stops when asked |
 | `architecture-review` | where the structure resists a change, abstraction placement, and single-source duplication |
+| `camera` | whether framing and timing hold through zoom, reversal and landing |
 | `backlog-authoring` | whether issues, Projects, templates, waves, and TODO imports stay coherent |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
@@ -85,6 +86,7 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `honest-errors` | whether diagnostics, fallbacks, exit codes, and error states stay truthful |
 | `issue-delivery` | whether issues are picked up cleanly and PRs carry verified evidence, changesets, and cleanup |
 | `measure-before-optimizing` | whether performance changes rest on benchmarks, profiles, and Lighthouse measurements |
+| `modeling` | whether parts, contact, finish and shadows agree across views |
 | `npm-release` | what npm would receive; its scripts check the tarballs, nothing is published |
 | `report-dashboards` | whether dashboard decisions, comparisons, accessibility, retention, and resets hold |
 | `session-handoff` | whether unfinished work is pushed, recorded once, and resumable (including `/afk`) |
