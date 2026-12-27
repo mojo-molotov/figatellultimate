@@ -102,6 +102,20 @@ function expectDashboardRules(html: string | undefined): void {
   expect(css).toContain(':hover');
   expect(`${outside}${css.slice(at)}`).not.toContain(':hover');
 
+  // The visible "Switch report" label sits above the select; sibling controls share its bottom baseline.
+  expect(html).toMatch(/<label class="report-field">Switch report<select class="fam-switch" data-dash-switch>/);
+  expect(css).toMatch(/\.report-field,\.select-field\{[^}]*display:grid/);
+  expect(css).toMatch(/\.crumbs\{[^}]*align-items:flex-end/);
+  expect(css).toMatch(/\.crumbs>a,\.crumbs>span\{[^}]*display:inline-flex;align-items:center;min-height:40px/);
+  expect(css).toMatch(/\.topbar \.theme-btn\{position:absolute;right:0;bottom:16px\}/);
+  expect(css).toMatch(
+    /@media\(max-width:639px\)\{\.topbar\{align-items:flex-end\}\.topbar \.theme-btn\{bottom:10px\}\}/,
+  );
+  expect(css).toMatch(
+    /@media\(min-width:640px\)\{\.older-bar\{display:block\}\.older-line\{display:none\}\.topbar\{flex-direction:row;align-items:flex-end;justify-content:space-between\}/,
+  );
+  expect(css).not.toMatch(/\.topbar \.theme-btn\{[^}]*top:0/);
+
   // The two parts of the older-run link can wrap onto separate lines on a phone.
   const notice = /\.older-line\{([^}]+)\}/.exec(css)?.[1];
 
