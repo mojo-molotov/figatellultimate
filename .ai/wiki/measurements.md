@@ -86,3 +86,9 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - evidence: Safari 27.3.1 measured 42607.914 for two 21272-pixel runs and two radius-10 semicircles (42606.832 analytically). Normalizing with pathLength misplaced gaps near the closing arc. Setting stroke-dasharray and the animated offset directly from the perimeter gave zero mismatches in Safari, Firefox and Chromium.
 - redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts with Gitflow run 45 or 190 synthetic batches. Pause the belt animation at 100 ms increments through 1200 ms. Compare isPointInStroke with the distance modulo the dash period at both arcs, the straight runs and midpoint. Skip points within 0.4 units of a dash edge. Repeat with CSS zoom at 100%, 125% and 200%.
 - stale when: Safari changes its SVG length calculation.
+
+## Gitflow train scenery covers the strip at both scroll limits
+- date: 2026-12-27
+- evidence: run 45 at 390 px in Chromium, Firefox and WebKit. From 0 to 35,841 px and back, the sampled layer bounds covered the frame. A 100 px scroll shifted clouds, hills and trees by 10, 20 and 50 px. Paused and reduced motion held the offsets.
+- redo: render the published Gitflow JSON locally. Compare computed translate modulo each tile and layer bounds against the scene at both ends and after reversing.
+- stale when: tile sizes, motion or scroll handling change.
