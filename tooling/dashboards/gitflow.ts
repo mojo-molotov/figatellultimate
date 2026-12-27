@@ -129,6 +129,13 @@ const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 
 const LOOPS = ['.flow-scene i', '.flow-ground i', '.flow-ride', '.flow-spokes', '.flow-puff', '.flow-arrow.open'];
 
 const GITFLOW_STYLE = `
+@media(max-width:639px){
+  .controls:has(>[data-report-motion]){flex-wrap:nowrap}
+  .controls:has(>[data-report-motion]) select{min-height:44px}
+  [data-report-motion]{flex:none;width:44px;height:44px;padding:0;gap:0;font-size:0}
+  [data-report-motion]::before{content:"";width:14px;height:16px;border-inline:5px solid currentColor}
+  :root[data-still] [data-report-motion]::before{width:0;height:18px;border-left:15px solid currentColor;border-right:0;clip-path:polygon(0 0,100% 50%,0 100%)}
+}
 .flow-frame{display:flex;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:hidden}
 .flow-lanes{flex:none;border-right:1px solid var(--border-soft);background:var(--surface)}
 .flow-lanes text{font:600 12px var(--mono);fill:var(--fg-soft)}
@@ -171,6 +178,8 @@ const GITFLOW_STYLE = `
 .flow-coupling{stroke:var(--fg-soft);stroke-width:2}
 .flow-belt{fill:none;stroke:var(--fg-soft);stroke-width:2}
 .flow-tape{fill:none;stroke:var(--border);stroke-width:1.5}
+.flow-reinforcement{fill:var(--fg-soft)}
+.flow-node.picked .flow-reinforcement{fill:var(--accent-fg)}
 .flow-flap{fill:none;stroke:var(--fg-soft);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .flow-node.picked .flow-flap{stroke:var(--accent);stroke-width:2}
 .flow-node.picked .inner{fill:var(--bg)}
@@ -199,7 +208,7 @@ const GITFLOW_STYLE = `
 .flow-card summary::before,.flow-more summary::before{content:'▸';color:var(--muted)}
 .flow-card [open]>summary::before,.flow-more[open]>summary::before{content:'▾'}
 .flow-more{margin-top:var(--gutter);min-width:0}
-@media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node.picked text.in{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
+@media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node.picked text.in,.flow-node.picked .flow-reinforcement{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
 .pipe{display:grid;gap:var(--gutter);align-content:start}
 .pipe-stage{min-width:0;padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .pipe-stage h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font:600 14px/1.4 var(--sans)}
@@ -211,8 +220,8 @@ const GITFLOW_STYLE = `
 .pipe-label::before{content:'▸';margin-right:6px;color:var(--muted)}
 .pipe-group[open] .pipe-label::before{content:'▾'}
 .pipe-marks{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
-.pipe-crate{width:13px;height:13px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/3px 5px no-repeat var(--surface)}
-.pipe-parcel{width:22px;height:18px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/4px 7px no-repeat var(--surface)}
+.pipe-parcel{display:flex;justify-content:center;flex:none;width:11px;height:11px;border:1px solid var(--fg-soft);border-radius:2px;background:var(--surface)}
+.pipe-parcel::before{content:'';height:5px;border-left:3px solid var(--fg-soft)}
 .pipe-car{position:relative;width:24px;height:14px;margin-bottom:6px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
 .pipe-car::after{content:'';position:absolute;left:2px;bottom:-6px;width:5px;height:5px;border-radius:50%;background:var(--fg-soft);box-shadow:12px 0 0 var(--fg-soft)}
 .pipe-engine{flex:none;margin-left:-3px;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
@@ -841,7 +850,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
                 group(
                   type,
                   `${label} ${String(ofType.length)}`,
-                  [marks(ofType, 'pipe-crate')],
+                  [marks(ofType, 'pipe-parcel')],
                   [flowList(rt, ofType, () => '')],
                 ),
               ];
@@ -1054,8 +1063,6 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
   let picked = 0;
   let reached = 0;
   let isPlaced = false;
-
-  amount.setAttribute('aria-label', 'Pull requests shown');
 
   for (const [value, label] of [
     ['40', 'The last 40'],
@@ -1307,7 +1314,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
 
   window.addEventListener('dash:tab', toLatest);
   requestAnimationFrame(toLatest);
-  ctls.append(amount, flowMotion(rt));
+  ctls.append(rt.labeled(amount, 'Pull requests shown'), flowMotion(rt));
   head.append(rt.el('h2', undefined, 'Flow'), ctls);
   more.append(rt.el('summary', undefined, 'Pull request list'), table);
   draw();
@@ -1610,7 +1617,6 @@ function flowStrip(
     `#${String(number)} ${byNumber.get(number)?.title ?? ''}`;
 
   flowKeys(rt, box, tipOf, drawn, { pick, reach, clear });
-  choice.setAttribute('aria-label', `${strip.heading}: go to`);
   choice.addEventListener('change', () => {
     picked = Number(choice.value);
     reach(picked);
@@ -1624,7 +1630,7 @@ function flowStrip(
   box.tabIndex = -1;
   inspector.setAttribute('aria-live', 'polite');
   text.append(rt.el('h2', undefined, strip.heading), rt.el('p', 'card-note', strip.note));
-  ctls.append(choice, flowMotion(rt));
+  ctls.append(rt.labeled(choice, strip.heading === 'Trains' ? 'Go to train' : 'Go to batch'), flowMotion(rt));
   head.append(text, ctls);
   const scene = rt.el('div', 'flow-scene');
 
@@ -1877,6 +1883,8 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   }
 
   const belt = 134;
+  // At this point the box has stopped growing. A full strip distinguishes triple-digit batches.
+  const reinforceAt = 100;
 
   const label = (x: number, y: number, text: string, name: string): SVGElement => {
     const node = rt.svg('text', { x: String(x), y: String(y), 'text-anchor': 'middle', class: name });
@@ -1922,14 +1930,22 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
           height: String(height),
           rx: '4',
         }),
-        rt.svg('path', {
-          class: count === null ? 'flow-flap' : 'flow-tape',
-          // Closed and taped once merged; until then its flaps stand open.
-          d:
-            count === null
-              ? `M${String(x)} ${String(top + 3)}l-9 -13h${String(size / 2 - 6)}l7 13M${String(x + size)} ${String(top + 3)}l9 -13h${String(6 - size / 2)}l-7 13`
-              : `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
-        }),
+        count !== null && count >= reinforceAt
+          ? rt.svg('rect', {
+              class: 'flow-reinforcement',
+              x: String(x),
+              y: String(top + 10),
+              width: String(size),
+              height: '8',
+            })
+          : rt.svg('path', {
+              class: count === null ? 'flow-flap' : 'flow-tape',
+              // Closed and taped once merged; until then its flaps stand open.
+              d:
+                count === null
+                  ? `M${String(x)} ${String(top + 3)}l-9 -13h${String(size / 2 - 6)}l7 13M${String(x + size)} ${String(top + 3)}l9 -13h${String(6 - size / 2)}l-7 13`
+                  : `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
+            }),
         label(middle, top + height / 2 + 9, `#${String(number)}`, 'in'),
         label(
           middle,

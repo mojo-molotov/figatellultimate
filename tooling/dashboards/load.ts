@@ -220,8 +220,6 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   const search = rt.search('Filter budgets');
   const sortSel = rt.el('select', 'select-input');
 
-  sortSel.setAttribute('aria-label', 'Sort budgets');
-
   for (const [v, l] of [
     ['tightest', 'Sort: Tightest'],
     ['headroom', 'Sort: Most headroom'],
@@ -233,7 +231,7 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
     sortSel.append(opt);
   }
 
-  controls.append(search, sortSel);
+  controls.append(search, rt.labeled(sortSel, 'Sort budgets'));
   head.append(rt.el('h2', undefined, 'Budgets used'), controls);
 
   const enriched = budgets.map((b) => ({

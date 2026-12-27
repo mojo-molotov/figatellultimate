@@ -36,17 +36,47 @@ describe('the button of the animations', () => {
     const { document, localStorage } = window;
 
     const said = () => [...document.querySelectorAll('[data-report-motion]')].map(({ textContent }) => textContent);
+
+    const names = () =>
+      [...document.querySelectorAll('[data-report-motion]')].map((button) => button.getAttribute('aria-label'));
+
     const isStill = () => document.documentElement.hasAttribute('data-still');
 
     document.write(html);
     await window.happyDOM.waitUntilComplete();
     expect(said()).toEqual(Array.from({ length: count }, () => 'Pause animations'));
+    expect(names()).toEqual(said());
     expect(isStill()).toBe(false);
 
     document.querySelector('[data-report-motion]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(said()).toEqual(Array.from({ length: count }, () => 'Play animations'));
+    expect(names()).toEqual(said());
     expect([isStill(), localStorage.getItem('fig-report-motion')]).toEqual([true, 'still']);
 
+    await window.happyDOM.close();
+  });
+
+  it('keeps the name of each Gitflow list visible after a choice', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    window.document.write(PAGES[0][1]);
+    await window.happyDOM.waitUntilComplete();
+
+    for (const select of window.document.querySelectorAll('select')) {
+      if (select.hasAttribute('data-dash-switch')) continue;
+
+      expect(select.options.length).toBeGreaterThan(1);
+      select.selectedIndex = select.options.length - 1;
+      select.dispatchEvent(new window.Event('change', { bubbles: true }));
+    }
+
+    const labels = [...window.document.querySelectorAll('select')].map(
+      (select) => select.closest('label')?.firstChild?.textContent,
+    );
+
+    expect(labels).toEqual(['Switch report', 'Pull requests shown', 'Go to train', 'Go to batch']);
     await window.happyDOM.close();
   });
 

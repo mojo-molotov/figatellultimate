@@ -49,3 +49,29 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-27
 - evidence: the built core’s deadLinks and localImageReferences matched mdast-util-from-markdown 2.1.0 on 799 links and 761 images. The sample mixed standalone images, plain links and images inside links, bare and angle destinations, titles and zero to eight nested pairs of parentheses.
 - redo: compare the two lists of local destinations with the parser’s link and image nodes in document order. The long unclosed inputs in packages/core/src/content/__tests__/links.test.ts and images.test.ts cover the separate cost of scanning malformed text.
+
+## All nine custom reports could paint an empty panel while receiving their data
+
+- date: 2026-12-26
+- evidence: Chromium on the published Gitflow HTML and the other eight reports from origin/reports/* showed the tabs with an empty active panel in 9/9 paused responses. With the visibility guard in tooling/dashboards/kit.ts, 0/9 showed the tabs early. The first and second tabs had content on direct navigation in all nine.
+- redo: serve index.html over loopback, stop writing just before the dash-data script, inspect the tab strip after two animation frames, then finish the response. Repeat with scripts disabled for the static summary. The guard trades early partial content for a later first paint.
+
+## The older-run link wraps off center when its two parts share space between them
+- date: 2026-12-27
+- evidence: in Chromium at 320 CSS pixels, the notice and action on Roadmap run 56 were 51 and 47 pixels left of center. At 640 pixels the wide link measured 42.6 pixels high.
+- redo: buildFamilyDashboard in tooling/dashboards/index.ts with published inputs and a simulated newer run. Compare each wrapped row’s midpoint with the link midpoint, or the combined bounds on one line. With centered rows and a shared minimum height, all nine dashboards stayed within one pixel of center and at least 44 pixels high at every integer width from 320 to 639 in Chromium. WebKit passed at 320, 360, 375, 390, 420, 480, 639, 640 and 1280.
+
+## Gitflow’s motion button left too little room for a train date
+- date: 2026-12-27
+- evidence: Gitflow run 45 in Chromium and WebKit. At 360 CSS pixels the text button wrapped. At 390 the select had 166 pixels for an option needing 176. With a 44-pixel icon button the list had 234 pixels at 360 and 264 at 390.
+- redo: render the Trains tab with tooling/dashboards/gitflow.ts. Compare the longest option in the computed font plus padding and borders to the select width. Chromium forced colors painted a triangle made of transparent borders as a rectangle. Clipping a solid shape kept the triangle.
+
+## The three largest batches in Gitflow run 45 reached the same parcel width
+- date: 2026-12-27
+- evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. Counting changes as parcelLayout does gave 203, 94 and 83, all 118 CSS pixels wide after rounding.
+- redo: render the Batches tab with tooling/dashboards/gitflow.ts and compare the SVG bounds of the full tape and the parcel. At 360 and 1280 pixels in Chromium and WebKit they matched. Tape against parcel measured 11.69 to 1 in light mode and 10.81 to 1 in dark mode, 6.01 and 7.70 when selected.
+
+## Gitflow run 45 reached 203 waiting changes at slider index 342
+- date: 2026-12-27
+- evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. In Chromium and WebKit the Overview showed 697 slider positions and 141 observed replay updates. The 11-pixel square leaves three pixels on either side of its three-pixel tape inside a one-pixel border.
+- redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts with the published data. Dispatch input at every position of .pipe-range. Compare each waiting count to its parcels and each row’s scrollWidth to clientWidth. No row or page overflow at 320 CSS pixels, including the peak.

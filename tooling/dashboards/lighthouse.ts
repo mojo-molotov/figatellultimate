@@ -393,7 +393,6 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
   const search = rt.search('Filter pages');
   const modeSel = rt.el('select', 'select-input');
 
-  modeSel.setAttribute('aria-label', 'Audit device');
   const lowBtn = rt.el('button', 'ctl-btn', 'Only < 90');
 
   lowBtn.type = 'button';
@@ -409,7 +408,7 @@ function mountLhMatrix(rt: DashRuntime, raw: unknown): void {
     modeSel.append(opt);
   }
 
-  ctls.append(search, modeSel, lowBtn);
+  ctls.append(search, rt.labeled(modeSel, 'Audit device'), lowBtn);
   head.append(rt.el('h2', undefined, 'Scores and Web Vitals by page'), ctls);
   const wrap = rt.el('div', 'table-wrap');
   let onlyLow = false;

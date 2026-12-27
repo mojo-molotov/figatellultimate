@@ -368,7 +368,6 @@ function mountPackagesApi(rt: DashRuntime, raw: unknown): void {
 
   count.setAttribute('role', 'status');
   text.append(rt.el('h2', undefined, 'Exports added, removed or changed'), count);
-  choice.setAttribute('aria-label', 'Package');
   choice.append(new Option('All packages', ''));
 
   for (const name of new Set(changes.map(({ pkg }) => pkg))) choice.append(new Option(name, name));
@@ -462,7 +461,7 @@ function mountPackagesApi(rt: DashRuntime, raw: unknown): void {
   search.addEventListener('input', draw);
   choice.addEventListener('change', draw);
   filters.append(...buttons.map(({ button }) => button), more);
-  fields.append(search.parentElement ?? search, choice);
+  fields.append(search.parentElement ?? search, rt.labeled(choice, 'Package'));
   head.append(text, filters, fields);
   card.append(head, list);
   panel.append(card);
