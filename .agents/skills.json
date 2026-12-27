@@ -17,7 +17,7 @@
       "name": "animation",
       "path": ".claude/skills/animation/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever designing, implementing or debugging visual composition, typography, illustrations, UI motion, transitions, 3D scenes or `@figatellultimate/visual-effects`."
+      "description": "Use this skill whenever designing, implementing or debugging visual composition, typography, UI motion, transitions or `@figatellultimate/visual-effects` (use modeling for physical objects and materials, camera for framing and orbits)."
     },
     {
       "name": "architecture-review",
