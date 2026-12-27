@@ -32,6 +32,13 @@
  *       3-train debt cap on a train) `later: <lesson>`.
  *     - Nothing is written on GitHub while a reason to wait remains, and `--check` never writes to GitHub.
  *
+ *     - After the last pinned pass, report every PR comment and submitted review. A heading such as "Two fixes
+ *       left before the merge" or "To fix" starts a numbered or bulleted list. In the description write one
+ *       line per point in order, e.g. "- issuecomment-<id>/1: #<issue>" or
+ *       "- pullrequestreview-<id>/2: <commit SHA>".
+ *       A commit must be aboard and dated after the comment. This convention cannot interpret arbitrary prose,
+ *       prove that the fix addresses the finding, or order events within a second.
+ *
  * Limitations:
  *     - GitHub's button waits for pinned `Review answered` (`integration_id: 15368`) on the `dev` ruleset
  *       (`.github/branch-protection/dev.json`).
@@ -146,6 +153,7 @@ export function reviewRecordsIn(bodies: readonly string[]): readonly ReviewRecor
 export interface Commit {
   readonly sha: string;
   readonly subject: string;
+  readonly committedAt?: string | undefined;
 }
 
 /** The cells of a table's line; none when it is not one. */
@@ -280,6 +288,8 @@ export const keptIn = (cell: string): readonly string[] =>
     .map((lesson) => lesson.trim().replace(/[;,]$/, ''))
     .filter((lesson) => lesson !== '');
 
+const isProof = ([pass = '']: readonly string[]): boolean => pass.toLowerCase() === 'proof';
+
 /** The head a line of the table says was read, by 12 characters of its SHA at least. */
 const headOf = ([, read = '']: readonly string[]): string | undefined => /^`?([0-9a-f]{12,40})`?$/.exec(read)?.[1];
 
@@ -320,7 +330,6 @@ export function reviewProblems(
   if (passes === 'no table')
     return [`Its "## Review" section has no table: a line per pass, under ${COLUMNS.join(', ')} (the gitflow skill).`];
 
-  const isProof = ([pass = '']: readonly string[]): boolean => pass.toLowerCase() === 'proof';
   const boardedSince = (read: string): readonly Commit[] => (head.startsWith(read) ? [] : since(read));
   const problems: string[] = [];
 
@@ -434,7 +443,13 @@ const pullRequest = v.object({
   body: v.string(),
 });
 
-const ndjsonBody = v.object({ body: v.nullish(v.string(), '') });
+const ndjsonBody = v.object({
+  body: v.nullish(v.string(), ''),
+  at: v.string(),
+  ref: v.pipe(v.string(), v.regex(/^(?:issuecomment|pullrequestreview)-[0-9]+$/)),
+});
+
+type Discussion = v.InferOutput<typeof ndjsonBody>;
 
 /**
  * What GitHub says of a pull request to merge.
@@ -456,12 +471,12 @@ export const pullRequestOf = (gh: Gh, number: string): v.InferOutput<typeof pull
   );
 
 /** Fetches every PR issue-comment and review body with full pagination (avoids `gh pr view`'s 100-item cap). */
-function reviewBodiesOf(gh: Gh, number: string): readonly string[] {
-  const parseLines = (raw: string): readonly string[] =>
+function discussionOf(gh: Gh, number: string): readonly Discussion[] {
+  const parseLines = (raw: string): readonly Discussion[] =>
     raw
       .split(/\r?\n/)
       .filter((line) => line.trim() !== '')
-      .map((line) => v.parse(ndjsonBody, JSON.parse(line)).body);
+      .map((line) => v.parse(ndjsonBody, JSON.parse(line)));
 
   const comments = parseLines(
     read(gh, [
@@ -469,7 +484,7 @@ function reviewBodiesOf(gh: Gh, number: string): readonly string[] {
       '--paginate',
       `repos/{owner}/{repo}/issues/${number}/comments?per_page=100`,
       '--jq',
-      '.[] | {body}',
+      '.[] | {body, at: .created_at, ref: (.html_url | split("#") | last)}',
     ]),
   );
 
@@ -479,17 +494,141 @@ function reviewBodiesOf(gh: Gh, number: string): readonly string[] {
       '--paginate',
       `repos/{owner}/{repo}/pulls/${number}/reviews?per_page=100`,
       '--jq',
-      '.[] | {body}',
+      '.[] | select(.submitted_at != null) | {body, at: .submitted_at, ref: (.html_url | split("#") | last)}',
     ]),
   );
 
   return [...comments, ...reviews];
 }
 
+// Ignore fenced examples both in a review and in the train description.
+function prose(text: string): string {
+  const lines: string[] = [];
+  let fence: string | undefined;
+
+  for (const line of text.split(/\r?\n/)) {
+    if (fence === undefined) {
+      fence = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line)?.[1];
+
+      if (fence === undefined) lines.push(line);
+    } else if (line.trim().startsWith(fence) && /^(`+|~+)$/.test(line.trim())) {
+      fence = undefined;
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function pointsLeft(text: string): number {
+  let total = 0;
+  let section = false;
+  let indent: number | undefined;
+
+  for (const line of prose(text).split(/\r?\n/)) {
+    const title = line
+      .trim()
+      .replace(/^#{1,6}\s+/, '')
+      .replace(/^(?:\*\*|__)/, '');
+
+    if (
+      /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left|to fix|remaining (?:fixes|findings)|changes requested)\b/i.test(
+        title,
+      )
+    ) {
+      section = true;
+      indent = undefined;
+      // Even an unnumbered request needs an answer. The first list item takes this slot.
+      total += 1;
+      continue;
+    }
+
+    if (/^(?: {0,3}#{1,6}\s|\*\*|__)/.test(line)) section = false;
+
+    if (!section) continue;
+
+    const bullet = /^(\s*)(?:\d+[.)]|[-*+])\s+\S/.exec(line);
+
+    if (bullet) {
+      const depth = bullet[1]?.length ?? 0;
+
+      if (indent === undefined) indent = depth;
+      else if (depth <= indent) total += 1;
+    }
+  }
+
+  return total;
+}
+
+function followUps(gh: Gh, body: string, head: string, discussion: readonly Discussion[]): string[] {
+  const table = reviewTable(body);
+
+  if (typeof table === 'string') return [];
+
+  const pass = table.filter((row) => !isProof(row)).at(-1);
+
+  if (!pass) return [];
+
+  const readHead = headOf(pass);
+  const ordered = [...discussion].sort((a, b) => a.at.localeCompare(b.at));
+
+  const anchor = ordered.find((entry) =>
+    reviewRecordsIn([entry.body]).some(
+      (record) =>
+        readHead !== undefined &&
+        record.pass.toLowerCase() === (pass[0] || String(table.indexOf(pass) + 1)).toLowerCase() &&
+        (record.head.startsWith(readHead) || readHead.startsWith(record.head)) &&
+        record.findings === Number.parseInt(pass[2] ?? '', 10),
+    ),
+  );
+
+  if (!anchor) return [];
+
+  const answers = new Map(
+    [
+      ...prose(body).matchAll(
+        /^- ((?:issuecomment|pullrequestreview)-\d+\/\d+): (#[1-9]\d*|[a-f0-9]{12,40})[ \t]*\r?$/gm,
+      ),
+    ].map((match) => [match[1], match[2]]),
+  );
+
+  const problems: string[] = [];
+  let commits: readonly Commit[] | undefined;
+
+  for (const entry of ordered.slice(ordered.indexOf(anchor) + 1)) {
+    const count = pointsLeft(entry.body);
+
+    process.stdout.write(`After pass ${anchor.ref}: #${entry.ref} (${String(count)} follow-up points).\n`);
+
+    for (let index = 1; index <= count; index += 1) {
+      const key = `${entry.ref}/${String(index)}`;
+      const answer = answers.get(key);
+
+      if (answer?.startsWith('#')) {
+        const issue = answer.slice(1);
+
+        const result = gh(['api', `repos/{owner}/{repo}/issues/${issue}`, '--jq', '.pull_request == null']);
+
+        if (result.status === 0 && result.stdout.trim() === 'true') continue;
+      } else if (answer) {
+        commits ??= commitsBetween(gh, 'dev', head).commits;
+        const matches = commits.filter((commit) => commit.sha.startsWith(answer));
+
+        if (matches.length === 1 && (matches[0]?.committedAt ?? '') > entry.at) continue;
+      }
+
+      problems.push(
+        `Unanswered #${entry.ref}. Add "- ${key}: #<issue>" or a later train commit SHA in the description.`,
+      );
+    }
+  }
+
+  return problems;
+}
+
 const comparison = v.object({
   status: v.string(),
   total: v.number(),
-  commits: v.array(v.object({ sha: v.string(), subject: v.string() })),
+  commits: v.array(v.object({ sha: v.string(), subject: v.string(), committedAt: v.optional(v.string()) })),
 });
 
 /**
@@ -514,7 +653,7 @@ export function commitsBetween(
     '--paginate',
     `repos/{owner}/{repo}/compare/${from}...${to}?per_page=100`,
     '--jq',
-    '{status, total: .total_commits, commits: [.commits[] | {sha, subject: (.commit.message | split("\\n")[0])}]}',
+    '{status, total: .total_commits, commits: [.commits[] | {sha, committedAt: .commit.committer.date, subject: (.commit.message | split("\\n")[0])}]}',
   ])
     .trim()
     .split(/\r?\n/)
@@ -742,16 +881,20 @@ export function checkTrainReview(
 
   if (headRefName === 'main') return [];
 
-  const records = reviewRecordsIn(reviewBodiesOf(gh, number));
+  const discussion = discussionOf(gh, number);
+  const records = reviewRecordsIn(discussion.map((entry) => entry.body));
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
-  return reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
-    ...context,
-    hasFile,
-    records,
-    laterDebtTrains,
-  });
+  return [
+    ...followUps(gh, body, headRefOid, discussion),
+    ...reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
+      ...context,
+      hasFile,
+      records,
+      laterDebtTrains,
+    }),
+  ];
 }
 
 /**
@@ -784,7 +927,8 @@ export function mergeTrain(
 
   const checks = checksOf(gh, number);
   const late = checkProblems(checks);
-  const records = headRefName === 'main' ? [] : reviewRecordsIn(reviewBodiesOf(gh, number));
+  const discussion = headRefName === 'main' ? [] : discussionOf(gh, number);
+  const records = reviewRecordsIn(discussion.map((entry) => entry.body));
   const laterDebtTrains = context.laterDebtTrains ?? (hasLaterLesson(body) ? unresolvedLaterDebtTrains(gh) : 0);
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
@@ -797,6 +941,7 @@ export function mergeTrain(
           records,
           laterDebtTrains,
         })),
+    ...followUps(gh, body, headRefOid, discussion),
     ...(late.length > 0 ? late : arrivalProblems(checks)),
   ];
 
