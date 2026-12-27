@@ -89,6 +89,23 @@ The first picture takes 40 to 80 ms, the next ones 10 to 20 (measured, without t
 - A page takes about 16 MB on a sharp screen (calculated). Those that only pass by are drawn at half the resolution, and all is freed at the end.
 - Text fades in only where the reader sees it come: a first page that started from blank dimmed at each click.
 
+### Check coverage throughout the motion
+
+Decide which parts of the frame should stay covered and which should reveal the next layer. Give the surface underneath a conspicuous temporary color. Mark a detail on the moving layer and the point it should stay attached to.
+
+1. **Find the first exposed edge.** Play the longest move in both directions. Inspect all four edges during the widest view, a direction change and the return to live content. Resize or change zoom during the move and again near the end. Include tall and wide crops. A sidebar can leave a narrow drawing area on a wide screen.
+2. **Measure in the layer’s coordinates.** Take the visible rectangle after clipping and layout. For a flat image, map its corners back through the current transform. For a planar backdrop in 3D, intersect the corner rays from the final camera pose with the extended plane. Size the backdrop to contain those intersections. If a ray never reaches the plane, changing its size cannot help. Check the viewing angle.
+3. **Check the anchor separately.** If the temporary color shows, compare the required area with the drawn bounds and any mask. If the area stays covered but the marked detail slides or stretches, check the transform origin and texture mapping. For example, extend a scrolling landscape with more tiles at the same scale and keep the horizon fixed.
+4. **Prove the check can fail.** Replay the failing pose on the old version or deliberately shorten the layer. Sample along the edges, including corners, wherever coverage is required. Repeat after the fix, then remove the markers and watch for seams or jumps at normal speed. Record the actual drawing area, pixel ratio and how zoom was changed.
+
+#### A desk under a turning book
+
+In Ocarina, jumping from the first page to the last at 25% browser zoom exposed the lower edge as the camera pulled back to show the cover. An adjacent turn skipped that pose. Reflow preserved the original sheet proportions while changing the visible area. The fixed 5 × 5 desk ended inside the shot.
+
+For this centered desk parallel to the image plane, each required dimension is the visible span at desk depth plus twice the absolute camera offset along that axis. Measure after pan and landing zoom. The scene keeps the original minimum, adds 1% overscan to the required span and scales the existing plane. Centered texture coordinates and mirrored repeats proportional to that scale keep the wood grain anchored.
+
+The original developer’s Chromium trial simulated 25% zoom at 880 × 4256, 1000 × 800 and 5000 × 690 CSS pixels. Across five camera positions in each direction, exposed corners fell from 28 of 120 to zero. Pixel ratio was unreported. Corner samples leave the rest of each edge unchecked. Native zoom at 25%, 50%, 100% and 200%, including changes during retreat and landing, remains a separate playback check.
+
 ## The shade
 
 Black on light paper, white on dark paper: a dark page shows its bend by what shines on it.

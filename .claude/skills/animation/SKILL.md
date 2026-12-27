@@ -4,6 +4,7 @@ description: Use this skill whenever designing, implementing or debugging visual
 ---
 
 # Animation
+> When the view moves or changes size, [check the edges throughout the motion](references/page-turn.md#check-coverage-throughout-the-motion). A background can fill both endpoints and still run out halfway through a pan.
 
 What should someone understand, feel or be able to do as the interface changes? A quick response can confirm an action. A slower transition can show where something went. Sometimes a still state communicates the change best.
 
