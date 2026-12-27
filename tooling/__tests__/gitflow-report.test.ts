@@ -393,6 +393,46 @@ describe('the gitflow dashboard', () => {
     ]);
   });
 
+  it('tapes the full lid only on merged batches of at least a hundred changes', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    const batches = [99, 100, 101].flatMap((count, index) => [
+      ...Array.from({ length: count }, (_, place) => ({
+        number: 1000 * (index + 1) + place,
+        kind: 'change',
+        batch: index + 1,
+        state: 'merged',
+      })),
+      { number: index + 1, kind: 'batch', state: index === 2 ? 'open' : 'merged' },
+    ]);
+
+    page.write(renderGitflowDashboard({ steps: batches }) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const parcels = [...page.querySelectorAll('#panel-batches .flow-node')];
+
+    expect(parcels.map((parcel) => parcel.querySelector('.kind')?.textContent)).toEqual([
+      '99 changes',
+      '100 changes',
+      'not merged',
+    ]);
+    expect(parcels[0]?.querySelector('.flow-tape')).not.toBeNull();
+    expect(parcels[2]?.querySelector('.flow-flap')).not.toBeNull();
+    expect(page.querySelectorAll('#panel-batches .flow-reinforcement')).toHaveLength(1);
+
+    const tape = parcels[1]?.querySelector('.flow-reinforcement');
+    const box = parcels[1]?.querySelector('.shape');
+
+    expect(box?.getAttribute('width')).toBe('118');
+    expect(tape?.getAttribute('x')).toBe(box?.getAttribute('x'));
+    expect(tape?.getAttribute('width')).toBe(box?.getAttribute('width'));
+    await window.happyDOM.close();
+  });
+
   it('leads each arrow from a pull request drawn, to its train when the train is drawn too', () => {
     const xOf = (number: number): string => String(nodes.find((node) => node.number === number)?.x);
     const pathOf = (number: number): string | undefined => arrows.find(({ from }) => from === number)?.path;
