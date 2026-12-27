@@ -20,7 +20,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import { withoutCode } from './code.js';
-import { IMAGE } from './labels.js';
+import { addressOf, MARKDOWN_IMAGE } from './labels.js';
 
 /** Where a local image is referenced, and the image: a path from the site's root. */
 export interface ImageReference {
@@ -48,8 +48,6 @@ function localPathOf(value: unknown): string | undefined {
   return path === '' ? undefined : path;
 }
 
-const MARKDOWN_IMAGE = new RegExp(String.raw`${IMAGE}\s*<?([^)\s>]+)`, 'g');
-
 /**
  * The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. Neither pattern reads past
  * the next opening of its own kind: a long text of openings never closed is read once, not from each of them.
@@ -60,7 +58,7 @@ function bodyImages(body: string): string[] {
   const found = [
     ...[...prose.matchAll(MARKDOWN_IMAGE)].map((match) => ({
       at: match.index,
-      src: match[1] ?? '',
+      src: addressOf(match.groups),
     })),
     ...[...prose.matchAll(/<img\b(?:(?!<img\b)[^>])*\bsrc=["']([^"']+)["']/g)].map((match) => ({
       at: match.index,

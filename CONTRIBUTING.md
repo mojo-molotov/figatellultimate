@@ -15,6 +15,12 @@ cd figatellultimate
 pnpm install
 ```
 
+Optional for long-lived clones: `reports/*` are orphan branches force-pushed by CI. Fresh clones stay small, but repeated fetches can accumulate old report snapshots in local Git cruft packs. Skip fetching them by default:
+
+```sh
+git config --add remote.origin.fetch '^refs/heads/reports/*'
+```
+
 ## Main commands
 
 | Command              | What it runs                                                      |

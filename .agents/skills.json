@@ -17,7 +17,7 @@
       "name": "animation",
       "path": ".claude/skills/animation/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever building or fixing UI motion, transitions, `@figatellultimate/visual-effects`, or page-turn flicker/jumps."
+      "description": "Use this skill whenever designing, implementing or debugging visual composition, typography, illustrations, UI motion, transitions, 3D scenes or `@figatellultimate/visual-effects`."
     },
     {
       "name": "architecture-review",
@@ -30,6 +30,12 @@
       "path": ".claude/skills/backlog-authoring/SKILL.md",
       "userInvoked": false,
       "description": "Use this skill whenever drafting or consolidating GitHub issues, auditing Projects, reviewing templates, or importing TODOs (`pnpm issues:bulk`)."
+    },
+    {
+      "name": "camera",
+      "path": ".claude/skills/camera/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever framing or animating a camera, directing attention with a pan, orbit, lens change or zoom, or debugging clipping and handoffs between shots."
     },
     {
       "name": "ci-triage",
@@ -84,6 +90,12 @@
       "path": ".claude/skills/measure-before-optimizing/SKILL.md",
       "userInvoked": false,
       "description": "Use this skill whenever optimizing performance, reading benchmarks/profiles (`benchmark-report.mts`), or running Lighthouse audits."
+    },
+    {
+      "name": "modeling",
+      "path": ".claude/skills/modeling/SKILL.md",
+      "userInvoked": false,
+      "description": "Use this skill whenever depicting a physical object in 2D, isometric or 3D views, choosing materials or simulating how it is made, held, lit and deformed."
     },
     {
       "name": "npm-release",

@@ -218,7 +218,11 @@ export async function contrastsOf(
 
         if (worst === undefined) return [];
 
-        const { fontSize, fontWeight } = getComputedStyle(element);
+        const { fontSize, fontWeight } = getComputedStyle(
+          element,
+          element.matches(':placeholder-shown') ? '::placeholder' : null,
+        );
+
         const size = Number.parseFloat(fontSize);
         const isLarge = size >= 24 || (size >= 18.66 && Number(fontWeight) >= 700);
 
@@ -257,7 +261,9 @@ async function readPicture({ picture, isCalibrating }: { picture: string; isCali
 
     // Any color a stylesheet can write, as the screen draws it.
     ink.clearRect(0, 0, 1, 1);
-    ink.fillStyle = style.color;
+    const placeholder = element.matches(':placeholder-shown') ? getComputedStyle(element, '::placeholder') : null;
+
+    ink.fillStyle = placeholder?.color ?? style.color;
     ink.fillRect(0, 0, 1, 1);
 
     const [red = 0, green = 0, blue = 0, alpha = 0] = ink.getImageData(0, 0, 1, 1).data;
@@ -267,7 +273,7 @@ async function readPicture({ picture, isCalibrating }: { picture: string; isCali
     // calibration compares with. Measured for itself, a text is measured in the color it has.
     if (isCalibrating && entry.axe !== undefined && alpha === 255 && color !== entry.color) continue;
 
-    let strength = alpha / 255;
+    let strength = (alpha / 255) * Number(placeholder?.opacity ?? 1);
     // What shows of it: the window, less what a scrolling parent hides.
     let box = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
 
@@ -344,6 +350,8 @@ async function readPicture({ picture, isCalibrating }: { picture: string; isCali
         const top = Math.ceil(Math.max(line.top, box.top));
         const width = Math.floor(Math.min(line.right, box.right)) - left;
         const height = Math.floor(Math.min(line.bottom, box.bottom)) - top;
+
+        if (width <= 0 || height <= 0) continue;
 
         // A line cut by the window or scrolled out sideways is measured at another step; one wider than what can show
         // of it, once it fills that. A title may clip a pixel or two of its own.

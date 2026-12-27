@@ -68,3 +68,13 @@ The hook refuses before the commit is made: nothing is lost, and the files stay 
 ## Adjacent cleanup
 
 Keep diffs focused on the requested task; if a small adjacent cleanup is included, disclose it clearly in the commit body and pull request description, and file separate issues for unrelated bugs.
+
+## Active experiments
+
+When a commit or train matches one of the running 21-day experiments, add its trailer after a blank line:
+
+| Trailer | When to add |
+| --- | --- |
+| `Experiment: exp-prose-single-pass-proof` | Prose-only lot train (no code/workflow/regex edits), 1 review pass + deterministic proof command |
+| `Experiment: exp-internal-jsdoc-relax` | Edit in `packages/facets` (pilot; optional `packages/site`), once the internal `docs.test.ts` exemption is active |
+| `Experiment: exp-ephemeral-change-delta` | Multi-file feature PR (>=3 files in `packages/` or `tooling/`) using create -> analyze -> implement -> converge -> `git rm .changes/<slug>.md` |

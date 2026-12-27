@@ -245,20 +245,47 @@ describe('GitHub Actions', () => {
 
     const reviewWorkflow = readFileSync(join(ROOT, '.github', 'workflows', 'review-answered.yml'), 'utf8');
 
-    const devProtection: unknown = JSON.parse(
+    const devRuleset: unknown = JSON.parse(
       readFileSync(join(ROOT, '.github', 'branch-protection', 'dev.json'), 'utf8'),
     );
 
-    const requiredChecks: unknown = Reflect.get(Object(devProtection), 'required_status_checks');
+    const mainRuleset: unknown = JSON.parse(
+      readFileSync(join(ROOT, '.github', 'branch-protection', 'main.json'), 'utf8'),
+    );
+
+    const rulesOf = (snapshot: unknown): unknown[] => {
+      const rules: unknown = Reflect.get(Object(snapshot), 'rules');
+
+      return Array.isArray(rules) ? rules : [];
+    };
+
+    const statusRuleOf = (snapshot: unknown): unknown =>
+      rulesOf(snapshot).find((rule) => Reflect.get(Object(rule), 'type') === 'required_status_checks');
+
+    const hasLinearHistory = (snapshot: unknown): boolean =>
+      rulesOf(snapshot).some((rule) => Reflect.get(Object(rule), 'type') === 'required_linear_history');
+
+    const devParams: unknown = Reflect.get(Object(statusRuleOf(devRuleset)), 'parameters');
+    const mainParams: unknown = Reflect.get(Object(statusRuleOf(mainRuleset)), 'parameters');
 
     expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
     expect(reviewWorkflow).toContain("github.event.pull_request.state == 'open'");
     expect(reviewWorkflow).toContain('node tooling/train-merge.ts --check "$PR_NUMBER"');
     expect(reviewWorkflow).toContain('ref: dev');
-    expect(Reflect.get(Object(requiredChecks), 'strict')).toBe(true);
-    expect(Reflect.get(Object(requiredChecks), 'checks')).toContainEqual({
+    expect(Reflect.get(Object(devRuleset), 'enforcement')).toBe('active');
+    expect(Reflect.get(Object(devRuleset), 'bypass_actors')).toEqual([]);
+    expect(hasLinearHistory(devRuleset)).toBe(false);
+    expect(Reflect.get(Object(devParams), 'strict_required_status_checks_policy')).toBe(true);
+    expect(Reflect.get(Object(devParams), 'required_status_checks')).toContainEqual({
       context: 'Review answered',
-      app_id: 15368,
+      integration_id: 15368,
+    });
+    expect(Reflect.get(Object(mainRuleset), 'enforcement')).toBe('active');
+    expect(Reflect.get(Object(mainRuleset), 'bypass_actors')).toEqual([]);
+    expect(hasLinearHistory(mainRuleset)).toBe(false);
+    expect(Reflect.get(Object(mainParams), 'required_status_checks')).toContainEqual({
+      context: 'Ready for main',
+      integration_id: null,
     });
 
     for (const file of onPullRequests) {

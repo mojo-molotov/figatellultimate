@@ -4153,6 +4153,47 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
   await dialog.close();
 });
 
+// A uniform gradient makes axe defer to the picture while keeping the expected background white.
+scenario('Accessibility', 'Field contrast follows the visible text and skips empty rectangles', async (browser) => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+
+  await page.setContent(`
+    <style>
+      input, textarea { background: linear-gradient(white, white); color: black; }
+      input::placeholder { color: #ddd; }
+      .dim::placeholder { color: black; opacity: 0.2; }
+      .large::placeholder { color: #888; font-size: 24px; }
+      textarea { color: #ddd; }
+      textarea::placeholder { color: black; }
+    </style>
+    <input placeholder="Faint">
+    <textarea placeholder="Legible"></textarea>
+    <input class="dim" placeholder="Translucent">
+    <input class="large" placeholder="Large">
+    <input placeholder="Faint" value="Typed">
+  `);
+  await page.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
+
+  const { measured, unseen } = await contrastsOf(page);
+  const passes = measured.map(({ ratio, needed }) => ratio >= needed);
+
+  check(
+    unseen.length === 0 && passes.join() === 'false,true,false,true,true',
+    `Field contrast: ${JSON.stringify(measured)}`,
+  );
+
+  await page
+    .locator('input')
+    .last()
+    .evaluate((field) => {
+      field.style.cssText = 'box-sizing: content-box; width: 0; padding: 10px';
+    });
+  const narrow = await contrastsOf(page);
+
+  check(narrow.unseen.length === 1 && narrow.measured.length === 4, 'The zero-width field should be unseen');
+  await page.close();
+});
+
 // Whole pages pass axe (WCAG 2.1 A and AA, and its best practices), as a reader meets them: every kind of page in
 // the default theme, and an article and the documentation's callouts in every site theme, light and dark. Each
 // component passes on its own; this catches what breaks once they are put together (landmarks, headings, a theme's

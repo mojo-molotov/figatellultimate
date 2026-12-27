@@ -327,10 +327,7 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
   const search = rt.search('Filter milestones');
   const statusSel = rt.el('select', 'select-input');
 
-  statusSel.setAttribute('aria-label', 'Filter milestones by status');
   const sortSel = rt.el('select', 'select-input');
-
-  sortSel.setAttribute('aria-label', 'Sort milestones');
 
   for (const [v, l] of [
     ['all', 'Status: All'],
@@ -357,7 +354,7 @@ function mountRoadmapBoard(rt: DashRuntime, raw: unknown): void {
     sortSel.append(opt);
   }
 
-  ctls.append(search, statusSel, sortSel);
+  ctls.append(search, rt.labeled(statusSel, 'Filter milestones by status'), rt.labeled(sortSel, 'Sort milestones'));
   head.append(rt.el('h2', undefined, 'Milestones'), ctls);
   const grid = rt.el('div', 'board-grid');
 

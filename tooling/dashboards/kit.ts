@@ -78,6 +78,7 @@ export interface DashRuntime {
   readonly el: <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => HTMLElementTagNameMap[K];
   readonly svg: (tag: string, attrs: Readonly<Record<string, string>>) => SVGElement;
   readonly mobile: MediaQueryList;
+  readonly labeled: (input: HTMLSelectElement, name: string) => HTMLLabelElement;
   readonly search: (label: string) => HTMLInputElement;
   readonly tip: (ev: MouseEvent, text: string) => void;
   readonly hideTip: () => void;
@@ -358,6 +359,9 @@ button,input,select{font-family:inherit}
 .crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 14px var(--mono);color:var(--muted)}
 .crumbs a{font:inherit;white-space:nowrap;color:var(--fg-soft)}
 .crumbs a:hover{color:var(--fg);text-decoration:underline}
+.report-field,.select-field{display:grid;gap:4px;min-width:0;max-width:100%;font:500 13px var(--sans);color:var(--fg-soft)}
+.select-field{flex:1 1 160px}
+.controls:has(>.select-field){align-items:flex-end}
 .fam-switch{min-height:40px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--border-soft);background:var(--surface);color:var(--fg);font:500 14px var(--mono);cursor:pointer}
 .fam-switch:hover{border-color:var(--border)}
 .run-tag{font:500 13px var(--mono);color:var(--muted);padding-left:4px}
@@ -366,9 +370,9 @@ button,input,select{font-family:inherit}
 .pill-link:hover,.theme-btn:hover,.ctl-btn:hover{color:var(--fg);border-color:var(--border);background:var(--surface-alt);text-decoration:none}
 .ctl-btn:disabled,.ctl-btn[aria-disabled="true"]{opacity:.55;cursor:default}
 .ctl-btn[aria-pressed='true']{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-.older-run{color:var(--warn);background:var(--warn-soft);font-size:14px;line-height:1.4}.older-run strong{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.older-run{min-height:44px;color:var(--warn);background:var(--warn-soft);font-size:14px;line-height:1.4}.older-run strong{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .older-bar{display:none;padding:11px 16px;border-bottom:1px solid var(--warn);text-align:center}.older-bar:focus-visible{outline-offset:-4px}
-.older-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:44px;margin-bottom:14px;padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-md)}
+.older-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;text-align:center;gap:2px 12px;margin-bottom:14px;padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-md)}
 .hero{margin-bottom:20px}
 .hero h1{margin:0;font:600 clamp(24px,4vw,34px)/1.18 var(--sans);letter-spacing:-.022em;color:var(--fg)}
 .hero-date{margin:6px 0 0;color:var(--muted);font:500 13px/1.5 var(--mono)}
@@ -418,7 +422,7 @@ button.kpi:hover .kpi-arrow,button.kpi:focus-visible .kpi-arrow{color:var(--acce
 .search-field>:is(.search-input,.select-input){flex:1 1 auto;min-width:0}
 .search-info{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:italic 600 12px/1 Georgia,serif;cursor:help}
 .search-info:hover,.search-info:focus-visible{color:var(--fg);border-color:var(--accent)}
-.card-head>.search-input,.card-head>.search-field,.card-head>.select-input{flex:none}
+.card-head>.search-input,.card-head>.search-field,.card-head>.select-field{flex:none}
 :is(h2,h3,h4)+.table-wrap{margin-top:14px}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-soft);border-radius:var(--r-md)}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -495,8 +499,8 @@ tbody tr:hover{background:var(--surface-alt)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
 @media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-input{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>:is(.search-field,.select-input){flex:1 1 160px;min-width:0}}
-@media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-input):not(:has(>.button-row,>button))>.select-input{flex:1 1 auto;field-sizing:content}}
+@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-field{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button))>:is(.search-field,.select-field){flex:1 1 160px;min-width:0}}
+@media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button))>.select-field{flex:1 1 auto}.card-head>.controls:has(>.search-field):not(:has(>.button-row,>button))>.select-field>.select-input{field-sizing:content}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
   .bar-list>*{grid-column:1/-1}
@@ -509,7 +513,7 @@ tbody tr:hover{background:var(--surface-alt)}
   :root,:root[data-theme]{color-scheme:light;--bg:white;--surface:white;--surface-alt:#eee;--fg:black;--fg-soft:#222;--muted:#444;--border-soft:#ccc;--accent:#932c10;--ok:#165b37;--warn:#794500;--bad:#991b1b}
   body{print-color-adjust:exact;font-size:11pt}
   .shell{padding:0}.tabs{position:static;margin:0;padding:0}
-  .tab[aria-selected='false'],.theme-btn,.top-actions,.controls,.search-field,.search-input,.search-info,.select-input,.foot,.tip,.pan-hint,.ctl-btn,.pill-link,.layer-bar{display:none!important}
+  .tab[aria-selected='false'],.theme-btn,.top-actions,.controls,.search-field,.search-input,.search-info,.select-field,.select-input,.foot,.tip,.pan-hint,.ctl-btn,.pill-link,.layer-bar{display:none!important}
   .hero-sub{display:none}.kpis{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.kpi,.card{padding:10px}
   .kpi-value{font-size:14pt}.grid-2{display:block}
   .table-wrap,.chart-scroll,.svg-canvas,.svg-canvas.compact{overflow:visible;max-height:none}
@@ -551,6 +555,14 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
 
     return node;
+  };
+
+  const labeled = (input: HTMLSelectElement, name: string): HTMLLabelElement => {
+    const label = el('label', 'select-field', name);
+
+    label.append(input);
+
+    return label;
   };
 
   const search = (label: string): HTMLInputElement => {
@@ -905,6 +917,7 @@ function createDashRuntime(mobile: MediaQueryList): DashRuntime {
     el,
     svg,
     mobile,
+    labeled,
     search,
     tip,
     hideTip,
@@ -1469,6 +1482,16 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
     )
     .join('\n');
 
+  // The parser can paint empty panels while the embedded data is still arriving. Keep layout measurable during
+  // mounting, then reveal at interactive, before deferred scripts (Mermaid) and even if mounting threw.
+  const firstPaint =
+    options.notice === undefined
+      ? `<script>
+document.body.style.visibility = 'hidden';
+document.addEventListener('readystatechange', () => document.body.style.removeProperty('visibility'), { once: true });
+</script>`
+      : '';
+
   const helpersCode = (options.clientHelpers ?? []).map((fn) => fn.toString()).join('\n');
   const appBoot = `(()=>{${gaugeTone.toString()}const __rt=(${createDashRuntime.toString()})(matchMedia('${MOBILE_QUERY}'));const __el=document.getElementById('dash-data');if(!__el)return;const __data=JSON.parse(__el.textContent||'{}').data;${helpersCode}[${options.clientFns.map((fn) => fn.toString()).join(',')}].forEach((fn)=>fn(__rt,__data));})();`;
 
@@ -1483,13 +1506,14 @@ export function renderDashboardPage(options: DashboardPageOptions): string {
 ${externalScriptTags}
 </head>
 <body>
+${firstPaint}
 ${olderRunHtml('bar', options)}
 <div class="shell">
   <header class="topbar">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="${escapeHtml(backRoot)}">All reports</a>
       <span aria-hidden="true">/</span>
-      <select class="fam-switch" data-dash-switch aria-label="Switch report">${switcherOptions}</select>
+      <label class="report-field">Switch report<select class="fam-switch" data-dash-switch>${switcherOptions}</select></label>
       ${options.run === undefined ? '' : `<span class="run-tag">#${escapeHtml(options.run)}</span>`}
     </nav>
     <div class="top-actions">
