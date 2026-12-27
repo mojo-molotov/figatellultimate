@@ -440,4 +440,30 @@ describe('boardBatch', () => {
     expect(prs['3'].state).toBe('OPEN');
     expect(mutations).not.toContain('merge:3');
   });
+
+  it('rejects duplicate pull request numbers before reading or mutating GitHub', () => {
+    const prs = { '42': fakePr(42) };
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(['42', '42'], TRAIN, undefined, gh);
+
+    expect(parseArgs(['42', '42', TRAIN])).toBeUndefined();
+    expect(result.boarded).toEqual([]);
+    expect(result.failed).toEqual([{ number: '42', problems: ['Pull request #42 is listed more than once.'] }]);
+    expect(mutations).toEqual([]);
+  });
+
+  it('does not let a failed candidate consume cumulative capacity for later candidates', () => {
+    const prs = {
+      '1': fakePr(1, { files: some(25, 'a/'), checks: [...green, { name: 'Build', bucket: 'fail' }] }),
+      '2': fakePr(2, { files: some(20, 'b/') }),
+    };
+
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(['1', '2'], TRAIN, undefined, gh);
+
+    expect(result.boarded).toEqual([]);
+    expect(result.failed.map(({ number }) => number)).toEqual(['1']);
+    expect(result.failed[0]?.problems[0]).toContain('Build: fail');
+    expect(mutations).toEqual([]);
+  });
 });
