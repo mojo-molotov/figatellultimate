@@ -21,7 +21,7 @@
  *       twenty screens.
  *     - What moves is scenery, slow and in loops: the sleepers, hills and clouds pass, the cars tremble by a pixel,
  *       each on its own beat, and the parcels never leave their place on the belt. Styles do it, by `transform` and
- *       `opacity` alone, for the marks in view only; the script changes no more than the speed, when a reader
+ *       `opacity` alone, for the marks in view only; the script offsets the train scenery when a reader
  *       scrolls. The dashes of what is on its way climb to the arrow's head: the few that are open, drawn again as
  *       they go. One button stops all of it (`../report-motion.ts`).
  *     - The overview is a pipeline, one mark per pull request, and a slider that takes it back to any merge: how work
@@ -153,9 +153,11 @@ const GITFLOW_STYLE = `
 .flow-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .flow-scene i,.flow-ground i{position:absolute;left:0;right:calc(-1*var(--tile));background:var(--ink,var(--border-soft));mask:var(--drawn)}
 .flow-ground{position:absolute;left:0;min-width:100%;overflow:hidden;pointer-events:none}
-.flow-scene .clouds{--tile:520px;--drawn:${CLOUDS};--time:260s;top:4px;height:34px}
-.flow-scene .hills{--tile:440px;--drawn:${HILLS};--time:110s;top:44px;height:40px}
-.flow-scene .trees{--tile:380px;--drawn:${TREES};--time:38s;--ink:var(--border);top:40px;height:46px;opacity:.7}
+/* One extra tile for the loop, one for the scroll offset, even when traveling backward. */
+.flow-scene :is(.clouds,.hills,.trees){right:calc(-2*var(--tile));translate:calc(-1*mod(var(--travel,0px)*var(--share),var(--tile)))}
+.flow-scene .clouds{--share:.1;--tile:520px;--drawn:${CLOUDS};--time:260s;top:4px;height:34px}
+.flow-scene .hills{--share:.2;--tile:440px;--drawn:${HILLS};--time:110s;top:44px;height:40px}
+.flow-scene .trees{--share:.5;--tile:380px;--drawn:${TREES};--time:38s;--ink:var(--border);top:40px;height:46px;opacity:.7}
 .flow-scene .windows{--tile:320px;--drawn:${WINDOWS};top:34px;height:60px}
 .flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
@@ -1475,6 +1477,7 @@ function flowStrip(
   const ctls = rt.el('div', 'controls');
   const choice = rt.el('select', 'select-input');
   const frame = rt.el('div', 'flow-frame');
+  const scene = rt.el('div', 'flow-scene');
   const box = rt.el('div', 'flow-box');
   const inspector = rt.el('div', 'flow-inspector');
   const byNumber = new Map(steps.map((step) => [step.number, step]));
@@ -1538,37 +1541,30 @@ function flowStrip(
   };
 
   let last = 0;
-  let speed = 1;
-  let isSettling = false;
+  let travel = 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // A hard scroll towards the past makes everything run, one towards the present holds it back; then it settles.
-  const settle = (): void => {
-    speed += (1 - speed) * 0.06;
-    isSettling = Math.abs(speed - 1) > 0.02;
+  // Always advance the baseline so resuming never replays a scroll made while still.
+  const scroll = (): void => {
+    const left = box.scrollLeft;
+    const moved = left - last;
 
-    if (!isSettling) speed = 1;
+    last = left;
+    wake();
 
-    for (const animation of frame.getAnimations({ subtree: true })) animation.playbackRate = speed;
+    if (
+      moved === 0 ||
+      !strip.scene.includes('clouds') ||
+      reduced.matches ||
+      document.documentElement.hasAttribute('data-still')
+    )
+      return;
 
-    if (isSettling) requestAnimationFrame(settle);
+    travel += moved;
+    scene.style.setProperty('--travel', `${String(travel)}px`);
   };
 
-  box.addEventListener(
-    'scroll',
-    () => {
-      const moved = box.scrollLeft - last;
-
-      last = box.scrollLeft;
-      wake();
-      speed = Math.min(5, Math.max(0.2, speed - moved / 60));
-
-      if (!isSettling) {
-        isSettling = true;
-        requestAnimationFrame(settle);
-      }
-    },
-    { passive: true },
-  );
+  box.addEventListener('scroll', scroll, { passive: true });
 
   // Moving opens nothing: a screen reader would read a whole card at each arrow.
   const reach = (number: number): void => {
@@ -1597,8 +1593,7 @@ function flowStrip(
     const x = drawn.find(({ number }) => number === picked)?.x ?? strip.width;
 
     box.scrollLeft = x - box.clientWidth / 2;
-    last = box.scrollLeft;
-    wake();
+    scroll();
   };
 
   const none = rt.el('option', undefined, 'Go to…');
@@ -1640,7 +1635,6 @@ function flowStrip(
   text.append(rt.el('h2', undefined, strip.heading), rt.el('p', 'card-note', strip.note));
   ctls.append(rt.labeled(choice, strip.heading === 'Trains' ? 'Go to train' : 'Go to batch'), flowMotion(rt));
   head.append(text, ctls);
-  const scene = rt.el('div', 'flow-scene');
 
   scene.setAttribute('aria-hidden', 'true');
   scene.append(...strip.scene.map((name) => rt.el('i', name)));

@@ -697,6 +697,39 @@ describe('the gitflow dashboard', () => {
     expect(sides.filter(([before, after]) => before !== after || before === 0)).toEqual([]);
   });
 
+  it('counts travel in either direction without catching up on scrolls made while paused', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const box = page.querySelector('#panel-trains .flow-box');
+    const scene = page.querySelector('#panel-trains .flow-scene');
+
+    if (!(box instanceof window.HTMLDivElement) || !(scene instanceof window.HTMLDivElement))
+      throw new Error('Missing train strip');
+
+    const travel = (left: number) => {
+      box.scrollLeft = left;
+      box.dispatchEvent(new window.Event('scroll'));
+
+      return scene.style.getPropertyValue('--travel');
+    };
+
+    expect(travel(120)).toBe('120px');
+    expect(travel(40)).toBe('40px');
+    page.documentElement.toggleAttribute('data-still', true);
+    expect(travel(500)).toBe('40px');
+    page.documentElement.toggleAttribute('data-still', false);
+    expect(travel(450)).toBe('-10px');
+
+    await window.happyDOM.close();
+  });
+
   it.each(['flow', 'trains', 'batches'])('lets go of what is selected in the %s drawing', async (tab) => {
     const window = new Window({
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
