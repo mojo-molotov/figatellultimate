@@ -1,6 +1,6 @@
 ---
 name: agent-code-review
-description: Review what an agent would obey or run - a third-party skill, plugin, MCP server or hook before it is installed, updated or copied from - whatever the tool (Claude Code, Codex, Cursor, Copilot, Gemini, Grok). Use this skill whenever someone is about to find, install, add or update one of those, pastes an install command or a script to pipe into a shell, asks whether one is safe, or does the weekly search for skills, and when a repository or a machine may already be infected. Never a step of an ordinary pull request.
+description: Use this skill whenever finding, installing, updating, or auditing third-party skills, plugins, MCP servers, hooks, or install scripts, or checking for infection. Not for ordinary PRs.
 ---
 
 # Review code meant for agents

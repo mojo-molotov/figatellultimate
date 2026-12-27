@@ -29,6 +29,12 @@ Write down the intended destination first. A normal article link may start at th
 4. Before fading, read back the actual scroll, projected landmark, visible bounds and current image. Check again on the next rendered frame and through the fade. A new resize or late font can invalidate a previous match. Restore opacity, retarget from the current pose and repeat. Use a tolerance tied to display rounding. On failure release locks and show the live destination.
 5. Interrupt twice. Change zoom during the longest jump and again just as the first blend starts. Reverse direction, then try a short move, a deep link and Back. Test a delayed image and reduced motion. Report separately which tests changed CSS dimensions, pixel density, native browser zoom or pinch scale.
 
+## Pooled meshes and depth offsets
+
+- Initialize lazily pooled meshes hidden (`visible = false`) and only attach sub-meshes used by their role, so first-activation frames cannot flash default unit geometry at `z = 0`.
+- When coplanar or near-coplanar layers converge in Z at transition start or end, assign a strict monotonic `polygonOffset` hierarchy across every layer from front to back rather than offsetting only one layer.
+- Verify real-GPU captures on first-activation frames, final settling frames, and 1:1 seam crops in both light and dark themes — mid-motion stills alone miss 1–2 frame flashes.
+
 ## A useful handoff
 
 Write down the starting state, gesture, expected relationship, first discrepancy and evidence. Include the build, viewport, input and rendering mode when they affect reproduction. A short sequence of ordered stills can explain occlusion. Playback at normal speed helps judge pacing. A static image alone cannot establish either smoothness or sound sync.
