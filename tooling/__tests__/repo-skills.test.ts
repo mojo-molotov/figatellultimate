@@ -188,7 +188,9 @@ describe('the repository’s skills', () => {
   it.each(skills)(
     '$name: named after its folder, its description saying when to use it, short enough to read whole @allure.label.tag:docs',
     async (skill) => {
-      const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(skill.main)?.[1] ?? '';
+      const match = /^---\n([\s\S]*?)\n---\n/.exec(skill.main);
+      const frontmatter = match?.[1] ?? '';
+      const body = match ? skill.main.slice(match[0].length) : skill.main;
       const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1] ?? '';
 
       // Parsed as a tool does: a second colon, plain to read, had made one of them no YAML at all.
@@ -197,6 +199,11 @@ describe('the repository’s skills', () => {
       expect(description).toContain('Use this skill whenever');
       // The Agent Skills format's limit.
       expect(description.length).toBeLessThanOrEqual(1024);
+      // Soft byte budgets to prevent runaway context growth (all skills sit comfortably below today).
+      expect(Buffer.byteLength(description, 'utf8'), 'keep skill descriptions compact').toBeLessThanOrEqual(260);
+      expect(Buffer.byteLength(body, 'utf8'), 'move what few tasks need into its references/').toBeLessThanOrEqual(
+        20_000,
+      );
       expect(skill.main.length, 'move what few tasks need into its references/').toBeLessThan(20_000);
     },
   );
