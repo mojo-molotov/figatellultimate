@@ -87,6 +87,20 @@ describe('deadLinks', () => {
     expect(linksOf(body.join('\n'), { defaultLocale: 'explicit', trailingSlash: true })).toEqual([]);
   });
 
+  it('checks the whole destination around an image, keeping its own address out', () => {
+    const body = '[See ![Map [1]](/maps/a_(1).png "Map") here](/guide_(a_(b)) "Guide") and [Next](/next)';
+
+    expect(linksOf(body)).toEqual(['/guide_(a_(b))', '/next']);
+    expect(linksOf('[Map](/maps/a_(1).png) [![Photo](/image)](/blog/news/beta)')).toEqual([]);
+  });
+
+  it('keeps image and link syntax inside a destination intact', () => {
+    expect(linksOf('[Visit](/blog/news/beta?preview=[map](/missing)&size=2)')).toEqual([]);
+    expect(linksOf('[Visit](/missing?preview=![map](/img.png)&size=2)')).toEqual([
+      '/missing?preview=![map](/img.png)&size=2',
+    ]);
+  });
+
   it('leaves code and images out, and knows no page of an unmounted collection', () => {
     expect(linksOf('`[a](/gone)`\n\n```mdx\n[a](/gone)\n```\n\n![a](/gone)\n\n[a](/notes/todo)')).toEqual([
       '/notes/todo',
@@ -100,13 +114,16 @@ describe('deadLinks', () => {
   });
 
   // From two seconds to over forty when each opening was read to the end of the text; some thirty milliseconds now.
-  it.each(['[', '[\n', String.raw`\\[`, String.raw`[\\`])('reads a long text of “%s” at once', (opening) => {
-    const text = opening.repeat(400_000 / opening.length);
+  it.each(['[x](/', '[![x](/img)', '[', '[\n', String.raw`\\[`, String.raw`[\\`])(
+    'reads a long text of “%s” at once',
+    (opening) => {
+      const text = opening.repeat(400_000 / opening.length);
 
-    const time = processorTime(() => {
-      expect(reported(text)).toEqual([]);
-    });
+      const time = processorTime(() => {
+        expect(reported(text)).toEqual([]);
+      });
 
-    expect(time).toBeLessThan(1_000);
-  });
+      expect(time).toBeLessThan(1_000);
+    },
+  );
 });

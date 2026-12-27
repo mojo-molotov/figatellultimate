@@ -29,7 +29,7 @@ import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
 import type { Entry } from './assemble.js';
 import { withoutCode } from './code.js';
-import { LINK, LINK_LABEL } from './labels.js';
+import { ADDRESS, LINK, LINK_LABEL, MARKDOWN_IMAGE } from './labels.js';
 import { termPagesOf } from './term-pages.js';
 
 /** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */
@@ -42,8 +42,9 @@ export interface DeadLinksInput {
   readonly entries: readonly Pick<Entry, 'descriptor' | 'terms' | 'body'>[];
 }
 
+const INLINE = new RegExp(String.raw`(?<!!)${LINK}`, 'g');
+
 const LINKS = [
-  new RegExp(String.raw`(?<!!)${LINK}\s*<?(?<address>\/[^)\s>]*)`, 'g'),
   new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>\/[^\s>]*)`, 'gm'),
   /\bhref=["'](?<address>\/[^"']*)["']/g,
 ];
@@ -146,14 +147,31 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
     const prose = withoutCode(body);
     const dead = new Map<string, string>();
 
+    const check = (link: string): void => {
+      if (!link.startsWith('/')) return;
+
+      const page = pageOf(link);
+
+      if (page !== undefined && !site.answers(link) && !dead.has(page)) dead.set(page, link);
+    };
+
+    // Hide images only while finding labels. Keep offsets so even image-like text in a URL is read as written.
+    const labels = prose.replace(MARKDOWN_IMAGE, (image: string) => ' '.repeat(image.length));
+    const destination = new RegExp(ADDRESS, 'y');
+
+    for (const match of labels.matchAll(INLINE)) {
+      // A URL or its title can itself contain what looks like a link.
+      if (match.index < destination.lastIndex) continue;
+
+      destination.lastIndex = match.index + match[0].length;
+
+      const groups = destination.exec(prose)?.groups;
+
+      check(groups?.['bare'] ?? groups?.['angle'] ?? '');
+    }
+
     for (const pattern of LINKS) {
-      for (const { groups } of prose.matchAll(pattern)) {
-        const link = groups?.['address'] ?? '';
-
-        const page = pageOf(link);
-
-        if (page !== undefined && !site.answers(link) && !dead.has(page)) dead.set(page, link);
-      }
+      for (const { groups } of prose.matchAll(pattern)) check(groups?.['address'] ?? '');
     }
 
     return [...dead.values()].map((link) =>
