@@ -380,8 +380,8 @@ describe('boardBatch', () => {
 
     expect(result.boarded).toEqual([]);
     expect(result.failed).toHaveLength(1);
-    expect(result.failed[0].number).toBe(String(MAX_PASSENGERS + 1));
-    expect(result.failed[0].problems[0]).toContain(`${TRAIN} is full`);
+    expect(result.failed[0]?.number).toBe(String(MAX_PASSENGERS + 1));
+    expect(result.failed[0]?.problems[0]).toContain(`${TRAIN} is full`);
     expect(mutations).toEqual([]);
   });
 
@@ -399,8 +399,8 @@ describe('boardBatch', () => {
 
     expect(result.boarded).toEqual([]);
     expect(result.failed).toHaveLength(1);
-    expect(result.failed[0].number).toBe('2');
-    expect(result.failed[0].problems[0]).toContain(`more than ${String(MAX_FILES)}`);
+    expect(result.failed[0]?.number).toBe('2');
+    expect(result.failed[0]?.problems[0]).toContain(`more than ${String(MAX_FILES)}`);
     expect(mutations).toEqual([]);
   });
 
@@ -416,8 +416,8 @@ describe('boardBatch', () => {
 
     expect(result.boarded).toEqual([]);
     expect(result.failed.map(({ number }) => number)).toEqual(['2', '3']);
-    expect(result.failed[0].problems[0]).toContain('Build: pending');
-    expect(result.failed[1].problems[0]).toContain('Lint: fail');
+    expect(result.failed[0]?.problems[0]).toContain('Build: pending');
+    expect(result.failed[1]?.problems[0]).toContain('Lint: fail');
     expect(mutations).toEqual([]);
   });
 
@@ -433,8 +433,8 @@ describe('boardBatch', () => {
 
     expect(result.boarded).toEqual(['1']);
     expect(result.failed).toHaveLength(1);
-    expect(result.failed[0].number).toBe('2');
-    expect(result.failed[0].problems[0]).toContain('refused the merge: conflict');
+    expect(result.failed[0]?.number).toBe('2');
+    expect(result.failed[0]?.problems[0]).toContain('refused the merge: conflict');
     expect(prs['1'].state).toBe('MERGED');
     expect(prs['2'].baseRefName).toBe('dev');
     expect(prs['3'].state).toBe('OPEN');

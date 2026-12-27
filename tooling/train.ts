@@ -4,8 +4,8 @@
  *     node tooling/train.ts <pull request> [<pull request> ...] train/<date> [<sha that was read>]
  *
  *     GitHub (gh) ──> check every PR up front ──> boardingProblems ──┬─ any ──> listed, nothing changed
- *                                                                   └─ none ──> for each in order: target train ──> squash, pinned
- *                                                                               (stop cleanly on refusal, back to its base)
+ *                                                                    └─ none ──> target train ──> squash, pinned
+ *                                                                                (stop on refusal, back to base)
  *
  * Key design decisions:
  *     - One command instead of steps copied from the gitflow skill: GitHub requires no check to join a train and runs
@@ -249,8 +249,10 @@ export function parseArgs(args: readonly string[]):
   | undefined {
   if (args.length < 2) return undefined;
 
-  if (args.length === 3 && /^\d+$/.test(args[0]) && !/^\d+$/.test(args[1]))
-    return { numbers: [args[0]], train: args[1], sha: args[2] };
+  const [first, second, third] = args;
+
+  if (args.length === 3 && first !== undefined && second !== undefined && /^\d+$/.test(first) && !/^\d+$/.test(second))
+    return { numbers: [first], train: second, sha: third };
 
   const numbers = args.slice(0, -1);
   const train = args.at(-1);
