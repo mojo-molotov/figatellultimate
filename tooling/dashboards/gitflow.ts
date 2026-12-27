@@ -241,7 +241,9 @@ const GITFLOW_STYLE = `
 .pipe-range::-moz-range-track{height:2px;background:var(--fg-soft)}
 .pipe-range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-9px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
 .pipe-range::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
-.pipe-date{align-self:center;font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.pipe-controls{gap:6px}
+.pipe-controls .ctl-btn{padding-inline:8px;min-width:60px}
+.pipe-date{overflow-wrap:anywhere;font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
 .pass-list{display:grid;gap:4px;margin-top:16px}
 .pass-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 16px;padding:12px 0;border-bottom:1px solid var(--border-soft)}
 .pass-dots{display:grid;gap:6px}
@@ -725,8 +727,24 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   if (panel === null) return;
 
   const steps = flowSteps(rt, raw);
-  const moments = [...new Set(steps.map(({ mergedAt }) => mergedAt).filter((date) => date !== ''))].sort();
-  const waited = moments.map((moment) => pipelineAt(steps, moment).onDev.length);
+  const moments = steps.filter(({ mergedAt }) => mergedAt !== '').sort((a, b) => a.mergedAt.localeCompare(b.mergedAt));
+  const last = moments.length - 1;
+
+  // GitHub timestamps can tie. Keep later merges in the same second open until their own turn.
+  const snapshot = (at: number) => {
+    const when = moments[at]?.mergedAt;
+
+    if (when === undefined || moments[at + 1]?.mergedAt !== when) return pipelineAt(steps, when);
+
+    const later = new Set(moments.slice(at + 1).filter((step) => step.mergedAt === when));
+
+    return pipelineAt(
+      steps.map((step) => (later.has(step) ? { ...step, mergedAt: '' } : step)),
+      when,
+    );
+  };
+
+  const waited = moments.map((_, at) => snapshot(at).onDev.length);
   const most = Math.max(1, ...waited);
   const seen = new Set<number>();
   const opened = new Set<string>();
@@ -795,17 +813,18 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
   const stages = rt.el('div', 'pipe');
   const range = rt.el('input', 'pipe-range');
-  const date = rt.el('output', 'pipe-date');
+  const date = rt.el('p', 'pipe-date');
+
+  date.setAttribute('aria-live', 'polite');
+  const previous = rt.el('button', 'ctl-btn', 'Previous');
+  const next = rt.el('button', 'ctl-btn', 'Next');
   const play = rt.el('button', 'ctl-btn', 'Replay');
   let timer = 0;
 
   const draw = (at: number): void => {
     const isNow = at >= moments.length - 1;
 
-    const { toBoard, trains, aboard, onDev, toMain, batches, delivered } = pipelineAt(
-      steps,
-      isNow ? undefined : moments[at],
-    );
+    const { toBoard, trains, aboard, onDev, toMain, batches, delivered } = isNow ? pipelineAt(steps) : snapshot(at);
 
     const lastBatch = batches.at(-1);
     const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
@@ -887,17 +906,42 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
       seen.add(number);
 
     range.value = String(at);
-    date.textContent = isNow ? 'Now' : `${(moments[at] ?? '').slice(0, 16).replace('T', ' ')} (UTC)`;
+    const merge = moments[at];
+    const move = merge === undefined ? '' : `#${String(merge.number)} merged into ${merge.base}`;
+    const stamp = merge?.mergedAt.slice(0, 19).replace('T', ' ') ?? '';
+
+    date.textContent = merge === undefined ? 'Now' : `${isNow ? 'Now · Last merge' : stamp + ' UTC'} · ${move}`;
     range.setAttribute('aria-valuetext', `${date.textContent}, ${String(onDev.length)} waiting for a batch`);
+    previous.setAttribute('aria-disabled', String(at <= 0));
+    next.setAttribute('aria-disabled', String(at >= last));
+
+    if (timer === 0) play.textContent = at >= last ? 'Replay' : 'Play';
   };
 
   const stop = (): void => {
     window.clearInterval(timer);
     timer = 0;
-    play.textContent = 'Replay';
+    play.textContent = Number(range.value) >= last ? 'Replay' : 'Play';
   };
 
-  play.type = 'button';
+  for (const button of [previous, play, next]) button.type = 'button';
+
+  const step = (by: number): void => {
+    const at = Number(range.value) + by;
+
+    if (at < 0 || at > last) return;
+
+    stop();
+    date.setAttribute('aria-live', 'polite');
+    draw(at);
+  };
+
+  previous.addEventListener('click', () => {
+    step(-1);
+  });
+  next.addEventListener('click', () => {
+    step(1);
+  });
   play.addEventListener('click', () => {
     if (timer !== 0) {
       stop();
@@ -905,29 +949,38 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
       return;
     }
 
-    const last = moments.length - 1;
-    const stride = Math.max(1, Math.ceil(last / 160));
-    let at = Number(range.value) >= last ? 0 : Number(range.value);
+    date.setAttribute('aria-live', 'off');
+    let at = Number(range.value);
 
-    // As high as it will get, so that nothing under it moves meanwhile.
-    draw(waited.indexOf(most));
-    stages.style.minHeight = `${String(stages.offsetHeight)}px`;
-    seen.clear();
-    draw(at);
+    // Reserve room for the busiest queue before starting the replay.
+    if (at >= last) {
+      at = 0;
+      const peak = waited.indexOf(most);
+
+      if (peak >= 0) {
+        draw(peak);
+        stages.style.minHeight = `${String(stages.offsetHeight)}px`;
+      }
+
+      seen.clear();
+      draw(at);
+    }
+
     play.textContent = 'Pause';
     timer = window.setInterval(() => {
-      at = Math.min(last, at + stride);
+      at += 1;
       draw(at);
 
       if (at === last) stop();
-    }, 90);
+    }, 1500);
   });
 
   range.type = 'range';
   range.min = '0';
   range.max = String(Math.max(0, moments.length - 1));
-  range.setAttribute('aria-label', 'Date');
+  range.setAttribute('aria-label', 'Merge');
   range.addEventListener('input', () => {
+    date.setAttribute('aria-live', 'off');
     stop();
     draw(Number(range.value));
   });
@@ -953,10 +1006,14 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     rt.el('h2', undefined, 'Pipeline'),
     rt.el('p', 'card-note', 'Pull requests at each step. Move the slider to see an earlier date.'),
   );
-  ctls.append(date, play);
-  head.append(text, ctls);
+  ctls.classList.add('pipe-controls');
+  ctls.append(previous, play, next);
+  head.append(text);
+
+  if (last > 0) head.append(ctls);
+
   time.append(rt.el('p', 'card-note', `Changes waiting for a batch: ${String(most)} at most`), area, range);
-  card.append(head, ...(moments.length > 1 ? [time] : []), stages);
+  card.append(head, date, ...(last > 0 ? [time] : []), stages);
   draw(moments.length - 1);
 
   const exceptions = rt.el('section', 'card');
