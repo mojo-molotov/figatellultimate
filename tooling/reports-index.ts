@@ -123,8 +123,9 @@ export interface ReportMeta {
   /** ISO date of the publication. */
   readonly published?: string | undefined;
   readonly counts?: Counts | undefined;
-  /** The share of lines covered (the CI's), in percent, and where its report is. */
+  /** Distinct runners with results in this CI run. */
   readonly environments?: number | undefined;
+  /** The share of lines covered (the CI's), in percent, and where its report is. */
   readonly coverage?: { readonly lines: number; readonly href: string } | undefined;
   /** The share of the roadmap's issues closed (the roadmap's), in percent. */
   readonly completion?: number | undefined;
