@@ -77,6 +77,67 @@ describe('the button of the animations', () => {
     );
 
     expect(labels).toEqual(['Switch report', 'Pull requests shown', 'Go to train', 'Go to batch']);
+  });
+
+  it.each(PAGES)('starts %s still and reverses a partial start without restarting the loop', async (_, html) => {
+    const window = new Window({
+      url: 'https://reports.test/',
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const { document, localStorage } = window;
+
+    localStorage.setItem('fig-report-motion', 'still');
+    document.write(html);
+    await window.happyDOM.waitUntilComplete();
+
+    const root = document.documentElement;
+    const loop = { playbackRate: 1, effect: { getTiming: () => ({ iterations: Infinity }) } };
+    const finite = { playbackRate: 1, effect: { getTiming: () => ({ iterations: 1 }) } };
+    let frame: FrameRequestCallback = () => undefined;
+
+    Object.assign(document, { getAnimations: () => [loop, finite] });
+    Object.assign(window, {
+      requestAnimationFrame: (callback: FrameRequestCallback) => {
+        frame = callback;
+
+        return 1;
+      },
+    });
+
+    const click = () =>
+      document.querySelector('[data-report-motion]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+
+    expect(root.hasAttribute('data-still')).toBe(true);
+    expect(root.hasAttribute('data-easing')).toBe(false);
+    click();
+    frame(0);
+    frame(300);
+    const speed = loop.playbackRate;
+
+    expect(speed).toBeGreaterThan(0);
+    expect(speed).toBeLessThan(1);
+    click();
+    expect(loop.playbackRate).toBe(speed);
+    frame(450);
+    expect(loop.playbackRate).toBeLessThan(speed);
+    frame(1200);
+    expect(loop.playbackRate).toBe(0);
+    expect(finite.playbackRate).toBe(1);
+    expect(root.hasAttribute('data-easing')).toBe(false);
+    expect(root.hasAttribute('data-still')).toBe(true);
+    click();
+    frame(1300);
+    frame(2200);
+    loop.playbackRate = 4;
+    click();
+    click();
+    frame(2300);
+    expect(loop.playbackRate).toBe(4);
+    frame(2700);
+    expect(loop.playbackRate).toBeCloseTo(2.5);
+    frame(3200);
+    expect(loop.playbackRate).toBe(1);
     await window.happyDOM.close();
   });
 
