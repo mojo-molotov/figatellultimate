@@ -270,6 +270,11 @@ describe('GitHub Actions', () => {
 
     expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
     expect(reviewWorkflow).toContain('types: [opened, edited, synchronize, reopened, ready_for_review]');
+    // Draft-skipped events must not share a concurrency group with live ready runs (a stale edited payload can arrive
+    // after ready_for_review and cancel it, leaving the required check skipped).
+    expect(reviewWorkflow).toMatch(
+      /^concurrency:\n {2}group: review-answered-\$\{\{ github\.ref \}\}-\$\{\{ github\.event\.pull_request\.draft && 'draft' \|\| 'ready' \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m,
+    );
     expect(reviewWorkflow).toContain("github.event.pull_request.state == 'open'");
     expect(reviewWorkflow).toContain('github.event.pull_request.draft == false');
     expect(reviewWorkflow).toContain('node tooling/train-merge.ts --check "$PR_NUMBER"');
