@@ -765,6 +765,38 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it('nests a dashed ring in every train wheel and draws the smoke with curves', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const wheels = [...page.querySelectorAll('#panel-trains circle.inner')];
+
+    expect(new Set(wheels.map((wheel) => wheel.getAttribute('r')))).toEqual(new Set(['5', '7']));
+
+    for (const wheel of wheels) {
+      const ring = wheel.nextElementSibling;
+
+      expect(ring.matches('circle[stroke-dasharray]')).toBe(true);
+      expect(ring.getAttribute('cx')).toBe(wheel.getAttribute('cx'));
+      expect(ring.getAttribute('cy')).toBe(wheel.getAttribute('cy'));
+      expect(Number(ring.getAttribute('r'))).toBe(Number(wheel.getAttribute('r')) - 2);
+    }
+
+    const smoke = [...page.querySelectorAll('#panel-trains .flow-puff')];
+
+    expect(smoke.length).toBeGreaterThan(0);
+
+    for (const puff of smoke) expect(puff.getAttribute('d')).toMatch(/[CQ]/i);
+
+    await window.happyDOM.close();
+  });
+
   it('moves nothing when the browser asks for less movement, and ends each loop where it began', () => {
     const style = /<style>([\s\S]*?)<\/style>/.exec(renderGitflowDashboard(facts) ?? '')?.[1] ?? '';
     const moving = style.split('@media(prefers-reduced-motion:no-preference){');
