@@ -102,6 +102,13 @@ function expectDashboardRules(html: string | undefined): void {
   expect(css).toContain(':hover');
   expect(`${outside}${css.slice(at)}`).not.toContain(':hover');
 
+  // The two parts of the older-run link can wrap onto separate lines on a phone.
+  const notice = /\.older-line\{([^}]+)\}/.exec(css)?.[1];
+
+  expect(notice).toContain('justify-content:center');
+  expect(notice).toContain('text-align:center');
+  expect(css).toMatch(/\.older-run\{[^}]*min-height:44px/);
+
   // The fit check compares scrollWidth with clientWidth. Tabs can enter inline padding before either changes.
   for (const [, rules] of css.matchAll(/\.tabs\{([^}]+)\}/g)) {
     const padding = rules?.match(/(?:^|;)padding:([^;]+)/)?.[1]?.split(' ');
