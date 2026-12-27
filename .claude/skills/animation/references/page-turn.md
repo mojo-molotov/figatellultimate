@@ -1,6 +1,6 @@
 # The page turn
 
-Notes given by the maintainer, in their last version of 24 December 2026 and with the fixes that followed it, to the ends of the book then to its speed, from a page turn built on another documentation site (TypeScript, no animation library). One page turns, or several in a row when the reader jumps from page 1 to page 8.
+This case follows a documentation site from its early TypeScript prototype through direct WebGL to Three.js. The measurements below belong to different iterations. One page turns, or several in a row when the reader jumps from page 1 to page 8.
 
 A figure is _measured_ (there, one run each), _calculated_ (by the notes, and again here unless said otherwise) or _read_ (in a source).
 
@@ -15,7 +15,7 @@ A figure is _measured_ (there, one run each), _calculated_ (by the notes, and ag
 
 Two things made it converge. Only one thing changed at a time: the shape, then the tool, with the formulas and the logic of the stack kept from one to the next. And the reader looked at each version, when the measures had already called it good: the fault of the second was never reproduced, on 788 filmed frames nor with the graphics memory limited to 32 MB, and it was believed all the same.
 
-**Starting today, start with WebGL.** The third was tried in Brave on macOS alone: not in Safari, Firefox, on a phone or a tablet.
+The original direct WebGL version was tried in Brave on macOS. The later grimoire required [a scene with shared lighting and a camera](#from-a-mesh-to-a-scene). The historical timings below predate that change.
 
 ## The flat fold, and why it failed
 
@@ -245,3 +245,81 @@ From the first page to the last, in Brave (measured, one run each, the dark film
 These durations are from before the speed followed the number of pages.
 
 In WebGL the only slow frames, up to 0.12 s, come in the first 0.4 s, while the pages are sent to the card. **The measure compares two versions, it is no verdict**: it adds up over time, so compare turns that last as long, or divide by the duration; and some that scored better were still seen to flicker.
+
+## From a mesh to a scene
+
+Ocarina follow-up, December 2026. These are implementation decisions from the grimoire, distinct from the earlier Brave measurements.
+
+1. HTML and CSS handled the first flat fold. Cutting a curve into many independently composited strips made the binding and paint order fragile.
+2. Direct WebGL put a continuously bending sheet on one mesh. For a few textured surfaces and one projection, keeping direct control of vertices and shaders worked well.
+3. Three.js still renders through WebGL. The reason to adopt it was the set of relationships between objects. A moving camera must frame a book whose boards have sides, whose metal fittings follow the deformed corners and whose ribbon and pages cast shadows onto a desk. A shared scene, lights, depth buffer, shadow map and camera simplify that work. Keep the physical model in application code. Switching renderers alone cannot choose the stiffness, the grip or the timing.
+
+### Binding and camera
+
+- Integrate strips of constant length from a common spine. Let the rows near the grip lead. A sheet spreads its curvature over the page. A board turns mostly at the joint. Carry a small lag into the free corner and let it settle as the sheet lands.
+- Assign each physical face once. Keep the departing article off its reverse. A cropped continuation on a passing sheet fades to paper at its edges. Only the full turn prints the first or last article’s reverse. The title and signature or the closing line and dedication face the inside of the board. Adding a separately turning blank leaf here repeated the same empty spread and added two rustles. Count only articles when choosing the jump length.
+- Compose for one article. Keep the other stack in the scene even if the camera crops it. Pull back before the board crosses the page, frame its projected bounds, then approach the destination along a gentler arc. Check both hinges, the board edge-on, the closed hold and the reopening.
+- Give short turns a shorter clock. A longer jump can overshoot, hesitate and return one sheet silently. Only a long jump to an end warrants closing and reopening. The first notes escape from selected moving leaves. A final pair crosses the margins on the pullback. Clear every note before the cover takes focus, including the hold and return. Carry monochrome notes along cubic Bézier curves beyond the crop and leave the gold to dust.
+- Schedule the strongest paper transient at the upright crossing. Suppress the small corrective return. Follow camera speed for air sounds. A resize sound belongs to a measured change in panel height, even if a dozen keystrokes leave the height unchanged.
+
+## Ink and daylight
+
+**Ink in the image viewer.** Freeze the outgoing image with its actual zoom, translation and rotation before the viewer resets it. Decode the incoming image. Place both prints in viewer coordinates and grow a single field of irregular drops, seeded once per transition. For mask coverage m use old × (1 − m) + new × m. In Canvas 2D use destination-out on the old print, destination-in on the new and lighter to add the premultiplied components. Stacking the two partial alphas with source-over leaks the dark backdrop and looks like a burnt outline. Fill the corners before returning to the live image. Test mismatched aspect ratios, failed decoding, rapid navigation and a click on the empty backdrop.
+
+**Sunrise and sunset.** Translate the reference into a direction and a pace. Hold both theme snapshots in place, keep their original colors and move a broad curved mask over the dark one. Reverse the motion for dawn. The landscape illustration distracted from reading and the color filters tinted artwork. Compare the halfway frame as well as both ends. See [Codrops on stationary content under a moving reveal](https://tympanus.net/codrops/2019/04/18/how-to-create-and-animate-rotated-overlays/).
+
+**Handoff checks.** Reserve the scrollbar gutter before measuring. Paint the home background across the viewport. Compare the article and navigation coordinates before, during and after a lock with a wide classic scrollbar. Exercise pointer, hover, Tab, route capture and search shortcuts separately. Keep mute available. Restore interaction on completion, cancellation and renderer failure. Check a narrow desktop separately from a tablet with a trackpad. Honor reduced motion and provide a direct route when WebGL is unavailable.
+
+## Review the shot
+
+### Paper, leather and type
+
+Read the object from both sides. Draw a table of physical surfaces before adding another sheet. In Ocarina the full turn ends with the printed article, its reverse, the board lining and the exterior. The reverse and article share a sheet. The lining and exterior share a board. Check that their maps remain upright in both directions. Keep a passing article’s vignette off the lining and the inscriptions.
+
+- Look at [leather turn-ins](https://cool.culturalheritage.org/don/dt/dt3860.html) and [doublures](https://cool.culturalheritage.org/don/dt/dt1074.html). The leather wraps the edges. A flexible joint runs along the spine. Mirror its placement at the opposite end. Paint the corner reinforcements, seams and tooling once in board coordinates. Give the rim real depth and inspect it edge-on. A frame should show the joint even when the camera crops most of the panel.
+- Pull localized titles from the same wording as the printed book. Check accents, apostrophes and Cyrillic in the actual face. Load the display font while the previous leaves turn and discard late results from an obsolete scene. Measure the longest line and fit the block as a unit. Preserve the two lines of smaller print under the handwritten motto.
+- Treat a small maker’s mark as ink. Anchor its top to the last baseline, preserve its aspect ratio and check its contrast at the smallest projected size in each theme. A fixed overlay would slide off when the paper curls. Keep the mark out of the article, PDF and short turns.
+
+### Timing secondary gestures
+
+Select two or three different leaves across the moving stack on a full jump. Track each by identity as the indices shift. At the chosen lift, read a vertex on the free edge after deformation, apply the mesh world matrix, then project through the current camera. Convert normalized device coordinates to the local stage using x = (1 + xNDC) / 2 and y = (1 − yNDC) / 2. Start the free Bézier path there. The particle should separate from the page as soon as it escapes.
+
+The early version used looping notes for the entire cover shot. Short, single flights leave room to look at the book. In this implementation each lasts about 0.83–1.14 seconds, cut short if the camera reaches the cover sooner. The last pair fades before the end of the outward camera movement. Check that no notes remain at closure, on the hold or during reopening. Dust can linger at a lower contrast. Reserve gold for dust and use monochrome notes. Choose the randomness once, then advance by elapsed time.
+
+### Test different failure modes
+
+| Check | What it catches | What still needs observation |
+| --- | --- | --- |
+| Simulate all 56 directed trips among eight articles at 20, 30, 60 and 120 frames per second | Missing landings, extra sheets, incorrect cue counts and particles surviving the hold | Actual text, texture orientation, depth conflicts and legibility |
+| Inspect frames during lift, retreat, closure, hold, reopening and handoff | Duplicate faces, a moving signature, a flash at the edge, a cover too small for the sheet | Dropped frames between captures and sound timing |
+| Test a classic gutter of 18 pixels and an overlay scrollbar, including viewer and theme locks | Content shifts hidden by one browser configuration | Native Windows behavior and real touch devices |
+| Test search by click and shortcut, resize it by typing, then close it immediately | Late loading, repeated sounds at a fixed height and a lingering backdrop | Perceived loudness on speakers and headphones |
+| Test zoom limits, reset twice, drag then reset, mute during a turn and open the language menu by hover | Sounds on ineffective controls, blocked mute and hover bypassing a click lock | Focus recovery and audio preferences on the reader’s own device |
+
+The 224 cases are a simulation matrix. Keep its assumptions next to the results. Recheck short trips to both ends whenever the cover sequence changes. Check long trips in both languages and both themes, then reduced motion, narrow desktop and touch. Never infer visual approval from a passing build.
+
+## Zoom during a turn
+
+The original layout signature treated a changed viewport as a reason to close the scene. Browser zoom changed that signature too. The useful distinction was between a new view of the same action and an action that no longer has a destination.
+
+On a reflow, keep the current leaves, velocities, camera progress and audio clock. Remeasure the article between the visible panels. Update the drawing buffer, camera aspect and projection together. Each pending screenshot retains the crop measured when it was requested. Keep the board dimensions fixed throughout the gesture. Rebuilding the mesh to match the viewport stretched the book horizontally even though the scene stayed alive. Change the camera framing instead. Fit the full object during the wide shot and fill the reading area on return. Apply the inverse crop to the refreshed destination snapshot so the text lands on its live coordinates.
+
+Compare the same pose across breakpoints. In Chromium, emulated zoom at 67%, 100% and 125% changed the stage aspect from 0.94 to 1.41 to 1.97. The cover texture stayed at 1.41. Captures of the rendered scene also showed the full cover and circular dial at each size. A texture check alone missed the sidebar sliding over the canvas. Check the final panel bounds and local navigation bar too. Native keyboard zoom, pinch zoom and other engines remain separate checks.
+
+### Two failures a viewport test missed
+
+On “First steps”, compare the warning sign and both book icons. In Chromium the live paragraph and an unscaled SVG copy agreed. Drawing the SVG at twice its size shrank the painted emoji while the next letter stayed put. Measure both the visible gap and the text origin. A margin adjustment would move the letter. Drawing a replacement bitmap only in the temporary copy still changed its size on departure in Brave on macOS. For a small known vocabulary, print the same inline vector at the same em size and baseline in every state. Keep the Unicode text for copying and assistive technology. Compare the outgoing live line with the first flat rendered frame, then compare the incoming print with the live destination. Check both pixel densities.
+
+Native browser zoom exercises paths that viewport emulation misses. In Brave, going from 100% to 50% left the title at the correct coordinates but changed its advance from 283 to 300 CSS pixels. Compare a text range with automatic optical sizing enabled and disabled. A variable font can select a different optical size inside the SVG despite identical computed font sizes. Pin its optical axis consistently if the experiment confirms the mismatch.
+
+At the same zoom, the camera and scroll checks passed while an old large print surrounded the smaller new one. Check the actual composite at the start of the fade. When texture dimensions change, allocate fresh GPU storage, upload the replacement and release the old map. Size the print for the crop the camera will expand. A second zoom based only on the viewport ratio can add a visible pulse after the lens already compensated.
+
+A resized cover can fit perfectly while the underlying article has scrolled down. For a plain link, capture the destination in document coordinates, scroll the hidden page back to its origin and match the last camera crop to the visible article. Check the actual heading position again after unlocking. Follow [the handoff sequence](scene-review.md#check-the-handoff) for late zoom and history tests.
+
+## Small marks on a moving surface
+
+Read an inscription at the projected size. Test the longest formula and a non-symmetric character on each face. Check a theme-dependent mark after switching themes without reloading. In this example the front swaps a sun for a moon while the reverse keeps a distinct set of seals. Stable grain belongs in surface coordinates. A moving highlight depends on the viewing angle. Keeping them separate makes it easier to diagnose a crawling texture or a mirrored stamp.
+
+## Comparing two versions
+
+When a detail seems to have disappeared, compare the same gesture, viewport, theme and camera phase in both builds. A temporary `git worktree` can isolate an older version. Read [gitflow](../../gitflow/SKILL.md#no-dead-branch) before using it. Installing dependencies there can change the shared repository’s hooks. Check `core.hooksPath` before and after the comparison and remove the temporary checkout when finished. Record the build identifier on each capture so a cached page cannot impersonate the new build.

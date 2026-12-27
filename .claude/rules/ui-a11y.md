@@ -17,4 +17,4 @@ paths:
 - **Refs & handlers**: compose own `ref` and event handlers alongside caller props (`useSharedRef`, checked by `tooling/boundaries/own-handlers.ts`); never query the DOM from React components (`figatellultimate/react-no-dom-queries`) or use environment detection (`useSyncExternalStore` instead).
 - **Honest scope**: never report a real screen reader or real phone as verified unless the user tested it.
 
-See `.claude/skills/animation/SKILL.md` for motion physics and `.claude/skills/report-dashboards/SKILL.md` for CI dashboards.
+For static graphics, typography, transitions and canvas handoffs, follow the visual checks in `.claude/skills/animation/references/scene-review.md`. See `.claude/skills/animation/SKILL.md` for motion physics and `.claude/skills/report-dashboards/SKILL.md` for CI dashboards.

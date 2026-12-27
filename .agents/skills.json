@@ -17,7 +17,7 @@
       "name": "animation",
       "path": ".claude/skills/animation/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever building or fixing UI motion, transitions, `@figatellultimate/visual-effects`, or page-turn flicker/jumps."
+      "description": "Use this skill whenever designing, implementing or debugging visual composition, typography, illustrations, UI motion, transitions, 3D scenes or `@figatellultimate/visual-effects`."
     },
     {
       "name": "architecture-review",
