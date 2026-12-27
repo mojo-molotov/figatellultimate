@@ -575,6 +575,42 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it.each([1, 7, 190])('fits whole treads around the closed belt for %i batches', async (count) => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    const batches = Array.from({ length: count }, (_, index) => ({
+      number: index + 1,
+      kind: 'batch',
+      state: 'merged',
+    }));
+
+    page.write(renderGitflowDashboard({ steps: batches }) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const panel = page.getElementById('panel-batches');
+    const belt = panel?.querySelector('.flow-belt');
+    const width = Number(panel?.querySelector('.flow-svg')?.getAttribute('width'));
+
+    expect(width).toBeGreaterThan(32);
+    expect(belt?.getAttribute('d')).toBe(`M16 134H${String(width - 16)}a10 10 0 0 1 0 20H16a10 10 0 0 1 0 -20Z`);
+
+    const [dash = 0, gap = 0] = (belt?.getAttribute('stroke-dasharray') ?? '').split(' ').map(Number);
+    const pitch = dash + gap;
+    const repeats = (2 * (width - 32) + 20 * Math.PI) / pitch;
+
+    expect(pitch).toBeCloseTo(12, 0);
+    expect(dash).toBeCloseTo(3 * gap);
+    expect(repeats).toBeCloseTo(Math.round(repeats), 8);
+    expect(belt?.getAttribute('style')).toBe(`--pitch:${String(pitch)}px`);
+    expect(panel?.querySelectorAll('.tread')).toHaveLength(0);
+    expect(panel?.querySelectorAll('.rollers').length).toBeGreaterThan(0);
+    await window.happyDOM.close();
+  });
+
   it('gives the commit each train and each batch left, says which are not there yet, and lists what was refused', async () => {
     const window = new Window({
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
@@ -702,7 +738,9 @@ describe('the gitflow dashboard', () => {
     const loops = [...style.matchAll(/animation:flow-(\w+)/g)].map(([, name]) => name);
     const drawings = [...style.matchAll(/--tile:(\d+)px;--drawn:url\([^)]*\) 0 0\/(\d+)px/g)];
 
-    expect(new Set(loops)).toEqual(new Set(['pass', 'roll', 'ride', 'turn', 'puff', 'climb']));
+    expect(new Set(loops)).toEqual(new Set(['pass', 'tread', 'roll', 'ride', 'turn', 'puff', 'climb']));
+    expect(style).toContain('@keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}');
+    expect(style).toContain('.flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}');
     // Before the first of these blocks, a style may give a duration or a direction, never a movement.
     expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
     // What passes goes on by the width of its own tile: any other width would show as a jump.

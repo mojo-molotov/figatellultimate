@@ -126,7 +126,15 @@ const WINDOWS = tile(320, 60, 'M60 50V10h70V50ZM95 10V50M60 30h70M220 50V10h70V5
 const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
 
 /** All that loops on this page, which its button pauses. */
-const LOOPS = ['.flow-scene i', '.flow-ground i', '.flow-ride', '.flow-spokes', '.flow-puff', '.flow-arrow.open'];
+const LOOPS = [
+  '.flow-scene i',
+  '.flow-ground i',
+  '.flow-belt',
+  '.flow-ride',
+  '.flow-spokes',
+  '.flow-puff',
+  '.flow-arrow.open',
+];
 
 const GITFLOW_STYLE = `
 @media(max-width:639px){
@@ -151,9 +159,6 @@ const GITFLOW_STYLE = `
 .flow-scene .windows{--tile:320px;--drawn:${WINDOWS};top:34px;height:60px}
 .flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
-.flow-ground .tread{--tile:12px;--drawn:none;--time:1.2s;--ink:repeating-linear-gradient(90deg,var(--fg-soft) 0 9px,transparent 9px 12px);height:2px}
-.flow-ground .tread.over{top:0;animation-direction:reverse!important}
-.flow-ground .tread.under{bottom:0}
 .flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
 .flow-chain{position:absolute;inset:0 16px;overflow:hidden}
 .flow-puff{fill:var(--bg);stroke:var(--fg-soft);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
@@ -248,6 +253,8 @@ const GITFLOW_STYLE = `
 @media(min-width:1024px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr)}}
 @media(prefers-reduced-motion:no-preference){
 .flow-scene i:not(.windows),.flow-ground i{animation:flow-pass var(--time) linear infinite}
+.flow-belt{animation:flow-tread 1.2s linear infinite}
+@keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}
 .flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}
 .rides .flow-ride{animation:flow-ride var(--beat,1.2s) ease-in-out var(--from,0s) infinite}
 .rides .flow-spokes{animation:flow-turn var(--turn,1.6s) linear infinite}
@@ -1661,7 +1668,7 @@ function flowStrip(
 
 /**
  * What runs along a whole drawing, in lengths side by side that move together: Safari leaves holes in one that moves
- * and is twenty thousand pixels wide. A length holds whole tiles of 12, 16 and 26 pixels.
+ * and is twenty thousand pixels wide. A length holds whole tiles of 16 and 26 pixels.
  */
 function flowLengths(rt: Pick<DashRuntime, 'el'>, name: string, width: number): readonly HTMLElement[] {
   const length = 1248;
@@ -1895,11 +1902,17 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
     return node;
   };
 
+  // Fit whole treads to two straight runs and two semicircles. Safari overestimates pathLength on wide belts,
+  // so set the dash and gap directly, keeping their 3:1 ratio and a pitch close to 12 pixels.
+  const perimeter = 2 * (width - 32) + 20 * Math.PI;
+  const pitch = perimeter / Math.round(perimeter / 12);
+
   const ground = [
-    // The two ends alone: between them, the treads are the outline.
     rt.svg('path', {
       class: 'flow-belt',
-      d: `M16 ${String(belt)}a10 10 0 0 0 0 20M${String(width - 16)} ${String(belt)}a10 10 0 0 1 0 20`,
+      d: `M16 ${String(belt)}H${String(width - 16)}a10 10 0 0 1 0 20H16a10 10 0 0 1 0 -20Z`,
+      'stroke-dasharray': `${String(pitch * 0.75)} ${String(pitch * 0.25)}`,
+      style: `--pitch:${String(pitch)}px`,
     }),
     ...parcels.map(({ number, x, size }) => {
       const step = steps.find((one) => one.number === number);
@@ -1967,12 +1980,8 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   const chain = rt.el('div', 'flow-chain');
 
   track.style.cssText = `top:${String(belt - 12 - 1)}px;height:22px;min-width:0`;
-  chain.append(
-    // Whole ones only: the belt ends where its last parcel does.
-    ...flowLengths(rt, 'rollers', Math.floor((width - 32) / 26) * 26),
-    ...flowLengths(rt, 'tread over', width - 32 + 12),
-    ...flowLengths(rt, 'tread under', width - 32 + 12),
-  );
+  // Whole rollers only: the belt ends where its last parcel does.
+  chain.append(...flowLengths(rt, 'rollers', Math.floor((width - 32) / 26) * 26));
   track.append(chain);
   panel.append(
     flowStrip(rt, steps, {

@@ -80,3 +80,9 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-27
 - evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. A supplementary matrix of one to eight passes with 1, 8 or 24 findings gave 108 more lines. All fit in Chromium and WebKit in both themes at 320, 360, 768 and 1280 CSS pixels.
 - redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts and open the Reviews tab. Compare each line with the source pass number and count, and the top coordinates of all dots in the line. After resizing from desktop to phone the first synchronous document width included overflow before the tab controls settled. After three animation frames the page and review rows fit.
+
+## Safari overestimated the length of a wide SVG belt
+- date: 2026-12-27
+- evidence: Safari 27.3.1 measured 42607.914 for two 21272-pixel runs and two radius-10 semicircles (42606.832 analytically). Normalizing with pathLength misplaced gaps near the closing arc. Setting stroke-dasharray and the animated offset directly from the perimeter gave zero mismatches in Safari, Firefox and Chromium.
+- redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts with Gitflow run 45 or 190 synthetic batches. Pause the belt animation at 100 ms increments through 1200 ms. Compare isPointInStroke with the distance modulo the dash period at both arcs, the straight runs and midpoint. Skip points within 0.4 units of a dash edge. Repeat with CSS zoom at 100%, 125% and 200%.
+- stale when: Safari changes its SVG length calculation.
