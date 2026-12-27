@@ -123,6 +123,8 @@ export interface ReportMeta {
   /** ISO date of the publication. */
   readonly published?: string | undefined;
   readonly counts?: Counts | undefined;
+  /** Distinct runners with results in this CI run. */
+  readonly environments?: number | undefined;
   /** The share of lines covered (the CI's), in percent, and where its report is. */
   readonly coverage?: { readonly lines: number; readonly href: string } | undefined;
   /** The share of the roadmap's issues closed (the roadmap's), in percent. */
@@ -317,6 +319,12 @@ td { padding: 6px 24px 6px 0; vertical-align: top; white-space: nowrap; }
 .image-files td { vertical-align: middle; }
 .muted { color: var(--muted); }
 .count, .coverage { display: block; }
+.environments { display: block; width: fit-content; padding: 0 0.55em; border: 1px solid var(--rule); border-radius: 1em; font-size: 0.9em; }
+.env-short { display: none; }
+@media (max-width: 64rem) {
+  .env-long { display: none; }
+  .env-short { display: inline; }
+}
 .count::before { content: '●'; margin-right: 6px; }
 /* The coverage's mark: a half-filled circle, the dots' width, in grey (it is no test's status). */
 .coverage::before { content: '◑'; margin-right: 6px; color: var(--muted); }
@@ -695,6 +703,7 @@ function countsCell(
   counts: Counts | undefined,
   coverage: ReportMeta['coverage'],
   completion?: ReportMeta['completion'],
+  environments?: number,
 ): string {
   const lines = KINDS.flatMap((kind) => {
     const n = counts?.[kind] ?? 0;
@@ -716,7 +725,16 @@ function countsCell(
           `<span class="count gauge-${gaugeTone(completion)}" title="${String(completion)}% of the issues closed">${String(completion)}%<span class="sr"> of the issues closed</span></span>`,
         ];
 
-  const all = [...lines, ...covered, ...completed];
+  const suffix = environments === 1 ? '' : 's';
+  const label = `${String(environments)} environment${suffix}`;
+
+  const badge = environments
+    ? [
+        `<span class="environments"><span class="sr">${label}</span><span aria-hidden="true" class="env-long">${label}</span><span aria-hidden="true" class="env-short">${String(environments)} env${suffix}</span></span>`,
+      ]
+    : [];
+
+  const all = [...lines, ...badge, ...covered, ...completed];
 
   return all.length === 0 ? DASH : all.join('');
 }
@@ -741,7 +759,7 @@ export function renderIndex(reports: readonly ReportMeta[]): string {
       (report) => `<tr>
 <td><a href="${escape(report.family)}/">${DASHBOARD_FAMILIES.has(report.family) ? KIND_DASHBOARD : KIND_ALLURE}${escape(report.family === 'macos' ? `${report.title}/` : `${report.family}/`)}</a></td>
 <td>${escape(runDate(report.published))}</td>
-<td>${countsCell(report.counts, report.coverage, report.completion)}</td>
+<td>${countsCell(report.counts, report.coverage, report.completion, report.family === 'ci' ? report.environments : undefined)}</td>
 <td>${report.commit === undefined ? DASH : link(report.commit.sha, report.commit.url)}</td>
 <td>${report.run === undefined ? DASH : link(`#${report.run.number}`, report.run.url)}</td>
 <td>${report.frequency === undefined ? DASH : escape(report.frequency)}</td>
@@ -1114,6 +1132,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
   const number = text(field(field(recorded, 'run'), 'number'));
   const runUrl = safeHref(text(field(field(recorded, 'run'), 'url')));
   const lines = field(field(recorded, 'coverage'), 'lines');
+  const environments = count(field(recorded, 'environments'));
   const completion = field(recorded, 'completion');
   const coverageHref = safeHref(text(field(field(recorded, 'coverage'), 'href')));
 
@@ -1128,6 +1147,7 @@ export function metaOf(recorded: unknown, family: string): ReportMeta | undefine
     frequency: text(field(recorded, 'frequency')),
     published: text(field(recorded, 'published')),
     counts,
+    ...(family === 'ci' && Number.isSafeInteger(environments) && environments > 0 ? { environments } : {}),
     coverage: typeof lines === 'number' && coverageHref !== undefined ? { lines, href: coverageHref } : undefined,
     completion: typeof completion === 'number' && completion >= 0 && completion <= 100 ? completion : undefined,
     commit: sha === undefined || commitUrl === undefined ? undefined : { sha, url: commitUrl },
@@ -1433,7 +1453,8 @@ if (import.meta.main) {
         now,
       });
 
-      writeMetadata(site, meta);
+      // Allure lists every configured runner, even on a reduced matrix.
+      const environments = new Set<string>();
 
       if (family === 'ci' && values.report !== undefined && existsSync(values.report)) {
         const resultsPath = join(values.report, 'test-results.json');
@@ -1442,6 +1463,16 @@ if (import.meta.main) {
         const testResults: unknown = existsSync(resultsPath)
           ? JSON.parse(readFileSync(resultsPath, 'utf8'))
           : undefined;
+
+        const results = field(testResults, 'byId');
+
+        if (typeof results === 'object' && results !== null) {
+          for (const result of Object.values(results)) {
+            const id = text(field(result, 'environment'))?.trim();
+
+            if (id && id !== 'default') environments.add(id);
+          }
+        }
 
         const readDetail = (id: string): unknown => {
           if (!/^[a-zA-Z0-9_-]+$/.test(id)) return undefined;
@@ -1462,6 +1493,7 @@ if (import.meta.main) {
         writeFileSync(join(values.report, DIGEST_FILE), `${serializeDigest(digest)}\n`);
       }
 
+      writeMetadata(site, environments.size ? { ...meta, environments: environments.size } : meta);
       break;
     }
 
