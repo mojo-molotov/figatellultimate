@@ -235,15 +235,16 @@ const GITFLOW_STYLE = `
 .pipe-range::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
 .pipe-date{align-self:center;font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
 .pass-list{display:grid;gap:4px;margin-top:16px}
-.pass-row{display:grid;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--border-soft)}
-.pass-dots{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
-.pass{display:flex;flex-wrap:wrap;gap:4px;font:500 12px var(--mono);color:var(--muted)}
-.pass+.pass{padding-left:14px;border-left:1.5px solid var(--border)}
-.pass i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
-.pass i.none{background:none;border:1.5px solid var(--ok)}
-.pass-row .mono{font-size:13px;white-space:nowrap}
+.pass-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 16px;padding:12px 0;border-bottom:1px solid var(--border-soft)}
+.pass-dots{display:grid;gap:6px}
+.pass{display:grid;grid-template-columns:9ch minmax(0,1fr);align-items:center;gap:8px;font:500 13px var(--mono);color:var(--fg-soft)}
+.pass-marks{display:grid;grid-template-columns:repeat(24,minmax(0,9px));gap:3px}
+.pass i{aspect-ratio:1;border-radius:50%;background:var(--g-core)}
+.pass:nth-child(even) i{background:var(--g-kit)}
+.pass:first-child i{background:var(--accent)}
+.pass-row .mono{font-size:13px;overflow-wrap:anywhere}
 .pass-text{font:500 13px var(--mono);font-variant-numeric:tabular-nums}
-@media(min-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-row{grid-template-columns:170px minmax(0,1fr) auto;align-items:center}}
+@media(min-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-row{grid-template-columns:170px minmax(0,1fr)}.pass-text{grid-column:2}}
 @media(min-width:1024px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr)}}
 @media(prefers-reduced-motion:no-preference){
 .flow-scene i:not(.windows),.flow-ground i{animation:flow-pass var(--time) linear infinite}
@@ -260,7 +261,7 @@ const GITFLOW_STYLE = `
 @keyframes flow-puff{0%{opacity:0;transform:scale(.4)}15%{opacity:.9}100%{opacity:0;transform:translate(-30px,-15px) scale(1.5)}}
 }
 @media(prefers-reduced-motion:no-preference){.new{animation:pipe-in .4s ease-out}@keyframes pipe-in{from{opacity:0;transform:translateY(-6px)}}}
-@media(forced-colors:active){.pass i{background:CanvasText}.pipe-area path{fill:none}}
+@media(forced-colors:active){.pass-list .pass i{background:CanvasText}.pipe-area path{fill:none}}
 .flow-printed{display:none}
 @media print{.flow-svg.picking .flow-node{opacity:1}.flow-frame:has(+.flow-printed){display:none}.flow-printed{display:block}}
 `;
@@ -2009,29 +2010,37 @@ function mountFlowReviews(rt: DashRuntime, raw: unknown): void {
 
     dots.setAttribute('aria-hidden', 'true');
 
-    for (const { findings } of passes) {
-      const pass = rt.el('span', 'pass');
+    for (const { pass, findings } of passes) {
+      const line = rt.el('span', 'pass');
 
-      for (let index = 0; index < (findings ?? 0); index += 1) pass.append(rt.el('i'));
+      line.append(rt.el('span', undefined, `Review ${pass}`));
 
-      if (findings === 0) pass.append(rt.el('i', 'none'));
+      if (findings === null) line.append('n/a');
+      else if (findings === 0) line.append('No findings');
+      else {
+        const marks = rt.el('span', 'pass-marks');
 
-      if (findings === null) pass.append('n/a');
+        for (let index = 0; index < findings; index += 1) marks.append(rt.el('i'));
 
-      dots.append(pass);
+        line.append(marks);
+      }
+
+      dots.append(line);
     }
 
-    row.append(
-      rt.el('span', 'mono', `#${String(step.number)} ${step.head.replace('train/', '')}`),
-      dots,
-      rt.el(
-        'span',
-        'pass-text',
-        passes.length === 0
-          ? 'Not reviewed yet'
-          : `${passes.map(({ findings }) => (findings === null ? 'n/a' : String(findings))).join(', then ')} ${passes.length === 1 && passes[0]?.findings === 1 ? 'finding' : 'findings'}`,
-      ),
-    );
+    const summary = rt.el('span', 'pass-text');
+
+    if (passes.length === 0) summary.append('Not reviewed yet');
+    else {
+      // The visible labels are part of the hidden drawing. Numbered passes can skip a number.
+      const names = passes.map(({ pass }) => `Review ${pass}`).join(', ');
+      const counts = passes.map(({ findings }) => (findings === null ? 'n/a' : String(findings))).join(', then ');
+      const unit = passes.length === 1 && passes[0]?.findings === 1 ? 'finding' : 'findings';
+
+      summary.append(rt.el('span', 'spoken', `${names}. `), `${counts} ${unit}`);
+    }
+
+    row.append(rt.el('span', 'mono', `#${String(step.number)} ${step.head.replace('train/', '')}`), dots, summary);
     bars.append(row);
   }
 
