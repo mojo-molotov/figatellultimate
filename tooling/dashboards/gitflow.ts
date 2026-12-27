@@ -152,7 +152,7 @@ const WORKSHOP = tile(
   ].join(''),
 );
 
-const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
+const HOOKS = tile(260, 30, 'M0 3H260');
 
 /** All that loops on this page, which its button pauses. */
 const LOOPS = [
@@ -193,7 +193,11 @@ const GITFLOW_STYLE = `
 .flow-scene .trees::before{background:var(--bg);mask:var(--solid)}
 .flow-scene .trees::after{background:var(--border);mask:var(--drawn)}
 .flow-scene .windows{--tile:1440px;--drawn:${WORKSHOP};top:28px;height:94px;translate:calc(-1*mod(var(--offset,0px),var(--tile)))}
-.flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
+.flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px;mask:none;background:none}
+.flow-scene .hooks::before{content:"";position:absolute;inset:0;background:var(--ink,var(--border-soft));mask:var(--drawn)}
+.flow-scene .hook{position:absolute;top:2px;width:14px;transform-origin:7px 1px;will-change:transform;fill:none;stroke:var(--ink,var(--border-soft));stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+:root[data-still] .flow-scene .hook{transform:none!important}
+@media(prefers-reduced-motion:reduce){.flow-scene .hook{transform:none!important}}
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
 .flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
 .flow-chain{position:absolute;inset:0 16px;overflow:hidden}
@@ -257,15 +261,15 @@ const GITFLOW_STYLE = `
 .pipe-stage h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font:600 14px/1.4 var(--sans)}
 .pipe-count{font:600 22px/1 var(--mono);font-variant-numeric:tabular-nums}
 .pipe-group{margin-top:12px;min-width:0}
-.pipe-group summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.pipe-group summary{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;min-height:44px;cursor:pointer;list-style:none}
 .pipe-group summary::-webkit-details-marker{display:none}
 .pipe-label{flex:1 0 100%;font:500 13px var(--sans);color:var(--fg-soft)}
 .pipe-label::before{content:'▸';margin-right:6px;color:var(--muted)}
 .pipe-group[open] .pipe-label::before{content:'▾'}
-.pipe-marks{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.pipe-marks{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;min-width:0}
 .pipe-parcel{display:flex;justify-content:center;flex:none;width:11px;height:11px;border:1px solid var(--fg-soft);border-radius:2px;background:var(--surface)}
 .pipe-parcel::before{content:'';height:5px;border-left:3px solid var(--fg-soft)}
-.pipe-car{position:relative;width:24px;height:14px;margin-bottom:6px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
+.pipe-car{position:relative;width:24px;height:14px;margin-bottom:5px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
 .pipe-car::after{content:'';position:absolute;left:2px;bottom:-6px;width:5px;height:5px;border-radius:50%;background:var(--fg-soft);box-shadow:12px 0 0 var(--fg-soft)}
 .pipe-engine{flex:none;margin-left:-3px;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
 .pipe-time{margin-bottom:20px}
@@ -1764,6 +1768,161 @@ function flowStrip(
 
         offset += travel / 2;
         wall.style.setProperty('--offset', `${String(offset)}px`);
+      },
+      { passive: true },
+    );
+  }
+
+  const hooks = scene.querySelector<HTMLElement>('.hooks');
+
+  if (hooks !== null) {
+    const tileWidth = 260;
+    const count = Math.max(8, Math.ceil(((scene.clientWidth || 1600) + tileWidth * 2) / tileWidth));
+
+    const pendulums: {
+      readonly el: SVGElement;
+      readonly delay: number;
+      readonly omega: number;
+      angle: number;
+      vel: number;
+    }[] = [];
+
+    const addHook = (left: number, viewBox: string, height: string, d: string): void => {
+      const hook = rt.svg('svg', {
+        class: 'hook',
+        viewBox,
+        width: '14',
+        height,
+        style: `left:${String(left)}px`,
+      });
+
+      hook.append(rt.svg('path', { d }));
+      hooks.append(hook);
+      pendulums.push({
+        el: hook,
+        delay: (pendulums.length % 5) * 45,
+        omega: 9.5 + (pendulums.length % 3) * 0.6,
+        angle: 0,
+        vel: 0,
+      });
+    };
+
+    for (let index = 0; index < count; index += 1) {
+      const base = index * tileWidth;
+
+      addHook(base + 63, '63 2 14 24', '24', 'M70 3V13a5 5 0 1 1-5 5');
+      addHook(base + 193, '193 2 14 20', '20', 'M200 3V9a5 5 0 1 1-5 5');
+    }
+
+    const zeta = 0.24;
+    const maxAngle = 28;
+    const maxImpulse = 260;
+    const maxDelay = 180;
+    const impulses: { readonly time: number; readonly value: number; readonly applied: Set<number> }[] = [];
+    let previous = 0;
+    let raf = 0;
+    let last = 0;
+
+    const isStill = (): boolean =>
+      document.documentElement.hasAttribute('data-still') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const reset = (): void => {
+      if (raf !== 0) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+
+      impulses.length = 0;
+      last = 0;
+
+      for (const one of pendulums) {
+        one.angle = 0;
+        one.vel = 0;
+        one.el.style.transform = '';
+      }
+    };
+
+    const tick = (now: number): void => {
+      if (isStill()) {
+        reset();
+
+        return;
+      }
+
+      const dt = last === 0 ? 1 / 60 : Math.min(Math.max((now - last) / 1000, 0), 0.05);
+
+      last = now;
+      let active = false;
+
+      for (let i = 0; i < pendulums.length; i += 1) {
+        const one = pendulums[i];
+
+        if (!one) continue;
+
+        for (const event of impulses) {
+          if (!event.applied.has(i) && now >= event.time + one.delay) {
+            event.applied.add(i);
+            one.vel += event.value;
+          }
+        }
+
+        const accel = -one.omega * one.omega * one.angle - 2 * zeta * one.omega * one.vel;
+
+        one.vel += accel * dt;
+        one.angle += one.vel * dt;
+
+        if (one.angle > maxAngle) {
+          one.angle = maxAngle;
+          one.vel = Math.min(0, one.vel);
+        } else if (one.angle < -maxAngle) {
+          one.angle = -maxAngle;
+          one.vel = Math.max(0, one.vel);
+        }
+
+        if (Math.abs(one.angle) < 0.05 && Math.abs(one.vel) < 0.05) {
+          one.angle = 0;
+          one.vel = 0;
+          one.el.style.transform = '';
+        } else {
+          one.el.style.transform = `rotate(${one.angle.toFixed(2)}deg)`;
+          active = true;
+        }
+      }
+
+      for (let j = impulses.length - 1; j >= 0; j -= 1) {
+        const event = impulses[j];
+
+        if (event && event.applied.size >= pendulums.length && now > event.time + maxDelay) impulses.splice(j, 1);
+      }
+
+      if (active || impulses.length > 0) raf = requestAnimationFrame(tick);
+      else {
+        raf = 0;
+        last = 0;
+      }
+    };
+
+    box.addEventListener(
+      'scroll',
+      () => {
+        const moved = box.scrollLeft - previous;
+
+        previous = box.scrollLeft;
+
+        if (isStill()) {
+          reset();
+
+          return;
+        }
+
+        if (Math.abs(moved) < 2) return;
+
+        const impulse = Math.max(-maxImpulse, Math.min(maxImpulse, -moved * 2.2));
+
+        impulses.push({ time: performance.now(), value: impulse, applied: new Set<number>() });
+
+        if (raf === 0) raf = requestAnimationFrame(tick);
       },
       { passive: true },
     );
