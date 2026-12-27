@@ -92,3 +92,9 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - evidence: run 45 at 390 px in Chromium, Firefox and WebKit. From 0 to 35,841 px and back, the sampled layer bounds covered the frame. A 100 px scroll shifted clouds, hills and trees by 10, 20 and 50 px. Paused and reduced motion held the offsets.
 - redo: render the published Gitflow JSON locally. Compare computed translate modulo each tile and layer bounds against the scene at both ends and after reversing.
 - stale when: tile sizes, motion or scroll handling change.
+
+## Train wheel changes leave the Batches roller frames unchanged
+- date: 2026-12-27
+- evidence: run 45 rendered in Chromium at 390 and 1280 px in both themes. All 16 Batches frame PNGs matched dev at 0, 300, 600 and 900 ms. Chromium, Firefox and WebKit rotated the small and selected train rims at 196 ms and dropped both rim and smoke animations under reduced motion.
+- redo: render the same Gitflow JSON on both branches. Pause frame animations via getAnimations with subtree enabled, set currentTime to each step and compare frame screenshots.
+- stale when: the roller timing, train drawing or motion controls change.

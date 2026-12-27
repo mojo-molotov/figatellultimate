@@ -131,7 +131,7 @@ const LOOPS = [
   '.flow-ground i',
   '.flow-belt',
   '.flow-ride',
-  '.flow-spokes',
+  '.flow-rim',
   '.flow-puff',
   '.flow-arrow.open',
 ];
@@ -163,9 +163,9 @@ const GITFLOW_STYLE = `
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
 .flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
 .flow-chain{position:absolute;inset:0 16px;overflow:hidden}
-.flow-puff{fill:var(--bg);stroke:var(--fg-soft);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
-.flow-spokes{fill:none;stroke:var(--fg-soft);stroke-width:1.25;transform-box:view-box}
-.flow-node.picked .flow-spokes{stroke:var(--accent-fg)}
+.flow-puff{fill:var(--fg-soft);opacity:0;pointer-events:none;transform-box:fill-box;transform-origin:bottom right}
+.flow-rim{fill:none;stroke:var(--fg-soft);stroke-width:1.25;transform-box:view-box}
+.flow-node.picked .flow-rim{stroke:var(--accent-fg)}
 .flow-branch{stroke:var(--fg-soft);stroke-width:3}
 .flow-lane{stroke:var(--border-soft);stroke-width:1}
 .flow-arrow{fill:none;stroke:var(--border);stroke-width:1.5}
@@ -259,7 +259,7 @@ const GITFLOW_STYLE = `
 @keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}
 .flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}
 .rides .flow-ride{animation:flow-ride var(--beat,1.2s) ease-in-out var(--from,0s) infinite}
-.rides .flow-spokes{animation:flow-turn var(--turn,1.6s) linear infinite}
+.rides .flow-rim{animation:flow-turn var(--turn,1.6s) linear infinite}
 .rides .flow-puff{animation:flow-puff 3.6s ease-out var(--from,0s) infinite}
 .flow-arrow.open{animation:flow-climb .9s linear infinite}
 @keyframes flow-climb{to{stroke-dashoffset:calc(var(--dash) - 8px)}}
@@ -267,7 +267,7 @@ const GITFLOW_STYLE = `
 @keyframes flow-roll{to{transform:translateY(-80px)}}
 @keyframes flow-ride{0%,46%,100%{transform:none}18%{transform:translateY(-1px)}30%{transform:translateY(.4px)}64%{transform:translateY(-.6px)}}
 @keyframes flow-turn{to{transform:rotate(1turn)}}
-@keyframes flow-puff{0%{opacity:0;transform:scale(.4)}15%{opacity:.9}100%{opacity:0;transform:translate(-30px,-15px) scale(1.5)}}
+@keyframes flow-puff{0%{opacity:0;transform:scale(.2)}12%{opacity:.65}34%{transform:translateY(-1px) scale(.85)}100%{opacity:0;transform:translate(-32px,-10px) scale(1.35)}}
 }
 @media(prefers-reduced-motion:no-preference){.new{animation:pipe-in .4s ease-out}@keyframes pipe-in{from{opacity:0;transform:translateY(-6px)}}}
 @media(forced-colors:active){.pass-list .pass i{background:CanvasText}.pipe-area path{fill:none}}
@@ -1703,17 +1703,38 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
   const wheel = (x: number, r: number): SVGElement => {
     const y = 110 - r;
 
-    const spokes = rt.svg('path', {
-      class: 'flow-spokes',
-      d: `M${String(x - r + 1)} ${String(y)}h${String(2 * r - 2)}M${String(x)} ${String(y - r + 1)}v${String(2 * r - 2)}`,
+    const rim = rt.svg('circle', {
+      class: 'flow-rim',
+      cx: String(x),
+      cy: String(y),
+      r: String(r - 2),
+      pathLength: '8',
+      'stroke-dasharray': '1 1',
       style: `transform-origin:${String(x)}px ${String(y)}px;--turn:${((2 * Math.PI * r) / 20).toFixed(2)}s`,
     });
 
     const both = rt.svg('g', {});
 
-    both.append(rt.svg('circle', { class: 'shape inner', cx: String(x), cy: String(y), r: String(r) }), spokes);
+    both.append(rt.svg('circle', { class: 'shape inner', cx: String(x), cy: String(y), r: String(r) }), rim);
 
     return both;
+  };
+
+  // The narrow tail starts at the chimney lip. Each curl widens as it drifts back over the cab.
+  const smoke = (x: number): SVGElement => {
+    const plume = rt.svg('g', { transform: `translate(${String(x)} 53)` });
+
+    for (const delay of [0, 1.2, 2.4]) {
+      plume.append(
+        rt.svg('path', {
+          class: 'flow-puff',
+          d: 'M0 0Q-1-4-7-4C-11-3-15-5-14-8Q-18-9-19-12Q-16-10-13-11C-10-15-5-13-5-10Q1-10 2 0Z',
+          style: `--from:-${String(delay)}s`,
+        }),
+      );
+    }
+
+    return plume;
   };
 
   // Each on its own beat, once or so a second, and none starting with its neighbor: together they would look like one.
@@ -1803,16 +1824,7 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
       x: x + 47,
       parts: [
         area(x, 94),
-        // The chimney's puffs, blown back over the train.
-        ...[0, 1, 2].map((puff) =>
-          rt.svg('circle', {
-            class: 'flow-puff',
-            cx: String(x + 58),
-            cy: '47',
-            r: '4',
-            style: `--from:-${String(puff * 1.2)}s`,
-          }),
-        ),
+        smoke(x + 59),
         ride(number, [
           rt.svg('path', { class: 'shape', transform: `translate(${String(x)} 2)`, d: locomotive() }),
           rt.svg('rect', { class: 'shape inner', x: String(x + 8), y: '57', width: '18', height: '13', rx: '2' }),
