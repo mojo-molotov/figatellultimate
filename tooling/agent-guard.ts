@@ -427,7 +427,10 @@ function withoutQuotedStarts(command: string): string {
 
 /** What the rules read of a command: what it runs, and no text it only carries. */
 function textOf(command: string): string {
-  const lines = command.replaceAll(/[\\`]\r?\n/g, ' ').replaceAll(/\n\s*\n/g, '\n');
+  const lines = command
+    .replaceAll(/\\\r?\n/g, ' ')
+    .replaceAll(/([ \t]|^)`\r?\n/gm, '$1 ')
+    .replaceAll(/\n\s*\n/g, '\n');
 
   return (
     withoutQuotedStarts(withoutMessages(withoutText(lines)))
