@@ -79,8 +79,8 @@ export interface FlowStep {
 }
 
 /** A tile of scenery, drawn in lines and repeated along the drawing; its color comes from the page's own. */
-function tile(width: number, height: number, d: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><path fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+function tile(width: number, height: number, d: string, fill: 'none' | '#000' = 'none'): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><path fill="${fill}" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
 
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0/${String(width)}px ${String(height)}px repeat-x`;
 }
@@ -92,17 +92,27 @@ const CLOUDS = tile(
   'M40 24a7 7 0 0 1 2-14a11 11 0 0 1 21-3a9 9 0 0 1 14 7a5 5 0 0 1-1 10ZM300 32a5 5 0 0 1 1-10a8 8 0 0 1 15-2a6 6 0 0 1 10 5a4 4 0 0 1-1 7Z',
 );
 
+// The back ridges end on the crests of the nearer slopes. Each pine starts at a point on its ridge.
 const HILLS = tile(
-  440,
+  1760,
   40,
-  'M0 39Q60 4 120 30Q170 2 230 26Q300 8 350 32Q400 20 440 39M150 17v-9m-4 4l4-7l4 7ZM262 17v-7m-3 3l3-6l3 6Z',
+  [
+    'M0 39Q120 11 240 39Q420 23 600 39Q700 7 800 39Q1000 19 1200 39Q1360 11 1520 39Q1640 15 1760 39',
+    'M120 25Q175 14 216 14T420 31M216 14V9M212 9l4-7l4 7Z',
+    'M420 31Q580 2 700 23',
+    'M700 23Q794 18 830 18T1000 29M830 18V12M825 12l5-9l5 9Z',
+    'M1000 29Q1130 -3 1360 25',
+    'M1360 25Q1440 16 1514 16T1640 27M1514 16V10M1510 10l4-7l4 7Z',
+  ].join(''),
 );
 
-const TREES = tile(
-  380,
-  46,
-  'M40 45V31M40 31q-11 0-9-9q-3-10 9-12q12 2 9 12q2 9-9 9ZM178 45v-8M168 37l10-13l10 13ZM171 27l7-11l7 11M306 45v-6M299 39l7-10l7 10ZM322 45V33M322 33q-8 0-7-7q-2-8 7-9q9 1 7 9q1 7-7 7Z',
-);
+// Closed crowns and separate trunks share one path for the outline and its opaque backing.
+const TREES = [
+  'M40 45V31M40 31q-11 0-9-9q-3-10 9-12q12 2 9 12q2 9-9 9Z',
+  'M178 45V37M168 37l7-10h-4l7-11l7 11h-4l7 10Z',
+  'M306 45V39M299 39l7-10l7 10Z',
+  'M322 45V33M322 33q-8 0-7-7q-2-8 7-9q9 1 7 9q1 7-7 7Z',
+].join('');
 
 /** Four steps of a roller's quarter turn, one under the other: its cross then looks the same, and it starts again. */
 const ROLLERS = tile(
@@ -121,8 +131,22 @@ const ROLLERS = tile(
     .join(''),
 );
 
-/** The windows of the workshop, which stay, and the hooks of its overhead rail, which pass. */
-const WINDOWS = tile(320, 60, 'M60 50V10h70V50ZM95 10V50M60 30h70M220 50V10h70V50ZM255 10V50M220 30h70');
+// Draw the whole wall once in the report. Every door meets the floor just above the conveyor.
+const WORKSHOP = tile(
+  1440,
+  94,
+  [
+    ...[45, 505, 665, 985, 1305].map((x) => `M${String(x)} 56V16h70v40ZM${String(x + 35)} 16V56M${String(x)} 36h70`),
+    // A tiny door beside the double loading doors.
+    'M213 91V69h14v22ZM222 80h1',
+    'M242 91V5h138v86ZM311 5V91M250 13h53v20h-53ZM319 13h53v20h-53ZM303 49v10M319 49v10',
+    // A round top and a porthole.
+    'M798 91V52a22 22 0 0 1 44 0V91ZM813 52a7 7 0 1 0 14 0a7 7 0 1 0-14 0M832 70h4',
+    // A rolling shutter.
+    'M1130 91V23h82v68ZM1130 34h82M1130 45h82M1130 56h82M1130 67h82M1130 78h82M1163 84h16',
+  ].join(''),
+);
+
 const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
 
 /** All that loops on this page, which its button pauses. */
@@ -152,13 +176,18 @@ const GITFLOW_STYLE = `
 .flow-frame.scenic{position:relative}
 .flow-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .flow-scene i,.flow-ground i{position:absolute;left:0;right:calc(-1*var(--tile));background:var(--ink,var(--border-soft));mask:var(--drawn)}
+#panel-trains .flow-scene,.flow-scene .windows{opacity:var(--report-motion,1)}
+.flow-puff{filter:opacity(var(--report-motion,1))}
 .flow-ground{position:absolute;left:0;min-width:100%;overflow:hidden;pointer-events:none}
 /* One extra tile for the loop, one for the scroll offset, even when traveling backward. */
 .flow-scene :is(.clouds,.hills,.trees){right:calc(-2*var(--tile));translate:calc(-1*mod(var(--travel,0px)*var(--share),var(--tile)))}
 .flow-scene .clouds{--share:.1;--tile:520px;--drawn:${CLOUDS};--time:260s;top:4px;height:34px}
-.flow-scene .hills{--share:.2;--tile:440px;--drawn:${HILLS};--time:110s;top:44px;height:40px}
-.flow-scene .trees{--share:.5;--tile:380px;--drawn:${TREES};--time:38s;--ink:var(--border);top:40px;height:46px;opacity:.7}
-.flow-scene .windows{--tile:320px;--drawn:${WINDOWS};top:34px;height:60px}
+.flow-scene .hills{--share:.2;--tile:1760px;--drawn:${HILLS};--time:440s;top:44px;height:40px}
+.flow-scene .trees{--share:.5;--tile:380px;--drawn:${tile(380, 46, TREES)};--solid:${tile(380, 46, TREES, '#000')};--time:38s;top:40px;height:46px;mask:none;background:none}
+.flow-scene .trees::before,.flow-scene .trees::after{content:"";position:absolute;inset:0}
+.flow-scene .trees::before{background:var(--bg);mask:var(--solid)}
+.flow-scene .trees::after{background:var(--border);mask:var(--drawn)}
+.flow-scene .windows{--tile:1440px;--drawn:${WORKSHOP};top:28px;height:94px;translate:calc(-1*mod(var(--offset,0px),var(--tile)))}
 .flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
 .flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
@@ -178,6 +207,7 @@ const GITFLOW_STYLE = `
 .flow-node:hover .shape{stroke:var(--accent)}
 .flow-node:focus-visible .shape{stroke:var(--accent);stroke-width:3}
 .flow-node.on .shape{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+#panel-trains .flow-node.on:not(.picked) .shape{fill:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .flow-node text.kind{font-size:10px;fill:var(--muted)}
 .flow-node.picked text.kind{fill:var(--accent-fg)}
 .flow-caption{font:500 11px var(--mono);fill:var(--muted)}
@@ -241,7 +271,9 @@ const GITFLOW_STYLE = `
 .pipe-range::-moz-range-track{height:2px;background:var(--fg-soft)}
 .pipe-range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-9px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
 .pipe-range::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
-.pipe-date{align-self:center;font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.pipe-controls{gap:6px}
+.pipe-controls .ctl-btn{padding-inline:8px;min-width:60px}
+.pipe-date{overflow-wrap:anywhere;font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
 .pass-list{display:grid;gap:4px;margin-top:16px}
 .pass-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 16px;padding:12px 0;border-bottom:1px solid var(--border-soft)}
 .pass-dots{display:grid;gap:6px}
@@ -255,6 +287,7 @@ const GITFLOW_STYLE = `
 @media(min-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-row{grid-template-columns:170px minmax(0,1fr)}.pass-text{grid-column:2}}
 @media(min-width:1024px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr)}}
 @media(prefers-reduced-motion:no-preference){
+:root[data-still]{--report-motion:0}
 .flow-scene i:not(.windows),.flow-ground i{animation:flow-pass var(--time) linear infinite}
 .flow-belt{animation:flow-tread 1.2s linear infinite}
 @keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}
@@ -725,8 +758,24 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   if (panel === null) return;
 
   const steps = flowSteps(rt, raw);
-  const moments = [...new Set(steps.map(({ mergedAt }) => mergedAt).filter((date) => date !== ''))].sort();
-  const waited = moments.map((moment) => pipelineAt(steps, moment).onDev.length);
+  const moments = steps.filter(({ mergedAt }) => mergedAt !== '').sort((a, b) => a.mergedAt.localeCompare(b.mergedAt));
+  const last = moments.length - 1;
+
+  // GitHub timestamps can tie. Keep later merges in the same second open until their own turn.
+  const snapshot = (at: number) => {
+    const when = moments[at]?.mergedAt;
+
+    if (when === undefined || moments[at + 1]?.mergedAt !== when) return pipelineAt(steps, when);
+
+    const later = new Set(moments.slice(at + 1).filter((step) => step.mergedAt === when));
+
+    return pipelineAt(
+      steps.map((step) => (later.has(step) ? { ...step, mergedAt: '' } : step)),
+      when,
+    );
+  };
+
+  const waited = moments.map((_, at) => snapshot(at).onDev.length);
   const most = Math.max(1, ...waited);
   const seen = new Set<number>();
   const opened = new Set<string>();
@@ -795,17 +844,18 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
   const stages = rt.el('div', 'pipe');
   const range = rt.el('input', 'pipe-range');
-  const date = rt.el('output', 'pipe-date');
+  const date = rt.el('p', 'pipe-date');
+
+  date.setAttribute('aria-live', 'polite');
+  const previous = rt.el('button', 'ctl-btn', 'Previous');
+  const next = rt.el('button', 'ctl-btn', 'Next');
   const play = rt.el('button', 'ctl-btn', 'Replay');
   let timer = 0;
 
   const draw = (at: number): void => {
     const isNow = at >= moments.length - 1;
 
-    const { toBoard, trains, aboard, onDev, toMain, batches, delivered } = pipelineAt(
-      steps,
-      isNow ? undefined : moments[at],
-    );
+    const { toBoard, trains, aboard, onDev, toMain, batches, delivered } = isNow ? pipelineAt(steps) : snapshot(at);
 
     const lastBatch = batches.at(-1);
     const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
@@ -887,17 +937,42 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
       seen.add(number);
 
     range.value = String(at);
-    date.textContent = isNow ? 'Now' : `${(moments[at] ?? '').slice(0, 16).replace('T', ' ')} (UTC)`;
+    const merge = moments[at];
+    const move = merge === undefined ? '' : `#${String(merge.number)} merged into ${merge.base}`;
+    const stamp = merge?.mergedAt.slice(0, 19).replace('T', ' ') ?? '';
+
+    date.textContent = merge === undefined ? 'Now' : `${isNow ? 'Now · Last merge' : stamp + ' UTC'} · ${move}`;
     range.setAttribute('aria-valuetext', `${date.textContent}, ${String(onDev.length)} waiting for a batch`);
+    previous.setAttribute('aria-disabled', String(at <= 0));
+    next.setAttribute('aria-disabled', String(at >= last));
+
+    if (timer === 0) play.textContent = at >= last ? 'Replay' : 'Play';
   };
 
   const stop = (): void => {
     window.clearInterval(timer);
     timer = 0;
-    play.textContent = 'Replay';
+    play.textContent = Number(range.value) >= last ? 'Replay' : 'Play';
   };
 
-  play.type = 'button';
+  for (const button of [previous, play, next]) button.type = 'button';
+
+  const step = (by: number): void => {
+    const at = Number(range.value) + by;
+
+    if (at < 0 || at > last) return;
+
+    stop();
+    date.setAttribute('aria-live', 'polite');
+    draw(at);
+  };
+
+  previous.addEventListener('click', () => {
+    step(-1);
+  });
+  next.addEventListener('click', () => {
+    step(1);
+  });
   play.addEventListener('click', () => {
     if (timer !== 0) {
       stop();
@@ -905,29 +980,38 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
       return;
     }
 
-    const last = moments.length - 1;
-    const stride = Math.max(1, Math.ceil(last / 160));
-    let at = Number(range.value) >= last ? 0 : Number(range.value);
+    date.setAttribute('aria-live', 'off');
+    let at = Number(range.value);
 
-    // As high as it will get, so that nothing under it moves meanwhile.
-    draw(waited.indexOf(most));
-    stages.style.minHeight = `${String(stages.offsetHeight)}px`;
-    seen.clear();
-    draw(at);
+    // Reserve room for the busiest queue before starting the replay.
+    if (at >= last) {
+      at = 0;
+      const peak = waited.indexOf(most);
+
+      if (peak >= 0) {
+        draw(peak);
+        stages.style.minHeight = `${String(stages.offsetHeight)}px`;
+      }
+
+      seen.clear();
+      draw(at);
+    }
+
     play.textContent = 'Pause';
     timer = window.setInterval(() => {
-      at = Math.min(last, at + stride);
+      at += 1;
       draw(at);
 
       if (at === last) stop();
-    }, 90);
+    }, 1500);
   });
 
   range.type = 'range';
   range.min = '0';
   range.max = String(Math.max(0, moments.length - 1));
-  range.setAttribute('aria-label', 'Date');
+  range.setAttribute('aria-label', 'Merge');
   range.addEventListener('input', () => {
+    date.setAttribute('aria-live', 'off');
     stop();
     draw(Number(range.value));
   });
@@ -953,10 +1037,14 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     rt.el('h2', undefined, 'Pipeline'),
     rt.el('p', 'card-note', 'Pull requests at each step. Move the slider to see an earlier date.'),
   );
-  ctls.append(date, play);
-  head.append(text, ctls);
+  ctls.classList.add('pipe-controls');
+  ctls.append(previous, play, next);
+  head.append(text);
+
+  if (last > 0) head.append(ctls);
+
   time.append(rt.el('p', 'card-note', `Changes waiting for a batch: ${String(most)} at most`), area, range);
-  card.append(head, ...(moments.length > 1 ? [time] : []), stages);
+  card.append(head, date, ...(last > 0 ? [time] : []), stages);
   draw(moments.length - 1);
 
   const exceptions = rt.el('section', 'card');
@@ -1648,6 +1736,34 @@ function flowStrip(
 
   scene.setAttribute('aria-hidden', 'true');
   scene.append(...strip.scene.map((name) => rt.el('i', name)));
+
+  const wall = scene.querySelector<HTMLElement>('.windows');
+
+  if (wall !== null) {
+    let previous = 0;
+    let offset = 0;
+
+    // Keep the baseline current even when still. The spare tile covers a full turn in either direction.
+    box.addEventListener(
+      'scroll',
+      () => {
+        const travel = box.scrollLeft - previous;
+
+        previous = box.scrollLeft;
+
+        if (
+          document.documentElement.hasAttribute('data-still') ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+          return;
+
+        offset += travel / 2;
+        wall.style.setProperty('--offset', `${String(offset)}px`);
+      },
+      { passive: true },
+    );
+  }
+
   strip.under.setAttribute('aria-hidden', 'true');
   strip.under.style.width = `${String(strip.width)}px`;
   box.append(strip.under, svg);
