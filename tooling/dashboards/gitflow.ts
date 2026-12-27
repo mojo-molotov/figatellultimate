@@ -121,8 +121,22 @@ const ROLLERS = tile(
     .join(''),
 );
 
-/** The windows of the workshop, which stay, and the hooks of its overhead rail, which pass. */
-const WINDOWS = tile(320, 60, 'M60 50V10h70V50ZM95 10V50M60 30h70M220 50V10h70V50ZM255 10V50M220 30h70');
+// Draw the whole wall once in the report. Every door meets the floor just above the conveyor.
+const WORKSHOP = tile(
+  1440,
+  94,
+  [
+    ...[45, 505, 665, 985, 1305].map((x) => `M${String(x)} 56V16h70v40ZM${String(x + 35)} 16V56M${String(x)} 36h70`),
+    // A tiny door beside the double loading doors.
+    'M213 91V69h14v22ZM222 80h1',
+    'M242 91V5h138v86ZM311 5V91M250 13h53v20h-53ZM319 13h53v20h-53ZM303 49v10M319 49v10',
+    // A round top and a porthole.
+    'M798 91V52a22 22 0 0 1 44 0V91ZM813 52a7 7 0 1 0 14 0a7 7 0 1 0-14 0M832 70h4',
+    // A rolling shutter.
+    'M1130 91V23h82v68ZM1130 34h82M1130 45h82M1130 56h82M1130 67h82M1130 78h82M1163 84h16',
+  ].join(''),
+);
+
 const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
 
 /** All that loops on this page, which its button pauses. */
@@ -158,7 +172,7 @@ const GITFLOW_STYLE = `
 .flow-scene .clouds{--share:.1;--tile:520px;--drawn:${CLOUDS};--time:260s;top:4px;height:34px}
 .flow-scene .hills{--share:.2;--tile:440px;--drawn:${HILLS};--time:110s;top:44px;height:40px}
 .flow-scene .trees{--share:.5;--tile:380px;--drawn:${TREES};--time:38s;--ink:var(--border);top:40px;height:46px;opacity:.7}
-.flow-scene .windows{--tile:320px;--drawn:${WINDOWS};top:34px;height:60px}
+.flow-scene .windows{--tile:1440px;--drawn:${WORKSHOP};top:28px;height:94px;translate:calc(-1*mod(var(--offset,0px),var(--tile)))}
 .flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
 .flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
@@ -1705,6 +1719,34 @@ function flowStrip(
 
   scene.setAttribute('aria-hidden', 'true');
   scene.append(...strip.scene.map((name) => rt.el('i', name)));
+
+  const wall = scene.querySelector<HTMLElement>('.windows');
+
+  if (wall !== null) {
+    let previous = 0;
+    let offset = 0;
+
+    // Keep the baseline current even when still. The spare tile covers a full turn in either direction.
+    box.addEventListener(
+      'scroll',
+      () => {
+        const travel = box.scrollLeft - previous;
+
+        previous = box.scrollLeft;
+
+        if (
+          document.documentElement.hasAttribute('data-still') ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+          return;
+
+        offset += travel / 2;
+        wall.style.setProperty('--offset', `${String(offset)}px`);
+      },
+      { passive: true },
+    );
+  }
+
   strip.under.setAttribute('aria-hidden', 'true');
   strip.under.style.width = `${String(strip.width)}px`;
   box.append(strip.under, svg);
