@@ -1,11 +1,11 @@
 /**
- * Boards a pull request on a train, or says why it waits:
+ * Boards one or more pull requests on a train, or says why they wait:
  *
- *     node tooling/train.ts <pull request> train/<date> [<sha that was read>]
+ *     node tooling/train.ts <pull request> [<pull request> ...] train/<date> [<sha that was read>]
  *
- *     GitHub (gh) ──> what is known of both ──> boardingProblems ──┬─ some ──> listed, nothing changed
- *                                                                  └─ none ──> target the train ──> squash, pinned
- *                                                                                    (back to its base when refused)
+ *     GitHub (gh) ──> check every PR up front ──> boardingProblems ──┬─ any ──> listed, nothing changed
+ *                                                                   └─ none ──> for each in order: target train ──> squash, pinned
+ *                                                                               (stop cleanly on refusal, back to its base)
  *
  * Key design decisions:
  *     - One command instead of steps copied from the gitflow skill: GitHub requires no check to join a train and runs
@@ -228,52 +228,45 @@ const viewOf = (gh: Gh, number: string): v.InferOutput<typeof pullRequest> =>
     JSON.parse(read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid'])),
   );
 
+/** Outcome of boarding a batch of pull requests on a train. */
+export interface BatchResult {
+  readonly boarded: readonly string[];
+  readonly failed: readonly { readonly number: string; readonly problems: readonly string[] }[];
+}
+
 /**
- * Boards a pull request on a train.
+ * Parses CLI arguments for single-PR (`<pr> <train> [<sha>]`) or multi-PR (`<pr1> [<pr2> ...] <train>`) boarding.
  *
- * @param number - The pull request's.
- * @param train - The branch of the train.
- * @param sha - The head that was read, when it was.
- * @param gh - Runs GitHub's command line: a seam for the tests.
- * @returns Why it did not board; nothing once it is merged in the train.
- * @throws When GitHub cannot be read before anything changed.
- *
- * @example
- * board('842', 'train/2026-12-22', undefined); // []
+ * @param args - Raw arguments after the script path.
+ * @returns Parsed PR numbers, train branch, and optional read SHA; `undefined` when invalid.
  */
-export function board(number: string, train: string, sha: string | undefined, gh: Gh = runGh): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid } = viewOf(gh, number);
+export function parseArgs(args: readonly string[]):
+  | {
+      readonly numbers: readonly string[];
+      readonly train: string;
+      readonly sha: string | undefined;
+    }
+  | undefined {
+  if (args.length < 2) return undefined;
 
-  if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already, its target being ${baseRefName}.`];
+  if (args.length === 3 && /^\d+$/.test(args[0]) && !/^\d+$/.test(args[1]))
+    return { numbers: [args[0]], train: args[1], sha: args[2] };
 
-  if (isWagon(headRefName) && baseRefName !== train)
-    return [
-      `It answers the review of ${baseRefName}, and would bring that branch's commits along: it boards no other.`,
-    ];
+  const numbers = args.slice(0, -1);
+  const train = args.at(-1);
 
-  if (sha !== undefined && sha !== headRefOid) return [`Its head is ${headRefOid}, not ${sha}: read it again.`];
+  if (train === undefined || !numbers.every((value) => /^\d+$/.test(value)) || /^\d+$/.test(train)) return undefined;
 
-  const aboard = v.parse(
-    v.array(v.object({ number: v.number(), headRefName: v.string() })),
-    JSON.parse(
-      read(gh, ['pr', 'list', '--base', train, '--state', 'merged', '--limit', '200', '--json', 'number,headRefName']),
-    ),
-  );
+  return { numbers, train, sha: undefined };
+}
 
-  const problems = boardingProblems({
-    head: headRefName,
-    train,
-    checks: checksOf(gh, number),
-    read: sha !== undefined,
-    files: compareFiles(gh, train, headRefOid),
-    passengers: aboard.map((passenger) => passenger.headRefName),
-    trainFiles: aboard
-      .filter((passenger) => !isWagon(passenger.headRefName))
-      .flatMap((passenger) => filesOf(gh, String(passenger.number))),
-  });
-
-  if (problems.length > 0) return problems;
-
+function mergePullRequest(
+  number: string,
+  train: string,
+  baseRefName: string,
+  headRefOid: string,
+  gh: Gh,
+): readonly string[] {
   const target = (base: string): Answer => gh(['pr', 'edit', number, '--base', base]);
   const targeted = baseRefName === train ? undefined : target(train);
 
@@ -320,22 +313,161 @@ export function board(number: string, train: string, sha: string | undefined, gh
   return [refused];
 }
 
-if (import.meta.main) {
-  const [number, train, sha] = process.argv.slice(2);
+/**
+ * Checks every candidate PR up front (including cumulative passenger and file limits), and boards them in order only
+ * when all pass preflight.
+ *
+ * @param numbers - The pull request numbers, in boarding order.
+ * @param train - The branch of the train.
+ * @param sha - The head that was read (only valid when boarding a single pull request).
+ * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @returns Which pull requests boarded and which failed with their reasons.
+ * @throws When GitHub cannot be read before anything changed.
+ */
+export function boardBatch(
+  numbers: readonly string[],
+  train: string,
+  sha: string | undefined,
+  gh: Gh = runGh,
+): BatchResult {
+  interface Candidate {
+    readonly number: string;
+    readonly baseRefName: string;
+    readonly headRefName: string;
+    readonly headRefOid: string;
+  }
 
-  if (number === undefined || !/^\d+$/.test(number) || train === undefined) {
-    process.stderr.write('Usage: node tooling/train.ts <pull request> train/<date> [<sha that was read>]\n');
+  const candidates: Candidate[] = [];
+  const failed: { number: string; problems: readonly string[] }[] = [];
+
+  let aboard: { number: number; headRefName: string }[] | undefined;
+  let cumulativePassengers: string[] = [];
+  let cumulativeTrainFiles: string[] = [];
+
+  for (const number of numbers) {
+    const { state, baseRefName, headRefName, headRefOid } = viewOf(gh, number);
+
+    if (state !== 'OPEN') {
+      failed.push({ number, problems: [`It is ${state.toLowerCase()} already, its target being ${baseRefName}.`] });
+      continue;
+    }
+
+    if (isWagon(headRefName) && baseRefName !== train) {
+      failed.push({
+        number,
+        problems: [
+          `It answers the review of ${baseRefName}, and would bring that branch's commits along: it boards no other.`,
+        ],
+      });
+      continue;
+    }
+
+    if (sha !== undefined && sha !== headRefOid) {
+      failed.push({ number, problems: [`Its head is ${headRefOid}, not ${sha}: read it again.`] });
+      continue;
+    }
+
+    if (aboard === undefined) {
+      aboard = v.parse(
+        v.array(v.object({ number: v.number(), headRefName: v.string() })),
+        JSON.parse(
+          read(gh, [
+            'pr',
+            'list',
+            '--base',
+            train,
+            '--state',
+            'merged',
+            '--limit',
+            '200',
+            '--json',
+            'number,headRefName',
+          ]),
+        ),
+      );
+      cumulativePassengers = aboard.map((passenger) => passenger.headRefName);
+      cumulativeTrainFiles = aboard
+        .filter((passenger) => !isWagon(passenger.headRefName))
+        .flatMap((passenger) => filesOf(gh, String(passenger.number)));
+    }
+
+    const files = compareFiles(gh, train, headRefOid);
+
+    const problems = boardingProblems({
+      head: headRefName,
+      train,
+      checks: checksOf(gh, number),
+      read: sha !== undefined,
+      files,
+      passengers: cumulativePassengers,
+      trainFiles: cumulativeTrainFiles,
+    });
+
+    if (problems.length > 0) failed.push({ number, problems });
+
+    if (!isWagon(headRefName)) {
+      cumulativePassengers.push(headRefName);
+      cumulativeTrainFiles.push(...files);
+    }
+
+    candidates.push({ number, baseRefName, headRefName, headRefOid });
+  }
+
+  if (failed.length > 0) return { boarded: [], failed };
+
+  const boarded: string[] = [];
+
+  for (const candidate of candidates) {
+    const problems = mergePullRequest(candidate.number, train, candidate.baseRefName, candidate.headRefOid, gh);
+
+    if (problems.length > 0) return { boarded, failed: [{ number: candidate.number, problems }] };
+
+    boarded.push(candidate.number);
+  }
+
+  return { boarded, failed: [] };
+}
+
+/**
+ * Boards a pull request on a train.
+ *
+ * @param number - The pull request's.
+ * @param train - The branch of the train.
+ * @param sha - The head that was read, when it was.
+ * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @returns Why it did not board; nothing once it is merged in the train.
+ * @throws When GitHub cannot be read before anything changed.
+ *
+ * @example
+ * board('842', 'train/2026-12-22', undefined); // []
+ */
+export function board(number: string, train: string, sha: string | undefined, gh: Gh = runGh): readonly string[] {
+  return boardBatch([number], train, sha, gh).failed[0]?.problems ?? [];
+}
+
+if (import.meta.main) {
+  const parsed = parseArgs(process.argv.slice(2));
+
+  if (parsed === undefined) {
+    process.stderr.write(
+      'Usage: node tooling/train.ts <pull request> [<pull request> ...] train/<date> [<sha that was read>]\n',
+    );
     process.exitCode = 2;
   } else {
     try {
-      const problems = board(number, train, sha);
+      const { boarded, failed } = boardBatch(parsed.numbers, parsed.train, parsed.sha);
 
-      for (const problem of problems) process.stderr.write(`#${number} does not board: ${problem}\n`);
+      for (const number of boarded) process.stdout.write(`#${number} is on ${parsed.train}.\n`);
 
-      if (problems.length > 0) process.exitCode = 1;
-      else process.stdout.write(`#${number} is on ${train}.\n`);
+      for (const { number, problems } of failed) {
+        for (const problem of problems) process.stderr.write(`#${number} does not board: ${problem}\n`);
+      }
+
+      if (failed.length > 0) process.exitCode = 1;
     } catch (error) {
-      process.stderr.write(`#${number} does not board: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.stderr.write(
+        `${parsed.numbers.map((number) => `#${number}`).join(', ')} does not board: ${error instanceof Error ? error.message : String(error)}\n`,
+      );
       process.exitCode = 1;
     }
   }
