@@ -15,6 +15,7 @@ Run from the repository's root with `pnpm <script>`. `pnpm check` already runs t
 | `knip` | unused files, exports and dependencies |
 | `lint` | the code's rules, the packages' roles |
 | `lint:packages` | the published exports and types (publint, attw) |
+| `project:audit` | missing issues, incomplete fields, orphaned cards, tracking plan drift, pending field updates and missing repository links in an offline snapshot |
 | `scan:agents` | what agents read here: hidden text, dangerous commands, files a tool runs by itself |
 | `scan:code` | security faults in the code (Semgrep) |
 | `scan:smells` | duplicated code, the most complex functions (Qlty) |

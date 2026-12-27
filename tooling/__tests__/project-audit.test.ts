@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatProjectAuditMarkdown, runProjectAudit } from '../project-audit.ts';
+import { formatProjectAuditMarkdown, renderProjectAudit, runProjectAudit } from '../project-audit.ts';
 import type { IssueFieldDiff, ProjectAuditResult, ProjectAuditSnapshot } from '../project-audit.ts';
 
 describe('project-audit', () => {
@@ -20,6 +20,19 @@ describe('project-audit', () => {
 
     expect(result.ok).toBe(true);
     expect(result.fieldDiffs).toEqual([]);
+    expect(renderProjectAudit(snapshot, 'summary')).toBe(
+      `## Project health
+
+| Check | Findings |
+| --- | ---: |
+| Open issues missing from the project | 0 |
+| Items missing required fields | 0 |
+| Orphaned items | 0 |
+| Tracking plans with drift | not checked |
+| Issues with pending field updates | 0 |
+| Projects missing repository links | not checked |
+`,
+    );
     expect(formatProjectAuditMarkdown(result)).toContain('No project drift');
   });
 
@@ -72,6 +85,15 @@ describe('project-audit', () => {
     expect(markdown).toContain('## Pending derived-field updates');
     expect(markdown).toContain('area: dx -> core');
     expect(markdown).not.toContain('priority');
+
+    const summary = renderProjectAudit(snapshot, 'summary');
+
+    expect(summary).toContain('| Open issues missing from the project | 1 |');
+    expect(summary).toContain('| Items missing required fields | 1 |');
+    expect(summary).toContain('| Orphaned items | 1 |');
+    expect(summary).toContain('| Tracking plans with drift | 1 |');
+    expect(summary).toContain('| Issues with pending field updates | 1 |');
+    expect(summary).not.toContain('wave-1');
   });
 
   it('includes repository link findings when projects are supplied in the snapshot', () => {
@@ -97,11 +119,18 @@ describe('project-audit', () => {
     expect(linked.ok).toBe(true);
     expect(linked.linkReport?.ok).toBe(true);
 
-    const floating = runProjectAudit({
+    const snapshot = {
       ...base,
       projects: [{ number: 9, title: 'Floating board', owner: 'mojo-molotov', linkedRepositories: [] }],
-    });
+    };
 
+    const floating = runProjectAudit(snapshot);
+    const summary = renderProjectAudit(snapshot, 'summary');
+
+    expect(summary).toContain('| Projects missing repository links | 1 |');
+    expect(summary).not.toContain('Floating board');
+    expect(summary).not.toContain('gh project link');
+    expect(() => renderProjectAudit(snapshot, 'sumary')).toThrow('Expected markdown, json or summary.');
     expect(floating.ok).toBe(false);
     expect(floating.linkReport?.findings).toHaveLength(1);
 
