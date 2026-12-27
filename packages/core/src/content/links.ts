@@ -29,7 +29,7 @@ import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
 import type { Entry } from './assemble.js';
 import { withoutCode } from './code.js';
-import { ADDRESS, LINK, LINK_LABEL, MARKDOWN_IMAGE } from './labels.js';
+import { addressOf, ADDRESS, LINK, LINK_LABEL, MARKDOWN_IMAGE } from './labels.js';
 import { termPagesOf } from './term-pages.js';
 
 /** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */
@@ -167,7 +167,7 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
 
       const groups = destination.exec(prose)?.groups;
 
-      check(groups?.['bare'] ?? groups?.['angle'] ?? '');
+      check(addressOf(groups));
     }
 
     for (const pattern of LINKS) {
