@@ -124,6 +124,7 @@ describe('checkProjectHealth', () => {
       ],
       projectItems: [
         { issueNumber: 20, fields: { Status: 'In Progress' } },
+        { issueNumber: 20, fields: { Status: 'In Progress' } },
         { issueNumber: 21, fields: { Status: 'In Progress' } },
       ],
       requiredFields: ['Status'],

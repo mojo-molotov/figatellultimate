@@ -96,7 +96,8 @@ const DEFAULT_STALE_CLAIM_DAYS = 14;
 const DEFAULT_STALE_CLAIM_EXEMPT_LABELS = Object.freeze(['state:blocked', 'user-testing']);
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-const sortNumbers = (values: Iterable<number>): readonly number[] => Object.freeze([...values].sort((a, b) => a - b));
+const sortNumbers = (values: Iterable<number>): readonly number[] =>
+  Object.freeze([...new Set(values)].sort((a, b) => a - b));
 
 /**
  * Checks a GitHub Project snapshot against repository issues and tracking plans without mutating state.
