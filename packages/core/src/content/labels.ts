@@ -45,13 +45,12 @@ export const ADDRESS: string = String.raw`\s*(?:(?:<(?<angle>[^<>\n]*)>|(?<bare>
 export const MARKDOWN_IMAGE: RegExp = new RegExp(IMAGE + ADDRESS, 'g');
 
 /**
- * Markdown backslash escapes quote ASCII punctuation in a destination.
+ * Decodes CommonMark backslash escapes for ASCII punctuation in a destination.
  *
- * @param groups - Named captures from the shared destination pattern.
- * @returns The decoded bare or angle-bracketed destination, or an empty string when absent.
+ * @param raw - Raw destination text as written in Markdown.
+ * @returns The decoded destination string.
  */
-export function addressOf(groups: Record<string, string> | undefined): string {
-  const raw = groups?.['bare'] ?? groups?.['angle'] ?? '';
+export function unescapeAddress(raw: string): string {
   let address = '';
 
   for (let index = 0; index < raw.length; index += 1) {
@@ -61,4 +60,14 @@ export function addressOf(groups: Record<string, string> | undefined): string {
   }
 
   return address;
+}
+
+/**
+ * Markdown backslash escapes quote ASCII punctuation in a destination.
+ *
+ * @param groups - Named captures from the shared destination pattern.
+ * @returns The decoded bare or angle-bracketed destination, or an empty string when absent.
+ */
+export function addressOf(groups: Record<string, string> | undefined): string {
+  return unescapeAddress(groups?.['bare'] ?? groups?.['angle'] ?? '');
 }

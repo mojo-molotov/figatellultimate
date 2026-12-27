@@ -29,7 +29,7 @@ import { diagnostic, type DeadLinkDiagnostic } from '../shared/diagnostics.js';
 import { suggest } from '../shared/suggest.js';
 import type { Entry } from './assemble.js';
 import { withoutCode } from './code.js';
-import { addressOf, ADDRESS, LINK, LINK_LABEL, MARKDOWN_IMAGE } from './labels.js';
+import { addressOf, ADDRESS, LINK, LINK_LABEL, MARKDOWN_IMAGE, unescapeAddress } from './labels.js';
 import { termPagesOf } from './term-pages.js';
 
 /** What `deadLinks` reads: the declarations, the URL strategy, and the kept entries with their bodies. */
@@ -44,10 +44,8 @@ export interface DeadLinksInput {
 
 const INLINE = new RegExp(String.raw`(?<!!)${LINK}`, 'g');
 
-const LINKS = [
-  new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>\/[^\s>]*)`, 'gm'),
-  /\bhref=["'](?<address>\/[^"']*)["']/g,
-];
+const REFERENCE = new RegExp(String.raw`^ {0,3}\[${LINK_LABEL}+\]:\s*<?(?<address>\/[^\s>]*)`, 'gm');
+const HTML_HREF = /\bhref=["'](?<address>\/[^"']*)["']/g;
 
 /** The address of a page, as compared: decoded, without query, fragment nor trailing slash; `undefined` for a file. */
 function pageOf(link: string): string | undefined {
@@ -170,9 +168,9 @@ export function deadLinks(input: DeadLinksInput): DeadLinkDiagnostic[] {
       check(addressOf(groups));
     }
 
-    for (const pattern of LINKS) {
-      for (const { groups } of prose.matchAll(pattern)) check(groups?.['address'] ?? '');
-    }
+    for (const { groups } of prose.matchAll(REFERENCE)) check(unescapeAddress(groups?.['address'] ?? ''));
+
+    for (const { groups } of prose.matchAll(HTML_HREF)) check(groups?.['address'] ?? '');
 
     return [...dead.values()].map((link) =>
       diagnostic({

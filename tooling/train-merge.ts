@@ -533,14 +533,14 @@ function pointsLeft(text: string): number {
       continue;
     }
 
-    if (block.type === 'heading') items = undefined;
+    if (block.type === 'heading' || (items !== undefined && items > 0)) items = undefined;
     else if (block.type !== 'paragraph') continue;
 
     for (const line of markdownText(block).split('\n')) {
       const title = line.trim();
 
       if (
-        /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left(?: before (?:the )?merge)?|to fix|remaining (?:fixes|findings)|changes requested)[:.]?$/i.test(
+        /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left(?: before (?:the )?merge)?|to fix|remaining (?:fixes|findings)|changes requested)(?:[:.]?$|: +\S)/i.test(
           title,
         )
       ) {
