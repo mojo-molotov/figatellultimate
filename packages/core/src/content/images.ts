@@ -20,7 +20,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import { withoutCode } from './code.js';
-import { MARKDOWN_IMAGE } from './labels.js';
+import { addressOf, MARKDOWN_IMAGE } from './labels.js';
 
 /** Where a local image is referenced, and the image: a path from the site's root. */
 export interface ImageReference {
@@ -58,7 +58,7 @@ function bodyImages(body: string): string[] {
   const found = [
     ...[...prose.matchAll(MARKDOWN_IMAGE)].map((match) => ({
       at: match.index,
-      src: match.groups?.['bare'] ?? match.groups?.['angle'] ?? '',
+      src: addressOf(match.groups),
     })),
     ...[...prose.matchAll(/<img\b(?:(?!<img\b)[^>])*\bsrc=["']([^"']+)["']/g)].map((match) => ({
       at: match.index,

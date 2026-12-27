@@ -43,3 +43,22 @@ export const ADDRESS: string = String.raw`\s*(?:(?:<(?<angle>[^<>\n]*)>|(?<bare>
 
 /** A whole image, including any brackets in its alternative text, can stand inside a link's label. */
 export const MARKDOWN_IMAGE: RegExp = new RegExp(IMAGE + ADDRESS, 'g');
+
+/**
+ * Markdown backslash escapes quote ASCII punctuation in a destination.
+ *
+ * @param groups - Named captures from the shared destination pattern.
+ * @returns The decoded bare or angle-bracketed destination, or an empty string when absent.
+ */
+export function addressOf(groups: Record<string, string> | undefined): string {
+  const raw = groups?.['bare'] ?? groups?.['angle'] ?? '';
+  let address = '';
+
+  for (let index = 0; index < raw.length; index += 1) {
+    if (raw[index] === '\\' && /[!-/:-@[-`{-~]/.test(raw[index + 1] ?? '')) index += 1;
+
+    address += raw.charAt(index);
+  }
+
+  return address;
+}

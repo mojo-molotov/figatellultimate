@@ -90,6 +90,7 @@ describe('deadLinks', () => {
   it('checks the whole destination around an image, keeping its own address out', () => {
     const body = '[See ![Map [1]](/maps/a_(1).png "Map") here](/guide_(a_(b)) "Guide") and [Next](/next)';
 
+    expect(linksOf(String.raw`[More](/guide\(2\))`)).toEqual(['/guide(2)']);
     expect(linksOf(body)).toEqual(['/guide_(a_(b))', '/next']);
     expect(linksOf('[Map](/maps/a_(1).png) [![Photo](/image)](/blog/news/beta)')).toEqual([]);
   });

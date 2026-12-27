@@ -46,6 +46,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { toString as markdownText } from 'mdast-util-to-string';
 import * as v from 'valibot';
 
 import { isTrain } from './gitflow.ts';
@@ -521,38 +523,30 @@ function prose(text: string): string {
 
 function pointsLeft(text: string): number {
   let total = 0;
-  let section = false;
-  let indent: number | undefined;
+  let items: number | undefined;
 
-  for (const line of prose(text).split(/\r?\n/)) {
-    const title = line
-      .trim()
-      .replace(/^#{1,6}\s+/, '')
-      .replace(/^(?:\*\*|__)/, '');
-
-    if (
-      /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left|to fix|remaining (?:fixes|findings)|changes requested)\b/i.test(
-        title,
-      )
-    ) {
-      section = true;
-      indent = undefined;
-      // Even an unnumbered request needs an answer. The first list item takes this slot.
-      total += 1;
+  for (const block of fromMarkdown(text).children) {
+    if (block.type === 'list' && items !== undefined) {
+      // The first item fills the slot reserved for an unnumbered request.
+      total += block.children.length - (items === 0 ? 1 : 0);
+      items += block.children.length;
       continue;
     }
 
-    if (/^(?: {0,3}#{1,6}\s|\*\*|__)/.test(line)) section = false;
+    if (block.type === 'heading') items = undefined;
+    else if (block.type !== 'paragraph') continue;
 
-    if (!section) continue;
+    for (const line of markdownText(block).split('\n')) {
+      const title = line.trim();
 
-    const bullet = /^(\s*)(?:\d+[.)]|[-*+])\s+\S/.exec(line);
-
-    if (bullet) {
-      const depth = bullet[1]?.length ?? 0;
-
-      if (indent === undefined) indent = depth;
-      else if (depth <= indent) total += 1;
+      if (
+        /^(?!(?:no|zero|0)\b)(?:(?:\w+ )?(?:fix(?:es)?|findings?|points?) left(?: before (?:the )?merge)?|to fix|remaining (?:fixes|findings)|changes requested)[:.]?$/i.test(
+          title,
+        )
+      ) {
+        items = 0;
+        total += 1;
+      }
     }
   }
 
