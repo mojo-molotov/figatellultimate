@@ -269,7 +269,9 @@ describe('GitHub Actions', () => {
     const mainParams: unknown = Reflect.get(Object(statusRuleOf(mainRuleset)), 'parameters');
 
     expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
+    expect(reviewWorkflow).toContain('types: [opened, edited, synchronize, reopened, ready_for_review]');
     expect(reviewWorkflow).toContain("github.event.pull_request.state == 'open'");
+    expect(reviewWorkflow).toContain('github.event.pull_request.draft == false');
     expect(reviewWorkflow).toContain('node tooling/train-merge.ts --check "$PR_NUMBER"');
     expect(reviewWorkflow).toContain('ref: dev');
     expect(Reflect.get(Object(devRuleset), 'enforcement')).toBe('active');
