@@ -129,8 +129,8 @@ const UNREAD_DOWNLOAD = new RegExp(
     String.raw`\b(?:curl|wget)\s+[^|\s][^|]*\|\s*(?:tee\s[^|]*\|\s*)?${READER}`,
     String.raw`(?:\b(?:${SHELL}|python[\d.]*|node|perl|ruby|source|eval)|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*(?:curl|wget)\b`,
     String.raw`\b(?:curl|wget)\s+[^|\s][^|]*(?:&&|;)\s*(?:chmod\s[^;&|]*(?:&&|;)\s*)?(?:${RUNNER}${SHELL}\s+[^-\s]|\./\S)`,
-    String.raw`\b(?:irm|iwr|Invoke-(?:WebRequest|RestMethod))\s+[^|\s][^|]*\|\s*(?:iex|Invoke-Expression)\b`,
-    String.raw`\biex\b[^|]*\b(?:irm|iwr|DownloadString)\b`,
+    String.raw`\b(?:irm|iwr|Invoke-(?:WebRequest|RestMethod))\s+[^|\s][^|]*\|\s*(?:iex|Invoke-Expression|(?:powershell|pwsh)(?:\.exe)?)\b`,
+    String.raw`\b(?:iex|Invoke-Expression)(?:\s+-c(?:ommand)?)?\s*\$?\([^|]*\b(?:irm|iwr|Invoke-(?:WebRequest|RestMethod)|DownloadString)\b`,
     String.raw`\b(?:base64\s+(?:-\w*d\w*|--decode)|xxd\s+(?:-\w+\s+)*-\w*r)\b[^|]*\|\s*${READER}`,
   ].join('|'),
   'i',
@@ -162,10 +162,15 @@ function piecesOf(line: string): readonly string[] {
 }
 
 /** Whether a command goes on after this line; a row of a Markdown table ends with a pipe too. */
-const goesOn = (line: string): boolean =>
-  line.endsWith('\\') || line.endsWith('&&') || (line.endsWith('|') && !/^\s*\|/.test(line));
+const BACKTICK_CONT = /(?:^|\s)`$/;
 
-/** The lines, each with those a `\` or a last `|`, `&&` or `||` joins to it, read once and from the first of them. */
+const goesOn = (line: string): boolean =>
+  line.endsWith('\\') ||
+  BACKTICK_CONT.test(line) ||
+  line.endsWith('&&') ||
+  (line.endsWith('|') && !/^\s*\|/.test(line));
+
+/** The lines, each with those a `\`, whitespace-preceded `` ` `` or a last `|`, `&&` or `||` joins to it. */
 function commandsOf(lines: readonly string[]): readonly string[] {
   const commands = [...lines];
 
@@ -174,7 +179,9 @@ function commandsOf(lines: readonly string[]): readonly string[] {
     let last = first;
 
     while (last < lines.length - 1 && goesOn((lines[last] ?? '').trimEnd())) {
-      parts.push((lines[last] ?? '').trimEnd().replace(/\\$/, ' '));
+      const trimmed = (lines[last] ?? '').trimEnd();
+
+      parts.push(trimmed.endsWith('\\') || BACKTICK_CONT.test(trimmed) ? `${trimmed.slice(0, -1)} ` : trimmed);
       last += 1;
     }
 
