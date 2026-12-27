@@ -448,7 +448,7 @@ describe('mergeTrain', () => {
 });
 
 it('the gitflow skill shows the table the command reads', () => {
-  const skill = readFileSync(join(import.meta.dirname, '../../.claude/skills/gitflow/SKILL.md'), 'utf8');
+  const skill = readFileSync(join(import.meta.dirname, '../../.claude/skills/gitflow/references/train.md'), 'utf8');
 
   expect(skill).toContain(line(COLUMNS));
 });
