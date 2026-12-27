@@ -161,6 +161,7 @@ function github(
     merge?: number;
     after?: string;
     mergedTrains?: readonly (readonly [number: number, lesson: string])[];
+    assignees?: readonly { readonly login: string }[];
   } = {},
 ) {
   const { head = 'train/2026-12-22', base = 'dev', bucket = 'pass', arrival = ARRIVAL } = change;
@@ -245,6 +246,7 @@ function github(
             headRefOid: HEAD,
             isCrossRepository: false,
             body: change.body ?? body(found, clean),
+            ...(change.assignees === undefined ? {} : { assignees: change.assignees }),
           }),
         );
 
@@ -417,6 +419,7 @@ describe('mergeTrain', () => {
     ['an unanswered review', { body: 'Under way.' }, '## Review'],
     ['a check still running', { bucket: 'pending' }, 'pending'],
     ['a train GitHub has not marked yet', { arrival: 'Vercel' }, ARRIVAL],
+    ['an unassigned train PR', { assignees: [] }, 'no assignee'],
     ['a pull request that takes no train', { head: 'feature/series' }, 'boards a train'],
     ['a train to another branch', { base: 'main' }, 'targets main'],
   ])('changes nothing for %s', (_, change, reason) => {

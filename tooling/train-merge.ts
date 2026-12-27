@@ -443,6 +443,7 @@ const pullRequest = v.object({
   headRefOid: v.pipe(v.string(), v.length(40)),
   isCrossRepository: v.boolean(),
   body: v.string(),
+  assignees: v.optional(v.array(v.object({ login: v.string() }))),
 });
 
 const ndjsonBody = v.object({
@@ -468,7 +469,13 @@ export const pullRequestOf = (gh: Gh, number: string): v.InferOutput<typeof pull
   v.parse(
     pullRequest,
     JSON.parse(
-      read(gh, ['pr', 'view', number, '--json', 'state,baseRefName,headRefName,headRefOid,isCrossRepository,body']),
+      read(gh, [
+        'pr',
+        'view',
+        number,
+        '--json',
+        'state,baseRefName,headRefName,headRefOid,isCrossRepository,body,assignees',
+      ]),
     ),
   );
 
@@ -845,6 +852,15 @@ function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
   };
 }
 
+const assignmentProblems = (
+  number: string,
+  headRefName: string,
+  assignees?: readonly { readonly login: string }[],
+): readonly string[] =>
+  isTrain(headRefName) && assignees !== undefined && assignees.length === 0
+    ? [`Its train PR has no assignee: assign the conductor (gh pr edit ${number} --add-assignee @me).`]
+    : [];
+
 /**
  * Validates a train (or `main` back-merge) pull request's review table, SHA-pinned `review-record/v1` comments, and
  * `later:` debt cap strictly read-only, without mutating GitHub.
@@ -864,7 +880,7 @@ export function checkTrainReview(
   gh: Gh = runGh,
   context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
 ): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body, assignees } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
@@ -881,6 +897,7 @@ export function checkTrainReview(
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   return [
+    ...assignmentProblems(number, headRefName, assignees),
     ...followUps(gh, body, headRefOid, discussion),
     ...reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
       ...context,
@@ -910,7 +927,7 @@ export function mergeTrain(
   gh: Gh = runGh,
   context: LessonContext & { readonly laterDebtTrains?: number | undefined } = {},
 ): readonly string[] {
-  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body } = pullRequestOf(gh, number);
+  const { state, baseRefName, headRefName, headRefOid, isCrossRepository, body, assignees } = pullRequestOf(gh, number);
 
   if (state !== 'OPEN') return [`It is ${state.toLowerCase()} already.`];
 
@@ -927,6 +944,7 @@ export function mergeTrain(
   const hasFile = context.hasFile ?? remoteHasFile(gh, headRefOid);
 
   const problems = [
+    ...assignmentProblems(number, headRefName, assignees),
     ...(headRefName === 'main'
       ? []
       : reviewProblems(body, headRefOid, skills, (last) => ownCommits(gh, 'dev', last, headRefOid), 'dev', {
