@@ -42,6 +42,12 @@ Respect reduced motion and preserve meaning without animation or sound. `useRedu
 
 Plan for completion, cancellation and rendering failures. Temporary visuals and cloned live-page stages should strip duplicate `id` attributes and set `inert` so they stay out of keyboard navigation, browser find, and assistive technology ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert)). Restore any affected focus, scrolling and controls when the effect ends.
 
+## Copies of a live page
+
+- Freeze already-decoded `<img>` elements onto synchronously painted `<canvas>` copies (matching the rendered box and computed styles, with explicit `width`/`height` fallback if unloaded) inside live-DOM handoff overlays, so hard-refresh revalidation cannot collapse fluid-sized images to `0×0` on frame 0; keep `<img>` for SVG/serialization snapshots.
+- Hold transition motion until the handoff overlay fade completes (`onfinish`/`oncancel`) so the animated layer never moves or compiles first-frame shaders behind a semi-transparent static copy.
+- Resolve offscreen and intermediate copies by canonical item identity rather than display or menu order, compute full-document metrics before trimming offscreen DOM, and populate mount-injected metadata so intermediate states neither drop fields nor copy values from the departing page — for example, Figatellultimate’s reading metadata (#369) and `SeriesPartItem.order`.
+
 ## Verify what matters
 
 Choose checks that could reveal the suspected problem. For timing, watch real interactions. For a flash, inspect consecutive frames around the handoff. For stutter, profile a representative device. For navigation, check the intended destination and the path taken to reach it.
@@ -49,6 +55,10 @@ Choose checks that could reveal the suspected problem. For timing, watch real in
 A passing state test can miss a distracting frame. If feedback and measurements disagree, ask what the measurement leaves out. Report what you observed and where uncertainty remains.
 
 For a complex scene, a small prediction makes feedback actionable. For example, “the hinge stays attached as the camera moves.” Compare that prediction with a frame near the hardest angle. If only code or logs are available, record the missing visual check and how to reproduce it. See [diagnosing depth and motion](references/scene-review.md) for examples.
+
+### Check it
+
+- Run a cold / hard-refresh (`ignoreCache: true`) capture with an immediate click in both light and dark themes (including scrolled over an image), asserting zero brightness or layout spikes across the live → overlay → animated-layer handoff frames.
 
 ## Optional case studies
 

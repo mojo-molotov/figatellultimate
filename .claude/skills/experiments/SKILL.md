@@ -11,6 +11,7 @@ Ordinary work fixes what is known to be wrong. This loop looks for what nobody a
 ## Where things are
 
 - **The backlog** is the "Experiments" section of `TODO.md`: one line per idea, `question / what would change / cost`. It is local, so an idea can be rough.
+- **The roadmap**, [references/level-up.md](references/level-up.md), ranks recurring, measured bottlenecks and promotes or prunes them from live observations.
 - **The journal**, [references/journal.md](references/journal.md), holds every verdict, the failures first of all. Read it before adding an idea or starting one: what was tried is not tried again unless something changed, and the entry says what.
 - **The trial** is a worktree or a folder of the scratchpad, thrown away afterwards. Its code never becomes the product's: what is adopted is written again, by the rules.
 
@@ -45,3 +46,18 @@ ideas ──> choose ──> predict ──> smallest trial ──> verdict ─�
 - Cost money or call a paid API, put an agent in CI, or publish, deploy or write anything outside the machine.
 - Install a dependency on the way: that goes through `.claude/rules/dependencies.md`, or the idea is tried without it.
 - Reach `dev` by itself. What is adopted takes the ordinary road: an issue or a branch, a test first, a train, its review.
+
+## Live bottleneck observations
+
+Outside a scheduled `/experiments` loop, record verified workflow bottlenecks proactively on matching open experiment issues as they occur, without waiting to be asked (and roll recurring patterns into the ranked roadmap in [references/level-up.md](references/level-up.md)):
+
+- **When to trigger**: a repeated conflict hotspot, measurable queue/CI delay, false-red check or notification, idle wait window, or stuck runner backed by concrete numbers (timings, counts, PR or run links).
+- **Where to comment**: find matching open experiment or tracking issues with `gh issue list --state open --search "experiment"` and post on the closest match (`gh issue comment <number> --body ...`). Do not open a duplicate issue if a matching one exists.
+- **Comment format**: keep it brief, factual, and self-contained:
+  1. **What happened**: the concrete symptom or bottleneck.
+  2. **Evidence**: exact counts, timings, and PR/run/commit links.
+  3. **Minimal remedy**: the smallest change or follow-up worth testing.
+- **Guardrails**:
+  - **Self-contained on GitHub**: never cite gitignored or local-only files (`TODO.md`, `.tmp/`, machine-local paths) in GitHub issues, PRs, or comments. Write the substance out directly so any reader can follow it.
+  - **No duplicates**: check recent comments on the issue and never post the same observation twice in one session.
+  - **Non-blocking**: keep the note short and never derail or delay the primary task.

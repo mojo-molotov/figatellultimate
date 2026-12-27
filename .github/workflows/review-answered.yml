@@ -5,12 +5,13 @@ name: Review answered
 on:
   pull_request:
     branches: [dev]
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   pull_request_review:
     types: [submitted, edited]
 
+# Keep draft-skipped events in their own group so a stale edited payload (draft: true) cannot cancel ready_for_review.
 concurrency:
-  group: review-answered-${{ github.ref }}
+  group: review-answered-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
@@ -20,6 +21,7 @@ jobs:
     name: Review answered
     if: >-
       github.event.pull_request.state == 'open' &&
+      github.event.pull_request.draft == false &&
       github.event.pull_request.base.ref == 'dev' &&
       (startsWith(github.event.pull_request.head.ref, 'train/') || github.event.pull_request.head.ref == 'main')
     timeout-minutes: 5

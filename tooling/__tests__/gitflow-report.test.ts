@@ -940,6 +940,101 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it('sways overhead workshop hooks in a staggered damped wave on horizontal scroll and rests when still', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    try {
+      let now = 0;
+      let nextId = 1;
+      const frames = new Map<number, (time: number) => void>();
+
+      Object.assign(window, {
+        performance: { now: () => now },
+        requestAnimationFrame: (callback: (time: number) => void) => {
+          const id = nextId++;
+
+          frames.set(id, callback);
+
+          return id;
+        },
+        cancelAnimationFrame: (id: number) => {
+          frames.delete(id);
+        },
+      });
+
+      const stepFrames = (count: number, stepMs = 16) => {
+        for (let i = 0; i < count; i += 1) {
+          now += stepMs;
+          const pending = [...frames.entries()];
+
+          frames.clear();
+
+          for (const [, callback] of pending) callback(now);
+        }
+      };
+
+      const page = window.document;
+      const html = renderGitflowDashboard(facts) ?? '';
+
+      expect(html).toContain('.flow-scene .hook{position:absolute;top:2px;width:14px;transform-origin:7px 1px;');
+      expect(html).toContain(':root[data-still] .flow-scene .hook{transform:none!important}');
+      expect(html).toContain('@media(prefers-reduced-motion:reduce){.flow-scene .hook{transform:none!important}}');
+
+      page.write(html);
+      await window.happyDOM.waitUntilComplete();
+
+      const scene = page.querySelector('#panel-batches .flow-scene');
+      const box = page.querySelector('#panel-batches .flow-box');
+      const hooks = [...page.querySelectorAll('#panel-batches .flow-scene .hook')];
+
+      if (!(scene instanceof window.HTMLDivElement) || !(box instanceof window.HTMLDivElement) || hooks.length < 5) {
+        throw new Error('Missing overhead hooks');
+      }
+
+      // Widening the viewport after attachment extends the hook tiles so the rail stays filled.
+      const beforeResize = hooks.length;
+
+      Object.defineProperty(scene, 'clientWidth', { value: 3200, configurable: true });
+      window.dispatchEvent(new window.Event('resize'));
+      expect(page.querySelectorAll('#panel-batches .flow-scene .hook').length).toBeGreaterThan(beforeResize);
+
+      box.scrollLeft = 180;
+      box.dispatchEvent(new window.Event('scroll'));
+      stepFrames(6, 16);
+
+      const angles = hooks.slice(0, 5).map((hook) => hook.getAttribute('style') ?? '');
+
+      expect(angles.some((style) => /transform:\s*rotate\(-?[\d.]+deg\)/.test(style))).toBe(true);
+      // Out of phase: neighboring hooks do not all pivot identically at once.
+      expect(new Set(angles).size).toBeGreaterThan(2);
+
+      // Damps smoothly back to vertical rest and stops scheduling frames.
+      stepFrames(200, 16);
+      expect(frames.size).toBe(0);
+      expect(hooks.slice(0, 5).every((hook) => !hook.getAttribute('style')?.includes('rotate('))).toBe(true);
+
+      // Disabled under [data-still].
+      page.documentElement.toggleAttribute('data-still', true);
+      box.scrollLeft = 420;
+      box.dispatchEvent(new window.Event('scroll'));
+      stepFrames(4, 16);
+      expect(frames.size).toBe(0);
+      expect(hooks.slice(0, 5).every((hook) => !hook.getAttribute('style')?.includes('rotate('))).toBe(true);
+    } finally {
+      await window.happyDOM.close();
+    }
+  });
+
+  it('aligns overview train cars on the same baseline as the locomotive', () => {
+    const html = renderGitflowDashboard(facts) ?? '';
+
+    expect(html).toContain('.pipe-group summary{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;');
+    expect(html).toContain('.pipe-marks{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;min-width:0}');
+    expect(html).toContain('.pipe-car{position:relative;width:24px;height:14px;margin-bottom:5px;');
+  });
+
   it('backs every tree outline with its matching solid silhouette on the same moving layer', () => {
     const html = renderGitflowDashboard(facts) ?? '';
     const rule = /\.flow-scene \.trees\{([^}]+)\}/.exec(html)?.[1] ?? '';
@@ -969,6 +1064,22 @@ describe('the gitflow dashboard', () => {
     expect(new Set(loops)).toEqual(new Set(['pass', 'tread', 'roll', 'ride', 'turn', 'puff', 'climb']));
     expect(style).toContain('@keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}');
     expect(style).toContain('.flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}');
+    // Smoke drifts backward continuously from exit without stalling.
+    expect(style).toContain('.rides .flow-puff{animation:flow-puff 3.6s linear var(--from,0s) infinite}');
+    expect(style).toContain('10%{opacity:.65;transform:translate(-3.2px,-1.5px) scale(.45)}');
+    // Selected train cars keep an opaque surface-backed fill so overlapping shapes and hills never bleed through.
+    expect(style).toContain(
+      '#panel-trains .flow-node.on:not(.picked) .shape{fill:color-mix(in srgb,var(--accent) 12%,var(--surface))}',
+    );
+
+    // Layered valley hills span a wider repeating tile with multiple receding ridge subpaths.
+    const hillsSvg = decodeURIComponent(
+      /\.flow-scene \.hills\{[^}]*--drawn:url\("data:image\/svg\+xml,([^"]+)"\)/.exec(style)?.[1] ?? '',
+    );
+
+    const hillsPath = /d="([^"]+)"/.exec(hillsSvg)?.[1] ?? '';
+
+    expect(hillsPath.match(/M/g)?.length ?? 0).toBeGreaterThanOrEqual(7);
     // Before the first of these blocks, a style may give a duration or a direction, never a movement.
     expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
     expect(moving[0]).not.toContain('--report-motion:0');

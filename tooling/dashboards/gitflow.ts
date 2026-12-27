@@ -92,17 +92,22 @@ const CLOUDS = tile(
   'M40 24a7 7 0 0 1 2-14a11 11 0 0 1 21-3a9 9 0 0 1 14 7a5 5 0 0 1-1 10ZM300 32a5 5 0 0 1 1-10a8 8 0 0 1 15-2a6 6 0 0 1 10 5a4 4 0 0 1-1 7Z',
 );
 
-// The back ridges end on the crests of the nearer slopes. Each pine starts at a point on its ridge.
+// Layered valley ridges receding behind one another; each distant ridge ends on the nearer slope that hides it.
 const HILLS = tile(
   1760,
   40,
   [
-    'M0 39Q120 11 240 39Q420 23 600 39Q700 7 800 39Q1000 19 1200 39Q1360 11 1520 39Q1640 15 1760 39',
-    'M120 25Q175 14 216 14T420 31M216 14V9M212 9l4-7l4 7Z',
-    'M420 31Q580 2 700 23',
-    'M700 23Q794 18 830 18T1000 29M830 18V12M825 12l5-9l5 9Z',
-    'M1000 29Q1130 -3 1360 25',
-    'M1360 25Q1440 16 1514 16T1640 27M1514 16V10M1510 10l4-7l4 7Z',
+    'M0 33Q140 20 310 28Q460 36 620 24Q740 14 910 31Q1080 37 1230 23Q1370 12 1540 29Q1660 38 1760 33',
+    'M226.9 25.3Q410 12 540.6 28.8',
+    'M828.1 24.2Q1040 11 1153.8 28.8',
+    'M1540 29Q1655 16 1760 22M0 22Q38 24.5 71.9 27.8',
+    'M147.5 25.3Q240 10 315.2 20.5',
+    'M472 22.3Q555 8 620 24',
+    'M927.9 19.5Q1080 4 1230 23',
+    'M396.9 19.5V15.5M393.4 15.5l3.5-6l3.5 6Z',
+    'M752.5 20.8V16.8M749 16.8l3.5-6l3.5 6Z',
+    'M1377.5 19V15M1374 15l3.5-6l3.5 6Z',
+    'M1652.5 20.8V16.8M1649 16.8l3.5-6l3.5 6Z',
   ].join(''),
 );
 
@@ -147,7 +152,7 @@ const WORKSHOP = tile(
   ].join(''),
 );
 
-const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 5');
+const HOOKS = tile(260, 30, 'M0 3H260');
 
 /** All that loops on this page, which its button pauses. */
 const LOOPS = [
@@ -188,7 +193,11 @@ const GITFLOW_STYLE = `
 .flow-scene .trees::before{background:var(--bg);mask:var(--solid)}
 .flow-scene .trees::after{background:var(--border);mask:var(--drawn)}
 .flow-scene .windows{--tile:1440px;--drawn:${WORKSHOP};top:28px;height:94px;translate:calc(-1*mod(var(--offset,0px),var(--tile)))}
-.flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
+.flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px;mask:none;background:none}
+.flow-scene .hooks::before{content:"";position:absolute;inset:0;background:var(--ink,var(--border-soft));mask:var(--drawn)}
+.flow-scene .hook{position:absolute;top:2px;width:14px;transform-origin:7px 1px;will-change:transform;fill:none;stroke:var(--ink,var(--border-soft));stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+:root[data-still] .flow-scene .hook{transform:none!important}
+@media(prefers-reduced-motion:reduce){.flow-scene .hook{transform:none!important}}
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
 .flow-ground .rollers{--tile:0px;--drawn:${ROLLERS};--ink:var(--fg-soft);top:1px;height:80px}
 .flow-chain{position:absolute;inset:0 16px;overflow:hidden}
@@ -252,15 +261,15 @@ const GITFLOW_STYLE = `
 .pipe-stage h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font:600 14px/1.4 var(--sans)}
 .pipe-count{font:600 22px/1 var(--mono);font-variant-numeric:tabular-nums}
 .pipe-group{margin-top:12px;min-width:0}
-.pipe-group summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.pipe-group summary{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;min-height:44px;cursor:pointer;list-style:none}
 .pipe-group summary::-webkit-details-marker{display:none}
 .pipe-label{flex:1 0 100%;font:500 13px var(--sans);color:var(--fg-soft)}
 .pipe-label::before{content:'▸';margin-right:6px;color:var(--muted)}
 .pipe-group[open] .pipe-label::before{content:'▾'}
-.pipe-marks{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.pipe-marks{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;min-width:0}
 .pipe-parcel{display:flex;justify-content:center;flex:none;width:11px;height:11px;border:1px solid var(--fg-soft);border-radius:2px;background:var(--surface)}
 .pipe-parcel::before{content:'';height:5px;border-left:3px solid var(--fg-soft)}
-.pipe-car{position:relative;width:24px;height:14px;margin-bottom:6px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
+.pipe-car{position:relative;width:24px;height:14px;margin-bottom:5px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
 .pipe-car::after{content:'';position:absolute;left:2px;bottom:-6px;width:5px;height:5px;border-radius:50%;background:var(--fg-soft);box-shadow:12px 0 0 var(--fg-soft)}
 .pipe-engine{flex:none;margin-left:-3px;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
 .pipe-time{margin-bottom:20px}
@@ -294,14 +303,14 @@ const GITFLOW_STYLE = `
 .flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}
 .rides .flow-ride{animation:flow-ride var(--beat,1.2s) ease-in-out var(--from,0s) infinite}
 .rides .flow-rim{animation:flow-turn var(--turn,1.6s) linear infinite}
-.rides .flow-puff{animation:flow-puff 3.6s ease-out var(--from,0s) infinite}
+.rides .flow-puff{animation:flow-puff 3.6s linear var(--from,0s) infinite}
 .flow-arrow.open{animation:flow-climb .9s linear infinite}
 @keyframes flow-climb{to{stroke-dashoffset:calc(var(--dash) - 8px)}}
 @keyframes flow-pass{to{transform:translateX(calc(-1*var(--tile)))}}
 @keyframes flow-roll{to{transform:translateY(-80px)}}
 @keyframes flow-ride{0%,46%,100%{transform:none}18%{transform:translateY(-1px)}30%{transform:translateY(.4px)}64%{transform:translateY(-.6px)}}
 @keyframes flow-turn{to{transform:rotate(1turn)}}
-@keyframes flow-puff{0%{opacity:0;transform:scale(.2)}12%{opacity:.65}34%{transform:translateY(-1px) scale(.85)}100%{opacity:0;transform:translate(-32px,-10px) scale(1.35)}}
+@keyframes flow-puff{0%{opacity:0;transform:translate(0,0) scale(.25)}10%{opacity:.65;transform:translate(-3.2px,-1.5px) scale(.45)}40%{opacity:.5;transform:translate(-12.8px,-5px) scale(.85)}75%{opacity:.22;transform:translate(-24px,-8.5px) scale(1.15)}100%{opacity:0;transform:translate(-32px,-10px) scale(1.35)}}
 }
 @media(prefers-reduced-motion:no-preference){.new{animation:pipe-in .4s ease-out}@keyframes pipe-in{from{opacity:0;transform:translateY(-6px)}}}
 @media(forced-colors:active){.pass-list .pass i{background:CanvasText}.pipe-area path{fill:none}}
@@ -1759,6 +1768,170 @@ function flowStrip(
 
         offset += travel / 2;
         wall.style.setProperty('--offset', `${String(offset)}px`);
+      },
+      { passive: true },
+    );
+  }
+
+  const hooks = scene.querySelector<HTMLElement>('.hooks');
+
+  if (hooks !== null) {
+    const tileWidth = 260;
+    let built = 0;
+
+    const pendulums: {
+      readonly el: SVGElement;
+      readonly delay: number;
+      readonly omega: number;
+      angle: number;
+      vel: number;
+    }[] = [];
+
+    const addHook = (left: number, viewBox: string, height: string, d: string): void => {
+      const hook = rt.svg('svg', {
+        class: 'hook',
+        viewBox,
+        width: '14',
+        height,
+        style: `left:${String(left)}px`,
+      });
+
+      hook.append(rt.svg('path', { d }));
+      hooks.append(hook);
+      pendulums.push({
+        el: hook,
+        delay: (pendulums.length % 5) * 45,
+        omega: 9.5 + (pendulums.length % 3) * 0.6,
+        angle: 0,
+        vel: 0,
+      });
+    };
+
+    const fillHooks = (): void => {
+      const needed = Math.max(8, Math.ceil(((scene.clientWidth || 1600) + tileWidth * 2) / tileWidth));
+
+      for (; built < needed; built += 1) {
+        const base = built * tileWidth;
+
+        addHook(base + 63, '63 2 14 24', '24', 'M70 3V13a5 5 0 1 1-5 5');
+        addHook(base + 193, '193 2 14 20', '20', 'M200 3V9a5 5 0 1 1-5 5');
+      }
+    };
+
+    fillHooks();
+    requestAnimationFrame(fillHooks);
+    window.addEventListener('resize', fillHooks, { passive: true });
+    document.addEventListener('dash:tab', fillHooks);
+
+    const zeta = 0.24;
+    const maxAngle = 28;
+    const maxImpulse = 260;
+    const maxDelay = 180;
+    const impulses: { readonly time: number; readonly value: number; readonly applied: Set<number> }[] = [];
+    let previous = 0;
+    let raf = 0;
+    let last = 0;
+
+    const isStill = (): boolean =>
+      document.documentElement.hasAttribute('data-still') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const reset = (): void => {
+      if (raf !== 0) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+
+      impulses.length = 0;
+      last = 0;
+
+      for (const one of pendulums) {
+        one.angle = 0;
+        one.vel = 0;
+        one.el.style.transform = '';
+      }
+    };
+
+    const tick = (now: number): void => {
+      if (isStill()) {
+        reset();
+
+        return;
+      }
+
+      const dt = last === 0 ? 1 / 60 : Math.min(Math.max((now - last) / 1000, 0), 0.05);
+
+      last = now;
+      let active = false;
+
+      for (let i = 0; i < pendulums.length; i += 1) {
+        const one = pendulums[i];
+
+        if (!one) continue;
+
+        for (const event of impulses) {
+          if (!event.applied.has(i) && now >= event.time + one.delay) {
+            event.applied.add(i);
+            one.vel += event.value;
+          }
+        }
+
+        const accel = -one.omega * one.omega * one.angle - 2 * zeta * one.omega * one.vel;
+
+        one.vel += accel * dt;
+        one.angle += one.vel * dt;
+
+        if (one.angle > maxAngle) {
+          one.angle = maxAngle;
+          one.vel = Math.min(0, one.vel);
+        } else if (one.angle < -maxAngle) {
+          one.angle = -maxAngle;
+          one.vel = Math.max(0, one.vel);
+        }
+
+        if (Math.abs(one.angle) < 0.05 && Math.abs(one.vel) < 0.05) {
+          one.angle = 0;
+          one.vel = 0;
+          one.el.style.transform = '';
+        } else {
+          one.el.style.transform = `rotate(${one.angle.toFixed(2)}deg)`;
+          active = true;
+        }
+      }
+
+      for (let j = impulses.length - 1; j >= 0; j -= 1) {
+        const event = impulses[j];
+
+        if (event && event.applied.size >= pendulums.length && now > event.time + maxDelay) impulses.splice(j, 1);
+      }
+
+      if (active || impulses.length > 0) raf = requestAnimationFrame(tick);
+      else {
+        raf = 0;
+        last = 0;
+      }
+    };
+
+    box.addEventListener(
+      'scroll',
+      () => {
+        const moved = box.scrollLeft - previous;
+
+        previous = box.scrollLeft;
+
+        if (isStill()) {
+          reset();
+
+          return;
+        }
+
+        if (Math.abs(moved) < 2) return;
+
+        const impulse = Math.max(-maxImpulse, Math.min(maxImpulse, -moved * 2.2));
+
+        impulses.push({ time: performance.now(), value: impulse, applied: new Set<number>() });
+
+        if (raf === 0) raf = requestAnimationFrame(tick);
       },
       { passive: true },
     );

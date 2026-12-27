@@ -6,9 +6,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   board,
+  boardBatch,
   boardingProblems,
   MAX_FILES,
   MAX_PASSENGERS,
+  parseArgs,
   REQUIRED_CHECKS,
   type Boarding,
   type Check,
@@ -242,5 +244,226 @@ describe('board', () => {
     expect(board('7', TRAIN, undefined, gh)).toEqual([]);
     expect(compared).toBe(true);
     expect(pull).toMatchObject({ state: 'MERGED', baseRefName: TRAIN });
+  });
+});
+
+describe('parseArgs', () => {
+  const SHA = 'a'.repeat(40);
+
+  it.each<[readonly string[], ReturnType<typeof parseArgs>]>([
+    [['42', 'train/2026-12-22'], { numbers: ['42'], train: 'train/2026-12-22', sha: undefined }],
+    [['42', 'train/2026-12-22', SHA], { numbers: ['42'], train: 'train/2026-12-22', sha: SHA }],
+    [['1', '2', '3', 'train/2026-12-22'], { numbers: ['1', '2', '3'], train: 'train/2026-12-22', sha: undefined }],
+    [['1', '2', 'train/2026-12-22'], { numbers: ['1', '2'], train: 'train/2026-12-22', sha: undefined }],
+    [['42'], undefined],
+    [['not-a-number', 'train/2026-12-22'], undefined],
+    [['1', '2', '3'], undefined],
+    [['1', '2'], undefined],
+  ])('parses %j', (args, expected) => {
+    expect(parseArgs(args)).toEqual(expected);
+  });
+});
+
+describe('boardBatch', () => {
+  const TRAIN = 'train/2026-12-22';
+
+  interface FakePr {
+    state: string;
+    baseRefName: string;
+    headRefName: string;
+    headRefOid: string;
+    checks: readonly Check[];
+    files: readonly string[];
+    mergeRefuses?: boolean;
+  }
+
+  function batchGithub(prs: Record<string, FakePr>, aboard: readonly { number: number; headRefName: string }[] = []) {
+    const mutations: string[] = [];
+
+    const gh = (args: readonly string[]) => {
+      const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' });
+      const command = args.slice(0, 2).join(' ');
+
+      const getPr = (number: string | undefined): FakePr => {
+        const pr = number === undefined ? undefined : prs[number];
+
+        if (pr === undefined) throw new Error(`unknown PR: ${number ?? ''}`);
+
+        return pr;
+      };
+
+      if (command === 'pr view') {
+        const pr = getPr(args[2]);
+
+        return ok(
+          JSON.stringify({
+            state: pr.state,
+            baseRefName: pr.baseRefName,
+            headRefName: pr.headRefName,
+            headRefOid: pr.headRefOid,
+          }),
+        );
+      }
+
+      if (command === 'pr checks') return ok(JSON.stringify(getPr(args[2]).checks));
+
+      if (command === 'pr list') return ok(JSON.stringify(aboard));
+
+      if (args[0] === 'api' && args[1]?.includes('/compare/') === true) {
+        const oid = args[1].split('...')[1];
+        const pr = Object.values(prs).find((entry) => entry.headRefOid === oid);
+
+        return ok((pr?.files ?? []).join('\n'));
+      }
+
+      if (command === 'pr edit') {
+        const number = args[2] ?? '';
+
+        mutations.push(`edit:${number}:${args.at(-1) ?? ''}`);
+        getPr(number).baseRefName = args.at(-1) ?? '';
+
+        return ok();
+      }
+
+      if (command === 'pr merge') {
+        const number = args[2] ?? '';
+        const pr = getPr(number);
+
+        mutations.push(`merge:${number}`);
+
+        if (pr.mergeRefuses === true) return { status: 1, stdout: '', stderr: 'conflict' };
+
+        pr.state = 'MERGED';
+
+        return ok();
+      }
+
+      return ok('');
+    };
+
+    return { gh, mutations };
+  }
+
+  const fakePr = (index: number, overrides: Partial<FakePr> = {}): FakePr => ({
+    state: 'OPEN',
+    baseRefName: 'dev',
+    headRefName: `feature/p${String(index)}`,
+    headRefOid: String(index).padStart(40, '0'),
+    checks: green,
+    files: [`src/f${String(index)}.ts`],
+    ...overrides,
+  });
+
+  it('boards a valid multi-PR batch within limits in order', () => {
+    const prs = { '1': fakePr(1), '2': fakePr(2), '3': fakePr(3) };
+    const { gh, mutations } = batchGithub(prs);
+
+    expect(boardBatch(['1', '2', '3'], TRAIN, undefined, gh)).toEqual({ boarded: ['1', '2', '3'], failed: [] });
+    expect(mutations).toEqual([
+      `edit:1:${TRAIN}`,
+      'merge:1',
+      `edit:2:${TRAIN}`,
+      'merge:2',
+      `edit:3:${TRAIN}`,
+      'merge:3',
+    ]);
+    expect(Object.values(prs).every((pr) => pr.state === 'MERGED' && pr.baseRefName === TRAIN)).toBe(true);
+  });
+
+  it('rejects the batch with zero mutations when cumulative passenger count exceeds MAX_PASSENGERS', () => {
+    const prs = Object.fromEntries(
+      Array.from({ length: MAX_PASSENGERS + 1 }, (_, index) => [String(index + 1), fakePr(index + 1)]),
+    );
+
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(Object.keys(prs), TRAIN, undefined, gh);
+
+    expect(result.boarded).toEqual([]);
+    expect(result.failed).toHaveLength(1);
+    expect(result.failed[0]?.number).toBe(String(MAX_PASSENGERS + 1));
+    expect(result.failed[0]?.problems[0]).toContain(`${TRAIN} is full`);
+    expect(mutations).toEqual([]);
+  });
+
+  it('rejects the batch with zero mutations when cumulative file count exceeds MAX_FILES', () => {
+    const firstBatch = some(Math.ceil(MAX_FILES / 2) + 1, 'a/');
+    const secondBatch = some(Math.ceil(MAX_FILES / 2), 'b/');
+
+    const prs = {
+      '1': fakePr(1, { files: firstBatch }),
+      '2': fakePr(2, { files: secondBatch }),
+    };
+
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(['1', '2'], TRAIN, undefined, gh);
+
+    expect(result.boarded).toEqual([]);
+    expect(result.failed).toHaveLength(1);
+    expect(result.failed[0]?.number).toBe('2');
+    expect(result.failed[0]?.problems[0]).toContain(`more than ${String(MAX_FILES)}`);
+    expect(mutations).toEqual([]);
+  });
+
+  it('rejects the batch with zero mutations when one candidate has a failing or pending check', () => {
+    const prs = {
+      '1': fakePr(1),
+      '2': fakePr(2, { checks: [...green, { name: 'Build', bucket: 'pending' }] }),
+      '3': fakePr(3, { checks: [...green, { name: 'Lint', bucket: 'fail' }] }),
+    };
+
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(['1', '2', '3'], TRAIN, undefined, gh);
+
+    expect(result.boarded).toEqual([]);
+    expect(result.failed.map(({ number }) => number)).toEqual(['2', '3']);
+    expect(result.failed[0]?.problems[0]).toContain('Build: pending');
+    expect(result.failed[1]?.problems[0]).toContain('Lint: fail');
+    expect(mutations).toEqual([]);
+  });
+
+  it('stops cleanly and reports boarded and failed PRs when GitHub refuses mid-way', () => {
+    const prs = {
+      '1': fakePr(1),
+      '2': fakePr(2, { mergeRefuses: true }),
+      '3': fakePr(3),
+    };
+
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(['1', '2', '3'], TRAIN, undefined, gh);
+
+    expect(result.boarded).toEqual(['1']);
+    expect(result.failed).toHaveLength(1);
+    expect(result.failed[0]?.number).toBe('2');
+    expect(result.failed[0]?.problems[0]).toContain('refused the merge: conflict');
+    expect(prs['1'].state).toBe('MERGED');
+    expect(prs['2'].baseRefName).toBe('dev');
+    expect(prs['3'].state).toBe('OPEN');
+    expect(mutations).not.toContain('merge:3');
+  });
+
+  it('rejects duplicate pull request numbers before reading or mutating GitHub', () => {
+    const prs = { '42': fakePr(42) };
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(['42', '42'], TRAIN, undefined, gh);
+
+    expect(parseArgs(['42', '42', TRAIN])).toBeUndefined();
+    expect(result.boarded).toEqual([]);
+    expect(result.failed).toEqual([{ number: '42', problems: ['Pull request #42 is listed more than once.'] }]);
+    expect(mutations).toEqual([]);
+  });
+
+  it('does not let a failed candidate consume cumulative capacity for later candidates', () => {
+    const prs = {
+      '1': fakePr(1, { files: some(25, 'a/'), checks: [...green, { name: 'Build', bucket: 'fail' }] }),
+      '2': fakePr(2, { files: some(20, 'b/') }),
+    };
+
+    const { gh, mutations } = batchGithub(prs);
+    const result = boardBatch(['1', '2'], TRAIN, undefined, gh);
+
+    expect(result.boarded).toEqual([]);
+    expect(result.failed.map(({ number }) => number)).toEqual(['1']);
+    expect(result.failed[0]?.problems[0]).toContain('Build: fail');
+    expect(mutations).toEqual([]);
   });
 });
