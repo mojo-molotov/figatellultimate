@@ -60,3 +60,8 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-27
 - evidence: in Chromium at 320 CSS pixels, the notice and action on Roadmap run 56 were 51 and 47 pixels left of center. At 640 pixels the wide link measured 42.6 pixels high.
 - redo: buildFamilyDashboard in tooling/dashboards/index.ts with published inputs and a simulated newer run. Compare each wrapped row’s midpoint with the link midpoint, or the combined bounds on one line. With centered rows and a shared minimum height, all nine dashboards stayed within one pixel of center and at least 44 pixels high at every integer width from 320 to 639 in Chromium. WebKit passed at 320, 360, 375, 390, 420, 480, 639, 640 and 1280.
+
+## Gitflow’s motion button left too little room for a train date
+- date: 2026-12-27
+- evidence: Gitflow run 45 in Chromium and WebKit. At 360 CSS pixels the text button wrapped. At 390 the select had 166 pixels for an option needing 176. With a 44-pixel icon button the list had 234 pixels at 360 and 264 at 390.
+- redo: render the Trains tab with tooling/dashboards/gitflow.ts. Compare the longest option in the computed font plus padding and borders to the select width. Chromium forced colors painted a triangle made of transparent borders as a rectangle. Clipping a solid shape kept the triangle.

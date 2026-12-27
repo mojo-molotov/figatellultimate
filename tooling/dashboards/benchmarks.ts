@@ -365,10 +365,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     const cmpCtls = rt.el('div', 'controls');
     const selA = rt.el('select', 'select-input');
 
-    selA.setAttribute('aria-label', 'Benchmark step A');
     const selB = rt.el('select', 'select-input');
-
-    selB.setAttribute('aria-label', 'Benchmark step B');
 
     steps.forEach((s, i) => {
       const oA = rt.el('option', undefined, s.label);
@@ -381,7 +378,11 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     });
     selA.value = '0';
     selB.value = String(Math.min(1, steps.length - 1));
-    cmpCtls.append(selA, rt.el('span', 'muted', 'against'), selB);
+    cmpCtls.append(
+      rt.labeled(selA, 'Benchmark step A'),
+      rt.el('span', 'muted', 'against'),
+      rt.labeled(selB, 'Benchmark step B'),
+    );
     cmpHead.append(rt.el('h2', undefined, 'Compare two steps'), cmpCtls);
     const cmpGrid = rt.el('div', 'cmp-grid');
 
@@ -460,7 +461,6 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   const search = rt.search('Filter steps');
   const sortSel = rt.el('select', 'select-input');
 
-  sortSel.setAttribute('aria-label', 'Sort benchmark steps');
   let hideNext = false;
   const zoomBtn = rt.el('button', 'ctl-btn', 'Hide next build');
 
@@ -478,7 +478,7 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
     sortSel.append(opt);
   }
 
-  ctls.append(search, sortSel, zoomBtn);
+  ctls.append(search, rt.labeled(sortSel, 'Sort benchmark steps'), zoomBtn);
   head.append(rt.el('h2', undefined, 'Variation between runs'), ctls);
   const whiskerBox = rt.el('div');
   const tableWrap = rt.el('div', 'table-wrap');
