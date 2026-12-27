@@ -220,8 +220,8 @@ const GITFLOW_STYLE = `
 .pipe-label::before{content:'▸';margin-right:6px;color:var(--muted)}
 .pipe-group[open] .pipe-label::before{content:'▾'}
 .pipe-marks{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
-.pipe-crate{width:13px;height:13px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/3px 5px no-repeat var(--surface)}
-.pipe-parcel{width:22px;height:18px;border:1.5px solid var(--fg-soft);border-radius:2px;background:linear-gradient(var(--fg-soft),var(--fg-soft)) center 0/4px 7px no-repeat var(--surface)}
+.pipe-parcel{display:flex;justify-content:center;flex:none;width:11px;height:11px;border:1px solid var(--fg-soft);border-radius:2px;background:var(--surface)}
+.pipe-parcel::before{content:'';height:5px;border-left:3px solid var(--fg-soft)}
 .pipe-car{position:relative;width:24px;height:14px;margin-bottom:6px;border:1.5px solid var(--fg-soft);border-radius:3px;background:var(--surface)}
 .pipe-car::after{content:'';position:absolute;left:2px;bottom:-6px;width:5px;height:5px;border-radius:50%;background:var(--fg-soft);box-shadow:12px 0 0 var(--fg-soft)}
 .pipe-engine{flex:none;margin-left:-3px;fill:var(--surface);stroke:var(--fg-soft);stroke-width:4}
@@ -850,7 +850,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
                 group(
                   type,
                   `${label} ${String(ofType.length)}`,
-                  [marks(ofType, 'pipe-crate')],
+                  [marks(ofType, 'pipe-parcel')],
                   [flowList(rt, ofType, () => '')],
                 ),
               ];

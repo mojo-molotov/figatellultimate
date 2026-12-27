@@ -448,6 +448,35 @@ describe('the gitflow dashboard', () => {
     expect(flowLayout([wagon], 0).arrows).toEqual([]);
   });
 
+  it('draws waiting changes and merged batches at one size while labeling their different counts', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const [waiting, merged] = [...page.querySelectorAll('.pipe-stage')].slice(-2);
+    const changes = [...(waiting?.querySelectorAll('.pipe-marks > span') ?? [])];
+    const batches = [...(merged?.querySelectorAll('.pipe-marks > span') ?? [])];
+
+    expect(changes.length).toBeGreaterThan(1);
+    expect(batches).toHaveLength(1);
+    expect(waiting?.querySelector('h3')?.textContent).toBe(`Waiting for a batch${String(changes.length)}`);
+    expect(merged?.querySelector('.pipe-label')?.textContent).toBe('Batches 1');
+
+    const sizes = [...changes, ...batches].map((mark) => {
+      const { width, height } = window.getComputedStyle(mark);
+
+      return `${width} × ${height}`;
+    });
+
+    expect(new Set(sizes)).toEqual(new Set(['11px × 11px']));
+    await window.happyDOM.close();
+  });
+
   it('tells what waits at each step now, and what waited at an earlier date', () => {
     const numbers = (of: readonly { readonly number: number }[]) => of.map(({ number }) => number);
 
