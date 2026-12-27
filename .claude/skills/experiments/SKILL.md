@@ -11,6 +11,7 @@ Ordinary work fixes what is known to be wrong. This loop looks for what nobody a
 ## Where things are
 
 - **The backlog** is the "Experiments" section of `TODO.md`: one line per idea, `question / what would change / cost`. It is local, so an idea can be rough.
+- **The roadmap**, [references/level-up.md](references/level-up.md), ranks recurring, measured bottlenecks and promotes or prunes them from live observations.
 - **The journal**, [references/journal.md](references/journal.md), holds every verdict, the failures first of all. Read it before adding an idea or starting one: what was tried is not tried again unless something changed, and the entry says what.
 - **The trial** is a worktree or a folder of the scratchpad, thrown away afterwards. Its code never becomes the product's: what is adopted is written again, by the rules.
 
@@ -48,7 +49,7 @@ ideas ──> choose ──> predict ──> smallest trial ──> verdict ─�
 
 ## Live bottleneck observations
 
-Outside a scheduled `/experiments` loop, record verified workflow bottlenecks proactively on matching open experiment issues as they occur, without waiting to be asked:
+Outside a scheduled `/experiments` loop, record verified workflow bottlenecks proactively on matching open experiment issues as they occur, without waiting to be asked (and roll recurring patterns into the ranked roadmap in [references/level-up.md](references/level-up.md)):
 
 - **When to trigger**: a repeated conflict hotspot, measurable queue/CI delay, false-red check or notification, idle wait window, or stuck runner backed by concrete numbers (timings, counts, PR or run links).
 - **Where to comment**: find matching open experiment or tracking issues with `gh issue list --state open --search "experiment"` and post on the closest match (`gh issue comment <number> --body ...`). Do not open a duplicate issue if a matching one exists.
