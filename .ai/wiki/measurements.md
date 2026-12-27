@@ -98,3 +98,9 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - evidence: run 45 rendered in Chromium at 390 and 1280 px in both themes. All 16 Batches frame PNGs matched dev at 0, 300, 600 and 900 ms. Chromium, Firefox and WebKit rotated the small and selected train rims at 196 ms and dropped both rim and smoke animations under reduced motion.
 - redo: render the same Gitflow JSON on both branches. Pause frame animations via getAnimations with subtree enabled, set currentTime to each step and compare frame screenshots.
 - stale when: the roller timing, train drawing or motion controls change.
+
+## Gitflow stations fit a 320 px viewport when reached by keyboard
+- date: 2026-12-27
+- evidence: run 45, 52 stations at 320 and 1280 px in Chromium, WebKit and Firefox. The widest platform (176 px) fit after ArrowRight from the engine and Enter opened its details. A synthetic open train without cars left 7 px between the sign and each wall on a 112 px platform in Chromium.
+- redo: render the report, focus a locomotive, press ArrowRight and compare the focused group bounds with the scroll box. Check the sign against the wall before pressing Enter.
+- stale when: station sizing, focus scrolling or the report layout changes.
