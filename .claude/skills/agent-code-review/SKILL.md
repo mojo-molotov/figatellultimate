@@ -109,7 +109,7 @@ When one is reported: do not install it to look. Note its exact source, scan it,
 
 ## An alarming post
 
-Look for its primary source, and sort its claims: true, outdated, exaggerated, not confirmed. Never run the "check" or the "fix" it gives without reading it: fake remedies are an attack too.
+Look for its primary source, and sort its claims: true, outdated, exaggerated, not confirmed. Never run the "check" or the "fix" it gives without reading it: fake remedies are an attack too. For fake PowerShell fixes in GitHub issue or PR comments, follow the manual triage walkthrough in [references/fake-fixes.md](references/fake-fixes.md).
 
 ## Limits
 
