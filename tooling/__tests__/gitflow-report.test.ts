@@ -1,5 +1,5 @@
 import { Window } from 'happy-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   carOf,
@@ -645,6 +645,66 @@ describe('the gitflow dashboard', () => {
     expect(panel?.querySelectorAll('.tread')).toHaveLength(0);
     expect(panel?.querySelectorAll('.rollers').length).toBeGreaterThan(0);
     await window.happyDOM.close();
+  });
+
+  it('steps through even simultaneous merges, pausing at the chosen merge and keeping focus at the ends', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    const steps = facts.steps.slice(0, 3).map((step, index) => ({
+      ...step,
+      number: index + 1,
+      mergedAt: '2026-01-03T00:00:00Z',
+      base: 'dev',
+    }));
+
+    page.write(renderGitflowDashboard({ ...facts, steps }) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const panel = page.getElementById('panel-overview');
+    const [previous, play, next] = panel?.querySelectorAll('.controls button') ?? [];
+    const date = panel?.querySelector('.pipe-date');
+
+    if (
+      !(previous instanceof window.HTMLButtonElement) ||
+      !(play instanceof window.HTMLButtonElement) ||
+      !(next instanceof window.HTMLButtonElement)
+    )
+      throw new Error('Missing replay controls');
+
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+    try {
+      Object.assign(window, { setInterval, clearInterval });
+      expect(next.getAttribute('aria-disabled')).toBe('true');
+      play.click();
+      expect(play.textContent).toBe('Pause');
+      expect(date?.textContent).toContain('#1 merged into dev');
+      expect(previous.getAttribute('aria-disabled')).toBe('true');
+      vi.advanceTimersByTime(1500);
+      expect(date?.textContent).toContain('#2 merged into dev');
+      previous.click();
+      vi.advanceTimersByTime(3000);
+      expect(date?.textContent).toContain('#1 merged into dev');
+      next.click();
+      expect(play.textContent).toBe('Play');
+      expect(date?.textContent).toContain('#2 merged into dev');
+      play.click();
+      expect(date?.textContent).toContain('#2 merged into dev');
+      next.focus();
+      next.click();
+      next.click();
+      expect(page.activeElement).toBe(next);
+      expect(date?.textContent).toContain('#3 merged into dev');
+      previous.click();
+      expect(date?.textContent).toContain('#2 merged into dev');
+    } finally {
+      vi.useRealTimers();
+      await window.happyDOM.close();
+    }
   });
 
   it('gives the commit each train and each batch left, says which are not there yet, and lists what was refused', async () => {
