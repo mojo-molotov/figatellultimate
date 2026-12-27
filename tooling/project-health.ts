@@ -27,7 +27,7 @@ export interface HealthIssue {
 }
 
 /** Minimal pull request record consumed by `checkProjectHealth` assignment-drift checks. */
-export interface HealthPullRequest {
+interface HealthPullRequest {
   readonly number: number;
   readonly state: 'open' | 'closed' | 'merged';
   readonly draft: boolean;
@@ -76,7 +76,7 @@ export interface TrackingDriftFinding {
 }
 
 /** Assignment hygiene findings returned inside `ProjectHealthReport`. */
-export interface AssignmentDriftReport {
+interface AssignmentDriftReport {
   readonly unassignedInProgress: readonly number[];
   readonly staleAssignedIssues: readonly number[];
   readonly unassignedCompletedIssues: readonly number[];
