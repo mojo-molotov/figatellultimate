@@ -55,3 +55,8 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-26
 - evidence: Chromium on the published Gitflow HTML and the other eight reports from origin/reports/* showed the tabs with an empty active panel in 9/9 paused responses. With the visibility guard in tooling/dashboards/kit.ts, 0/9 showed the tabs early. The first and second tabs had content on direct navigation in all nine.
 - redo: serve index.html over loopback, stop writing just before the dash-data script, inspect the tab strip after two animation frames, then finish the response. Repeat with scripts disabled for the static summary. The guard trades early partial content for a later first paint.
+
+## The older-run link wraps off center when its two parts share space between them
+- date: 2026-12-27
+- evidence: in Chromium at 320 CSS pixels, the notice and action on Roadmap run 56 were 51 and 47 pixels left of center. At 640 pixels the wide link measured 42.6 pixels high.
+- redo: buildFamilyDashboard in tooling/dashboards/index.ts with published inputs and a simulated newer run. Compare each wrapped row’s midpoint with the link midpoint, or the combined bounds on one line. With centered rows and a shared minimum height, all nine dashboards stayed within one pixel of center and at least 44 pixels high at every integer width from 320 to 639 in Chromium. WebKit passed at 320, 360, 375, 390, 420, 480, 639, 640 and 1280.
