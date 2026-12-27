@@ -9,8 +9,9 @@ on:
   pull_request_review:
     types: [submitted, edited]
 
+# Keep draft-skipped events in their own group so a stale edited payload (draft: true) cannot cancel ready_for_review.
 concurrency:
-  group: review-answered-${{ github.ref }}
+  group: review-answered-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
