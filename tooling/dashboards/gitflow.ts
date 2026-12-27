@@ -1777,7 +1777,7 @@ function flowStrip(
 
   if (hooks !== null) {
     const tileWidth = 260;
-    const count = Math.max(8, Math.ceil(((scene.clientWidth || 1600) + tileWidth * 2) / tileWidth));
+    let built = 0;
 
     const pendulums: {
       readonly el: SVGElement;
@@ -1807,12 +1807,21 @@ function flowStrip(
       });
     };
 
-    for (let index = 0; index < count; index += 1) {
-      const base = index * tileWidth;
+    const fillHooks = (): void => {
+      const needed = Math.max(8, Math.ceil(((scene.clientWidth || 1600) + tileWidth * 2) / tileWidth));
 
-      addHook(base + 63, '63 2 14 24', '24', 'M70 3V13a5 5 0 1 1-5 5');
-      addHook(base + 193, '193 2 14 20', '20', 'M200 3V9a5 5 0 1 1-5 5');
-    }
+      for (; built < needed; built += 1) {
+        const base = built * tileWidth;
+
+        addHook(base + 63, '63 2 14 24', '24', 'M70 3V13a5 5 0 1 1-5 5');
+        addHook(base + 193, '193 2 14 20', '20', 'M200 3V9a5 5 0 1 1-5 5');
+      }
+    };
+
+    fillHooks();
+    requestAnimationFrame(fillHooks);
+    window.addEventListener('resize', fillHooks, { passive: true });
+    document.addEventListener('dash:tab', fillHooks);
 
     const zeta = 0.24;
     const maxAngle = 28;
