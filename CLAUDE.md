@@ -25,6 +25,7 @@ Task procedures live in `.claude/skills/<name>/SKILL.md`; file-scoped rules live
 - **Branching**: branch `feature/<name>` or `fix/<name>` from `dev`; merge trains via `tooling/train-merge.ts` and batches to `main` via `tooling/main-merge.ts` (`gitflow` skill).
 - **Ship**: **commit and push finished work without asking**, on its own branch, with a PR targeting `dev`.
 - **Mistakes & audits**: for any recurring fault found by a review or the user, fix every instance and prevent recurrence via a test, lint rule, or `.claude/rules/` entry first (add a skill rule only after 2 PRs or explicit instruction). Never embed issue/PR IDs in code, tests, changesets, or package metadata.
+- **Experiment notes**: when you observe a measurable workflow bottleneck (repeated conflict hotspot, queue/CI delay, false-red check, idle wait, or stuck runner), post a brief, self-contained comment on the matching open experiment issue — never cite local-only files (`TODO.md`, `.tmp/`, machine paths); format and guardrails in `.claude/skills/experiments/SKILL.md`.
 - **Local state**: if `TODO.md` (gitignored, shared with `/afk`) is active, update it as tasks move and before compaction; print it in the terminal **only when asked** (`session-handoff` skill).
 
 ## Essential commands & pointers
