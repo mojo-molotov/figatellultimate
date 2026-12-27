@@ -309,7 +309,7 @@ describe('the repository’s skills', () => {
     const { scripts } = v.parse(v.object({ scripts: v.record(v.string(), v.string()) }), manifest);
 
     const checks = Object.keys(scripts).filter((name) =>
-      /^(?:check|format:check|depcruise|knip|graphs|(?:lint|scan|test|typecheck)(?::.+)?)$/.test(name),
+      /^(?:check|format:check|depcruise|knip|graphs|project:audit|(?:lint|scan|test|typecheck)(?::.+)?)$/.test(name),
     );
 
     const triage = skills.find(({ name }) => name === 'ci-triage')?.main ?? '';

@@ -40,6 +40,10 @@ An audit says what is true of the project today, with proof, and what to do firs
 
 Always write `.tmp/audit/<YYYY-MM-DD>.md`, in English. Link to supporting Markdown and evidence when a full audit needs more room. Git ignores the directory.
 
+For a full audit or a review of planning, include project health. Use a dated, complete snapshot of the issues and cards in scope, in the `ProjectAuditSnapshot` format in [project-audit.ts](../../../tooling/project-audit.ts). Include both planned and actual sub-issues for each tracking issue. Record the board, date, required fields and any exclusions. If the snapshot is missing or incomplete, say which checks could not run.
+
+`pnpm project:audit --input <snapshot.json> --format summary` produces the project health section below. The same command without `--format summary` lists individual findings for local review. Keep raw board text and repair commands out of the published report. The check makes no changes.
+
 ```markdown
 # Audit, <date>, commit <sha>
 
@@ -51,6 +55,9 @@ At most five lines, the most useful first.
 ## Findings
 ### <what a user or a maintainer meets>
 Where · Proof · Consequence · Fix · Cost · Check that will keep it
+
+## Project health
+Board, snapshot date and scope. Include the summary table or explain what was unavailable.
 
 ## Questions
 What was seen and not reproduced.
