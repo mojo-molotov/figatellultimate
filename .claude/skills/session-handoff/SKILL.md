@@ -19,20 +19,9 @@ A handoff says where to look, not what is true: GitHub and git moved since it wa
 
 ## The todolist
 
-`TODO.md` is a local file, ignored by git, written in English, which the user opens when they want. Its first line gives the date and time of its last update, and its second, "Resume from", the next step: they are for whoever resumes the work. Shown in the terminal only when the user asks for it, it is then whole:
-
-- after those two lines, "Ultra reviews you can start": a line per train large enough for one (the gitflow skill says which), with its pull requests, its size and the exact command, `/code-review ultra <n>`. It is information, nothing waits for it, and it is never asked as a question. A line stays after the train's merge, so that the user can still start the review afterwards, and goes once the review is run or the user drops it; the findings of a late one are fixed on a new branch;
-- sections by subject, each titled with a letter (`**A. Documentation**`), and one numbering running through all of them;
-- a line per task: its number, its state (🔄 in progress, ⬜ to do), then what it is in a few plain words, with its pull request when it has one. **A task done leaves the list** the moment its pull request is in `dev`, for `.tmp/todo-notes/done.md`: with the done ones kept in, the user could no longer find what they had asked for;
-- **one request, one line, with its link.** What the user asks is never folded into another task's line, even when that task will answer it: they looked for the repository they had named, https://github.com/snyk/agent-scan, and did not see it at the end of a sub-line marked done; a pull request on a wiki had no line at all;
-- audits, whatever their subject, in the last section: they start once every other task is done, so that they judge the finished state, and only the update of the skills, the final report and the clean-up come after them;
-- last, "Waiting for the user": **only what they can do now**, each with its exact steps, or that nothing waits. What comes later stays in its task and enters this list the moment it can be done. **What the conversation asks already does not enter it**, a try above all: they answer there, and the line outlives the answer. **Read the list again at each message of theirs, before replying**: what the message settles leaves it in the same turn. Three times in one day they reread there something settled or not ready: "One command that installs the new version of the hook" named a command nobody had written, and they asked whether it was not done already; "try `/afk on`" was still there once they had tried it twice, beside a review of a train merged the day before.
-
-**A copy before and after each edit**: `node .claude/skills/session-handoff/scripts/todo.mts --copy` keeps one in `.tmp/todo-copies/` (the forty last) and names every open task and every link that the edit lost. At a handoff, and when the user asks whether something was forgotten, reread their messages against the list too: a request that never became a line is in no copy.
-
-After each step finished, and before an answer that names this list, `node .claude/skills/session-handoff/scripts/todo.mts` names the lines to reread: tasks still open whose pull requests are all closed, and lines of the user's that they cannot act on. It only sees numbers: a task gets its pull request's the moment that one is opened (two tasks long merged named only their branch, and stayed open).
-
-**Raw notes** may be left in it by anyone, in any language and any form. Whoever resumes the work normalizes them before any task: each request becomes a numbered line, and one already covered goes to the task that covers it. A question, or a note whose meaning is not certain, is never guessed at: it goes under "Waiting for the user", word for word. Git keeps no history of this file, so the raw text is added at the end of `.tmp/todo-notes/<YYYY-MM-DD>.md`, whatever that file already holds, before it is removed, and the answer to the user says what each note became.
+`TODO.md` is local, gitignored, written in English, and shown in the terminal only when the user asks. Keep one line per request with its link, drop tasks to `.tmp/todo-notes/done.md` once merged in `dev`, and put only immediately actionable items under "Waiting for the user".
+Run `node .claude/skills/session-handoff/scripts/todo.mts --copy` before and after each edit and `todo.mts` after each finished step, and archive any raw notes under `.tmp/todo-notes/<YYYY-MM-DD>.md` before normalizing them.
+Read the full formatting, review, and raw-note rules in [references/checklist.md](./references/checklist.md).
 
 ## When a file is written
 

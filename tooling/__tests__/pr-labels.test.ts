@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { areaOf, labelChangeOf } from '../pr-labels.ts';
+import { areaOf, defaultAssigneeOf, labelChangeOf, MAINTAINER_LOGIN } from '../pr-labels.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const core = { path: 'packages/core/src/index.ts', lines: 40 };
@@ -109,4 +109,27 @@ it('CI labels a pull request of the repository itself, never a fork nor Dependab
   expect(step).toContain('github.event.pull_request.head.repo.full_name == github.repository');
   expect(step).toContain("github.actor != 'dependabot[bot]'");
   expect(step).toContain('continue-on-error: true');
+});
+
+describe('defaultAssigneeOf', () => {
+  it.each<[string, string, readonly string[], boolean, string | undefined]>([
+    ['feature/new-panel', 'alice', [], false, 'alice'],
+    ['fix/broken-link', 'alice', [], false, 'alice'],
+    ['wagon/review-fix', 'alice', [], false, 'alice'],
+    ['feature/bot-change', 'github-actions[bot]', [], false, undefined],
+    ['train/2026-12-27', 'alice', [], false, 'alice'],
+    ['train/2026-12-27', 'github-actions[bot]', [], false, MAINTAINER_LOGIN],
+    ['train/dependabot-2026-12-27', 'alice', [], false, 'alice'],
+    ['batch/2026-12-27', 'alice', [], false, MAINTAINER_LOGIN],
+    ['release/1.2.3', 'alice', [], false, MAINTAINER_LOGIN],
+    ['changeset-release/main', 'github-actions[bot]', [], false, MAINTAINER_LOGIN],
+    ['hotfix/urgent-fix', 'alice', [], false, MAINTAINER_LOGIN],
+    ['feature/already-assigned', 'alice', ['bob'], false, undefined],
+    ['batch/2026-12-27', 'alice', ['bob'], false, undefined],
+    ['feature/fork-pr', 'contributor', [], true, undefined],
+    ['dependabot/npm_and_yarn/foo-1.2.3', 'dependabot[bot]', [], false, undefined],
+    ['main', 'alice', [], false, undefined],
+  ])('assigns %s by %s (existing=%j, fork=%s) -> %s', (headRef, author, assignees, isCrossRepository, expected) => {
+    expect(defaultAssigneeOf({ headRef, author, assignees, isCrossRepository })).toBe(expected);
+  });
 });

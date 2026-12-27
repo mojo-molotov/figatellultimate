@@ -33,14 +33,14 @@ Short-lived work (`feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot
 
    The prefix is `feature/` or `fix/`, never `feat/` or `docs/`: `tooling/gitflow.ts` refuses any other in CI. Name the branch right before pushing, since renaming it on GitHub closes its open pull request, and a new one has to be opened.
 
-2. Commit by subject ([references/commits.md](references/commits.md)), run `pnpm check`, then push and open the pull request:
+2. Commit by subject ([references/commits.md](references/commits.md)), run `pnpm check`, then push and open the pull request as a draft assigned to yourself:
 
    ```sh
    git push -u origin feature/<name>
-   gh pr create --base dev --title "<the squashed commit's header>"
+   gh pr create --base dev --draft --assignee @me --title "<the squashed commit's header>"
    ```
 
-   The title becomes the commit on `dev`: a Conventional Commits header.
+   The title becomes the commit on `dev`: a Conventional Commits header. Mark it ready (`gh pr ready`) once CI is green and it is ready to board a train. On same-repo PRs, `tooling/pr-labels.ts` defaults missing assignees by branch class without overriding manual choices (never via `pull_request_target`). Because local sessions share `@mojo-molotov` with `CODEOWNERS`, GitHub skips self-review requests; see [assignment and Draft/Ready semantics](../../../docs/contributing/triage.md#assignment-and-draftready-semantics).
 
 3. Wait for CI (the ci-triage skill).
 4. Reread the diff against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the train's review's to find.
