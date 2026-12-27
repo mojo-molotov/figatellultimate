@@ -79,8 +79,8 @@ export interface FlowStep {
 }
 
 /** A tile of scenery, drawn in lines and repeated along the drawing; its color comes from the page's own. */
-function tile(width: number, height: number, d: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><path fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+function tile(width: number, height: number, d: string, fill: 'none' | '#000' = 'none'): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><path fill="${fill}" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
 
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0/${String(width)}px ${String(height)}px repeat-x`;
 }
@@ -92,17 +92,27 @@ const CLOUDS = tile(
   'M40 24a7 7 0 0 1 2-14a11 11 0 0 1 21-3a9 9 0 0 1 14 7a5 5 0 0 1-1 10ZM300 32a5 5 0 0 1 1-10a8 8 0 0 1 15-2a6 6 0 0 1 10 5a4 4 0 0 1-1 7Z',
 );
 
+// The back ridges end on the crests of the nearer slopes. Each pine starts at a point on its ridge.
 const HILLS = tile(
-  440,
+  1760,
   40,
-  'M0 39Q60 4 120 30Q170 2 230 26Q300 8 350 32Q400 20 440 39M150 17v-9m-4 4l4-7l4 7ZM262 17v-7m-3 3l3-6l3 6Z',
+  [
+    'M0 39Q120 11 240 39Q420 23 600 39Q700 7 800 39Q1000 19 1200 39Q1360 11 1520 39Q1640 15 1760 39',
+    'M120 25Q175 14 216 14T420 31M216 14V9M212 9l4-7l4 7Z',
+    'M420 31Q580 2 700 23',
+    'M700 23Q794 18 830 18T1000 29M830 18V12M825 12l5-9l5 9Z',
+    'M1000 29Q1130 -3 1360 25',
+    'M1360 25Q1440 16 1514 16T1640 27M1514 16V10M1510 10l4-7l4 7Z',
+  ].join(''),
 );
 
-const TREES = tile(
-  380,
-  46,
-  'M40 45V31M40 31q-11 0-9-9q-3-10 9-12q12 2 9 12q2 9-9 9ZM178 45v-8M168 37l10-13l10 13ZM171 27l7-11l7 11M306 45v-6M299 39l7-10l7 10ZM322 45V33M322 33q-8 0-7-7q-2-8 7-9q9 1 7 9q1 7-7 7Z',
-);
+// Closed crowns and separate trunks share one path for the outline and its opaque backing.
+const TREES = [
+  'M40 45V31M40 31q-11 0-9-9q-3-10 9-12q12 2 9 12q2 9-9 9Z',
+  'M178 45V37M168 37l7-10h-4l7-11l7 11h-4l7 10Z',
+  'M306 45V39M299 39l7-10l7 10Z',
+  'M322 45V33M322 33q-8 0-7-7q-2-8 7-9q9 1 7 9q1 7-7 7Z',
+].join('');
 
 /** Four steps of a roller's quarter turn, one under the other: its cross then looks the same, and it starts again. */
 const ROLLERS = tile(
@@ -170,8 +180,11 @@ const GITFLOW_STYLE = `
 /* One extra tile for the loop, one for the scroll offset, even when traveling backward. */
 .flow-scene :is(.clouds,.hills,.trees){right:calc(-2*var(--tile));translate:calc(-1*mod(var(--travel,0px)*var(--share),var(--tile)))}
 .flow-scene .clouds{--share:.1;--tile:520px;--drawn:${CLOUDS};--time:260s;top:4px;height:34px}
-.flow-scene .hills{--share:.2;--tile:440px;--drawn:${HILLS};--time:110s;top:44px;height:40px}
-.flow-scene .trees{--share:.5;--tile:380px;--drawn:${TREES};--time:38s;--ink:var(--border);top:40px;height:46px;opacity:.7}
+.flow-scene .hills{--share:.2;--tile:1760px;--drawn:${HILLS};--time:440s;top:44px;height:40px}
+.flow-scene .trees{--share:.5;--tile:380px;--drawn:${tile(380, 46, TREES)};--solid:${tile(380, 46, TREES, '#000')};--time:38s;top:40px;height:46px;mask:none;background:none}
+.flow-scene .trees::before,.flow-scene .trees::after{content:"";position:absolute;inset:0}
+.flow-scene .trees::before{background:var(--bg);mask:var(--solid)}
+.flow-scene .trees::after{background:var(--border);mask:var(--drawn)}
 .flow-scene .windows{--tile:1440px;--drawn:${WORKSHOP};top:28px;height:94px;translate:calc(-1*mod(var(--offset,0px),var(--tile)))}
 .flow-scene .hooks{animation-direction:reverse!important;--tile:260px;--drawn:${HOOKS};--time:65s;top:2px;height:30px}
 .flow-ground .ties{--tile:16px;--drawn:none;--time:.8s;--ink:repeating-linear-gradient(90deg,var(--border) 0 4px,transparent 4px 16px);top:0;height:5px}
@@ -192,6 +205,7 @@ const GITFLOW_STYLE = `
 .flow-node:hover .shape{stroke:var(--accent)}
 .flow-node:focus-visible .shape{stroke:var(--accent);stroke-width:3}
 .flow-node.on .shape{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+#panel-trains .flow-node.on:not(.picked) .shape{fill:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .flow-node text.kind{font-size:10px;fill:var(--muted)}
 .flow-node.picked text.kind{fill:var(--accent-fg)}
 .flow-caption{font:500 11px var(--mono);fill:var(--muted)}

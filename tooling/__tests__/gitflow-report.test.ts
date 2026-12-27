@@ -940,6 +940,26 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it('backs every tree outline with its matching solid silhouette on the same moving layer', () => {
+    const html = renderGitflowDashboard(facts) ?? '';
+    const rule = /\.flow-scene \.trees\{([^}]+)\}/.exec(html)?.[1] ?? '';
+
+    const masks = [...rule.matchAll(/url\("data:image\/svg\+xml,([^"]+)"\)/g)].map(([, image]) =>
+      decodeURIComponent(image ?? ''),
+    );
+
+    expect(masks).toHaveLength(2);
+    const [outline, backing] = masks;
+
+    expect(outline).toContain('fill="none"');
+    expect(backing).toContain('fill="#000"');
+    expect(outline?.split(' d="')[1]).toBe(backing?.split(' d="')[1]);
+    expect(rule).not.toContain('opacity');
+    expect(rule).toContain('mask:none');
+    expect(html).toContain('.trees::before{background:var(--bg);mask:var(--solid)}');
+    expect(html).toContain('.trees::after{background:var(--border);mask:var(--drawn)}');
+  });
+
   it('moves nothing when the browser asks for less movement, and ends each loop where it began', () => {
     const style = /<style>([\s\S]*?)<\/style>/.exec(renderGitflowDashboard(facts) ?? '')?.[1] ?? '';
     const moving = style.split('@media(prefers-reduced-motion:no-preference){');
