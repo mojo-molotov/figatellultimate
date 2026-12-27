@@ -92,17 +92,22 @@ const CLOUDS = tile(
   'M40 24a7 7 0 0 1 2-14a11 11 0 0 1 21-3a9 9 0 0 1 14 7a5 5 0 0 1-1 10ZM300 32a5 5 0 0 1 1-10a8 8 0 0 1 15-2a6 6 0 0 1 10 5a4 4 0 0 1-1 7Z',
 );
 
-// The back ridges end on the crests of the nearer slopes. Each pine starts at a point on its ridge.
+// Layered valley ridges receding behind one another; each distant ridge ends on the nearer slope that hides it.
 const HILLS = tile(
   1760,
   40,
   [
-    'M0 39Q120 11 240 39Q420 23 600 39Q700 7 800 39Q1000 19 1200 39Q1360 11 1520 39Q1640 15 1760 39',
-    'M120 25Q175 14 216 14T420 31M216 14V9M212 9l4-7l4 7Z',
-    'M420 31Q580 2 700 23',
-    'M700 23Q794 18 830 18T1000 29M830 18V12M825 12l5-9l5 9Z',
-    'M1000 29Q1130 -3 1360 25',
-    'M1360 25Q1440 16 1514 16T1640 27M1514 16V10M1510 10l4-7l4 7Z',
+    'M0 33Q140 20 310 28Q460 36 620 24Q740 14 910 31Q1080 37 1230 23Q1370 12 1540 29Q1660 38 1760 33',
+    'M226.9 25.3Q410 12 540.6 28.8',
+    'M828.1 24.2Q1040 11 1153.8 28.8',
+    'M1540 29Q1655 16 1760 22M0 22Q38 24.5 71.9 27.8',
+    'M147.5 25.3Q240 10 315.2 20.5',
+    'M472 22.3Q555 8 620 24',
+    'M927.9 19.5Q1080 4 1230 23',
+    'M396.9 19.5V15.5M393.4 15.5l3.5-6l3.5 6Z',
+    'M752.5 20.8V16.8M749 16.8l3.5-6l3.5 6Z',
+    'M1377.5 19V15M1374 15l3.5-6l3.5 6Z',
+    'M1652.5 20.8V16.8M1649 16.8l3.5-6l3.5 6Z',
   ].join(''),
 );
 
@@ -294,14 +299,14 @@ const GITFLOW_STYLE = `
 .flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}
 .rides .flow-ride{animation:flow-ride var(--beat,1.2s) ease-in-out var(--from,0s) infinite}
 .rides .flow-rim{animation:flow-turn var(--turn,1.6s) linear infinite}
-.rides .flow-puff{animation:flow-puff 3.6s ease-out var(--from,0s) infinite}
+.rides .flow-puff{animation:flow-puff 3.6s linear var(--from,0s) infinite}
 .flow-arrow.open{animation:flow-climb .9s linear infinite}
 @keyframes flow-climb{to{stroke-dashoffset:calc(var(--dash) - 8px)}}
 @keyframes flow-pass{to{transform:translateX(calc(-1*var(--tile)))}}
 @keyframes flow-roll{to{transform:translateY(-80px)}}
 @keyframes flow-ride{0%,46%,100%{transform:none}18%{transform:translateY(-1px)}30%{transform:translateY(.4px)}64%{transform:translateY(-.6px)}}
 @keyframes flow-turn{to{transform:rotate(1turn)}}
-@keyframes flow-puff{0%{opacity:0;transform:scale(.2)}12%{opacity:.65}34%{transform:translateY(-1px) scale(.85)}100%{opacity:0;transform:translate(-32px,-10px) scale(1.35)}}
+@keyframes flow-puff{0%{opacity:0;transform:translate(0,0) scale(.25)}10%{opacity:.65;transform:translate(-3.2px,-1.5px) scale(.45)}40%{opacity:.5;transform:translate(-12.8px,-5px) scale(.85)}75%{opacity:.22;transform:translate(-24px,-8.5px) scale(1.15)}100%{opacity:0;transform:translate(-32px,-10px) scale(1.35)}}
 }
 @media(prefers-reduced-motion:no-preference){.new{animation:pipe-in .4s ease-out}@keyframes pipe-in{from{opacity:0;transform:translateY(-6px)}}}
 @media(forced-colors:active){.pass-list .pass i{background:CanvasText}.pipe-area path{fill:none}}
