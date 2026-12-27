@@ -102,8 +102,8 @@ const DOWNLOAD = String.raw`${START}(?:curl|wget)\b`;
 const FETCH = String.raw`(?:curl|wget|gh\s+(?:api|gist\s+view|release\s+download))\b`;
 /** Where a command starts in PowerShell too, whose names have no case. */
 const POWERSHELL = String.raw`(?:^|[;&|({]|\s-[Cc](?:ommand)?\s+['"])\s*`;
-const IRM = '[Ii](?:[Rr][Mm]|[Ww][Rr]|nvoke-(?:WebRequest|RestMethod))';
-const IEX = '(?:[Ii][Ee][Xx]|[Ii]nvoke-[Ee]xpression)';
+const IRM = '(?:irm|iwr|Invoke-(?:WebRequest|RestMethod))';
+const IEX = '(?:iex|Invoke-Expression)';
 const INSTALL = '(?:add|a|install|i|update|upgrade)';
 const AGENT_FOLDER = String.raw`\.(?:claude|codex|agents|grok|cursor|gemini(?:/antigravity)?|copilot)/(?:skills|plugins|extensions)\b`;
 /** What runs a file: a shell, a language, `source`, or the file itself. */
@@ -177,8 +177,11 @@ type Reason = keyof typeof CARDS;
 
 const rule = <const R extends string>(
   reason: R,
-  ...patterns: readonly string[]
-): readonly [reason: R, patterns: readonly RegExp[]] => [reason, patterns.map((pattern) => new RegExp(pattern, 'm'))];
+  ...patterns: readonly (string | RegExp)[]
+): readonly [reason: R, patterns: readonly RegExp[]] => [
+  reason,
+  patterns.map((pattern) => (typeof pattern === 'string' ? new RegExp(pattern, 'm') : pattern)),
+];
 
 const RULES: readonly (readonly [reason: Reason, patterns: readonly RegExp[]])[] = [
   rule(
@@ -220,8 +223,8 @@ const RULES: readonly (readonly [reason: Reason, patterns: readonly RegExp[]])[]
     String.raw`${START}${RUNNER}(?:https?|git\+\w+|git)://`,
     String.raw`${START}${FETCH}[^\n;]*\|\s*${SHELL}`,
     String.raw`${START}${FETCH}[^\n;&|]*\|\s*tee\s+(?:-a\s+)?(?:\./)?(?<file>(?!\./)[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
-    String.raw`${POWERSHELL}${IRM}\b[^\n;|]*\|\s*${IEX}\b`,
-    String.raw`${POWERSHELL}${IEX}\b[^\n;|]*\b(?:${IRM}|DownloadString)\b`,
+    new RegExp(String.raw`${POWERSHELL}${IRM}\b[^\n;|]*\|\s*(?:${IEX}|(?:powershell|pwsh)(?:\.exe)?)\b`, 'im'),
+    new RegExp(String.raw`${POWERSHELL}${IEX}\b[^\n;|]*\b(?:${IRM}|DownloadString)\b`, 'im'),
     String.raw`${START}${FETCH}[^\n;&|]*?(?:\s-\w*o\s*|\s--output[= ]|\s-\w*O\s*|>\s*)(?:\./)?(?<file>(?!\./)[\w@~./+-]*\w)${LATER}\k<file>(?=$|[\s;&|)'"])`,
     String.raw`(?:\b${SH}|\b${LANG}|\bsource|\beval|(?:^|\s)\.)\s+(?:-\w+\s+)*['"]?(?:<\(|\$\(|\x60)\s*${FETCH}`,
     String.raw`${START}curl\b(?=[^\n;&|]*\s(?:-\w*O|--remote-name))${REMOTE_NAME}`,
@@ -424,7 +427,7 @@ function withoutQuotedStarts(command: string): string {
 
 /** What the rules read of a command: what it runs, and no text it only carries. */
 function textOf(command: string): string {
-  const lines = command.replaceAll(/\\\r?\n/g, ' ').replaceAll(/\n\s*\n/g, '\n');
+  const lines = command.replaceAll(/[\\`]\r?\n/g, ' ').replaceAll(/\n\s*\n/g, '\n');
 
   return (
     withoutQuotedStarts(withoutMessages(withoutText(lines)))
