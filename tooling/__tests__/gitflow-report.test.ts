@@ -542,6 +542,39 @@ describe('the gitflow dashboard', () => {
     expect(flowDuration(from, to)).toBe(expected);
   });
 
+  it('names each numbered review and distinguishes no findings from an unknown count', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    const passes = [
+      { pass: '1', findings: 3 },
+      { pass: 'follow-up', findings: 2 },
+      { pass: '3', findings: 0 },
+      { pass: '4', findings: null },
+    ];
+
+    page.write(
+      renderGitflowDashboard({ steps: [{ number: 1, kind: 'train', review: { state: 'read', passes } }] }) ?? '',
+    );
+    await window.happyDOM.waitUntilComplete();
+
+    const lines = [...page.querySelectorAll('#panel-reviews .pass')];
+
+    expect(lines.map((line) => [line.textContent, line.querySelectorAll('i').length])).toEqual([
+      ['Review 1', 3],
+      ['Review 3No findings', 0],
+      ['Review 4n/a', 0],
+    ]);
+    expect(page.querySelector('.pass-dots')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelector('.pass-text')?.textContent).toBe(
+      'Review 1, Review 3, Review 4. 3, then 0, then n/a findings',
+    );
+    await window.happyDOM.close();
+  });
+
   it('gives the commit each train and each batch left, says which are not there yet, and lists what was refused', async () => {
     const window = new Window({
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },

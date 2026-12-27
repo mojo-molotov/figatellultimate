@@ -75,3 +75,8 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-27
 - evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. In Chromium and WebKit the Overview showed 697 slider positions and 141 observed replay updates. The 11-pixel square leaves three pixels on either side of its three-pixel tape inside a one-pixel border.
 - redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts with the published data. Dispatch input at every position of .pipe-range. Compare each waiting count to its parcels and each row’s scrollWidth to clientWidth. No row or page overflow at 320 CSS pixels, including the peak.
+
+## Gitflow run 45 had 96 numbered review passes on 45 trains
+- date: 2026-12-27
+- evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. A supplementary matrix of one to eight passes with 1, 8 or 24 findings gave 108 more lines. All fit in Chromium and WebKit in both themes at 320, 360, 768 and 1280 CSS pixels.
+- redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts and open the Reviews tab. Compare each line with the source pass number and count, and the top coordinates of all dots in the line. After resizing from desktop to phone the first synchronous document width included overflow before the tab controls settled. After three animation frames the page and review rows fit.
