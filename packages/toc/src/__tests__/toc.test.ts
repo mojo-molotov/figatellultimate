@@ -285,10 +285,16 @@ describe('activeHeading: a followed heading (a click, the hash)', () => {
     expect(seen.every((active, i) => i === 0 || active - (seen[i - 1] ?? active) <= 1)).toBe(true);
   });
 
-  it('settling drops the anchor: a new layout, a new reading', () => {
+  it('scrolling keeps anchors within bounds and settling drops them on a new layout', () => {
+    const tops = [-900, 64, 200, 900];
+    const first = { index: 0, scroll: 0 };
+    const last = { index: 3, scroll: 10_000 };
     const anchor = { index: 1, scroll: 2000 };
 
-    expect(activeHeading(state([-900, 64, 200, 900], { anchor })).anchor).toBeUndefined();
+    expect(activeHeading(state(tops, { phase: 'scroll', anchor: first })).anchor).toEqual(first);
+    expect(activeHeading(state(tops, { phase: 'scroll', anchor: last })).anchor).toEqual(last);
+    expect(activeHeading(state(tops, { phase: 'scroll', anchor: { index: 4, scroll: 2000 } })).anchor).toBeUndefined();
+    expect(activeHeading(state(tops, { anchor })).anchor).toBeUndefined();
   });
 
   it('an out-of-range target is ignored', () => {
