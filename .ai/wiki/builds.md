@@ -20,3 +20,10 @@ date: 2026-12-27
 
 - evidence: `packages/codegen/src/files/index-module.ts` keys readings by collection and source path, then compares a digest of locale and body. A changed counter stamp invalidates the entire file. Saving drops absent entries. The CLI end-to-end test in `packages/cli/src/__tests__/e2e.test.ts` substitutes recognizable counts to distinguish hits from recomputation.
 - evidence: `packages/cli/src/pipeline/usage-cache.ts` and its tests cover a separate scan. Changes to the scanner, TypeScript, message keys, scan settings, markers, root files, tsconfig chain, lockfile or files read can invalidate it. The generated list of collection entries is excluded so adding a post alone can reuse the scan.
+
+## The full load test exercises a large sitemap only with blog indexing enabled in the copy
+
+- date: 2026-12-27
+- evidence: on macOS 27.3.1 arm64, Node 26.15.1, the example’s default blog policy put zero of 2,000 generated posts in the sitemap. With indexing enabled only in the full load copy, all 2,000 had primary locations. Chromium showed 300 French decrees and 136 with the harp tag, matching the source files.
+- redo: `pnpm --filter figatellultimate-example-next example:load --posts 1000`. Preserve the copy’s `benchmark.json` outside the generated folder and pass its path to `--previous` on the next run.
+- consequence: two indexed Next builds without concurrent tooling tests took 37.10 and 41.19 seconds with peak footprints of 7,932.9 and 8,092.9 MiB. The intervening build overlapped the tooling suite and took 70.37 seconds at 8,026.3 MiB. The comparison flagged both repeats as slower. Three single observations under different machine loads cannot establish a regression.
