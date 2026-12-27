@@ -398,8 +398,6 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const search = rt.search('Search criteria');
       const areaSel = rt.el('select', 'select-input');
 
-      areaSel.setAttribute('aria-label', 'Filter criteria by area');
-
       const allO = rt.el('option', undefined, 'All areas');
 
       allO.value = '';
@@ -412,7 +410,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
         areaSel.append(o);
       }
 
-      ctls.append(search, areaSel);
+      ctls.append(search, rt.labeled(areaSel, 'Filter criteria by area'));
       head.append(rt.el('h2', undefined, 'Acceptance criteria'), ctls);
       const wrap = rt.el('div', 'table-wrap');
       let sortCol = 'checks';

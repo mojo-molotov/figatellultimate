@@ -129,6 +129,13 @@ const HOOKS = tile(260, 30, 'M0 3H260M70 3V13a5 5 0 1 1-5 5M200 3V9a5 5 0 1 1-5 
 const LOOPS = ['.flow-scene i', '.flow-ground i', '.flow-ride', '.flow-spokes', '.flow-puff', '.flow-arrow.open'];
 
 const GITFLOW_STYLE = `
+@media(max-width:639px){
+  .controls:has(>[data-report-motion]){flex-wrap:nowrap}
+  .controls:has(>[data-report-motion]) select{min-height:44px}
+  [data-report-motion]{flex:none;width:44px;height:44px;padding:0;gap:0;font-size:0}
+  [data-report-motion]::before{content:"";width:14px;height:16px;border-inline:5px solid currentColor}
+  :root[data-still] [data-report-motion]::before{width:0;height:18px;border-left:15px solid currentColor;border-right:0;clip-path:polygon(0 0,100% 50%,0 100%)}
+}
 .flow-frame{display:flex;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg);overflow:hidden}
 .flow-lanes{flex:none;border-right:1px solid var(--border-soft);background:var(--surface)}
 .flow-lanes text{font:600 12px var(--mono);fill:var(--fg-soft)}
@@ -1055,8 +1062,6 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
   let reached = 0;
   let isPlaced = false;
 
-  amount.setAttribute('aria-label', 'Pull requests shown');
-
   for (const [value, label] of [
     ['40', 'The last 40'],
     ['120', 'The last 120'],
@@ -1307,7 +1312,7 @@ function mountFlow(rt: DashRuntime, raw: unknown): void {
 
   window.addEventListener('dash:tab', toLatest);
   requestAnimationFrame(toLatest);
-  ctls.append(amount, flowMotion(rt));
+  ctls.append(rt.labeled(amount, 'Pull requests shown'), flowMotion(rt));
   head.append(rt.el('h2', undefined, 'Flow'), ctls);
   more.append(rt.el('summary', undefined, 'Pull request list'), table);
   draw();
@@ -1610,7 +1615,6 @@ function flowStrip(
     `#${String(number)} ${byNumber.get(number)?.title ?? ''}`;
 
   flowKeys(rt, box, tipOf, drawn, { pick, reach, clear });
-  choice.setAttribute('aria-label', `${strip.heading}: go to`);
   choice.addEventListener('change', () => {
     picked = Number(choice.value);
     reach(picked);
@@ -1624,7 +1628,7 @@ function flowStrip(
   box.tabIndex = -1;
   inspector.setAttribute('aria-live', 'polite');
   text.append(rt.el('h2', undefined, strip.heading), rt.el('p', 'card-note', strip.note));
-  ctls.append(choice, flowMotion(rt));
+  ctls.append(rt.labeled(choice, strip.heading === 'Trains' ? 'Go to train' : 'Go to batch'), flowMotion(rt));
   head.append(text, ctls);
   const scene = rt.el('div', 'flow-scene');
 

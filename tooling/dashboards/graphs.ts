@@ -116,7 +116,7 @@ const GRAPHS_STYLE = `
 .edge-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:var(--r-sm);font:500 11.5px var(--sans);background:var(--surface-alt);color:var(--muted)}
 .edge-tag.bad{background:var(--bad-soft,var(--warn-soft));color:var(--bad,var(--warn))}
 @media(min-width:860px){.inspector-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.pan-hint{display:none}}
-@media(min-width:1024px){.pkg-split{grid-template-columns:240px minmax(0,1fr)}.pkg-mobile-sel{display:none}.pkg-sidebar{display:grid}}
+@media(min-width:1024px){.pkg-split{grid-template-columns:240px minmax(0,1fr)}.select-field:has(>.pkg-mobile-sel){display:none}.pkg-sidebar{display:grid}}
 `;
 
 function shortestPath(start: string, goal: string, adj: ReadonlyMap<string, readonly string[]>): readonly string[] {
@@ -1510,7 +1510,6 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const copyLinkBtn = rt.copyBtn('Copy link', () => window.location.href);
   const resetBtn = rt.el('button', 'ctl-btn', 'Reset');
 
-  pathSel.setAttribute('aria-label', 'Trace shortest path to target package');
   const emptyOpt = rt.el('option', undefined, 'Path to: none');
 
   emptyOpt.value = '';
@@ -1528,7 +1527,17 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   transBtn.setAttribute('aria-pressed', 'false');
   isolateBtn.setAttribute('aria-pressed', 'false');
   edgeBtn.setAttribute('aria-pressed', 'true');
-  toolbar.append(search, pathSel, transBtn, isolateBtn, edgeBtn, ...zoom.buttons, expBtn, copyLinkBtn, resetBtn);
+  toolbar.append(
+    search,
+    rt.labeled(pathSel, 'Trace shortest path to target package'),
+    transBtn,
+    isolateBtn,
+    edgeBtn,
+    ...zoom.buttons,
+    expBtn,
+    copyLinkBtn,
+    resetBtn,
+  );
   head.append(left, toolbar);
 
   const searchHitsBox = rt.el('div', 'search-results');
@@ -1936,8 +1945,6 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   noticeBox.hidden = true;
 
   const mobileSel = rt.el('select', 'select-input pkg-mobile-sel');
-
-  mobileSel.setAttribute('aria-label', 'Choose workspace package');
 
   for (const p of packages) {
     const opt = rt.el('option', undefined, `${p.name} (${counted(p.nodes.length, 'file')})`);
@@ -2350,7 +2357,7 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   });
   bindSearchListKeys(fileSearch, searchHitsBox);
   draw();
-  split.append(mobileSel, sidebar, content);
+  split.append(rt.labeled(mobileSel, 'Choose workspace package'), sidebar, content);
   card.append(head, searchHitsBox, noticeBox, split);
   panel.append(card);
   // A link straight to a package: its tab may already be shown.

@@ -43,7 +43,10 @@ export function initReportMotion(): void {
     root.toggleAttribute('data-still', isStill);
 
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-report-motion]')) {
-      button.textContent = isStill ? 'Play animations' : 'Pause animations';
+      const action = isStill ? 'Play animations' : 'Pause animations';
+
+      button.textContent = action;
+      button.setAttribute('aria-label', action);
       // Written hidden where the page has no script to draw it.
       button.hidden = false;
     }
