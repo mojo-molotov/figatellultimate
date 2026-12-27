@@ -972,7 +972,7 @@ describe('the gitflow dashboard', () => {
     // Before the first of these blocks, a style may give a duration or a direction, never a movement.
     expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
     expect(moving[0]).not.toContain('--report-motion:0');
-    expect(style).toContain('@media(prefers-reduced-motion:no-preference){:root[data-still]{--report-motion:0}}');
+    expect(moving[1]).toContain(':root[data-still]{--report-motion:0}');
     // What passes goes on by the width of its own tile: any other width would show as a jump.
     expect(drawings.length).toBeGreaterThan(4);
     expect(drawings.filter(([, step, drawn]) => step !== drawn && step !== '0')).toEqual([]);
