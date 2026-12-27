@@ -38,9 +38,16 @@ describe('checkProjectHealth', () => {
       missingFields: [],
       orphanedItems: [],
       trackingDrift: [],
+      assignmentDrift: {
+        unassignedInProgress: [],
+        staleAssignedIssues: [],
+        unassignedCompletedIssues: [],
+        unassignedReadyPullRequests: [],
+      },
     });
     expect(Object.isFrozen(report)).toBe(true);
     expect(Object.isFrozen(report.missingFromProject)).toBe(true);
+    expect(Object.isFrozen(report.assignmentDrift)).toBe(true);
   });
 
   it('detects missing issues, missing required fields, orphaned items and tracking drift', () => {
@@ -73,6 +80,67 @@ describe('checkProjectHealth', () => {
       missingFields: expectedMissing,
       orphanedItems: [7, 99],
       trackingDrift: expectedDrift,
+      assignmentDrift: {
+        unassignedInProgress: [],
+        staleAssignedIssues: [],
+        unassignedCompletedIssues: [],
+        unassignedReadyPullRequests: [],
+      },
     });
+  });
+
+  it('detects assignment drift while exempting blocked, user-testing, open-PR, and not-planned items', () => {
+    const report = checkProjectHealth({
+      now: '2026-12-27T00:00:00Z',
+      staleClaimDays: 14,
+      issues: [
+        { number: 20, state: 'open', assignees: [] },
+        { number: 21, state: 'open', assignees: ['mojo-molotov'], updatedAt: '2026-12-01T00:00:00Z' },
+        { number: 22, state: 'open', assignees: ['mojo-molotov'], updatedAt: '2026-12-20T00:00:00Z' },
+        {
+          number: 23,
+          state: 'open',
+          assignees: ['mojo-molotov'],
+          updatedAt: '2026-11-01T00:00:00Z',
+          labels: ['state:blocked'],
+        },
+        {
+          number: 24,
+          state: 'open',
+          assignees: ['mojo-molotov'],
+          updatedAt: '2026-11-01T00:00:00Z',
+          labels: ['user-testing'],
+        },
+        {
+          number: 25,
+          state: 'open',
+          assignees: ['mojo-molotov'],
+          updatedAt: '2026-11-01T00:00:00Z',
+          hasOpenPr: true,
+        },
+        { number: 30, state: 'closed', stateReason: 'completed', assignees: [] },
+        { number: 31, state: 'closed', stateReason: 'not_planned', assignees: [] },
+        { number: 32, state: 'closed', stateReason: 'completed', assignees: ['mojo-molotov'] },
+      ],
+      projectItems: [
+        { issueNumber: 20, fields: { Status: 'In Progress' } },
+        { issueNumber: 21, fields: { Status: 'In Progress' } },
+      ],
+      requiredFields: ['Status'],
+      pullRequests: [
+        { number: 100, state: 'open', draft: false, assignees: [] },
+        { number: 101, state: 'open', draft: true, assignees: [] },
+        { number: 102, state: 'open', draft: false, assignees: ['mojo-molotov'] },
+        { number: 103, state: 'closed', draft: false, assignees: [] },
+      ],
+    });
+
+    expect(report.assignmentDrift).toEqual({
+      unassignedInProgress: [20],
+      staleAssignedIssues: [21],
+      unassignedCompletedIssues: [30],
+      unassignedReadyPullRequests: [100],
+    });
+    expect(Object.isFrozen(report.assignmentDrift.staleAssignedIssues)).toBe(true);
   });
 });

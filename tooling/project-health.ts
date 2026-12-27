@@ -19,6 +19,19 @@
 export interface HealthIssue {
   readonly number: number;
   readonly state: 'open' | 'closed';
+  readonly assignees?: readonly string[] | undefined;
+  readonly labels?: readonly string[] | undefined;
+  readonly stateReason?: 'completed' | 'not_planned' | 'reopened' | null | undefined;
+  readonly updatedAt?: string | undefined;
+  readonly hasOpenPr?: boolean | undefined;
+}
+
+/** Minimal pull request record consumed by `checkProjectHealth` assignment-drift checks. */
+export interface HealthPullRequest {
+  readonly number: number;
+  readonly state: 'open' | 'closed' | 'merged';
+  readonly draft: boolean;
+  readonly assignees: readonly string[];
 }
 
 /** Minimal project board item record consumed by `checkProjectHealth`. */
@@ -40,6 +53,13 @@ export interface ProjectHealthInput {
   readonly projectItems: readonly HealthProjectItem[];
   readonly requiredFields: readonly string[];
   readonly trackingIssues?: readonly HealthTrackingIssue[] | undefined;
+  readonly pullRequests?: readonly HealthPullRequest[] | undefined;
+  /** Reference ISO timestamp for stale-claim evaluation; stale checks are skipped when omitted. */
+  readonly now?: string | undefined;
+  /** Age in days after which an assigned open issue without an open PR is flagged stale. Defaults to 14. */
+  readonly staleClaimDays?: number | undefined;
+  /** Labels exempting an assigned open issue from stale-claim drift. Defaults to `['state:blocked', 'user-testing']`. */
+  readonly staleClaimExemptLabels?: readonly string[] | undefined;
 }
 
 /** Drift details for one project item missing required fields. */
@@ -55,13 +75,26 @@ export interface TrackingDriftFinding {
   readonly missingFromSubIssues: readonly number[];
 }
 
+/** Assignment hygiene findings returned inside `ProjectHealthReport`. */
+export interface AssignmentDriftReport {
+  readonly unassignedInProgress: readonly number[];
+  readonly staleAssignedIssues: readonly number[];
+  readonly unassignedCompletedIssues: readonly number[];
+  readonly unassignedReadyPullRequests: readonly number[];
+}
+
 /** Frozen report returned by `checkProjectHealth`. */
 export interface ProjectHealthReport {
   readonly missingFromProject: readonly number[];
   readonly missingFields: readonly MissingFieldsFinding[];
   readonly orphanedItems: readonly number[];
   readonly trackingDrift: readonly TrackingDriftFinding[];
+  readonly assignmentDrift: AssignmentDriftReport;
 }
+
+const DEFAULT_STALE_CLAIM_DAYS = 14;
+const DEFAULT_STALE_CLAIM_EXEMPT_LABELS = Object.freeze(['state:blocked', 'user-testing']);
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const sortNumbers = (values: Iterable<number>): readonly number[] => Object.freeze([...values].sort((a, b) => a - b));
 
@@ -69,16 +102,18 @@ const sortNumbers = (values: Iterable<number>): readonly number[] => Object.free
  * Checks a GitHub Project snapshot against repository issues and tracking plans without mutating state.
  *
  * @param input - Repository issues, project items, required field names and optional tracking issue plans.
- * @returns A frozen report listing missing issues, missing required fields, orphaned items and tracking drift.
+ * @returns A frozen report listing missing issues, missing required fields, orphaned items, tracking drift and assignment drift.
  *
  * @example
  * const report = checkProjectHealth({ issues: [], projectItems: [], requiredFields: ['Status'] });
  */
 export function checkProjectHealth(input: ProjectHealthInput): ProjectHealthReport {
   const issueStates = new Map<number, 'open' | 'closed'>();
+  const issuesByNumber = new Map<number, HealthIssue>();
 
   for (const issue of input.issues) {
     issueStates.set(issue.number, issue.state);
+    issuesByNumber.set(issue.number, issue);
   }
 
   const projectIssueNumbers = new Set(input.projectItems.map((item) => item.issueNumber));
@@ -130,10 +165,72 @@ export function checkProjectHealth(input: ProjectHealthInput): ProjectHealthRepo
 
   trackingDrift.sort((a, b) => a.trackingIssue - b.trackingIssue);
 
+  const unassignedInProgress = sortNumbers(
+    input.projectItems
+      .filter((item) => {
+        if (item.fields['Status']?.trim().toLowerCase() !== 'in progress') return false;
+
+        const issue = issuesByNumber.get(item.issueNumber);
+
+        return issue?.state === 'open' && issue.assignees !== undefined && issue.assignees.length === 0;
+      })
+      .map((item) => item.issueNumber),
+  );
+
+  const nowMs = input.now === undefined ? Number.NaN : Date.parse(input.now);
+  const staleThresholdMs = (input.staleClaimDays ?? DEFAULT_STALE_CLAIM_DAYS) * MS_PER_DAY;
+  const exemptLabels = new Set(input.staleClaimExemptLabels ?? DEFAULT_STALE_CLAIM_EXEMPT_LABELS);
+
+  const staleAssignedIssues = Number.isNaN(nowMs)
+    ? Object.freeze([])
+    : sortNumbers(
+        input.issues
+          .filter((issue) => {
+            if (issue.state !== 'open') return false;
+
+            if (issue.assignees === undefined || issue.assignees.length === 0) return false;
+
+            if (issue.hasOpenPr === true) return false;
+
+            if ((issue.labels ?? []).some((label) => exemptLabels.has(label))) return false;
+
+            if (issue.updatedAt === undefined) return false;
+
+            const updatedMs = Date.parse(issue.updatedAt);
+
+            return !Number.isNaN(updatedMs) && nowMs - updatedMs >= staleThresholdMs;
+          })
+          .map((issue) => issue.number),
+      );
+
+  const unassignedCompletedIssues = sortNumbers(
+    input.issues
+      .filter(
+        (issue) =>
+          issue.state === 'closed' &&
+          issue.stateReason === 'completed' &&
+          issue.assignees !== undefined &&
+          issue.assignees.length === 0,
+      )
+      .map((issue) => issue.number),
+  );
+
+  const unassignedReadyPullRequests = sortNumbers(
+    (input.pullRequests ?? [])
+      .filter((pr) => pr.state === 'open' && !pr.draft && pr.assignees.length === 0)
+      .map((pr) => pr.number),
+  );
+
   return Object.freeze({
     missingFromProject,
     missingFields: Object.freeze(missingFields),
     orphanedItems,
     trackingDrift: Object.freeze(trackingDrift),
+    assignmentDrift: Object.freeze({
+      unassignedInProgress,
+      staleAssignedIssues,
+      unassignedCompletedIssues,
+      unassignedReadyPullRequests,
+    }),
   });
 }

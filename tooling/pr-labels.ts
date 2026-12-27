@@ -48,6 +48,52 @@ export interface LabelChange {
   readonly remove: readonly string[];
 }
 
+/** Default maintainer login for approval-gated branches and triaged external pull requests. */
+export const MAINTAINER_LOGIN = 'mojo-molotov';
+
+/** Input for determining a pull request's default assignee by branch class. */
+export interface AssigneeInput {
+  readonly headRef: string;
+  readonly author: string;
+  readonly assignees: readonly string[];
+  readonly isCrossRepository: boolean;
+  readonly maintainer?: string | undefined;
+}
+
+/**
+ * Returns the default assignee for a same-repo pull request when none is assigned manually.
+ * Never overrides an existing assignee, and returns `undefined` for fork or Dependabot pull requests
+ * so CI never relies on `pull_request_target`.
+ */
+export function defaultAssigneeOf({
+  headRef,
+  author,
+  assignees,
+  isCrossRepository,
+  maintainer = MAINTAINER_LOGIN,
+}: AssigneeInput): string | undefined {
+  if (assignees.length > 0 || isCrossRepository || headRef.startsWith('dependabot/')) return undefined;
+
+  if (
+    headRef.startsWith('batch/') ||
+    headRef.startsWith('release/') ||
+    headRef.startsWith('changeset-release/') ||
+    headRef.startsWith('hotfix/')
+  ) {
+    return maintainer;
+  }
+
+  if (headRef.startsWith('train/')) {
+    return author !== '' && !author.endsWith('[bot]') ? author : maintainer;
+  }
+
+  if (headRef.startsWith('feature/') || headRef.startsWith('fix/') || headRef.startsWith('wagon/')) {
+    return author !== '' && !author.endsWith('[bot]') ? author : undefined;
+  }
+
+  return undefined;
+}
+
 const TYPES: Readonly<Record<string, string>> = {
   feat: 'enhancement',
   perf: 'enhancement',
@@ -198,7 +244,17 @@ if (import.meta.main) {
   } else {
     for (const number of numbers) {
       const pull = `repos/{owner}/{repo}/pulls/${number}`;
-      const [[title = '', ...labels] = []] = rowsOf(gh('api', pull, '--jq', '[.title, .labels[].name] | tojson'));
+
+      const [[title = '', headRef = '', author = '', crossRepo = 'false', ...labels] = []] = rowsOf(
+        gh(
+          'api',
+          pull,
+          '--jq',
+          '[.title, .head.ref, .user.login, (.head.repo.full_name != .base.repo.full_name | tostring), .labels[].name] | tojson',
+        ),
+      );
+
+      const assignees = rowsOf(gh('api', pull, '--jq', '[.assignees[].login] | tojson'))[0] ?? [];
 
       const files = rowsOf(
         gh(
@@ -231,9 +287,30 @@ if (import.meta.main) {
 
       for (const label of remove) gh('api', '-X', 'DELETE', `${issue}/${encodeURIComponent(label)}`, '--silent');
 
-      process.stdout.write(
-        `#${number} ${[...add.map((l) => `+${l}`), ...remove.map((l) => `-${l}`)].join(' ') || 'unchanged'}\n`,
-      );
+      const defaultAssignee = defaultAssigneeOf({
+        headRef,
+        author,
+        assignees,
+        isCrossRepository: crossRepo === 'true',
+      });
+
+      if (defaultAssignee !== undefined) {
+        gh(
+          'api',
+          `repos/{owner}/{repo}/issues/${number}/assignees`,
+          '-f',
+          `assignees[]=${defaultAssignee}`,
+          '--silent',
+        );
+      }
+
+      const changes = [
+        ...add.map((l) => `+${l}`),
+        ...remove.map((l) => `-${l}`),
+        ...(defaultAssignee === undefined ? [] : [`+assignee:${defaultAssignee}`]),
+      ];
+
+      process.stdout.write(`#${number} ${changes.join(' ') || 'unchanged'}\n`);
     }
   }
 }

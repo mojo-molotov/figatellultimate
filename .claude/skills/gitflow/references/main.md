@@ -39,11 +39,13 @@ For a `macos.yml` runner-acquisition timeout (zero executed/failed steps on GitH
 
    If `origin/main` is not yet an ancestor of `origin/dev` because a release or hotfix landed on `main`, merge `main` back into `dev` first (below) before cutting the batch.
 
-3. Open the pull request to `main`, listing what the batch brings by subject (`git log --no-merges --oneline origin/main..origin/dev`, which shows the passengers of a train too):
+3. Open the pull request to `main` as a draft assigned to the approval gatekeeper (`mojo-molotov`), listing what the batch brings by subject (`git log --no-merges --oneline origin/main..origin/dev`, which shows the passengers of a train too):
 
    ```sh
-   gh pr create --base main --title "chore: batch <YYYY-MM-DD> 📦"
+   gh pr create --base main --draft --assignee mojo-molotov --title "chore: batch <YYYY-MM-DD> 📦"
    ```
+
+   Mark it ready (`gh pr ready`) once `batch:preflight` and `BATCH_WORKFLOWS` are ready for maintainer approval (`is:pr is:open assignee:mojo-molotov -is:draft`). `release/*`, `changeset-release/main`, and `hotfix/*` PRs follow the same `--assignee mojo-molotov` rule (and `hotfix/*` keeps its independent review in `## Review` + `review-record/v1` comments because GitHub skips self-review requests under the solo `@mojo-molotov` `CODEOWNERS` account).
 
    The 🚂 of a train and the 📦 of a batch, at the end, tell them apart in a list of pull requests. They are the only two emojis in our titles, no other pull request nor commit has one.
 
