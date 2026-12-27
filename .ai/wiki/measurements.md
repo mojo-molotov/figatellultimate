@@ -49,3 +49,9 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-27
 - evidence: the built core’s deadLinks and localImageReferences matched mdast-util-from-markdown 2.1.0 on 799 links and 761 images. The sample mixed standalone images, plain links and images inside links, bare and angle destinations, titles and zero to eight nested pairs of parentheses.
 - redo: compare the two lists of local destinations with the parser’s link and image nodes in document order. The long unclosed inputs in packages/core/src/content/__tests__/links.test.ts and images.test.ts cover the separate cost of scanning malformed text.
+
+## All nine custom reports could paint an empty panel while receiving their data
+
+- date: 2026-12-26
+- evidence: Chromium on the published Gitflow HTML and the other eight reports from origin/reports/* showed the tabs with an empty active panel in 9/9 paused responses. With the visibility guard in tooling/dashboards/kit.ts, 0/9 showed the tabs early. The first and second tabs had content on direct navigation in all nine.
+- redo: serve index.html over loopback, stop writing just before the dash-data script, inspect the tab strip after two animation frames, then finish the response. Repeat with scripts disabled for the static summary. The guard trades early partial content for a later first paint.
