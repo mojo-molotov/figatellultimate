@@ -178,6 +178,8 @@ const GITFLOW_STYLE = `
 .flow-coupling{stroke:var(--fg-soft);stroke-width:2}
 .flow-belt{fill:none;stroke:var(--fg-soft);stroke-width:2}
 .flow-tape{fill:none;stroke:var(--border);stroke-width:1.5}
+.flow-reinforcement{fill:var(--fg-soft)}
+.flow-node.picked .flow-reinforcement{fill:var(--accent-fg)}
 .flow-flap{fill:none;stroke:var(--fg-soft);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .flow-node.picked .flow-flap{stroke:var(--accent);stroke-width:2}
 .flow-node.picked .inner{fill:var(--bg)}
@@ -206,7 +208,7 @@ const GITFLOW_STYLE = `
 .flow-card summary::before,.flow-more summary::before{content:'▸';color:var(--muted)}
 .flow-card [open]>summary::before,.flow-more[open]>summary::before{content:'▾'}
 .flow-more{margin-top:var(--gutter);min-width:0}
-@media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node.picked text.in{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
+@media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node.picked text.in,.flow-node.picked .flow-reinforcement{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
 .pipe{display:grid;gap:var(--gutter);align-content:start}
 .pipe-stage{min-width:0;padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .pipe-stage h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font:600 14px/1.4 var(--sans)}
@@ -1881,6 +1883,8 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
   }
 
   const belt = 134;
+  // At this point the box has stopped growing. A full strip distinguishes triple-digit batches.
+  const reinforceAt = 100;
 
   const label = (x: number, y: number, text: string, name: string): SVGElement => {
     const node = rt.svg('text', { x: String(x), y: String(y), 'text-anchor': 'middle', class: name });
@@ -1926,14 +1930,22 @@ function mountFlowBatches(rt: DashRuntime, raw: unknown): void {
           height: String(height),
           rx: '4',
         }),
-        rt.svg('path', {
-          class: count === null ? 'flow-flap' : 'flow-tape',
-          // Closed and taped once merged; until then its flaps stand open.
-          d:
-            count === null
-              ? `M${String(x)} ${String(top + 3)}l-9 -13h${String(size / 2 - 6)}l7 13M${String(x + size)} ${String(top + 3)}l9 -13h${String(6 - size / 2)}l-7 13`
-              : `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
-        }),
+        count !== null && count >= reinforceAt
+          ? rt.svg('rect', {
+              class: 'flow-reinforcement',
+              x: String(x),
+              y: String(top + 10),
+              width: String(size),
+              height: '8',
+            })
+          : rt.svg('path', {
+              class: count === null ? 'flow-flap' : 'flow-tape',
+              // Closed and taped once merged; until then its flaps stand open.
+              d:
+                count === null
+                  ? `M${String(x)} ${String(top + 3)}l-9 -13h${String(size / 2 - 6)}l7 13M${String(x + size)} ${String(top + 3)}l9 -13h${String(6 - size / 2)}l-7 13`
+                  : `M${String(x)} ${String(top + 14)}H${String(x + size)}M${String(middle - 7)} ${String(top)}v22h14v-22`,
+            }),
         label(middle, top + height / 2 + 9, `#${String(number)}`, 'in'),
         label(
           middle,

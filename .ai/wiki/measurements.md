@@ -65,3 +65,8 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-27
 - evidence: Gitflow run 45 in Chromium and WebKit. At 360 CSS pixels the text button wrapped. At 390 the select had 166 pixels for an option needing 176. With a 44-pixel icon button the list had 234 pixels at 360 and 264 at 390.
 - redo: render the Trains tab with tooling/dashboards/gitflow.ts. Compare the longest option in the computed font plus padding and borders to the select width. Chromium forced colors painted a triangle made of transparent borders as a rectangle. Clipping a solid shape kept the triangle.
+
+## The three largest batches in Gitflow run 45 reached the same parcel width
+- date: 2026-12-27
+- evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. Counting changes as parcelLayout does gave 203, 94 and 83, all 118 CSS pixels wide after rounding.
+- redo: render the Batches tab with tooling/dashboards/gitflow.ts and compare the SVG bounds of the full tape and the parcel. At 360 and 1280 pixels in Chromium and WebKit they matched. Tape against parcel measured 11.69 to 1 in light mode and 10.81 to 1 in dark mode, 6.01 and 7.70 when selected.
