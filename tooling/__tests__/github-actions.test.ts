@@ -269,7 +269,9 @@ describe('GitHub Actions', () => {
     const mainParams: unknown = Reflect.get(Object(statusRuleOf(mainRuleset)), 'parameters');
 
     expect(reviewWorkflow).toMatch(/^ {4}name: Review answered$/m);
-    expect(reviewWorkflow).toContain('types: [opened, edited, synchronize, reopened, ready_for_review]');
+    expect(reviewWorkflow).toContain(
+      'types: [opened, edited, synchronize, reopened, ready_for_review, assigned, unassigned]',
+    );
     // Draft-skipped events must not share a concurrency group with live ready runs (a stale edited payload can arrive
     // after ready_for_review and cancel it, leaving the required check skipped).
     expect(reviewWorkflow).toMatch(
