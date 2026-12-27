@@ -178,7 +178,6 @@ const GITFLOW_STYLE = `
 .flow-scene i,.flow-ground i{position:absolute;left:0;right:calc(-1*var(--tile));background:var(--ink,var(--border-soft));mask:var(--drawn)}
 #panel-trains .flow-scene,.flow-scene .windows{opacity:var(--report-motion,1)}
 .flow-puff{filter:opacity(var(--report-motion,1))}
-@media(prefers-reduced-motion:no-preference){:root[data-still]{--report-motion:0}}
 .flow-ground{position:absolute;left:0;min-width:100%;overflow:hidden;pointer-events:none}
 /* One extra tile for the loop, one for the scroll offset, even when traveling backward. */
 .flow-scene :is(.clouds,.hills,.trees){right:calc(-2*var(--tile));translate:calc(-1*mod(var(--travel,0px)*var(--share),var(--tile)))}
@@ -288,6 +287,7 @@ const GITFLOW_STYLE = `
 @media(min-width:760px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-row{grid-template-columns:170px minmax(0,1fr)}.pass-text{grid-column:2}}
 @media(min-width:1024px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr)}}
 @media(prefers-reduced-motion:no-preference){
+:root[data-still]{--report-motion:0}
 .flow-scene i:not(.windows),.flow-ground i{animation:flow-pass var(--time) linear infinite}
 .flow-belt{animation:flow-tread 1.2s linear infinite}
 @keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}
