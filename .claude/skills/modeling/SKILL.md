@@ -23,3 +23,11 @@ Start with the action the viewer should believe. For a book closing under a thum
 ## Prove the construction
 
 In 2D, project the same section and anchors onto layers. Use parallel axes for isometry, draw returns at exposed edges and switch occlusion when parts cross. In 3D, orbit below and behind the object. Inspect the middle of the action edge-on. Look for daylight through a seam, intersecting solids, a mirrored inscription or a floating hand. Compare paired lengths in object space before judging perspective. Repeat at minimum and maximum zoom, changing zoom both ways mid-action. Report which views were inspected and which dimensions remain estimates.
+
+### Check seams and transferred deformation
+
+When a fix stabilizes one dimension or seam, ask where the displacement went and remeasure neighboring rigid parts, exposed overhangs, hidden undersides, and support contact in object coordinates—across both directions, the mid-action pose, and mesh handoffs.
+
+- **Centered hinges and `C¹` seams**: center attached parts on their hinge/spine, distinguish a narrow inner crease from a rolling outer spine, and bridge rigid neighbors with zero-slope (`C¹`) tangent profiles (`smooth` / `sin²`) plus matched grain and specular so seams never read as flat rectangular bands or shift brightness in motion.
+- **Screen-matched scale**: check proportions against the actual object rendered on screen (not a separate export with a different count), and label any deliberate exaggeration.
+- **Material-derived edges**: derive secondary physical surfaces (cut edges, overhangs, undersides) from a theme-aware material palette in both light and dark themes; never repurpose UI accent CSS tokens for physical edges or rims.
