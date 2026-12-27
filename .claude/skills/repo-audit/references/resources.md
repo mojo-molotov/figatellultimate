@@ -75,8 +75,8 @@ Read the last run when it describes the audited commit, start it otherwise (`ci-
 | `agent-loops` | whether repeated work has a measurable end, a cap and an independent check |
 | `animation` | whether what moves survives a click halfway, ends without a jump, and stops when asked |
 | `architecture-review` | where the structure resists a change, abstraction placement, and single-source duplication |
-| `camera` | whether framing and timing hold through zoom, reversal and landing |
 | `backlog-authoring` | whether issues, Projects, templates, waves, and TODO imports stay coherent |
+| `camera` | whether framing and timing hold through zoom, reversal and landing |
 | `ci-triage` | why a run is red, what is the project's fault and what is GitHub's |
 | `code-comments` | whether headers and JSDoc say true and useful things |
 | `dependabot` | updates and alerts waiting |

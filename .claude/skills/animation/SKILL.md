@@ -38,9 +38,9 @@ These are independent options. If adjusting timing or spacing repeatedly leaves 
 
 ## Keep the interaction usable
 
-Respect reduced motion and preserve meaning without animation or sound. Follow existing pause and mute controls where available. Consider how input capabilities, available space and rendering cost affect the experience. A narrow window alone says little about the device.
+Respect reduced motion and preserve meaning without animation or sound. `useReducedMotion` of `@figatellultimate/ui` stays still until the browser answers, and `animates` of `@figatellultimate/facets/react` gates decorative effects. Anything that starts by itself and lasts more than five seconds beside other content must be pauseable ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)): the reports share one `Pause animations` button (`tooling/report-motion.ts`), so new loops join it instead of adding their own. Consider how input capabilities, available space and rendering cost affect the experience. A narrow window alone says little about the device.
 
-Plan for completion, cancellation and rendering failures. Temporary visuals should stay out of keyboard navigation and assistive technology. Restore any affected focus, scrolling and controls when the effect ends.
+Plan for completion, cancellation and rendering failures. Temporary visuals and cloned live-page stages should strip duplicate `id` attributes and set `inert` so they stay out of keyboard navigation, browser find, and assistive technology ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert)). Restore any affected focus, scrolling and controls when the effect ends.
 
 ## Verify what matters
 
