@@ -969,6 +969,22 @@ describe('the gitflow dashboard', () => {
     expect(new Set(loops)).toEqual(new Set(['pass', 'tread', 'roll', 'ride', 'turn', 'puff', 'climb']));
     expect(style).toContain('@keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}');
     expect(style).toContain('.flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}');
+    // Smoke drifts backward continuously from exit without stalling.
+    expect(style).toContain('.rides .flow-puff{animation:flow-puff 3.6s linear var(--from,0s) infinite}');
+    expect(style).toContain('10%{opacity:.65;transform:translate(-3.2px,-1.5px) scale(.45)}');
+    // Selected train cars keep an opaque surface-backed fill so overlapping shapes and hills never bleed through.
+    expect(style).toContain(
+      '#panel-trains .flow-node.on:not(.picked) .shape{fill:color-mix(in srgb,var(--accent) 12%,var(--surface))}',
+    );
+
+    // Layered valley hills span a wider repeating tile with multiple receding ridge subpaths.
+    const hillsSvg = decodeURIComponent(
+      /\.flow-scene \.hills\{[^}]*--drawn:url\("data:image\/svg\+xml,([^"]+)"\)/.exec(style)?.[1] ?? '',
+    );
+
+    const hillsPath = /d="([^"]+)"/.exec(hillsSvg)?.[1] ?? '';
+
+    expect(hillsPath.match(/M/g)?.length ?? 0).toBeGreaterThanOrEqual(7);
     // Before the first of these blocks, a style may give a duration or a direction, never a movement.
     expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
     expect(moving[0]).not.toContain('--report-motion:0');

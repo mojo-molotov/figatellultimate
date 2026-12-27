@@ -356,7 +356,8 @@ button,input,select{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .shell{max-width:1440px;margin:0 auto;padding:${fluid(16, 32)} ${fluid(16, 40)} ${fluid(64, 88)}}
 .topbar{display:flex;flex-direction:column;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border-soft);margin-bottom:20px}
-.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 14px var(--mono);color:var(--muted)}
+.crumbs{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;font:500 14px var(--mono);color:var(--muted)}
+.crumbs>a,.crumbs>span{display:inline-flex;align-items:center;min-height:40px}
 .crumbs a{font:inherit;white-space:nowrap;color:var(--fg-soft)}
 .crumbs a:hover{color:var(--fg);text-decoration:underline}
 .report-field,.select-field{display:grid;gap:4px;min-width:0;max-width:100%;font:500 13px var(--sans);color:var(--fg-soft)}
@@ -470,7 +471,8 @@ tbody tr:hover{background:var(--surface-alt)}
 .foot-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
 @media(max-width:639px){.topbar{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:10px;margin-bottom:14px}.top-actions{gap:6px}.crumbs{font-size:12px;gap:5px}.fam-switch,.top-actions>*{font-size:12px;padding:0 7px}.run-tag{font-size:12px;padding:0}.hero-sub{font-size:14px}.kpis{margin-bottom:14px}.tabs{margin-bottom:16px}.hero{margin-bottom:16px}.kpi-value{font-size:clamp(18px,5.6vw,22px)}.bar-val{white-space:normal;overflow-wrap:anywhere}}
 .topbar{position:relative;padding-right:82px;align-items:flex-start}
-.topbar .theme-btn{position:absolute;right:0;top:0}
+.topbar .theme-btn{position:absolute;right:0;bottom:16px}
+@media(max-width:639px){.topbar{align-items:flex-end}.topbar .theme-btn{bottom:10px}}
 .crumbs{min-height:40px}
 .fam-switch{max-width:100%;min-width:0}
 @media(forced-colors:none){
@@ -499,7 +501,7 @@ tbody tr:hover{background:var(--surface-alt)}
 [data-theme='dark'] .theme-btn::before{content:'☀︎'}
 }
 @media(forced-colors:active){.tabs{border-inline-color:Canvas}.tab[aria-selected='true']{border-bottom-color:Highlight}.ctl-btn[aria-pressed='true']{border:2px solid Highlight}.bar-track{outline:1px solid CanvasText}.bar-fill{background:Highlight;forced-color-adjust:none}}
-@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:center;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-field{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button))>:is(.search-field,.select-field){flex:1 1 160px;min-width:0}}
+@media(min-width:640px){.older-bar{display:block}.older-line{display:none}.topbar{flex-direction:row;align-items:flex-end;justify-content:space-between}.tabs{margin:0 0 24px;border-inline:0}.card-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-head>.controls{justify-content:flex-end}.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button)){flex:1 1 560px;max-width:720px;margin-left:auto}.search-field,.select-field{flex:0 1 auto;min-width:170px}.search-field>:is(.search-input,.select-input){min-width:142px}.search-input{flex:0 1 auto;min-width:170px}.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button))>:is(.search-field,.select-field){flex:1 1 160px;min-width:0}}
 @media(min-width:640px) and (max-width:719px){.card-head>.controls:has(>.search-field):has(>.select-field):not(:has(>.button-row,>button))>.select-field{flex:1 1 auto}.card-head>.controls:has(>.search-field):not(:has(>.button-row,>button))>.select-field>.select-input{field-sizing:content}}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(auto-fit,minmax(162px,1fr))}.kpi:last-child:nth-child(odd){grid-column:auto}
   .bar-list{grid-template-columns:minmax(0,38%) minmax(60px,1fr) fit-content(40%);column-gap:16px}
