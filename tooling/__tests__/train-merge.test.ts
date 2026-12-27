@@ -378,6 +378,32 @@ describe('mergeTrain', () => {
         }).gh,
       ),
     ).toEqual([]);
+
+    const followUps = checkTrainReview(
+      '7',
+      SKILLS,
+      github({
+        reviews: [
+          {
+            at: '2026-01-05T00:00:00Z',
+            body: [
+              '## Two fixes left before the merge',
+              '1. First',
+              '2. Second',
+              '',
+              '**Already verified:**',
+              '- Clean',
+              '- Tested locally',
+              '',
+              'To fix: handle escaped brackets.',
+            ].join('\n'),
+          },
+        ],
+      }).gh,
+    ).join('\n');
+
+    expect(followUps).toContain('pullrequestreview-1/3');
+    expect(followUps).not.toContain('pullrequestreview-1/4');
   });
 
   it('asks no review section of main, which brings commits already reviewed', () => {
