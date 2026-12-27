@@ -104,9 +104,3 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - evidence: run 45, 52 stations at 320 and 1280 px in Chromium, WebKit and Firefox. The widest platform (176 px) fit after ArrowRight from the engine and Enter opened its details. A synthetic open train without cars left 7 px between the sign and each wall on a 112 px platform in Chromium.
 - redo: render the report, focus a locomotive, press ArrowRight and compare the focused group bounds with the scroll box. Check the sign against the wall before pressing Enter.
 - stale when: station sizing, focus scrolling or the report layout changes.
-
-## Gitflow replay visits every merge in a long report
-- date: 2026-12-27
-- evidence: run 46 at 320 px in Chromium. Driving the interval callback to completion yielded 697 distinct pull requests in 697 slider positions. Chromium, Firefox and WebKit advanced one position in 1500 ms, held for 3000 ms after pause, and resumed at the next merge.
-- redo: render the published JSON, use a browser clock to step the interval and compare the slider index and displayed pull request with the merge list. Check focus at each end.
-- stale when: replay timing, merge ordering or slider controls change.

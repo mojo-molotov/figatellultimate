@@ -907,6 +907,39 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it('scrolls the workshop at half speed without replaying travel made while paused', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const box = page.querySelector('#panel-batches .flow-box');
+    const wall = page.querySelector('#panel-batches .windows');
+
+    if (!(box instanceof window.HTMLDivElement) || !(wall instanceof window.HTMLElement))
+      throw new Error('Missing workshop');
+
+    const scroll = (left: number) => {
+      box.scrollLeft = left;
+      box.dispatchEvent(new window.Event('scroll'));
+
+      return wall.style.getPropertyValue('--offset');
+    };
+
+    expect(scroll(400)).toBe('200px');
+    expect(scroll(100)).toBe('50px');
+    page.documentElement.toggleAttribute('data-still', true);
+    expect(scroll(900)).toBe('50px');
+    page.documentElement.toggleAttribute('data-still', false);
+    expect(scroll(700)).toBe('-50px');
+    expect(scroll(700)).toBe('-50px');
+    await window.happyDOM.close();
+  });
+
   it('moves nothing when the browser asks for less movement, and ends each loop where it began', () => {
     const style = /<style>([\s\S]*?)<\/style>/.exec(renderGitflowDashboard(facts) ?? '')?.[1] ?? '';
     const moving = style.split('@media(prefers-reduced-motion:no-preference){');
