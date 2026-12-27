@@ -334,6 +334,42 @@ describe('the gitflow dashboard', () => {
     },
   );
 
+  it('grows stations with the length of the train up to a compact platform limit', () => {
+    const row = [0, 1, 3, 60, 100].flatMap((count, index) => {
+      const number = (index + 1) * 1000;
+
+      const engine = {
+        number,
+        kind: 'train',
+        head: 'train/a',
+        base: 'dev',
+        isOpen: false,
+        train: null,
+        additions: 1,
+        deletions: 0,
+      };
+
+      return [
+        engine,
+        ...Array.from({ length: count }, (_, car) => ({
+          ...engine,
+          number: number + car + 1,
+          kind: 'change',
+          train: number,
+        })),
+      ];
+    });
+
+    const { trains, width } = trainLayout(row);
+
+    expect(trains.map(({ station }) => station.width)).toEqual([112, 122, 142, 176, 176]);
+
+    for (const [index, { station, x }] of trains.entries()) {
+      expect(station.x).toBeGreaterThan(x + 94);
+      expect(station.x + station.width).toBeLessThan(trains[index + 1]?.left ?? width);
+    }
+  });
+
   it('draws each train with its cars behind it and its station ahead, and each batch as a parcel, larger with what it holds', () => {
     const { trains } = trainLayout(steps);
 
@@ -345,8 +381,8 @@ describe('the gitflow dashboard', () => {
 
     for (const [index, { x, cars, station }] of trains.entries()) {
       expect(cars.every((one, at) => one.x + one.size < (cars[at + 1]?.x ?? x))).toBe(true);
-      expect(station).toBeGreaterThan(x + 94);
-      expect(station + 96).toBeLessThan(trains[index + 1]?.left ?? Infinity);
+      expect(station.x).toBeGreaterThan(x + 94);
+      expect(station.x + station.width).toBeLessThan(trains[index + 1]?.left ?? Infinity);
     }
 
     const cars = [0, 60, 299, 300, 900, 1e6].map((additions) => carOf({ additions, deletions: 0 }));
@@ -637,6 +673,20 @@ describe('the gitflow dashboard', () => {
 
       return [card?.textContent, card?.querySelector('a[href*="/commit/"]')?.getAttribute('href')?.split('/').at(-1)];
     };
+
+    const stations = page.querySelectorAll('#panel-trains [aria-label^="Station,"]');
+
+    for (const station of stations) {
+      const wall = station.querySelector('.shape.flow-wall');
+      const sign = station.querySelector('rect[rx]');
+
+      if (!wall || !sign) throw new Error('Missing station wall or sign');
+
+      const margin = Number(sign.getAttribute('x')) - Number(wall.getAttribute('x'));
+
+      expect(margin).toBeGreaterThan(0);
+      expect(Number(wall.getAttribute('width'))).toBe(Number(sign.getAttribute('width')) + 2 * margin);
+    }
 
     expect(read('trains', /^Station, dev at c7,/)).toEqual([
       'dev at c7Train #7 arrived on 2026-01-07 with 3 pull requests.',

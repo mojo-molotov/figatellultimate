@@ -196,6 +196,7 @@ const GITFLOW_STYLE = `
 .flow-badge circle,.flow-badge path{fill:none;stroke:var(--ok);stroke-width:1.75;stroke-linecap:round}
 .flow-badge text{font:600 13px var(--mono);fill:var(--fg)}
 .flow-node.picked .shape{fill:var(--accent);stroke:var(--accent)}
+.flow-node .shape.flow-wall{fill:var(--surface)}
 .flow-node.picked text.in{fill:var(--accent-fg)}
 .flow-svg.picking .flow-node:not(.on):not(.picked){opacity:.45}
 .flow-inspector{margin-top:var(--gutter)}
@@ -215,7 +216,7 @@ const GITFLOW_STYLE = `
 .flow-card summary::before,.flow-more summary::before{content:'▸';color:var(--muted)}
 .flow-card [open]>summary::before,.flow-more[open]>summary::before{content:'▾'}
 .flow-more{margin-top:var(--gutter);min-width:0}
-@media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node.picked text.in,.flow-node.picked .flow-reinforcement{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
+@media(forced-colors:active){.flow-node.picked .shape{fill:Highlight}.flow-node .shape.flow-wall{fill:Canvas}.flow-node.picked text.in,.flow-node.picked .flow-reinforcement{fill:HighlightText}.flow-node.on .shape{stroke:Highlight;stroke-width:3}}
 .pipe{display:grid;gap:var(--gutter);align-content:start}
 .pipe-stage{min-width:0;padding:16px 18px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--bg)}
 .pipe-stage h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font:600 14px/1.4 var(--sans)}
@@ -999,7 +1000,12 @@ function flowKeys(
   rt: Pick<DashRuntime, 'tip' | 'hideTip'>,
   box: HTMLElement,
   tipOf: (number: number) => string,
-  drawn: readonly { readonly number: number; readonly x: number; readonly group: SVGElement }[],
+  drawn: readonly {
+    readonly number: number;
+    readonly x: number;
+    readonly radius?: number;
+    readonly group: SVGElement;
+  }[],
   on: {
     readonly pick: (number: number) => void;
     readonly reach: (number: number) => void;
@@ -1013,7 +1019,7 @@ function flowKeys(
     if (target instanceof Node && !drawn.some(({ group }) => group.contains(target))) on.clear();
   };
 
-  drawn.forEach(({ number, x, group }, index) => {
+  drawn.forEach(({ number, x, radius = 60, group }, index) => {
     group.addEventListener('click', () => {
       on.pick(number);
     });
@@ -1023,8 +1029,8 @@ function flowKeys(
     group.addEventListener('mouseleave', rt.hideTip);
     group.addEventListener('focus', () => {
       // Inside its box alone: the page stays where the reader put it.
-      if (x - 60 < box.scrollLeft) box.scrollLeft = x - 60;
-      else if (x + 60 > box.scrollLeft + box.clientWidth) box.scrollLeft = x + 60 - box.clientWidth;
+      if (x - radius < box.scrollLeft) box.scrollLeft = x - radius;
+      else if (x + radius > box.scrollLeft + box.clientWidth) box.scrollLeft = x + radius - box.clientWidth;
     });
     group.addEventListener('keydown', (event) => {
       if (!(event instanceof KeyboardEvent)) return;
@@ -1407,9 +1413,12 @@ export function trainLayout(
         });
 
       const x = right;
-      const station = x + 94 + 26;
+      // Leave room for “expected” even without cars. Grow by a pixel per eight of train, in even steps.
+      const width = Math.min(176, 112 + 2 * Math.round((x - left) / 16));
+      const start = x + 94 + 26;
+      const station = { x: start, width, center: start + width / 2 };
 
-      right = station + 96 + 44;
+      right = start + width + 44;
 
       return { number, left, x, cars, station };
     });
@@ -1465,6 +1474,7 @@ function flowStrip(
       readonly number: number;
       readonly lead: number;
       readonly x: number;
+      readonly radius?: number;
       readonly parts: readonly SVGElement[];
       /** What a mark that is no pull request is called, and what it opens. */
       readonly own?: { readonly name: string; readonly isOpen: boolean; readonly details: () => HTMLElement };
@@ -1496,7 +1506,7 @@ function flowStrip(
 
   svg.append(...strip.ground);
 
-  const drawn = strip.marks.map(({ number, x, parts, own }) => {
+  const drawn = strip.marks.map(({ number, x, radius = 60, parts, own }) => {
     const step = byNumber.get(number);
 
     const group = rt.svg('g', {
@@ -1508,7 +1518,7 @@ function flowStrip(
     group.append(...parts);
     svg.append(group);
 
-    return { number, x, group };
+    return { number, x, radius, group };
   });
 
   const show = (): void => {
@@ -1797,7 +1807,7 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
           }),
         ),
         label((left + x + 94) / 2, 140, day, 'flow-caption'),
-        label(station + 48, 140, 'dev', 'flow-caption'),
+        label(station.center, 140, 'dev', 'flow-caption'),
       ];
     }),
   ];
@@ -1841,14 +1851,24 @@ function mountFlowTrains(rt: DashRuntime, raw: unknown): void {
         // A pull request's number is positive: its station takes the opposite.
         number: -number,
         lead: number,
-        x: station + 48,
+        x: station.center,
+        radius: station.width / 2 + 4,
         parts: [
-          area(station, 96),
-          lines(`M${String(station + 16)} 60V102M${String(station + 80)} 60V102`),
-          rt.svg('path', { class: 'shape', d: `M${String(station + 4)} 61l9-10h70l9 10Z` }),
-          box(station + 9, 68, 78, 20),
-          rt.svg('rect', { class: 'shape', x: String(station), y: '102', width: '96', height: '7' }),
-          label(station + 48, 82, train.isOpen ? 'expected' : train.commit.slice(0, 7), 'in'),
+          area(station.x, station.width),
+          rt.svg('rect', {
+            class: 'shape flow-wall',
+            x: String(station.x + 10),
+            y: '61',
+            width: String(station.width - 20),
+            height: '41',
+          }),
+          rt.svg('path', {
+            class: 'shape',
+            d: `M${String(station.x + 4)} 61l9-10h${String(station.width - 26)}l9 10Z`,
+          }),
+          box(station.center - 39, 68, 78, 20),
+          rt.svg('rect', { class: 'shape', x: String(station.x), y: '102', width: String(station.width), height: '7' }),
+          label(station.center, 82, train.isOpen ? 'expected' : train.commit.slice(0, 7), 'in'),
         ],
         own: {
           name: train.isOpen
