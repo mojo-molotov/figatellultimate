@@ -176,6 +176,9 @@ const GITFLOW_STYLE = `
 .flow-frame.scenic{position:relative}
 .flow-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .flow-scene i,.flow-ground i{position:absolute;left:0;right:calc(-1*var(--tile));background:var(--ink,var(--border-soft));mask:var(--drawn)}
+#panel-trains .flow-scene,.flow-scene .windows{opacity:var(--report-motion,1)}
+.flow-puff{filter:opacity(var(--report-motion,1))}
+:root[data-still]{--report-motion:0}
 .flow-ground{position:absolute;left:0;min-width:100%;overflow:hidden;pointer-events:none}
 /* One extra tile for the loop, one for the scroll offset, even when traveling backward. */
 .flow-scene :is(.clouds,.hills,.trees){right:calc(-2*var(--tile));translate:calc(-1*mod(var(--travel,0px)*var(--share),var(--tile)))}
