@@ -75,3 +75,32 @@ Sizes are gzip, in kB, of a production build of `examples/next`. Compare only fi
 - date: 2026-12-27
 - evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. In Chromium and WebKit the Overview showed 697 slider positions and 141 observed replay updates. The 11-pixel square leaves three pixels on either side of its three-pixel tape inside a one-pixel border.
 - redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts with the published data. Dispatch input at every position of .pipe-range. Compare each waiting count to its parcels and each row’s scrollWidth to clientWidth. No row or page overflow at 320 CSS pixels, including the peak.
+
+## Gitflow run 45 had 96 numbered review passes on 45 trains
+- date: 2026-12-27
+- evidence: reports/gitflow commit 1056fe1a9, gitflow/files/gitflow.json. A supplementary matrix of one to eight passes with 1, 8 or 24 findings gave 108 more lines. All fit in Chromium and WebKit in both themes at 320, 360, 768 and 1280 CSS pixels.
+- redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts and open the Reviews tab. Compare each line with the source pass number and count, and the top coordinates of all dots in the line. After resizing from desktop to phone the first synchronous document width included overflow before the tab controls settled. After three animation frames the page and review rows fit.
+
+## Safari overestimated the length of a wide SVG belt
+- date: 2026-12-27
+- evidence: Safari 27.3.1 measured 42607.914 for two 21272-pixel runs and two radius-10 semicircles (42606.832 analytically). Normalizing with pathLength misplaced gaps near the closing arc. Setting stroke-dasharray and the animated offset directly from the perimeter gave zero mismatches in Safari, Firefox and Chromium.
+- redo: renderGitflowDashboard in tooling/dashboards/gitflow.ts with Gitflow run 45 or 190 synthetic batches. Pause the belt animation at 100 ms increments through 1200 ms. Compare isPointInStroke with the distance modulo the dash period at both arcs, the straight runs and midpoint. Skip points within 0.4 units of a dash edge. Repeat with CSS zoom at 100%, 125% and 200%.
+- stale when: Safari changes its SVG length calculation.
+
+## Gitflow train scenery covers the strip at both scroll limits
+- date: 2026-12-27
+- evidence: run 45 at 390 px in Chromium, Firefox and WebKit. From 0 to 35,841 px and back, the sampled layer bounds covered the frame. A 100 px scroll shifted clouds, hills and trees by 10, 20 and 50 px. Paused and reduced motion held the offsets.
+- redo: render the published Gitflow JSON locally. Compare computed translate modulo each tile and layer bounds against the scene at both ends and after reversing.
+- stale when: tile sizes, motion or scroll handling change.
+
+## Train wheel changes leave the Batches roller frames unchanged
+- date: 2026-12-27
+- evidence: run 45 rendered in Chromium at 390 and 1280 px in both themes. All 16 Batches frame PNGs matched dev at 0, 300, 600 and 900 ms. Chromium, Firefox and WebKit rotated the small and selected train rims at 196 ms and dropped both rim and smoke animations under reduced motion.
+- redo: render the same Gitflow JSON on both branches. Pause frame animations via getAnimations with subtree enabled, set currentTime to each step and compare frame screenshots.
+- stale when: the roller timing, train drawing or motion controls change.
+
+## Gitflow stations fit a 320 px viewport when reached by keyboard
+- date: 2026-12-27
+- evidence: run 45, 52 stations at 320 and 1280 px in Chromium, WebKit and Firefox. The widest platform (176 px) fit after ArrowRight from the engine and Enter opened its details. A synthetic open train without cars left 7 px between the sign and each wall on a 112 px platform in Chromium.
+- redo: render the report, focus a locomotive, press ArrowRight and compare the focused group bounds with the scroll box. Check the sign against the wall before pressing Enter.
+- stale when: station sizing, focus scrolling or the report layout changes.

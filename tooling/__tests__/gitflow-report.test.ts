@@ -334,6 +334,42 @@ describe('the gitflow dashboard', () => {
     },
   );
 
+  it('grows stations with the length of the train up to a compact platform limit', () => {
+    const row = [0, 1, 3, 60, 100].flatMap((count, index) => {
+      const number = (index + 1) * 1000;
+
+      const engine = {
+        number,
+        kind: 'train',
+        head: 'train/a',
+        base: 'dev',
+        isOpen: false,
+        train: null,
+        additions: 1,
+        deletions: 0,
+      };
+
+      return [
+        engine,
+        ...Array.from({ length: count }, (_, car) => ({
+          ...engine,
+          number: number + car + 1,
+          kind: 'change',
+          train: number,
+        })),
+      ];
+    });
+
+    const { trains, width } = trainLayout(row);
+
+    expect(trains.map(({ station }) => station.width)).toEqual([112, 122, 142, 176, 176]);
+
+    for (const [index, { station, x }] of trains.entries()) {
+      expect(station.x).toBeGreaterThan(x + 94);
+      expect(station.x + station.width).toBeLessThan(trains[index + 1]?.left ?? width);
+    }
+  });
+
   it('draws each train with its cars behind it and its station ahead, and each batch as a parcel, larger with what it holds', () => {
     const { trains } = trainLayout(steps);
 
@@ -345,8 +381,8 @@ describe('the gitflow dashboard', () => {
 
     for (const [index, { x, cars, station }] of trains.entries()) {
       expect(cars.every((one, at) => one.x + one.size < (cars[at + 1]?.x ?? x))).toBe(true);
-      expect(station).toBeGreaterThan(x + 94);
-      expect(station + 96).toBeLessThan(trains[index + 1]?.left ?? Infinity);
+      expect(station.x).toBeGreaterThan(x + 94);
+      expect(station.x + station.width).toBeLessThan(trains[index + 1]?.left ?? Infinity);
     }
 
     const cars = [0, 60, 299, 300, 900, 1e6].map((additions) => carOf({ additions, deletions: 0 }));
@@ -542,6 +578,75 @@ describe('the gitflow dashboard', () => {
     expect(flowDuration(from, to)).toBe(expected);
   });
 
+  it('names each numbered review and distinguishes no findings from an unknown count', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    const passes = [
+      { pass: '1', findings: 3 },
+      { pass: 'follow-up', findings: 2 },
+      { pass: '3', findings: 0 },
+      { pass: '4', findings: null },
+    ];
+
+    page.write(
+      renderGitflowDashboard({ steps: [{ number: 1, kind: 'train', review: { state: 'read', passes } }] }) ?? '',
+    );
+    await window.happyDOM.waitUntilComplete();
+
+    const lines = [...page.querySelectorAll('#panel-reviews .pass')];
+
+    expect(lines.map((line) => [line.textContent, line.querySelectorAll('i').length])).toEqual([
+      ['Review 1', 3],
+      ['Review 3No findings', 0],
+      ['Review 4n/a', 0],
+    ]);
+    expect(page.querySelector('.pass-dots')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelector('.pass-text')?.textContent).toBe(
+      'Review 1, Review 3, Review 4. 3, then 0, then n/a findings',
+    );
+    await window.happyDOM.close();
+  });
+
+  it.each([1, 7, 190])('fits whole treads around the closed belt for %i batches', async (count) => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    const batches = Array.from({ length: count }, (_, index) => ({
+      number: index + 1,
+      kind: 'batch',
+      state: 'merged',
+    }));
+
+    page.write(renderGitflowDashboard({ steps: batches }) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const panel = page.getElementById('panel-batches');
+    const belt = panel?.querySelector('.flow-belt');
+    const width = Number(panel?.querySelector('.flow-svg')?.getAttribute('width'));
+
+    expect(width).toBeGreaterThan(32);
+    expect(belt?.getAttribute('d')).toBe(`M16 134H${String(width - 16)}a10 10 0 0 1 0 20H16a10 10 0 0 1 0 -20Z`);
+
+    const [dash = 0, gap = 0] = (belt?.getAttribute('stroke-dasharray') ?? '').split(' ').map(Number);
+    const pitch = dash + gap;
+    const repeats = (2 * (width - 32) + 20 * Math.PI) / pitch;
+
+    expect(pitch).toBeCloseTo(12, 0);
+    expect(dash).toBeCloseTo(3 * gap);
+    expect(repeats).toBeCloseTo(Math.round(repeats), 8);
+    expect(belt?.getAttribute('style')).toBe(`--pitch:${String(pitch)}px`);
+    expect(panel?.querySelectorAll('.tread')).toHaveLength(0);
+    expect(panel?.querySelectorAll('.rollers').length).toBeGreaterThan(0);
+    await window.happyDOM.close();
+  });
+
   it('gives the commit each train and each batch left, says which are not there yet, and lists what was refused', async () => {
     const window = new Window({
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
@@ -568,6 +673,20 @@ describe('the gitflow dashboard', () => {
 
       return [card?.textContent, card?.querySelector('a[href*="/commit/"]')?.getAttribute('href')?.split('/').at(-1)];
     };
+
+    const stations = page.querySelectorAll('#panel-trains [aria-label^="Station,"]');
+
+    for (const station of stations) {
+      const wall = station.querySelector('.shape.flow-wall');
+      const sign = station.querySelector('rect[rx]');
+
+      if (!wall || !sign) throw new Error('Missing station wall or sign');
+
+      const margin = Number(sign.getAttribute('x')) - Number(wall.getAttribute('x'));
+
+      expect(margin).toBeGreaterThan(0);
+      expect(Number(wall.getAttribute('width'))).toBe(Number(sign.getAttribute('width')) + 2 * margin);
+    }
 
     expect(read('trains', /^Station, dev at c7,/)).toEqual([
       'dev at c7Train #7 arrived on 2026-01-07 with 3 pull requests.',
@@ -628,6 +747,39 @@ describe('the gitflow dashboard', () => {
     expect(sides.filter(([before, after]) => before !== after || before === 0)).toEqual([]);
   });
 
+  it('counts travel in either direction without catching up on scrolls made while paused', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const box = page.querySelector('#panel-trains .flow-box');
+    const scene = page.querySelector('#panel-trains .flow-scene');
+
+    if (!(box instanceof window.HTMLDivElement) || !(scene instanceof window.HTMLDivElement))
+      throw new Error('Missing train strip');
+
+    const travel = (left: number) => {
+      box.scrollLeft = left;
+      box.dispatchEvent(new window.Event('scroll'));
+
+      return scene.style.getPropertyValue('--travel');
+    };
+
+    expect(travel(120)).toBe('120px');
+    expect(travel(40)).toBe('40px');
+    page.documentElement.toggleAttribute('data-still', true);
+    expect(travel(500)).toBe('40px');
+    page.documentElement.toggleAttribute('data-still', false);
+    expect(travel(450)).toBe('-10px');
+
+    await window.happyDOM.close();
+  });
+
   it.each(['flow', 'trains', 'batches'])('lets go of what is selected in the %s drawing', async (tab) => {
     const window = new Window({
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
@@ -663,13 +815,47 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it('nests a dashed ring in every train wheel and draws the smoke with curves', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    const page = window.document;
+
+    page.write(renderGitflowDashboard(facts) ?? '');
+    await window.happyDOM.waitUntilComplete();
+
+    const wheels = [...page.querySelectorAll('#panel-trains circle.inner')];
+
+    expect(new Set(wheels.map((wheel) => wheel.getAttribute('r')))).toEqual(new Set(['5', '7']));
+
+    for (const wheel of wheels) {
+      const ring = wheel.nextElementSibling;
+
+      expect(ring.matches('circle[stroke-dasharray]')).toBe(true);
+      expect(ring.getAttribute('cx')).toBe(wheel.getAttribute('cx'));
+      expect(ring.getAttribute('cy')).toBe(wheel.getAttribute('cy'));
+      expect(Number(ring.getAttribute('r'))).toBe(Number(wheel.getAttribute('r')) - 2);
+    }
+
+    const smoke = [...page.querySelectorAll('#panel-trains .flow-puff')];
+
+    expect(smoke.length).toBeGreaterThan(0);
+
+    for (const puff of smoke) expect(puff.getAttribute('d')).toMatch(/[CQ]/i);
+
+    await window.happyDOM.close();
+  });
+
   it('moves nothing when the browser asks for less movement, and ends each loop where it began', () => {
     const style = /<style>([\s\S]*?)<\/style>/.exec(renderGitflowDashboard(facts) ?? '')?.[1] ?? '';
     const moving = style.split('@media(prefers-reduced-motion:no-preference){');
     const loops = [...style.matchAll(/animation:flow-(\w+)/g)].map(([, name]) => name);
     const drawings = [...style.matchAll(/--tile:(\d+)px;--drawn:url\([^)]*\) 0 0\/(\d+)px/g)];
 
-    expect(new Set(loops)).toEqual(new Set(['pass', 'roll', 'ride', 'turn', 'puff', 'climb']));
+    expect(new Set(loops)).toEqual(new Set(['pass', 'tread', 'roll', 'ride', 'turn', 'puff', 'climb']));
+    expect(style).toContain('@keyframes flow-tread{to{stroke-dashoffset:calc(-1 * var(--pitch))}}');
+    expect(style).toContain('.flow-ground .rollers{animation:flow-roll 1.2s steps(4) infinite}');
     // Before the first of these blocks, a style may give a duration or a direction, never a movement.
     expect(moving[0]).not.toMatch(/animation(?:-name)?:/);
     // What passes goes on by the width of its own tile: any other width would show as a jump.
