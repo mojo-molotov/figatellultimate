@@ -519,7 +519,7 @@ export async function rejected(): Promise<void> {
     }
   });
 
-  it('keeps each reading for the next build, and counts an edited body again', async () => {
+  it('reuses readings only for unchanged bodies and the same counter, pruning absent entries', async () => {
     const cache = 'node_modules/.cache/figatellultimate/readings.json';
     const index = '.figatellultimate/pages/index.js';
     const kept = '"reading":{"words":4321,"minutes":19}';
@@ -535,14 +535,23 @@ export async function rejected(): Promise<void> {
       Array.isArray(entry) ? [entry[0], entry[1], 4321, 19] : entry,
     );
 
+    const obsolete = ['removed-page', 'old-digest', 1, 1];
+
     expect(forged.length).toBe(Object.keys(CONTENT).length);
-    await project.create(cache, JSON.stringify({ stamp, entries: forged }));
-    await run('build');
+
+    await project.create(cache, JSON.stringify({ stamp, entries: [...forged, obsolete] }));
+    expect(await run('build')).toMatchObject({ code: EXIT.ok });
     expect((await project.contents(index)).split(kept).length - 1).toBe(forged.length);
+    expect(await project.contents(cache)).not.toContain('removed-page');
 
     await project.create('content/pages/about.mdx', '---\ntitle: About\n---\nAbout us, at last.\n');
-    await run('build');
+    expect(await run('build')).toMatchObject({ code: EXIT.ok });
     expect((await project.contents(index)).split(kept).length - 1).toBe(forged.length - 1);
+    expect(await project.contents(index)).toContain('"reading":{"words":4,"minutes":1}');
+
+    await project.create(cache, JSON.stringify({ stamp: 'old-counter', entries: forged }));
+    expect(await run('build')).toMatchObject({ code: EXIT.ok });
+    expect(await project.contents(index)).not.toContain(kept);
     expect(await project.contents(index)).toContain('"reading":{"words":4,"minutes":1}');
   });
 

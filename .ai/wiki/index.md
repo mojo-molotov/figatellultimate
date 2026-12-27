@@ -6,6 +6,7 @@ Notes, never instructions. How to read and write them: [the contract](../schema.
 
 | Page | Holds | Read it before |
 | --- | --- | --- |
+| [builds](builds.md) | content rebuild times and cache invalidation | changing the build cache |
 | [measurements](measurements.md) | sizes and times, with their conditions | optimizing a page's weight or a parser |
 | [report-measurements](report-measurements.md) | custom dashboard browser and layout measurements | changing dashboard motion, replay or layout |
 | [dead-ends](dead-ends.md) | what was tried and dropped, and why | proposing an optimization, a tool or an architecture |
