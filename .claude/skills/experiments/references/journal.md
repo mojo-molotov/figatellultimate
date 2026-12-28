@@ -2,6 +2,13 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2026-12-28: can a short sequence expose a lost pending rebuild?
+
+- **Predicted**: six events or fewer would expose a dropped update in three of three watch-lab replays.
+- **Measured**: [two-path enumeration and replay protocol](https://github.com/mojo-molotov/figatellultimate/issues/1225#issuecomment-8146780990) at `90a78c468`. The original queue matched the final file map on 1,720 traces. Dropping the pending flag caused 1,373 mismatches. A shortest case was delete, recreate, drain.
+- **Control**: `pnpm test:lab packages/cli/src/__tests__/watch.lab.test.ts` passed 11 ordinary scenarios in 39.46 s. With the disposable overlap fixture described in the protocol, the same command compared four pairs against fresh builds three times. The original queue matched 12/12 and the mutant differed 12/12. Each four-pair run took 11.58–11.86 s.
+- **Keep for follow-up**: hold the first rebuild until the second trigger arrives. This pins the event order the burst tests leave to timing. It checks accepted triggers only. A queue model cannot establish filesystem notification delivery.
+
 ## 2026-12-28: can the browser suite tell which build answered?
 
 - **Predicted**: checking the build identity would catch a false success or explain a generic failure.
