@@ -411,6 +411,7 @@ export const journey = {
     pain: 'You spend Saturday setting up plugins. By Sunday your translations are out of sync and one update takes your site offline.',
     solution:
       'With figatellultimate, you write your blog or docs in simple files, preview every change and catch mistakes before you publish.',
+    bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
   },
   start: {
     label: 'Your first preview in minutes',

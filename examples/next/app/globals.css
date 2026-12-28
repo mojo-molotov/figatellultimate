@@ -240,7 +240,7 @@ main:has([data-slot='journey-bar']) {
 }
 [data-slot='home-logo'] {
   display: block;
-  width: min(100%, clamp(175px, 30svh, 22rem));
+  width: min(100%, clamp(135px, 21svh, 18rem));
   margin-inline: auto;
 }
 
@@ -693,5 +693,172 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='home-finale-links'] a {
     color: LinkText;
+  }
+}
+
+/* Hero CTA staging over a big Corsicamon with desktop sunburst, Napoleon silhouette mask and comic-bubble spiral. */
+[data-slot='home-cta-stage'] {
+  position: relative;
+  margin-block: 0.75rem 0.5rem;
+}
+[data-slot='home-cta-presenter'] {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+[data-slot='home-cta-mascot'] {
+  position: relative;
+  z-index: 1;
+  height: 5.5rem;
+  margin-block-end: -1.4rem;
+  pointer-events: none;
+}
+[data-slot='home-cta-mascot'] img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+[data-slot='home-cta-trigger'] {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+}
+[data-slot='home-cta-trigger'] [data-slot='call-to-action'] {
+  margin-block: 0;
+}
+[data-slot='home-cta-highlights'] {
+  list-style: none;
+  margin: 0.85rem auto 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 34rem;
+}
+[data-slot='home-cta-highlights'] li {
+  margin: 0;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--fig-border);
+  border-radius: 999px;
+  background: var(--fig-surface);
+  color: var(--fig-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+[data-slot='home-cta-bubbles'],
+[data-slot='home-cta-sunburst'] {
+  display: none;
+}
+@media (min-width: 1024px) {
+  [data-slot='home-cta-mascot'] {
+    height: clamp(7rem, 15svh, 9.5rem);
+    margin-block-end: -2.25rem;
+  }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-slot='home-cta-bubbles'] {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  [data-slot='home-cta-bubble'] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    margin-inline-start: -7.5rem;
+    width: 15rem;
+    padding: 0.45rem 0.8rem;
+    border: 2px solid var(--fig-fg);
+    border-radius: 1rem;
+    background: var(--fig-surface);
+    color: var(--fig-fg);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    box-shadow: 0.2rem 0.2rem 0 var(--fig-accent);
+    will-change: transform, opacity;
+  }
+  [data-slot='home-cta-bubble'][data-phase='hidden'] {
+    opacity: 0;
+    transform: translate(var(--bubble-x), var(--bubble-y)) translateY(60px) scale(0.4) rotate(var(--bubble-rotate));
+  }
+  [data-slot='home-cta-bubble'][data-phase='visible'] {
+    opacity: 1;
+    transform: translate(var(--bubble-x), var(--bubble-y)) rotate(var(--bubble-rotate));
+    transition:
+      transform 0.45s cubic-bezier(0.2, 1.7, 0.35, 1),
+      opacity 0.15s;
+  }
+  [data-slot='home-cta-bubble'][data-phase='absorbed'] {
+    opacity: 0;
+    transform: translate(calc(var(--bubble-x) + var(--dx)), calc(var(--bubble-y) + var(--dy))) scale(0.15) rotate(20deg);
+    transition:
+      transform 0.42s cubic-bezier(0.6, -0.2, 0.9, 0.5),
+      opacity 0.12s 0.32s;
+  }
+  [data-slot='home-cta-sunburst'] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 220ms ease-out,
+      visibility 220ms ease-out;
+  }
+  [data-slot='home-cta-sunburst'][data-active='true'] {
+    opacity: 1;
+    visibility: visible;
+  }
+  [data-slot='home-cta-sunburst-rays'] {
+    --silhouette-width: min(44vw, 36rem);
+
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 48%, transparent 0%, var(--fig-bg) 82%),
+      repeating-conic-gradient(
+        from 0deg at 50% 48%,
+        color-mix(in srgb, var(--fig-accent) 16%, transparent) 0deg 6deg,
+        transparent 6deg 15deg
+      );
+    mask-image: linear-gradient(#000 0 0), url('/pictures/napoleon-silhouette.webp');
+    mask-repeat: no-repeat, no-repeat;
+    mask-size:
+      100% 100%,
+      var(--silhouette-width) auto;
+    mask-position:
+      0 0,
+      center calc(100% + var(--silhouette-width) * 0.44);
+    mask-composite: exclude;
+    -webkit-mask-image: linear-gradient(#000 0 0), url('/pictures/napoleon-silhouette.webp');
+    -webkit-mask-repeat: no-repeat, no-repeat;
+    -webkit-mask-size:
+      100% 100%,
+      var(--silhouette-width) auto;
+    -webkit-mask-position:
+      0 0,
+      center calc(100% + var(--silhouette-width) * 0.44);
+    -webkit-mask-composite: xor;
+  }
+}
+@media (forced-colors: active) {
+  [data-slot='home-cta-sunburst'] {
+    display: none;
+  }
+  [data-slot='home-cta-highlights'] li {
+    border-color: CanvasText;
   }
 }
