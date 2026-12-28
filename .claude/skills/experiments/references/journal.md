@@ -23,12 +23,26 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Controls**: removing a deletion or either side of a rename yielded partial coverage. A generated report alone was skipped. Removing an interior hunk or replacing one byte preserved the paths. Comparing the regenerated patch byte for byte caught both changes.
 - **Keep for follow-up**: distinguish file coverage, patch integrity and evidence of user behavior. No review gate changed.
 
+## 2026-12-27: did interrupted navigation reveal stale results?
+
+- **Predicted**: an interrupted journey would expose stale state on three consecutive runs while settled controls passed.
+- **Measured**: [four Chromium journeys](https://github.com/mojo-molotov/figatellultimate/issues/1228#issuecomment-8114105012) covered rapid navigation, author query changes, Back and a resize during pagination. All twelve interruptions overlapped a pending response. All twelve settled and twelve interrupted runs reached the expected state. No overlap was blocked.
+- **Control**: releasing an older response after a newer one overwrote the new value in all three synthetic runs. `gh api repos/{owner}/{repo}/issues/comments/8114105012 --jq .body` retrieves per-journey timings and outcomes. The disposable Playwright command was not preserved.
+- **Drop these additional cases**: no product failure reproduced. The trial used full document navigation and left in-place filter updates untested.
+
 ## 2026-12-27: do seeded facet actions explore more states than fixed sequences?
 
 - **Predicted**: at least twice as many states in the same time, with all ten selected traces reproducible in Chromium.
 - **Measured**: [100 eight-step traces](https://github.com/mojo-molotov/figatellultimate/issues/1227#issuecomment-8109715675) with seed `27122026` on the 12-post fixture at `64e7ca2ee` reached 44 states in 8.94 ms. Repeating four fixed sequences reached seven in 8.98 ms. Chromium matched all 160 steps across two runs of ten traces. The search action used a URL filter. Full-text search was outside the trial.
 - **Control**: page two followed by ascending date order should show posts 00–04 on page one. The deliberately faulty URL adapter retained page two, detected at step two of trace zero. Run `pnpm vitest run --project facets transitions.test.ts` to check the reset rule alone.
 - **Keep for this fixture**: the sample exceeded the threshold against the four fixed sequences. No unseeded mismatch surfaced. Both paths shared an engine, so retain the independent reset expectation.
+
+## 2026-12-27: does a checklist help reviewers spot weakened tests?
+
+- **Predicted**: the checklist would catch at least five of six harmful changes, flag at most one benign change and outperform ordinary review.
+- **Measured**: [two independent readers](https://github.com/mojo-molotov/figatellultimate/issues/1224#issuecomment-8109715146) reviewed the same twelve unlabeled excerpts. Both caught all six harmful changes with zero false alarms. Ordinary review took four seconds and the checklist took six.
+- **Evidence**: `gh api repos/{owner}/{repo}/issues/comments/8109715146 --jq .body` retrieves the scores and witnesses. The disposable fixture command was not preserved.
+- **Drop the extra checklist**: it caught no additional faults. One reader per method and ten synthetic excerpts limit any conclusion about review speed.
 
 ## 2026-12-23: what does a second review pass of a train bring?
 
