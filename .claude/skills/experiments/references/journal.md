@@ -65,6 +65,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Confirmation**: [a compact fixture](https://github.com/mojo-molotov/figatellultimate/issues/1211#issuecomment-8147683262) reproduced the decisions. Measuring the change with `Buffer.byteLength(JSON.stringify(row))` gave 32–34 extra bytes per valid claim plus 93–95 per observation. The original fixture used 35–36 and 107–108 respectively.
 - **Keep for consideration**: matching a citation cannot establish record authenticity or whether a test proves the criterion. No evidence gate changed.
 
+## 2026-12-27: how much work waits when implementation speeds up?
+
+- **Predicted**: ten times the arrivals would grow a downstream queue across two successive batch intervals.
+- **Measured**: [the local replay](https://github.com/mojo-molotov/figatellultimate/issues/1238#issuecomment-8109700663) held 20 trains fixed. The baseline matched both batches, 37 and 13 changes reaching main with none waiting. At ten times the arrivals, 234 then 351 waited to board. Validated deliveries were unknown.
+- **Confirmation**: [reconstructing the queue](https://github.com/mojo-molotov/figatellultimate/issues/1238#issuecomment-8148260059) from the opening and merge times in `git show 79213508e:gitflow/files/gitflow.json` reproduced every count. Serving the newest first cut the median wait among those served from 1,149.2 to 5.5 minutes at ten times the arrivals. The same number still waited.
+- **Keep as a stress test**: report unfinished work alongside waiting time. Check eligible passengers and spare capacity on two ordinary trains before changing limits.
+
 ## 2026-12-23: what does a second review pass of a train bring?
 
 - **Predicted**: about 30% of what the first finds, and something in at least 6 trains out of 10. Wrong if above half, or in fewer than 3 out of 10.
