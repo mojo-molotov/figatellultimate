@@ -1,8 +1,8 @@
-import { devices, webkit } from 'playwright';
+import { devices, webkit, type Page } from 'playwright';
 
 import type { AcceptanceSuite } from './acceptance.ts';
 import type { RegisterBrowseScenario } from './browse-scenarios.ts';
-import { until } from './browse-waits.ts';
+import { settled, until } from './browse-waits.ts';
 
 /** One page of each kind: their layouts and their client code differ. */
 const KINDS = [
@@ -264,6 +264,71 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
+  // The taller viewport models retracted bars. Safari's own toolbar is exercised by the iPhone walk.
+  scenario('Navigation', 'Mobile scroll after links, history and anchors', async (browser) => {
+    const safari = await webkit.launch();
+
+    try {
+      for (const [engine, client] of [
+        ['WebKit', safari],
+        ['Chromium', browser],
+      ] as const) {
+        const page = await client.newPage({ ...devices['iPhone 14'] });
+        const position = () => settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
+
+        const expectAt = async (action: string, expected: number) => {
+          await page.waitForLoadState('networkidle');
+          const observed = await position();
+
+          check(
+            Math.abs(observed - expected) <= 2,
+            `${engine} ${action}: expected scrollY ${String(expected)} ±2, observed ${String(observed)} at ${page.url()}`,
+          );
+        };
+
+        // Each tap leaves a scrolled page. Back and Forward must restore two different history entries.
+        for (const [kind, start, selector] of [
+          ['link', '/', 'footer a[href="/docs"]'],
+          ['button', '/', '[data-slot="call-to-action-button"] >> nth=-1'],
+          ['next', '/docs/overview', '[data-slot="pager-link"][data-direction="next"]'],
+          ['previous', '/docs/configuration', '[data-slot="pager-link"][data-direction="previous"]'],
+          ['series', '/docs/overview', '[data-slot="series-link"][href="/docs/configuration"]'],
+        ] as const) {
+          await page.setViewportSize({ width: 390, height: 700 });
+          await page.goto(`${base}${start}`, { waitUntil: 'networkidle' });
+          const link = page.locator(selector);
+
+          await link.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await page.setViewportSize({ width: 390, height: 844 });
+          const before = await position();
+
+          check(before > 0, `${engine} ${kind}: expected a scrolled source, observed ${String(before)}`);
+          await link.tap();
+          await page.waitForURL((url) => url.pathname !== start);
+          const destination = page.url();
+
+          await expectAt(kind, 0);
+          await page.evaluate(() => window.scrollTo(0, 360));
+          const reading = await position();
+
+          check(reading > 0, `${engine} ${kind}: expected a scrolled destination, observed ${String(reading)}`);
+          await page.goBack();
+          await page.waitForURL(`${base}${start}`);
+          await expectAt(`Back after ${kind}`, before);
+          await page.goForward();
+          await page.waitForURL(destination);
+          await expectAt(`Forward after ${kind}`, reading);
+
+          if (kind === 'series') await checkDrawer(page, engine, check);
+        }
+
+        await page.close();
+      }
+    } finally {
+      await safari.close();
+    }
+  });
+
   // Safari's engine, where a long list's scroll has been lost: the article opens at its top, Back returns to the place.
   scenario('Navigation', 'Long list, link and Back in WebKit', async () => {
     const safari = await webkit.launch();
@@ -291,13 +356,95 @@ export function checkReaders(base: string, scenario: RegisterBrowseScenario, che
       await page.waitForURL((url) => url.pathname !== '/archive');
       // The list's own title may still be there, hidden (Cache Components).
       await page.locator('[data-slot="mdx-h1"]').filter({ visible: true }).waitFor();
-      await page.waitForFunction(() => window.scrollY === 0);
+      const opened = await settled(page, () => page.evaluate(() => window.scrollY));
+
+      check(opened === 0, `/archive: expected scrollY 0 on opening a post, observed ${String(opened)}`);
 
       await page.goBack();
-      await page.waitForFunction((top) => Math.abs(window.scrollY - top) < 100, place);
+      await page.waitForURL(`${base}/archive`);
+      await until(page, () =>
+        page.evaluate((count) => document.querySelectorAll('[data-slot="archive-post"]').length >= count, loaded),
+      );
+      const restored = await settled(page, () => page.evaluate(() => window.scrollY));
+
+      check(
+        Math.abs(restored - place) < 100,
+        `/archive: expected scrollY ${String(place)} ±100, observed ${String(restored)}`,
+      );
       check((await posts.count()) >= loaded, `/archive: Back kept ${String(await posts.count())} of ${String(loaded)}`);
     } finally {
       await safari.close();
     }
   });
+}
+
+// On the restored article a drawer can be expanded but outside the visual viewport.
+async function checkDrawer(page: Page, engine: string, check: AcceptanceSuite['check']): Promise<void> {
+  const toggle = page.locator('[data-slot="toc-toggle"]').filter({ visible: true });
+  const panel = page.locator('[data-slot="toc-panel"]').filter({ visible: true });
+  const position = () => settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
+  const before = await position();
+
+  await toggle.tap();
+  const link = panel.locator('[data-slot="toc-link"]').last();
+
+  await link.scrollIntoViewIfNeeded();
+
+  const boxes = await settled(page, async () => ({
+    toggle: await toggle.boundingBox(),
+    panel: await panel.boundingBox(),
+    link: await link.boundingBox(),
+  }));
+
+  const visible = await link.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const view = window.visualViewport;
+
+    return left >= 0 && top >= 0 && right <= (view?.width ?? innerWidth) && bottom <= (view?.height ?? innerHeight);
+  });
+
+  const context = `${engine} drawer at scrollY ${String(before)}: ${JSON.stringify(boxes)}`;
+
+  check(visible, `${context}: expected a visible heading link`);
+  await toggle.tap();
+  const closed = await position();
+
+  check(
+    Math.abs(closed - before) <= 2,
+    `${context}: expected scrollY ${String(before)} after closing, observed ${String(closed)}`,
+  );
+
+  const resume = async (from: number, key: 'PageDown' | 'PageUp') => {
+    // Mobile WebKit cannot inject a wheel gesture. A native scroll key also respects an overflow lock.
+    await page.keyboard.press(key);
+    const after = await position();
+
+    check(
+      key === 'PageDown' ? after > from : after < from,
+      `${context}: expected movement by ${key} from ${String(from)}, observed ${String(after)}`,
+    );
+  };
+
+  await resume(closed, 'PageDown');
+  await toggle.tap();
+  const hash = await link.getAttribute('href');
+
+  await link.tap();
+  await until(page, async () => (await toggle.getAttribute('aria-expanded')) === 'false');
+  const landed = await position();
+
+  const top = await page.evaluate(
+    () => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.getBoundingClientRect().top,
+  );
+
+  check(
+    hash?.startsWith('#') === true &&
+      decodeURIComponent(new URL(page.url()).hash) === hash &&
+      top !== undefined &&
+      top >= 0 &&
+      top < (await page.evaluate(() => innerHeight)),
+    `${context}: expected ${String(hash)} in view, observed heading top ${String(top)} at scrollY ${String(landed)}`,
+  );
+  check((await toggle.getAttribute('aria-expanded')) === 'false', `${context}: drawer stayed open`);
+  await resume(landed, 'PageUp');
 }
