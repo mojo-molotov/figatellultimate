@@ -9,6 +9,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Control**: `pnpm test:lab packages/cli/src/__tests__/watch.lab.test.ts` passed 11 ordinary scenarios in 39.46 s. With the disposable overlap fixture described in the protocol, the same command compared four pairs against fresh builds three times. The original queue matched 12/12 and the mutant differed 12/12. Each four-pair run took 11.58–11.86 s.
 - **Keep for follow-up**: hold the first rebuild until the second trigger arrives. This pins the event order the burst tests leave to timing. It checks accepted triggers only. A queue model cannot establish filesystem notification delivery.
 
+## 2026-12-28: does the first failure explain what went wrong?
+
+- **Predicted**: three of four focused checks would name the case, location, expectation and observation on both runs.
+- **Measured**: [eight clean and eight faulty runs](https://github.com/mojo-molotov/figatellultimate/issues/1221#issuecomment-8148376002) all returned the right exit status. Only the two Vitest checks supplied all four details. The static check omitted the observed language. The Chromium anchor check omitted the URL and scroll offset.
+- **Control**: `vitest run images.test.ts -t "keeps paired parentheses"` identified truncated paths after 233 and 224 ms. The anchor message arrived after 480 and 490 ms on fixture HTML. The full log added no location.
+- **Revise**: the anchor message blamed a second scroll even on a page too short to scroll. Report the URL, expected positive offset and observed position before inferring a cause.
+
 ## 2026-12-28: can the browser suite tell which build answered?
 
 - **Predicted**: checking the build identity would catch a false success or explain a generic failure.
