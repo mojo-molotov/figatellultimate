@@ -5,6 +5,7 @@ import { journey as fr } from '../../messages/fr';
 import { REPOSITORY_URL } from '../../site';
 import { CallToAction } from './call-to-action';
 import { Corsicamon } from './corsicamon';
+import { HomeAiReady } from './home-ai-ready';
 import { HomeLogo } from './home-logo';
 import { JourneyTracker } from './journey-tracker';
 
@@ -81,6 +82,7 @@ export function HomeJourney({
         {id === 'write' ? (
           <a href={locale === 'en' ? '/docs/content' : '/en/docs/content'}>{copy.write.other}</a>
         ) : null}
+        {id === 'explore' ? <HomeAiReady copy={copy.aiReady} /> : null}
         {id === 'deploy' ? terms : null}
       </>
     ),

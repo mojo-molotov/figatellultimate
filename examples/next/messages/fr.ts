@@ -429,6 +429,17 @@ export const journey = {
     text: 'Ajoute une page à ton guide et elle rejoint le menu. Cherche «\u00a0installation\u00a0» en haut de cette page. Tes lecteurs auront la même recherche sur ton site.',
     link: 'Explore le guide',
   },
+  aiReady: {
+    eyebrow: 'Prêt pour l’IA',
+    verbs: ['Swarm-moi', 'Megacook-moi', 'Zerg it-moi'],
+    suffix: 'ça comme xQc',
+    lead: 'Tes pages vivent en texte brut dans ton dépôt. Ton assistant de code lit la documentation, modifie un fichier et vérifie le résultat avant toute mise en ligne.',
+    points: [
+      'Documentation lisible en Markdown brut et prête pour les agents.',
+      'Vérifications automatiques des liens, images et traductions avant publication.',
+      'Règles du dépôt claires pour collaborer sans casser ta mise en page.',
+    ],
+  },
   deploy: {
     label: 'Tu sais ce que tu publies',
     title: 'Repère les erreurs avant tes lecteurs.',

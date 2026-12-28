@@ -2184,6 +2184,18 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': license layout, lists or destinations at ' + String(width),
       );
 
+      const aiReady = home.locator('#explore > [data-slot="home-ai-ready"]');
+
+      check(
+        (await aiReady.locator('[data-slot="ai-ready-eyebrow"]').textContent()) === 'Prêt pour l’IA' &&
+          (await aiReady.locator('li').count()) === 3 &&
+          (await aiReady.locator('[data-slot="ai-ready-slot"]').count()) === (width >= 1024 ? 1 : 0) &&
+          (width >= 1024
+            ? (await aiReady.locator('#ai-ready-title > .sr-only').textContent()) === 'Swarm-moi ça comme xQc'
+            : (await aiReady.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc'),
+        layout + ': AI-ready headline mode or points at ' + String(width),
+      );
+
       check(
         (await bar.isVisible()) === width >= 1024 &&
           (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
@@ -2295,6 +2307,21 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
     `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
   );
+  await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
+  const slotBefore = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
+
+  await moving.waitForFunction(
+    () => document.querySelector('[data-slot="ai-ready-verb"][data-state="active"]')?.textContent === 'Megacook-moi',
+  );
+  const slotAfter = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
+
+  check(
+    slotBefore !== null &&
+      slotAfter !== null &&
+      Math.abs(slotBefore.width - slotAfter.width) <= 0.5 &&
+      Math.abs(slotBefore.height - slotAfter.height) <= 0.5,
+    `/: AI-ready verb slot shifted size during rotation (${JSON.stringify(slotBefore)} → ${JSON.stringify(slotAfter)})`,
+  );
   await moving.close();
 
   const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
@@ -2304,8 +2331,10 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     () => document.querySelector('[data-slot="corsicamon-parade"]')?.getAttribute('data-motion') === 'reduce',
   );
   check(
-    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0,
-    '/: a Corsicamon walks for a reader who asks for less motion',
+    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0 &&
+      (await still.locator('[data-slot="ai-ready-slot"]').count()) === 0 &&
+      (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc',
+    '/: a Corsicamon walks or AI-ready verbs rotate for a reader who asks for less motion',
   );
   await still.close();
 });
