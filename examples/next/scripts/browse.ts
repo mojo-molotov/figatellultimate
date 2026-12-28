@@ -2068,7 +2068,11 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const mainBox = main?.getBoundingClientRect();
 
       return {
-        first: body?.querySelector('#intro')?.firstElementChild?.getAttribute('data-slot') === 'home-logo',
+        first:
+          body !== null &&
+          body.querySelector(
+            ':scope > [data-slot="journey-bar"]:first-child + #intro > [data-slot="home-logo"]:first-child',
+          ) !== null,
         alt: logo?.getAttribute('alt'),
         loaded: logo instanceof HTMLImageElement && logo.complete && logo.naturalWidth > 0,
         centered:
