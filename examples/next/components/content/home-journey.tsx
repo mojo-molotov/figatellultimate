@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { journey as en } from '../../messages/en';
 import { journey as fr } from '../../messages/fr';
+import { REPOSITORY_URL } from '../../site';
 import { CallToAction } from './call-to-action';
 import { Corsicamon } from './corsicamon';
 import { HomeLogo } from './home-logo';
@@ -28,6 +29,39 @@ export function HomeJourney({
   const href = docs + '/installation';
   const button = <CallToAction href={href}>{copy.action}</CallToAction>;
 
+  const { license } = copy;
+
+  const terms = (
+    <section data-slot="home-license" aria-labelledby="license-title">
+      <div>
+        <h3 data-slot="mdx-h3" id="license-title">
+          {license.title}
+        </h3>
+        <p data-slot="mdx-p">{license.lead}</p>
+        <h4 data-slot="mdx-h4">{license.needs}</h4>
+        <ul data-slot="mdx-ul">
+          {license.tools.map((tool) => (
+            <li data-slot="mdx-li" key={tool}>
+              {tool}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div data-slot="license-card">
+        <strong>{license.badge}</strong>
+        <ul data-slot="mdx-ul">
+          {license.benefits.map((benefit) => (
+            <li data-slot="mdx-li" key={benefit}>
+              {benefit}
+            </li>
+          ))}
+        </ul>
+        <a href={href}>{license.start}</a>
+        <a href={REPOSITORY_URL}>{license.source}</a>
+      </div>
+    </section>
+  );
+
   // The skip link already owns #content.
   const paths = {
     start: '/installation',
@@ -47,6 +81,7 @@ export function HomeJourney({
         {id === 'write' ? (
           <a href={locale === 'en' ? '/docs/content' : '/en/docs/content'}>{copy.write.other}</a>
         ) : null}
+        {id === 'deploy' ? terms : null}
       </>
     ),
   }));

@@ -15,6 +15,7 @@ import { chromium, type Page } from 'playwright';
 import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 
 import { AUTHOR_PER_PAGE } from '../demo-data.ts';
+import { REPOSITORY_URL } from '../site.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
 import { checkAnchorPosition } from './browse-anchor.ts';
 import { contrastsOf } from './browse-contrast.ts';
@@ -2152,16 +2153,34 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
     check(!(await bar.locator('a[href="/docs/installation"]').isVisible()), layout + ': action visible over intro');
 
-    // The button in the first screen, on two laptops and two compact phone widths.
+    // The button in the first screen, at the tracker breakpoint and on laptops and phones.
     for (const [width, height] of [
       [1440, 900],
       [1280, 720],
+      [1024, 768],
       [390, 844],
       [320, 844],
     ] as const) {
       await home.setViewportSize({ width, height });
 
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
+
+      const license = home.locator('#deploy > [data-slot="home-license"]');
+      const card = license.locator('[data-slot="license-card"]');
+
+      const columns = await license.evaluate(
+        (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      );
+
+      check(
+        columns === (width >= 1024 ? 2 : 1) &&
+          (await license.locator('h3').textContent()) === 'Gratuit et open source.' &&
+          (await card.locator('strong').textContent()) === 'Gratuit · Licence MIT' &&
+          (await license.locator('ul').count()) === 2 &&
+          (await card.locator('a').first().getAttribute('href')) === '/docs/installation' &&
+          (await card.locator('a').last().getAttribute('href')) === REPOSITORY_URL,
+        layout + ': license layout, lists or destinations at ' + String(width),
+      );
 
       check(
         (await bar.isVisible()) === width >= 1024 &&

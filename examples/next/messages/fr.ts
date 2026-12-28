@@ -435,6 +435,16 @@ export const journey = {
     text: 'Vérifie les liens et les images avant de remplacer ton site en ligne. Ton hébergeur sert des pages déjà prêtes, avec des titres et des descriptions pour les moteurs de recherche.',
     link: 'Mets ton site en ligne',
   },
+  license: {
+    title: 'Gratuit et open source.',
+    lead: 'Commence sur ton ordinateur sans compte ni carte bancaire. Tes fichiers restent à toi, où que tu les héberges.',
+    needs: 'Ce qu’il te faut',
+    tools: ['Node.js 24 ou plus récent', 'Ton éditeur de texte', 'Un dossier pour ton site'],
+    badge: 'Gratuit · Licence MIT',
+    benefits: ['Modifie le code', 'Garde tes textes', 'Choisis ton hébergeur', 'Pars quand tu veux'],
+    start: 'Commencer',
+    source: 'Voir sur GitHub',
+  },
   faq: { label: 'Tes derniers doutes', title: 'Qu’est-ce qui te retient encore\u00a0?' },
   launch: {
     label: 'Lance ton site ce soir',
