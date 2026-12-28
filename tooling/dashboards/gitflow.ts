@@ -786,20 +786,25 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
   const waited = moments.map((_, at) => snapshot(at).onDev.length);
   const most = Math.max(1, ...waited);
-  const seen = new Set<number>();
+  let seen = new Set<string>();
+  let visible = new Set<string>();
   const opened = new Set<string>();
 
   const needs = ({ lacks }: FlowStep): string =>
     lacks.length === 0 ? 'Ready to merge.' : `Still needs ${lacks.join(', ')}.`;
 
   /** One mark per pull request, those that just came in coming into view. */
-  const marks = (of: readonly FlowStep[], shape: string): HTMLElement => {
+  const marks = (of: readonly FlowStep[], stageName: 'queue' | 'train' | 'dev' | 'main'): HTMLElement => {
     const row = rt.el('span', 'pipe-marks');
 
     row.setAttribute('aria-hidden', 'true');
 
     for (const { number, title } of of) {
-      const mark = rt.el('span', seen.has(number) ? shape : `${shape} new`);
+      const key = `${stageName}:${String(number)}`;
+      const shape = stageName === 'queue' || stageName === 'train' ? 'pipe-car' : 'pipe-parcel';
+
+      visible.add(key);
+      const mark = rt.el('span', seen.has(key) ? shape : `${shape} new`);
 
       mark.addEventListener('mousemove', (event) => {
         rt.tip(event, `#${String(number)} ${title}`);
@@ -869,6 +874,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     const lastBatch = batches.at(-1);
     const carried = trains.reduce((sum, { cars }) => sum + cars.length, aboard.length);
 
+    visible = new Set<string>();
     stages.textContent = '';
     stages.append(
       stage(
@@ -881,7 +887,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
               group(
                 'board',
                 'Pull requests',
-                [marks(toBoard, 'pipe-car')],
+                [marks(toBoard, 'queue')],
                 [flowList(rt, toBoard, isNow ? needs : () => '')],
               ),
             ],
@@ -891,14 +897,14 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
           group(
             `train ${String(train.number)}`,
             `Train #${String(train.number)}`,
-            [marks(cars, 'pipe-car'), engine()],
+            [marks(cars, 'train'), engine()],
             [flowList(rt, [train, ...cars], (step) => (isNow && step.isOpen ? needs(step) : ''))],
           ),
         ),
         ...[...new Set(aboard.map((step) => step.aboard))].map((name) => {
           const cars = aboard.filter((step) => step.aboard === name);
 
-          return group(name, name, [marks(cars, 'pipe-car'), engine()], [flowList(rt, cars, () => '')]);
+          return group(name, name, [marks(cars, 'train'), engine()], [flowList(rt, cars, () => '')]);
         }),
       ]),
       stage(
@@ -920,7 +926,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
                 group(
                   type,
                   `${label} ${String(ofType.length)}`,
-                  [marks(ofType, 'pipe-parcel')],
+                  [marks(ofType, 'dev')],
                   [flowList(rt, ofType, () => '')],
                 ),
               ];
@@ -934,7 +940,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
               group(
                 'main',
                 `Batches ${String(batches.length)}`,
-                [marks(batches, 'pipe-parcel')],
+                [marks(batches, 'main')],
                 [flowList(rt, [...batches].reverse(), ({ mergedAt }) => mergedAt.slice(0, 10))],
               ),
               rt.el('p', 'card-note', `Latest: ${lastBatch.mergedAt.slice(0, 10)}`),
@@ -942,8 +948,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
       ]),
     );
 
-    for (const { number } of [...toBoard, ...trains.flatMap(({ cars }) => cars), ...onDev, ...batches])
-      seen.add(number);
+    seen = visible;
 
     range.value = String(at);
     const merge = moments[at];
@@ -992,17 +997,8 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
     date.setAttribute('aria-live', 'off');
     let at = Number(range.value);
 
-    // Reserve room for the busiest queue before starting the replay.
     if (at >= last) {
       at = 0;
-      const peak = waited.indexOf(most);
-
-      if (peak >= 0) {
-        draw(peak);
-        stages.style.minHeight = `${String(stages.offsetHeight)}px`;
-      }
-
-      seen.clear();
       draw(at);
     }
 
@@ -1053,7 +1049,44 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
   if (last > 0) head.append(ctls);
 
   time.append(rt.el('p', 'card-note', `Changes waiting for a batch: ${String(most)} at most`), area, range);
-  card.append(head, date, ...(last > 0 ? [time] : []), stages);
+  // Measure the natural grid and animate its parent so the animation never feeds back into the measurement.
+  const frame = rt.el('div', 'pipe-frame');
+
+  frame.append(stages);
+  card.append(head, date, ...(last > 0 ? [time] : []), frame);
+
+  {
+    let height = 0;
+    let transition: Animation | undefined;
+
+    new ResizeObserver(() => {
+      const nextHeight = stages.offsetHeight;
+
+      if (nextHeight === height) return;
+
+      const from = transition?.playState === 'running' ? frame.offsetHeight : height;
+
+      transition?.cancel();
+      height = nextHeight;
+
+      if (
+        !from ||
+        !height ||
+        document.documentElement.hasAttribute('data-still') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        return;
+
+      transition = frame.animate(
+        [
+          { height: `${String(from)}px`, overflow: 'clip' },
+          { height: `${String(height)}px`, overflow: 'clip' },
+        ],
+        { duration: 400, easing: 'ease-out' },
+      );
+    }).observe(stages);
+  }
+
   draw(moments.length - 1);
 
   const exceptions = rt.el('section', 'card');

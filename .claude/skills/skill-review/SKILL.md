@@ -26,6 +26,8 @@ cat .claude/skills/*/references/*.md | wc -w   # text moved to a reference is no
 git log --since=<date of the last review> --stat --format='%h %s' -- .claude/skills
 ```
 
+For the overlap check, find [delivery lessons](../issue-delivery/SKILL.md#delivery-lesson) with `gh search issues --repo mojo-molotov/figatellultimate --match comments --limit 1000 '"Delivery lesson"'`. Narrow by update date in smaller windows if the results reach the limit. Read the matching comments and linked proposals as evidence. Compare the proposed change with the skills that already cover that task. Record which skill owns it and where a link, a clearer boundary or a test would avoid repeating the rule. Respect earlier declines.
+
 | Fault | How it shows | Remedy |
 | --- | --- | --- |
 | Counterproductive | following it gave a worse result, more passes or needless questions (the pull requests' review sections, the user's corrections) | correct it, or remove it |
