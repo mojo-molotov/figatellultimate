@@ -1,0 +1,17 @@
+{
+  "family": "lighthouse",
+  "title": "Lighthouse",
+  "frequency": "weekly",
+  "published": "2026-12-28T17:35:06.142Z",
+  "counts": {
+    "passed": 24
+  },
+  "commit": {
+    "sha": "fdf77a5",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/fdf77a59e21c2010f5f6c3bc837f0ed6fdb9fe8d"
+  },
+  "run": {
+    "number": "62",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/52347698150"
+  }
+}
