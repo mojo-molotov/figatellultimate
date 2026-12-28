@@ -9,6 +9,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Controls**: removing a deletion or either side of a rename yielded partial coverage. A generated report alone was skipped. Removing an interior hunk or replacing one byte preserved the paths. Comparing the regenerated patch byte for byte caught both changes.
 - **Keep for follow-up**: distinguish file coverage, patch integrity and evidence of user behavior. No review gate changed.
 
+## 2026-12-27: do seeded facet actions explore more states than fixed sequences?
+
+- **Predicted**: at least twice as many states in the same time, with all ten selected traces reproducible in Chromium.
+- **Measured**: [100 eight-step traces](https://github.com/mojo-molotov/figatellultimate/issues/1227#issuecomment-8109715675) with seed `27122026` on the 12-post fixture at `64e7ca2ee` reached 44 states in 8.94 ms. Repeating four fixed sequences reached seven in 8.98 ms. Chromium matched all 160 steps across two runs of ten traces. The search action used a URL filter. Full-text search was outside the trial.
+- **Control**: page two followed by ascending date order should show posts 00–04 on page one. The deliberately faulty URL adapter retained page two, detected at step two of trace zero. Run `pnpm vitest run --project facets transitions.test.ts` to check the reset rule alone.
+- **Keep for this fixture**: the sample exceeded the threshold against the four fixed sequences. No unseeded mismatch surfaced. Both paths shared an engine, so retain the independent reset expectation.
+
 ## 2026-12-23: what does a second review pass of a train bring?
 
 - **Predicted**: about 30% of what the first finds, and something in at least 6 trains out of 10. Wrong if above half, or in fewer than 3 out of 10.
