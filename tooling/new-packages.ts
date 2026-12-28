@@ -17,7 +17,7 @@
  *     - vet's image and not `safedep/vet-action`: the action passes when it cannot list the changed files, and it
  *       downloads a program whose hash it does not check. The image sees the list of packages, never the repository
  *       nor a token.
- *     - The lockfile is read line by line, pnpm writing one package per line: a line of another shape stops the scan.
+ *     - Read each YAML document as a tree so comments cannot hide packages. Never expand aliases.
  *     - It looks a verdict up: no model and no agent runs here.
  *
  * Invariants, checked by `__tests__/new-packages.test.ts`:
@@ -34,6 +34,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import * as v from 'valibot';
+import { isMap, isScalar, parseAllDocuments } from 'yaml';
 
 const LOCKFILE = 'pnpm-lock.yaml';
 const RECIPE = 'tooling/scanners/vet';
@@ -68,24 +69,37 @@ const isFromRegistry = ({ version }: Package): boolean => /^\d+\.\d+\.\d+[\w.+-]
  *
  * @param lockfile - Its text.
  * @returns Each package once.
- * @throws When a line of its `packages:` has another shape than pnpm's.
+ * @throws When YAML is malformed or a package key cannot be read.
  *
  * @example
  * packagesOf("packages:\n\n  '@a/b@1.0.0':\n    resolution: {}\n"); // [{ name: '@a/b', version: '1.0.0' }]
  */
 export function packagesOf(lockfile: string): readonly Package[] {
   const packages = new Map<string, Package>();
-  let isInside = false;
+  const invalid = new Error(`${LOCKFILE} has a package this scan cannot read`);
 
-  for (const line of lockfile.split(/\r?\n/)) {
-    if (/^\S/.test(line)) isInside = line === 'packages:';
-    else if (isInside && /^ {2}\S/.test(line)) {
-      const [, name, version] = /^ {2}'?((?:@[\w.~-]+\/)?[\w.~-]+)@([^\s']+)'?:$/.exec(line) ?? [];
+  for (const document of parseAllDocuments(lockfile, { keepSourceTokens: true })) {
+    if (document.errors.length > 0 || !isMap(document.contents)) throw invalid;
 
-      if (name === undefined || version === undefined)
-        throw new Error(`${LOCKFILE} has a package this scan cannot read: ${JSON.stringify(line.slice(0, 120))}`);
+    if (!document.has('packages')) continue;
 
-      packages.set(`${name}@${version}`, { name, version });
+    const entries = document.get('packages', true);
+
+    if (!isMap(entries)) throw invalid;
+
+    for (const { key, srcToken } of entries.items) {
+      if (
+        !isScalar(key) ||
+        typeof key.value !== 'string' ||
+        srcToken?.start.some((token) => token.type === 'explicit-key-ind')
+      )
+        throw invalid;
+
+      const [, name, version] = /^((?:@[\w.~-]+\/)?[\w.~-]+)@([^\s']+)$/.exec(key.value) ?? [];
+
+      if (name === undefined || version === undefined) throw invalid;
+
+      packages.set(key.value, { name, version });
     }
   }
 
@@ -174,7 +188,8 @@ export function judge(packages: readonly Package[], ask: Ask): Outcome {
   const proof = ask([TEST_PACKAGE]).get(keyOf(TEST_PACKAGE));
   const answers = proof === 'MALICIOUS' || proof === 'SUSPICIOUS';
 
-  if (!answers)
+  if (answers) lines.push(`SafeDep control ${keyOf(TEST_PACKAGE)} returned ${proof}.`);
+  else
     lines.push(
       `::error::SafeDep did not recognize ${keyOf(TEST_PACKAGE)}, its own test package: it is down, or its free limit is reached, and this scan proves nothing. Run the job again later.`,
     );
