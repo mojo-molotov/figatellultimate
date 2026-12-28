@@ -459,7 +459,12 @@ export const journey = {
   faq: { label: 'Tes derniers doutes', title: 'Qu’est-ce qui te retient encore\u00a0?' },
   launch: {
     label: 'Lance ton site ce soir',
-    title: 'Ton prochain site commence ce soir.',
-    text: 'Approuvé par Napoléon\u00a0!',
+    lead: 'Prêt à lancer ton site en {year}\u00a0?',
+    slogan: 'Approuvé par Napoléon.',
+    docsLink: 'Documentation',
+    blogLink: 'Blog',
+    sourceLink: 'GitHub',
+    copyright: '© {year} figatellultimate · Licence MIT',
+    disclaimer: 'Aucun CMS radioactif n’a été blessé pendant la création de cette page.',
   },
 } as const;

@@ -465,5 +465,14 @@ export const journey = {
     source: 'View on GitHub',
   },
   faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
-  launch: { label: 'Launch your site tonight', title: 'Your next site starts tonight.', text: 'Approved by Napoleon!' },
+  launch: {
+    label: 'Launch your site tonight',
+    lead: 'Ready to launch your site in {year}?',
+    slogan: 'Approved by Napoleon.',
+    docsLink: 'Documentation',
+    blogLink: 'Blog',
+    sourceLink: 'GitHub',
+    copyright: '© {year} figatellultimate · MIT License',
+    disclaimer: 'No radioactive CMS was harmed in the making of this page.',
+  },
 } as const;

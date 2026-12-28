@@ -2196,6 +2196,21 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': AI-ready headline mode or points at ' + String(width),
       );
 
+      const finale = home.locator('#launch [data-slot="home-finale"]');
+
+      const finaleColumns = await finale.evaluate(
+        (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      );
+
+      check(
+        finaleColumns === (width >= 1024 ? 2 : 1) &&
+          (await finale.locator('[data-slot="home-finale-slogan"]').textContent()) === 'Approuvé par Napoléon.' &&
+          (await finale.locator('[data-slot="home-finale-portrait"] img').getAttribute('src'))?.includes(
+            'napoleon-portrait.webp',
+          ) === true,
+        layout + ': closing finale split, slogan or portrait at ' + String(width),
+      );
+
       check(
         (await bar.isVisible()) === width >= 1024 &&
           (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
@@ -2322,6 +2337,8 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       Math.abs(slotBefore.height - slotAfter.height) <= 0.5,
     `/: AI-ready verb slot shifted size during rotation (${JSON.stringify(slotBefore)} → ${JSON.stringify(slotAfter)})`,
   );
+  await moving.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
+  await moving.waitForSelector('#launch [data-slot="home-finale"][data-confetti-fired="true"]');
   await moving.close();
 
   const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
@@ -2330,11 +2347,13 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await still.waitForFunction(
     () => document.querySelector('[data-slot="corsicamon-parade"]')?.getAttribute('data-motion') === 'reduce',
   );
+  await still.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
   check(
     (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0 &&
       (await still.locator('[data-slot="ai-ready-slot"]').count()) === 0 &&
-      (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc',
-    '/: a Corsicamon walks or AI-ready verbs rotate for a reader who asks for less motion',
+      (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc' &&
+      (await still.locator('#launch [data-slot="home-finale"]').getAttribute('data-confetti-fired')) === 'false',
+    '/: a Corsicamon walks, AI-ready verbs rotate or closing confetti fired for a reader who asks for less motion',
   );
   await still.close();
 });
