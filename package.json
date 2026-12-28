@@ -21,6 +21,7 @@
     "batch:preflight": "node tooling/batch-preflight.ts",
     "commit:safe": "node tooling/commit-safe.ts",
     "gitflow:report": "node tooling/gitflow-report.ts",
+    "skill:eval": "node tooling/skill-eval.ts",
     "issue:evidence": "node tooling/issue-evidence.ts",
     "project:audit": "node tooling/project-audit.ts",
     "project:move": "node tooling/project-move.ts",
