@@ -59,7 +59,9 @@ export interface TodoReconcileReport {
   readonly staleLines: readonly StaleTodoLine[];
   readonly unknownLines: readonly UnknownTodoLine[];
   readonly mergedBranches: readonly MergedLocalRef[];
+  readonly uncomparableBranches: readonly string[];
   readonly ghError: string | null;
+  readonly gitError: string | null;
 }
 
 /** Injectable dependencies for offline testing. */
@@ -73,7 +75,7 @@ export interface TodoReconcileDeps {
   ) => { readonly status: number | null; readonly stdout: string; readonly stderr: string };
 }
 
-const REF_PATTERN = /(?:^|[^\w/])#([1-9]\d*)\b/g;
+const REF_PATTERN = /(?:^|[^\w/-])#([1-9]\d*)\b/g;
 
 /**
  * Extract unique positive `#NNN` references from a single line of Markdown.
@@ -117,8 +119,22 @@ export function classifyTodoLines(
   const staleLines: StaleTodoLine[] = [];
   const unknownLines: UnknownTodoLine[] = [];
   const lines = markdown.split(/\r?\n/);
+  let fence: '```' | '~~~' | null = null;
 
   for (const [index, text] of lines.entries()) {
+    const trimmedStart = text.trimStart();
+
+    if (trimmedStart.startsWith('```') || trimmedStart.startsWith('~~~')) {
+      const marker = trimmedStart.startsWith('```') ? '```' : '~~~';
+
+      if (fence === null) fence = marker;
+      else if (fence === marker) fence = null;
+
+      continue;
+    }
+
+    if (fence !== null) continue;
+
     if (/^\s*[-*]\s+\[[xX]\]\s+/.test(text)) continue;
 
     const refs = extractReferences(text);
@@ -157,13 +173,27 @@ export function classifyTodoLines(
  * @returns Multi-line human-readable summary.
  *
  * @example
- * formatTodoReconcile({ file: 'TODO.md', staleLines: [], unknownLines: [], mergedBranches: [], ghError: null });
+ * formatTodoReconcile({
+ *   file: 'TODO.md',
+ *   staleLines: [],
+ *   unknownLines: [],
+ *   mergedBranches: [],
+ *   uncomparableBranches: [],
+ *   ghError: null,
+ *   gitError: null,
+ * });
  */
 export function formatTodoReconcile(report: TodoReconcileReport): string {
   const lines: string[] = [];
 
   if (report.ghError !== null) {
     lines.push(`GitHub lookup failed: ${report.ghError}`);
+
+    return lines.join('\n');
+  }
+
+  if (report.gitError !== null) {
+    lines.push(`Git lookup failed: ${report.gitError}`);
 
     return lines.join('\n');
   }
@@ -202,6 +232,14 @@ export function formatTodoReconcile(report: TodoReconcileReport): string {
     }
   }
 
+  if (report.uncomparableBranches.length > 0) {
+    lines.push(`  Uncomparable branches (${String(report.uncomparableBranches.length)}):`);
+
+    for (const entry of report.uncomparableBranches) {
+      lines.push(`    ${entry}`);
+    }
+  }
+
   return lines.join('\n');
 }
 
@@ -236,26 +274,33 @@ const defaultDeps: TodoReconcileDeps = {
   },
 };
 
-function readLocalBranches(run: TodoReconcileDeps['run']): readonly Branch[] {
+function readLocalBranches(run: TodoReconcileDeps['run']): {
+  readonly branches: readonly Branch[];
+  readonly gitError: string | null;
+} {
   const worktrees = new Map<string, string>();
   const wt = run('git', ['worktree', 'list', '--porcelain']);
 
-  if (wt.status === 0) {
-    let currentPath: string | undefined;
+  if (wt.status !== 0) {
+    return { branches: [], gitError: wt.stderr.trim() || 'git worktree list failed' };
+  }
 
-    for (const line of wt.stdout.split(/\r?\n/)) {
-      if (line.startsWith('worktree ')) currentPath = line.slice('worktree '.length);
-      else if (line.startsWith('branch refs/heads/') && currentPath !== undefined)
-        worktrees.set(line.slice('branch refs/heads/'.length), currentPath);
-      else if (line === '') currentPath = undefined;
-    }
+  let currentPath: string | undefined;
+
+  for (const line of wt.stdout.split(/\r?\n/)) {
+    if (line.startsWith('worktree ')) currentPath = line.slice('worktree '.length);
+    else if (line.startsWith('branch refs/heads/') && currentPath !== undefined)
+      worktrees.set(line.slice('branch refs/heads/'.length), currentPath);
+    else if (line === '') currentPath = undefined;
   }
 
   const refs = run('git', ['for-each-ref', '--format=%(refname:lstrip=2) %(objectname)', 'refs/heads']);
 
-  if (refs.status !== 0) return [];
+  if (refs.status !== 0) {
+    return { branches: [], gitError: refs.stderr.trim() || 'git for-each-ref failed' };
+  }
 
-  return refs.stdout
+  const branches = refs.stdout
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
@@ -268,23 +313,38 @@ function readLocalBranches(run: TodoReconcileDeps['run']): readonly Branch[] {
 
       return worktree === undefined ? [{ name, on: 'machine', sha }] : [{ name, on: 'machine', sha, worktree }];
     });
+
+  return { branches, gitError: null };
 }
 
 function findMergedLocalBranches(
   branches: readonly Branch[],
   pulls: readonly Pull[],
   run: TodoReconcileDeps['run'],
-): readonly MergedLocalRef[] {
-  const holds = (head: string, commit: string) =>
-    head === commit || run('git', ['merge-base', '--is-ancestor', commit, head]).status === 0;
+): { readonly mergedBranches: readonly MergedLocalRef[]; readonly uncomparableBranches: readonly string[] } {
+  const uncomparable = new Set<string>();
 
-  return judgeBranches(branches, pulls, holds)
+  const holds = (head: string, commit: string) => {
+    if (head === commit) return true;
+
+    const result = run('git', ['merge-base', '--is-ancestor', commit, head]);
+
+    if (result.status === 0) return true;
+
+    if (result.status !== 1) uncomparable.add(`${head.slice(0, 12)} vs ${commit.slice(0, 12)}`);
+
+    return false;
+  };
+
+  const mergedBranches = judgeBranches(branches, pulls, holds)
     .filter((verdict) => verdict.why.startsWith('merged by #'))
     .map((verdict) =>
       verdict.worktree === undefined
         ? { name: verdict.name, why: verdict.why }
         : { name: verdict.name, worktree: verdict.worktree, why: verdict.why },
     );
+
+  return { mergedBranches, uncomparableBranches: [...uncomparable] };
 }
 
 /**
@@ -318,7 +378,9 @@ export function reconcileTodo(file = 'TODO.md', deps: TodoReconcileDeps = defaul
       staleLines: [],
       unknownLines: [],
       mergedBranches: [],
+      uncomparableBranches: [],
       ghError: prRes.stderr.trim() || 'gh pr list failed',
+      gitError: null,
     };
   }
 
@@ -330,7 +392,9 @@ export function reconcileTodo(file = 'TODO.md', deps: TodoReconcileDeps = defaul
       staleLines: [],
       unknownLines: [],
       mergedBranches: [],
+      uncomparableBranches: [],
       ghError: issueRes.stderr.trim() || 'gh issue list failed',
+      gitError: null,
     };
   }
 
@@ -346,7 +410,9 @@ export function reconcileTodo(file = 'TODO.md', deps: TodoReconcileDeps = defaul
       staleLines: [],
       unknownLines: [],
       mergedBranches: [],
+      uncomparableBranches: [],
       ghError: error instanceof Error ? error.message : 'invalid GitHub JSON response',
+      gitError: null,
     };
   }
 
@@ -359,15 +425,29 @@ export function reconcileTodo(file = 'TODO.md', deps: TodoReconcileDeps = defaul
   }
 
   const { staleLines, unknownLines } = classifyTodoLines(markdown, states);
-  const branches = readLocalBranches(deps.run);
-  const mergedBranches = findMergedLocalBranches(branches, pulls, deps.run);
+  const { branches, gitError } = readLocalBranches(deps.run);
 
-  return { file, staleLines, unknownLines, mergedBranches, ghError: null };
+  if (gitError !== null) {
+    return {
+      file,
+      staleLines,
+      unknownLines,
+      mergedBranches: [],
+      uncomparableBranches: [],
+      ghError: null,
+      gitError,
+    };
+  }
+
+  const { mergedBranches, uncomparableBranches } = findMergedLocalBranches(branches, pulls, deps.run);
+
+  return { file, staleLines, unknownLines, mergedBranches, uncomparableBranches, ghError: null, gitError: null };
 }
 
 if (import.meta.main) {
-  let values: { json?: boolean };
-  let positionals: string[];
+  let values: { json?: boolean } = {};
+  let positionals: string[] = [];
+  let parsed = false;
 
   try {
     ({ values, positionals } = parseArgs({
@@ -376,16 +456,16 @@ if (import.meta.main) {
       options: { json: { type: 'boolean' } },
       strict: true,
     }));
+    parsed = true;
   } catch {
     process.stderr.write('Usage: node tooling/todo-reconcile.ts [path] [--json]\n');
     process.exitCode = 2;
-    process.exit();
   }
 
-  if (positionals.length > 1) {
+  if (parsed && positionals.length > 1) {
     process.stderr.write('Usage: node tooling/todo-reconcile.ts [path] [--json]\n');
     process.exitCode = 2;
-  } else {
+  } else if (parsed) {
     const file = positionals[0] ?? 'TODO.md';
     const fullPath = resolve(defaultDeps.cwd, file);
 
@@ -393,15 +473,25 @@ if (import.meta.main) {
       process.stderr.write(`Task file not found: ${file}\n`);
       process.exitCode = 1;
     } else {
-      const report = reconcileTodo(file);
+      try {
+        const report = reconcileTodo(file);
+        const failed = report.ghError !== null || report.gitError !== null;
 
-      if (values.json === true) {
-        process.stdout.write(JSON.stringify(report, null, 2) + '\n');
-      } else {
-        process.stdout.write(formatTodoReconcile(report) + '\n');
+        if (values.json === true) {
+          process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+        } else if (failed) {
+          process.stderr.write(formatTodoReconcile(report) + '\n');
+        } else {
+          process.stdout.write(formatTodoReconcile(report) + '\n');
+        }
+
+        if (failed) process.exitCode = 1;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        process.stderr.write(`Failed to read task file ${file}: ${message}\n`);
+        process.exitCode = 1;
       }
-
-      if (report.ghError !== null) process.exitCode = 1;
     }
   }
 }
