@@ -65,6 +65,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/missing-translations.test.ts',
     'tooling/__tests__/nothing-read.test.ts',
     'tooling/__tests__/package-report.test.ts',
+    'tooling/__tests__/pr-trust.test.ts',
     'tooling/__tests__/project-audit.test.ts',
     'tooling/__tests__/project-fields.test.ts',
     'tooling/__tests__/project-health.test.ts',
@@ -95,6 +96,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
   ],
   github: [
     'tooling/__tests__/github-actions.test.ts',
+    'tooling/__tests__/new-packages.test.ts',
     'tooling/__tests__/reports-index.test.ts',
     'tooling/__tests__/reports-publish.test.ts',
     'tooling/__tests__/train.test.ts',

@@ -17,6 +17,7 @@
  *     - Prose lines wrap at or below `maxCols` while fenced blocks and URLs stay intact.
  *     - Empty index, `main`/`dev`/`train/*`, and `examples/next/AGENTS.md` are always refused without committing.
  *     - `--dry-run` validates everything and never invokes `git commit`.
+ *     - `--fix` refuses a file that is staged in part, by name, before any write, since it restages whole files.
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -222,6 +223,19 @@ export function runCommitSafe(
   const eslintFiles = staged.filter((file) => ESLINT_EXT.test(file));
 
   if (options.fix === true) {
+    const unstagedRes = deps.run('git', ['diff', '--name-only', '--no-renames', '-z']);
+
+    if (unstagedRes.status !== 0) return { exitCode: 2, message: `git diff failed: ${unstagedRes.stderr.trim()}` };
+
+    const unstaged = new Set(splitNull(unstagedRes.stdout));
+    const partlyStaged = staged.filter((file) => unstaged.has(file));
+
+    if (partlyStaged.length > 0)
+      return {
+        exitCode: 1,
+        message: `Refused: --fix would commit unstaged changes in partly staged file(s): ${partlyStaged.join(', ')}. Stage the whole file, or save its unstaged edits elsewhere, then retry.`,
+      };
+
     if (prettierFiles.length > 0) {
       const write = deps.run('pnpm', ['exec', 'prettier', '--write', ...prettierFiles]);
 

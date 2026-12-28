@@ -21,6 +21,24 @@ gh pr list --search 'label:area:reports -label:breaking'
 
 A fork's pull request and Dependabot's have none, their token cannot write: run `node tooling/pr-labels.ts <number>…`. Correct a wrong type or area by hand: the script only replaces those CI put. A label sorts, it proves nothing: read the diff before merging.
 
+## Someone else's pull request
+
+A stranger's is read as potentially malicious, and by a person before it boards. Trust lifts that approval, never the reading: a friend's account can be stolen. Start with who made it:
+
+```sh
+node tooling/pr-trust.ts <number>…
+```
+
+It names an author nobody knows, an account or a commit that borrows a known name, a commit nothing vouches for (unsigned, not verified, signed by another account), and the files to read first. `tooling/train.ts` runs it too, and refuses until a maintainer approved that exact head on GitHub: a push after the approval asks for another.
+
+1. Read the diff without checking it out, looking for harm first and for quality after: **agent-code-review**, "Someone else's pull request".
+2. Give the user the reasons, what you found and what you did not read. Away, it goes under "Waiting for the user".
+3. **They approve a stranger's on GitHub themselves. Never approve it for them**, by any command: your approval would bear their name, and pass for a person's.
+
+**A known contributor's** boards without that approval once each commit is signed. An unsigned one is a question for its author, asked elsewhere than on GitHub (a stolen token pushes under their name): they sign it and push again, or another maintainer approves. Its diff still gets steps 1 and 2 when it touches a file to read first.
+
+**The list of trusted accounts grows one person at a time, on each machine**, when the user says so and by their hand: `git config --add figatellultimate.trusted <number>`, the number being `gh api users/<login> --jq .id`. Propose someone after several pull requests read and merged, never on their own request. Such an account approves nobody.
+
 ## Say no
 
 Read [Say no](../../../../docs/contributing/triage.md#say-no) in the triage guide first: find the need, prove the objection, then take the first answer that fits. A pull request adds work already done, so look for what can be kept before refusing the rest:
@@ -36,7 +54,7 @@ Read [Say no](../../../../docs/contributing/triage.md#say-no) in the triage guid
 | Its issue was declined, or it does what `CLAUDE.md` or a module's header rejects | Refuse, the rule quoted |
 | It weakens a check to pass | Refuse that part, and offer to look for the cause together |
 
-Say all of it in one review: objections that come one by one cost the author a round each. The user decides on a refusal: propose it with the evidence, and close once they agree.
+Say all of it in one review, a checkbox per change asked for ([Boxes in comments](../../issue-delivery/SKILL.md#boxes-in-comments)): objections that come one by one cost the author a round each. The user decides on a refusal: propose it with the evidence, and close once they agree.
 
 ```sh
 gh pr close <n> --comment "<the need, why not, what is kept, what would be accepted>"
@@ -58,7 +76,7 @@ For an authorized repair, reproduce the failure, fix its cause, run the focused 
 
 ## Merge and clean up
 
-Immediately before each authorized merge, refresh the head, base, reviews and checks. A pull request is ready to board a train once its checks are green (Dependabot's, once read by the dependabot skill). A train without an answered independent review (**gitflow**, "The train's review") is not ready for `dev`, however green its checks. Require the current head's applicable checks to pass and GitHub to allow the merge. Stop on changes, conflicts or blocked checks. Board a pull request with `node tooling/train.ts <n> train/<date>`, which checks it and squashes it into the train, never by hand. Merge the train itself with `node tooling/train-merge.ts <n>`, never by hand: `dev` requires the `Review answered` check verified by `.github/workflows/review-answered.yml` and `tooling/train-merge.ts` (**gitflow**, "A train"). A batch, a hotfix or a version pull request joins `main` with `node tooling/main-merge.ts <n> <head read>`, once the user agrees (gitflow, [A batch](./main.md#a-batch)). Reassess remaining PRs against the updated base after each merge.
+Immediately before each authorized merge, refresh the head, base, reviews and checks. A pull request is ready to board a train once its checks are green and all [comment boxes reconciled](../../issue-delivery/SKILL.md#boxes-in-comments) (Dependabot's, once read by the dependabot skill). A train without an answered independent review (**gitflow**, "The train's review") is not ready for `dev`, however green its checks. Require the current head's applicable checks to pass and GitHub to allow the merge. Stop on changes, conflicts or blocked checks. Board a pull request with `node tooling/train.ts <n> train/<date>`, which checks it and squashes it into the train, never by hand. Merge the train itself with `node tooling/train-merge.ts <n>`, never by hand: `dev` requires the `Review answered` check verified by `.github/workflows/review-answered.yml` and `tooling/train-merge.ts` (**gitflow**, "A train"). A batch, a hotfix or a version pull request joins `main` with `node tooling/main-merge.ts <n> <head read>`, once the user agrees (gitflow, [A batch](./main.md#a-batch)). Reassess remaining PRs against the updated base after each merge.
 
 GitHub deletes a merged branch by itself. Verify GitHub reports MERGED and record the merge commit. Compare the local and remote branch tips against the reviewed SHA. Inspect `git worktree list` and the worktree status. Preserve any unexpected commits, edits or untracked work. From outside the clean temporary worktree remove it first, then follow **gitflow** to delete only verified merged branches that remain. Report what was removed or retained.
 
