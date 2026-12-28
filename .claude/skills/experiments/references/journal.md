@@ -2,12 +2,26 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2026-12-28: can one reproduction explain several failures?
+
+- **Predicted**: grouping by revision, environment, error and frame would save at least a quarter of investigations without combining unrelated causes.
+- **Measured**: [the latest 20 failures](https://github.com/mojo-molotov/figatellultimate/issues/1218#issuecomment-8155163028) across 11 full names all had a trace, OS and Node version. None identified its revision. Both approaches left 20 separate investigations and no confirmed cause.
+- **Control**: the six synthetic rows in the replay shared an error and frame. Only two with matching revision, platform, runtime and confirmed cause grouped together. Removing revision left six singletons.
+- **Drop the pilot**: preserve each outcome. Reconsider with a revision manifest for each run and two confirmed causes among at least eight real failures.
+
 ## 2026-12-28: can the same check distinguish a known fault from its fix?
 
 - **Predicted**: at least four of five checks would fail for the intended reason before the fix and pass afterwards, including the reserved image case.
 - **Measured**: [all five revision pairs](https://github.com/mojo-molotov/figatellultimate/issues/1219#issuecomment-8148303967) met the prediction with no false alarms. Three initial archive errors were excluded. Restoring the matching core sources let all three checks run.
 - **Repeat**: running `vitest run packages/core/src/content/__tests__/images.test.ts -t "keeps paired parentheses"` with the test from `f610980b6` reproduced both truncated paths at `d6f60e725` and passed at the fix twice. The unrelated contrast patch left the fault intact.
 - **Keep**: use these five pairs for offline comparisons. Selecting fixes with known regression tests cannot tell us how often the suite catches new faults.
+
+## 2026-12-28: can shared names point reviewers to a repeated fault?
+
+- **Predicted**: with three suggestions per starting path, shared names would recover at least two more companions than directory proximity without more unrelated suggestions.
+- **Measured**: [five frozen cases](https://github.com/mojo-molotov/figatellultimate/issues/1208#issuecomment-8155242333) yielded five of seven companions and ten other suggestions, against zero and fifteen by directory. Including matching names added 5,116 bytes.
+- **Control**: extract changed tokens with `git diff --no-renames -U0` between each base and pre-fix revision. Reversing the paths preserved all five rankings. A name shared by nine files contributed nothing.
+- **Keep for follow-up**: blind the starting path and limit displayed names. Prose contributed noise and the trial measured no review time.
 
 ## 2026-12-28: can a short sequence expose a lost pending rebuild?
 
@@ -22,6 +36,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Measured**: [eight clean and eight faulty runs](https://github.com/mojo-molotov/figatellultimate/issues/1221#issuecomment-8148376002) all returned the right exit status. Only the two Vitest checks supplied all four details. The static check omitted the observed language. The Chromium anchor check omitted the URL and scroll offset.
 - **Control**: `vitest run images.test.ts -t "keeps paired parentheses"` identified truncated paths after 233 and 224 ms. The anchor message arrived after 480 and 490 ms on fixture HTML. The full log added no location.
 - **Revise**: the anchor message blamed a second scroll even on a page too short to scroll. Report the URL, expected positive offset and observed position before inferring a cause.
+
+## 2026-12-28: which abandoned task merits a retry?
+
+- **Predicted**: changing one prerequisite would reproducibly pass an original check in at least one of three cases.
+- **Measured**: [two captures](https://github.com/mojo-molotov/figatellultimate/issues/1239#issuecomment-8155316563) from `rtk proxy git diff 71c1631f9 092bfafd9` matched all 1,329,522 bytes from Git’s file output. Compact output retained 850 of 24,277 lines. The historical diff was unavailable.
+- **Controls**: an isolated lazy select still added a reveal script and grew from 81 to 623 gzip bytes. A separate wiki still lacks the source branch’s review path.
+- **Keep raw capture**: verify completeness before reviewing. Better input does not establish review coverage. Defer the other two ideas until the rendering or ownership cost changes.
 
 ## 2026-12-28: can the browser suite tell which build answered?
 
