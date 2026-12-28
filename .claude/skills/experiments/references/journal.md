@@ -37,6 +37,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Control**: page two followed by ascending date order should show posts 00–04 on page one. The deliberately faulty URL adapter retained page two, detected at step two of trace zero. Run `pnpm vitest run --project facets transitions.test.ts` to check the reset rule alone.
 - **Keep for this fixture**: the sample exceeded the threshold against the four fixed sequences. No unseeded mismatch surfaced. Both paths shared an engine, so retain the independent reset expectation.
 
+## 2026-12-27: can the generated index reveal a missing author post?
+
+- **Predicted**: source IDs fixed before generation would expose an omission shared by a listing and its expected answer.
+- **Measured**: [the 18-post fixture](https://github.com/mojo-molotov/figatellultimate/issues/1222#issuecomment-8109714535) kept French Igor on page two in every case. The static slice caught the skipped first card alone. Literal IDs also caught the missing coauthor post and the wrong locale, with no clean alarm.
+- **Confirmation**: [a separate selection check](https://github.com/mojo-molotov/figatellultimate/issues/1222#issuecomment-8147781791) used `pageItems(ids, 2, 12)` and compared the result with F13, F14, F15 and F16 in that order. The three faults still disagreed with the literal list.
+- **Keep**: check those four ordered IDs on this fixture. The trial establishes no defect on the live site.
+
 ## 2026-12-27: does a checklist help reviewers spot weakened tests?
 
 - **Predicted**: the checklist would catch at least five of six harmful changes, flag at most one benign change and outperform ordinary review.
