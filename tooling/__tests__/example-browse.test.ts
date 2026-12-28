@@ -1,9 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
 import { acceptanceStatus, createAcceptanceSuite } from '../../examples/next/scripts/acceptance.ts';
+import { checkAnchorPosition } from '../../examples/next/scripts/browse-anchor.ts';
 import { createBrowseScenarios } from '../../examples/next/scripts/browse-scenarios.ts';
 
 describe('Example app browser scenarios', () => {
+  it('reports the observed anchor position independently of the destination', () => {
+    const suite = createAcceptanceSuite();
+    const url = 'https://example.test/guide#install';
+
+    suite.group('Navigation', 'In-page anchors');
+    checkAnchorPosition(suite.check, url, '#install', 0);
+    checkAnchorPosition(suite.check, url, '#install', 120);
+    checkAnchorPosition(suite.check, url, '#other', 120);
+
+    expect(suite.results().criteria[0]).toMatchObject({
+      checks: 6,
+      problems: [
+        'https://example.test/guide#install expected scrollY > 0, received 0',
+        'A table-of-contents link did not reach its anchor',
+      ],
+    });
+  });
+
   it('cleans up a failed scenario and reports the next scenario independently', async () => {
     const suite = createAcceptanceSuite();
     const { scenario, run } = createBrowseScenarios(suite, 'http://localhost:3198');

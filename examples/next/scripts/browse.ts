@@ -16,6 +16,7 @@ import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 
 import { AUTHOR_PER_PAGE } from '../demo-data.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
+import { checkAnchorPosition } from './browse-anchor.ts';
 import { contrastsOf } from './browse-contrast.ts';
 import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
@@ -376,16 +377,9 @@ scenario('Navigation', 'In-page anchors', async (_browser, open) => {
 
   await link.click();
   await until(page, () => decodeURIComponent(new URL(page.url()).hash) === hash);
-  await settled(page, () => page.evaluate(() => window.scrollY));
+  const scrollY = await settled(page, () => page.evaluate(() => window.scrollY));
 
-  check(
-    hash?.startsWith('#') === true && decodeURIComponent(new URL(page.url()).hash) === hash,
-    'A table-of-contents link did not reach its anchor',
-  );
-  check(
-    (await page.evaluate(() => window.scrollY)) > 0,
-    'A table-of-contents link was superseded by a scroll to the top',
-  );
+  checkAnchorPosition(check, page.url(), hash, scrollY);
   await page.close();
 });
 
