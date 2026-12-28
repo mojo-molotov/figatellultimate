@@ -2177,6 +2177,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
           (await license.locator('h3').textContent()) === 'Gratuit et open source.' &&
           (await card.locator('strong').textContent()) === 'Gratuit · Licence MIT' &&
           (await license.locator('ul').count()) === 2 &&
+          (await license.locator('ul').first().locator('li').count()) === 3 &&
+          (await card.locator('li').count()) === 4 &&
           (await card.locator('a').first().getAttribute('href')) === '/docs/installation' &&
           (await card.locator('a').last().getAttribute('href')) === REPOSITORY_URL,
         layout + ': license layout, lists or destinations at ' + String(width),
