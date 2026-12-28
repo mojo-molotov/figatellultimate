@@ -83,7 +83,14 @@ if (import.meta.main) {
           )
           .map(([key]) => key);
 
-        process.stderr.write(`Check answers for ${failed.join(', ') || 'unexpected fields'}.\n`);
+        if (
+          typeof submitted === 'object' &&
+          submitted !== null &&
+          Object.keys(submitted).some((key) => !Object.hasOwn(expected, key))
+        )
+          failed.push('unexpected fields');
+
+        process.stderr.write(`Check answers for ${failed.join(', ')}.\n`);
         process.exitCode = 1;
       } else {
         process.stdout.write('All six decisions match.\n');
