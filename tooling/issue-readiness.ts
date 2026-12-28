@@ -54,17 +54,40 @@ export function checkIssueReadiness(issue: ReadyIssueInput): IssueReadinessRepor
 
   const body = issueProse(issue.body).replace(/\r\n?/g, '\n');
 
-  const sections = body.split(/^#{1,6}[ \t]+/m).slice(1);
+  const sections = body.split(/^(?=#{1,6}[ \t]+)/m).flatMap((part) => {
+    const heading = /^(#{1,6})[ \t]+(.*)/.exec(part);
 
-  const section = (name: string): string => {
-    const content = sections.find((part) => part.split('\n')[0]?.trim().toLowerCase() === name);
+    if (!heading) return [];
 
-    return content?.split('\n').slice(1).join('\n').trim() ?? '';
-  };
+    return [
+      {
+        depth: heading[1]?.length ?? 0,
+        name: heading[2]?.trim().toLowerCase(),
+        text: part.slice(heading[0].length).trim(),
+      },
+    ];
+  });
 
-  if (!substantive(section('scope'))) missing.push('Write a non-empty Scope section');
+  // A deeper heading can introduce scope details, but another form field always ends the scope.
+  let scopeDepth = 0;
+  let hasScope = false;
 
-  const done = section('done when');
+  for (const { depth, name, text } of sections) {
+    if (scopeDepth === 0) {
+      if (name !== 'scope') continue;
+
+      scopeDepth = depth;
+    } else if (depth <= scopeDepth || /^(scope|evidence|environment|area|done when|notes)$/.test(name ?? '')) break;
+
+    if (text.split('\n').some((line) => substantive(line.trim().replace(/^[-*+]\s+(?:\[[ xX]\]\s*)?/, '')))) {
+      hasScope = true;
+      break;
+    }
+  }
+
+  if (!hasScope) missing.push('Write a non-empty Scope section');
+
+  const done = sections.find(({ name }) => name === 'done when')?.text ?? '';
   const items = extractDoneWhenCriteria('## Done when\n' + done);
 
   if (items.length === 0 || items.some((item) => !substantive(item)))
