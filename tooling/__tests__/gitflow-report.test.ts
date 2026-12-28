@@ -657,6 +657,10 @@ describe('the gitflow dashboard', () => {
     const steps = facts.steps.slice(0, 3).map((step, index) => ({
       ...step,
       number: index + 1,
+      kind: 'change',
+      train: null,
+      isWaiting: true,
+      openedAt: '2026-01-01T00:00:00Z',
       mergedAt: '2026-01-03T00:00:00Z',
       base: 'dev',
     }));
@@ -682,11 +686,22 @@ describe('the gitflow dashboard', () => {
       expect(next.getAttribute('aria-disabled')).toBe('true');
       play.click();
       expect(play.textContent).toBe('Pause');
+      const queue = () => panel?.querySelectorAll('.pipe-stage:first-child .pipe-car');
+      const pipe = panel?.querySelector('.pipe');
+
+      if (!(pipe instanceof window.HTMLElement)) throw new Error('Missing pipeline');
+
+      expect(queue()).toHaveLength(2);
+      expect(pipe.style.minHeight).toBe('');
       expect(date?.textContent).toContain('#1 merged into dev');
       expect(previous.getAttribute('aria-disabled')).toBe('true');
       vi.advanceTimersByTime(1500);
       expect(date?.textContent).toContain('#2 merged into dev');
+      expect(queue()).toHaveLength(1);
+      expect(queue()?.[0]?.classList.contains('new')).toBe(false);
       previous.click();
+      expect(pipe.style.minHeight).toBe('');
+      expect([...(queue() ?? [])].filter((car) => car.classList.contains('new'))).toHaveLength(1);
       vi.advanceTimersByTime(3000);
       expect(date?.textContent).toContain('#1 merged into dev');
       next.click();
