@@ -434,6 +434,81 @@ export const journey = {
     text: 'Commence par ton logo et tes couleurs. Change la mise en page en haut de cet écran pour voir le même texte sous un autre jour.',
     link: 'Choisis ton style',
   },
+  dialogue: {
+    title: 'La bande du maquis a son mot à dire.',
+    lead: 'Clique sur un Corsicamon pour l’écouter, puis clique encore pour faire défiler ses répliques.',
+    discoveredLabel: 'Répliques découvertes',
+    promptLabel: 'Et toi, comment tu t’appelles\u00a0?',
+    promptPlaceholder: 'Ton prénom…',
+    promptSubmit: 'Sonner au village',
+    promptEmpty: 'Entre un prénom pour recevoir ton accueil du maquis.',
+    visitorReplies: [
+      'Bienvenue au village, {name}\u00a0! Pose tes fichiers MDX ici et garde ton dimanche.',
+      'Salut {name}\u00a0! Igor a déjà vérifié tes liens, tu peux publier tranquille.',
+      'Tiens, {name} débarque dans le maquis\u00a0! Un café, une commande et ton site tourne.',
+    ],
+    cast: {
+      figatellu: {
+        name: 'Figatellu',
+        role: 'Chef du grill',
+        lines: [
+          { mood: 'grinning', text: 'Ici on sert du HTML prêt à l’emploi, jamais de serveur qui transpire.' },
+          { mood: 'smug', text: 'Un lien cassé\u00a0? Je le grille avant qu’il sorte de la cuisine.' },
+          { mood: 'winking', text: 'Ton dernier CMS demandait douze extensions. Moi, un dossier suffit.' },
+          { mood: 'furious', text: 'Qui a poussé sans lancer la vérification\u00a0? Qu’il se dénonce\u00a0!' },
+        ],
+      },
+      castagna: {
+        name: 'Castagna',
+        role: 'Gardienne du guide',
+        lines: [
+          { mood: 'smiling', text: 'Range une page dans son dossier, elle trouve sa place toute seule.' },
+          { mood: 'surprised', text: 'Tu écris en français aujourd’hui et en anglais jeudi\u00a0? Aucun souci.' },
+          { mood: 'winking', text: 'Un sommaire propre, un fil d’Ariane net et personne ne se perd.' },
+          { mood: 'grinning', text: 'Ton guide reste lisible même avec mille articles en rayon.' },
+        ],
+      },
+      'casu-martzu': {
+        name: 'Casu Martzu',
+        role: 'Inspecteur des builds',
+        lines: [
+          { mood: 'suspicious', text: 'J’ai flairé une image manquante à trois kilomètres. Corrige-la.' },
+          { mood: 'mocking', text: 'Deux pages sur la même adresse\u00a0? Pas sous mon nez, merci.' },
+          { mood: 'smug', text: 'Quand mon build est vert, tu peux fermer l’ordinateur pour le week-end.' },
+          { mood: 'angry', text: 'Pas de champ mystère ni de date bancale dans mon registre.' },
+        ],
+      },
+      pietra: {
+        name: 'Pietra',
+        role: 'Éclaireuse de recherche',
+        lines: [
+          { mood: 'thinking', text: 'Tes lecteurs tapent trois lettres et tombent pile sur la bonne page.' },
+          { mood: 'smiling', text: 'L’index tourne dans le navigateur, sans abonnement mensuel caché.' },
+          { mood: 'winking', text: 'Un article ajouté, un build lancé, et la recherche est déjà à jour.' },
+          { mood: 'grinning', text: 'Même tes anciens billets retrouvent la lumière en un instant.' },
+        ],
+      },
+      coppa: {
+        name: 'Coppa',
+        role: 'Tailleur de thèmes',
+        lines: [
+          { mood: 'smug', text: 'Clair, sombre, Maquis ou Scandola\u00a0: ton contenu ne bouge pas d’un poil.' },
+          { mood: 'smiling', text: 'Change la palette en haut de l’écran, le contraste reste carré.' },
+          { mood: 'mocking', text: 'Des styles qui se battent entre eux\u00a0? On a rangé ça en couches nettes.' },
+          { mood: 'winking', text: 'Garde ton propre CSS, ajoute tes composants et fais-en ton site.' },
+        ],
+      },
+      visitor: {
+        name: 'Toi\u00a0?',
+        role: 'Nouveau voisin',
+        lines: [
+          { mood: 'surprised', text: 'Tape ton prénom juste dessous pour entrer dans la conversation.' },
+          { mood: 'winking', text: 'Le maquis adore les nouveaux sites rapides et bien rangés.' },
+          { mood: 'grinning', text: 'Prêt à laisser ton ancien CMS au musée\u00a0?' },
+        ],
+      },
+    },
+  },
   explore: {
     label: 'Tes lecteurs trouvent leur chemin',
     title: 'Donne une porte d’entrée à chaque page.',

@@ -2231,6 +2231,14 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': AI-ready headline mode or points at ' + String(width),
       );
 
+      const dialogue = home.locator('#customize > [data-slot="home-dialogue"]');
+
+      check(
+        (await dialogue.locator('[data-slot="dialogue-panel"]').count()) === (width >= 1024 ? 6 : 0) &&
+          (await dialogue.locator('[data-slot="dialogue-chip"]').count()) === (width >= 1024 ? 0 : 6),
+        layout + ': Corsicamon dialogue mode at ' + String(width),
+      );
+
       const finale = home.locator('#launch [data-slot="home-finale"]');
 
       const finaleColumns = await finale.evaluate(
@@ -2401,6 +2409,28 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
 
   await moving.mouse.move(10, 10);
   await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="false"]', { state: 'attached' });
+  const dialogueSection = moving.locator('#customize > [data-slot="home-dialogue"]');
+
+  await dialogueSection.scrollIntoViewIfNeeded();
+  const firstPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').first();
+  const secondPanel = dialogueSection.locator('[data-slot="dialogue-panel"]').nth(1);
+  const firstCounterBefore = await dialogueSection.locator('[data-slot="dialogue-counters"]').textContent();
+
+  await firstPanel.click();
+  const firstCounterAfter = await dialogueSection.locator('[data-slot="dialogue-counters"]').textContent();
+
+  await secondPanel.click();
+  await moving.waitForSelector('[data-slot="dialogue-panel"][data-active="true"]:nth-child(2)');
+  await dialogueSection.locator('#dialogue-visitor-input').fill('Igor');
+  await dialogueSection.locator('[data-slot="dialogue-prompt"] button[type="submit"]').click();
+  const visitorBubble = await dialogueSection.locator('[data-slot="dialogue-bubble"]').textContent();
+
+  check(
+    firstCounterBefore?.includes('1/4') === true &&
+      firstCounterAfter?.includes('2/4') === true &&
+      visitorBubble?.includes('Igor') === true,
+    `/: dialogue strip cycling or visitor reply failed (${String(firstCounterBefore)} → ${String(firstCounterAfter)}, ${String(visitorBubble)})`,
+  );
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
 
   const initialVerb = await moving.locator('[data-slot="ai-ready-verb"][data-state="active"]').textContent();
