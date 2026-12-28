@@ -647,6 +647,65 @@ describe('the gitflow dashboard', () => {
     await window.happyDOM.close();
   });
 
+  it('animates changes in pipeline height unless the reader prefers reduced motion', async () => {
+    const window = new Window({
+      settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
+    });
+
+    let resize: (() => void) | undefined;
+
+    // Happy DOM does not deliver resize observations. Drive the callback for the grid alone.
+    Object.assign(window, {
+      ResizeObserver: class extends window.ResizeObserver {
+        private readonly notify: () => void;
+
+        constructor(notify: () => void) {
+          super();
+          this.notify = notify;
+        }
+
+        override observe(target?: Element) {
+          if (target?.classList.contains('pipe')) resize = this.notify;
+        }
+      },
+    });
+
+    try {
+      window.document.write(renderGitflowDashboard(facts) ?? '');
+      await window.happyDOM.waitUntilComplete();
+      const grid = window.document.querySelector('.pipe');
+      const frame = grid?.parentElement;
+
+      if (!(grid instanceof window.HTMLElement) || !frame || !resize) throw new Error('Missing observed pipeline');
+
+      const animate = vi.spyOn(frame, 'animate');
+      const height = vi.spyOn(grid, 'offsetHeight', 'get');
+
+      height.mockReturnValue(200);
+      resize();
+      expect(animate).not.toHaveBeenCalled();
+      height.mockReturnValue(320);
+      resize();
+      expect(animate).toHaveBeenCalledWith(
+        [expect.objectContaining({ height: '200px' }), expect.objectContaining({ height: '320px' })],
+        expect.objectContaining({ duration: 400 }),
+      );
+      const [transition] = frame.getAnimations();
+
+      if (!transition) throw new Error('Missing height transition');
+
+      const cancelled = expect(transition.finished).rejects.toMatchObject({ name: 'AbortError' });
+
+      window.happyDOM.settings.device.prefersReducedMotion = 'reduce';
+      height.mockReturnValue(180);
+      resize();
+      await cancelled;
+      expect(animate).toHaveBeenCalledTimes(1);
+    } finally {
+      await window.happyDOM.close();
+    }
+  });
+
   it('steps through even simultaneous merges, pausing at the chosen merge and keeping focus at the ends', async () => {
     const window = new Window({
       settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true },
@@ -660,6 +719,7 @@ describe('the gitflow dashboard', () => {
       kind: 'change',
       train: null,
       isWaiting: true,
+      type: 'feature',
       openedAt: '2026-01-01T00:00:00Z',
       mergedAt: '2026-01-03T00:00:00Z',
       base: 'dev',
@@ -699,6 +759,9 @@ describe('the gitflow dashboard', () => {
       expect(date?.textContent).toContain('#2 merged into dev');
       expect(queue()).toHaveLength(1);
       expect(queue()?.[0]?.classList.contains('new')).toBe(false);
+      const parcels = pipe.querySelectorAll('.pipe-stage:nth-child(3) .pipe-parcel');
+
+      expect([...parcels].map((parcel) => parcel.classList.contains('new'))).toEqual([false, true]);
       previous.click();
       expect(pipe.style.minHeight).toBe('');
       expect([...(queue() ?? [])].filter((car) => car.classList.contains('new'))).toHaveLength(1);
