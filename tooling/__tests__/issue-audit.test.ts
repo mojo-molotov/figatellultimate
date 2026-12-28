@@ -27,6 +27,11 @@ it('lists only closed issues with unchecked outcomes in the snapshot', () => {
 
   const snapshot = [
     { number: 1, state: 'OPEN', body },
+    {
+      number: 6,
+      state: 'CLOSED',
+      body: '## Acceptance criteria\n- [x] Old\n## Done when\n- [ ] Later\n### Done when\n- [ ] Last',
+    },
     { number: 2, state: 'CLOSED', body },
     { number: 3, state: 'CLOSED', body: body.replace('* [ ]', '* [x]') },
     { number: 5, state: 'CLOSED', body: '## Acceptance criteria\n- [ ] Legacy\n## Plan\n- [ ] Ignore' },
@@ -37,6 +42,7 @@ it('lists only closed issues with unchecked outcomes in the snapshot', () => {
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual([
+    { number: 6, unchecked: ['Later', 'Last'] },
     { number: 2, unchecked: ['Pending continuation'] },
     { number: 5, unchecked: ['Legacy'] },
     { number: 4, unchecked: ['First', 'Second'] },
