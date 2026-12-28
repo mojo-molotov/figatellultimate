@@ -9,6 +9,7 @@ import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
 import { finaleYear } from './home-finale-state';
 import { HomeLogo } from './home-logo';
+import { HomePlayground } from './home-playground';
 import { JourneyTracker } from './journey-tracker';
 
 /**
@@ -85,7 +86,12 @@ export function HomeJourney({
         {id === 'write' ? (
           <a href={locale === 'en' ? '/docs/content' : '/en/docs/content'}>{copy.write.other}</a>
         ) : null}
-        {id === 'customize' ? <HomeDialogue copy={copy.dialogue} /> : null}
+        {id === 'customize' ? (
+          <>
+            <HomeDialogue copy={copy.dialogue} />
+            <HomePlayground copy={copy.playground} locale={locale} href={href} />
+          </>
+        ) : null}
         {id === 'explore' ? <HomeAiReady copy={copy.aiReady} /> : null}
         {id === 'deploy' ? terms : null}
       </>
