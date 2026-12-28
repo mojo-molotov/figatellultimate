@@ -2,6 +2,13 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2026-12-28: can the same check distinguish a known fault from its fix?
+
+- **Predicted**: at least four of five checks would fail for the intended reason before the fix and pass afterwards, including the reserved image case.
+- **Measured**: [all five revision pairs](https://github.com/mojo-molotov/figatellultimate/issues/1219#issuecomment-8148303967) met the prediction with no false alarms. Three initial archive errors were excluded. Restoring the matching core sources let all three checks run.
+- **Repeat**: running `vitest run packages/core/src/content/__tests__/images.test.ts -t "keeps paired parentheses"` with the test from `f610980b6` reproduced both truncated paths at `d6f60e725` and passed at the fix twice. The unrelated contrast patch left the fault intact.
+- **Keep**: use these five pairs for offline comparisons. Selecting fixes with known regression tests cannot tell us how often the suite catches new faults.
+
 ## 2026-12-28: can a short sequence expose a lost pending rebuild?
 
 - **Predicted**: six events or fewer would expose a dropped update in three of three watch-lab replays.
