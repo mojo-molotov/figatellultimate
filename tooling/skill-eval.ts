@@ -68,7 +68,7 @@ if (import.meta.main) {
 
   if (args.length === 0) {
     process.stdout.write(JSON.stringify(tasks, null, 2) + '\n');
-  } else if (args.length === 1 && args[0] === '--grade') {
+  } else if (args.length === 1 && args[0] === '--grade' && !process.stdin.isTTY) {
     try {
       const submitted: unknown = JSON.parse(readFileSync(0, 'utf8'));
       const expected = answers();
@@ -95,7 +95,7 @@ if (import.meta.main) {
       process.exitCode = 2;
     }
   } else {
-    process.stderr.write('Usage: node tooling/skill-eval.ts [--grade]\n');
+    process.stderr.write('Usage: node tooling/skill-eval.ts [--grade < answer.json]\n');
     process.exitCode = 2;
   }
 }
