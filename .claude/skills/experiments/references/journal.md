@@ -37,6 +37,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Control**: page two followed by ascending date order should show posts 00–04 on page one. The deliberately faulty URL adapter retained page two, detected at step two of trace zero. Run `pnpm vitest run --project facets transitions.test.ts` to check the reset rule alone.
 - **Keep for this fixture**: the sample exceeded the threshold against the four fixed sequences. No unseeded mismatch surfaced. Both paths shared an engine, so retain the independent reset expectation.
 
+## 2026-12-27: can the generated index reveal a missing author post?
+
+- **Predicted**: source IDs fixed before generation would expose an omission shared by a listing and its expected answer.
+- **Measured**: [the 18-post fixture](https://github.com/mojo-molotov/figatellultimate/issues/1222#issuecomment-8109714535) kept French Igor on page two in every case. The static slice caught the skipped first card alone. Literal IDs also caught the missing coauthor post and the wrong locale, with no clean alarm.
+- **Confirmation**: [a separate selection check](https://github.com/mojo-molotov/figatellultimate/issues/1222#issuecomment-8147781791) used `pageItems(ids, 2, 12)` and compared the result with F13, F14, F15 and F16 in that order. The three faults still disagreed with the literal list.
+- **Keep**: check those four ordered IDs on this fixture. The trial establishes no defect on the live site.
+
 ## 2026-12-27: does a checklist help reviewers spot weakened tests?
 
 - **Predicted**: the checklist would catch at least five of six harmful changes, flag at most one benign change and outperform ordinary review.
@@ -50,6 +57,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Measured**: [100 runs per property with seed 27122026](https://github.com/mojo-molotov/figatellultimate/issues/1223#issuecomment-8109714863) caught all three seeded faults with companions. Existing examples already caught incorrect tie ranks and page packing. Only preserving the caller’s positions added coverage across the test file. Its median rose from 0.174 to 0.192 ms over eleven alternating runs.
 - **Follow-up**: `pnpm vitest run --project facets index-strategy.test.ts` passed all ten tests even with a temporary numeric in-place sort at the start of `chunksOf`. Comparing the argument with an untouched copy caught the mutation at positions `[1, 0]` and size 1 with seed 20261117. All ten passed after restoring the function.
 - **Keep the input check**: preserve the generated values for shrinking as well as comparison. The focused run confirms this case alone. No mutation gate was added.
+
+## 2026-12-27: can a recorded observation expose a false success claim?
+
+- **Predicted**: checking the cited observation would identify all six invalid successes and preserve both valid ones.
+- **Measured**: [the checklist alone](https://github.com/mojo-molotov/figatellultimate/issues/1211#issuecomment-8109714202) accepted all eight claims. Requiring a well-formed ID and one successful record for the named check and revision rejected all six invalid claims. Human judgments, screenshots and expected failures stayed pending.
+- **Confirmation**: [a compact fixture](https://github.com/mojo-molotov/figatellultimate/issues/1211#issuecomment-8147683262) reproduced the decisions. Measuring the change with `Buffer.byteLength(JSON.stringify(row))` gave 32–34 extra bytes per valid claim plus 93–95 per observation. The original fixture used 35–36 and 107–108 respectively.
+- **Keep for consideration**: matching a citation cannot establish record authenticity or whether a test proves the criterion. No evidence gate changed.
 
 ## 2026-12-23: what does a second review pass of a train bring?
 
