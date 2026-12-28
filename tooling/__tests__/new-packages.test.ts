@@ -58,6 +58,15 @@ describe('packagesOf', () => {
     expect(packagesOf(lockfile.replaceAll('\n', '\r\n'))).toHaveLength(3);
   });
 
+  it('reads past comments at the package header and between entries', () => {
+    const source = 'packages: # from pnpm\n  left@1.0.0: {}\n# next entry\n  "@scope/right@2.0.0-rc.1": {}\n';
+
+    expect(packagesOf(source)).toEqual(added);
+    expect(packagesOf(source.replace(' # from pnpm', ''))).toEqual(added);
+    expect(() => packagesOf('packages: [')).toThrow('cannot read');
+    expect(() => packagesOf('packages: []')).toThrow('cannot read');
+  });
+
   it('stops at a package it cannot read, rather than leave it out @allure.label.tag:security', () => {
     expect(() => packagesOf('packages:\n\n  ? left@1.0.0\n  : {}\n')).toThrow('cannot read');
   });
@@ -100,7 +109,13 @@ describe('judge @allure.label.tag:security', () => {
   it('passes known packages, once the test package, asked last, is recognized', () => {
     const { ask, asked } = safedep({ 'left@1.0.0': 'SAFE', '@scope/right@2.0.0-rc.1': 'SAFE' });
 
-    expect(judge(added, ask)).toEqual({ passes: true, lines: ['2 new package(s), 2 known as safe by SafeDep.'] });
+    expect(judge(added, ask)).toEqual({
+      passes: true,
+      lines: [
+        '2 new package(s), 2 known as safe by SafeDep.',
+        'SafeDep control safedep-test-pkg@0.1.3 returned MALICIOUS.',
+      ],
+    });
     expect(asked).toEqual(['left', '@scope/right', TEST_PACKAGE.name]);
   });
 
@@ -124,7 +139,7 @@ describe('judge @allure.label.tag:security', () => {
   it('names what is only suspicious, unknown, or from elsewhere than the registry', () => {
     const { passes, lines } = judge(
       [...added, { name: 'fork', version: 'https://example.com/a.tgz' }],
-      safedep({ 'left@1.0.0': 'SUSPICIOUS' }).ask,
+      safedep({ 'left@1.0.0': 'SUSPICIOUS' }, 'SUSPICIOUS').ask,
     );
 
     expect(passes).toBe(true);
@@ -133,6 +148,7 @@ describe('judge @allure.label.tag:security', () => {
       expect.stringMatching(/^::warning::Suspicious.*left@1\.0\.0$/),
       '::warning::SafeDep has no verdict on: @scope/right@2.0.0-rc.1',
       expect.stringMatching(/^::warning::From elsewhere.*fork$/),
+      'SafeDep control safedep-test-pkg@0.1.3 returned SUSPICIOUS.',
     ]);
   });
 });
@@ -143,6 +159,7 @@ it('CI compares with the base of the pull request, once the firewall let the pac
 
   expect(scan).toContain('fetch-depth: 2');
   expect(scan).toContain("if: github.event_name == 'pull_request'\n        run: node tooling/new-packages.ts HEAD^1");
+  expect(scan).toContain('sfw pnpm install --frozen-lockfile');
   expect(scan.indexOf('sfw pnpm install')).toBeLessThan(scan.indexOf('tooling/new-packages.ts'));
   expect(readFileSync(join(ROOT, 'tooling/scanners/vet/Dockerfile'), 'utf8')).toMatch(
     /^FROM ghcr\.io\/safedep\/vet:v[\d.]+@sha256:[0-9a-f]{64}$/m,

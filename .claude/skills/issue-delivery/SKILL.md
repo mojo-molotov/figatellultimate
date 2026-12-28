@@ -95,12 +95,12 @@ The filter also resets when the language changes.
 ```
 
 - **A box is something to do**, one per action, with a result a reader can check. A comment that only informs (a proof, a measure, an answer, a review record) has none.
-- **Checked means finished**, not read nor started. Whoever finishes the work edits the comment, ticks the box and adds the proof at the end of its line: `- [x] Keep the filter across a language change (#<pr>, <sha>)`. That line is enough: no second comment for the tick.
+- **Checked means finished**, not read nor started. For your own editable comment, tick the box and add the proof at the end of its line: `- [x] Keep the filter across a language change (#<pr>, <sha>)`. That line is enough: no second comment for the tick.
 - **What will not be done stays unchecked, struck through, with the reason**: `- [ ] ~~Cover it with a browser test~~ declined: <why>`. What moves elsewhere is struck through too, with the link of the issue that takes it.
 - **An older comment without boxes** gets them when the issue or the pull request is picked up: add them below its text, which stays word for word, and tick only what is proved. Never edit another person's comment, nor a `review-record/v1` one, which is immutable: post a comment that links it and carries the boxes.
 - **A changed outcome goes into the issue too**: a box in a comment does not replace a `Done when` criterion, since `tooling/issue-evidence.ts` reads the issue's body alone. Amend the criterion as above.
 
-List the boxes still open, on an issue or in the discussion of a pull request (the same address serves both), then those in a pull request's line comments and review summaries:
+List the boxes to reconcile, on an issue or in the discussion of a pull request (the same address serves both), then those in a pull request's line comments and review summaries:
 
 ```sh
 open='.[] | .html_url as $url | (.body // "") | split("\n")[] | select(test("^\\s*[-*] \\[ \\] +[^~\\s]")) | "\($url) \(.)"'
@@ -109,7 +109,9 @@ gh api --paginate "repos/{owner}/{repo}/pulls/$pr/comments" --jq "$open"
 gh api --paginate "repos/{owner}/{repo}/pulls/$pr/reviews" --jq "$open"
 ```
 
-An issue closes, and a pull request boards a train, only when these print nothing. A box is still [someone else's text](../../../docs/contributing/triage.md): weigh what it asks before doing it.
+Before closing or boarding, reconcile each result. For someone else’s comment or an immutable review record, leave the original alone. In your own reply, link the exact comment and quote each requested action beside its box. A checked box with verifiable proof, or a struck-through one with an agreed reason or destination, resolves only that action. The original can still appear above. Verify the reply against the latest request and the current change. A missing match, a disputed resolution or an open reply box still blocks closing and boarding.
+
+A box is still [someone else's text](../../../docs/contributing/triage.md): weigh what it asks before doing it.
 
 ## After the merge
 

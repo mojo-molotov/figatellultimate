@@ -45,7 +45,7 @@ Short-lived work (`feature/<name>`, `fix/<name>`, `wagon/<name>` and `dependabot
 3. Wait for CI (the ci-triage skill).
 4. Reread the diff against the rules of the skills its files fall under (docs-writing for a page or the published skill, report-dashboards for a dashboard, test-families for a test): a fault a skill already names is not the train's review's to find.
 5. Give each thing a comment asks for a checkbox, and tick it once finished ([Boxes in comments](../issue-delivery/SKILL.md#boxes-in-comments)): an open box holds the pull request back.
-6. Once every check is green and no box is open, it boards a train (below), the only way into `dev` for a feature or a fix, alone or with others. A pull request gets no `/code-review` of its own: its CI and its ticked boxes are enough to board, and the train is reviewed whole before it reaches `dev`. A comment tells its author so (`tooling/train-notice.ts`).
+6. Once every check is green and no box is open, it boards a train (below), the only way into `dev` for a feature or a fix, alone or with others. A pull request gets no `/code-review` of its own: its CI and its reconciled boxes are enough to board, and the train is reviewed whole before it reaches `dev`. A comment tells its author so (`tooling/train-notice.ts`).
 
 One subject per branch. Two subjects in the working tree are two branches: stage one, commit it, and start the other from `dev`. When `dev` moved meanwhile, rebase the feature on it (`git rebase origin/dev`, then `git push --force-with-lease`): never force a branch someone else works on.
 
