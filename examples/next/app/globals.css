@@ -1575,6 +1575,10 @@ main:has([data-slot='journey-bar']) {
     700 0.8rem/1.2 ui-monospace,
     monospace;
 }
+/* Let the strip scroll within its grid cell without widening the page. */
+[data-slot='showcase-interactive'] {
+  min-width: 0;
+}
 [data-slot='showcase-mobile'] {
   display: flex;
   gap: 0.75rem;
