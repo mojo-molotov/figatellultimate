@@ -23,6 +23,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Controls**: removing a deletion or either side of a rename yielded partial coverage. A generated report alone was skipped. Removing an interior hunk or replacing one byte preserved the paths. Comparing the regenerated patch byte for byte caught both changes.
 - **Keep for follow-up**: distinguish file coverage, patch integrity and evidence of user behavior. No review gate changed.
 
+## 2026-12-27: did interrupted navigation reveal stale results?
+
+- **Predicted**: an interrupted journey would expose stale state on three consecutive runs while settled controls passed.
+- **Measured**: [four Chromium journeys](https://github.com/mojo-molotov/figatellultimate/issues/1228#issuecomment-8114105012) covered rapid navigation, author query changes, Back and a resize during pagination. All twelve interruptions overlapped a pending response. All twelve settled and twelve interrupted runs reached the expected state. No overlap was blocked.
+- **Control**: releasing an older response after a newer one overwrote the new value in all three synthetic runs. `gh api repos/{owner}/{repo}/issues/comments/8114105012 --jq .body` retrieves per-journey timings and outcomes. The disposable Playwright command was not preserved.
+- **Drop these additional cases**: no product failure reproduced. The trial used full document navigation and left in-place filter updates untested.
+
 ## 2026-12-27: do seeded facet actions explore more states than fixed sequences?
 
 - **Predicted**: at least twice as many states in the same time, with all ten selected traces reproducible in Chromium.
