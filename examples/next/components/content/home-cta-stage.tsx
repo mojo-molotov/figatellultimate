@@ -211,7 +211,9 @@ export function HomeCtaStage({
       </div>
       <ul data-slot="home-cta-highlights" className={interactive ? 'sr-only' : undefined}>
         {bubbles.map((text) => (
-          <li key={text}>{text}</li>
+          <li key={text} data-slot="mdx-li">
+            {text}
+          </li>
         ))}
       </ul>
       {interactive && portal !== undefined

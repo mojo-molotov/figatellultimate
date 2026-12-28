@@ -693,6 +693,8 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='home-finale-links'] a {
     color: LinkText;
+  }
+}
 
 /* Hero CTA staging over a big Corsicamon with desktop sunburst, Napoleon silhouette mask and comic-bubble spiral. */
 [data-slot='home-cta-stage'] {
