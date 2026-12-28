@@ -29,30 +29,34 @@ export function extractDoneWhenCriteria(issueBody: string, selection: 'all' | 'u
   const clean = issueProse(issueBody);
 
   // Historical audits also cover the older heading. Evidence checks still require Done when.
-  const section =
-    clean
-      .split(/^#{1,6}[ \t]+/m)
-      .slice(1)
-      .find((part) => {
-        const heading = part.split('\n')[0]?.trim().toLowerCase();
+  const sections = clean
+    .split(/^#{1,6}[ \t]+/m)
+    .slice(1)
+    .filter((part) => {
+      const heading = part.split('\n')[0]?.trim().toLowerCase();
 
-        return heading === 'done when' || (selection === 'unchecked' && heading === 'acceptance criteria');
-      }) ?? '';
+      return heading === 'done when' || (selection === 'unchecked' && heading === 'acceptance criteria');
+    });
 
   const items: string[] = [];
 
-  let selected = false;
+  for (const section of sections) {
+    let selected = false;
 
-  for (const line of section.split(/\r?\n/)) {
-    const match = /^\s*(?:[-*+]|\d+[.)])\s+(?:(\[[ xX]\])\s+)?(.+)$/.exec(line);
+    for (const line of section.split(/\r?\n/)) {
+      const match = /^\s*(?:[-*+]|\d+[.)])\s+(?:(\[[ xX]\])\s+)?(.+)$/.exec(line);
 
-    if (match?.[2] !== undefined) {
-      selected = selection === 'all' || match[1] === '[ ]';
+      if (match?.[2] !== undefined) {
+        selected = selection === 'all' || match[1] === '[ ]';
 
-      if (selected) items.push(match[2].trim());
-    } else if (selected && /^\s+\S/.test(line)) {
-      items[items.length - 1] = (items.at(-1) ?? '') + ' ' + line.trim();
+        if (selected) items.push(match[2].trim());
+      } else if (selected && /^\s+\S/.test(line)) {
+        items[items.length - 1] = (items.at(-1) ?? '') + ' ' + line.trim();
+      }
     }
+
+    // Evidence indexes belong to the first Done when section.
+    if (selection === 'all') break;
   }
 
   return Object.freeze(items);
