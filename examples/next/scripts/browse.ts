@@ -2068,7 +2068,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       const mainBox = main?.getBoundingClientRect();
 
       return {
-        first: body?.firstElementChild?.getAttribute('data-slot') === 'home-logo',
+        first: body?.querySelector('#intro')?.firstElementChild?.getAttribute('data-slot') === 'home-logo',
         alt: logo?.getAttribute('alt'),
         loaded: logo instanceof HTMLImageElement && logo.complete && logo.naturalWidth > 0,
         centered:
@@ -2086,7 +2086,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         branding.alt === 'figatellultimate' &&
         branding.loaded &&
         branding.centered &&
-        branding.title === 'Comme un générateur de sites statiques, mais avec Next.js' &&
+        branding.title === 'Retrouve tes dimanches.' &&
         branding.titleCentered &&
         branding.subtitleCentered,
       `/: ${layout}: the home logo, title or subtitle is misplaced (${JSON.stringify(branding)})`,
@@ -2128,15 +2128,42 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await home.locator('[data-slot="navbar-link"][data-home]').click();
     await home.waitForURL((url) => url.pathname === '/');
 
-    // The button in the first screen, on two laptops and a phone. Last: the navbar turns compact on the phone.
+    const bar = home.locator('[data-slot="journey-bar"]');
+    const trigger = bar.locator('summary');
+
+    await home.setViewportSize({ width: 1024, height: 768 });
+    await trigger.press('Enter');
+    const jump = bar.locator('a[href="#write"]');
+
+    await jump.press('Enter');
+    await home.waitForSelector('[href="#write"][aria-current="step"]', { state: 'attached' });
+    check(
+      home.url().endsWith('#write') &&
+        (await home.evaluate(() => document.activeElement?.id === 'write')) &&
+        (await bar.locator('a[href="/docs/installation"]').isVisible()) &&
+        !(await jump.isVisible()),
+      layout + ': keyboard jump lost focus, tracker or action',
+    );
+    await home.evaluate(() => window.scrollTo(0, 0));
+    await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
+    check(!(await bar.locator('a[href="/docs/installation"]').isVisible()), layout + ': action visible over intro');
+
+    // The button in the first screen, on two laptops and two compact phone widths.
     for (const [width, height] of [
       [1440, 900],
       [1280, 720],
       [390, 844],
+      [320, 844],
     ] as const) {
       await home.setViewportSize({ width, height });
 
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
+
+      check(
+        (await bar.isVisible()) === width >= 1024 &&
+          (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
+        layout + ': unexpected tracker or overflow at ' + String(width),
+      );
 
       check(
         bottom !== null && bottom.y + bottom.height <= height,
