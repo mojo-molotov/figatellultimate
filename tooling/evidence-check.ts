@@ -25,25 +25,38 @@ export interface EvidenceCheckReport {
 }
 
 /** Extracts bullet items listed under the `## Done when` section of an issue body. */
-export function extractDoneWhenCriteria(issueBody: string): readonly string[] {
+export function extractDoneWhenCriteria(issueBody: string, selection: 'all' | 'unchecked' = 'all'): readonly string[] {
   const clean = issueProse(issueBody);
 
-  const section =
-    clean
-      .split(/^#{1,6}[ \t]+/m)
-      .slice(1)
-      .find((part) => part.split('\n')[0]?.trim().toLowerCase() === 'done when') ?? '';
+  // Historical audits also cover the older heading. Evidence checks still require Done when.
+  const sections = clean
+    .split(/^#{1,6}[ \t]+/m)
+    .slice(1)
+    .filter((part) => {
+      const heading = part.split('\n')[0]?.trim().toLowerCase();
+
+      return heading === 'done when' || (selection === 'unchecked' && heading === 'acceptance criteria');
+    });
 
   const items: string[] = [];
 
-  for (const line of section.split(/\r?\n/)) {
-    const match = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(line);
+  for (const section of sections) {
+    let selected = false;
 
-    if (match?.[1] !== undefined) {
-      items.push(match[1].trim());
-    } else if (items.length && /^\s+\S/.test(line)) {
-      items[items.length - 1] = (items.at(-1) ?? '') + ' ' + line.trim();
+    for (const line of section.split(/\r?\n/)) {
+      const match = /^\s*(?:[-*+]|\d+[.)])\s+(?:(\[[ xX]\])\s+)?(.+)$/.exec(line);
+
+      if (match?.[2] !== undefined) {
+        selected = selection === 'all' || match[1] === '[ ]';
+
+        if (selected) items.push(match[2].trim());
+      } else if (selected && /^\s+\S/.test(line)) {
+        items[items.length - 1] = (items.at(-1) ?? '') + ' ' + line.trim();
+      }
     }
+
+    // Evidence indexes belong to the first Done when section.
+    if (selection === 'all') break;
   }
 
   return Object.freeze(items);

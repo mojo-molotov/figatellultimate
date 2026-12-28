@@ -9,6 +9,12 @@ import {
 } from '../evidence-check.ts';
 
 describe('evidence-check', () => {
+  it('keeps evidence indexes tied to the first Done when section', () => {
+    const body = '## Acceptance criteria\n- [ ] Old\n## Done when\n- [x] First\n## Done when\n- [ ] Later';
+
+    expect(extractDoneWhenCriteria(body)).toEqual(['First']);
+  });
+
   it('extracts Done when bullets and passes when every criterion has evidence', () => {
     const body = '## Scope\n\nDo work.\n\n## Done when\n\n- [x] CLI exits 0.\n- Tests pass.\n\n## Notes\n\nNone.';
 
