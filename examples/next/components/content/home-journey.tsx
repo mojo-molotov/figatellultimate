@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { journey as en } from '../../messages/en';
 import { journey as fr } from '../../messages/fr';
 import { REPOSITORY_URL } from '../../site';
-import { CallToAction } from './call-to-action';
 import { HomeAiReady } from './home-ai-ready';
+import { HomeCtaStage } from './home-cta-stage';
 import { HomeFinale } from './home-finale';
 import { finaleYear } from './home-finale-state';
 import { HomeLogo } from './home-logo';
@@ -31,7 +31,6 @@ export function HomeJourney({
   const blog = locale === 'en' ? '/en/blog' : '/blog';
   const href = docs + '/installation';
   const year = finaleYear();
-  const button = <CallToAction href={href}>{copy.action}</CallToAction>;
 
   const { license } = copy;
 
@@ -109,7 +108,7 @@ export function HomeJourney({
               <p data-slot="mdx-p">
                 <strong>{copy.intro.solution}</strong>
               </p>
-              {button}
+              <HomeCtaStage href={href} action={copy.action} bubbles={copy.intro.bubbles} />
               <small>{copy.hint}</small>
             </>
           ),

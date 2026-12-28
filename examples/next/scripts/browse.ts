@@ -2221,6 +2221,13 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         bottom !== null && bottom.y + bottom.height <= height,
         `/: ${layout}: the button ends at ${String(Math.round((bottom?.y ?? 0) + (bottom?.height ?? 0)))} on a ${String(width)}×${String(height)} screen`,
       );
+
+      check(
+        (await home.locator('[data-slot="home-cta-mascot"] img').count()) === 1 &&
+          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4 &&
+          (await home.locator('[data-slot="home-cta-sunburst"]').count()) === (width >= 1024 ? 1 : 0),
+        layout + ': hero CTA mascot, highlights or sunburst presence at ' + String(width),
+      );
     }
 
     await home.close();
@@ -2322,6 +2329,32 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
     `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
   );
+  const cta = moving.locator('#intro [data-slot="call-to-action-button"]').first();
+
+  await cta.hover();
+  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="true"]', { state: 'attached' });
+  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="visible"]', { state: 'attached' });
+
+  const sunburstLayer = await moving.evaluate(() => {
+    const burst = document.querySelector('[data-slot="home-cta-sunburst"]');
+    const rays = document.querySelector('[data-slot="home-cta-sunburst-rays"]');
+
+    return {
+      zIndex: burst === null ? '' : getComputedStyle(burst).zIndex,
+      pointerEvents: burst === null ? '' : getComputedStyle(burst).pointerEvents,
+      mask: rays === null ? '' : getComputedStyle(rays).maskImage,
+    };
+  });
+
+  check(
+    sunburstLayer.zIndex === '-1' &&
+      sunburstLayer.pointerEvents === 'none' &&
+      sunburstLayer.mask.includes('napoleon-silhouette.webp'),
+    `/: hero sunburst layering or Napoleon mask wrong (${JSON.stringify(sunburstLayer)})`,
+  );
+
+  await moving.mouse.move(10, 10);
+  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="false"]', { state: 'attached' });
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
   const slotBefore = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
 
@@ -2352,8 +2385,10 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0 &&
       (await still.locator('[data-slot="ai-ready-slot"]').count()) === 0 &&
       (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc' &&
-      (await still.locator('#launch [data-slot="home-finale"]').getAttribute('data-confetti-fired')) === 'false',
-    '/: a Corsicamon walks, AI-ready verbs rotate or closing confetti fired for a reader who asks for less motion',
+      (await still.locator('#launch [data-slot="home-finale"]').getAttribute('data-confetti-fired')) === 'false' &&
+      (await still.locator('[data-slot="home-cta-sunburst"]').count()) === 0 &&
+      (await still.locator('[data-slot="home-cta-highlights"] li').count()) === 4,
+    '/: a Corsicamon walks, AI-ready verbs rotate, closing confetti fired or hero sunburst renders for a reader who asks for less motion',
   );
   await still.close();
 });

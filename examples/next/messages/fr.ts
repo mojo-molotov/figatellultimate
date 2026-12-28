@@ -403,6 +403,12 @@ export const journey = {
     pain: 'Tu passes ton samedi à installer des extensions. Le dimanche, tes traductions ont déjà pris du retard et une mise à jour met ton site en panne.',
     solution:
       'Avec figatellultimate, tu écris ton blog ou ta documentation dans de simples fichiers. Tu vois le résultat et tu repères les erreurs avant de publier.',
+    bubbles: [
+      'Écris dans de simples fichiers',
+      'Chaque lien vérifié',
+      'Traduis à ton rythme',
+      'Retrouve tes dimanches',
+    ],
   },
   start: {
     label: 'Ton premier aperçu en quelques minutes',
