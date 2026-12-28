@@ -2129,6 +2129,11 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       `/: ${layout}: the desktop home logo is wrong, or too heavy (${JSON.stringify(navbar)}, ${String(logoBytes)} bytes)`,
     );
 
+    const desktopAudioRequests: string[] = [];
+
+    home.on('request', (request) => {
+      if (request.url().includes('/audio/')) desktopAudioRequests.push(request.url());
+    });
     await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
     check(
       (await home.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
@@ -2160,11 +2165,6 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
 
     if (layout === 'maquis') {
-      const desktopAudioRequests: string[] = [];
-
-      home.on('request', (request) => {
-        if (request.url().includes('/audio/')) desktopAudioRequests.push(request.url());
-      });
       check(
         (await bgmToggle.getAttribute('aria-pressed')) === 'false' &&
           (await bgmToggle.getAttribute('data-audio-loaded')) === 'false' &&
