@@ -5,6 +5,7 @@ import { journey as fr } from '../../messages/fr';
 import { REPOSITORY_URL } from '../../site';
 import { HomeAiReady } from './home-ai-ready';
 import { HomeCtaStage } from './home-cta-stage';
+import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
 import { finaleYear } from './home-finale-state';
 import { HomeLogo } from './home-logo';
@@ -84,6 +85,7 @@ export function HomeJourney({
         {id === 'write' ? (
           <a href={locale === 'en' ? '/docs/content' : '/en/docs/content'}>{copy.write.other}</a>
         ) : null}
+        {id === 'customize' ? <HomeDialogue copy={copy.dialogue} /> : null}
         {id === 'explore' ? <HomeAiReady copy={copy.aiReady} /> : null}
         {id === 'deploy' ? terms : null}
       </>

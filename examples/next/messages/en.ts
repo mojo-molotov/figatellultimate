@@ -437,6 +437,81 @@ export const journey = {
     text: 'Start with your logo and colours. Try the layout switcher at the top of this page to see how the same words feel in a different setting.',
     link: 'Choose your look',
   },
+  dialogue: {
+    title: 'The village crew has plenty to say.',
+    lead: 'Click any Corsicamon to open their frame, then click again to cycle through their lines.',
+    discoveredLabel: 'Lines discovered',
+    promptLabel: 'Who are you?',
+    promptPlaceholder: 'Your first name…',
+    promptSubmit: 'Ring the village bell',
+    promptEmpty: 'Enter a first name to get your maquis welcome.',
+    visitorReplies: [
+      'Welcome to the village, {name}! Drop your MDX files here and keep your Sunday.',
+      'Hey {name}! Igor already checked your links, so you can ship without sweating.',
+      'Look who just walked into the maquis, {name}! One command and your site is up.',
+    ],
+    cast: {
+      figatellu: {
+        name: 'Figatellu',
+        role: 'Grill master',
+        lines: [
+          { mood: 'grinning', text: 'We serve ready-made HTML straight off the grill, no sweating server required.' },
+          { mood: 'smug', text: 'A broken link? I roast it before it ever leaves the kitchen.' },
+          { mood: 'winking', text: 'Your last CMS begged for twelve plugins. Around here one folder does the job.' },
+          { mood: 'furious', text: 'Who pushed without running the check? Step forward right now!' },
+        ],
+      },
+      castagna: {
+        name: 'Castagna',
+        role: 'Guide keeper',
+        lines: [
+          { mood: 'smiling', text: 'Drop a page into its folder and it finds its own seat in the menu.' },
+          { mood: 'surprised', text: 'Writing in French today and English on Thursday? Nobody stops you.' },
+          { mood: 'winking', text: 'A tidy table of contents, crisp breadcrumbs, and nobody gets lost.' },
+          { mood: 'grinning', text: 'Your guide stays nimble even when a thousand posts line the shelf.' },
+        ],
+      },
+      'casu-martzu': {
+        name: 'Casu Martzu',
+        role: 'Build inspector',
+        lines: [
+          { mood: 'suspicious', text: 'I smelled a missing image from three kilometres away. Fix it first.' },
+          { mood: 'mocking', text: 'Two pages fighting over the same address? Not on my watch.' },
+          { mood: 'smug', text: 'When my build turns green, you can close the laptop for the weekend.' },
+          { mood: 'angry', text: 'No mystery fields and no crooked dates in my registry.' },
+        ],
+      },
+      pietra: {
+        name: 'Pietra',
+        role: 'Search scout',
+        lines: [
+          { mood: 'thinking', text: 'Readers type three letters and land straight on the page they wanted.' },
+          { mood: 'smiling', text: 'The index runs right in the browser with zero monthly search bill.' },
+          { mood: 'winking', text: 'Add a post, run a build, and search already knows every heading.' },
+          { mood: 'grinning', text: 'Even your oldest stories come back into the spotlight in a flash.' },
+        ],
+      },
+      coppa: {
+        name: 'Coppa',
+        role: 'Theme tailor',
+        lines: [
+          { mood: 'smug', text: 'Light, dark, Maquis or Scandola: your prose never skips a beat.' },
+          { mood: 'smiling', text: 'Flip the palette at the top of the screen and contrast stays rock solid.' },
+          { mood: 'mocking', text: 'Styles brawling in the alley? We sorted them into clean cascade layers.' },
+          { mood: 'winking', text: 'Bring your own CSS, plug in your components, and make it unmistakably yours.' },
+        ],
+      },
+      visitor: {
+        name: 'You?',
+        role: 'New neighbour',
+        lines: [
+          { mood: 'surprised', text: 'Type your first name below to join the village banter.' },
+          { mood: 'winking', text: 'The maquis always welcomes a fast, tidy new site.' },
+          { mood: 'grinning', text: 'Ready to retire your old CMS to a museum?' },
+        ],
+      },
+    },
+  },
   explore: {
     label: 'Your readers find their way',
     title: 'Give every page a way in.',
