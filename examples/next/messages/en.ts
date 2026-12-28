@@ -443,6 +443,16 @@ export const journey = {
     text: 'Check for broken links and missing images before you replace the live site. Your host serves ready-made pages with titles and descriptions for search engines.',
     link: 'Put your site online',
   },
+  license: {
+    title: 'Free and open source.',
+    lead: 'Start on your computer without an account or a credit card. Your files stay yours, wherever you host them.',
+    needs: 'What you need',
+    tools: ['Node.js 24 or later', 'Your text editor', 'A folder for your site'],
+    badge: 'Free · MIT License',
+    benefits: ['Edit the code', 'Keep your content', 'Choose your host', 'Move at any time'],
+    start: 'Get started',
+    source: 'View on GitHub',
+  },
   faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
   launch: { label: 'Launch your site tonight', title: 'Your next site starts tonight.', text: 'Approved by Napoleon!' },
 } as const;
