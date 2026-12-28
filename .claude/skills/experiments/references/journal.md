@@ -16,6 +16,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Repeat**: running `vitest run packages/core/src/content/__tests__/images.test.ts -t "keeps paired parentheses"` with the test from `f610980b6` reproduced both truncated paths at `d6f60e725` and passed at the fix twice. The unrelated contrast patch left the fault intact.
 - **Keep**: use these five pairs for offline comparisons. Selecting fixes with known regression tests cannot tell us how often the suite catches new faults.
 
+## 2026-12-28: can shared names point reviewers to a repeated fault?
+
+- **Predicted**: with three suggestions per starting path, shared names would recover at least two more companions than directory proximity without more unrelated suggestions.
+- **Measured**: [five frozen cases](https://github.com/mojo-molotov/figatellultimate/issues/1208#issuecomment-8155242333) yielded five of seven companions and ten other suggestions, against zero and fifteen by directory. Including matching names added 5,116 bytes.
+- **Control**: extract changed tokens with `git diff --no-renames -U0` between each base and pre-fix revision. Reversing the paths preserved all five rankings. A name shared by nine files contributed nothing.
+- **Keep for follow-up**: blind the starting path and limit displayed names. Prose contributed noise and the trial measured no review time.
+
 ## 2026-12-28: can a short sequence expose a lost pending rebuild?
 
 - **Predicted**: six events or fewer would expose a dropped update in three of three watch-lab replays.
