@@ -2129,7 +2129,16 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       `/: ${layout}: the desktop home logo is wrong, or too heavy (${JSON.stringify(navbar)}, ${String(logoBytes)} bytes)`,
     );
 
+    const desktopAudioRequests: string[] = [];
+
+    home.on('request', (request) => {
+      if (request.url().includes('/audio/')) desktopAudioRequests.push(request.url());
+    });
     await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+    check(
+      (await home.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
+      layout + ': home music toggle appeared on a subpage',
+    );
     await home.locator('[data-slot="navbar-link"][data-home]').click();
     await home.waitForURL((url) => url.pathname === '/');
 
@@ -2152,6 +2161,32 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await home.evaluate(() => window.scrollTo(0, 0));
     await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
     check(!(await bar.locator('a[href="/docs/installation"]').isVisible()), layout + ': action visible over intro');
+
+    const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
+
+    if (layout === 'maquis') {
+      check(
+        (await bgmToggle.getAttribute('aria-pressed')) === 'false' &&
+          (await bgmToggle.getAttribute('data-audio-loaded')) === 'false' &&
+          (await bgmToggle.textContent()) === 'Musique' &&
+          desktopAudioRequests.length === 0,
+        layout + ': home music toggle should default muted, unloaded and with constant label',
+      );
+      await bgmToggle.click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
+      check(desktopAudioRequests.length >= 1, layout + ': enabling music did not fetch a track');
+      desktopAudioRequests.length = 0;
+      await home.reload({ waitUntil: 'networkidle' });
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"]');
+      check(
+        desktopAudioRequests.length === 0 &&
+          (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false',
+        layout + ': persisted music preference auto-fetched audio before user gesture',
+      );
+      await home.locator('[data-slot="home-bgm-toggle"]').click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
+      check(desktopAudioRequests.length === 0, layout + ': clicking Mute on persisted state still fetched audio');
+    }
 
     // The button in the first screen, at the tracker breakpoint and on laptops and phones.
     for (const [width, height] of [
@@ -2184,15 +2219,50 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': license layout, lists or destinations at ' + String(width),
       );
 
+      const aiReady = home.locator('#explore > [data-slot="home-ai-ready"]');
+
+      check(
+        (await aiReady.locator('[data-slot="ai-ready-eyebrow"]').textContent()) === 'Prêt pour l’IA' &&
+          (await aiReady.locator('li').count()) === 3 &&
+          (await aiReady.locator('[data-slot="ai-ready-slot"]').count()) === (width >= 1024 ? 1 : 0) &&
+          (width >= 1024
+            ? (await aiReady.locator('#ai-ready-title > .sr-only').textContent()) === 'Swarm-moi ça comme xQc'
+            : (await aiReady.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc'),
+        layout + ': AI-ready headline mode or points at ' + String(width),
+      );
+
+      const finale = home.locator('#launch [data-slot="home-finale"]');
+
+      const finaleColumns = await finale.evaluate(
+        (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      );
+
+      check(
+        finaleColumns === (width >= 1024 ? 2 : 1) &&
+          (await finale.locator('[data-slot="home-finale-slogan"]').textContent()) === 'Approuvé par Napoléon.' &&
+          (await finale.locator('[data-slot="home-finale-portrait"] img').getAttribute('src'))?.includes(
+            'napoleon-portrait.webp',
+          ) === true,
+        layout + ': closing finale split, slogan or portrait at ' + String(width),
+      );
+
       check(
         (await bar.isVisible()) === width >= 1024 &&
+          (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === (width >= 1024 ? 1 : 0) &&
           (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
-        layout + ': unexpected tracker or overflow at ' + String(width),
+        layout + ': unexpected tracker, sound toggle or overflow at ' + String(width),
       );
 
       check(
         bottom !== null && bottom.y + bottom.height <= height,
         `/: ${layout}: the button ends at ${String(Math.round((bottom?.y ?? 0) + (bottom?.height ?? 0)))} on a ${String(width)}×${String(height)} screen`,
+      );
+
+      check(
+        (await home.locator('[data-slot="home-cta-mascot"] img').count()) === 1 &&
+          (await home.locator('[data-slot="home-cta-highlights"] li').count()) === 4 &&
+          (await home.locator('[data-slot="home-cta-sunburst"]').count()) === (width >= 1024 ? 1 : 0),
+        layout + ': hero CTA mascot, highlights or sunburst presence at ' + String(width),
       );
     }
 
@@ -2201,7 +2271,16 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
   const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
+  const audioRequests: string[] = [];
+
+  compact.on('request', (request) => {
+    if (request.url().includes('/audio/')) audioRequests.push(request.url());
+  });
   await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
+  check(
+    audioRequests.length === 0 && (await compact.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
+    `/: mobile downloaded audio or rendered music toggle (${JSON.stringify(audioRequests)})`,
+  );
   await compact.locator('[data-slot="navbar-toggle"]').click();
 
   const mobile = await compact.evaluate(() => {
@@ -2295,6 +2374,60 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     (start.right <= 0 && end.left >= screen) || (start.left >= screen && end.right <= 0),
     `/: after a zoom out, a walker crosses from ${JSON.stringify(start)} to ${JSON.stringify(end)} on a ${String(screen)}px screen`,
   );
+  const cta = moving.locator('#intro [data-slot="call-to-action-button"]').first();
+
+  await cta.hover();
+  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="true"]', { state: 'attached' });
+  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="visible"]', { state: 'attached' });
+  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="absorbed"]', { state: 'attached' });
+
+  const sunburstLayer = await moving.evaluate(() => {
+    const burst = document.querySelector('[data-slot="home-cta-sunburst"]');
+    const rays = document.querySelector('[data-slot="home-cta-sunburst-rays"]');
+
+    return {
+      zIndex: burst === null ? '' : getComputedStyle(burst).zIndex,
+      pointerEvents: burst === null ? '' : getComputedStyle(burst).pointerEvents,
+      mask: rays === null ? '' : getComputedStyle(rays).maskImage,
+    };
+  });
+
+  check(
+    sunburstLayer.zIndex === '-1' &&
+      sunburstLayer.pointerEvents === 'none' &&
+      sunburstLayer.mask.includes('napoleon-silhouette.webp'),
+    `/: hero sunburst layering or Napoleon mask wrong (${JSON.stringify(sunburstLayer)})`,
+  );
+
+  await moving.mouse.move(10, 10);
+  await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="false"]', { state: 'attached' });
+  await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
+
+  const initialVerb = await moving.locator('[data-slot="ai-ready-verb"][data-state="active"]').textContent();
+
+  check(initialVerb === 'Swarm-moi', `/: AI-ready initial active verb was ${String(initialVerb)}, not Swarm-moi`);
+  const slotBefore = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
+
+  await moving.waitForFunction(
+    () => document.querySelector('[data-slot="ai-ready-verb"][data-state="active"]')?.textContent === 'Megacook-moi',
+  );
+  const slotAfter = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
+
+  check(
+    slotBefore !== null &&
+      slotAfter !== null &&
+      Math.abs(slotBefore.width - slotAfter.width) <= 0.5 &&
+      Math.abs(slotBefore.height - slotAfter.height) <= 0.5,
+    `/: AI-ready verb slot shifted size during rotation (${JSON.stringify(slotBefore)} → ${JSON.stringify(slotAfter)})`,
+  );
+  await moving.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
+  await moving.waitForSelector('#launch [data-slot="home-finale"][data-confetti-fired="true"]');
+  await moving.waitForSelector('[data-slot="confetti"]', { state: 'attached' });
+  await moving.waitForFunction(() => {
+    const img = document.querySelector('#launch [data-slot="home-finale-portrait"] img');
+
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+  });
   await moving.close();
 
   const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
@@ -2303,9 +2436,15 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await still.waitForFunction(
     () => document.querySelector('[data-slot="corsicamon-parade"]')?.getAttribute('data-motion') === 'reduce',
   );
+  await still.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
   check(
-    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0,
-    '/: a Corsicamon walks for a reader who asks for less motion',
+    (await still.locator('[data-slot="corsicamon-walk"]').count()) === 0 &&
+      (await still.locator('[data-slot="ai-ready-slot"]').count()) === 0 &&
+      (await still.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc' &&
+      (await still.locator('#launch [data-slot="home-finale"]').getAttribute('data-confetti-fired')) === 'false' &&
+      (await still.locator('[data-slot="home-cta-sunburst"]').count()) === 0 &&
+      (await still.locator('[data-slot="home-cta-highlights"] li').count()) === 4,
+    '/: a Corsicamon walks, AI-ready verbs rotate, closing confetti fired or hero sunburst renders for a reader who asks for less motion',
   );
   await still.close();
 });

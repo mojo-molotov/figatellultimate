@@ -404,6 +404,11 @@ export const journey = {
   menu: 'Jump to a step',
   action: 'Create my first site',
   hint: 'One command. Runs locally in minutes.',
+  music: {
+    label: 'Music',
+    enable: 'Enable music',
+    mute: 'Mute music',
+  },
   intro: {
     label: 'A site you enjoy building',
     title: 'Get your weekends back.',
@@ -411,6 +416,7 @@ export const journey = {
     pain: 'You spend Saturday setting up plugins. By Sunday your translations are out of sync and one update takes your site offline.',
     solution:
       'With figatellultimate, you write your blog or docs in simple files, preview every change and catch mistakes before you publish.',
+    bubbles: ['Write in plain files', 'Every link checked', 'Translate at your pace', 'Keep your weekends'],
   },
   start: {
     label: 'Your first preview in minutes',
@@ -437,6 +443,17 @@ export const journey = {
     text: 'Add a page to your guide and it joins the menu. Try searching for “installation” above. Your readers get that same search built in.',
     link: 'Explore the guide',
   },
+  aiReady: {
+    eyebrow: 'AI-ready',
+    verbs: ['Swarm', 'Megacook', 'Zerg'],
+    suffix: 'it as xQc',
+    lead: 'Your pages live as plain text files in your repository. Your coding assistant reads the docs, edits a file and runs the checks before anything goes live.',
+    points: [
+      'Plain Markdown documentation that coding assistants read directly.',
+      'Predictable build checks for links, images and missing translations.',
+      'Clear project structure and guardrails so agents stay on track.',
+    ],
+  },
   deploy: {
     label: 'You know what goes live',
     title: 'Catch mistakes before your readers do.',
@@ -454,5 +471,14 @@ export const journey = {
     source: 'View on GitHub',
   },
   faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
-  launch: { label: 'Launch your site tonight', title: 'Your next site starts tonight.', text: 'Approved by Napoleon!' },
+  launch: {
+    label: 'Launch your site tonight',
+    lead: 'Ready to launch your site in {year}?',
+    slogan: 'Approved by Napoleon.',
+    docsLink: 'Documentation',
+    blogLink: 'Blog',
+    sourceLink: 'GitHub',
+    copyright: '© {year} figatellultimate · MIT License',
+    disclaimer: 'No radioactive CMS was harmed in the making of this page.',
+  },
 } as const;

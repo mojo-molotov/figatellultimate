@@ -396,6 +396,11 @@ export const journey = {
   menu: 'Aller à une étape',
   action: 'Créer mon premier site',
   hint: 'Une commande. Ton site tourne chez toi en quelques minutes.',
+  music: {
+    label: 'Musique',
+    enable: 'Activer la musique',
+    mute: 'Couper la musique',
+  },
   intro: {
     label: 'Un site que tu aimes créer',
     title: 'Retrouve tes dimanches.',
@@ -403,6 +408,12 @@ export const journey = {
     pain: 'Tu passes ton samedi à installer des extensions. Le dimanche, tes traductions ont déjà pris du retard et une mise à jour met ton site en panne.',
     solution:
       'Avec figatellultimate, tu écris ton blog ou ta documentation dans de simples fichiers. Tu vois le résultat et tu repères les erreurs avant de publier.',
+    bubbles: [
+      'Écris dans de simples fichiers',
+      'Chaque lien vérifié',
+      'Traduis à ton rythme',
+      'Retrouve tes dimanches',
+    ],
   },
   start: {
     label: 'Ton premier aperçu en quelques minutes',
@@ -429,6 +440,17 @@ export const journey = {
     text: 'Ajoute une page à ton guide et elle rejoint le menu. Cherche «\u00a0installation\u00a0» en haut de cette page. Tes lecteurs auront la même recherche sur ton site.',
     link: 'Explore le guide',
   },
+  aiReady: {
+    eyebrow: 'Prêt pour l’IA',
+    verbs: ['Swarm-moi', 'Megacook-moi', 'Zerg it-moi'],
+    suffix: 'ça comme xQc',
+    lead: 'Tes pages vivent en texte brut dans ton dépôt. Ton assistant de code lit la documentation, modifie un fichier et vérifie le résultat avant toute mise en ligne.',
+    points: [
+      'Documentation lisible en Markdown brut et prête pour les agents.',
+      'Vérifications automatiques des liens, images et traductions avant publication.',
+      'Règles du dépôt claires pour collaborer sans casser ta mise en page.',
+    ],
+  },
   deploy: {
     label: 'Tu sais ce que tu publies',
     title: 'Repère les erreurs avant tes lecteurs.',
@@ -448,7 +470,12 @@ export const journey = {
   faq: { label: 'Tes derniers doutes', title: 'Qu’est-ce qui te retient encore\u00a0?' },
   launch: {
     label: 'Lance ton site ce soir',
-    title: 'Ton prochain site commence ce soir.',
-    text: 'Approuvé par Napoléon\u00a0!',
+    lead: 'Prêt à lancer ton site en {year}\u00a0?',
+    slogan: 'Approuvé par Napoléon.',
+    docsLink: 'Documentation',
+    blogLink: 'Blog',
+    sourceLink: 'GitHub',
+    copyright: '© {year} figatellultimate · Licence MIT',
+    disclaimer: 'Aucun CMS radioactif n’a été blessé pendant la création de cette page.',
   },
 } as const;

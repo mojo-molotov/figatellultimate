@@ -3,8 +3,10 @@ import type { ReactNode } from 'react';
 import { journey as en } from '../../messages/en';
 import { journey as fr } from '../../messages/fr';
 import { REPOSITORY_URL } from '../../site';
-import { CallToAction } from './call-to-action';
-import { Corsicamon } from './corsicamon';
+import { HomeAiReady } from './home-ai-ready';
+import { HomeCtaStage } from './home-cta-stage';
+import { HomeFinale } from './home-finale';
+import { finaleYear } from './home-finale-state';
 import { HomeLogo } from './home-logo';
 import { JourneyTracker } from './journey-tracker';
 
@@ -26,8 +28,9 @@ export function HomeJourney({
 }): ReactNode {
   const copy = locale === 'en' ? en : fr;
   const docs = locale === 'en' ? '/en/docs' : '/docs';
+  const blog = locale === 'en' ? '/en/blog' : '/blog';
   const href = docs + '/installation';
-  const button = <CallToAction href={href}>{copy.action}</CallToAction>;
+  const year = finaleYear();
 
   const { license } = copy;
 
@@ -81,16 +84,20 @@ export function HomeJourney({
         {id === 'write' ? (
           <a href={locale === 'en' ? '/docs/content' : '/en/docs/content'}>{copy.write.other}</a>
         ) : null}
+        {id === 'explore' ? <HomeAiReady copy={copy.aiReady} /> : null}
         {id === 'deploy' ? terms : null}
       </>
     ),
   }));
+
+  const finaleStepNumber = String(stages.length + 3).padStart(2, '0');
 
   return (
     <JourneyTracker
       menu={copy.menu}
       action={copy.action}
       href={href}
+      music={copy.music}
       steps={[
         {
           id: 'intro',
@@ -104,7 +111,7 @@ export function HomeJourney({
               <p data-slot="mdx-p">
                 <strong>{copy.intro.solution}</strong>
               </p>
-              {button}
+              <HomeCtaStage href={href} action={copy.action} bubbles={copy.intro.bubbles} />
               <small>{copy.hint}</small>
             </>
           ),
@@ -113,14 +120,17 @@ export function HomeJourney({
         { id: 'faq', ...copy.faq, body: children },
         {
           id: 'launch',
-          ...copy.launch,
+          label: copy.launch.label,
           body: (
-            <>
-              <Corsicamon who="castagna" size="big" mood="grinning">
-                {copy.launch.text}
-              </Corsicamon>
-              {button}
-            </>
+            <HomeFinale
+              stepNumber={finaleStepNumber}
+              copy={copy.launch}
+              action={copy.action}
+              href={href}
+              docsHref={docs}
+              blogHref={blog}
+              year={year}
+            />
           ),
         },
       ]}
