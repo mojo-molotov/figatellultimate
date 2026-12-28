@@ -112,10 +112,17 @@ Les suivantes arrivent par lots de la même taille, quand le lecteur descend.
 Chaque fichier de `app/` reprend ensuite la route qui le concerne&nbsp;:
 
 ```ts
-// app/sitemap.xml/route.ts (de même `robots.ts`, `llms.txt`…)
+// app/sitemap.xml/route.ts
 import { siteCore } from '@/lib/routes';
 
 export const { GET, generateStaticParams } = siteCore.sitemapRoute;
+```
+
+```ts
+// app/robots.ts
+import { siteCore } from '@/lib/routes';
+
+export default siteCore.robots;
 ```
 
 ### Pages du site
