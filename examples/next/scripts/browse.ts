@@ -2247,6 +2247,17 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': live playground desktop/mobile mode at ' + String(width),
       );
 
+      const showcase = home.locator('#explore > [data-slot="home-showcase"]');
+      const intercom = home.locator('#faq [data-slot="home-intercom"]');
+
+      check(
+        (await showcase.locator('[data-slot="showcase-tile"]').count()) === (width >= 1024 ? 9 : 0) &&
+          (await showcase.locator('[data-slot="showcase-static"]').count()) === (width >= 1024 ? 1 : 0) &&
+          (await intercom.locator('[data-slot="intercom-row"]').count()) === (width >= 1024 ? 6 : 0) &&
+          (await intercom.locator('[data-slot="intercom-detail"]').first().isVisible()) === width < 1024,
+        layout + ': showcase switcher or intercom FAQ mode at ' + String(width),
+      );
+
       const finale = home.locator('#launch [data-slot="home-finale"]');
 
       const finaleColumns = await finale.evaluate(
@@ -2457,6 +2468,24 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       (afterRandomStatus?.trim().length ?? 0) > 0 &&
       (afterCopyStatus?.trim().length ?? 0) > 0,
     `/: playground snippet, randomize or copy status failed (${String(updatedSnippet)}, ${String(afterRandomStatus)}, ${String(afterCopyStatus)})`,
+  );
+
+  await moving.locator('#explore > [data-slot="home-showcase"]').scrollIntoViewIfNeeded();
+  await moving.keyboard.press('4');
+  await moving.waitForSelector('[data-slot="showcase-tile"][aria-pressed="true"]:nth-child(4)');
+  await moving.keyboard.press('Control+2');
+  check(
+    (await moving.locator('[data-slot="showcase-tile"]').nth(3).getAttribute('aria-pressed')) === 'true',
+    '/: Ctrl+digit hijacked showcase channel selection',
+  );
+  const intercomSection = moving.locator('#faq [data-slot="home-intercom"]');
+
+  await intercomSection.scrollIntoViewIfNeeded();
+  await intercomSection.locator('[data-slot="intercom-row"]').nth(2).click();
+  check(
+    (await intercomSection.locator('[data-slot="intercom-row"]').nth(2).getAttribute('aria-expanded')) === 'true' &&
+      (await intercomSection.locator('[data-slot="intercom-led"]').nth(2).getAttribute('data-lit')) === 'true',
+    '/: intercom FAQ row did not expand or light indicator',
   );
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
 

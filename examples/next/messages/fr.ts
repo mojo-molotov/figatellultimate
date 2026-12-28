@@ -575,6 +575,107 @@ export const journey = {
     text: 'Ajoute une page à ton guide et elle rejoint le menu. Cherche «\u00a0installation\u00a0» en haut de cette page. Tes lecteurs auront la même recherche sur ton site.',
     link: 'Explore le guide',
   },
+  showcase: {
+    title: 'Zappe entre neuf capacités clés.',
+    lead: 'Clique sur une chaîne ou tape un chiffre de 1 à 9 sur ton clavier pour changer d’aperçu.',
+    shortcutHint: 'Touches 1 à 9',
+    gridLabel: 'Sélecteur de capacités',
+    items: [
+      {
+        title: 'Contenu MDX typé',
+        badge: 'Zéro champ fantôme',
+        summary: 'Chaque article est vérifié avant le build\u00a0: date, auteur, résumé et étiquettes.',
+        detail: 'Une faute de frappe dans un champ bloque la mise en ligne avec le fichier exact à ouvrir.',
+      },
+      {
+        title: 'Traductions à ton rythme',
+        badge: 'FR · EN et plus',
+        summary: 'Range chaque langue dans son dossier et publie sans attendre que tout soit traduit.',
+        detail: 'Les liens d’alternance et les adresses canoniques se mettent en place automatiquement.',
+      },
+      {
+        title: 'Recherche dans le navigateur',
+        badge: 'Sans abonnement',
+        summary: 'Tes lecteurs filtrent toute ta documentation en temps réel sans serveur externe.',
+        detail: 'L’index est construit avec ton site et servi comme de simples fichiers statiques.',
+      },
+      {
+        title: 'Liens et images vérifiés',
+        badge: 'Avant publication',
+        summary: 'Une image absente ou un lien mort est signalé avant qu’un visiteur tombe dessus.',
+        detail: 'Plus besoin de cliquer partout après un déploiement du vendredi soir.',
+      },
+      {
+        title: 'Thèmes et palettes',
+        badge: 'Clair · Sombre',
+        summary: 'Change de mise en page ou de couleurs sans réécrire un seul de tes articles.',
+        detail: 'Le contraste et la lecture au clavier restent propres dans chaque thème.',
+      },
+      {
+        title: 'Séries et chapitres',
+        badge: 'Navigation guidée',
+        summary: 'Relie plusieurs articles dans un ordre précis avec liens précédent et suivant.',
+        detail: 'Tes lecteurs suivent un parcours complet sans jamais se demander quoi lire après.',
+      },
+      {
+        title: 'Flux RSS et plan du site',
+        badge: 'SEO prêt',
+        summary: 'Sitemap, flux RSS, flux JSON et cartes de partage suivent tes pages automatiquement.',
+        detail: 'Chaque nouvel article publié apparaît partout sans configuration répétitive.',
+      },
+      {
+        title: 'Pages légères au chargement',
+        badge: 'Prerendu Next.js',
+        summary: 'Chaque liste ne charge que sa tranche de cartes, même avec mille articles.',
+        detail: 'Le navigateur reçoit du HTML prêt à lire dès le premier affichage.',
+      },
+      {
+        title: 'Fichiers 100 % à toi',
+        badge: 'Licence MIT',
+        summary: 'Tes textes vivent dans ton dépôt Git, sans base de données ni abonnement bloquant.',
+        detail: 'Tu choisis ton hébergeur aujourd’hui et tu peux en changer demain.',
+      },
+    ],
+  },
+  intercomFaq: {
+    title: 'Parle à l’interphone du maquis.',
+    panelLabel: 'Questions à l’interphone',
+    entries: [
+      {
+        question: 'Combien de temps pour voir mon premier site\u00a0?',
+        speaker: 'Pietra',
+        answer:
+          'Quelques minutes. Une commande crée le dossier, lance l’aperçu local et affiche déjà ta première page.',
+      },
+      {
+        question: 'Je peux garder mon design existant\u00a0?',
+        speaker: 'Castagna',
+        answer: 'Oui. Tu réutilises tes composants React et ton CSS sans te battre avec un thème verrouillé.',
+      },
+      {
+        question: 'Et si je publie seulement en français au début\u00a0?',
+        speaker: 'Coppa',
+        answer: 'Aucun souci. Commence dans une langue, puis ajoute la seconde quand tes textes sont prêts.',
+      },
+      {
+        question: 'Mes visiteurs peuvent chercher sans compte externe\u00a0?',
+        speaker: 'Figatellu',
+        answer: 'Oui. L’index de recherche tourne directement dans leur navigateur, sans clé API ni facture surprise.',
+      },
+      {
+        question: 'Qui repère les liens cassés avant la mise en ligne\u00a0?',
+        speaker: 'Casu Martzu',
+        answer:
+          'Le build lui-même. Si une image ou un lien manque, il t’indique le fichier exact avant le déploiement.',
+      },
+      {
+        question: 'Mon site tiendra la route avec mille articles\u00a0?',
+        speaker: 'Fiadone',
+        answer:
+          'Oui. Chaque page ne charge que son propre contenu, donc la dixième page reste aussi vive que la première.',
+      },
+    ],
+  },
   aiReady: {
     eyebrow: 'Prêt pour l’IA',
     verbs: ['Swarm-moi', 'Megacook-moi', 'Zerg it-moi'],

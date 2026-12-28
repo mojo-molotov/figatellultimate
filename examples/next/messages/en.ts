@@ -578,6 +578,105 @@ export const journey = {
     text: 'Add a page to your guide and it joins the menu. Try searching for “installation” above. Your readers get that same search built in.',
     link: 'Explore the guide',
   },
+  showcase: {
+    title: 'Flip through nine core capabilities.',
+    lead: 'Click any tile or press keys 1 to 9 on your keyboard to switch channels.',
+    shortcutHint: 'Press 1–9',
+    gridLabel: 'Capability selector',
+    items: [
+      {
+        title: 'Typed MDX content',
+        badge: 'Zero drift',
+        summary: 'Every post is checked before build: dates, authors, summaries and declared tags.',
+        detail: 'A typo in any field stops the release and points straight to the file to fix.',
+      },
+      {
+        title: 'Translate at your pace',
+        badge: 'EN · FR & more',
+        summary: 'Keep each language in its own folder and publish pages as soon as they are ready.',
+        detail: 'Alternates, canonical URLs and localized feeds stay aligned automatically.',
+      },
+      {
+        title: 'Browser-side search',
+        badge: 'No search bill',
+        summary: 'Visitors search your whole docs or blog live without a paid search backend.',
+        detail: 'The index builds right beside your pages and ships as plain static assets.',
+      },
+      {
+        title: 'Checked links & images',
+        badge: 'Before deploy',
+        summary: 'Missing images and broken internal links fail locally before readers ever see them.',
+        detail: 'No more frantic Friday-night link hunting after shipping an update.',
+      },
+      {
+        title: 'Layouts & palettes',
+        badge: 'Light · Dark',
+        summary: 'Switch layouts or color palettes without rewriting a single content file.',
+        detail: 'Contrast, print output and keyboard navigation hold steady across every theme.',
+      },
+      {
+        title: 'Guided series',
+        badge: 'Ordered parts',
+        summary: 'Chain multi-part tutorials together with automatic previous and next links.',
+        detail: 'Readers always see where they are and what comes next in the sequence.',
+      },
+      {
+        title: 'Feeds & sitemaps',
+        badge: 'SEO ready',
+        summary: 'Sitemaps, RSS feeds, JSON feeds and social previews update from your folders.',
+        detail: 'Publish a new file once and every discovery endpoint updates in step.',
+      },
+      {
+        title: 'Fast prerendered pages',
+        badge: 'Next.js static',
+        summary: 'Each listing page ships only its own slice of cards, even with a thousand posts.',
+        detail: 'Browsers get ready-made HTML on the very first paint.',
+      },
+      {
+        title: 'Files stay yours',
+        badge: 'MIT License',
+        summary: 'Your words live in plain Git files with no database lock-in and no hosted CMS.',
+        detail: 'Host wherever you like today and move whenever you choose tomorrow.',
+      },
+    ],
+  },
+  intercomFaq: {
+    title: 'Buzz the village intercom.',
+    panelLabel: 'Intercom questions',
+    entries: [
+      {
+        question: 'How fast can I see my first site?',
+        speaker: 'Pietra',
+        answer:
+          'A few minutes. One command scaffolds the folder, starts the local preview and opens your starter page.',
+      },
+      {
+        question: 'Can I keep my own design and components?',
+        speaker: 'Castagna',
+        answer: 'Yes. Bring your React components and CSS without fighting a rigid theme wrapper.',
+      },
+      {
+        question: 'What if I only write in one language at first?',
+        speaker: 'Coppa',
+        answer: 'Start in one language today and drop in a second folder whenever your translations are ready.',
+      },
+      {
+        question: 'Do my visitors get search without an external service?',
+        speaker: 'Figatellu',
+        answer: 'Yes. Search runs straight in their browser with zero API keys and zero monthly surprise.',
+      },
+      {
+        question: 'Who catches broken links before I publish?',
+        speaker: 'Casu Martzu',
+        answer: 'The build itself. Any missing image or dead link names the exact file before your site goes live.',
+      },
+      {
+        question: 'Will it stay nimble with a thousand posts?',
+        speaker: 'Fiadone',
+        answer: 'Yes. Every page loads only its own slice, so post one thousand stays just as crisp as post one.',
+      },
+    ],
+  },
   aiReady: {
     eyebrow: 'AI-ready',
     verbs: ['Swarm', 'Megacook', 'Zerg'],
