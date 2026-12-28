@@ -2239,6 +2239,14 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': Corsicamon dialogue mode at ' + String(width),
       );
 
+      const playground = home.locator('#customize > [data-slot="home-playground"]');
+
+      check(
+        (await playground.locator('[data-slot="playground-stage"]').count()) === (width >= 1024 ? 1 : 0) &&
+          (await playground.locator('[data-slot="playground-mobile"]').count()) === (width >= 1024 ? 0 : 1),
+        layout + ': live playground desktop/mobile mode at ' + String(width),
+      );
+
       const finale = home.locator('#launch [data-slot="home-finale"]');
 
       const finaleColumns = await finale.evaluate(
@@ -2430,6 +2438,25 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       firstCounterAfter?.includes('2/4') === true &&
       visitorBubble?.includes('Igor') === true,
     `/: dialogue strip cycling or visitor reply failed (${String(firstCounterBefore)} → ${String(firstCounterAfter)}, ${String(visitorBubble)})`,
+  );
+
+  const playgroundSection = moving.locator('#customize > [data-slot="home-playground"]');
+
+  await playgroundSection.scrollIntoViewIfNeeded();
+  await playgroundSection.locator('#playground-site-name').fill('Ajaccio Docs');
+  const updatedSnippet = await playgroundSection.locator('[data-slot="playground-code"]').textContent();
+
+  await playgroundSection.locator('[data-slot="playground-randomize"]').click();
+  const afterRandomStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
+
+  await playgroundSection.locator('[data-slot="playground-copy"]').click();
+  const afterCopyStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
+
+  check(
+    updatedSnippet?.includes('pnpm create figatellultimate ajaccio-docs') === true &&
+      (afterRandomStatus?.trim().length ?? 0) > 0 &&
+      (afterCopyStatus?.trim().length ?? 0) > 0,
+    `/: playground snippet, randomize or copy status failed (${String(updatedSnippet)}, ${String(afterRandomStatus)}, ${String(afterCopyStatus)})`,
   );
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
 
