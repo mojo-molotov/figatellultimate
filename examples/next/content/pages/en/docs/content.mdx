@@ -66,15 +66,15 @@ You write that schema with valibot, zod or any other library that supports Stand
 
 ```mdx
 ---
-# content/blog/news/launch.mdx
-title: 'Lancement'
-metadescription: 'Ce qu’apporte la première version.'
+# content/blog/news/en/launch.mdx
+title: 'Launch'
+metadescription: 'What’s new in the first release.'
 date: 2026-03-01
 authors: [editors]
 tags: [release]
 ---
 
-# Lancement
+# Launch
 ```
 
 ### Fields of a created site
@@ -240,7 +240,7 @@ With `+`, the callout starts open, and the reader can fold it.
 
 No. Mark it as a draft: you see it while you write, and the published site ignores it.
 
-Two fields decide what others see of a page:
+Three fields decide what others see of a page:
 
 | Frontmatter     | In development | On the published site | Google, sitemap, site search |
 | --------------- | -------------- | --------------------- | ---------------------------- |
@@ -261,7 +261,7 @@ noindex: true
 The page then gets the `<meta name="robots" content="noindex">` tag.  
 It also leaves `llms.txt` and the RSS feeds.
 
-Sites created with `npm create figatellultimate` already read both fields.  
+Sites created with `npm create figatellultimate` already read `draft` and `noindex`.  
 In another project, add `noindex: 'noindex'` to the collection’s `metadata`, and `draft: 'draft'` if it is written without a preset.
 
 ### Scheduled publication

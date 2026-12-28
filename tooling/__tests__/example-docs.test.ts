@@ -25,8 +25,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { fromMarkdown } from 'mdast-util-from-markdown';
 import { describe, expect, it } from 'vitest';
 
+import { completionSpec } from '../../packages/cli/src/input/args.ts';
 import { installFaults } from '../installs.ts';
 import { namedApi } from '../named-api.ts';
 
@@ -114,6 +116,40 @@ describe("the example's documentation", () => {
     expect(pages.filter((page) => page.path.startsWith('en/docs/')).length).toBeGreaterThan(5);
     expect(collections).toContain('blog');
   });
+
+  it.each(['docs/cli.mdx', 'en/docs/cli.mdx'])(
+    '%s lists every CLI command and flag in its reference tables @allure.label.tag:docs',
+    (path) => {
+      const spec = completionSpec();
+      const text = readFileSync(join(PAGES, path), 'utf8');
+      const lines = text.split('\n');
+
+      const names = fromMarkdown(text)
+        .children.filter((node) => node.type === 'paragraph')
+        .flatMap((node) => node.children)
+        .filter((node) => node.type === 'inlineCode')
+        .filter(({ position }) => {
+          if (!position) return false;
+
+          const prefix = lines[position.start.line - 1]?.slice(0, position.start.column - 1);
+
+          return prefix?.startsWith('|') && prefix.lastIndexOf('|') === 0;
+        })
+        .map(({ value }) =>
+          value
+            .split(' ')
+            .slice(0, value.startsWith('-') ? 1 : 2)
+            .join(' '),
+        );
+
+      const expected = [
+        ...spec.commands.map((command) => `${spec.program} ${command}`),
+        ...spec.options.flatMap(({ long, short }) => [`--${long}`, ...(short === undefined ? [] : [`-${short}`])]),
+      ];
+
+      expect(expected.filter((name) => !names.includes(name))).toEqual([]);
+    },
+  );
 
   it.each(pages)('$path: its meta description fits in 160 characters @allure.label.tag:docs', ({ text }) => {
     const description = /^metadescription: '(.*)'$/m.exec(text)?.[1];

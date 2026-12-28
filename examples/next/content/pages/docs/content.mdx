@@ -242,7 +242,7 @@ Avec `+`, l’encadré s’affiche ouvert, et le lecteur peut le replier.
 
 Non. Marquez-le comme brouillon&nbsp;: vous le voyez pendant que vous écrivez, et le site publié l’ignore.
 
-Deux champs règlent ce que les autres voient d’une page&nbsp;:
+Trois champs règlent ce que les autres voient d’une page&nbsp;:
 
 | Frontmatter     | En développement | Sur le site publié | Google, sitemap, recherche du site |
 | --------------- | ---------------- | ------------------ | ---------------------------------- |
@@ -263,7 +263,7 @@ noindex: true
 La page reçoit alors la balise `<meta name="robots" content="noindex">`.  
 Elle quitte aussi `llms.txt` et les flux RSS.
 
-Les sites créés avec `npm create figatellultimate` lisent déjà ces deux champs.  
+Les sites créés avec `npm create figatellultimate` lisent déjà `draft` et `noindex`.  
 Dans un autre projet, ajoutez `noindex: 'noindex'` aux `metadata` de la collection, et `draft: 'draft'` si elle est écrite sans preset.
 
 ### Publication programmée

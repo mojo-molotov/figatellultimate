@@ -30,6 +30,7 @@ Les commandes servent au reste, de la vérification d’une pull request à l’
 | `figatellultimate search`            | Indexe le site construit avec Pagefind, un index par langue.                                                                            |
 | `figatellultimate migrate`           | Déplace le contenu vers une autre langue par défaut ou une autre notation.                                                              |
 | `figatellultimate add`               | Ajoute une section, une langue, Tailwind CSS, la fonctionnalité de recherche ou llms.txt.                                               |
+| `figatellultimate completions`       | Affiche le script de complétion pour Bash, Zsh, Fish ou PowerShell.                                                                     |
 
 ## Surveillance du contenu
 
@@ -225,7 +226,7 @@ La commande ne lit que la configuration, donc elle répond aussi vite sur un gra
 
 ### Erreurs en JSON
 
-Avec `--json`, `build`, `check` et `search` rendent leurs erreurs sous une forme qu’un script peut trier&nbsp;:
+Avec `--json`, `build`, `check`, `inspect` et `search` rendent leurs erreurs sous une forme qu’un script peut trier&nbsp;:
 
 ```sh npm
 npx figatellultimate check --json
@@ -444,6 +445,7 @@ Le code généré est le même quel que soit ce nombre.
 | `--write`               | migrate&nbsp;: applique le plan.                                                                                           |
 | `--dry-run`             | add&nbsp;: liste les fichiers créés et modifiés, sans les écrire.                                                          |
 | `--json`                | build, check, inspect, search&nbsp;: un seul document JSON à la place du texte.                                            |
+| `-q`, `--quiet`         | Affiche uniquement les erreurs.                                                                                            |
 | `-h`, `--help`          | Affiche l’aide.                                                                                                            |
 | `-v`, `--version`       | Affiche la version.                                                                                                        |
 

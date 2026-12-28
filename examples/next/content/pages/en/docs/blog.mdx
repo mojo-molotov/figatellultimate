@@ -177,7 +177,7 @@ All it lacks is a name to show, and the build asks you for it in every language:
 
 ```text
 $ figatellultimate build
-  messages/fr.ts
+  messages/en.ts
     ✖ "content.blog.guides" is missing (a group of messages)  [missing-message]
       → the content requires it in every locale: translate the folder or term
 ```
@@ -185,7 +185,7 @@ $ figatellultimate build
 Write its title and its description in the messages:
 
 ```ts
-// messages/fr.ts
+// messages/en.ts
 content: {
   blog: {
     /* … */
@@ -273,7 +273,7 @@ const blog = blogPreset({
 ```
 
 ```ts
-// messages/fr.ts
+// messages/en.ts
 taxonomies: {
   tags: {
     /* … */
@@ -306,7 +306,7 @@ const blog = blogPreset({
 ```
 
 ```ts
-// messages/fr.ts
+// messages/en.ts
 taxonomies: {
   authors: {
     /* … */
@@ -398,7 +398,7 @@ const blog = withFigatellultimate(
 ```
 
 ```ts
-// messages/fr.ts
+// messages/en.ts
 taxonomies: {
   /* … */
   series: {
@@ -459,7 +459,7 @@ Yes. Each language has its feed, `/feed.xml` and `/en/feed.xml`, with its 20 new
 Each post in it carries its title, its link, its date, its authors and its tags, with its description if it has one. The feed’s name is written in the messages:
 
 ```ts
-// messages/fr.ts
+// messages/en.ts
 const ui = {
   /* … */
   feed: { title: 'The blog', description: 'The latest posts.' },
