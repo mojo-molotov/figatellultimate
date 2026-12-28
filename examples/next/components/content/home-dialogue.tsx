@@ -79,9 +79,10 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   const [visitorInput, setVisitorInput] = useState('');
   const [visitorReply, setVisitorReply] = useState<string | null>(null);
   const [bubbleTick, setBubbleTick] = useState(0);
-  const [revealedCount, setRevealedCount] = useState(999);
+  const [revealedCount, setRevealedCount] = useState(Number.POSITIVE_INFINITY);
   const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const sfxRef = useRef<HTMLAudioElement | null>(null);
+  const lastAnimatedTickRef = useRef(0);
 
   const lineCounts = useMemo(
     (): Record<DialogueId, number> => ({
@@ -100,13 +101,13 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   const activeLineIndex = state.lineIndex[state.activeId];
   const activeBeat = activeCast.lines[activeLineIndex] ?? activeCast.lines[0];
 
-  const activeText = state.activeId === 'visitor' && visitorReply !== null ? visitorReply : activeBeat.text;
+  const activeText = visitorReply ?? activeBeat.text;
   const words = useMemo(() => splitDialogueWords(activeText), [activeText]);
   const progress = dialogueProgress(state, lineCounts);
   const progressiveWords = desktop && !reducedMotion;
 
   const playBubbleSfx = useCallback((): void => {
-    if (!soundEnabled) return;
+    if (!soundEnabled || !desktop) return;
 
     try {
       const audio = (sfxRef.current ??= new Audio(BUBBLE_SFX_SRC));
@@ -116,11 +117,36 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     } catch {
       // Ignore unsupported codec or autoplay rejection silently.
     }
-  }, [soundEnabled]);
+  }, [desktop, soundEnabled]);
 
   useEffect(() => {
-    if (!progressiveWords || bubbleTick === 0) return undefined;
+    if (soundEnabled && desktop) return;
 
+    const audio = sfxRef.current;
+
+    if (audio !== null) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  }, [desktop, soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      const audio = sfxRef.current;
+
+      sfxRef.current = null;
+
+      if (audio !== null) {
+        audio.pause();
+        audio.src = '';
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!progressiveWords || bubbleTick === 0 || bubbleTick <= lastAnimatedTickRef.current) return undefined;
+
+    lastAnimatedTickRef.current = bubbleTick;
     let count = 1;
 
     const timer = window.setInterval(() => {
@@ -136,9 +162,10 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   }, [bubbleTick, progressiveWords, words.length]);
 
   const handleSelect = (id: DialogueId): void => {
+    setVisitorReply(null);
     setState((current) => selectOrAdvanceDialogue(current, id, lineCounts));
     setBubbleTick((tick) => tick + 1);
-    setRevealedCount(progressiveWords ? 1 : words.length + 1);
+    setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
     playBubbleSfx();
   };
 
@@ -154,12 +181,17 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
 
   const handleVisitorSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
+    const cleaned = visitorInput.trim();
     const reply = formatVisitorGreeting(visitorInput, copy.visitorReplies, copy.promptEmpty);
 
     setVisitorReply(reply);
-    setState((current) => selectOrAdvanceDialogue(current, 'visitor', lineCounts));
+
+    if (cleaned !== '') {
+      setState((current) => ({ ...current, activeId: 'visitor' }));
+    }
+
     setBubbleTick((tick) => tick + 1);
-    setRevealedCount(progressiveWords ? 1 : splitDialogueWords(reply).length + 1);
+    setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
     playBubbleSfx();
   };
 
@@ -174,9 +206,11 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
           <h3 data-slot="mdx-h3" id="home-dialogue-title">
             {copy.title}
           </h3>
-          <p data-slot="mdx-p">{copy.lead}</p>
+          <p data-slot="mdx-p" id="home-dialogue-lead">
+            {copy.lead}
+          </p>
         </div>
-        <div data-slot="dialogue-counters" role="status">
+        <div data-slot="dialogue-counters">
           <span>
             {activeCast.name} · {String(progress.charSeen)}/{String(progress.charTotal)}
           </span>
@@ -206,6 +240,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                   data-slot="dialogue-panel"
                   data-active={isActive ? 'true' : 'false'}
                   aria-pressed={isActive}
+                  aria-describedby="home-dialogue-lead"
                   style={style}
                   onClick={() => handleSelect(panel.id)}
                   onKeyDown={(event) => handleArrowKeys(event, index)}
@@ -243,6 +278,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                     type="button"
                     data-slot="dialogue-chip"
                     aria-pressed={isActive}
+                    aria-describedby="home-dialogue-lead"
                     style={style}
                     onClick={() => handleSelect(panel.id)}
                     onKeyDown={(event) => handleArrowKeys(event, index)}
@@ -278,31 +314,31 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
           </div>
         )}
 
-        <div
-          key={bubbleTick}
-          data-slot="dialogue-bubble"
-          data-animated={progressiveWords && bubbleTick > 0 ? 'true' : 'false'}
-          style={activeAccentStyle}
-          role="status"
-        >
-          <strong>{activeCast.name}</strong>{' '}
-          <span data-slot="dialogue-role" aria-hidden="true">
-            · {activeCast.role}
-          </span>
-          <p data-slot="mdx-p">
-            {progressiveWords
-              ? words.map((word, index) => (
-                  <span
-                    key={`${String(index)}-${word}`}
-                    data-slot="dialogue-word"
-                    data-revealed={index < revealedCount ? 'true' : 'false'}
-                  >
-                    {index > 0 ? ' ' : ''}
-                    {word}
-                  </span>
-                ))
-              : activeText}
-          </p>
+        <div data-slot="dialogue-bubble" style={activeAccentStyle} role="status">
+          <div
+            key={bubbleTick}
+            data-slot="dialogue-bubble-inner"
+            data-animated={progressiveWords && bubbleTick > 0 ? 'true' : 'false'}
+          >
+            <strong>{activeCast.name}</strong>{' '}
+            <span data-slot="dialogue-role" aria-hidden="true">
+              · {activeCast.role}
+            </span>
+            <p data-slot="mdx-p">
+              {progressiveWords
+                ? words.map((word, index) => (
+                    <span
+                      key={`${String(index)}-${word}`}
+                      data-slot="dialogue-word"
+                      data-revealed={index < revealedCount ? 'true' : 'false'}
+                    >
+                      {index > 0 ? ' ' : ''}
+                      {word}
+                    </span>
+                  ))
+                : activeText}
+            </p>
+          </div>
         </div>
 
         <form data-slot="dialogue-prompt" onSubmit={handleVisitorSubmit}>

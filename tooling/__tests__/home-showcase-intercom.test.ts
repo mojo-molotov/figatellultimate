@@ -19,9 +19,9 @@ import {
 
 const EXAMPLE_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next');
 
-function arrayLengthOf(file: string, parentKey: string, propKey: string): number {
+function arrayEntriesOf(file: string, parentKey: string, propKey: string): readonly Readonly<Record<string, string>>[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-  let count = 0;
+  const items: Record<string, string>[] = [];
 
   const visit = (node: ts.Node): void => {
     if (
@@ -35,7 +35,25 @@ function arrayLengthOf(file: string, parentKey: string, propKey: string): number
           ts.isPropertyAssignment(item) && ts.isIdentifier(item.name) && item.name.text === propKey,
       );
 
-      if (prop && ts.isArrayLiteralExpression(prop.initializer)) count = prop.initializer.elements.length;
+      if (prop && ts.isArrayLiteralExpression(prop.initializer)) {
+        for (const element of prop.initializer.elements) {
+          if (!ts.isObjectLiteralExpression(element)) continue;
+
+          const entry: Record<string, string> = {};
+
+          for (const field of element.properties) {
+            if (
+              ts.isPropertyAssignment(field) &&
+              ts.isIdentifier(field.name) &&
+              ts.isStringLiteral(field.initializer)
+            ) {
+              entry[field.name.text] = field.initializer.text;
+            }
+          }
+
+          items.push(entry);
+        }
+      }
     }
 
     ts.forEachChild(node, visit);
@@ -43,7 +61,7 @@ function arrayLengthOf(file: string, parentKey: string, propKey: string): number
 
   visit(source);
 
-  return count;
+  return items;
 }
 
 describe('home showcase switcher and intercom FAQ helpers', () => {
@@ -73,7 +91,7 @@ describe('home showcase switcher and intercom FAQ helpers', () => {
     expect(STATIC_BURST_MS).toBeLessThanOrEqual(180);
   });
 
-  it('verifies every intercom Corsicamon sprite PNG and FR/EN showcase + FAQ entry counts', () => {
+  it('verifies every intercom Corsicamon sprite PNG, presenter-to-speaker alignment and non-empty FR/EN copy', () => {
     expect(INTERCOM_PRESENTERS).toHaveLength(6);
 
     for (const presenter of INTERCOM_PRESENTERS) {
@@ -87,9 +105,28 @@ describe('home showcase switcher and intercom FAQ helpers', () => {
 
     for (const locale of ['fr', 'en'] as const) {
       const file = join(EXAMPLE_DIR, 'messages', `${locale}.ts`);
+      const showcaseItems = arrayEntriesOf(file, 'showcase', 'items');
+      const intercomEntries = arrayEntriesOf(file, 'intercomFaq', 'entries');
 
-      expect(arrayLengthOf(file, 'showcase', 'items'), locale).toBe(SHOWCASE_CHANNEL_COUNT);
-      expect(arrayLengthOf(file, 'intercomFaq', 'entries'), locale).toBe(INTERCOM_PRESENTERS.length);
+      expect(showcaseItems, locale).toHaveLength(SHOWCASE_CHANNEL_COUNT);
+
+      for (const item of showcaseItems) {
+        expect(item['title']?.trim().length, locale).toBeGreaterThan(0);
+        expect(item['badge']?.trim().length, locale).toBeGreaterThan(0);
+        expect(item['summary']?.trim().length, locale).toBeGreaterThan(0);
+        expect(item['detail']?.trim().length, locale).toBeGreaterThan(0);
+      }
+
+      expect(intercomEntries, locale).toHaveLength(INTERCOM_PRESENTERS.length);
+
+      for (const [index, entry] of intercomEntries.entries()) {
+        const expectedWho = INTERCOM_PRESENTERS[index]?.who;
+        const normalizedSpeaker = (entry['speaker'] ?? '').toLowerCase().replace(/\s+/g, '-');
+
+        expect(normalizedSpeaker, `${locale}:${String(index)}`).toBe(expectedWho);
+        expect(entry['question']?.trim().length, `${locale}:${String(index)}`).toBeGreaterThan(0);
+        expect(entry['answer']?.trim().length, `${locale}:${String(index)}`).toBeGreaterThan(0);
+      }
     }
   });
 });
