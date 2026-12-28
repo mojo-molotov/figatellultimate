@@ -1,3 +1,8 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -96,5 +101,68 @@ describe('runCommitSafe', () => {
     expect(runCommitSafe({ header: 'bad header' }, commitlintFail.deps).exitCode).toBe(1);
     expect(runCommitSafe({ header: '' }, dry.deps).exitCode).toBe(2);
     expect(runCommitSafe({ header: `feat: ${'a'.repeat(100)}` }, dry.deps).exitCode).toBe(1);
+  });
+
+  it('refuses --fix when a staged file also has unstaged changes', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'commit-safe-'));
+
+    try {
+      const git = (args: readonly string[]): string => {
+        const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+
+        if (result.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+
+        return result.stdout;
+      };
+
+      git(['init', '-q']);
+      git(['symbolic-ref', 'HEAD', 'refs/heads/feature/partial']);
+      git(['config', 'user.name', 'Test']);
+      git(['config', 'user.email', 'test@example.com']);
+      git(['config', 'commit.gpgsign', 'false']);
+
+      const file = join(repo, 'notes.ts');
+
+      writeFileSync(file, 'one\nkeep\ntwo\n');
+      git(['add', '--', 'notes.ts']);
+      git(['commit', '-q', '-m', 'chore: seed']);
+
+      writeFileSync(file, 'ONE\nkeep\ntwo\n');
+      git(['add', '--', 'notes.ts']);
+      writeFileSync(file, 'ONE\nkeep\nTWO not staged\n');
+
+      const head = git(['rev-parse', 'HEAD']);
+
+      expect(git(['diff', '--cached', '--', 'notes.ts'])).toContain('+ONE');
+      expect(git(['diff', '--cached', '--', 'notes.ts'])).not.toContain('TWO not staged');
+      expect(git(['diff', '--', 'notes.ts'])).toContain('+TWO not staged');
+
+      const calls: string[] = [];
+
+      const deps: CommitSafeDeps = {
+        run: (command, args, input) => {
+          calls.push(`${command} ${args.join(' ')}`);
+
+          if (command !== 'git') return { status: 0, stdout: '', stderr: '' };
+
+          const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8', input });
+
+          return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+        },
+      };
+
+      const outcome = runCommitSafe({ header: 'fix(tooling): keep partial files out', fix: true }, deps);
+
+      expect(outcome.exitCode).toBe(1);
+      expect(outcome.message).toContain('notes.ts');
+      expect(calls.some((call) => call.startsWith('pnpm '))).toBe(false);
+      expect(calls.some((call) => call.startsWith('git commit'))).toBe(false);
+      expect(git(['rev-parse', 'HEAD'])).toBe(head);
+      expect(git(['diff', '--cached', '--', 'notes.ts'])).toContain('+ONE');
+      expect(git(['diff', '--', 'notes.ts'])).toContain('+TWO not staged');
+      expect(readFileSync(file, 'utf8')).toBe('ONE\nkeep\nTWO not staged\n');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });
