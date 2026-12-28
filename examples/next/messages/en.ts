@@ -437,6 +437,17 @@ export const journey = {
     text: 'Add a page to your guide and it joins the menu. Try searching for “installation” above. Your readers get that same search built in.',
     link: 'Explore the guide',
   },
+  aiReady: {
+    eyebrow: 'AI-ready',
+    verbs: ['Swarm', 'Megacook', 'Zerg'],
+    suffix: 'it as xQc',
+    lead: 'Your pages live as plain text files in your repository. Your coding assistant reads the docs, edits a file and runs the checks before anything goes live.',
+    points: [
+      'Plain Markdown documentation that coding assistants read directly.',
+      'Predictable build checks for links, images and missing translations.',
+      'Clear project structure and guardrails so agents stay on track.',
+    ],
+  },
   deploy: {
     label: 'You know what goes live',
     title: 'Catch mistakes before your readers do.',

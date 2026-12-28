@@ -469,3 +469,100 @@ main:has([data-slot='journey-bar']) {
     gap: 1rem;
   }
 }
+
+/* AI-ready band with a fixed-width desktop verb rotator (zero CLS). */
+[data-slot='home-ai-ready'] {
+  margin-block-start: 2.5rem;
+  padding-block-start: 2rem;
+  border-block-start: 1px solid var(--fig-border);
+  display: grid;
+  gap: 0.9rem;
+}
+[data-slot='ai-ready-eyebrow'] {
+  margin: 0;
+  font:
+    700 0.875rem/1.2 ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fig-accent);
+}
+[data-slot='home-ai-ready'] h3 {
+  margin: 0;
+  font: 800 clamp(1.6rem, 3.6vw, 2.5rem)/1.15 var(--fig-heading-font, var(--fig-font));
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+[data-slot='home-ai-ready'] > p[data-slot='mdx-p'] {
+  margin: 0;
+  max-width: 40rem;
+}
+[data-slot='home-ai-ready'] ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+[data-slot='home-ai-ready'] li {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+[data-slot='home-ai-ready'] li::before {
+  content: '✓' / '';
+  font-weight: 800;
+  color: var(--fig-accent);
+}
+[data-slot='ai-ready-headline'] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.32em;
+}
+[data-slot='ai-ready-slot'] {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: baseline;
+  padding-block: 0.08em;
+}
+[data-slot='ai-ready-verb'] {
+  grid-area: 1 / 1;
+  color: var(--fig-accent);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(105%);
+}
+[data-slot='ai-ready-verb'][data-state='active'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+[data-slot='ai-ready-verb'][data-state='exiting'] {
+  opacity: 0;
+  transform: translateY(-105%);
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  [data-slot='ai-ready-verb'][data-state='active'],
+  [data-slot='ai-ready-verb'][data-state='exiting'] {
+    transition:
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 260ms ease-out;
+  }
+}
+@media (min-width: 1024px) {
+  [data-slot='home-ai-ready'] {
+    margin-block-start: 3.5rem;
+    padding-block-start: 3rem;
+  }
+  [data-slot='home-ai-ready'] ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+@media (forced-colors: active) {
+  [data-slot='ai-ready-eyebrow'],
+  [data-slot='ai-ready-verb'],
+  [data-slot='home-ai-ready'] li::before {
+    color: CanvasText;
+  }
+}
