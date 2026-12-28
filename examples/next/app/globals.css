@@ -279,13 +279,10 @@ main:has([data-slot='journey-bar']) {
   [data-slot='journey-step']:nth-of-type(odd) {
     background: linear-gradient(115deg, transparent 40%, var(--wash));
   }
-  [data-slot='journey-step']:is(#intro, #launch) {
+  [data-slot='journey-step']#intro {
     min-height: calc(100svh - 6.5rem);
     box-sizing: border-box;
     background: radial-gradient(ellipse at 50% 0%, var(--wash), transparent 75%);
-  }
-  [data-slot='journey-step']#launch {
-    padding-block-start: 28svh;
   }
   [data-slot='journey-bar'] {
     position: sticky;
@@ -564,5 +561,137 @@ main:has([data-slot='journey-bar']) {
   [data-slot='ai-ready-verb'],
   [data-slot='home-ai-ready'] li::before {
     color: CanvasText;
+  }
+}
+
+/* Closing finale band: near-black full-viewport split on desktop, compact stack on mobile. */
+[data-slot='journey-step']#launch {
+  background: #05050a;
+  color: #f8fafc;
+  border-block-end: none;
+  padding: 2.5rem 1.25rem 3rem;
+}
+[data-slot='home-finale'] {
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+  max-width: 72rem;
+  margin-inline: auto;
+  text-align: center;
+}
+[data-slot='home-finale-portrait'] {
+  position: relative;
+  width: min(100%, 14rem);
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+[data-slot='home-finale-portrait'] img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: radial-gradient(ellipse 84% 88% at 50% 42%, black 58%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 84% 88% at 50% 42%, black 58%, transparent 100%);
+}
+[data-slot='home-finale-content'] {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+[data-slot='home-finale-step'] {
+  font-weight: 600;
+  color: #cbd5e1;
+}
+[data-slot='home-finale-step'] > b {
+  font:
+    bold 1.05rem ui-monospace,
+    monospace;
+  letter-spacing: 0.09em;
+  margin-inline-end: 0.5rem;
+  border-block-end: 3px solid #f5c84c;
+  color: #f8fafc;
+}
+[data-slot='home-finale-content'] > h2 {
+  margin: 0;
+  font: 800 clamp(1.75rem, 4vw, 3rem)/1.1 var(--fig-heading-font, var(--fig-font));
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: #f8fafc;
+  border: none;
+  padding: 0;
+}
+[data-slot='home-finale-slogan'] {
+  margin: 0;
+  font: 800 clamp(1.5rem, 3.4vw, 2.5rem)/1.15 var(--fig-heading-font, var(--fig-font));
+  letter-spacing: -0.025em;
+  color: #f5c84c;
+}
+[data-slot='home-finale-action'] {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+[data-slot='home-finale-action'] [data-slot='call-to-action'] {
+  margin-block: 0.5rem;
+}
+[data-slot='home-finale-links'] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin-block-start: 0.5rem;
+}
+[data-slot='home-finale-links'] a {
+  color: #e2e8f0;
+  font-weight: 600;
+  padding: 0.45rem 0.25rem;
+  text-underline-offset: 0.25em;
+}
+[data-slot='home-finale-meta'] {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+@media (min-width: 1024px) {
+  [data-slot='journey-step']#launch {
+    min-height: calc(100svh - var(--fig-navbar-height, 3.25rem) - 3.25rem);
+    box-sizing: border-box;
+    display: grid;
+    align-items: center;
+    padding: clamp(2rem, 5vh, 4rem) max(2rem, (100% - 72rem) / 2);
+    background: radial-gradient(ellipse 60% 70% at 24% 50%, #10101d 0%, #05050a 72%);
+  }
+  [data-slot='home-finale'] {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 3.5rem;
+    text-align: start;
+  }
+  [data-slot='home-finale-portrait'] {
+    width: min(100%, 30rem);
+    border-radius: 0;
+  }
+  [data-slot='home-finale-content'] {
+    justify-items: start;
+  }
+  [data-slot='home-finale-action'] [data-slot='call-to-action'] {
+    margin-inline: 0;
+  }
+  [data-slot='home-finale-links'] {
+    justify-content: flex-start;
+  }
+}
+@media (forced-colors: active) {
+  [data-slot='journey-step']#launch,
+  [data-slot='home-finale-content'] > h2,
+  [data-slot='home-finale-slogan'],
+  [data-slot='home-finale-step'],
+  [data-slot='home-finale-step'] > b,
+  [data-slot='home-finale-meta'] {
+    background: Canvas;
+    color: CanvasText;
+  }
+  [data-slot='home-finale-links'] a {
+    color: LinkText;
   }
 }
