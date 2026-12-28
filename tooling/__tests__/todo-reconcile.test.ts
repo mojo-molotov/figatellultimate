@@ -19,6 +19,25 @@ describe('todo-reconcile', () => {
     expect(extractReferences('- [ ] Finish #1204 (see #1200 and #1204)')).toEqual([1204, 1200]);
     expect(extractReferences('Plain line without refs or #0')).toEqual([]);
     expect(extractReferences('https://example.com/#123 should not match path fragment')).toEqual([]);
+    expect(extractReferences('other-repo#10 should not match hyphenated cross-repo ref')).toEqual([]);
+  });
+
+  it('ignores references inside fenced code blocks', () => {
+    const markdown = [
+      '- [ ] Done PR #10',
+      '```ts',
+      '// see #10',
+      '```',
+      '~~~md',
+      '- [ ] #999 inside tilde fence',
+      '~~~',
+    ].join('\n');
+
+    const states = new Map<number, GitHubRefState>([[10, { kind: 'pr', state: 'MERGED' }]]);
+    const result = classifyTodoLines(markdown, states);
+
+    expect(result.staleLines.map((line) => line.lineNumber)).toEqual([1]);
+    expect(result.unknownLines).toEqual([]);
   });
 
   it('flags only lines whose PRs are all merged and issues are all closed', () => {
@@ -124,11 +143,141 @@ describe('todo-reconcile', () => {
     expect(text).toContain('#404');
   });
 
-  it('rejects invalid CLI arguments and missing files deterministically', () => {
+  it('surfaces git failures, gh failures, and uncomparable ancestor checks', () => {
+    const baseDeps = (run: TodoReconcileDeps['run']): TodoReconcileDeps => ({
+      cwd: '/repo',
+      exists: () => true,
+      readText: () => '- [ ] Done PR #10\n',
+      run,
+    });
+
+    const ghFail = reconcileTodo(
+      'TODO.md',
+      baseDeps(() => ({ status: 1, stdout: '', stderr: 'not logged in' })),
+    );
+
+    expect(ghFail.ghError).toBe('not logged in');
+    expect(formatTodoReconcile(ghFail)).toContain('GitHub lookup failed: not logged in');
+
+    const pulls = [
+      {
+        number: 10,
+        headRefName: 'fix/alpha',
+        baseRefName: 'dev',
+        headRefOid: 'aaa111',
+        state: 'MERGED',
+        isCrossRepository: false,
+      },
+    ];
+
+    const badJson = reconcileTodo(
+      'TODO.md',
+      baseDeps((command, args) => {
+        if (command === 'gh' && args[0] === 'pr') return { status: 0, stdout: '{bad', stderr: '' };
+
+        return { status: 0, stdout: '[]', stderr: '' };
+      }),
+    );
+
+    expect(badJson.ghError).not.toBeNull();
+
+    const gitWorktreeFail = reconcileTodo(
+      'TODO.md',
+      baseDeps((command, args) => {
+        if (command === 'gh' && args[0] === 'pr') return { status: 0, stdout: JSON.stringify(pulls), stderr: '' };
+
+        if (command === 'gh' && args[0] === 'issue') return { status: 0, stdout: '[]', stderr: '' };
+
+        if (command === 'git' && args[0] === 'worktree') return { status: 128, stdout: '', stderr: 'not a git repo' };
+
+        return { status: 1, stdout: '', stderr: 'unexpected' };
+      }),
+    );
+
+    expect(gitWorktreeFail.gitError).toBe('not a git repo');
+    expect(formatTodoReconcile(gitWorktreeFail)).toContain('Git lookup failed: not a git repo');
+
+    const gitRefFail = reconcileTodo(
+      'TODO.md',
+      baseDeps((command, args) => {
+        if (command === 'gh' && args[0] === 'pr') return { status: 0, stdout: JSON.stringify(pulls), stderr: '' };
+
+        if (command === 'gh' && args[0] === 'issue') return { status: 0, stdout: '[]', stderr: '' };
+
+        if (command === 'git' && args[0] === 'worktree') return { status: 0, stdout: '', stderr: '' };
+
+        if (command === 'git' && args[0] === 'for-each-ref') return { status: 128, stdout: '', stderr: 'bad ref' };
+
+        return { status: 1, stdout: '', stderr: 'unexpected' };
+      }),
+    );
+
+    expect(gitRefFail.gitError).toBe('bad ref');
+
+    const pullsForAncestor = [
+      {
+        number: 10,
+        headRefName: 'fix/alpha',
+        baseRefName: 'dev',
+        headRefOid: 'aaa111',
+        state: 'MERGED',
+        isCrossRepository: false,
+      },
+      {
+        number: 11,
+        headRefName: 'fix/missing',
+        baseRefName: 'dev',
+        headRefOid: 'ddd444',
+        state: 'MERGED',
+        isCrossRepository: false,
+      },
+    ];
+
+    const ancestorChecks = reconcileTodo(
+      'TODO.md',
+      baseDeps((command, args) => {
+        if (command === 'gh' && args[0] === 'pr')
+          return { status: 0, stdout: JSON.stringify(pullsForAncestor), stderr: '' };
+
+        if (command === 'gh' && args[0] === 'issue') return { status: 0, stdout: '[]', stderr: '' };
+
+        if (command === 'git' && args[0] === 'worktree') return { status: 0, stdout: '', stderr: '' };
+
+        if (command === 'git' && args[0] === 'for-each-ref') {
+          return { status: 0, stdout: 'fix/alpha bbb222\nfix/missing ccc333\n', stderr: '' };
+        }
+
+        if (command === 'git' && args[0] === 'merge-base') {
+          if (args[2] === 'bbb222' && args[3] === 'aaa111') return { status: 0, stdout: '', stderr: '' };
+
+          return { status: 128, stdout: '', stderr: 'bad object' };
+        }
+
+        return { status: 1, stdout: '', stderr: 'unexpected' };
+      }),
+    );
+
+    expect(ancestorChecks.gitError).toBeNull();
+    expect(ancestorChecks.mergedBranches).toEqual([{ name: 'fix/alpha', why: 'merged by #10' }]);
+    expect(ancestorChecks.uncomparableBranches).toEqual(['ddd444 vs ccc333']);
+    expect(formatTodoReconcile(ancestorChecks)).toContain('Uncomparable branches (1):');
+  });
+
+  it('rejects invalid CLI arguments, extra positionals, directories, and missing files deterministically', () => {
     const badFlag = spawnSync(process.execPath, [cli, '--bogus'], { encoding: 'utf8' });
 
     expect(badFlag.status).toBe(2);
     expect(badFlag.stderr).toContain('Usage:');
+
+    const extraPositional = spawnSync(process.execPath, [cli, 'a.md', 'b.md'], { encoding: 'utf8' });
+
+    expect(extraPositional.status).toBe(2);
+    expect(extraPositional.stderr).toContain('Usage:');
+
+    const directory = spawnSync(process.execPath, [cli, import.meta.dirname], { encoding: 'utf8' });
+
+    expect(directory.status).toBe(1);
+    expect(directory.stderr).toContain('Failed to read task file');
 
     const missing = spawnSync(process.execPath, [cli, 'does-not-exist-todo.md'], { encoding: 'utf8' });
 
