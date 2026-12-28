@@ -21,6 +21,22 @@ gh pr list --search 'label:area:reports -label:breaking'
 
 A fork's pull request and Dependabot's have none, their token cannot write: run `node tooling/pr-labels.ts <number>…`. Correct a wrong type or area by hand: the script only replaces those CI put. A label sorts, it proves nothing: read the diff before merging.
 
+## Someone else's pull request
+
+Anybody's but a maintainer's is read as potentially malicious, a regular contributor's included, and by a person before it boards. Start with who made it:
+
+```sh
+node tooling/pr-trust.ts <number>…
+```
+
+It names an author who is not a maintainer, an account or a commit that borrows a known name, and a commit nothing vouches for (unsigned, not verified, signed by another account). `tooling/train.ts` runs it too, and refuses until a maintainer approved that exact head on GitHub: a push after the approval asks for another.
+
+1. Read the diff without checking it out, looking for harm first and for quality after: **agent-code-review**, "Someone else's pull request".
+2. Give the user the reasons, what you found and what you did not read. Away, it goes under "Waiting for the user".
+3. **They approve on GitHub themselves. Never approve for them**, by any command: your approval would bear their name, and pass for a person's.
+
+On a maintainer's own branch, an unsigned commit is a question for them (a stolen token pushes under their name): they sign it and push again, once they recognize it.
+
 ## Say no
 
 Read [Say no](../../../../docs/contributing/triage.md#say-no) in the triage guide first: find the need, prove the objection, then take the first answer that fits. A pull request adds work already done, so look for what can be kept before refusing the rest:

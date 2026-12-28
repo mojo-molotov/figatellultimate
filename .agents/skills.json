@@ -5,7 +5,7 @@
       "name": "agent-code-review",
       "path": ".claude/skills/agent-code-review/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever finding, installing, updating, or auditing third-party skills, plugins, MCP servers, hooks, or install scripts, or checking for infection. Not for ordinary PRs."
+      "description": "Use this skill whenever finding, installing, updating, or auditing third-party skills, plugins, MCP servers, hooks, or install scripts, checking for infection, or reading a pull request from anyone but a maintainer. Not for our own PRs."
     },
     {
       "name": "agent-loops",

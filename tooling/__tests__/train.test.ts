@@ -24,6 +24,12 @@ const green: readonly Check[] = [
   { name: 'Publish the report', bucket: 'skipping' },
 ];
 
+const MAINTAINER = '254146703';
+
+/** What GitHub says of who made a pull request, as `pr-trust.ts` asks it. */
+const madeBy = (head: string, author = MAINTAINER): string =>
+  `${JSON.stringify(['pull', head, author, 'someone', '', 0])}\n`;
+
 const ready: Boarding = {
   head: 'fix/feed',
   train: 'train/2026-12-22',
@@ -108,6 +114,7 @@ describe('board', () => {
     edit = 'changes',
     merge = 'merges',
     readable = true,
+    author = MAINTAINER,
   } = {}) {
     const pull = { state, baseRefName: base, headRefName: head, headRefOid: 'a'.repeat(40) };
     let tried = false;
@@ -120,6 +127,8 @@ describe('board', () => {
         return tried && !readable ? { status: 1, stdout: '', stderr: 'timeout' } : ok(JSON.stringify(pull));
 
       if (command === 'pr checks') return ok(JSON.stringify(green));
+
+      if (command === 'api graphql') return ok(madeBy(pull.headRefOid, author));
 
       if (command === 'pr list') return ok('[]');
 
@@ -197,6 +206,13 @@ describe('board', () => {
     expect(pull.baseRefName).toBe(base);
   });
 
+  it('changes nothing for a stranger’s pull request nobody approved, however green @allure.label.tag:security', () => {
+    const { pull, gh } = github({ author: '4602056' });
+
+    expect(board('7', TRAIN, undefined, gh).join(' ')).toContain('approve it on GitHub');
+    expect(pull).toMatchObject({ state: 'OPEN', baseRefName: 'dev' });
+  });
+
   it('counts candidate files against the current train tip instead of stale PR file metadata', () => {
     const pull = { state: 'OPEN', baseRefName: 'dev', headRefName: 'fix/feed', headRefOid: 'b'.repeat(40) };
     const staleFiles = some(MAX_FILES + 5, 'stale/file').join('\n');
@@ -210,6 +226,8 @@ describe('board', () => {
       if (command === 'pr view') return ok(JSON.stringify(pull));
 
       if (command === 'pr checks') return ok(JSON.stringify(green));
+
+      if (command === 'api graphql') return ok(madeBy(pull.headRefOid));
 
       if (command === 'pr list') return ok(JSON.stringify([{ number: 1, headRefName: 'feature/first' }]));
 
@@ -306,6 +324,12 @@ describe('boardBatch', () => {
       }
 
       if (command === 'pr checks') return ok(JSON.stringify(getPr(args[2]).checks));
+
+      if (command === 'api graphql') {
+        const number = args.find((arg) => arg.startsWith('number='))?.slice('number='.length);
+
+        return ok(madeBy(getPr(number).headRefOid));
+      }
 
       if (command === 'pr list') return ok(JSON.stringify(aboard));
 

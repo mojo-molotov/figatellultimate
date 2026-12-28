@@ -27,6 +27,7 @@
  *     - A wagon boards the train it was opened against, and no other.
  *     - A refused pull request targets again the branch it targeted before, unless someone else moved it meanwhile.
  *     - An update of Dependabot boards only at the head that was read.
+ *     - What a person must read (`pr-trust.ts`) boards only once a maintainer approved that very head on GitHub.
  *
  * Limitations:
  *     - A passenger reverted by a wagon keeps its seat and its files: such a train leaves rather than fills up again.
@@ -37,6 +38,7 @@ import { spawnSync } from 'node:child_process';
 import * as v from 'valibot';
 
 import { gitflowProblem, isDependabotTrain } from './gitflow.ts';
+import { trustProblems } from './pr-trust.ts';
 
 /** Pull requests a train carries at most, its wagons aside. */
 export const MAX_PASSENGERS = 5;
@@ -412,15 +414,18 @@ export function boardBatch(
 
     const files = compareFiles(gh, train, headRefOid);
 
-    const problems = boardingProblems({
-      head: headRefName,
-      train,
-      checks: checksOf(gh, number),
-      read: sha !== undefined,
-      files,
-      passengers: cumulativePassengers,
-      trainFiles: cumulativeTrainFiles,
-    });
+    const problems = [
+      ...boardingProblems({
+        head: headRefName,
+        train,
+        checks: checksOf(gh, number),
+        read: sha !== undefined,
+        files,
+        passengers: cumulativePassengers,
+        trainFiles: cumulativeTrainFiles,
+      }),
+      ...trustProblems(number, headRefOid, (args) => read(gh, args)),
+    ];
 
     if (problems.length > 0) {
       failed.push({ number, problems });

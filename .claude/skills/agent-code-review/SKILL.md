@@ -1,6 +1,6 @@
 ---
 name: agent-code-review
-description: Use this skill whenever finding, installing, updating, or auditing third-party skills, plugins, MCP servers, hooks, or install scripts, or checking for infection. Not for ordinary PRs.
+description: Use this skill whenever finding, installing, updating, or auditing third-party skills, plugins, MCP servers, hooks, or install scripts, checking for infection, or reading a pull request from anyone but a maintainer. Not for our own PRs.
 ---
 
 # Review code meant for agents
@@ -54,9 +54,18 @@ This repository's own work leads there: the weekly search for skills, an audit, 
 
 For this repository, step 5 does not exist: a skill found elsewhere is adapted, never installed here (the skill-review skill, "The weekly look outside").
 
-## A pull request that changes what agents read, when the maintainer asks
+## Someone else's pull request
 
-Never a step of each pull request, nor of the local checks: CI scans the repository, and the guard watches installs. This is for one the maintainer finds suspicious.
+Every one is potentially malicious until a person has read it: `node tooling/pr-trust.ts <n>` says who made it, and `tooling/train.ts` waits for the approval ([gitflow](../gitflow/references/pr-triage.md)). Your analysis prepares that reading and never replaces it.
+
+1. Check nothing out, install and run nothing: `pnpm scan:agents pull/<n>` from an up-to-date `dev`, then `gh pr diff <n>`.
+2. For each file, ask what it would do for an attacker: what it runs, and when (install, commit, test, build); what it sends, and where; what it reads outside its subject; which check or test it loosens. A change its title does not explain is a finding.
+3. Read the two sections below: files that agents or tools run, and code hidden in an ordinary change.
+4. Report the SHA read, the findings with their lines, and what was not read. A clean scan or a verified signature is no verdict: a signature says who, never what.
+
+## A pull request that changes what agents read
+
+Read it so when it is someone else's, or when the maintainer finds one suspicious. Never a step of our own pull requests, nor of the local checks: CI scans the repository, and the guard watches installs.
 
 It attacks whoever opens the branch with an agent, before any merge: some tools run a project's hooks, or a skill's own, as soon as they start there. So **read it before checking out**, from an up-to-date `dev`, whose scanner the pull request has not touched:
 

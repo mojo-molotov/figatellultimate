@@ -4,12 +4,12 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ARRIVAL, NOTICE, notify } from '../train-notice.ts';
+import { ARRIVAL, NOTICE, noticeOf, notify } from '../train-notice.ts';
 
 const SHA = 'a'.repeat(40);
 
 /** GitHub with one pull request on the commit; `written` is the notice it already has. */
-function github(pull: readonly [head: string, own: boolean] | undefined, written?: string) {
+function github(pull: readonly [head: string, own: boolean] | undefined, written?: string, author = '254146703') {
   const writes: string[][] = [];
 
   return {
@@ -20,6 +20,8 @@ function github(pull: readonly [head: string, own: boolean] | undefined, written
 
         return '';
       }
+
+      if (args.includes('graphql')) return `${JSON.stringify(['pull', SHA, author, 'someone', '', 0])}\n`;
 
       if (args.some((arg) => arg.includes('/pulls?')))
         return pull === undefined ? '' : `${JSON.stringify([7, ...pull])}\n`;
@@ -69,6 +71,15 @@ describe('notify', () => {
     expect(notify(SHA, older.gh)).toEqual(['#7: told again']);
     expect(older.writes).toHaveLength(1);
     expect(older.writes[0]).toEqual(expect.arrayContaining(['PATCH', 'repos/{owner}/{repo}/issues/comments/42']));
+  });
+
+  it('says that a person must read a stranger’s, and edits a notice that did not @allure.label.tag:security', () => {
+    const { gh, writes } = github(['fix/feed', false], NOTICE, '4602056');
+
+    expect(notify(SHA, gh)).toEqual(['#7: told again']);
+    expect(writes[0]?.join(' ')).toContain('A maintainer must read it before it boards');
+    expect(writes[0]?.join(' ')).toContain('Its author, someone, is not a maintainer');
+    expect(noticeOf([])).toBe(NOTICE);
   });
 
   it('does nothing for a commit without a pull request, and refuses what is not a full SHA', () => {
