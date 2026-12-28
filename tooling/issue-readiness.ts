@@ -77,9 +77,17 @@ export function checkIssueReadiness(issue: ReadyIssueInput): IssueReadinessRepor
       if (name !== 'scope') continue;
 
       scopeDepth = depth;
-    } else if (depth <= scopeDepth || /^(scope|evidence|environment|area|done when|notes)$/.test(name ?? '')) break;
+    } else if (
+      depth <= scopeDepth ||
+      /^(scope|evidence|environment|area|done when|notes)(?:[ \t]+#+)?$/.test(name ?? '')
+    )
+      break;
 
-    if (text.split('\n').some((line) => substantive(line.trim().replace(/^[-*+]\s+(?:\[[ xX]\]\s*)?/, '')))) {
+    if (
+      text
+        .split('\n')
+        .some((line) => substantive(line.trim().replace(/^(?:[-*+]|\d{1,9}[.)])\s+(?:\[[ xX]\]\s*)?/, '')))
+    ) {
       hasScope = true;
       break;
     }
