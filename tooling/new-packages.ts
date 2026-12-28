@@ -29,7 +29,7 @@
  *     - A suspicion nobody confirmed at SafeDep, and a package from elsewhere than the registry, are warnings.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -224,6 +224,8 @@ function askVet(image: string): Ask {
         'VET_DISABLE_TELEMETRY=true',
         image,
         '--no-banner',
+        '--log',
+        '/scan/vet.log',
         'scan',
         '--silent',
         '--manifests',
@@ -235,7 +237,33 @@ function askVet(image: string): Ask {
         '/scan/report.json',
       ]);
 
-      return verdictsOf(readFileSync(join(folder, 'report.json'), 'utf8'));
+      const raw = readFileSync(join(folder, 'report.json'), 'utf8');
+      const verdicts = verdictsOf(raw);
+
+      if (verdicts.size === 0) {
+        const logPath = join(folder, 'vet.log');
+        const parsed = v.parse(REPORT, JSON.parse(raw));
+
+        const seen = parsed.packages.map(
+          ({ package: found, malware_info: info }) => `${keyOf(found)}=${JSON.stringify(info)}`,
+        );
+
+        process.stderr.write(
+          `vet returned no verdicts for ${String(packages.length)} package(s); report had ${String(parsed.packages.length)}: ${seen.join(', ') || '(none)'}\n`,
+        );
+
+        if (existsSync(logPath)) {
+          const interesting = readFileSync(logPath, 'utf8')
+            .split(/\r?\n/)
+            .filter((line) => /warn|error|quota|malware|fail/i.test(line))
+            .slice(-20)
+            .map((line) => line.slice(0, 240));
+
+          if (interesting.length > 0) process.stderr.write(`vet log:\n${interesting.join('\n')}\n`);
+        }
+      }
+
+      return verdicts;
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
