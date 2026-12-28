@@ -127,7 +127,7 @@ describe('home live site-config playground helpers', () => {
         };
 
         vm.runInNewContext(configBody, sandbox);
-        expect(sandbox.ran, `${shape}/${locales}`).toBe(false);
+        expect(sandbox['ran'], `${shape}/${locales}`).toBe(false);
         expect(capturedConfig, `${shape}/${locales}`).not.toBeNull();
         expect(capturedConfig?.['splitRoutes'], `${shape}/${locales}`).toBe(true);
         expect(capturedConfig?.['locales'], `${shape}/${locales}`).toBeDefined();
