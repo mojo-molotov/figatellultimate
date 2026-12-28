@@ -2,12 +2,26 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2026-12-28: can the same check distinguish a known fault from its fix?
+
+- **Predicted**: at least four of five checks would fail for the intended reason before the fix and pass afterwards, including the reserved image case.
+- **Measured**: [all five revision pairs](https://github.com/mojo-molotov/figatellultimate/issues/1219#issuecomment-8148303967) met the prediction with no false alarms. Three initial archive errors were excluded. Restoring the matching core sources let all three checks run.
+- **Repeat**: running `vitest run packages/core/src/content/__tests__/images.test.ts -t "keeps paired parentheses"` with the test from `f610980b6` reproduced both truncated paths at `d6f60e725` and passed at the fix twice. The unrelated contrast patch left the fault intact.
+- **Keep**: use these five pairs for offline comparisons. Selecting fixes with known regression tests cannot tell us how often the suite catches new faults.
+
 ## 2026-12-28: can a short sequence expose a lost pending rebuild?
 
 - **Predicted**: six events or fewer would expose a dropped update in three of three watch-lab replays.
 - **Measured**: [two-path enumeration and replay protocol](https://github.com/mojo-molotov/figatellultimate/issues/1225#issuecomment-8146780990) at `90a78c468`. The original queue matched the final file map on 1,720 traces. Dropping the pending flag caused 1,373 mismatches. A shortest case was delete, recreate, drain.
 - **Control**: `pnpm test:lab packages/cli/src/__tests__/watch.lab.test.ts` passed 11 ordinary scenarios in 39.46 s. With the disposable overlap fixture described in the protocol, the same command compared four pairs against fresh builds three times. The original queue matched 12/12 and the mutant differed 12/12. Each four-pair run took 11.58–11.86 s.
 - **Keep for follow-up**: hold the first rebuild until the second trigger arrives. This pins the event order the burst tests leave to timing. It checks accepted triggers only. A queue model cannot establish filesystem notification delivery.
+
+## 2026-12-28: does the first failure explain what went wrong?
+
+- **Predicted**: three of four focused checks would name the case, location, expectation and observation on both runs.
+- **Measured**: [eight clean and eight faulty runs](https://github.com/mojo-molotov/figatellultimate/issues/1221#issuecomment-8148376002) all returned the right exit status. Only the two Vitest checks supplied all four details. The static check omitted the observed language. The Chromium anchor check omitted the URL and scroll offset.
+- **Control**: `vitest run images.test.ts -t "keeps paired parentheses"` identified truncated paths after 233 and 224 ms. The anchor message arrived after 480 and 490 ms on fixture HTML. The full log added no location.
+- **Revise**: the anchor message blamed a second scroll even on a page too short to scroll. Report the URL, expected positive offset and observed position before inferring a cause.
 
 ## 2026-12-28: can the browser suite tell which build answered?
 
@@ -22,6 +36,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Measured**: [five pinned pairs](https://github.com/mojo-molotov/figatellultimate/issues/1207#issuecomment-8140148071) with the same head and zero simulated findings per pair. Comparing `git diff --no-renames --name-status -z` with `git apply --numstat -z` on the supplied patch caught all five final-file omissions with zero false alarms. The inventory added 65–407 bytes per review.
 - **Controls**: removing a deletion or either side of a rename yielded partial coverage. A generated report alone was skipped. Removing an interior hunk or replacing one byte preserved the paths. Comparing the regenerated patch byte for byte caught both changes.
 - **Keep for follow-up**: distinguish file coverage, patch integrity and evidence of user behavior. No review gate changed.
+
+## 2026-12-27: when can an interrupted review resume?
+
+- **Predicted**: matching the review inputs would reject every stale checkpoint and preserve all three clean resumes.
+- **Measured**: [three train diffs](https://github.com/mojo-molotov/figatellultimate/issues/1210#issuecomment-8114118164) yielded twelve stale acceptances when checking the head alone. Comparing both commits, selected paths and patch, unstaged changes and rules rejected all twelve. Each clean resume retained one finished file and no unfinished work.
+- **Confirmation**: [the local replay](https://github.com/mojo-molotov/figatellultimate/issues/1210#issuecomment-8147679577) selected two paths per merge with `git diff --no-renames --name-only -z` between its parents. After each branch moved, `git diff --binary` on the pinned commits still returned the original patch. A new selection saw the moved head.
+- **Keep for a prototype**: reuse only completed work on identical inputs. Browser evidence also needs a build identity check. Every independent review still starts fresh.
 
 ## 2026-12-27: did interrupted navigation reveal stale results?
 
@@ -64,6 +85,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Measured**: [the checklist alone](https://github.com/mojo-molotov/figatellultimate/issues/1211#issuecomment-8109714202) accepted all eight claims. Requiring a well-formed ID and one successful record for the named check and revision rejected all six invalid claims. Human judgments, screenshots and expected failures stayed pending.
 - **Confirmation**: [a compact fixture](https://github.com/mojo-molotov/figatellultimate/issues/1211#issuecomment-8147683262) reproduced the decisions. Measuring the change with `Buffer.byteLength(JSON.stringify(row))` gave 32–34 extra bytes per valid claim plus 93–95 per observation. The original fixture used 35–36 and 107–108 respectively.
 - **Keep for consideration**: matching a citation cannot establish record authenticity or whether a test proves the criterion. No evidence gate changed.
+
+## 2026-12-27: how much work waits when implementation speeds up?
+
+- **Predicted**: ten times the arrivals would grow a downstream queue across two successive batch intervals.
+- **Measured**: [the local replay](https://github.com/mojo-molotov/figatellultimate/issues/1238#issuecomment-8109700663) held 20 trains fixed. The baseline matched both batches, 37 and 13 changes reaching main with none waiting. At ten times the arrivals, 234 then 351 waited to board. Validated deliveries were unknown.
+- **Confirmation**: [reconstructing the queue](https://github.com/mojo-molotov/figatellultimate/issues/1238#issuecomment-8148260059) from the opening and merge times in `git show 79213508e:gitflow/files/gitflow.json` reproduced every count. Serving the newest first cut the median wait among those served from 1,149.2 to 5.5 minutes at ten times the arrivals. The same number still waited.
+- **Keep as a stress test**: report unfinished work alongside waiting time. Check eligible passengers and spare capacity on two ordinary trains before changing limits.
 
 ## 2026-12-23: what does a second review pass of a train bring?
 
