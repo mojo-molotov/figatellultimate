@@ -37,6 +37,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Controls**: removing a deletion or either side of a rename yielded partial coverage. A generated report alone was skipped. Removing an interior hunk or replacing one byte preserved the paths. Comparing the regenerated patch byte for byte caught both changes.
 - **Keep for follow-up**: distinguish file coverage, patch integrity and evidence of user behavior. No review gate changed.
 
+## 2026-12-27: when can an interrupted review resume?
+
+- **Predicted**: matching the review inputs would reject every stale checkpoint and preserve all three clean resumes.
+- **Measured**: [three train diffs](https://github.com/mojo-molotov/figatellultimate/issues/1210#issuecomment-8114118164) yielded twelve stale acceptances when checking the head alone. Comparing both commits, selected paths and patch, unstaged changes and rules rejected all twelve. Each clean resume retained one finished file and no unfinished work.
+- **Confirmation**: [the local replay](https://github.com/mojo-molotov/figatellultimate/issues/1210#issuecomment-8147679577) selected two paths per merge with `git diff --no-renames --name-only -z` between its parents. After each branch moved, `git diff --binary` on the pinned commits still returned the original patch. A new selection saw the moved head.
+- **Keep for a prototype**: reuse only completed work on identical inputs. Browser evidence also needs a build identity check. Every independent review still starts fresh.
+
 ## 2026-12-27: did interrupted navigation reveal stale results?
 
 - **Predicted**: an interrupted journey would expose stale state on three consecutive runs while settled controls passed.
