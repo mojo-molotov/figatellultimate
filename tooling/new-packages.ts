@@ -199,18 +199,23 @@ function askVet(image: string): Ask {
     const folder = mkdtempSync(join(tmpdir(), 'new-packages-'));
 
     try {
-      writeFileSync(
-        join(folder, 'bom.json'),
-        JSON.stringify({
-          bomFormat: 'CycloneDX',
-          specVersion: '1.5',
-          version: 1,
-          metadata: { component: { 'bom-ref': 'new-packages', type: 'application', name: 'new-packages' } },
-          components: packages.map(({ name, version }) => {
-            const purl = `pkg:npm/${name.replace('@', '%40')}@${encodeURIComponent(version)}`;
+      const lockPackages: Record<string, { name: string; version: string }> = {
+        '': { name: 'new-packages', version: '1.0.0' },
+      };
 
-            return { 'bom-ref': purl, type: 'library', name, version, purl };
-          }),
+      for (const [index, { name, version }] of packages.entries())
+        lockPackages[`node_modules/_${String(index)}/node_modules/${name}`] = { name, version };
+
+      // A synthetic package-lock.json (not CycloneDX): vet v1.20.0 maps bom-cyclonedx manifests to
+      // ECOSYSTEM_UNSPECIFIED, so SafeDep replies NotFound for every package.
+      writeFileSync(
+        join(folder, 'package-lock.json'),
+        JSON.stringify({
+          name: 'new-packages',
+          version: '1.0.0',
+          lockfileVersion: 3,
+          requires: true,
+          packages: lockPackages,
         }),
       );
 
@@ -229,10 +234,10 @@ function askVet(image: string): Ask {
         '-',
         'scan',
         '--silent',
-        '--manifests',
-        '/scan/bom.json',
-        '--type',
-        'bom-cyclonedx',
+        '--lockfiles',
+        '/scan/package-lock.json',
+        '--lockfile-as',
+        'package-lock.json',
         '--report-summary=false',
         '--report-json',
         '/scan/report.json',
