@@ -53,11 +53,13 @@ describe('the card chunks', () => {
     expect(chunkPath(3)).toEqual(['cards', '3']);
   });
 
-  it('gives the chunks a view needs, once each and in order, whatever its positions (a property)', () => {
+  it('gives the chunks a view needs, once each and in order, without changing the positions (a property)', () => {
     fc.assert(
       fc.property(fc.array(fc.nat({ max: 500 })), fc.integer({ min: 1, max: 40 }), (positions, size) => {
-        const chunks = chunksOf(positions, size);
+        const input = [...positions];
+        const chunks = chunksOf(input, size);
 
+        expect(input).toEqual(positions);
         expect(chunks).toEqual(
           [...new Set(positions.map((position) => Math.floor(position / size)))].sort((a, b) => a - b),
         );

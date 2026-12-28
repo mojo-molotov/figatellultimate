@@ -44,6 +44,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Evidence**: `gh api repos/{owner}/{repo}/issues/comments/8109715146 --jq .body` retrieves the scores and witnesses. The disposable fixture command was not preserved.
 - **Drop the extra checklist**: it caught no additional faults. One reader per method and ten synthetic excerpts limit any conclusion about review speed.
 
+## 2026-12-27: which companion properties catch otherwise missed faults?
+
+- **Predicted**: a second property would catch a surviving fault in at least two of three cases.
+- **Measured**: [100 runs per property with seed 27122026](https://github.com/mojo-molotov/figatellultimate/issues/1223#issuecomment-8109714863) caught all three seeded faults with companions. Existing examples already caught incorrect tie ranks and page packing. Only preserving the caller’s positions added coverage across the test file. Its median rose from 0.174 to 0.192 ms over eleven alternating runs.
+- **Follow-up**: `pnpm vitest run --project facets index-strategy.test.ts` passed all ten tests even with a temporary numeric in-place sort at the start of `chunksOf`. Comparing the argument with an untouched copy caught the mutation at positions `[1, 0]` and size 1 with seed 20261117. All ten passed after restoring the function.
+- **Keep the input check**: preserve the generated values for shrinking as well as comparison. The focused run confirms this case alone. No mutation gate was added.
+
 ## 2026-12-23: what does a second review pass of a train bring?
 
 - **Predicted**: about 30% of what the first finds, and something in at least 6 trains out of 10. Wrong if above half, or in fewer than 3 out of 10.
