@@ -23,6 +23,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Control**: `vitest run images.test.ts -t "keeps paired parentheses"` identified truncated paths after 233 and 224 ms. The anchor message arrived after 480 and 490 ms on fixture HTML. The full log added no location.
 - **Revise**: the anchor message blamed a second scroll even on a page too short to scroll. Report the URL, expected positive offset and observed position before inferring a cause.
 
+## 2026-12-28: which abandoned task merits a retry?
+
+- **Predicted**: changing one prerequisite would reproducibly pass an original check in at least one of three cases.
+- **Measured**: [two captures](https://github.com/mojo-molotov/figatellultimate/issues/1239#issuecomment-8155316563) from `rtk proxy git diff 71c1631f9 092bfafd9` matched all 1,329,522 bytes from Git’s file output. Compact output retained 850 of 24,277 lines. The historical diff was unavailable.
+- **Controls**: an isolated lazy select still added a reveal script and grew from 81 to 623 gzip bytes. A separate wiki still lacks the source branch’s review path.
+- **Keep raw capture**: verify completeness before reviewing. Better input does not establish review coverage. Defer the other two ideas until the rendering or ownership cost changes.
+
 ## 2026-12-28: can the browser suite tell which build answered?
 
 - **Predicted**: checking the build identity would catch a false success or explain a generic failure.
