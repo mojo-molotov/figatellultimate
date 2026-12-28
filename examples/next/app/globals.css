@@ -185,38 +185,182 @@
   width: 62%;
 }
 
-/* The home page's opening: every gap a multiple of one step, which grows with the screen's smaller side, so that the
-   logo, the title, its line and the button keep their proportions. The logo is sized by its height, a share of the
-   screen's, so that the button stays in the first screen; never under 133px, where its lettering still reads. Its
-   width follows, at the image's ratio. */
-[data-slot='mdx']:has(> [data-slot='home-logo']) {
-  --home-step: clamp(0.75rem, 0.5rem + 1vmin, 1.25rem);
-  --home-logo-height: clamp(133px, 36svh, 27rem);
+/* The home page fills the canvas, with a reading column inside each band. */
+main:has([data-slot='journey-bar']) {
+  max-width: none;
+  padding: 0;
 }
 
+[data-slot='journey-bar'] {
+  display: none;
+}
+
+[data-slot='journey-step'] {
+  scroll-margin-block-start: var(--fig-navbar-height, 4rem);
+  padding: 3rem max(1rem, (100% - 44rem) / 2);
+  border-block-end: 1px solid var(--fig-border);
+  overflow-wrap: anywhere;
+}
+
+[data-slot='journey-step'] > :is(h1, h2) {
+  font: 800 clamp(1.7rem, 4vw, 3rem)/1.1 var(--fig-heading-font, var(--fig-font));
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  margin: 0.75rem 0;
+  padding: 0;
+  border: none;
+}
+
+[data-slot='journey-step'] > p {
+  margin-block: 0.75rem;
+  text-wrap: pretty;
+}
+
+[data-slot='journey-step'] > a {
+  display: inline-block;
+  padding-block: 0.5rem;
+  margin-inline-end: 1rem;
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 0.25em;
+}
+
+[data-slot='journey-step'] > a::after {
+  content: ' ↗' / '';
+}
+
+[data-slot='journey-step']:is(#intro, #launch) {
+  text-align: center;
+}
+[data-slot='journey-step']#intro {
+  padding-block: 1rem 3rem;
+}
+[data-slot='journey-step']#intro > h2 {
+  font-size: clamp(1.2rem, 3vw, 1.65rem);
+}
 [data-slot='home-logo'] {
   display: block;
-  width: min(100%, var(--home-logo-height) * 1714 / 1303);
-  height: auto;
+  width: min(100%, clamp(175px, 30svh, 22rem));
   margin-inline: auto;
-  margin-block: calc(var(--home-step) * 4) 0;
 }
 
-[data-slot='home-logo'] + h1 {
-  margin-block: var(--home-step) 0;
-  text-align: center;
+[data-slot='journey-step'] > [data-slot='call-to-action'] {
+  margin-block: 1.25rem 0.5rem;
+}
+[data-slot='journey-step'] > div:first-child {
+  font-weight: 600;
+}
+[data-slot='journey-step'] > div:first-child > b,
+[data-slot='journey-bar'] b {
+  font:
+    bold 1.05rem ui-monospace,
+    monospace;
+  letter-spacing: 0.09em;
+  margin-inline-end: 0.5rem;
+  border-block-end: 3px solid var(--fig-accent);
 }
 
-/* The parade mounts between the headings after hydration. */
-[data-slot='home-logo'] ~ h2:first-of-type {
-  text-align: center;
-  margin-block: var(--home-step) 0;
-  padding-block-end: 0;
-  border-block-end: 0;
+:is([data-slot='journey-step'], [data-slot='journey-bar']) :focus-visible,
+[data-slot='journey-step']:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+[data-slot='journey-step']:focus-visible {
+  outline-offset: -4px;
 }
 
-[data-slot='mdx']:has(> [data-slot='home-logo']) > [data-slot='mdx-h2'] + [data-slot='call-to-action'] {
-  margin-block: calc(var(--home-step) * 2) calc(var(--home-step) * 5);
+@media (min-width: 1024px) {
+  [data-slot='journey-step'] {
+    --wash: color-mix(in srgb, var(--fig-accent) 7%, transparent);
+    background: radial-gradient(ellipse at 0% 50%, var(--wash), transparent 65%);
+    scroll-margin-block-start: calc(var(--fig-navbar-height, 4rem) + 4rem);
+    padding-block: clamp(5rem, 12vh, 10rem);
+  }
+  [data-slot='journey-step']:nth-of-type(odd) {
+    background: linear-gradient(115deg, transparent 40%, var(--wash));
+  }
+  [data-slot='journey-step']:is(#intro, #launch) {
+    min-height: calc(100svh - 6.5rem);
+    box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 0%, var(--wash), transparent 75%);
+  }
+  [data-slot='journey-step']#launch {
+    padding-block-start: 28svh;
+  }
+  [data-slot='journey-bar'] {
+    position: sticky;
+    top: var(--fig-navbar-height, 3.25rem);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.45rem max(2rem, (100% - 60rem)/2);
+    background: var(--fig-bg);
+    border-block-end: 1px solid var(--fig-border);
+    font-weight: 600;
+  }
+  [data-slot='journey-bar'] a {
+    color: inherit;
+    text-decoration: none;
+  }
+  [data-slot='journey-bar'] > a:first-child {
+    width: 2rem;
+    height: 2rem;
+    background: url('/figatellultimate-logo-without-text.webp') center / contain no-repeat;
+  }
+  [data-slot='journey-bar'] details {
+    position: relative;
+  }
+  [data-slot='journey-bar'] summary {
+    cursor: pointer;
+    padding: 0.35rem;
+  }
+  [data-slot='journey-bar'] details > div {
+    position: absolute;
+    inset-block-start: 100%;
+    width: 28rem;
+    max-height: 60svh;
+    overflow: auto;
+    padding: 0.5rem;
+    border: 1px solid var(--fig-border);
+    border-radius: 0.75rem;
+    background: var(--fig-bg);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 12%);
+  }
+  /* Without scripting the disclosure stays open after a jump. Let it scroll out with the bar. */
+  @media (scripting: none) {
+    [data-slot='journey-bar'] {
+      position: static;
+    }
+    [data-slot='journey-bar'] details > div {
+      position: static;
+    }
+  }
+  [data-slot='journey-bar'] details a {
+    display: block;
+    padding: 0.5rem;
+  }
+  [data-slot='journey-bar'] a[aria-current] {
+    text-decoration: underline;
+  }
+  [data-slot='journey-bar'] > a:last-child {
+    margin-inline-start: auto;
+    border: 1px solid;
+    padding: 0.3rem 1rem;
+    border-radius: 2rem;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 180ms ease-out;
+    }
+  }
+  [data-slot='journey-bar'] > [data-hidden='true'] {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (forced-colors: active) {
+  [data-slot='journey-bar'] > a:first-child::before {
+    content: '↑' / '';
+  }
 }
 
 @media (min-width: 48rem) {

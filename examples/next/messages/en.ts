@@ -398,3 +398,51 @@ const codeGroups = {
 const en = { nav, content, taxonomies, codeGroups, ui } as const satisfies AppMessages;
 
 export default en;
+
+/** Home page copy in reading order. */
+export const journey = {
+  menu: 'Jump to a step',
+  action: 'Create my first site',
+  hint: 'One command. Runs locally in minutes.',
+  intro: {
+    label: 'A site you enjoy building',
+    title: 'Get your weekends back.',
+    promise: 'From idea to your own live site',
+    pain: 'You spend Saturday setting up plugins. By Sunday your translations are out of sync and one update takes your site offline.',
+    solution:
+      'With figatellultimate, you write your blog or docs in simple files, preview every change and catch mistakes before you publish.',
+  },
+  start: {
+    label: 'Your first preview in minutes',
+    title: 'From idea to your own live site, one page at a time.',
+    text: 'Run one command to create a small starter site on your computer. Open it in your browser and replace the first heading with your own.',
+    link: 'Set up your first site',
+  },
+  write: {
+    label: 'Your words in every language',
+    title: 'Write once. Translate at your pace.',
+    text: 'Put each language in its own folder. Open a page in two languages to compare the results. A missing picture? Your checks point you to the file.',
+    link: 'See this guide in English',
+    other: 'See it in French',
+  },
+  customize: {
+    label: 'A look that feels like you',
+    title: 'Make your site unmistakably yours.',
+    text: 'Start with your logo and colours. Try the layout switcher at the top of this page to see how the same words feel in a different setting.',
+    link: 'Choose your look',
+  },
+  explore: {
+    label: 'Your readers find their way',
+    title: 'Give every page a way in.',
+    text: 'Add a page to your guide and it joins the menu. Try searching for “installation” above. Your readers get that same search built in.',
+    link: 'Explore the guide',
+  },
+  deploy: {
+    label: 'You know what goes live',
+    title: 'Catch mistakes before your readers do.',
+    text: 'Check for broken links and missing images before you replace the live site. Your host serves ready-made pages with titles and descriptions for search engines.',
+    link: 'Put your site online',
+  },
+  faq: { label: 'Your last doubts', title: 'What’s still holding you back?' },
+  launch: { label: 'Launch your site tonight', title: 'Your next site starts tonight.', text: 'Approved by Napoleon!' },
+} as const;
