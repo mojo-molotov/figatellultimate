@@ -1,0 +1,18 @@
+{
+  "family": "scaffolding",
+  "title": "Scaffolding",
+  "frequency": "weekly",
+  "published": "2026-12-28T15:34:52.159Z",
+  "counts": {
+    "passed": 36,
+    "skipped": 6
+  },
+  "commit": {
+    "sha": "092bfaf",
+    "url": "https://github.com/mojo-molotov/figatellultimate/commit/092bfafd9621f45aedbfc2b375eacca208ea6f88"
+  },
+  "run": {
+    "number": "62",
+    "url": "https://github.com/mojo-molotov/figatellultimate/actions/runs/52326438542"
+  }
+}
