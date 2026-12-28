@@ -44,7 +44,7 @@ export function HomeIntercomFaq({ copy }: { readonly copy: HomeIntercomFaqCopy }
   const clickCtxRef = useRef<AudioContext | null>(null);
 
   const playClickTone = useCallback((): void => {
-    if (!soundEnabled) return;
+    if (!soundEnabled || !desktop) return;
 
     try {
       const AudioCtor = window.AudioContext;
@@ -66,12 +66,27 @@ export function HomeIntercomFaq({ copy }: { readonly copy: HomeIntercomFaqCopy }
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(now);
       osc.stop(now + 0.04);
     } catch {
       // Quietly ignore blocked or unsupported Web Audio.
     }
-  }, [soundEnabled]);
+  }, [desktop, soundEnabled]);
+
+  useEffect(() => {
+    if (soundEnabled && desktop) return;
+
+    const ctx = clickCtxRef.current;
+
+    if (ctx !== null) {
+      clickCtxRef.current = null;
+      void ctx.close().catch(() => undefined);
+    }
+  }, [desktop, soundEnabled]);
 
   useEffect(() => {
     return () => {
@@ -113,7 +128,7 @@ export function HomeIntercomFaq({ copy }: { readonly copy: HomeIntercomFaqCopy }
                   key={entry.question}
                   type="button"
                   data-slot="intercom-row"
-                  aria-expanded={active}
+                  aria-pressed={active}
                   onClick={() => handleSelect(index)}
                 >
                   <span data-slot="intercom-led" data-lit={active ? 'true' : 'false'} aria-hidden="true" />
@@ -149,6 +164,15 @@ export function HomeIntercomFaq({ copy }: { readonly copy: HomeIntercomFaqCopy }
           </details>
         ))}
       </div>
+
+      <dl data-slot="intercom-print">
+        {copy.entries.map((entry) => (
+          <div key={entry.question}>
+            <dt>{entry.question}</dt>
+            <dd>{entry.answer}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

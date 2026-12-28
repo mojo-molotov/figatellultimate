@@ -2,7 +2,7 @@
  * Pure state, sprite-asset, bubble SFX magic-byte and localized copy tests for the home page's Corsicamon dialogue
  * strip (`examples/next/components/content/home-dialogue-state.ts`).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import ts from 'typescript';
@@ -122,7 +122,7 @@ describe('home Corsicamon dialogue strip helpers', () => {
     expect(dialogueProgress(state, counts).charSeen).toBe(4);
   });
 
-  it('splits words cleanly and formats deterministic visitor greetings', () => {
+  it('splits words cleanly and formats deterministic visitor greetings without interpreting $ replacement tokens', () => {
     expect(splitDialogueWords('  Salut   le maquis  ')).toEqual(['Salut', 'le', 'maquis']);
 
     const templates = ['Bienvenue {name} !', 'Salut {name} !'] as const;
@@ -132,15 +132,19 @@ describe('home Corsicamon dialogue strip helpers', () => {
 
     expect(first).toContain('Igor');
     expect(formatVisitorGreeting('  Igor  ', templates, 'Dis ton prénom.')).toBe(first);
+    expect(formatVisitorGreeting('$&', ['Salut {name} !'], 'Vide')).toBe('Salut $& !');
+    expect(formatVisitorGreeting('$$', ['Salut {name} !'], 'Vide')).toBe('Salut $$ !');
+    expect(formatVisitorGreeting('A'.repeat(40), ['Salut {name} !'], 'Vide')).toBe(`Salut ${'A'.repeat(32)} !`);
   });
 
-  it('verifies bubble.ogg magic bytes and every referenced Corsicamon big/mini sprite in FR and EN', () => {
+  it('verifies bubble.ogg magic bytes and every referenced Corsicamon big/mini sprite PNG in FR and EN', () => {
     const sfx = readFileSync(join(EXAMPLE_DIR, 'public', BUBBLE_SFX_SRC));
 
     expect(sfx.length).toBeGreaterThan(2000);
     expect(sfx.subarray(0, 4).toString('ascii')).toBe('OggS');
 
     const spriteById = new Map<string, string>(DIALOGUE_PANELS.map((panel) => [panel.id, panel.sprite]));
+    const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
     for (const locale of ['fr', 'en'] as const) {
       const refs = moodsReferencedIn(join(EXAMPLE_DIR, 'messages', `${locale}.ts`));
@@ -155,9 +159,10 @@ describe('home Corsicamon dialogue strip helpers', () => {
         if (sprite === undefined) continue;
 
         for (const size of ['big', 'mini'] as const) {
-          const path = join(EXAMPLE_DIR, 'public', 'corsicamojis', sprite, size, `${mood}.png`);
+          const png = readFileSync(join(EXAMPLE_DIR, 'public', 'corsicamojis', sprite, size, `${mood}.png`));
 
-          expect(existsSync(path), `${locale}:${id}:${size}:${mood}`).toBe(true);
+          expect(png.length, `${locale}:${id}:${size}:${mood}`).toBeGreaterThan(size === 'big' ? 5000 : 300);
+          expect(png.subarray(0, 4).equals(pngMagic), `${locale}:${id}:${size}:${mood}`).toBe(true);
         }
       }
     }

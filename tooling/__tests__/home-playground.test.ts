@@ -5,9 +5,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import {
+  localizedPlaygroundPresets,
   PLAYGROUND_LOCALES,
   PLAYGROUND_MASCOTS,
   PLAYGROUND_PALETTES,
@@ -22,14 +24,39 @@ import {
 
 const EXAMPLE_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next');
 
+function playgroundKeysOf(file: string): readonly string[] {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const keys: string[] = [];
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === 'playground' &&
+      ts.isObjectLiteralExpression(node.initializer)
+    ) {
+      for (const prop of node.initializer.properties) {
+        if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name)) keys.push(prop.name.text);
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+
+  return keys.sort();
+}
+
 describe('home live site-config playground helpers', () => {
-  it('sanitizes arbitrary site names into safe kebab-case slugs', () => {
+  it('sanitizes arbitrary site names into safe kebab-case slugs without trailing hyphens', () => {
     expect(slugifySiteName('L’Empire d’Igor!')).toBe('l-empire-d-igor');
     expect(slugifySiteName('  Café & Docs 2026  ')).toBe('cafe-docs-2026');
     expect(slugifySiteName('!!!')).toBe('my-site');
+    expect(slugifySiteName(`${'a'.repeat(31)} b`)).toBe('a'.repeat(31));
   });
 
-  it('generates valid starter snippets reflecting exact selections and escaping special characters', () => {
+  it('generates valid defineConfig starter snippets reflecting selections and escaping special characters', () => {
     const snippet = renderPlaygroundStarter({
       siteName: 'Igor "Quotes" \\ Site',
       palette: 'scandola',
@@ -39,13 +66,40 @@ describe('home live site-config playground helpers', () => {
     });
 
     expect(snippet).toContain('pnpm create figatellultimate igor-quotes-site');
-    expect(snippet).toContain('name: "Igor \\"Quotes\\" \\\\ Site"');
-    expect(snippet).toContain('palette: "scandola"');
-    expect(snippet).toContain("locales: ['fr', 'en']");
-    expect(snippet).toContain("collections: ['pages', 'blog']");
+    expect(snippet).toContain('"Igor \\"Quotes\\" \\\\ Site"');
+    expect(snippet).toContain('(palette: scandola)');
+    expect(snippet).toContain(
+      "import { defineConfig, defineLocales, pagesCollection, blogPreset } from '@figatellultimate/core';",
+    );
+    expect(snippet).toContain(
+      "locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: \"fr\" }),",
+    );
+    expect(snippet).toContain('pages: pagesCollection(),');
+    expect(snippet).toContain('...blogPreset().collections,');
+
+    const docsOnly = renderPlaygroundStarter({
+      siteName: 'Docs',
+      palette: 'calanque',
+      shape: 'docs',
+      locales: 'en',
+      mascot: 'none',
+    });
+
+    expect(docsOnly).toContain('default: "en"');
+    expect(docsOnly).not.toContain('blogPreset');
   });
 
-  it('randomizes to a valid distinct combination and keeps meters within [0, 100]', () => {
+  it('localizes presets and randomizes to a valid distinct combination with bounded meters', () => {
+    const frPresets = localizedPlaygroundPresets('fr', ['Carnets du Maquis', 'Guide Calanque', 'Atelier Scandola']);
+
+    expect(frPresets[0]?.config.siteName).toBe('Carnets du Maquis');
+    expect(frPresets[0]?.config.locales).toBe('fr');
+
+    const enPresets = localizedPlaygroundPresets('en', ['Maquis Notes', 'Calanque Docs', 'Scandola Studio']);
+
+    expect(enPresets[0]?.config.siteName).toBe('Maquis Notes');
+    expect(enPresets[0]?.config.locales).toBe('en');
+
     const initial = PLAYGROUND_PRESETS[0]?.config;
 
     expect(initial).toBeDefined();
@@ -70,7 +124,7 @@ describe('home live site-config playground helpers', () => {
     }
   });
 
-  it('verifies every selectable mascot sprite exists with valid PNG magic bytes and FR/EN copy exists', () => {
+  it('verifies every selectable mascot sprite PNG and structural FR/EN playground key parity', () => {
     expect(playgroundMascotFrame('none')).toBeNull();
 
     for (const mascot of PLAYGROUND_MASCOTS) {
@@ -83,10 +137,10 @@ describe('home live site-config playground helpers', () => {
       expect(png.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBe(true);
     }
 
-    const enSource = readFileSync(join(EXAMPLE_DIR, 'messages', 'en.ts'), 'utf8');
-    const frSource = readFileSync(join(EXAMPLE_DIR, 'messages', 'fr.ts'), 'utf8');
+    const frKeys = playgroundKeysOf(join(EXAMPLE_DIR, 'messages', 'fr.ts'));
+    const enKeys = playgroundKeysOf(join(EXAMPLE_DIR, 'messages', 'en.ts'));
 
-    expect(enSource).toContain('playground: {');
-    expect(frSource).toContain('playground: {');
+    expect(frKeys.length).toBeGreaterThan(15);
+    expect(enKeys).toEqual(frKeys);
   });
 });

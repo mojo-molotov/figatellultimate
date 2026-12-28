@@ -524,7 +524,7 @@ export const journey = {
     },
     siteNameLabel: 'Site name',
     siteNamePlaceholder: 'My Maquis Site',
-    paletteLabel: 'Color palette',
+    paletteLabel: 'Colour palette',
     palettes: {
       maquis: 'Maquis',
       calanque: 'Calanque',
@@ -611,7 +611,7 @@ export const journey = {
       {
         title: 'Layouts & palettes',
         badge: 'Light · Dark',
-        summary: 'Switch layouts or color palettes without rewriting a single content file.',
+        summary: 'Switch layouts or colour palettes without rewriting a single content file.',
         detail: 'Contrast, print output and keyboard navigation hold steady across every theme.',
       },
       {

@@ -2460,32 +2460,47 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await playgroundSection.locator('[data-slot="playground-randomize"]').click();
   const afterRandomStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
 
+  await moving.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
   await playgroundSection.locator('[data-slot="playground-copy"]').click();
+  await moving.waitForFunction(
+    (previous) => {
+      const text = document.querySelector('#customize [data-slot="playground-status"]')?.textContent?.trim() ?? '';
+
+      return text.length > 0 && text !== previous;
+    },
+    (afterRandomStatus ?? '').trim(),
+  );
   const afterCopyStatus = await playgroundSection.locator('[data-slot="playground-status"]').textContent();
 
   check(
     updatedSnippet?.includes('pnpm create figatellultimate ajaccio-docs') === true &&
+      updatedSnippet?.includes('defineConfig({') === true &&
       (afterRandomStatus?.trim().length ?? 0) > 0 &&
-      (afterCopyStatus?.trim().length ?? 0) > 0,
+      afterCopyStatus?.trim() === 'Configuration copiée dans le presse-papiers.',
     `/: playground snippet, randomize or copy status failed (${String(updatedSnippet)}, ${String(afterRandomStatus)}, ${String(afterCopyStatus)})`,
   );
 
-  await moving.locator('#explore > [data-slot="home-showcase"]').scrollIntoViewIfNeeded();
+  const showcaseSection = moving.locator('#explore > [data-slot="home-showcase"]');
+
+  await showcaseSection.scrollIntoViewIfNeeded();
+  await showcaseSection.locator('[data-slot="showcase-tile"]').first().focus();
   await moving.keyboard.press('4');
   await moving.waitForSelector('[data-slot="showcase-tile"][aria-pressed="true"]:nth-child(4)');
   await moving.keyboard.press('Control+2');
+  await dialogueSection.locator('#dialogue-visitor-input').focus();
+  await moving.keyboard.press('7');
   check(
-    (await moving.locator('[data-slot="showcase-tile"]').nth(3).getAttribute('aria-pressed')) === 'true',
-    '/: Ctrl+digit hijacked showcase channel selection',
+    (await showcaseSection.locator('[data-slot="showcase-tile"]').nth(3).getAttribute('aria-pressed')) === 'true',
+    '/: Ctrl+digit or editable input hijacked showcase channel selection',
   );
   const intercomSection = moving.locator('#faq [data-slot="home-intercom"]');
 
   await intercomSection.scrollIntoViewIfNeeded();
   await intercomSection.locator('[data-slot="intercom-row"]').nth(2).click();
   check(
-    (await intercomSection.locator('[data-slot="intercom-row"]').nth(2).getAttribute('aria-expanded')) === 'true' &&
+    (await intercomSection.locator('[data-slot="intercom-row"]').nth(2).getAttribute('aria-pressed')) === 'true' &&
       (await intercomSection.locator('[data-slot="intercom-led"]').nth(2).getAttribute('data-lit')) === 'true',
-    '/: intercom FAQ row did not expand or light indicator',
+    '/: intercom FAQ row did not activate or light indicator',
   );
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
 

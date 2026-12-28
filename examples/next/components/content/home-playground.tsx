@@ -13,9 +13,9 @@ import Link from 'next/link';
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 
 import {
+  localizedPlaygroundPresets,
   PLAYGROUND_LOCALES,
   PLAYGROUND_MASCOTS,
-  PLAYGROUND_PRESETS,
   PLAYGROUND_SHAPES,
   playgroundMascotFrame,
   playgroundMeters,
@@ -91,25 +91,28 @@ export function HomePlayground({
 }): ReactNode {
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const [activeTab, setActiveTab] = useState<TabId>('identity');
+  const presets = localizedPlaygroundPresets(locale, copy.sampleNames);
 
   const [config, setConfig] = useState<PlaygroundConfig>(() => {
-    const initial = PLAYGROUND_PRESETS[0]?.config ?? {
-      siteName: 'Maquis Notes',
+    const initial = presets[0]?.config ?? {
+      siteName: copy.sampleNames[0],
       palette: 'maquis' as const,
       shape: 'blog' as const,
-      locales: 'fr' as const,
+      locales: locale,
       mascot: 'figatellu' as const,
     };
 
-    return {
-      ...initial,
-      locales: locale === 'en' ? 'en' : 'both',
-    };
+    return initial;
   });
 
   const [statusMessage, setStatusMessage] = useState('');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const codeRef = useRef<HTMLElement>(null);
+
+  const updateConfig = (updater: (current: PlaygroundConfig) => PlaygroundConfig): void => {
+    setConfig(updater);
+    setStatusMessage('');
+  };
 
   const snippet = renderPlaygroundStarter(config);
   const meters = playgroundMeters(config);
@@ -145,7 +148,7 @@ export function HomePlayground({
     const next = randomizePlaygroundConfig(config, copy.sampleNames, Math.random);
 
     setConfig(next);
-    setStatusMessage(copy.randomizedStatus.replaceAll('{name}', next.siteName));
+    setStatusMessage(copy.randomizedStatus.replaceAll('{name}', () => next.siteName));
   };
 
   const handleCopy = async (): Promise<void> => {
@@ -167,7 +170,9 @@ export function HomePlayground({
 
         selection?.removeAllRanges();
         selection?.addRange(range);
-        setStatusMessage(copy.copiedStatus);
+        const copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+
+        setStatusMessage(copied ? copy.copiedStatus : copy.copyFailedStatus);
 
         return;
       }
@@ -238,15 +243,15 @@ export function HomePlayground({
                     maxLength={48}
                     value={config.siteName}
                     placeholder={copy.siteNamePlaceholder}
-                    onChange={(event) => setConfig((current) => ({ ...current, siteName: event.target.value }))}
+                    onChange={(event) => updateConfig((current) => ({ ...current, siteName: event.target.value }))}
                   />
                 </div>
               ) : null}
 
               {activeTab === 'style' ? (
                 <div data-slot="playground-field">
-                  <span>{copy.paletteLabel}</span>
-                  <div data-slot="playground-options">
+                  <span id="playground-label-palette">{copy.paletteLabel}</span>
+                  <div data-slot="playground-options" role="group" aria-labelledby="playground-label-palette">
                     {SITE_PALETTES.map((palette) => {
                       const colors = THEME_SWATCHES[palette];
 
@@ -256,7 +261,7 @@ export function HomePlayground({
                           type="button"
                           data-slot="playground-option"
                           aria-pressed={config.palette === palette}
-                          onClick={() => setConfig((current) => ({ ...current, palette }))}
+                          onClick={() => updateConfig((current) => ({ ...current, palette }))}
                         >
                           <span
                             aria-hidden="true"
@@ -274,15 +279,15 @@ export function HomePlayground({
               {activeTab === 'content' ? (
                 <div data-slot="playground-stack">
                   <div data-slot="playground-field">
-                    <span>{copy.shapeLabel}</span>
-                    <div data-slot="playground-options">
+                    <span id="playground-label-shape">{copy.shapeLabel}</span>
+                    <div data-slot="playground-options" role="group" aria-labelledby="playground-label-shape">
                       {PLAYGROUND_SHAPES.map((shape) => (
                         <button
                           key={shape}
                           type="button"
                           data-slot="playground-option"
                           aria-pressed={config.shape === shape}
-                          onClick={() => setConfig((current) => ({ ...current, shape }))}
+                          onClick={() => updateConfig((current) => ({ ...current, shape }))}
                         >
                           {copy.shapes[shape]}
                         </button>
@@ -290,15 +295,15 @@ export function HomePlayground({
                     </div>
                   </div>
                   <div data-slot="playground-field">
-                    <span>{copy.localesLabel}</span>
-                    <div data-slot="playground-options">
+                    <span id="playground-label-locales">{copy.localesLabel}</span>
+                    <div data-slot="playground-options" role="group" aria-labelledby="playground-label-locales">
                       {PLAYGROUND_LOCALES.map((loc) => (
                         <button
                           key={loc}
                           type="button"
                           data-slot="playground-option"
                           aria-pressed={config.locales === loc}
-                          onClick={() => setConfig((current) => ({ ...current, locales: loc }))}
+                          onClick={() => updateConfig((current) => ({ ...current, locales: loc }))}
                         >
                           {copy.locales[loc]}
                         </button>
@@ -310,15 +315,15 @@ export function HomePlayground({
 
               {activeTab === 'personality' ? (
                 <div data-slot="playground-field">
-                  <span>{copy.mascotLabel}</span>
-                  <div data-slot="playground-options">
+                  <span id="playground-label-mascot">{copy.mascotLabel}</span>
+                  <div data-slot="playground-options" role="group" aria-labelledby="playground-label-mascot">
                     {PLAYGROUND_MASCOTS.map((mascot) => (
                       <button
                         key={mascot}
                         type="button"
                         data-slot="playground-option"
                         aria-pressed={config.mascot === mascot}
-                        onClick={() => setConfig((current) => ({ ...current, mascot }))}
+                        onClick={() => updateConfig((current) => ({ ...current, mascot }))}
                       >
                         {copy.mascots[mascot]}
                       </button>
@@ -387,7 +392,7 @@ export function HomePlayground({
                 {copy.copy}
               </button>
             </div>
-            <div data-slot="playground-code">
+            <div data-slot="playground-code" role="region" aria-label={copy.outputTitle} tabIndex={0}>
               <code ref={codeRef}>{snippet}</code>
             </div>
             <Link href={href} data-slot="playground-launch">
@@ -398,11 +403,13 @@ export function HomePlayground({
       ) : (
         <div data-slot="playground-mobile">
           <div data-slot="playground-presets" role="group" aria-label={copy.presetsLabel}>
-            {PLAYGROUND_PRESETS.map((preset) => {
+            {presets.map((preset) => {
               const selected =
                 config.siteName === preset.config.siteName &&
                 config.palette === preset.config.palette &&
-                config.shape === preset.config.shape;
+                config.shape === preset.config.shape &&
+                config.locales === preset.config.locales &&
+                config.mascot === preset.config.mascot;
 
               return (
                 <button
@@ -410,7 +417,7 @@ export function HomePlayground({
                   type="button"
                   data-slot="playground-option"
                   aria-pressed={selected}
-                  onClick={() => setConfig(preset.config)}
+                  onClick={() => updateConfig(() => preset.config)}
                 >
                   {copy.presets[preset.id]}
                 </button>
@@ -428,7 +435,7 @@ export function HomePlayground({
                 {copy.copy}
               </button>
             </div>
-            <div data-slot="playground-code">
+            <div data-slot="playground-code" role="region" aria-label={copy.outputTitle} tabIndex={0}>
               <code ref={codeRef}>{snippet}</code>
             </div>
             <Link href={href} data-slot="playground-launch">

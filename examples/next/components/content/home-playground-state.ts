@@ -71,6 +71,27 @@ export const PLAYGROUND_PRESETS: readonly {
 ] as const;
 
 /**
+ * Builds localized playground presets using the active locale's sample site names and language defaults.
+ *
+ * @param locale - Active page locale (`'fr'` or `'en'`).
+ * @param sampleNames - Localized sample site names (`[blog, docs, full, ...]`).
+ * @returns Localized preset list.
+ */
+export function localizedPlaygroundPresets(
+  locale: 'en' | 'fr',
+  sampleNames: readonly [string, ...string[]],
+): readonly { readonly id: 'blog' | 'docs' | 'full'; readonly config: PlaygroundConfig }[] {
+  return PLAYGROUND_PRESETS.map((preset, index) => ({
+    id: preset.id,
+    config: {
+      ...preset.config,
+      siteName: sampleNames[index] ?? preset.config.siteName,
+      locales: preset.id === 'blog' ? locale : preset.config.locales,
+    },
+  }));
+}
+
+/**
  * Looks up the trimmed sprite frame for a selected playground mascot.
  *
  * @param mascot - Selected mascot key or `'none'`.
@@ -100,7 +121,8 @@ export function slugifySiteName(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 32);
+    .slice(0, 32)
+    .replace(/-+$/, '');
 
   return slug === '' ? 'my-site' : slug;
 }
@@ -162,22 +184,39 @@ export function randomizePlaygroundConfig(
 export function renderPlaygroundStarter(config: PlaygroundConfig): string {
   const cleanName = config.siteName.trim().slice(0, 48) || 'My Site';
   const slug = slugifySiteName(cleanName);
-  const localeList = config.locales === 'both' ? "['fr', 'en']" : `['${config.locales}']`;
   const defaultLocale = config.locales === 'en' ? 'en' : 'fr';
 
-  const collections =
-    config.shape === 'both' ? "['pages', 'blog']" : config.shape === 'docs' ? "['pages']" : "['blog']";
+  const localeList =
+    config.locales === 'both'
+      ? "{ fr: { label: 'Français' }, en: { label: 'English' } }"
+      : config.locales === 'en'
+        ? "{ en: { label: 'English' } }"
+        : "{ fr: { label: 'Français' } }";
+
+  const imports = ['defineConfig', 'defineLocales'];
+  const collectionLines: string[] = [];
+
+  if (config.shape === 'docs' || config.shape === 'both') {
+    imports.push('pagesCollection');
+    collectionLines.push('    pages: pagesCollection(),');
+  }
+
+  if (config.shape === 'blog' || config.shape === 'both') {
+    imports.push('blogPreset');
+    collectionLines.push('    ...blogPreset().collections,');
+  }
 
   return [
     `pnpm create figatellultimate ${slug}`,
     '',
-    '// figatellultimate.config.ts',
-    `export default {`,
-    `  name: ${JSON.stringify(cleanName)},`,
-    `  palette: ${JSON.stringify(config.palette)},`,
-    `  defaultLocale: ${JSON.stringify(defaultLocale)},`,
-    `  locales: ${localeList},`,
-    `  collections: ${collections},`,
-    `};`,
+    `// figatellultimate.config.ts — ${JSON.stringify(cleanName)} (palette: ${config.palette})`,
+    `import { ${imports.join(', ')} } from '@figatellultimate/core';`,
+    '',
+    'export default defineConfig({',
+    `  locales: defineLocales({ list: ${localeList}, default: ${JSON.stringify(defaultLocale)} }),`,
+    '  collections: {',
+    ...collectionLines,
+    '  },',
+    '});',
   ].join('\n');
 }

@@ -173,5 +173,5 @@ export function formatVisitorGreeting(
 
   const template = templates[hash % templates.length] ?? templates[0];
 
-  return template.replaceAll('{name}', cleaned);
+  return template.replaceAll('{name}', () => cleaned);
 }

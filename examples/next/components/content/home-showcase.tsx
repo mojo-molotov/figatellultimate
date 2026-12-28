@@ -9,7 +9,14 @@
  * - Without JS / in print: readable static list of all 9 showcase entries.
  */
 import { REDUCED_MOTION_MEDIA, useMedia } from '@figatellultimate/facets/react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 
 import {
   channelIndexForKeyEvent,
@@ -49,6 +56,7 @@ export function HomeShowcase({ copy }: { readonly copy: HomeShowcaseCopy }): Rea
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [burstTick, setBurstTick] = useState(0);
   const [bursting, setBursting] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const burstFrameRef = useRef<number | null>(null);
@@ -59,41 +67,41 @@ export function HomeShowcase({ copy }: { readonly copy: HomeShowcaseCopy }): Rea
 
       setActiveIndex(nextIndex);
 
-      if (desktop && !reducedMotion) setBursting(true);
+      if (desktop && !reducedMotion) {
+        setBursting(true);
+        setBurstTick((tick) => tick + 1);
+      }
     },
     [copy.items.length, desktop, reducedMotion],
   );
 
-  useEffect(() => {
-    if (!desktop) return undefined;
+  const handleSectionKeyDown = (event: ReactKeyboardEvent<HTMLElement>): void => {
+    if (!desktop || event.defaultPrevented || event.nativeEvent.isComposing) return;
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      const editableTarget = isEditableElement(target?.tagName, target?.isContentEditable ?? false);
+    const target = event.target instanceof HTMLElement ? event.target : null;
 
-      const channel = channelIndexForKeyEvent(
-        {
-          key: event.key,
-          ctrlKey: event.ctrlKey,
-          metaKey: event.metaKey,
-          altKey: event.altKey,
-          editableTarget,
-        },
-        copy.items.length,
-      );
+    if (target?.closest('[role="dialog"], dialog[open]') !== null && target !== null) return;
 
-      if (channel !== null) selectChannel(channel);
-    };
+    const ariaRole = target?.getAttribute('role');
+    const isAriaEditable = ariaRole === 'textbox' || ariaRole === 'searchbox' || ariaRole === 'combobox';
+    const editableTarget = isAriaEditable || isEditableElement(target?.tagName, target?.isContentEditable ?? false);
 
-    window.addEventListener('keydown', onKeyDown);
+    const channel = channelIndexForKeyEvent(
+      {
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        editableTarget,
+      },
+      copy.items.length,
+    );
 
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [copy.items.length, desktop, selectChannel]);
+    if (channel !== null) selectChannel(channel);
+  };
 
   useEffect(() => {
-    if (!bursting || !desktop || reducedMotion) return undefined;
+    if (burstTick === 0 || !desktop || reducedMotion) return undefined;
 
     const canvas = canvasRef.current;
 
@@ -103,9 +111,11 @@ export function HomeShowcase({ copy }: { readonly copy: HomeShowcaseCopy }): Rea
 
     if (ctx === null) return undefined;
 
-    const start = performance.now();
+    let start: number | null = null;
 
     const drawNoise = (now: number): void => {
+      if (start === null) start = now;
+
       const elapsed = now - start;
 
       if (elapsed >= STATIC_BURST_MS) {
@@ -142,12 +152,12 @@ export function HomeShowcase({ copy }: { readonly copy: HomeShowcaseCopy }): Rea
 
       ctx.clearRect(0, 0, NOISE_WIDTH, NOISE_HEIGHT);
     };
-  }, [bursting, desktop, reducedMotion]);
+  }, [burstTick, desktop, reducedMotion]);
 
   const activeItem = copy.items[activeIndex] ?? copy.items[0];
 
   return (
-    <section data-slot="home-showcase" aria-labelledby="home-showcase-title">
+    <section data-slot="home-showcase" aria-labelledby="home-showcase-title" onKeyDown={handleSectionKeyDown}>
       <div data-slot="showcase-header">
         <div>
           <h3 data-slot="mdx-h3" id="home-showcase-title">

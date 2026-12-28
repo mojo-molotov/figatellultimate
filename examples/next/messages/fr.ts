@@ -625,12 +625,12 @@ export const journey = {
       },
       {
         title: 'Pages légères au chargement',
-        badge: 'Prerendu Next.js',
+        badge: 'Prérendu Next.js',
         summary: 'Chaque liste ne charge que sa tranche de cartes, même avec mille articles.',
         detail: 'Le navigateur reçoit du HTML prêt à lire dès le premier affichage.',
       },
       {
-        title: 'Fichiers 100 % à toi',
+        title: 'Fichiers 100\u00a0% à toi',
         badge: 'Licence MIT',
         summary: 'Tes textes vivent dans ton dépôt Git, sans base de données ni abonnement bloquant.',
         detail: 'Tu choisis ton hébergeur aujourd’hui et tu peux en changer demain.',
@@ -672,7 +672,7 @@ export const journey = {
         question: 'Mon site tiendra la route avec mille articles\u00a0?',
         speaker: 'Fiadone',
         answer:
-          'Oui. Chaque page ne charge que son propre contenu, donc la dixième page reste aussi vive que la première.',
+          'Oui. Chaque page ne charge que son propre contenu, donc le millième article reste aussi vif que le premier.',
       },
     ],
   },
