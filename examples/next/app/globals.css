@@ -1866,4 +1866,8 @@ main:has([data-slot='journey-bar']) {
     background: Highlight;
     color: HighlightText;
   }
+  [data-slot='showcase-tile'][aria-pressed='true'] > b,
+  [data-slot='showcase-tile'][aria-pressed='true'] > small {
+    color: HighlightText;
+  }
 }

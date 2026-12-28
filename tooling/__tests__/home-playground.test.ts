@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import vm from 'node:vm';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -58,35 +59,81 @@ describe('home live site-config playground helpers', () => {
 
   it('generates valid defineConfig starter snippets reflecting selections and escaping special characters', () => {
     const snippet = renderPlaygroundStarter({
-      siteName: 'Igor "Quotes" \\ Site',
+      siteName: 'Igor "Quotes" \\ Site\u2028ran = true;\u2029//',
       palette: 'scandola',
       shape: 'both',
       locales: 'both',
       mascot: 'castagna',
     });
 
-    expect(snippet).toContain('pnpm create figatellultimate igor-quotes-site');
-    expect(snippet).toContain('"Igor \\"Quotes\\" \\\\ Site"');
-    expect(snippet).toContain('(palette: scandola)');
+    expect(snippet).toContain('pnpm create figatellultimate igor-quotes-site-ran-true');
+    expect(snippet).toContain('palette: scandola');
+    expect(snippet).toContain('\\u2028');
+    expect(snippet).toContain('\\u2029');
+    expect(snippet).not.toContain('\u2028');
+    expect(snippet).not.toContain('\u2029');
+    expect(snippet).toContain("import { join } from 'node:path';");
+    expect(snippet).toContain(
+      "import { createContentCollectionsSource } from '@figatellultimate/content-collections';",
+    );
     expect(snippet).toContain(
       "import { defineConfig, defineLocales, pagesCollection, blogPreset } from '@figatellultimate/core';",
     );
+    expect(snippet).toContain('splitRoutes: true,');
     expect(snippet).toContain(
       "locales: defineLocales({ list: { fr: { label: 'Français' }, en: { label: 'English' } }, default: \"fr\" }),",
     );
     expect(snippet).toContain('pages: pagesCollection(),');
     expect(snippet).toContain('...blogPreset().collections,');
 
-    const docsOnly = renderPlaygroundStarter({
-      siteName: 'Docs',
-      palette: 'calanque',
-      shape: 'docs',
-      locales: 'en',
-      mascot: 'none',
-    });
+    // Execute every generated config body in a VM sandbox to verify required defineConfig fields and no comment breakout.
+    for (const shape of PLAYGROUND_SHAPES) {
+      for (const locales of PLAYGROUND_LOCALES) {
+        const out = renderPlaygroundStarter({
+          siteName: 'x\u2028ran = true;//\u2029',
+          palette: 'maquis',
+          shape,
+          locales,
+          mascot: 'none',
+        });
 
-    expect(docsOnly).toContain('default: "en"');
-    expect(docsOnly).not.toContain('blogPreset');
+        const configBody = out
+          .split('\n')
+          .slice(2)
+          .filter((line) => !line.startsWith('import '))
+          .join('\n')
+          .replace('export default ', 'result = ')
+          .replaceAll('import.meta.dirname', '"/tmp/site"');
+
+        let capturedConfig: Record<string, unknown> | null = null;
+
+        const sandbox: Record<string, unknown> = {
+          ran: false,
+          result: null,
+          join,
+          defineConfig: (cfg: Record<string, unknown>) => {
+            capturedConfig = cfg;
+
+            return cfg;
+          },
+          defineLocales: (opts: Record<string, unknown>) => opts,
+          pagesCollection: () => ({ kind: 'pages' }),
+          blogPreset: () => ({ collections: { blog: { kind: 'blog' } } }),
+          createContentCollectionsSource: (opts: Record<string, unknown>) => ({
+            ...opts,
+            directories: () => [],
+            documents: () => [],
+          }),
+        };
+
+        vm.runInNewContext(configBody, sandbox);
+        expect(sandbox.ran, `${shape}/${locales}`).toBe(false);
+        expect(capturedConfig, `${shape}/${locales}`).not.toBeNull();
+        expect(capturedConfig?.['splitRoutes'], `${shape}/${locales}`).toBe(true);
+        expect(capturedConfig?.['locales'], `${shape}/${locales}`).toBeDefined();
+        expect(capturedConfig?.['source'], `${shape}/${locales}`).toBeDefined();
+      }
+    }
   });
 
   it('localizes presets and randomizes to a valid distinct combination with bounded meters', () => {
