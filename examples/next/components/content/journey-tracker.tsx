@@ -1,7 +1,11 @@
 'use client';
 
 /** Native fragment links work before hydration and without an observer. */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useMedia } from '@figatellultimate/facets/react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { HomeBgmToggle, type HomeBgmCopy } from './home-bgm';
+import { HomeSoundContext } from './home-sound-context';
 
 interface Step {
   readonly id: string;
@@ -10,33 +14,40 @@ interface Step {
   readonly body: ReactNode;
 }
 
+const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
 const numberOf = (index: number): string => String(index + 1).padStart(2, '0');
 
 /**
  * Track the section crossing the reading line just below the desktop navigation.
  *
- * @param props - Ordered sections and translated navigation.
- * @returns A sticky disclosure and the sections it links to.
+ * @param props - Ordered sections, translated navigation and desktop background-music copy.
+ * @returns A sticky disclosure, shared sound context and the sections it links to.
  *
  * @example
- * <JourneyTracker steps={steps} menu="Jump to a step" action="Start" href="/en/docs/installation" />
+ * <JourneyTracker steps={steps} menu="Jump to a step" action="Start" href="/en/docs/installation" music={{ enable: 'Enable music', mute: 'Mute music' }} />
  */
 export function JourneyTracker({
   steps,
   menu,
   action,
   href,
+  music,
 }: {
   readonly steps: readonly Step[];
   readonly menu: string;
   readonly action: string;
   readonly href: string;
+  readonly music: HomeBgmCopy;
 }): ReactNode {
   const sections = useRef(new Map<string, HTMLElement>());
   const bar = useRef<HTMLElement>(null);
   const disclosure = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
+  const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const [active, setActive] = useState<number | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+
+  const soundValue = useMemo(() => ({ enabled: desktop && soundEnabled }), [desktop, soundEnabled]);
 
   useEffect(() => {
     if (!window.IntersectionObserver) return;
@@ -76,7 +87,7 @@ export function JourneyTracker({
   }, [steps]);
 
   return (
-    <>
+    <HomeSoundContext value={soundValue}>
       <nav ref={bar} data-slot="journey-bar" aria-label={menu}>
         <a href="#intro" aria-label="figatellultimate" />
         <details
@@ -115,6 +126,7 @@ export function JourneyTracker({
             ))}
           </div>
         </details>
+        <HomeBgmToggle desktop={desktop} copy={music} ctaTargetsRef={sections} onEnabledChange={setSoundEnabled} />
         <a href={href} data-hidden={active === null || active === 0}>
           {action}
         </a>
@@ -142,6 +154,6 @@ export function JourneyTracker({
           {body}
         </section>
       ))}
-    </>
+    </HomeSoundContext>
   );
 }

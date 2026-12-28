@@ -396,6 +396,10 @@ export const journey = {
   menu: 'Aller à une étape',
   action: 'Créer mon premier site',
   hint: 'Une commande. Ton site tourne chez toi en quelques minutes.',
+  music: {
+    enable: 'Activer la musique',
+    mute: 'Couper la musique',
+  },
   intro: {
     label: 'Un site que tu aimes créer',
     title: 'Retrouve tes dimanches.',
