@@ -2,6 +2,13 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2026-12-28: can one reproduction explain several failures?
+
+- **Predicted**: grouping by revision, environment, error and frame would save at least a quarter of investigations without combining unrelated causes.
+- **Measured**: [the latest 20 failures](https://github.com/mojo-molotov/figatellultimate/issues/1218#issuecomment-8155163028) across 11 full names all had a trace, OS and Node version. None identified its revision. Both approaches left 20 separate investigations and no confirmed cause.
+- **Control**: the six synthetic rows in the replay shared an error and frame. Only two with matching revision, platform, runtime and confirmed cause grouped together. Removing revision left six singletons.
+- **Drop the pilot**: preserve each outcome. Reconsider with a revision manifest for each run and two confirmed causes among at least eight real failures.
+
 ## 2026-12-28: can the same check distinguish a known fault from its fix?
 
 - **Predicted**: at least four of five checks would fail for the intended reason before the fix and pass afterwards, including the reserved image case.
