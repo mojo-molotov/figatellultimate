@@ -100,16 +100,21 @@ export function inspectGitHubIssue(input: unknown): IssueReadinessReport {
 }
 
 if (import.meta.main) {
-  try {
-    const result = inspectGitHubIssue(JSON.parse(readFileSync(0, 'utf8')));
-
-    process.stdout.write(JSON.stringify({ ...result, route: result.ready ? 'review' : 'triage' }, null, 2) + '\n');
-
-    if (!result.ready) process.exitCode = 1;
-  } catch {
-    process.stderr.write(
-      'Cannot verify an open issue. Supply a GitHub REST issue with labels, milestone and dependency summary. Return to triage.\n',
-    );
+  if (process.argv.slice(2).length > 0 || process.stdin.isTTY) {
+    process.stderr.write('Usage: gh api repos/{owner}/{repo}/issues/<n> | node tooling/issue-readiness.ts\n');
     process.exitCode = 2;
+  } else {
+    try {
+      const result = inspectGitHubIssue(JSON.parse(readFileSync(0, 'utf8')));
+
+      process.stdout.write(JSON.stringify({ ...result, route: result.ready ? 'review' : 'triage' }, null, 2) + '\n');
+
+      if (!result.ready) process.exitCode = 1;
+    } catch {
+      process.stderr.write(
+        'Cannot verify an open issue. Supply a GitHub REST issue with labels, milestone and dependency summary. Return to triage.\n',
+      );
+      process.exitCode = 2;
+    }
   }
 }
