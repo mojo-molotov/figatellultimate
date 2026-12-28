@@ -143,6 +143,7 @@
         "allurerc.mjs",
         "CONTRIBUTING.md",
         "package.json",
+        "pnpm-lock.yaml",
         "turbo.json",
         "eslint.config.ts",
         ".dependency-cruiser*.mjs",

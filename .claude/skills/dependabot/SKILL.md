@@ -31,7 +31,7 @@ Updates join `dev`, security updates included: it is the repository's default br
    - The version is not written elsewhere. `git grep` the old one: Semgrep's was also in the script that replaces its image without Docker, whose tests stayed green on the wrong version.
    - A major version that needs code changes is not merged here: hand it back (below).
 
-3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones; no other review reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
+3. **Check each one**: `gh pr checks <n>` all green (the Security scan downloads every package through Socket's firewall, which refuses the malicious ones, then asks SafeDep about the new ones, whose warnings are read in that job's log; no other review reads them), `gh pr view <n> --json mergeable,mergeStateStatus` mergeable. A check still running is waited for, never bypassed.
 
 4. **Give them a train of their own**, `train/dependabot-<YYYY-MM-DD>` (`-2` for a second one that day). It carries every update that is ready, and nothing of ours: an update that breaks something then holds up no feature, and a fault met on `dev` is known to come from an update or from our code. CI and the boarding command refuse the mix, both ways. It may be open beside a train of our work, never beside another of updates: whichever arrives second is brought up to date first (the gitflow skill, "A train").
 

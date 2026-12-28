@@ -29,7 +29,7 @@ For vulnerability reporting, see [SECURITY.md](../../SECURITY.md).
 | **JSON-LD `</script>` breakout / XSS** | `jsonLd()` escapes `<` to `\u003c`; covered by `packages/site/src/__tests__/structured-data.test.ts` | Mitigated |
 | **XML/RSS/sitemap injection** | `xmlText()` escapes XML special characters across `sitemapXmlOf`, `sitemapIndexXmlOf`, and `rssOf`; covered by `sitemap.test.ts` and `feed.test.ts` | Mitigated |
 | **Silent telemetry / unexpected network calls in CLI or scaffolder** | [No-telemetry policy](telemetry.md) and offline preload test fixture `tooling/__tests__/fixtures/offline.mjs` enforced in `pnpm test:cli` | Mitigated |
-| **Malicious transitive dependencies** | Socket firewall check in `.github/workflows/ci.yml` (`Security scan` job) and lockfile pinning | Mitigated |
+| **Malicious transitive dependencies** | Socket firewall check in `.github/workflows/ci.yml` (`Security scan` job), SafeDep's verdict on each new package (`tooling/new-packages.ts`) and lockfile pinning | Mitigated |
 | **Static code & workflow vulnerabilities** | CodeQL (`.github/workflows/security.yml`), Semgrep, and zizmor in CI; all GitHub Actions pinned to commit SHAs | Mitigated |
 | **Malicious or hijacked agent instructions** | `agent-code-review` skill before installing, and its optional guard on a contributor's machine; CI's security job (`pnpm scan:agents`) refuses hidden text and files a tool runs by itself. Patterns can be written around | Partly mitigated |
 | **A fake of our packages or of our skill** | Official sources in [SECURITY.md](../../SECURITY.md); the published skill holds Markdown only, checked by `tooling/__tests__/agent-code.test.ts`. Nothing stops a copy elsewhere | Partly mitigated |
