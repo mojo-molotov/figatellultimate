@@ -2160,21 +2160,32 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
 
     if (layout === 'maquis') {
+      const desktopAudioRequests: string[] = [];
+
+      home.on('request', (request) => {
+        if (request.url().includes('/audio/')) desktopAudioRequests.push(request.url());
+      });
       check(
         (await bgmToggle.getAttribute('aria-pressed')) === 'false' &&
-          (await bgmToggle.getAttribute('data-audio-loaded')) === 'false',
-        layout + ': home music toggle should default muted and unloaded',
+          (await bgmToggle.getAttribute('data-audio-loaded')) === 'false' &&
+          (await bgmToggle.textContent()) === 'Musique' &&
+          desktopAudioRequests.length === 0,
+        layout + ': home music toggle should default muted, unloaded and with constant label',
       );
       await bgmToggle.click();
-      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"]');
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"][data-audio-loaded="true"]');
+      check(desktopAudioRequests.length >= 1, layout + ': enabling music did not fetch a track');
+      desktopAudioRequests.length = 0;
       await home.reload({ waitUntil: 'networkidle' });
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"]');
       check(
-        (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false',
+        desktopAudioRequests.length === 0 &&
+          (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false',
         layout + ': persisted music preference auto-fetched audio before user gesture',
       );
       await home.locator('[data-slot="home-bgm-toggle"]').click();
       await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
+      check(desktopAudioRequests.length === 0, layout + ': clicking Mute on persisted state still fetched audio');
     }
 
     // The button in the first screen, at the tracker breakpoint and on laptops and phones.
@@ -2368,6 +2379,7 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await cta.hover();
   await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="true"]', { state: 'attached' });
   await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="visible"]', { state: 'attached' });
+  await moving.waitForSelector('[data-slot="home-cta-bubble"][data-phase="absorbed"]', { state: 'attached' });
 
   const sunburstLayer = await moving.evaluate(() => {
     const burst = document.querySelector('[data-slot="home-cta-sunburst"]');
@@ -2390,6 +2402,10 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await moving.mouse.move(10, 10);
   await moving.waitForSelector('[data-slot="home-cta-sunburst"][data-active="false"]', { state: 'attached' });
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
+
+  const initialVerb = await moving.locator('[data-slot="ai-ready-verb"][data-state="active"]').textContent();
+
+  check(initialVerb === 'Swarm-moi', `/: AI-ready initial active verb was ${String(initialVerb)}, not Swarm-moi`);
   const slotBefore = await moving.locator('[data-slot="ai-ready-slot"]').boundingBox();
 
   await moving.waitForFunction(
@@ -2406,6 +2422,12 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   );
   await moving.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
   await moving.waitForSelector('#launch [data-slot="home-finale"][data-confetti-fired="true"]');
+  await moving.waitForSelector('[data-slot="confetti"]', { state: 'attached' });
+  await moving.waitForFunction(() => {
+    const img = document.querySelector('#launch [data-slot="home-finale-portrait"] img');
+
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+  });
   await moving.close();
 
   const still = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });

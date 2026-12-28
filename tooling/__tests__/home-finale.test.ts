@@ -2,7 +2,7 @@
  * Pure helpers, asset integrity and localized copy invariants for the home page's closing finale band
  * (`examples/next/components/content/home-finale-state.ts`).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -33,10 +33,15 @@ describe('home closing finale helpers', () => {
     expect(shouldTriggerFinaleBurst({ ...ready, intersecting: false })).toBe(false);
   });
 
-  it('points to the dedicated Napoleon portrait WebP asset rather than the placeholder JPEG', () => {
+  it('points to the dedicated Napoleon portrait WebP asset with valid size and magic bytes', () => {
     expect(NAPOLEON_PORTRAIT.src).toBe('/pictures/napoleon-portrait.webp');
     expect(NAPOLEON_PORTRAIT.src).not.toContain('authors/napoleon');
-    expect(existsSync(join(EXAMPLE_DIR, 'public', NAPOLEON_PORTRAIT.src))).toBe(true);
+
+    const bytes = readFileSync(join(EXAMPLE_DIR, 'public', NAPOLEON_PORTRAIT.src));
+
+    expect(bytes.length).toBeGreaterThan(10_000);
+    expect(bytes.subarray(0, 4).toString('ascii')).toBe('RIFF');
+    expect(bytes.subarray(8, 12).toString('ascii')).toBe('WEBP');
   });
 
   it('contains the signature slogan in both French and English message files', () => {

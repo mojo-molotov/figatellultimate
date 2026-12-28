@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -15,6 +16,37 @@ import {
 } from '../../examples/next/components/content/home-ai-ready-state.ts';
 
 const MESSAGES_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next', 'messages');
+
+function stringArrayProp(file: string, parentKey: string, propKey: string): string[] {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  let values: string[] = [];
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === parentKey &&
+      ts.isObjectLiteralExpression(node.initializer)
+    ) {
+      for (const prop of node.initializer.properties) {
+        if (
+          ts.isPropertyAssignment(prop) &&
+          ts.isIdentifier(prop.name) &&
+          prop.name.text === propKey &&
+          ts.isArrayLiteralExpression(prop.initializer)
+        ) {
+          values = prop.initializer.elements.filter(ts.isStringLiteral).map((el) => el.text);
+        }
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+
+  return values;
+}
 
 describe('home AI-ready rotating verb helpers', () => {
   it('cycles verbs cleanly and wraps back to the first entry', () => {
@@ -48,12 +80,20 @@ describe('home AI-ready rotating verb helpers', () => {
   });
 
   it('provides matching French and English verbs, suffix and highlights', () => {
-    const enSource = readFileSync(join(MESSAGES_DIR, 'en.ts'), 'utf8');
-    const frSource = readFileSync(join(MESSAGES_DIR, 'fr.ts'), 'utf8');
+    const enFile = join(MESSAGES_DIR, 'en.ts');
+    const frFile = join(MESSAGES_DIR, 'fr.ts');
+    const enSource = readFileSync(enFile, 'utf8');
+    const frSource = readFileSync(frFile, 'utf8');
 
-    expect(enSource).toContain("verbs: ['Swarm', 'Megacook', 'Zerg']");
+    expect(stringArrayProp(enFile, 'aiReady', 'verbs')).toEqual(['Swarm', 'Megacook', 'Zerg']);
     expect(enSource).toContain("suffix: 'it as xQc'");
-    expect(frSource).toContain("verbs: ['Swarm-moi', 'Megacook-moi', 'Zerg it-moi']");
+    expect(stringArrayProp(frFile, 'aiReady', 'verbs')).toEqual(['Swarm-moi', 'Megacook-moi', 'Zerg it-moi']);
     expect(frSource).toContain("suffix: 'ça comme xQc'");
+
+    const enPoints = stringArrayProp(enFile, 'aiReady', 'points');
+    const frPoints = stringArrayProp(frFile, 'aiReady', 'points');
+
+    expect(enPoints.length).toBeGreaterThanOrEqual(3);
+    expect(frPoints.length).toBe(enPoints.length);
   });
 });

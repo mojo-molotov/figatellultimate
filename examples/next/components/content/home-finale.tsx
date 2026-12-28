@@ -31,6 +31,22 @@ export interface HomeFinaleCopy {
   readonly disclaimer: string;
 }
 
+function FinaleConfettiBurst(): ReactNode {
+  const [active, setActive] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setActive(false);
+    }, BURST_DURATION_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  return <Confetti active={active} sunburst={false} />;
+}
+
 /**
  * Closing finale band with Napoleon's portrait, signature slogan, one-shot desktop confetti and compact links.
  *
@@ -61,7 +77,6 @@ export function HomeFinale({
   const firedRef = useRef(false);
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
-  const [bursting, setBursting] = useState(false);
   const [fired, setFired] = useState(false);
 
   useEffect(() => {
@@ -70,8 +85,6 @@ export function HomeFinale({
     const node = bandRef.current;
 
     if (node === null) return undefined;
-
-    let stopTimer: number | undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -89,11 +102,7 @@ export function HomeFinale({
 
         firedRef.current = true;
         setFired(true);
-        setBursting(true);
         observer.disconnect();
-        stopTimer = window.setTimeout(() => {
-          setBursting(false);
-        }, BURST_DURATION_MS);
       },
       { threshold: 0.35 },
     );
@@ -102,8 +111,6 @@ export function HomeFinale({
 
     return () => {
       observer.disconnect();
-
-      if (stopTimer !== undefined) window.clearTimeout(stopTimer);
     };
   }, [desktop, reducedMotion]);
 
@@ -115,7 +122,7 @@ export function HomeFinale({
           alt=""
           width={NAPOLEON_PORTRAIT.width}
           height={NAPOLEON_PORTRAIT.height}
-          sizes="(min-width: 1024px) 44vw, 14rem"
+          sizes="(min-width: 1024px) 30rem, 14rem"
         />
       </div>
       <div data-slot="home-finale-content">
@@ -128,7 +135,7 @@ export function HomeFinale({
           <CallToAction href={href}>{action}</CallToAction>
           {fired && desktop && !reducedMotion ? (
             <Suspense fallback={null}>
-              <Confetti active={bursting} sunburst={false} />
+              <FinaleConfettiBurst />
             </Suspense>
           ) : null}
         </div>

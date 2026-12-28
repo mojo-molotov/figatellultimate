@@ -405,6 +405,7 @@ export const journey = {
   action: 'Create my first site',
   hint: 'One command. Runs locally in minutes.',
   music: {
+    label: 'Music',
     enable: 'Enable music',
     mute: 'Mute music',
   },
