@@ -30,6 +30,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Control**: page two followed by ascending date order should show posts 00–04 on page one. The deliberately faulty URL adapter retained page two, detected at step two of trace zero. Run `pnpm vitest run --project facets transitions.test.ts` to check the reset rule alone.
 - **Keep for this fixture**: the sample exceeded the threshold against the four fixed sequences. No unseeded mismatch surfaced. Both paths shared an engine, so retain the independent reset expectation.
 
+## 2026-12-27: does a checklist help reviewers spot weakened tests?
+
+- **Predicted**: the checklist would catch at least five of six harmful changes, flag at most one benign change and outperform ordinary review.
+- **Measured**: [two independent readers](https://github.com/mojo-molotov/figatellultimate/issues/1224#issuecomment-8109715146) reviewed the same twelve unlabeled excerpts. Both caught all six harmful changes with zero false alarms. Ordinary review took four seconds and the checklist took six.
+- **Evidence**: `gh api repos/{owner}/{repo}/issues/comments/8109715146 --jq .body` retrieves the scores and witnesses. The disposable fixture command was not preserved.
+- **Drop the extra checklist**: it caught no additional faults. One reader per method and ten synthetic excerpts limit any conclusion about review speed.
+
 ## 2026-12-23: what does a second review pass of a train bring?
 
 - **Predicted**: about 30% of what the first finds, and something in at least 6 trains out of 10. Wrong if above half, or in fewer than 3 out of 10.
