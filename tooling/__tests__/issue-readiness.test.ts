@@ -1,7 +1,13 @@
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { extractDoneWhenCriteria } from '../evidence-check.ts';
 import { checkIssueReadiness, inspectGitHubIssue, type ReadyIssueInput } from '../issue-readiness.ts';
+
+const cli = join(import.meta.dirname, '..', 'issue-readiness.ts');
+const run = (args: string[], input = '') => spawnSync(process.execPath, [cli, ...args], { input, encoding: 'utf8' });
 
 const ready: ReadyIssueInput = {
   number: 100,
@@ -99,4 +105,29 @@ it('checks confirmed GitHub fields and fails closed on unknown dependencies', ()
   expect(inspectGitHubIssue({ ...open, issue_dependencies_summary: { blocked_by: 1 } }).ready).toBe(false);
   expect(() => inspectGitHubIssue({ ...open, pull_request: {} })).toThrow();
   expect(() => inspectGitHubIssue({ ...open, state: 'closed' })).toThrow();
+});
+
+it('fails fast with usage when called with arguments, rejects empty stdin, and accepts piped JSON', () => {
+  const withArg = run(['100']);
+
+  expect(withArg.status).toBe(2);
+  expect(withArg.stderr).toContain('Usage:');
+
+  const empty = run([]);
+
+  expect(empty.status).toBe(2);
+  expect(empty.stderr).toContain('Cannot verify an open issue');
+
+  const api = {
+    ...ready,
+    state: 'open',
+    labels: [{ name: 'effort:S' }],
+    milestone: { title: 'CLI' },
+    issue_dependencies_summary: { blocked_by: 0 },
+  };
+
+  const valid = run([], JSON.stringify(api));
+
+  expect(valid.status).toBe(0);
+  expect(JSON.parse(valid.stdout)).toMatchObject({ number: ready.number, ready: true, route: 'review' });
 });
