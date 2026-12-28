@@ -390,3 +390,55 @@ const codeGroups = {
 const fr = { nav, content, taxonomies, codeGroups, ui } as const satisfies AppMessages;
 
 export default fr;
+
+/** Home page copy in reading order. */
+export const journey = {
+  menu: 'Aller à une étape',
+  action: 'Créer mon premier site',
+  hint: 'Une commande. Ton site tourne chez toi en quelques minutes.',
+  intro: {
+    label: 'Un site que tu aimes créer',
+    title: 'Retrouve tes dimanches.',
+    promise: 'De l’idée à ton propre site en ligne',
+    pain: 'Tu passes ton samedi à installer des extensions. Le dimanche, tes traductions ont déjà pris du retard et une mise à jour met ton site en panne.',
+    solution:
+      'Avec figatellultimate, tu écris ton blog ou ta documentation dans de simples fichiers. Tu vois le résultat et tu repères les erreurs avant de publier.',
+  },
+  start: {
+    label: 'Ton premier aperçu en quelques minutes',
+    title: 'De l’idée à ton propre site en ligne, une page à la fois.',
+    text: 'Une commande crée un petit site sur ton ordinateur. Ouvre la page dans ton navigateur et remplace le premier titre par le tien.',
+    link: 'Prépare ton premier site',
+  },
+  write: {
+    label: 'Tes mots dans toutes les langues',
+    title: 'Écris aujourd’hui. Traduis à ton rythme.',
+    text: 'Range chaque langue dans son dossier. Ouvre une page en deux langues pour comparer le résultat. Une image manque\u00a0? La vérification t’indique le fichier à corriger.',
+    link: 'Lis ce guide en français',
+    other: 'Lis la version anglaise',
+  },
+  customize: {
+    label: 'Un style qui te ressemble',
+    title: 'Donne ta couleur à ton site.',
+    text: 'Commence par ton logo et tes couleurs. Change la mise en page en haut de cet écran pour voir le même texte sous un autre jour.',
+    link: 'Choisis ton style',
+  },
+  explore: {
+    label: 'Tes lecteurs trouvent leur chemin',
+    title: 'Donne une porte d’entrée à chaque page.',
+    text: 'Ajoute une page à ton guide et elle rejoint le menu. Cherche «\u00a0installation\u00a0» en haut de cette page. Tes lecteurs auront la même recherche sur ton site.',
+    link: 'Explore le guide',
+  },
+  deploy: {
+    label: 'Tu sais ce que tu publies',
+    title: 'Repère les erreurs avant tes lecteurs.',
+    text: 'Vérifie les liens et les images avant de remplacer ton site en ligne. Ton hébergeur sert des pages déjà prêtes, avec des titres et des descriptions pour les moteurs de recherche.',
+    link: 'Mets ton site en ligne',
+  },
+  faq: { label: 'Tes derniers doutes', title: 'Qu’est-ce qui te retient encore\u00a0?' },
+  launch: {
+    label: 'Lance ton site ce soir',
+    title: 'Ton prochain site commence ce soir.',
+    text: 'Approuvé par Napoléon\u00a0!',
+  },
+} as const;
