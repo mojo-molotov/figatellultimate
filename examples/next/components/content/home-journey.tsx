@@ -90,6 +90,8 @@ export function HomeJourney({
     ),
   }));
 
+  const finaleStepNumber = String(stages.length + 3).padStart(2, '0');
+
   return (
     <JourneyTracker
       menu={copy.menu}
@@ -121,7 +123,7 @@ export function HomeJourney({
           label: copy.launch.label,
           body: (
             <HomeFinale
-              stepNumber="08"
+              stepNumber={finaleStepNumber}
               copy={copy.launch}
               action={copy.action}
               href={href}

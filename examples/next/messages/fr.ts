@@ -397,6 +397,7 @@ export const journey = {
   action: 'Créer mon premier site',
   hint: 'Une commande. Ton site tourne chez toi en quelques minutes.',
   music: {
+    label: 'Musique',
     enable: 'Activer la musique',
     mute: 'Couper la musique',
   },

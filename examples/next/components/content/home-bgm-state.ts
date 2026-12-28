@@ -171,6 +171,20 @@ export function loopTimingForDuration(durationSeconds: number): LoopTiming {
 }
 
 /**
+ * Reads a storage provider via a getter, returning `undefined` when the getter itself throws `SecurityError`.
+ *
+ * @param getStorage - Lazy getter returning a `SoundStorage` instance.
+ * @returns The storage object, or `undefined` if access is blocked.
+ */
+export function safeSoundStorage(getStorage: () => SoundStorage | null | undefined): SoundStorage | undefined {
+  try {
+    return getStorage() ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Reads the persisted sound toggle preference, falling back quietly to `false` (muted) if unset or unavailable.
  *
  * @param storage - Optional storage implementation (defaults to unavailable).

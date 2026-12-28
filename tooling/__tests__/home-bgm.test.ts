@@ -2,7 +2,7 @@
  * Pure audio math, track selection, loop timing and storage fallback tests for the desktop home page background music
  * (`examples/next/components/content/home-bgm-state.ts`).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -21,6 +21,7 @@ import {
   MUFFLED_CUTOFF_HZ,
   pickInitialTrack,
   readSoundPreference,
+  safeSoundStorage,
   writeSoundPreference,
   type SoundStorage,
 } from '../../examples/next/components/content/home-bgm-state.ts';
@@ -28,14 +29,17 @@ import {
 const EXAMPLE_DIR = join(import.meta.dirname, '..', '..', 'examples', 'next');
 
 describe('home background music pure helpers', () => {
-  it('picks one of the three bundled tracks deterministically from the random draw', () => {
+  it('picks one of the three bundled Ogg tracks deterministically and verifies magic bytes', () => {
     expect(HOME_BGM_TRACKS).toHaveLength(3);
     expect(pickInitialTrack(HOME_BGM_TRACKS, () => 0)).toBe(HOME_BGM_TRACKS[0]);
     expect(pickInitialTrack(HOME_BGM_TRACKS, () => 0.4)).toBe(HOME_BGM_TRACKS[1]);
     expect(pickInitialTrack(HOME_BGM_TRACKS, () => 0.99)).toBe(HOME_BGM_TRACKS[2]);
 
     for (const track of HOME_BGM_TRACKS) {
-      expect(existsSync(join(EXAMPLE_DIR, 'public', track)), track).toBe(true);
+      const bytes = readFileSync(join(EXAMPLE_DIR, 'public', track));
+
+      expect(bytes.length, track).toBeGreaterThan(100_000);
+      expect(bytes.subarray(0, 4).toString('ascii'), track).toBe('OggS');
     }
   });
 
@@ -84,7 +88,7 @@ describe('home background music pure helpers', () => {
     }
   });
 
-  it('persists sound preference and degrades quietly when storage throws or is unavailable', () => {
+  it('persists sound preference and degrades quietly when storage or its getter throws', () => {
     const store = new Map<string, string>();
 
     const memoryStorage: SoundStorage = {
@@ -93,6 +97,13 @@ describe('home background music pure helpers', () => {
         store.set(key, value);
       },
     };
+
+    expect(safeSoundStorage(() => memoryStorage)).toBe(memoryStorage);
+    expect(
+      safeSoundStorage(() => {
+        throw new Error('SecurityError');
+      }),
+    ).toBeUndefined();
 
     expect(readSoundPreference(memoryStorage)).toBe(false);
     writeSoundPreference(memoryStorage, true);
@@ -121,8 +132,10 @@ describe('home background music pure helpers', () => {
     const enSource = readFileSync(join(EXAMPLE_DIR, 'messages', 'en.ts'), 'utf8');
     const frSource = readFileSync(join(EXAMPLE_DIR, 'messages', 'fr.ts'), 'utf8');
 
+    expect(enSource).toContain("label: 'Music'");
     expect(enSource).toContain("enable: 'Enable music'");
     expect(enSource).toContain("mute: 'Mute music'");
+    expect(frSource).toContain("label: 'Musique'");
     expect(frSource).toContain("enable: 'Activer la musique'");
     expect(frSource).toContain("mute: 'Couper la musique'");
   });
