@@ -94,6 +94,9 @@ describe('issue-readiness', () => {
     '## Scope\n### Evidence ###\nExample only\n## Done when\n- Links work.',
     '## Scope\n### Desktop\n1. TBD\n## Done when\n- Links work.',
     '## Scope\n### Desktop\n2) [ ] ...\n## Done when\n- Links work.',
+    ...['1.', '2)', '*', '+', '-', '1. ', '- [ ]', '1. [ ]', '* [x]'].map(
+      (marker) => `## Scope\n### Desktop\n${marker}\n## Done when\n- Links work.`,
+    ),
     '## Sco<!-- note -->pe\nFix it.\n## Done when\n- Tests pass',
     '## Scope\nFix it.\n<!-- Draft\n## Done when\n- Tests pass',
     '## Scope\nFix it.\n```md\n## Done when\n- Example outcome\n```',
