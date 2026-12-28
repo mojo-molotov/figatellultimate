@@ -21,6 +21,9 @@ const ready: ReadyIssueInput = {
 describe('issue-readiness', () => {
   it.each([
     ready.body,
+    '## Scope\n### Desktop\n1. Add links.\n## Done when\n- Links work.',
+    '## Scope\n### Desktop\n- Add navigation.\n## Done when\n- Links work.',
+    '### Scope\r\n#### Mobile\r\n##### Controls\r\nAdd links.\r\n### Done when\r\n- Links work.',
     '### Scope\r\n\r\nAdd --quiet.\r\n### Evidence\r\nRequested\r\n### Done when\r\n* [ ] Flag silences stdout.',
   ])('accepts a scoped unblocked issue with checkable criteria', (body) => {
     const result = checkIssueReadiness({ ...ready, body });
@@ -82,6 +85,18 @@ describe('issue-readiness', () => {
   );
 
   it.each([
+    '## Scope\n### Desktop\n## Done when\n- Links work.',
+    '## Scope\n### Desktop\nTBD\n### Mobile\n_No response_\n## Done when\n- Links work.',
+    '## Scope\n### Desktop\n- [ ] ...\n### Notes\nOther text\n## Done when\n- Links work.',
+    '## Scope\n### Evidence\nExample only\n## Done when\n- Links work.',
+    '## Scope\n### Done when\n- Links work.',
+    '### Scope\n### Desktop\nOther text\n### Done when\n- Links work.',
+    '## Scope\n### Evidence ###\nExample only\n## Done when\n- Links work.',
+    '## Scope\n### Desktop\n1. TBD\n## Done when\n- Links work.',
+    '## Scope\n### Desktop\n2) [ ] ...\n## Done when\n- Links work.',
+    ...['1.', '2)', '*', '+', '-', '1. ', '- [ ]', '1. [ ]', '* [x]'].map(
+      (marker) => `## Scope\n### Desktop\n${marker}\n## Done when\n- Links work.`,
+    ),
     '## Sco<!-- note -->pe\nFix it.\n## Done when\n- Tests pass',
     '## Scope\nFix it.\n<!-- Draft\n## Done when\n- Tests pass',
     '## Scope\nFix it.\n```md\n## Done when\n- Example outcome\n```',
