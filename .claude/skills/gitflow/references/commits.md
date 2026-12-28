@@ -39,6 +39,8 @@ Prefer the deterministic commit wrapper, which checks branch and staged-file hyg
 pnpm commit:safe --header "fix(tooling): keep body lines wrapped" --body "..." --trailer "Refs #123" --fix [--knip] [--dry-run]
 ```
 
+`--fix` restages each staged file whole, so it would commit the unstaged edits of a file that is staged in part. The wrapper therefore refuses before it writes anything, names the file, and leaves the index and the working tree as they were. Stage the whole file, or save its unstaged edits elsewhere, then run the wrapper again. Without `--fix`, only the staged content is committed.
+
 To check a raw commit message by hand through commitlint alone (exits 0 when accepted):
 
 ```sh
