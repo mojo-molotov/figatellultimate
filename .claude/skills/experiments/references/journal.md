@@ -2,6 +2,13 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2026-12-28: can the browser suite tell which build answered?
+
+- **Predicted**: checking the build identity would catch a false success or explain a generic failure.
+- **Measured**: [two Chromium replays](https://github.com/mojo-molotov/figatellultimate/issues/1226#issuecomment-8109715419) used builds of `64e7ca2ee` and `808e0383a`. Both correct servers passed. The baseline accepted a stale build and a persistent swap during two visits. Comparing the served build ID with the expected one caught the stale server before the first visit and the swap after the last. The occupied port gave a build mismatch and its listener stayed responsive.
+- **Limits**: a swap back before the final probe escaped both checks. A missing ID also looks like a mismatch. The relay exercised two visits with adjusted webpack builds and message warnings. It does not establish a false pass in the full suite.
+- **Keep for follow-up**: reuse `wrongServer` for persistent mismatches. Run `pnpm vitest run --project tooling iphone.test.ts` for the diagnostic alone. Detecting transient swaps would require checking each document. No browser gate changed.
+
 ## 2026-12-28: can a reviewer tell when a file is missing?
 
 - **Predicted**: catch all five missing files with zero false alarms on five intact train diffs.
