@@ -86,7 +86,7 @@ export function checkIssueReadiness(issue: ReadyIssueInput): IssueReadinessRepor
     if (
       text
         .split('\n')
-        .some((line) => substantive(line.trim().replace(/^(?:[-*+]|\d{1,9}[.)])\s+(?:\[[ xX]\]\s*)?/, '')))
+        .some((line) => substantive(line.trim().replace(/^(?:[-*+]|\d{1,9}[.)])(?:\s+|$)(?:\[[ xX]\]\s*)?/, '')))
     ) {
       hasScope = true;
       break;
