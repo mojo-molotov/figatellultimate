@@ -51,6 +51,13 @@ The newest first. An entry holds the question, the prediction as written before 
 - **Follow-up**: `pnpm vitest run --project facets index-strategy.test.ts` passed all ten tests even with a temporary numeric in-place sort at the start of `chunksOf`. Comparing the argument with an untouched copy caught the mutation at positions `[1, 0]` and size 1 with seed 20261117. All ten passed after restoring the function.
 - **Keep the input check**: preserve the generated values for shrinking as well as comparison. The focused run confirms this case alone. No mutation gate was added.
 
+## 2026-12-27: can a recorded observation expose a false success claim?
+
+- **Predicted**: checking the cited observation would identify all six invalid successes and preserve both valid ones.
+- **Measured**: [the checklist alone](https://github.com/mojo-molotov/figatellultimate/issues/1211#issuecomment-8109714202) accepted all eight claims. Requiring a well-formed ID and one successful record for the named check and revision rejected all six invalid claims. Human judgments, screenshots and expected failures stayed pending.
+- **Confirmation**: [a compact fixture](https://github.com/mojo-molotov/figatellultimate/issues/1211#issuecomment-8147683262) reproduced the decisions. Measuring the change with `Buffer.byteLength(JSON.stringify(row))` gave 32–34 extra bytes per valid claim plus 93–95 per observation. The original fixture used 35–36 and 107–108 respectively.
+- **Keep for consideration**: matching a citation cannot establish record authenticity or whether a test proves the criterion. No evidence gate changed.
+
 ## 2026-12-23: what does a second review pass of a train bring?
 
 - **Predicted**: about 30% of what the first finds, and something in at least 6 trains out of 10. Wrong if above half, or in fewer than 3 out of 10.
