@@ -8,8 +8,10 @@
  *                                                              └─ otherwise ────────────────> `train.ts` refuses
  *
  * Key design decisions:
- *     - Everybody but a maintainer and Dependabot is read by a person, a regular contributor included: an account can
- *       be stolen, and a list of friends is what an attacker would aim at.
+ *     - Trust lifts the approval, never the checks: a friend's account can be stolen, so their commits are held to the
+ *       same signatures, and what their pull request changes is read like anyone's.
+ *     - Who else is trusted is each machine's choice, in its own git configuration (`TRUST_KEY`): no pull request can
+ *       add its author there, and the list grows one person at a time.
  *     - An account is its number on GitHub, never its name: a login can be given up, then taken by someone else, and
  *       git lets anyone write any author on a commit.
  *     - A commit counts as ours when the signature is a maintainer's, or when GitHub signed what a known account did
@@ -23,15 +25,18 @@
  *
  * Invariants, checked by `__tests__/pr-trust.test.ts`:
  *     - What GitHub does not describe is refused, never trusted.
- *     - Only a maintainer's approval counts, and only for the current head.
+ *     - Only a maintainer's approval counts, and only for the current head. An account trusted on one machine
+ *       approves nothing.
  *
  * Limitations:
  *     - Local agents use the maintainer's account, so their approval would look like a person's: only the gitflow
  *       skill forbids it to them.
  *     - A merge made by hand on GitHub does not come through here.
+ *     - GitHub signs what is done on its site: a stolen session, unlike a stolen token that pushes, may pass for its
+ *       owner. Only reading the change finds that one.
  *     - It judges who wrote the code, never the code: reading that is the `agent-code-review` skill's.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 /** An account whose name is worth borrowing. */
 interface Account {
@@ -40,25 +45,22 @@ interface Account {
   readonly login: string;
   /** The other names its commits bear. */
   readonly names: readonly string[];
-  /** Whether its work boards without another person's approval. */
-  readonly trusted: boolean;
+  /** Whether its approval counts: a person who maintains this repository. */
+  readonly approves: boolean;
 }
 
-const MAINTAINER: Account = {
-  id: '254146703',
-  login: 'mojo-molotov',
-  names: ['Igor Casanova', 'Игорь Казанова'],
-  trusted: true,
-};
-
+/** The accounts whose work boards without another person's approval, once its commits are proved to be theirs. */
 const KNOWN: readonly Account[] = [
-  MAINTAINER,
-  { id: '49699333', login: 'dependabot', names: ['dependabot[bot]'], trusted: true },
-  { id: '336250076', login: 'kokatrix-wq', names: [], trusted: false },
+  { id: '254146703', login: 'mojo-molotov', names: ['Igor Casanova', 'Игорь Казанова'], approves: true },
+  { id: '336250076', login: 'kokatrix-wq', names: [], approves: true },
+  { id: '49699333', login: 'dependabot', names: ['dependabot[bot]'], approves: false },
 ];
 
-/** Whose approval counts. */
-const APPROVERS: ReadonlySet<string> = new Set([MAINTAINER.id]);
+/** Where a machine keeps the numbers of the other accounts it trusts. */
+const TRUST_KEY = 'figatellultimate.trusted';
+
+/** Nobody but the accounts above. */
+const NOBODY: ReadonlySet<string> = new Set();
 
 /** GitHub gives no more commits at once. */
 const MAX_COMMITS = 100;
@@ -140,12 +142,13 @@ const resembled = (id: string, name: string): Account | undefined =>
 
 const knownOf = (id: string): Account | undefined => KNOWN.find((account) => account.id === id);
 
-/** What is wrong with a commit; nothing when a maintainer vouches for it, or a stranger for their own work. */
+/** What is wrong with a commit; nothing when a trusted account vouches for it, or a stranger for their own work. */
 function commitProblem(
   { sha, authorId, authorName, verified, signerId, byGitHub }: Commit,
   isOurs: boolean,
+  isTrusted: (id: string) => boolean,
 ): string | undefined {
-  const isSigned = verified && (byGitHub ? knownOf(authorId)?.trusted : knownOf(signerId)?.trusted) === true;
+  const isSigned = verified && isTrusted(byGitHub ? authorId : signerId);
 
   if (isSigned) return undefined;
 
@@ -159,24 +162,29 @@ function commitProblem(
   if (!verified) return `${commit} has no verified signature: nothing proves who wrote it.`;
 
   // In a stranger's pull request, their own signature is in order: its author is a reason already.
-  return isOurs ? `${commit} is signed for another account than a maintainer's.` : undefined;
+  return isOurs ? `${commit} is signed for an account nobody trusts here.` : undefined;
 }
 
 /**
  * Why a person must read a pull request, and whether a maintainer did.
  *
  * @param origin - The pull request, as `originOf` reads it.
+ * @param local - The numbers of the accounts that this machine trusts as well.
  * @returns Every reason, and whether the current head is approved.
  *
  * @example
- * trustOf({ ...origin, login: 'someone', authorId: '1' }).reasons; // ['Its author, someone, is not a maintainer.']
+ * trustOf({ ...origin, login: 'someone', authorId: '1' }).reasons; // ['Its author, someone, is not a known …']
  */
-export function trustOf({ head, authorId, login, name, total, commits, reviews }: Origin): Trust {
+export function trustOf(
+  { head, authorId, login, name, total, commits, reviews }: Origin,
+  local: ReadonlySet<string> = NOBODY,
+): Trust {
   const reasons: string[] = [];
-  const isTrusted = knownOf(authorId)?.trusted === true;
+  const isTrusted = (id: string): boolean => knownOf(id) !== undefined || (id !== '' && local.has(id));
+  const isOurs = isTrusted(authorId);
 
-  if (!isTrusted) {
-    reasons.push(`Its author, ${login}, is not a maintainer.`);
+  if (!isOurs) {
+    reasons.push(`Its author, ${login}, is not a known contributor.`);
 
     const model =
       knownOf(authorId) === undefined ? (resembled(authorId, login) ?? resembled(authorId, name)) : undefined;
@@ -188,12 +196,15 @@ export function trustOf({ head, authorId, login, name, total, commits, reviews }
   if (commits.length < total)
     reasons.push(`Only ${String(commits.length)} of its ${String(total)} commits could be checked.`);
 
-  reasons.push(...commits.map((commit) => commitProblem(commit, isTrusted)).filter((problem) => problem !== undefined));
+  reasons.push(
+    ...commits.map((commit) => commitProblem(commit, isOurs, isTrusted)).filter((problem) => problem !== undefined),
+  );
 
   return {
     reasons,
     approved: reviews.some(
-      ({ reviewerId, state, sha }) => APPROVERS.has(reviewerId) && state === 'APPROVED' && sha === head,
+      ({ reviewerId, state, sha }) =>
+        knownOf(reviewerId)?.approves === true && reviewerId !== authorId && state === 'APPROVED' && sha === head,
     ),
   };
 }
@@ -293,27 +304,76 @@ export function originOf(number: string, gh: GhText = runGh): Origin {
 }
 
 /**
+ * The accounts this machine trusts besides those of this file.
+ *
+ * @returns Their numbers; none when its git configuration names nobody.
+ */
+const trustedHere = (): ReadonlySet<string> =>
+  new Set(
+    spawnSync('git', ['config', '--get-all', TRUST_KEY], { encoding: 'utf8' })
+      .stdout.split(/\r?\n/)
+      .filter((id) => /^\d+$/.test(id)),
+  );
+
+/** Files that run by themselves, or that a build, an install, a commit or an agent obeys. */
+const RUNS_EARLY: readonly RegExp[] = [
+  /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.\w+)$/i,
+  /(?:^|\/)(?:vercel|netlify|turbo|action|pyproject|lefthook|mise|\.mcp)\.(?:json|toml|ya?ml)$/i,
+  /(?:^|\/)\.(?:github|husky|devcontainer|vscode|claude|agents|codex|cursor|gemini)\//i,
+  /(?:^|\/)(?:claude|agents|gemini|review|skill)\.md$/i,
+  /(?:^|\/)(?:tooling|scripts)\//i,
+  /\.(?:config|setup)\.[cm]?[jt]s$/i,
+  /\.(?:sh|bash|zsh|ps1|bat|cmd)$/i,
+];
+
+/**
+ * What to read first in a pull request, whoever made it: the attacks of 2026 changed one command there.
+ *
+ * @param files - The paths it changes.
+ * @returns Those that something runs or obeys before anyone reads them. A path with characters ours never have is
+ *   not repeated, only counted: it could carry a sentence for the agent that reads this.
+ *
+ * @example
+ * readFirst(['packages/core/src/index.ts', 'examples/next/vercel.json']); // ['examples/next/vercel.json']
+ */
+export function readFirst(files: readonly string[]): readonly string[] {
+  const isPlain = (file: string): boolean => /^[\w./@()[\]+-]+$/.test(file);
+  const odd = files.filter((file) => !isPlain(file)).length;
+
+  return [
+    ...files.filter((file) => isPlain(file) && RUNS_EARLY.some((pattern) => pattern.test(file))),
+    ...(odd === 0 ? [] : [`${String(odd)} more, with unusual characters in the path`]),
+  ];
+}
+
+/**
  * Why a pull request may not board yet for want of a person's review.
  *
  * @param number - The pull request's.
  * @param head - The head that would board.
  * @param gh - Runs GitHub's command line: a seam for the tests.
+ * @param local - The numbers of the accounts that this machine trusts as well.
  * @returns Every reason, then what to do; none when nobody has to read it, or when a maintainer approved this head.
  * @throws When GitHub cannot be read.
  */
-export function trustProblems(number: string, head: string, gh: GhText = runGh): readonly string[] {
+export function trustProblems(
+  number: string,
+  head: string,
+  gh: GhText = runGh,
+  local: ReadonlySet<string> = trustedHere(),
+): readonly string[] {
   const origin = originOf(number, gh);
 
   if (origin.head !== head) return [`Its head is ${origin.head} now, not ${head}: start again.`];
 
-  const { reasons, approved } = trustOf(origin);
+  const { reasons, approved } = trustOf(origin, local);
 
   if (reasons.length === 0 || approved) return [];
 
   return [
     ...reasons,
-    origin.authorId === MAINTAINER.id
-      ? 'A person must look at it. When the commits are theirs, they sign them and push again; otherwise see SECURITY.md.'
+    knownOf(origin.authorId) !== undefined || local.has(origin.authorId)
+      ? 'Ask its author, elsewhere than on GitHub, whether these commits are theirs. If so, they sign them and push again, or another maintainer approves this head; if not, see SECURITY.md.'
       : `A person must read ${head} as potentially malicious (the agent-code-review skill), then approve it on GitHub themselves. An agent never approves.`,
   ];
 }
@@ -328,7 +388,13 @@ if (import.meta.main) {
     for (const number of numbers)
       try {
         const origin = originOf(number);
-        const { reasons, approved } = trustOf(origin);
+        const { reasons, approved } = trustOf(origin, trustedHere());
+
+        const files = readFirst(
+          runGh(['api', '--paginate', `repos/{owner}/{repo}/pulls/${number}/files`, '--jq', '.[].filename'])
+            .split(/\r?\n/)
+            .filter((file) => file !== ''),
+        );
 
         const verdict =
           reasons.length === 0
@@ -340,6 +406,8 @@ if (import.meta.main) {
         process.stdout.write(`#${number} at ${origin.head}: ${verdict}\n`);
 
         for (const reason of reasons) process.stdout.write(`  - ${reason}\n`);
+
+        if (files.length > 0) process.stdout.write(`  Read first, trusted author or not: ${files.join(', ')}\n`);
 
         if (reasons.length > 0 && !approved) process.exitCode = 1;
       } catch (error) {

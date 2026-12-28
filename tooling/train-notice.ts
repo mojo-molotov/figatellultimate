@@ -59,7 +59,7 @@ export const noticeOf = (reasons: readonly string[]): string =>
     ? NOTICE
     : `${NOTICE}
 
-**A maintainer must read it before it boards**, and approve its last commit on GitHub. Every pull request from outside goes through this, and so does a commit whose author nothing proves:
+**A maintainer must read it before it boards**, and approve its last commit on GitHub. A new contributor's pull request always goes through this, and so does a commit whose author nothing proves:
 
 ${reasons.map((reason) => `- ${reason}`).join('\n')}`;
 

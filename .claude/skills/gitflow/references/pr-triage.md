@@ -23,19 +23,21 @@ A fork's pull request and Dependabot's have none, their token cannot write: run 
 
 ## Someone else's pull request
 
-Anybody's but a maintainer's is read as potentially malicious, a regular contributor's included, and by a person before it boards. Start with who made it:
+A stranger's is read as potentially malicious, and by a person before it boards. Trust lifts that approval, never the reading: a friend's account can be stolen. Start with who made it:
 
 ```sh
 node tooling/pr-trust.ts <number>…
 ```
 
-It names an author who is not a maintainer, an account or a commit that borrows a known name, and a commit nothing vouches for (unsigned, not verified, signed by another account). `tooling/train.ts` runs it too, and refuses until a maintainer approved that exact head on GitHub: a push after the approval asks for another.
+It names an author nobody knows, an account or a commit that borrows a known name, a commit nothing vouches for (unsigned, not verified, signed by another account), and the files to read first. `tooling/train.ts` runs it too, and refuses until a maintainer approved that exact head on GitHub: a push after the approval asks for another.
 
 1. Read the diff without checking it out, looking for harm first and for quality after: **agent-code-review**, "Someone else's pull request".
 2. Give the user the reasons, what you found and what you did not read. Away, it goes under "Waiting for the user".
-3. **They approve on GitHub themselves. Never approve for them**, by any command: your approval would bear their name, and pass for a person's.
+3. **They approve a stranger's on GitHub themselves. Never approve it for them**, by any command: your approval would bear their name, and pass for a person's.
 
-On a maintainer's own branch, an unsigned commit is a question for them (a stolen token pushes under their name): they sign it and push again, once they recognize it.
+**A known contributor's** boards without that approval once each commit is signed. An unsigned one is a question for its author, asked elsewhere than on GitHub (a stolen token pushes under their name): they sign it and push again, or another maintainer approves. Its diff still gets steps 1 and 2 when it touches a file to read first.
+
+**The list of trusted accounts grows one person at a time, on each machine**, when the user says so and by their hand: `git config --add figatellultimate.trusted <number>`, the number being `gh api users/<login> --jq .id`. Propose someone after several pull requests read and merged, never on their own request. Such an account approves nobody.
 
 ## Say no
 

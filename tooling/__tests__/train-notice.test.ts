@@ -78,7 +78,7 @@ describe('notify', () => {
 
     expect(notify(SHA, gh)).toEqual(['#7: told again']);
     expect(writes[0]?.join(' ')).toContain('A maintainer must read it before it boards');
-    expect(writes[0]?.join(' ')).toContain('Its author, someone, is not a maintainer');
+    expect(writes[0]?.join(' ')).toContain('Its author, someone, is not a known contributor');
     expect(noticeOf([])).toBe(NOTICE);
   });
 
