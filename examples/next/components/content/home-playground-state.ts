@@ -183,6 +183,7 @@ export function randomizePlaygroundConfig(
  */
 export function renderPlaygroundStarter(config: PlaygroundConfig): string {
   const cleanName = config.siteName.trim().slice(0, 48) || 'My Site';
+  const safeCommentName = JSON.stringify(cleanName).replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
   const slug = slugifySiteName(cleanName);
   const defaultLocale = config.locales === 'en' ? 'en' : 'fr';
 
@@ -209,14 +210,21 @@ export function renderPlaygroundStarter(config: PlaygroundConfig): string {
   return [
     `pnpm create figatellultimate ${slug}`,
     '',
-    `// figatellultimate.config.ts — ${JSON.stringify(cleanName)} (palette: ${config.palette})`,
+    `// figatellultimate.config.ts (${safeCommentName}, palette: ${config.palette})`,
+    "import { join } from 'node:path';",
+    "import { createContentCollectionsSource } from '@figatellultimate/content-collections';",
     `import { ${imports.join(', ')} } from '@figatellultimate/core';`,
     '',
     'export default defineConfig({',
     `  locales: defineLocales({ list: ${localeList}, default: ${JSON.stringify(defaultLocale)} }),`,
+    '  splitRoutes: true,',
     '  collections: {',
     ...collectionLines,
     '  },',
+    '  source: createContentCollectionsSource({',
+    "    configPath: join(import.meta.dirname, 'content-collections.ts'),",
+    '    projectRoot: import.meta.dirname,',
+    '  }),',
     '});',
   ].join('\n');
 }
