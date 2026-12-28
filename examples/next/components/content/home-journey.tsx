@@ -8,8 +8,10 @@ import { HomeCtaStage } from './home-cta-stage';
 import { HomeDialogue } from './home-dialogue';
 import { HomeFinale } from './home-finale';
 import { finaleYear } from './home-finale-state';
+import { HomeIntercomFaq } from './home-intercom-faq';
 import { HomeLogo } from './home-logo';
 import { HomePlayground } from './home-playground';
+import { HomeShowcase } from './home-showcase';
 import { JourneyTracker } from './journey-tracker';
 
 /**
@@ -92,7 +94,12 @@ export function HomeJourney({
             <HomePlayground copy={copy.playground} locale={locale} href={href} />
           </>
         ) : null}
-        {id === 'explore' ? <HomeAiReady copy={copy.aiReady} /> : null}
+        {id === 'explore' ? (
+          <>
+            <HomeShowcase copy={copy.showcase} />
+            <HomeAiReady copy={copy.aiReady} />
+          </>
+        ) : null}
         {id === 'deploy' ? terms : null}
       </>
     ),
@@ -125,7 +132,16 @@ export function HomeJourney({
           ),
         },
         ...stages,
-        { id: 'faq', ...copy.faq, body: children },
+        {
+          id: 'faq',
+          ...copy.faq,
+          body: (
+            <>
+              <HomeIntercomFaq copy={copy.intercomFaq} />
+              {children}
+            </>
+          ),
+        },
         {
           id: 'launch',
           label: copy.launch.label,
