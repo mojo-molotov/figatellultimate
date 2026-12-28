@@ -80,6 +80,7 @@ export const TOOLING_SUITES: Readonly<Record<string, readonly string[]>> = {
     'tooling/__tests__/session-start.test.ts',
     'tooling/__tests__/sessions.test.ts',
     'tooling/__tests__/similarity-check.test.ts',
+    'tooling/__tests__/skill-eval.test.ts',
     'tooling/__tests__/smells.test.ts',
     'tooling/__tests__/styling-breaks.test.ts',
     'tooling/__tests__/translations-report.test.ts',
