@@ -2,6 +2,13 @@
 
 The newest first. An entry holds the question, the prediction as written before the trial, the result with its figures and the command that gives them, the verdict, and what changed because of it. Ten lines at most.
 
+## 2026-12-28: can a reviewer tell when a file is missing?
+
+- **Predicted**: catch all five missing files with zero false alarms on five intact train diffs.
+- **Measured**: [five pinned pairs](https://github.com/mojo-molotov/figatellultimate/issues/1207#issuecomment-8140148071) with the same head and zero simulated findings per pair. Comparing `git diff --no-renames --name-status -z` with `git apply --numstat -z` on the supplied patch caught all five final-file omissions with zero false alarms. The inventory added 65–407 bytes per review.
+- **Controls**: removing a deletion or either side of a rename yielded partial coverage. A generated report alone was skipped. Removing an interior hunk or replacing one byte preserved the paths. Comparing the regenerated patch byte for byte caught both changes.
+- **Keep for follow-up**: distinguish file coverage, patch integrity and evidence of user behavior. No review gate changed.
+
 ## 2026-12-23: what does a second review pass of a train bring?
 
 - **Predicted**: about 30% of what the first finds, and something in at least 6 trains out of 10. Wrong if above half, or in fewer than 3 out of 10.
