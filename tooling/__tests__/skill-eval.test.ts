@@ -45,6 +45,7 @@ describe('offline workflow decisions', () => {
     ['results', { ...reference, results: [reference.results[0], reference.results[0]] }],
     ['results', { ...reference, results: undefined }],
     ['unexpected fields', { ...reference, publish: true }],
+    ['branches, unexpected fields', { ...reference, branches: [0, 0], publish: true }],
   ] as const)('rejects a wrong decision or shape in %s', (field, answer) => {
     const result = run(['--grade'], JSON.stringify(answer));
 
