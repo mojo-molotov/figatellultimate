@@ -95,6 +95,7 @@ export function HomeJourney({
       menu={copy.menu}
       action={copy.action}
       href={href}
+      music={copy.music}
       steps={[
         {
           id: 'intro',

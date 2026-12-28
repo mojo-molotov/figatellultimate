@@ -349,6 +349,27 @@ main:has([data-slot='journey-bar']) {
       transition: opacity 180ms ease-out;
     }
   }
+  [data-slot='journey-bar']:has([data-slot='home-bgm-toggle']) > a:last-child {
+    margin-inline-start: 0;
+  }
+  [data-slot='home-bgm-toggle'] {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid var(--fig-border);
+    border-radius: 2rem;
+    padding: 0.3rem 0.85rem;
+    background: var(--fig-surface);
+    color: var(--fig-fg);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  [data-slot='home-bgm-toggle'][aria-pressed='true'] {
+    border-color: var(--fig-accent);
+  }
   [data-slot='journey-bar'] > [data-hidden='true'] {
     opacity: 0;
     visibility: hidden;
@@ -357,6 +378,11 @@ main:has([data-slot='journey-bar']) {
 @media (forced-colors: active) {
   [data-slot='journey-bar'] > a:first-child::before {
     content: '↑' / '';
+  }
+  [data-slot='home-bgm-toggle'] {
+    border-color: ButtonText;
+    color: ButtonText;
+    background: ButtonFace;
   }
 }
 

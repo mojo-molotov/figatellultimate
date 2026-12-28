@@ -2130,6 +2130,10 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     );
 
     await home.goto(`${base}/docs/installation`, { waitUntil: 'networkidle' });
+    check(
+      (await home.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
+      layout + ': home music toggle appeared on a subpage',
+    );
     await home.locator('[data-slot="navbar-link"][data-home]').click();
     await home.waitForURL((url) => url.pathname === '/');
 
@@ -2152,6 +2156,26 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await home.evaluate(() => window.scrollTo(0, 0));
     await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
     check(!(await bar.locator('a[href="/docs/installation"]').isVisible()), layout + ': action visible over intro');
+
+    const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
+
+    if (layout === 'maquis') {
+      check(
+        (await bgmToggle.getAttribute('aria-pressed')) === 'false' &&
+          (await bgmToggle.getAttribute('data-audio-loaded')) === 'false',
+        layout + ': home music toggle should default muted and unloaded',
+      );
+      await bgmToggle.click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"]');
+      await home.reload({ waitUntil: 'networkidle' });
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="true"]');
+      check(
+        (await home.locator('[data-slot="home-bgm-toggle"]').getAttribute('data-audio-loaded')) === 'false',
+        layout + ': persisted music preference auto-fetched audio before user gesture',
+      );
+      await home.locator('[data-slot="home-bgm-toggle"]').click();
+      await home.waitForSelector('[data-slot="home-bgm-toggle"][aria-pressed="false"]');
+    }
 
     // The button in the first screen, at the tracker breakpoint and on laptops and phones.
     for (const [width, height] of [
@@ -2213,8 +2237,9 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       check(
         (await bar.isVisible()) === width >= 1024 &&
+          (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === (width >= 1024 ? 1 : 0) &&
           (await home.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)),
-        layout + ': unexpected tracker or overflow at ' + String(width),
+        layout + ': unexpected tracker, sound toggle or overflow at ' + String(width),
       );
 
       check(
@@ -2235,7 +2260,16 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
   const compact = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
+  const audioRequests: string[] = [];
+
+  compact.on('request', (request) => {
+    if (request.url().includes('/audio/')) audioRequests.push(request.url());
+  });
   await compact.goto(`${base}/`, { waitUntil: 'networkidle' });
+  check(
+    audioRequests.length === 0 && (await compact.locator('[data-slot="home-bgm-toggle"]').count()) === 0,
+    `/: mobile downloaded audio or rendered music toggle (${JSON.stringify(audioRequests)})`,
+  );
   await compact.locator('[data-slot="navbar-toggle"]').click();
 
   const mobile = await compact.evaluate(() => {

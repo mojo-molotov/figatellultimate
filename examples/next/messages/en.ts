@@ -404,6 +404,10 @@ export const journey = {
   menu: 'Jump to a step',
   action: 'Create my first site',
   hint: 'One command. Runs locally in minutes.',
+  music: {
+    enable: 'Enable music',
+    mute: 'Mute music',
+  },
   intro: {
     label: 'A site you enjoy building',
     title: 'Get your weekends back.',
