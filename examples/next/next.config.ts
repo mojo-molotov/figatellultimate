@@ -42,9 +42,6 @@ const RESPONSE_HEADERS =
 // both modes. next-intl routes by locale.
 const nextConfig: NextConfig = {
   cacheComponents: process.env['CACHE_COMPONENTS'] === '1',
-  env: {
-    NEXT_PUBLIC_BUILD_YEAR: String(new Date().getUTCFullYear()),
-  },
   headers: () => Promise.resolve([{ source: '/:path*', headers: RESPONSE_HEADERS }]),
   redirects: () => Promise.resolve(toNextRedirects(redirects)),
   images: FIGATELLULTIMATE_IMAGES,
