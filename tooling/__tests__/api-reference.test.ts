@@ -94,6 +94,8 @@ describe('api-reference generator', () => {
 
     expect(markdown).toContain('## `one`');
     expect(markdown).not.toContain('## `two`');
+    expect(markdown).toContain('| `Alias` | `type` | - |');
+    expect(markdown).not.toContain('\u2014');
     expect(markdown).toContain('| `greet` | `function` | Formats a greeting, `a \\| b`. |');
     expect(markdown).toContain("#### Example: `greet`\n\n```ts\nexport const shown = greet('Ada');\n```");
   });

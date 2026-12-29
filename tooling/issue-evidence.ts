@@ -80,7 +80,7 @@ export function evidenceMarkdown(review: Review, input: unknown) {
   const pending: string[] = [];
 
   for (const [index, row] of proof.items.entries()) {
-    const line = `- ${row.criterion} **(${row.kind})** ${row.evidence.trim() || 'Evidence required'}`;
+    const line = `- ${row.criterion} **(${row.kind})**: ${row.evidence.trim() || 'Evidence required'}`;
 
     if (rows[index]?.evidence) verified.push(line);
     else pending.push(line);

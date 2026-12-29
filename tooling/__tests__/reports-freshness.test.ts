@@ -219,6 +219,8 @@ describe('reports-freshness', () => {
     const formatted = formatFreshnessReport(result);
 
     expect(formatted).toContain('[arch-graphs] metadata');
+    expect(formatted).toContain(' | expected: ');
+    expect(formatted).not.toContain('\u2014');
     expect(formatted).toContain('run=12, commit=abc1234');
     expect(formatted).toContain('run=11, commit=old9999');
   });
