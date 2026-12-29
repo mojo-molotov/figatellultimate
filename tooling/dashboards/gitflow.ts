@@ -245,12 +245,12 @@ const GITFLOW_STYLE = `
 .flow-card h3{margin:0;font:600 15.5px/1.4 var(--sans)}
 .flow-facts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .flow-card h4{margin:20px 0 10px;font:600 13px var(--sans);color:var(--muted)}
-.flow-list{margin:0;padding:0;list-style:none}
-.flow-list li{padding:7px 0;border-bottom:1px solid var(--border-soft);font-size:14px;line-height:1.45}
+.flow-list{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:8px;margin:0;padding:0;list-style:none}
+.flow-list li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;overflow-wrap:anywhere;padding:7px 0;border-bottom:1px solid var(--border-soft);font-size:14px;line-height:1.45}
 .flow-list li:last-child{border-bottom:0}
-.flow-list a{font:500 13px var(--mono);margin-right:8px}
+.flow-list a{font:500 13px var(--mono);justify-self:start}
 .flow-card a,.flow-list a{text-decoration:underline;text-underline-offset:3px}
-.flow-list .muted{display:block;font-size:13px}
+.flow-list .muted{grid-column:2;font-size:13px}
 .flow-card summary,.flow-more summary{min-height:40px;display:flex;align-items:center;gap:8px;cursor:pointer;font:500 14px var(--sans)}
 .flow-card summary::before,.flow-more summary::before{content:'▸';color:var(--muted)}
 .flow-card [open]>summary::before,.flow-more[open]>summary::before{content:'▾'}
@@ -580,7 +580,7 @@ function flowList<T extends Pick<FlowStep, 'number' | 'title'>>(
     const item = rt.el('li');
     const said = note(step);
 
-    item.append(flowLink(rt, step.number), step.title);
+    item.append(flowLink(rt, step.number), rt.el('span', 'flow-title', step.title));
 
     if (said !== '') item.append(rt.el('span', 'muted', said));
 
@@ -1098,7 +1098,7 @@ function mountFlowOverview(rt: DashRuntime, raw: unknown): void {
 
     item.append(
       flowLink(rt, number),
-      rt.s(rt.f(oddity, 'what')),
+      rt.el('span', 'flow-title', rt.s(rt.f(oddity, 'what'))),
       rt.el('span', 'muted', steps.find((step) => step.number === number)?.title ?? ''),
     );
     list.append(item);
