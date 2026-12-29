@@ -201,7 +201,7 @@ export function formatApiReferenceMarkdown(packages: readonly PackageApiDoc[]): 
       lines.push('| Export | Kind | Description |', '| --- | --- | --- |');
 
       for (const symbol of entry.symbols) {
-        const desc = symbol.summary === '' ? '—' : symbol.summary.replaceAll('|', '\\|');
+        const desc = symbol.summary === '' ? '-' : symbol.summary.replaceAll('|', '\\|');
 
         lines.push(`| \`${symbol.name}\` | \`${symbol.kind}\` | ${desc} |`);
       }

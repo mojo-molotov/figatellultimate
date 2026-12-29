@@ -137,6 +137,8 @@ describe('project-audit', () => {
     const markdown = formatProjectAuditMarkdown(floating);
 
     expect(markdown).toContain('## Projects missing repository link');
+    expect(markdown).toContain('Project #9 (Floating board), linked: none');
+    expect(markdown).not.toContain('\u2014');
     expect(markdown).toContain('gh project link 9 --owner mojo-molotov --repo figatellultimate');
   });
 });
