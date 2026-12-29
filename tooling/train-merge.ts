@@ -128,7 +128,7 @@ export function reviewRecordsIn(bodies: readonly string[]): readonly ReviewRecor
       const head = (fields.get('head') ?? '').replaceAll('`', '').toLowerCase();
       const reviewer = fields.get('reviewer') ?? '';
       const rawFindings = fields.get('findings') ?? '';
-      const verdict = fields.get('verdict') ?? '';
+      const verdict = (fields.get('verdict') ?? '').replaceAll('`', '').toLowerCase();
 
       if (
         pass === '' ||
@@ -350,7 +350,7 @@ export function reviewProblems(
 
     if (!allowed.includes(record.verdict))
       problems.push(
-        `Pass ${record.pass} has verdict "${record.verdict}" for ${String(record.findings)} findings. Expected ${allowed.join(' or ')}.`,
+        `Pass ${record.pass} has verdict "${record.verdict}" for ${String(record.findings)} findings in ${record.ref ?? 'review-record/v1'}. Expected ${allowed.join(' or ')}.`,
       );
 
     if (previous !== undefined && previous !== record.findings)

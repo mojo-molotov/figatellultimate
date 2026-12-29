@@ -380,6 +380,7 @@ function batchProblems(
 ): readonly string[] {
   const added = commitsBetween(gh, 'dev', head).commits;
   const reviewed = sectionOf(body, 'Tests reviewed');
+  const lessonLines = sectionOf(body, 'Lessons');
   const notGreenLines = sectionOf(body, 'Not green');
   const macosLines = notGreenLines.filter((line) => /^(?:[-*]\s+)?`macos\.yml`:\s*\S/.test(line));
   const aside = notGreenLines.flatMap((line) => /^(?:[-*]\s+)?`([^`]+)`:\s*\S/.exec(line)?.[1] ?? []);
@@ -403,9 +404,12 @@ function batchProblems(
       : [
           `It carries what dev does not hold (${added.map(({ subject }) => subject).join('; ')}): fix it in dev, and start the batch again.`,
         ]),
-    ...reviewed.filter((line) => line.includes('(review pending)')).map((line) => `Unreviewed test: ${line}`),
+    ...reviewed.filter((line) => /\(review\s+pending\)/i.test(line)).map((line) => `Unreviewed test: ${line}`),
+    ...lessonLines
+      .filter((line) => /<skill\|rule\|test\|none>|\(pending:/i.test(line))
+      .map((line) => `Unfinished lesson: ${line}`),
     ...notGreenLines
-      .filter((line) => line.includes('(replace with reason or local-proof)'))
+      .filter((line) => /\(replace\s+with\s+reason\s+or\s+local-proof\)/i.test(line))
       .map((line) => `Missing workflow explanation: ${line}`),
     ...(reviewed.length > 0
       ? []
