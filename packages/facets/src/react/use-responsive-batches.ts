@@ -28,7 +28,16 @@
  *     - A failed batch stays `'error'` until `retry` loads it.
  *     - Back to a phone's list, its batches and its place are restored; a link opens the next page at its top.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
 
 import { useMedia } from './media.js';
 import { useBatchRestoration, type RestoreOutcome } from './use-batch-restoration.js';
@@ -152,7 +161,9 @@ export function useResponsiveBatches<T>(options: ResponsiveBatchesOptions<T>): R
   // A new identity also invalidates requests from the first visit if the component returns to the same URLs.
   const activeList = useRef({ key: urlsKey });
 
-  useEffect(() => {
+  // The new controls can receive input before passive effects run. Accept their requests
+  // as soon as the list commits, while still rejecting responses from its predecessor.
+  useLayoutEffect(() => {
     if (activeList.current.key === urlsKey) return;
 
     activeList.current = { key: urlsKey };
