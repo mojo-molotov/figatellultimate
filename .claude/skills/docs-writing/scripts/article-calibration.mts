@@ -161,7 +161,9 @@ function main(): void {
   });
 
   if (values.spec === undefined || values.spec.trim() === '') {
-    process.stderr.write('Usage: node tooling/article-calibration.ts --spec <calibration.json> [--draft <file>]\n');
+    process.stderr.write(
+      'Usage: node .claude/skills/docs-writing/scripts/article-calibration.mts --spec <calibration.json> [--draft <file>]\n',
+    );
     process.exitCode = 1;
 
     return;

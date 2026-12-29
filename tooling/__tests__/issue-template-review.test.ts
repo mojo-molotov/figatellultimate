@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { reviewTemplate } from '../issue-template-review.ts';
+import { reviewTemplate } from '../../.claude/skills/backlog-authoring/scripts/issue-template-review.mts';
 
 const sample = (number: number) => ({
   number,

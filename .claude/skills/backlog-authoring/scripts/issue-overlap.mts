@@ -1,7 +1,7 @@
 /** Read-only triage shortlist. Shared phrases identify candidates for a human comparison of outcomes. */
 import { readFileSync } from 'node:fs';
 import * as v from 'valibot';
-import { checkSourceOverlap } from './similarity-check.ts';
+import { checkSourceOverlap } from './similarity-check.mts';
 
 const record = v.object({
   number: v.number(),
@@ -74,7 +74,10 @@ export function issueCandidates(pool: readonly Issue[], candidate: number | stri
 if (import.meta.main) {
   const [path, input] = process.argv.slice(2);
 
-  if (!path || !input) throw new Error('Usage: node tooling/issue-overlap.ts pool.jsonl NUMBER_OR_DRAFT');
+  if (!path || !input)
+    throw new Error(
+      'Usage: node .claude/skills/backlog-authoring/scripts/issue-overlap.mts pool.jsonl NUMBER_OR_DRAFT',
+    );
 
   const pool = readFileSync(path, 'utf8')
     .split(/\r?\n/)

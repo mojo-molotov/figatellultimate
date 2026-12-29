@@ -16,7 +16,7 @@ For a broader search, save the paginated results outside the repository. The CLI
 ```sh
 pool=$(mktemp)
 gh api --paginate 'repos/{owner}/{repo}/issues?state=all&per_page=100' --jq '.[] | select(.pull_request == null) | {number,title,body,state,html_url}' > "$pool"
-node tooling/issue-overlap.ts "$pool" "$candidate"
+node .claude/skills/backlog-authoring/scripts/issue-overlap.mts "$pool" "$candidate"
 ```
 
 ## Compare outcomes
