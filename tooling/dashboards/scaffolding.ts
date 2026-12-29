@@ -58,7 +58,7 @@ function treeViews(logs: readonly ScaffoldLog[]): TreeViews | undefined {
 }
 
 const SCAFFOLD_STYLE = `
-.sc-filters{padding-block:8px 24px}
+.panel>.sc-filters{padding-block:8px 24px}
 .sc-grid{display:grid;gap:var(--gutter)}
 .sc-grid>*,.sc-steps>*,.sc-logs>*,.sc-step>*{min-width:0}
 .sc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
@@ -312,7 +312,6 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
     const summaryCard = rt.el('section', 'card');
 
-    summaryCard.id = 'scaffolding-summary';
     summaryCard.append(rt.el('h2', undefined, 'Results by scenario'));
     const wrap = rt.el('div', 'table-wrap');
 

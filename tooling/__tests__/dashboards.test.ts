@@ -1188,6 +1188,10 @@ describe('custom report dashboards', () => {
 
     let interactiveCount = 0;
     let staticCount = 0;
+    let backChecks = 0;
+    let pushChecks = 0;
+    let arrowChecks = 0;
+    let modifiedClickChecks = 0;
 
     for (const [family, html] of pages) {
       expectDashboardRules(html);
@@ -1203,10 +1207,32 @@ describe('custom report dashboards', () => {
       });
 
       const scrollCalls: ScrollToOptions[] = [];
+      const pushedHashes: string[] = [];
+      const replacedHashes: string[] = [];
+      let tabEvents = 0;
 
       win.scrollTo = (arg: ScrollToOptions | number) => {
         if (typeof arg === 'object') scrollCalls.push(arg);
       };
+
+      const origPushState = win.history.pushState.bind(win.history);
+      const origReplaceState = win.history.replaceState.bind(win.history);
+
+      win.history.pushState = (state, title, url) => {
+        if (typeof url === 'string') pushedHashes.push(url);
+
+        origPushState(state, title, url);
+      };
+
+      win.history.replaceState = (state, title, url) => {
+        if (typeof url === 'string') replacedHashes.push(url);
+
+        origReplaceState(state, title, url);
+      };
+
+      win.addEventListener('dash:tab', () => {
+        tabEvents += 1;
+      });
 
       try {
         win.document.write(html);
@@ -1216,24 +1242,47 @@ describe('custom report dashboards', () => {
 
         expect(cards.length, family).toBeGreaterThan(0);
 
+        const tabs = [...win.document.querySelectorAll('[role="tab"]')];
+
+        if (tabs.length >= 2) {
+          const pushesBeforeArrow = pushedHashes.length;
+          const replacesBeforeArrow = replacedHashes.length;
+
+          tabs[0]?.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+          expect(pushedHashes.length, `${family} arrow key does not push history`).toBe(pushesBeforeArrow);
+          expect(replacedHashes.length, `${family} arrow key replaces history`).toBeGreaterThan(replacesBeforeArrow);
+          tabs[1]?.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+          arrowChecks += 1;
+        }
+
         for (const card of cards) {
           if (card instanceof win.HTMLAnchorElement) {
             interactiveCount += 1;
             const view = card.dataset['view'];
             const targetId = card.dataset['target'];
             const arrow = card.querySelector('.kpi-arrow');
-            const sr = card.querySelector('.sr-only');
+            const spoken = card.querySelector('.spoken');
 
             expect(view, `${family} card view`).toBeTruthy();
             expect(targetId, `${family} card target`).toBeTruthy();
             expect(card.getAttribute('href'), `${family} card href`).toBe(`#${targetId ?? ''}`);
+            expect(card.hasAttribute('title'), `${family} card avoids duplicate title`).toBe(false);
             expect(arrow?.textContent, `${family} arrow`).toBe('↓');
             expect(arrow?.getAttribute('aria-hidden'), `${family} arrow hidden`).toBe('true');
-            expect(sr?.textContent, `${family} accessible destination`).toContain(', go to ');
+            expect(spoken?.textContent, `${family} accessible destination`).toContain(', go to ');
+
+            if (modifiedClickChecks === 0) {
+              const modEvent = new win.MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
+
+              card.dispatchEvent(modEvent);
+              expect(modEvent.defaultPrevented, `${family} modified KPI click preserves default`).toBe(false);
+              modifiedClickChecks += 1;
+            }
 
             const prevHash = win.location.hash;
             const prevTab = win.document.querySelector('[role="tab"][aria-selected="true"]')?.id;
             const beforeCount = scrollCalls.length;
+            const pushesBeforeClick = pushedHashes.length;
 
             card.click();
 
@@ -1254,12 +1303,21 @@ describe('custom report dashboards', () => {
             expect(scrollCalls.at(-1)?.behavior, `${family}:${targetId ?? ''} instant scroll`).toBe('instant');
 
             if (prevHash !== `#${targetId ?? ''}` && prevTab !== undefined) {
-              win.history.replaceState(null, '', prevHash);
+              expect(pushedHashes.length, `${family}:${targetId ?? ''} pushes history`).toBe(pushesBeforeClick + 1);
+              expect(pushedHashes.at(-1), `${family}:${targetId ?? ''} pushed hash`).toBe(`#${targetId ?? ''}`);
+              pushChecks += 1;
+
+              origReplaceState(null, '', prevHash);
+              const eventsBeforeBack = tabEvents;
+
               win.dispatchEvent(new win.PopStateEvent('popstate'));
+              win.dispatchEvent(new win.HashChangeEvent('hashchange'));
+              expect(tabEvents, `${family}:${targetId ?? ''} popstate+hashchange runs once`).toBe(eventsBeforeBack + 1);
               expect(
                 win.document.getElementById(prevTab)?.getAttribute('aria-selected'),
                 `${family}:${targetId ?? ''} back restores tab`,
               ).toBe('true');
+              backChecks += 1;
             }
           } else {
             staticCount += 1;
@@ -1274,5 +1332,9 @@ describe('custom report dashboards', () => {
 
     expect(interactiveCount).toBeGreaterThanOrEqual(30);
     expect(staticCount).toBeGreaterThanOrEqual(2);
+    expect(arrowChecks).toBeGreaterThanOrEqual(8);
+    expect(modifiedClickChecks).toBe(1);
+    expect(pushChecks).toBeGreaterThanOrEqual(30);
+    expect(backChecks).toBeGreaterThanOrEqual(30);
   });
 });

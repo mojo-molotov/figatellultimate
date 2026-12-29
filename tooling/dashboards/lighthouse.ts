@@ -905,24 +905,23 @@ export function renderLighthouseDashboard(
     };
   });
 
-  const hasAverages = rows.length > 0;
   const hasBelow90 = rows.some((r) => (r.perf ?? 100) < 90 || (r.a11y ?? 100) < 90 || (r.bp ?? 100) < 90);
 
   const kpis: DashboardKpi[] = [
     {
       label: 'Average performance',
-      ...(hasAverages
-        ? { tab: 'overview', target: 'lighthouse-averages', targetLabel: 'Desktop and mobile averages' }
-        : {}),
+      tab: 'overview',
+      target: 'lighthouse-averages',
+      targetLabel: 'Desktop and mobile averages',
       value: avgPerf === null ? 'n/a' : String(Math.round(avgPerf)),
       tone: avgPerf === null ? 'neutral' : avgPerf >= 90 ? 'ok' : 'warn',
       sub: 'Desktop & mobile',
     },
     {
       label: 'Average accessibility',
-      ...(hasAverages
-        ? { tab: 'overview', target: 'lighthouse-averages', targetLabel: 'Desktop and mobile averages' }
-        : {}),
+      tab: 'overview',
+      target: 'lighthouse-averages',
+      targetLabel: 'Desktop and mobile averages',
       value: avgA11y === null ? 'n/a' : String(Math.round(avgA11y)),
       tone: avgA11y === null ? 'neutral' : avgA11y >= 90 ? 'ok' : 'warn',
     },
@@ -938,9 +937,7 @@ export function renderLighthouseDashboard(
       label: 'Performance below 90',
       ...(hasBelow90
         ? { tab: 'overview', target: 'lighthouse-below-90', targetLabel: 'Scores below 90' }
-        : rows.length > 0
-          ? { tab: 'matrix', target: 'lighthouse-matrix', targetLabel: 'Scores and Web Vitals by page' }
-          : {}),
+        : { tab: 'matrix', target: 'lighthouse-matrix', targetLabel: 'Scores and Web Vitals by page' }),
       value: avgPerf === null ? 'n/a' : String(below90),
       tone: avgPerf === null ? 'neutral' : below90 === 0 ? 'ok' : 'bad',
       sub: `${String(findings.length)} findings, ${String(images.length)} images`,
