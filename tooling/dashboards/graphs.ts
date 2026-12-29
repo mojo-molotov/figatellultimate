@@ -1281,11 +1281,14 @@ function drawPackageFileSvg(
 
 function graphUrlParams(): { readonly graph: string; readonly node: string; readonly tab: string } {
   const params = new URLSearchParams(window.location.search);
+  const raw = window.location.hash.slice(1);
+  const panel = raw.length > 0 ? document.getElementById(raw)?.closest<HTMLElement>('[role="tabpanel"]') : null;
+  const tab = panel?.id.startsWith('panel-') ? panel.id.slice(6) : raw;
 
   return {
     graph: params.get('graph') ?? '',
     node: params.get('node') ?? '',
-    tab: window.location.hash.slice(1),
+    tab,
   };
 }
 
@@ -1298,7 +1301,15 @@ function setGraphUrlParams(tab: string, graph: string, node: string, replace: bo
   if (node.length > 0) url.searchParams.set('node', node);
   else url.searchParams.delete('node');
 
-  url.hash = tab;
+  const currentHash = window.location.hash.slice(1);
+
+  const currentPanel =
+    currentHash.length > 0 ? document.getElementById(currentHash)?.closest<HTMLElement>('[role="tabpanel"]') : null;
+
+  const currentTab = currentPanel?.id.startsWith('panel-') ? currentPanel.id.slice(6) : currentHash;
+
+  url.hash = currentTab === tab && currentHash.length > 0 ? currentHash : tab;
+
   const next = `${url.pathname}${url.search}${url.hash}`;
   const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
