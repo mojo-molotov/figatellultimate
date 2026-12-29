@@ -31,8 +31,8 @@
  * user's to decide.
  */
 import { spawnSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 
@@ -217,12 +217,75 @@ const canonicalPath = (target: string): string => {
   return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
 };
 
+const worktrees = (): string[] =>
+  run('git', 'worktree', 'list', '--porcelain', '-z')
+    .split('\0')
+    .filter((field) => field.startsWith('worktree '))
+    .map((field) => field.slice('worktree '.length));
+
+// A rebase detaches HEAD. for-each-ref can then show the branch as unused.
+function rebasing(): Set<string> {
+  const common = run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').trimEnd();
+  const names = new Set<string>();
+
+  for (const dir of [common, ...linkedGitDirectories(common)]) {
+    for (const backend of ['rebase-merge', 'rebase-apply']) {
+      const file = join(dir, backend, 'head-name');
+
+      if (existsSync(file))
+        names.add(
+          readFileSync(file, 'utf8')
+            .trimEnd()
+            .replace(/^refs\/heads\//, ''),
+        );
+    }
+  }
+
+  return names;
+}
+
+function linkedGitDirectories(common: string): string[] {
+  const folder = join(common, 'worktrees');
+
+  return existsSync(folder) ? readdirSync(folder).map((name) => join(folder, name)) : [];
+}
+
+function refusal(folder: string, paths: readonly string[]): string | undefined {
+  const prefix = canonicalPath(folder) + sep;
+  const inner = paths.find((path) => canonicalPath(path).startsWith(prefix));
+
+  if (inner !== undefined) return 'nested worktree: ' + inner;
+
+  const status = run(
+    'git',
+    '-C',
+    folder,
+    'status',
+    '--porcelain=v1',
+    '-z',
+    '--ignored=matching',
+    '--untracked-files=all',
+  );
+
+  const unsafe = status
+    .split('\0')
+    .filter(
+      (entry) =>
+        entry !== '' &&
+        !/^!! (?:node_modules|\.turbo|packages\/[^/]+\/(?:node_modules|dist|\.turbo)|examples\/next\/(?:node_modules|\.next|\.turbo|\.figatellultimate))\/$/.test(
+          entry,
+        ),
+    );
+
+  return unsafe.length === 0 ? undefined : 'worktree contains ' + unsafe.join(', ');
+}
+
 /**
  * Classifies merged branches currently checked out in linked worktrees so `--worktrees --delete` removes only clean
  * linked worktrees outside the active checkout and main worktree.
  *
  * @param verdicts - Verdicts produced by `judgeBranches`.
- * @param isClean - Returns `true` when the given worktree path has a clean `git status --porcelain`.
+ * @param isClean - Returns `true` when the given worktree path has no work to preserve, or a refusal reason.
  * @param protectedRoots - Current checkout top-level (and main worktree root), never removed.
  * @returns One plan entry per merged branch held by a linked worktree.
  *
@@ -231,7 +294,7 @@ const canonicalPath = (target: string): string => {
  */
 export function planWorktreeCleanup(
   verdicts: readonly Verdict[],
-  isClean: (worktreePath: string) => boolean,
+  isClean: (worktreePath: string) => boolean | string,
   protectedRoots: string | readonly string[],
 ): readonly WorktreePlan[] {
   const roots = new Set((typeof protectedRoots === 'string' ? [protectedRoots] : protectedRoots).map(canonicalPath));
@@ -257,8 +320,9 @@ export function planWorktreeCleanup(
         branch: entry.name,
         sha: entry.sha,
         worktree: entry.worktree,
-        removable: clean,
-        reason: clean ? 'clean merged worktree' : 'worktree has uncommitted changes',
+        removable: clean === true,
+        reason:
+          typeof clean === 'string' ? clean : clean ? 'clean merged worktree' : 'worktree has uncommitted changes',
       },
     ];
   });
@@ -281,22 +345,21 @@ function main(options: {
     JSON.parse(run('gh', 'pr', 'list', '--state', 'all', '--limit', '10000', '--json', fields)),
   );
 
-  const verdicts = judgeBranches(readBranches(), pulls, holds);
+  const active = rebasing();
 
-  const isCleanWorktree = (worktreePath: string): boolean => {
-    const res = spawnSync('git', ['-C', worktreePath, 'status', '--porcelain'], { encoding: 'utf8' });
+  const verdicts = judgeBranches(readBranches(), pulls, holds).map((entry) =>
+    entry.on === 'machine' && active.has(entry.name)
+      ? { ...entry, verdict: 'look' as const, why: 'rebase in progress' }
+      : entry,
+  );
 
-    return res.status === 0 && res.stdout.trim() === '';
-  };
-
-  const toplevel = run('git', 'rev-parse', '--show-toplevel').trim();
-
-  const mainWorktree = lines(run('git', 'worktree', 'list', '--porcelain'))
-    .find((line) => line.startsWith('worktree '))
-    ?.slice('worktree '.length);
+  const paths = worktrees();
+  const isCleanWorktree = (folder: string) => refusal(folder, paths) ?? true;
+  const toplevel = run('git', 'rev-parse', '--show-toplevel').trimEnd();
+  const mainWorktree = paths[0];
 
   const protectedRoots = mainWorktree === undefined ? [toplevel] : [toplevel, mainWorktree];
-  const worktreePlans = options.worktrees ? planWorktreeCleanup(verdicts, isCleanWorktree, protectedRoots) : [];
+  const worktreePlans = options.worktrees ? [...planWorktreeCleanup(verdicts, isCleanWorktree, protectedRoots)] : [];
   const removableByBranch = new Map(worktreePlans.filter((plan) => plan.removable).map((plan) => [plan.branch, plan]));
   const hooksOk = options.checkHooks ? areHooksOurs(process.cwd()) : null;
 
@@ -311,6 +374,36 @@ function main(options: {
   for (const { name, on, sha, verdict, why } of verdicts) {
     const removableWorktree = on === 'machine' ? removableByBranch.get(name) : undefined;
     const isDeleted = options.isDeleting && (verdict === 'dead' || removableWorktree !== undefined);
+
+    if (isDeleted && on === 'machine') {
+      const folder = removableWorktree?.worktree;
+
+      const changed =
+        run('git', 'for-each-ref', '--format=%(objectname) %(worktreepath)', 'refs/heads/' + name).replace(
+          /\r?\n$/,
+          '',
+        ) !==
+        sha + ' ' + (folder ?? '');
+
+      const reason = rebasing().has(name)
+        ? 'rebase in progress'
+        : changed
+          ? 'branch or checkout changed'
+          : folder === undefined
+            ? undefined
+            : refusal(folder, worktrees());
+
+      if (reason !== undefined) {
+        if (removableWorktree !== undefined)
+          worktreePlans[worktreePlans.indexOf(removableWorktree)] = { ...removableWorktree, removable: false, reason };
+
+        results.push({ name, on, verdict: 'look', why: reason, deleted: false });
+
+        if (!options.json) process.stdout.write('kept ' + name + ': ' + reason + '\n');
+
+        continue;
+      }
+    }
 
     if (isDeleted && removableWorktree !== undefined) {
       run('git', 'worktree', 'remove', removableWorktree.worktree);
