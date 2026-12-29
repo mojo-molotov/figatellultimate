@@ -11,7 +11,7 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 | `/` | Home page, hero/backdrop, navbar, footer, initial critical path |
 | `/docs` | Paginated section hub (`NextSectionList`), desktop `<link rel="preload" media>`, lazy pagination fallbacks |
 | `/archive` | Chronological archive (`NextArchiveList`), desktop pagination + "Show all" toggle, mobile scroll batches |
-| `/blog/maquis/corsicamon` | Faceted blog listing (`BlogListingView`), card thumbnails (`256w` desktop / `750w` mobile), author avatars |
+| `/blog/maquis/corsicamon` | Faceted blog listing (`BlogListingView`), card thumbnails (`256w` desktop / `828w` mobile), author avatars |
 | `/blog/academy/typescript/first-lesson-on-strict-types` | Article layout, series box and pager, TOC, related posts |
 
 ## Method
@@ -46,19 +46,19 @@ Each default route exercises a distinct layout and loading pattern of `examples/
 
 3. **Triage non-perfect audits.**
    - **Real regression:** any `CLS > 0`, `A11y < 100`, `SEO < 100`, `BP < 100`, `imgWastedKiB > 0`, or desktop `LCP` / `TBT` spike. Inspect the raw JSON in `--out` to pinpoint the exact DOM element or network request.
-   - **Noise / known trade-offs:** cold-start network jitter (e.g. a single `0.7 s` LCP on `/archive` giving `Perf 99`) or minor AVIF `q=75` compression hints (`~7–8 kB`) on `750w` mobile covers. Check `lighthouse-known-findings.md` before changing code.
+   - **Noise / known trade-offs:** cold-start network jitter (e.g. a single `0.7 s` LCP on `/archive` giving `Perf 99`) or minor AVIF `q=75` compression hints (`~7–8 kB`) on `828w` mobile covers. Check `lighthouse-known-findings.md` before changing code.
 
 4. **Fix and re-verify locally.**
    - Apply the fix in the owning package (`packages/ui`, `packages/facets`, `packages/themes`, `packages/next16`) or `examples/next`.
    - Rebuild the touched packages, run `pnpm --filter figatellultimate-example-next example:build`, start `next start`, and re-run `lighthouse-run.mts --origin http://localhost:<port>` on the affected routes.
    - Confirm `example:verify` and check that the HTML and JavaScript gzip sizes stay within the budgets of `examples/next/scripts/load-test.ts` (read them there: they move with the design).
 
-5. **Report concisely.** Share the Markdown table, the downloaded image widths (`w=256` desktop / `w=750` mobile), and any remaining non-perfect audits with a one-line verdict.
+5. **Report concisely.** Share the Markdown table, the downloaded image widths (`w=256` desktop / `w=828` mobile), and any remaining non-perfect audits with a one-line verdict.
 
 ## Guardrails
 
 - Never run Lighthouse against `next dev`: dev bundles, unminified React, and HMR invalidate every metric.
-- Keep `imageSizes` and `deviceSizes` disjoint in `FIGATELLULTIMATE_IMAGES` (`packages/next16/src/config.ts`): Next.js concatenates both into `srcset` without deduplicating. Every site using the package gets a change made there.
+- Keep `imageSizes` and `deviceSizes` disjoint in `FIGATELLULTIMATE_IMAGES` (`packages/next16/src/config.ts`): Next.js concatenates both into `srcset` without deduplicating. Every site using the package gets a change made there, except the example: it sets its own two lists in `examples/next/next.config.ts`, disjoint as well.
 - Never strip `'unsafe-inline'` from the CSP of `createSecurityHeaders` (same file) without verifying 100 % SSG compatibility with Next.js 16 inline RSC payload scripts.
 - Keep the HTML and JSON reports in a temporary directory locally or in the GitHub Actions artifact.
 
