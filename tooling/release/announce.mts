@@ -114,7 +114,11 @@ export function announcementOf(
   const left = changes.length - listed.length;
   const count = packages.length === 1 ? 'One package is' : `${String(packages.length)} packages are`;
 
-  const handles = creditedHandles(trailers);
+  // Older changesets may put the standard thank-you in the paragraph we publish.
+  const handles = creditedHandles(trailers).filter(
+    (handle) =>
+      !listed.some(({ text }) => text.toLowerCase().includes(`thanks to ${handle.toLowerCase()} for the review.`)),
+  );
   const body = [
     `${count} out on npm.`,
     listed

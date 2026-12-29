@@ -134,3 +134,17 @@ it('collects trailers after the previous package tag, including the current rele
     'Reviewed-by: @Ada',
   ]);
 });
+
+it.each([' ', '\n\n  '])('thanks a reviewer once across a changeset and trailer with separator %j', (separator) => {
+  const change = `Fixes pagination.${separator}Thanks to @Ada for the review.`;
+
+  const { body } = announcementOf(
+    [released('core', '1.0.0', list('Patch', change))],
+    true,
+    'Reviewed-by: @ada\nReported-by: @Ben',
+  );
+
+  expect(body).toContain('Fixes pagination.');
+  expect(body.match(/@ada/gi)).toHaveLength(1);
+  expect(body).toContain('@Ben');
+});
