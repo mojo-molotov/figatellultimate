@@ -126,6 +126,8 @@ function mountBenchOverview(rt: DashRuntime, raw: unknown): void {
 
   const shareCard = rt.el('section', 'card');
 
+  shareCard.id = 'benchmarks-time-by-tool';
+
   shareCard.append(
     rt.el('h2', undefined, 'Time by tool'),
     rt.el('p', 'card-note', 'Mean time of each tool, as a share of all the steps run one after the other.'),
@@ -456,6 +458,8 @@ function mountBenchDuration(rt: DashRuntime, raw: unknown): void {
   }
 
   const card = rt.el('section', 'card');
+
+  card.id = 'benchmarks-variation';
   const head = rt.el('div', 'card-head');
   const ctls = rt.el('div', 'controls');
   const search = rt.search('Filter steps');
@@ -847,6 +851,7 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
   if (memPanel !== null) {
     const card = rt.el('section', 'card');
 
+    card.id = 'benchmarks-memory';
     card.append(rt.el('h2', undefined, 'Peak memory by step'));
     const byM = [...steps].sort((a, b) => b.peakBytes - a.peakBytes);
     const maxM = Math.max(1, ...byM.map((x) => x.peakBytes));
@@ -872,6 +877,8 @@ function mountBenchMemoryAndProfiles(rt: DashRuntime, raw: unknown): void {
 
   if (profPanel !== null) {
     const card = rt.el('section', 'card');
+
+    card.id = 'benchmarks-profiles';
     const head = rt.el('div', 'card-head');
     const ctls = rt.el('div', 'controls');
     let kindFilter = 'all';
@@ -979,6 +986,8 @@ function mountBenchTrends(rt: DashRuntime, raw: unknown): void {
     const last = values.at(-1) ?? -1;
     const before = values.at(-2) ?? -1;
     const card = rt.el('section', 'card');
+
+    card.id = `benchmarks-trend-${key}`;
     const header = rt.el('div', 'trend-stat');
 
     header.append(rt.el('strong', 'mono', format(rt.f(current, key), scale, unit)));
@@ -1193,19 +1202,32 @@ export function renderBenchmarksDashboard(
     {
       label: 'Time of all steps',
       tab: 'duration',
+      target: 'benchmarks-variation',
+      targetLabel: 'Variation between runs',
       value: totalMs > 0 ? fmtSec(totalMs) : 'n/a',
       sub: `${String(steps.length)} steps`,
     },
     {
       label: 'figatellultimate build',
       tab: history.length >= 2 ? 'trends' : 'duration',
+      target: history.length >= 2 ? 'benchmarks-trend-coldMs' : 'benchmarks-variation',
+      targetLabel: history.length >= 2 ? 'Cold build median' : 'Variation between runs',
       value: figCold === undefined || figCold.medianMs <= 0 ? 'n/a' : fmtSec(figCold.medianMs),
       sub: 'Cold median',
     },
-    { label: 'Peak memory', tab: 'memory', value: peakMem > 0 ? fmtMib(peakMem) : 'n/a', sub: 'Highest of all steps' },
+    {
+      label: 'Peak memory',
+      tab: 'memory',
+      target: 'benchmarks-memory',
+      targetLabel: 'Peak memory by step',
+      value: peakMem > 0 ? fmtMib(peakMem) : 'n/a',
+      sub: 'Highest of all steps',
+    },
     {
       label: 'V8 profiles',
       tab: 'profiles',
+      target: 'benchmarks-profiles',
+      targetLabel: 'Flame graphs',
       value: String(profiles.length),
       sub: `${String(profiles.filter((p) => p.kind === 'cpu').length)} CPU, ${String(profiles.filter((p) => p.kind === 'heap').length)} heap`,
     },

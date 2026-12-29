@@ -276,6 +276,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     const items = filtered();
     const stepCard = rt.el('section', 'card');
 
+    stepCard.id = 'scaffolding-passed';
     stepCard.append(rt.el('h2', undefined, 'Passed by step'));
     const barList = rt.el('div', 'bar-list');
 
@@ -311,6 +312,7 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
 
     const summaryCard = rt.el('section', 'card');
 
+    summaryCard.id = 'scaffolding-summary';
     summaryCard.append(rt.el('h2', undefined, 'Results by scenario'));
     const wrap = rt.el('div', 'table-wrap');
 
@@ -489,7 +491,14 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
       drawTable();
     });
 
-    panel.append(search, wrap);
+    const card = rt.el('section', 'card');
+
+    card.id = 'scaffolding-matrix';
+    const head = rt.el('div', 'card-head');
+
+    head.append(rt.el('h2', undefined, 'Steps by scenario'), search);
+    card.append(head, wrap);
+    panel.append(card);
     drawTable();
   };
 
@@ -513,7 +522,13 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
     renderOverview();
   }
 
-  document.getElementById('panel-scenarios')?.append(
+  const scenariosCard = rt.el('section', 'card');
+
+  scenariosCard.id = 'scaffolding-scenarios';
+  const scenariosHead = rt.el('div', 'card-head');
+
+  scenariosHead.append(
+    rt.el('h2', undefined, 'Scenarios'),
     filterBar(
       'Scenario status',
       [
@@ -527,8 +542,9 @@ function mountScaffoldingDashboard(rt: DashRuntime, data: unknown): void {
         renderScenarios();
       },
     ),
-    list,
   );
+  scenariosCard.append(scenariosHead, list);
+  document.getElementById('panel-scenarios')?.append(scenariosCard);
   renderScenarios();
   renderMatrix();
 }
@@ -548,12 +564,14 @@ export function renderScaffoldingDashboard(markdown: string, options: DashboardR
       sub: `${String(new Set(scenarios.map((s) => s.manager)).size)} package manager(s)`,
       tone: failingScenarios > 0 ? 'bad' : scenarios.length === 0 ? 'neutral' : 'ok',
       tab: 'scenarios',
+      target: 'scaffolding-scenarios',
+      targetLabel: 'Scenarios',
     },
     {
       label: 'Steps passed',
       value: String(totalPassed),
       tone: totalPassed > 0 && totalFailed === 0 ? 'ok' : 'neutral',
-      tab: 'overview',
+      ...(scenarios.length > 0 ? { tab: 'overview', target: 'scaffolding-passed', targetLabel: 'Passed by step' } : {}),
     },
     {
       label: 'Steps failed',
@@ -561,12 +579,16 @@ export function renderScaffoldingDashboard(markdown: string, options: DashboardR
       sub: failingScenarios > 0 ? `${String(failingScenarios)} scenario(s)` : 'All clear',
       tone: totalFailed > 0 ? 'bad' : 'ok',
       tab: 'scenarios',
+      target: 'scaffolding-scenarios',
+      targetLabel: 'Scenarios',
     },
     {
       label: 'Steps skipped',
       value: String(totalSkipped),
       tone: totalSkipped > 0 ? 'warn' : 'neutral',
       tab: 'matrix',
+      target: 'scaffolding-matrix',
+      targetLabel: 'Steps by scenario',
     },
   ];
 
