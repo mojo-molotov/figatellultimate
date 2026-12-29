@@ -178,7 +178,7 @@ function github({
 }
 
 describe('mergeToMain', () => {
-  it('refuses the unedited preflight draft until every test and workflow has a reason', () => {
+  it('refuses the unedited preflight draft until every test, lesson and workflow has a reason', () => {
     const file = 'packages/core/src/__tests__/a.test.ts';
 
     const draft = renderBatchPrBody(
@@ -186,7 +186,7 @@ describe('mergeToMain', () => {
         headSha: HEAD,
         mainIsAncestor: true,
         workflows: [{ workflow: 'security.yml', state: 'failure' }],
-        pendingLessons: [],
+        pendingLessons: [{ train: '50', lessons: ['quote paths'] }],
         changedTestFiles: [file],
         subjects: ['fix: one'],
         openPrs: [],
@@ -196,12 +196,27 @@ describe('mergeToMain', () => {
     const reviewed = draft.replace('(review pending)', 'checked the new assertion');
     const explained = draft.replace('(replace with reason or local-proof)', 'unavailable runner');
 
+    const partialLesson = reviewed
+      .replace('(replace with reason or local-proof)', 'unavailable runner')
+      .replace('<skill|rule|test|none>', 'none:');
+
+    const caseVariant = draft
+      .replace('(review pending)', '(Review pending)')
+      .replace('(replace with reason or local-proof)', '(Replace with reason or local-proof)');
+
     for (const [body, missing] of [
-      [draft, [file, 'security.yml']],
-      [reviewed, ['security.yml']],
-      [explained, [file]],
+      [draft, [file, '#50', 'security.yml']],
+      [reviewed, ['#50', 'security.yml']],
+      [explained, [file, '#50']],
+      [partialLesson, ['#50']],
+      [caseVariant, [file, '#50', 'security.yml']],
     ] as const) {
-      const { gh, writes } = github({ body, runs: { 'security.yml': [['completed', 'failure']] } });
+      const { gh, writes } = github({
+        body,
+        runs: { 'security.yml': [['completed', 'failure']] },
+        trains: [['later: quote paths']],
+      });
+
       const errors = mergeToMain('7', HEAD, SKILLS, gh).join('\n');
 
       for (const name of missing) expect(errors).toContain(name);
@@ -210,8 +225,11 @@ describe('mergeToMain', () => {
     }
 
     const { gh } = github({
-      body: reviewed.replace('(replace with reason or local-proof)', 'unavailable runner'),
+      body: reviewed
+        .replace('<skill|rule|test|none> (pending: quote paths)', 'test-integrity')
+        .replace('(replace with reason or local-proof)', 'unavailable runner'),
       runs: { 'security.yml': [['completed', 'failure']] },
+      trains: [['later: quote paths']],
     });
 
     expect(mergeToMain('7', HEAD, SKILLS, gh)).toEqual([]);
