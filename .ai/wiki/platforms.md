@@ -83,3 +83,9 @@
 - evidence: on GitHub Actions `windows-latest`, `tooling/__tests__/agent-guard.test.ts` hit 90 s `ETIMEDOUT` with `0/24` packages cached (run `51728478757`: `90,167 ms` Node 24, `90,230 ms` Node 26). Per-phase timing (run `51730727761`) measured `292–327 ms` launch, `46,401–48,732 ms` `Add-Type -AssemblyName` (`System.Runtime.WindowsRuntime` + `System.Windows.Forms`), `134–152 ms` WinRT types, `64–65 ms` `QueryInterface` (`hr=0`), and `137–154 ms` `CheckAvailabilityAsync()` (`DeviceNotPresent`). Using `Assembly::Load`, `foreach`, and `Thread::Sleep(25)` dropped it to `1,070 ms` (Node 24) and `1,078 ms` (Node 26) (run `51731416899`).
 - consequence: `tooling/agent-guard.ts` avoids `Add-Type` and `Microsoft.PowerShell.Utility` cmdlet auto-loading before the interactive prompt; `Add-Type -TypeDefinition` runs only once availability returns `'Available'` and mode is `'ask'`.
 - stale when: GitHub `windows-latest` runners load `Add-Type -AssemblyName` in under 1 s under parallel Vitest load.
+
+## Chromium can report network idle before a frame of the page reached by Back
+- date: 2026-12-29
+- evidence: at 311e1f4fd, the footer link from / to /docs in examples/next/scripts/browse.ts at 390 × 844 recorded no returning / frame in 3 of 5 local Chromium trials, also 3 of 5 at 6× CPU slowdown. All ten final positions matched. The Ubuntu failure in run 52485771887 lacked the observed position, so its cause remains uncertain.
+- redo: log backFrames from the forward and Back scenario on a production build. With the return URL and settled scroll checked before stopping the recorder, 15 of 15 local returns across all three links captured the starting path.
+- stale when: Chromium history traversal, Playwright load states or the example router changes.

@@ -274,16 +274,24 @@ scenario('Navigation', 'Forward navigation and Back restore scroll', async (brow
 
     await recordScroll(page);
     await page.goBack();
-    await page.waitForLoadState('networkidle');
+    await page.waitForURL((address) => address.pathname === start, { waitUntil: 'networkidle' });
+    // A same-document Back can already be network-idle before the first frame of the returning page.
+    // Keep recording through layout changes so a transient flash cannot hide behind a correct final position.
+    const restored = await settled(page, () => page.evaluate(() => Math.round(window.scrollY)));
     const backFrames = await stopScroll(page);
+    const trace = JSON.stringify({ forwardFrames, backFrames });
 
     check(
-      Math.abs((await page.evaluate(() => Math.round(window.scrollY))) - before) <= 2,
-      `${start} → ${selector}: Back did not restore the previous scroll (${String(before)})`,
+      backFrames.some((frame) => frame.path === start),
+      `${start} → ${selector}: Back recorded no frame on the returning page (${trace})`,
+    );
+    check(
+      Math.abs(restored - before) <= 2,
+      `${start} → ${selector}: Back expected ${String(before)}, landed at ${String(restored)} (${trace})`,
     );
     check(
       !backFrames.some((frame) => frame.path === start && frame.y === 0),
-      `${start} → ${selector}: Back flashed the previous page at the top before restoring ${String(before)}`,
+      `${start} → ${selector}: Back flashed the previous page at the top before restoring ${String(before)} (${trace})`,
     );
     await page.close();
   }
