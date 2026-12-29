@@ -6,6 +6,7 @@ import { dirname, join, matchesGlob, relative } from 'node:path';
 import ts from 'typescript';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 
 import { FULL_MATRIX, isPlatformSensitive, LIGHT_MATRIX, selectCiMatrix } from '../ci-matrix.ts';
 import { TOOLING_SUITE_NAMES, TOOLING_SUITES } from '../tooling-suites.ts';
@@ -977,7 +978,16 @@ describe('GitHub Actions', () => {
 
     // What npm serves is read back after the publish, by a job that holds no right to publish.
     expect(published).toContain('needs: [publish]');
-    expect(published).toContain('node tooling/release/verify-published.mts');
+    const step = v.object({ run: v.optional(v.string()), 'working-directory': v.optional(v.string()) });
+    const schema = v.object({ jobs: v.object({ published: v.object({ steps: v.array(step) }) }) });
+    const { steps } = v.parse(schema, parseYaml(release)).jobs.published;
+    const [verifyStep, create, build] = steps.slice(-3);
+
+    expect(verifyStep?.run).toContain('node tooling/release/verify-published.mts');
+    expect(create?.['working-directory']).toBe('${{ runner.temp }}');
+    expect(create?.run).toContain('/packages/create-figatellultimate/package.json');
+    expect(create?.run).toContain('npm create "figatellultimate@$version" site -- --yes');
+    expect(build).toEqual({ 'working-directory': '${{ runner.temp }}/site', run: 'npm run build' });
     // Nothing is announced before npm serves it.
     expect(announce).toContain('needs: [published]');
     expect(announce).toContain('node tooling/release/announce.mts --post');
