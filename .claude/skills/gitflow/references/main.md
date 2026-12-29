@@ -70,7 +70,7 @@ Publishing is the user's decision, never the consequence of a merge: `release.ym
 
 Only for a fault of `main` that cannot wait for the next batch. Start from `main` (`git switch -c hotfix/<name> --no-track origin/main`), write the failing test, fix, review the tests it adds or touches (the `test-families/references/upkeep.md` and `.claude/rules/tests.md` skills), open the pull request to `main`, run `/code-review medium --max-findings all --include-nits <n>` and answer it, merge it with `node tooling/main-merge.ts <n> <head read>`, then merge `main` back into `dev` (below).
 
-It is the riskiest way to `main`: no train, no other passenger's review, a hurry. So its review is a train's, whole, in the same table under "## Review" ("The train's review", in the skill), and the command refuses it otherwise. Its fixes are commits of its own branch: "Fixed by" takes their SHA, 12 characters at least, where a train's takes `#<n>`.
+It is the riskiest way to `main`: no train, no other passenger's review, a hurry. So its review is a train's, whole, in the same table under "## Review" ("The train's review", in the skill), backed by matching immutable SHA-pinned `review-record/v1` PR comments, and `tooling/main-merge.ts` refuses the merge if any pass lacks a matching record or if any follow-up point posted after the last pass is unanswered (answered with `#<issue>` or a later hotfix commit SHA, as on a train). Its fixes are commits of its own branch: "Fixed by" takes their SHA, 12 characters at least, where a train's takes `#<n>`.
 
 ## Bringing main back into dev
 

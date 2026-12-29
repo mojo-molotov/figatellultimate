@@ -478,9 +478,19 @@ const ndjsonBody = v.object({
   ref: v.pipe(v.string(), v.regex(/^(?:issuecomment|pullrequestreview)-[0-9]+$/)),
 });
 
-type Discussion = v.InferOutput<typeof ndjsonBody>;
+/** One PR issue comment or review body with timestamp and anchor reference. */
+export type Discussion = v.InferOutput<typeof ndjsonBody>;
 
-const discussionRecords = (discussion: readonly Discussion[]): readonly ReviewRecord[] =>
+/**
+ * Extracts immutable `review-record/v1` blocks from PR discussion entries with each entry's anchor reference.
+ *
+ * @param discussion - Issue comments and submitted reviews from `discussionOf`.
+ * @returns Parsed review records tagged with their comment/review `ref`.
+ *
+ * @example
+ * discussionRecords([{ body: '<!-- review-record/v1\npass: 1\nhead: aaaaaaaaaaaa\nreviewer: r\nfindings: 0\nverdict: pass\n-->', at: '2026-01-01T00:00:00Z', ref: 'issuecomment-1' }]);
+ */
+export const discussionRecords = (discussion: readonly Discussion[]): readonly ReviewRecord[] =>
   discussion.flatMap(({ body, ref }) => reviewRecordsIn([body]).map((record) => ({ ...record, ref })));
 
 /**
@@ -508,8 +518,17 @@ export const pullRequestOf = (gh: Gh, number: string): v.InferOutput<typeof pull
     ),
   );
 
-/** Fetches every PR issue-comment and review body with full pagination (avoids `gh pr view`'s 100-item cap). */
-function discussionOf(gh: Gh, number: string): readonly Discussion[] {
+/**
+ * Fetches every PR issue-comment and review body with full pagination (avoids `gh pr view`'s 100-item cap).
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param number - The pull request's number.
+ * @returns All issue comments and submitted review bodies with timestamps and anchor refs.
+ *
+ * @example
+ * discussionOf(runGh, '874');
+ */
+export function discussionOf(gh: Gh, number: string): readonly Discussion[] {
   const parseLines = (raw: string): readonly Discussion[] =>
     raw
       .split(/\r?\n/)
@@ -589,7 +608,26 @@ function pointsLeft(text: string): number {
   return total;
 }
 
-function followUps(gh: Gh, body: string, head: string, discussion: readonly Discussion[]): string[] {
+/**
+ * Checks that every follow-up point posted after the last review pass is answered by an issue or a later commit SHA.
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param body - The pull request's description.
+ * @param head - The pull request's full head SHA.
+ * @param discussion - All issue comments and submitted reviews from `discussionOf`.
+ * @param base - The target branch (`dev` for trains, `main` for hotfixes).
+ * @returns Every unanswered follow-up error; empty when all points are answered.
+ *
+ * @example
+ * followUps(runGh, '', 'a'.repeat(40), [], 'dev'); // []
+ */
+export function followUps(
+  gh: Gh,
+  body: string,
+  head: string,
+  discussion: readonly Discussion[],
+  base: Base = 'dev',
+): string[] {
   const table = reviewTable(body);
 
   if (typeof table === 'string') return [];
@@ -640,14 +678,14 @@ function followUps(gh: Gh, body: string, head: string, discussion: readonly Disc
 
         if (result.status === 0 && result.stdout.trim() === 'true') continue;
       } else if (answer) {
-        commits ??= commitsBetween(gh, 'dev', head).commits;
+        commits ??= commitsBetween(gh, base, head).commits;
         const matches = commits.filter((commit) => commit.sha.startsWith(answer));
 
         if (matches.length === 1 && (matches[0]?.committedAt ?? '') > entry.at) continue;
       }
 
       problems.push(
-        `Unanswered #${entry.ref}. Add "- ${key}: #<issue>" or a later train commit SHA in the description.`,
+        `Unanswered #${entry.ref}. Add "- ${key}: #<issue>" or a later ${base === 'main' ? 'hotfix' : 'train'} commit SHA in the description.`,
       );
     }
   }
@@ -856,8 +894,17 @@ const hasLaterLesson = (body: string): boolean => {
   return typeof passes !== 'string' && passes.some((cells) => keptIn(cells[5] ?? '').length > 0);
 };
 
-/** Checks whether a repo-relative path exists at `head` via GitHub Contents API (covers files added by the train). */
-function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
+/**
+ * Checks whether a repo-relative path exists at `head` via GitHub Contents API (covers files added by the PR).
+ *
+ * @param gh - Runs GitHub's command line.
+ * @param head - The pull request's head SHA.
+ * @returns A memoized predicate checking local disk first and then GitHub Contents API.
+ *
+ * @example
+ * remoteHasFile(runGh, 'a'.repeat(40))('tooling/train-merge.ts');
+ */
+export function remoteHasFile(gh: Gh, head: string): (path: string) => boolean {
   const cache = new Map<string, boolean>();
 
   return (path: string): boolean => {
