@@ -224,10 +224,10 @@ jobs:
 
   # What npm serves once published, read back as a user installs it: each public package at its version and tag.
   published:
-    name: Read the packages back from npm
+    name: Read the packages back from npm and build a new site
     needs: [publish]
     if: inputs.mode == 'release'
-    timeout-minutes: 15
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -247,6 +247,18 @@ jobs:
             if [ "$attempt" -lt 5 ]; then sleep 60; fi
           done
           exit 1
+
+      - name: Create a clean site with the released scaffolder
+        working-directory: ${{ runner.temp }}
+        env:
+          npm_config_yes: 'true'
+          npm_config_cache: ${{ runner.temp }}/scaffold-cache
+        run: |
+          version=$(node -p "require(process.env.GITHUB_WORKSPACE + '/packages/create-figatellultimate/package.json').version")
+          npm create "figatellultimate@$version" site -- --yes
+      - name: Build the published starter for production
+        working-directory: ${{ runner.temp }}/site
+        run: npm run build
 
   # A short post in GitHub Discussions, once npm serves what it announces. Run again, it finds its own and posts nothing.
   announce:
