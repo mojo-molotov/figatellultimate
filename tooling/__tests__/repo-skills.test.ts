@@ -68,6 +68,19 @@ const files = new Set(
 );
 
 describe('the repository’s skills', () => {
+  it('previews issue evidence in an initialized directory before either public write @allure.label.tag:docs', () => {
+    const guide = readFileSync(join(SKILLS, 'issue-delivery', 'SKILL.md'), 'utf8');
+    const section = guide.slice(guide.indexOf('## Verify the change'), guide.indexOf('### Delivery lesson'));
+    const preview = section.indexOf('cat "$review/report.md"');
+
+    expect(preview).toBeGreaterThan(0);
+    expect(section.slice(0, preview)).toContain('review=$(mktemp -d)');
+    expect(section.slice(0, preview)).toContain('> "$review/report.md"');
+    expect(section.slice(0, preview)).not.toMatch(/--post|gh (?:pr|issue) comment/);
+    expect(section.slice(preview)).toContain('gh pr comment');
+    expect(section.slice(preview)).toContain('gh issue comment');
+  });
+
   it('pair with path-scoped rules in .claude/rules/ whose paths: globs match tracked files @allure.label.tag:docs', async () => {
     const guide = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
     const ruleFiles = rulePages.map(({ name }) => name);

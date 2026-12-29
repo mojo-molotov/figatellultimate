@@ -25,23 +25,27 @@ Verify readiness and avoid duplicate work before writing a single line of code.
 
 Run the focused checks, then `pnpm check`. Include a changeset for changes under `packages/`. Review the actual PR diff, issue and CI for the commit being assessed.
 
-From the repository root, populate and verify criteria in one pass without manual JSON editing using `pnpm issue:evidence`:
+From the repository root, run these blocks in the same shell. At `read`, enter the issue and PR numbers separated by a space. The checklist records the current PR head.
 
 ```sh
-pnpm issue:evidence "$issue" "$pr" \
-  --set "1:test:true:vitest passed 10/10 at $head" \
-  --set "2:command:true:pnpm check exited 0" \
-  --post --update-existing
+read -r issue pr
 ```
 
-You can also inspect the raw template or pass a JSON checklist (`node tooling/issue-evidence.ts "$issue" "$pr" [checklist.json]`). Each **Done when** bullet starts pending even when its checkbox is ticked. Keep the issue, PR, head SHA and criterion text intact. For each item fill in the following fields.
+```sh
+review=$(mktemp -d)
+node tooling/issue-evidence.ts "$issue" "$pr" > "$review/checklist.json"
+```
+
+Open `$review/checklist.json` in your editor. Each **Done when** bullet starts pending even when its checkbox is ticked. Keep the issue, PR, head SHA and criterion text intact. For each item fill in the following fields.
 
 - Set `kind` to `test`, `command`, `file`, `screenshot` or `human`.
 - In `evidence` give a reproducible check and observed result, a file with relevant lines at the commit, or an accessible screenshot and the behavior it demonstrates. For human checks record the outstanding action and environment, then the reviewer's confirmation or a link to it.
 - Set `verified` to true only after checking the evidence against that specific criterion. A command name alone or CI passing elsewhere cannot verify the result.
 
 ```sh
-node tooling/issue-evidence.ts "$issue" "$pr" "$review/checklist.json" > "$review/report.md"
+result=0
+node tooling/issue-evidence.ts "$issue" "$pr" "$review/checklist.json" > "$review/report.md" || result=$?
+if [ "$result" -lt 2 ]; then cat "$review/report.md"; fi
 ```
 
 Exit 1 produces a partial report with **Human review required**. Leave the issue open and identify who can verify each gap. Exit 2 means invalid input, changed criteria or revision, or unavailable data. Stop and regenerate the checklist after resolving the cause. Exit 0 confirms complete entries. Read each result critically because the checker cannot judge the truth of a claim.
