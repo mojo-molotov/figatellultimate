@@ -102,3 +102,9 @@
 - evidence: in Windows job 162402755152 the home footer trace went from 7353 to 7227 before /docs and Back restored 7227. In local Chromium at 390 × 480 the next article link was above the viewport. The page moved from 3979 to 3514 before pointerdown and returned to 3514.
 - redo: compare forwardFrames with the captured pointerdown position in the short viewport of examples/next/scripts/browse.ts.
 - stale when: Playwright changes how tap brings a link into view or the example navigation layout changes.
+
+## Parallel worktree installs can collide in Git’s shared hooks directory
+- date: 2026-12-29
+- evidence: at 4812ade80 one of three concurrent frozen installs failed with ENOENT writing commit-msg. The same install alone succeeded. [Earlier observation](https://github.com/mojo-molotov/figatellultimate/issues/1230) saw ENOTEMPTY during removal.
+- consequence: tooling/git-hooks.ts removes and recreates the same directory in each prepare step, even for separate worktrees.
+- stale when: hook installation is serialized or stops rebuilding the shared directory.
