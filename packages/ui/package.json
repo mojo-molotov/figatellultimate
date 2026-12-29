@@ -76,7 +76,7 @@
     "@figatellultimate/site": "workspace:*",
     "@figatellultimate/toc": "workspace:*",
     "@heroicons/react": "^2.2.0",
-    "radix-ui": "^1.8.4"
+    "radix-ui": "^1.9.1"
   },
   "figatellultimate": {
     "role": "adapter"
