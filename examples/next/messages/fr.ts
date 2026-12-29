@@ -390,3 +390,328 @@ const codeGroups = {
 const fr = { nav, content, taxonomies, codeGroups, ui } as const satisfies AppMessages;
 
 export default fr;
+
+/** Home page copy in reading order. */
+export const journey = {
+  menu: 'Aller à une étape',
+  action: 'Créer mon premier site',
+  hint: 'Une commande. Ton site tourne chez toi en quelques minutes.',
+  music: {
+    label: 'Musique',
+    enable: 'Activer la musique',
+    mute: 'Couper la musique',
+  },
+  intro: {
+    label: 'Un site que tu aimes créer',
+    title: 'Retrouve tes dimanches.',
+    promise: 'De l’idée à ton propre site en ligne',
+    pain: 'Tu passes ton samedi à installer des extensions. Le dimanche, tes traductions ont déjà pris du retard et une mise à jour met ton site en panne.',
+    solution:
+      'Avec figatellultimate, tu écris ton blog ou ta documentation dans de simples fichiers. Tu vois le résultat et tu repères les erreurs avant de publier.',
+    bubbles: [
+      'Écris dans de simples fichiers',
+      'Chaque lien vérifié',
+      'Traduis à ton rythme',
+      'Retrouve tes dimanches',
+    ],
+  },
+  start: {
+    label: 'Ton premier aperçu en quelques minutes',
+    title: 'De l’idée à ton propre site en ligne, une page à la fois.',
+    text: 'Une commande crée un petit site sur ton ordinateur. Ouvre la page dans ton navigateur et remplace le premier titre par le tien.',
+    link: 'Prépare ton premier site',
+  },
+  write: {
+    label: 'Tes mots dans toutes les langues',
+    title: 'Écris aujourd’hui. Traduis à ton rythme.',
+    text: 'Range chaque langue dans son dossier. Ouvre une page en deux langues pour comparer le résultat. Une image manque\u00a0? La vérification t’indique le fichier à corriger.',
+    link: 'Lis ce guide en français',
+    other: 'Lis la version anglaise',
+  },
+  customize: {
+    label: 'Un style qui te ressemble',
+    title: 'Donne ta couleur à ton site.',
+    text: 'Commence par ton logo et tes couleurs. Change la mise en page en haut de cet écran pour voir le même texte sous un autre jour.',
+    link: 'Choisis ton style',
+  },
+  dialogue: {
+    title: 'La bande du maquis a son mot à dire.',
+    lead: 'Clique sur un Corsicamon pour l’écouter, puis clique encore pour faire défiler ses répliques.',
+    discoveredLabel: 'Répliques découvertes',
+    promptLabel: 'Et toi, comment tu t’appelles\u00a0?',
+    promptPlaceholder: 'Ton prénom…',
+    promptSubmit: 'Sonner au village',
+    promptEmpty: 'Entre un prénom pour recevoir ton accueil du maquis.',
+    visitorReplies: [
+      'Bienvenue au village, {name}\u00a0! Pose tes fichiers MDX ici et garde ton dimanche.',
+      'Salut {name}\u00a0! Igor a déjà vérifié tes liens, tu peux publier tranquille.',
+      'Tiens, {name} débarque dans le maquis\u00a0! Un café, une commande et ton site tourne.',
+    ],
+    cast: {
+      figatellu: {
+        name: 'Figatellu',
+        role: 'Chef du grill',
+        lines: [
+          { mood: 'grinning', text: 'Ici on sert du HTML prêt à l’emploi, jamais de serveur qui transpire.' },
+          { mood: 'smug', text: 'Un lien cassé\u00a0? Je le grille avant qu’il sorte de la cuisine.' },
+          { mood: 'winking', text: 'Ton dernier CMS demandait douze extensions. Moi, un dossier suffit.' },
+          { mood: 'furious', text: 'Qui a poussé sans lancer la vérification\u00a0? Qu’il se dénonce\u00a0!' },
+        ],
+      },
+      castagna: {
+        name: 'Castagna',
+        role: 'Gardienne du guide',
+        lines: [
+          { mood: 'smiling', text: 'Range une page dans son dossier, elle trouve sa place toute seule.' },
+          { mood: 'surprised', text: 'Tu écris en français aujourd’hui et en anglais jeudi\u00a0? Aucun souci.' },
+          { mood: 'winking', text: 'Un sommaire propre, un fil d’Ariane net et personne ne se perd.' },
+          { mood: 'grinning', text: 'Ton guide reste lisible même avec mille articles en rayon.' },
+        ],
+      },
+      'casu-martzu': {
+        name: 'Casu Martzu',
+        role: 'Inspecteur des builds',
+        lines: [
+          { mood: 'suspicious', text: 'J’ai flairé une image manquante à trois kilomètres. Corrige-la.' },
+          { mood: 'mocking', text: 'Deux pages sur la même adresse\u00a0? Pas sous mon nez, merci.' },
+          { mood: 'smug', text: 'Quand mon build est vert, tu peux fermer l’ordinateur pour le week-end.' },
+          { mood: 'angry', text: 'Pas de champ mystère ni de date bancale dans mon registre.' },
+        ],
+      },
+      pietra: {
+        name: 'Pietra',
+        role: 'Éclaireuse de recherche',
+        lines: [
+          { mood: 'thinking', text: 'Tes lecteurs tapent trois lettres et tombent pile sur la bonne page.' },
+          { mood: 'smiling', text: 'L’index tourne dans le navigateur, sans abonnement mensuel caché.' },
+          { mood: 'winking', text: 'Un article ajouté, un build lancé, et la recherche est déjà à jour.' },
+          { mood: 'grinning', text: 'Même tes anciens billets retrouvent la lumière en un instant.' },
+        ],
+      },
+      coppa: {
+        name: 'Coppa',
+        role: 'Tailleur de thèmes',
+        lines: [
+          { mood: 'smug', text: 'Clair, sombre, Maquis ou Scandola\u00a0: ton contenu ne bouge pas d’un poil.' },
+          { mood: 'smiling', text: 'Change la palette en haut de l’écran, le contraste reste carré.' },
+          { mood: 'mocking', text: 'Des styles qui se battent entre eux\u00a0? On a rangé ça en couches nettes.' },
+          { mood: 'winking', text: 'Garde ton propre CSS, ajoute tes composants et fais-en ton site.' },
+        ],
+      },
+      visitor: {
+        name: 'Toi\u00a0?',
+        role: 'Nouveau voisin',
+        lines: [
+          { mood: 'surprised', text: 'Tape ton prénom juste dessous pour entrer dans la conversation.' },
+          { mood: 'winking', text: 'Le maquis adore les nouveaux sites rapides et bien rangés.' },
+          { mood: 'grinning', text: 'Prêt à laisser ton ancien CMS au musée\u00a0?' },
+        ],
+      },
+    },
+  },
+  playground: {
+    title: 'Configure ton futur site en direct.',
+    lead: 'Choisis un nom, une palette, tes langues et ton compagnon. L’aperçu et le fichier de départ se mettent à jour aussitôt.',
+    tabsLabel: 'Options du site',
+    tabs: {
+      identity: 'Identité',
+      style: 'Style',
+      content: 'Contenu',
+      personality: 'Compagnon',
+    },
+    siteNameLabel: 'Nom de ton site',
+    siteNamePlaceholder: 'Mon site du maquis',
+    paletteLabel: 'Palette de couleurs',
+    palettes: {
+      maquis: 'Maquis',
+      calanque: 'Calanque',
+      scandola: 'Scandola',
+    },
+    shapeLabel: 'Type de site',
+    shapes: {
+      docs: 'Documentation',
+      blog: 'Blog',
+      both: 'Docs et blog',
+    },
+    localesLabel: 'Langues publiées',
+    locales: {
+      fr: 'Français',
+      en: 'Anglais',
+      both: 'Français et anglais',
+    },
+    mascotLabel: 'Corsicamon compagnon',
+    mascots: {
+      none: 'Aucun',
+      castagna: 'Castagna',
+      figatellu: 'Figatellu',
+      pietra: 'Pietra',
+      coppa: 'Coppa',
+    },
+    randomize: 'Surprends-moi',
+    randomizedStatus: 'Nouvelle combinaison prête pour {name}.',
+    previewHeading: 'Ton contenu, prêt à publier.',
+    previewTagline: 'Des pages prérendues, vérifiées avant chaque mise en ligne.',
+    meters: {
+      speed: 'Vitesse',
+      personality: 'Personnalité',
+      peace: 'Dimanches tranquilles',
+    },
+    outputTitle: 'Démarrage prêt à copier',
+    copy: 'Copier',
+    copiedStatus: 'Configuration copiée dans le presse-papiers.',
+    copyFailedStatus: 'Copie indisponible dans ce navigateur.',
+    launchAction: 'Lancer mon site',
+    presetsLabel: 'Configurations prêtes',
+    presets: {
+      blog: 'Blog personnel',
+      docs: 'Docs bilingues',
+      full: 'Site complet',
+    },
+    sampleNames: ['Carnets du Maquis', 'Guide Calanque', 'Atelier Scandola', 'Chroniques de Corte'],
+  },
+  explore: {
+    label: 'Tes lecteurs trouvent leur chemin',
+    title: 'Donne une porte d’entrée à chaque page.',
+    text: 'Ajoute une page à ton guide et elle rejoint le menu. Cherche «\u00a0installation\u00a0» en haut de cette page. Tes lecteurs auront la même recherche sur ton site.',
+    link: 'Explore le guide',
+  },
+  showcase: {
+    title: 'Zappe entre neuf capacités clés.',
+    lead: 'Clique sur une chaîne ou tape un chiffre de 1 à 9 sur ton clavier pour changer d’aperçu.',
+    shortcutHint: 'Touches 1 à 9',
+    gridLabel: 'Sélecteur de capacités',
+    items: [
+      {
+        title: 'Contenu MDX typé',
+        badge: 'Zéro champ fantôme',
+        summary: 'Chaque article est vérifié avant le build\u00a0: date, auteur, résumé et étiquettes.',
+        detail: 'Une faute de frappe dans un champ bloque la mise en ligne avec le fichier exact à ouvrir.',
+      },
+      {
+        title: 'Traductions à ton rythme',
+        badge: 'FR · EN et plus',
+        summary: 'Range chaque langue dans son dossier et publie sans attendre que tout soit traduit.',
+        detail: 'Les liens d’alternance et les adresses canoniques se mettent en place automatiquement.',
+      },
+      {
+        title: 'Recherche dans le navigateur',
+        badge: 'Sans abonnement',
+        summary: 'Tes lecteurs filtrent toute ta documentation en temps réel sans serveur externe.',
+        detail: 'L’index est construit avec ton site et servi comme de simples fichiers statiques.',
+      },
+      {
+        title: 'Liens et images vérifiés',
+        badge: 'Avant publication',
+        summary: 'Une image absente ou un lien mort est signalé avant qu’un visiteur tombe dessus.',
+        detail: 'Plus besoin de cliquer partout après un déploiement du vendredi soir.',
+      },
+      {
+        title: 'Thèmes et palettes',
+        badge: 'Clair · Sombre',
+        summary: 'Change de mise en page ou de couleurs sans réécrire un seul de tes articles.',
+        detail: 'Le contraste et la lecture au clavier restent propres dans chaque thème.',
+      },
+      {
+        title: 'Séries et chapitres',
+        badge: 'Navigation guidée',
+        summary: 'Relie plusieurs articles dans un ordre précis avec liens précédent et suivant.',
+        detail: 'Tes lecteurs suivent un parcours complet sans jamais se demander quoi lire après.',
+      },
+      {
+        title: 'Flux RSS et plan du site',
+        badge: 'SEO prêt',
+        summary: 'Sitemap, flux RSS, flux JSON et cartes de partage suivent tes pages automatiquement.',
+        detail: 'Chaque nouvel article publié apparaît partout sans configuration répétitive.',
+      },
+      {
+        title: 'Pages légères au chargement',
+        badge: 'Prérendu Next.js',
+        summary: 'Chaque liste ne charge que sa tranche de cartes, même avec mille articles.',
+        detail: 'Le navigateur reçoit du HTML prêt à lire dès le premier affichage.',
+      },
+      {
+        title: 'Fichiers 100\u00a0% à toi',
+        badge: 'Licence MIT',
+        summary: 'Tes textes vivent dans ton dépôt Git, sans base de données ni abonnement bloquant.',
+        detail: 'Tu choisis ton hébergeur aujourd’hui et tu peux en changer demain.',
+      },
+    ],
+  },
+  intercomFaq: {
+    title: 'Parle à l’interphone du maquis.',
+    panelLabel: 'Questions à l’interphone',
+    entries: [
+      {
+        question: 'Combien de temps pour voir mon premier site\u00a0?',
+        speaker: 'Pietra',
+        answer:
+          'Quelques minutes. Une commande crée le dossier, lance l’aperçu local et affiche déjà ta première page.',
+      },
+      {
+        question: 'Je peux garder mon design existant\u00a0?',
+        speaker: 'Castagna',
+        answer: 'Oui. Tu réutilises tes composants React et ton CSS sans te battre avec un thème verrouillé.',
+      },
+      {
+        question: 'Et si je publie seulement en français au début\u00a0?',
+        speaker: 'Coppa',
+        answer: 'Aucun souci. Commence dans une langue, puis ajoute la seconde quand tes textes sont prêts.',
+      },
+      {
+        question: 'Mes visiteurs peuvent chercher sans compte externe\u00a0?',
+        speaker: 'Figatellu',
+        answer: 'Oui. L’index de recherche tourne directement dans leur navigateur, sans clé API ni facture surprise.',
+      },
+      {
+        question: 'Qui repère les liens cassés avant la mise en ligne\u00a0?',
+        speaker: 'Casu Martzu',
+        answer:
+          'Le build lui-même. Si une image ou un lien manque, il t’indique le fichier exact avant le déploiement.',
+      },
+      {
+        question: 'Mon site tiendra la route avec mille articles\u00a0?',
+        speaker: 'Fiadone',
+        answer:
+          'Oui. Chaque page ne charge que son propre contenu, donc le millième article reste aussi vif que le premier.',
+      },
+    ],
+  },
+  aiReady: {
+    eyebrow: 'Prêt pour l’IA',
+    verbs: ['Swarm-moi', 'Megacook-moi', 'Zerg it-moi'],
+    suffix: 'ça comme xQc',
+    lead: 'Tes pages vivent en texte brut dans ton dépôt. Ton assistant de code lit la documentation, modifie un fichier et vérifie le résultat avant toute mise en ligne.',
+    points: [
+      'Documentation lisible en Markdown brut et prête pour les agents.',
+      'Vérifications automatiques des liens, images et traductions avant publication.',
+      'Règles du dépôt claires pour collaborer sans casser ta mise en page.',
+    ],
+  },
+  deploy: {
+    label: 'Tu sais ce que tu publies',
+    title: 'Repère les erreurs avant tes lecteurs.',
+    text: 'Vérifie les liens et les images avant de remplacer ton site en ligne. Ton hébergeur sert des pages déjà prêtes, avec des titres et des descriptions pour les moteurs de recherche.',
+    link: 'Mets ton site en ligne',
+  },
+  license: {
+    title: 'Gratuit et open source.',
+    lead: 'Commence sur ton ordinateur sans compte ni carte bancaire. Tes fichiers restent à toi, où que tu les héberges.',
+    needs: 'Ce qu’il te faut',
+    tools: ['Node.js 24 ou plus récent', 'Ton éditeur de texte', 'Un dossier pour ton site'],
+    badge: 'Gratuit · Licence MIT',
+    benefits: ['Modifie le code', 'Garde tes textes', 'Choisis ton hébergeur', 'Pars quand tu veux'],
+    start: 'Commencer',
+    source: 'Voir sur GitHub',
+  },
+  faq: { label: 'Tes derniers doutes', title: 'Qu’est-ce qui te retient encore\u00a0?' },
+  launch: {
+    label: 'Lance ton site ce soir',
+    lead: 'Prêt à lancer ton site en {year}\u00a0?',
+    slogan: 'Approuvé par Napoléon.',
+    docsLink: 'Documentation',
+    blogLink: 'Blog',
+    sourceLink: 'GitHub',
+    copyright: '© {year} figatellultimate · Licence MIT',
+    disclaimer: 'Aucun CMS radioactif n’a été blessé pendant la création de cette page.',
+  },
+} as const;
