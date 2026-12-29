@@ -406,6 +406,52 @@ describe('mergeTrain', () => {
 
     expect(followUps).toContain('pullrequestreview-1/3');
     expect(followUps).not.toContain('pullrequestreview-1/4');
+
+    const cases: readonly (readonly [string, string, number])[] = [
+      ['numbered list of three under To fix', '## To fix\n\n1. First\n2. Second\n3. Third', 3],
+      [
+        'numbered list interrupted by a paragraph and a code block',
+        [
+          '## To fix',
+          '',
+          '1. First',
+          '',
+          'Explanation between items.',
+          '',
+          '2. Second',
+          '',
+          '```ts',
+          'fix();',
+          '```',
+          '',
+          '3. Third',
+        ].join('\n'),
+        3,
+      ],
+      [
+        'two subheadings under To fix',
+        ['## To fix', '', '### First finding', '', '- Detail one', '', '### Second finding', '', 'More context.'].join(
+          '\n',
+        ),
+        2,
+      ],
+      ['Remaining findings: none.', 'Remaining findings: none.', 0],
+      ['Findings left: 0', 'Findings left: 0', 0],
+      ['To fix: nothing.', 'To fix: nothing.', 0],
+      ['To fix heading followed by None.', '## To fix\n\nNone.', 0],
+      ['To fix heading followed by Nothing.', '## To fix\n\nNothing.', 0],
+      ['To fix heading followed by 0', '## To fix\n\n0', 0],
+    ];
+
+    for (const [label, commentBody, expectedCount] of cases) {
+      const actual = checkTrainReview(
+        '7',
+        SKILLS,
+        github({ reviews: [{ at: '2026-01-05T00:00:00Z', body: commentBody }] }).gh,
+      );
+
+      expect(actual, label).toHaveLength(expectedCount);
+    }
   });
 
   it('asks no review section of main, which brings commits already reviewed', () => {
