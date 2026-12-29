@@ -31,6 +31,12 @@ The 100-character limit on body lines is the one most often broken: a paragraph 
 - **Trailer**: the attribution line the session gives, after a blank line, copied as it is given: it names the model at work.
 - **Changeset**: a change to a package goes with one (the npm-release skill says how to write it).
 
+## Contributor credit
+
+For feedback that shaped a change, put one trailer per line in the final paragraph of the commit. Use `Reviewed-by: @handle` for review, `Suggested-by: @handle` for an idea or `Reported-by: @handle` for a report. Reserve `Co-authored-by: Name <email>` for code contributions. Keep the trailers on the squashed commit.
+
+For a package change, also thank the contributor in the changeset body, for example `Thanks to @handle for the review.` Leave issue and pull request numbers out of the changeset.
+
 ## Check before committing
 
 Prefer the deterministic commit wrapper, which checks branch and staged-file hygiene (refusing Next's generated AGENTS.md beside the example), formats and lints staged files, wraps body lines to 90 columns, validates with `commitlint`, and commits atomically:

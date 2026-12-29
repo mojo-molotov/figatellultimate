@@ -26,6 +26,8 @@ import { join } from 'node:path';
 
 import * as v from 'valibot';
 
+import { creditedHandles } from '../contributor-credit.ts';
+
 const REPOSITORY = { owner: 'mojo-molotov', name: 'figatellultimate' } as const;
 const SITE = `https://github.com/${REPOSITORY.owner}/${REPOSITORY.name}`;
 const LEVELS = ['Major', 'Minor', 'Patch'] as const;
@@ -76,6 +78,7 @@ function changesOf({ version, changelog }: ReleasedPackage): readonly Change[] {
  *
  * @param packages - The packages released together, at least one.
  * @param all - Whether they are all the public packages: the version alone then names the release.
+ * @param trailers - Git trailer lines since the previous release.
  * @returns Its title and its body, in Markdown.
  *
  * @example
@@ -84,6 +87,7 @@ function changesOf({ version, changelog }: ReleasedPackage): readonly Change[] {
 export function announcementOf(
   packages: readonly ReleasedPackage[],
   all: boolean,
+  trailers = '',
 ): {
   readonly title: string;
   readonly body: string;
@@ -110,6 +114,7 @@ export function announcementOf(
   const left = changes.length - listed.length;
   const count = packages.length === 1 ? 'One package is' : `${String(packages.length)} packages are`;
 
+  const handles = creditedHandles(trailers);
   const body = [
     `${count} out on npm.`,
     listed
@@ -122,6 +127,7 @@ export function announcementOf(
       ? `And ${String(left)} more in the [releases](${SITE}/releases).`
       : `Details in the [releases](${SITE}/releases).`,
     `To update: \`pnpm update --latest "@figatellultimate/*"\`. A question? Ask it in [Q&A](${SITE}/discussions/categories/q-a).`,
+    handles.length ? `Thanks to ${handles.join(', ')}.` : '',
   ];
 
   return { title, body: body.filter((part) => part !== '').join('\n\n') };
@@ -215,6 +221,27 @@ function post(title: string, body: string): string {
   return `Announced: ${created.data.createDiscussion.discussion.url}`;
 }
 
+/** Exclude tags on the release itself. With no earlier package tag, include the entire history. */
+export function releaseTrailers(cwd = process.cwd()): string {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  const parent = git('rev-list', '--parents', '-1', 'HEAD').split(' ')[1];
+  const previous =
+    parent &&
+    git(
+      'describe',
+      '--tags',
+      '--abbrev=0',
+      '--always',
+      '--match',
+      '@figatellultimate/*@[0-9]*',
+      '--match',
+      'create-figatellultimate@[0-9]*',
+      parent,
+    );
+
+  return git('log', '--format=%(trailers:only,unfold)', previous?.includes('@') ? `${previous}..HEAD` : 'HEAD');
+}
+
 if (import.meta.main) {
   const { packages, all } = releasedHere();
 
@@ -222,7 +249,7 @@ if (import.meta.main) {
     process.stderr.write('No package was released from this commit: none of its tags names one.\n');
     process.exitCode = 1;
   } else {
-    const { title, body } = announcementOf(packages, all);
+    const { title, body } = announcementOf(packages, all, releaseTrailers());
 
     process.stdout.write(`${title}\n\n${body}\n`);
 
