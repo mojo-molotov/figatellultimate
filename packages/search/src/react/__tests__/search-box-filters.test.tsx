@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { PAGEFIND_SORT_KEYS } from '@figatellultimate/core';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -120,6 +121,58 @@ describe('SearchBox: collection filters', () => {
       expect(queries.at(-1)).toBeUndefined();
     });
     expect(trigger.hasAttribute('data-active')).toBe(false);
+  });
+
+  it('starts from the options and the sort it is given, with an empty field, and lets the reader change them', async () => {
+    const user = userEvent.setup();
+    const queries: unknown[] = [];
+
+    const search = createSearch<'pages' | 'blog'>({
+      collections: ['pages', 'blog'],
+      locale: 'fr',
+      throttle: 0,
+      load: () =>
+        Promise.resolve({
+          search: (_term: string, options?: { readonly filters?: unknown; readonly sort?: unknown }) => {
+            queries.push([options?.filters, options?.sort]);
+
+            return Promise.resolve({ results: [] });
+          },
+        }),
+    });
+
+    render(
+      <SearchBox
+        search={search}
+        labels={LABELS}
+        filter={{
+          label: 'Filtrer',
+          scopes: [
+            { value: 'docs', label: 'Documentation' },
+            { value: 'blog', label: 'Blog' },
+          ],
+        }}
+        sort={{ sorts: ['relevance', 'date-desc'], labels: { trigger: 'Trier', sort: (sort) => sort } }}
+        initial={{ filter: ['docs', 'gone'], sort: 'date-desc' }}
+      />,
+    );
+
+    const field = screen.getByRole('combobox', { name: LABELS.input });
+
+    expect(field).toHaveProperty('value', '');
+    expect(document.querySelector('[data-slot="search-box-filter-value"]')?.textContent).toBe('Documentation');
+    expect(document.querySelector('[data-slot="search-box-filter-count"]')).toBeNull();
+
+    await user.type(field, 'mot');
+    await waitFor(() => {
+      expect(queries.at(-1)).toEqual([{ scope: { any: ['docs'] } }, { [PAGEFIND_SORT_KEYS.newest]: 'desc' }]);
+    });
+
+    await user.click(screen.getByRole('button', { name: /Documentation/ }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Documentation' }));
+    await waitFor(() => {
+      expect(JSON.stringify(queries.at(-1))).not.toContain('docs');
+    });
   });
 
   it('supports multi-select scope filter toggles on mobile', async () => {

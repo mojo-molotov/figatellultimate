@@ -12,6 +12,7 @@ import {
   formatSearchLabels,
   SearchDialog,
   type SearchBoxFilter,
+  type SearchBoxInitial,
   type SerializedSearchLabels,
 } from '@figatellultimate/search/react';
 import { parseTrail, type ListingLocales, type LocaleLink } from '@figatellultimate/site';
@@ -97,6 +98,8 @@ export interface NextHeaderBarProps<
   readonly scandolaSearchCovers?: boolean | undefined;
   /** Optional multi-select filter toolbar inside the search dialog (collections or declared scopes). */
   readonly searchFilter?: SearchBoxFilter<string> | undefined;
+  /** What the search dialog checks and sorts by on each opening; its field always starts empty. */
+  readonly searchInitial?: SearchBoxInitial | undefined;
 }
 
 /**
@@ -140,6 +143,7 @@ export function NextHeaderBar<
   searchBatch = 6,
   scandolaSearchCovers = true,
   searchFilter,
+  searchInitial,
 }: NextHeaderBarProps<KTooShort, KFound>): ReactNode {
   const links = usePagedLocaleLinks(serverLinks, { locale, listing, segment });
   const { theme, setTheme } = useTheme();
@@ -165,6 +169,7 @@ export function NextHeaderBar<
           batch={searchBatch}
           covers={scandolaSearchCovers}
           filter={searchFilter}
+          initial={searchInitial}
         />
       )}
       <LocaleSwitcher
@@ -200,6 +205,7 @@ function HeaderSearch<KTooShort extends keyof RegisteredTable, KFound extends ke
   batch,
   covers,
   filter,
+  initial,
 }: {
   readonly locale: string;
   readonly dir: 'ltr' | 'rtl' | undefined;
@@ -209,6 +215,7 @@ function HeaderSearch<KTooShort extends keyof RegisteredTable, KFound extends ke
   readonly batch: number;
   readonly covers: boolean;
   readonly filter: SearchBoxFilter<string> | undefined;
+  readonly initial: SearchBoxInitial | undefined;
 }): ReactNode {
   const router = useRouter();
   const wideSearch = useMedia(SCANDOLA_SEARCH_COVER_MEDIA);
@@ -230,6 +237,7 @@ function HeaderSearch<KTooShort extends keyof RegisteredTable, KFound extends ke
     <SearchDialog
       search={search}
       {...(filter === undefined ? {} : { filter })}
+      {...(initial === undefined ? {} : { initial })}
       {...(dir === undefined ? {} : { dir })}
       trail={(result) => parseTrail(result.meta['breadcrumb'])}
       media={
