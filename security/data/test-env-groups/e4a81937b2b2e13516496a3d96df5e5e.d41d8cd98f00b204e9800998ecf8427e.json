@@ -1,0 +1,1 @@
+{"id":"e4a81937b2b2e13516496a3d96df5e5e.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL actions/improper-access-control: Improper Access Control","name":"actions/improper-access-control: Improper Access Control","status":"passed","testResultsByEnv":{"linux-node-26":"2d5e41989c519812e8c96bafb149c592"}}

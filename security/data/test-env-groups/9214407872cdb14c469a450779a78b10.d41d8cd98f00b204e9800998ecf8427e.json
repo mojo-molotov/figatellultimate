@@ -1,0 +1,1 @@
+{"id":"9214407872cdb14c469a450779a78b10.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/bad-tag-filter: Bad HTML filtering regexp","name":"js/bad-tag-filter: Bad HTML filtering regexp","status":"passed","testResultsByEnv":{"linux-node-26":"08d53b7cf960ae0517c036dd04c3e714"}}

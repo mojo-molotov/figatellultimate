@@ -1,0 +1,1 @@
+{"id":"488dd181f862bf5f0e5402b3cf27f2cd.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/new-packages.test.ts#packagesOf stops at a package it cannot read, rather than leave it out","name":"stops at a package it cannot read, rather than leave it out","status":"passed","testResultsByEnv":{"linux-node-26":"8fe568ba1c49d10a348f76f7ed1f654a"}}

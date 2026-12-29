@@ -1,0 +1,1 @@
+{"id":"2bc8c067a7be5a745b4f2a58711b90e9.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/alerts.codeql.test.ts#CodeQL js/stored-xss: Stored cross-site scripting","name":"js/stored-xss: Stored cross-site scripting","status":"passed","testResultsByEnv":{"linux-node-26":"8768d45a095b66835640f5fa411c22a3"}}

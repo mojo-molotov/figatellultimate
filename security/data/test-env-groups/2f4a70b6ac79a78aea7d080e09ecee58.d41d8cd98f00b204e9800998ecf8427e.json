@@ -1,0 +1,1 @@
+{"id":"2f4a70b6ac79a78aea7d080e09ecee58.d41d8cd98f00b204e9800998ecf8427e","fullName":"figatellultimate-monorepo:tooling/__tests__/pr-trust.test.ts#readFirst @allure.label.tag:security counts an odd path instead of repeating it","name":"counts an odd path instead of repeating it","status":"passed","testResultsByEnv":{"linux-node-26":"b3863bc00cb9979b2a27fc827356e04a"}}
