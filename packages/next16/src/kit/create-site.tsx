@@ -28,6 +28,7 @@ import {
   searchLabelsFrom,
   type SearchBoxFilter,
   type SearchBoxFilterOption,
+  type SearchBoxInitial,
   type SearchCompiledLoader,
   type SearchStaticLabelKey,
 } from '@figatellultimate/search/react';
@@ -166,6 +167,11 @@ export interface CreateNextSiteOptions<L extends string, T> {
     readonly collections: (t: T) => Readonly<Partial<Record<string, string>>>;
     /** Optional filter toggles inside the search dialog (omitted by default). */
     readonly filter?: NextSiteSearchFilter<T> | undefined;
+    /**
+     * What the dialog checks and sorts by on each opening, e.g. `{ filter: ['docs'] }` for one scope of `filter`. The
+     * reader changes it freely. The field always starts empty: no option fills it.
+     */
+    readonly initial?: SearchBoxInitial | undefined;
   };
   readonly header?: {
     /** Trailing element inside the navbar menu (e.g. a GitHub link). */
@@ -453,6 +459,7 @@ export function createNextSite<
         appearance={appearance}
         searchable={searchable}
         searchFilter={searchFilter}
+        searchInitial={search?.initial}
         segment={urls.pageSegment}
         title={title}
         parent={parent}
