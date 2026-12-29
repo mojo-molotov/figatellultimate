@@ -47,7 +47,7 @@ const nextConfig: NextConfig = {
   cacheComponents: process.env['CACHE_COMPONENTS'] === '1',
   headers: () => Promise.resolve([{ source: '/:path*', headers: RESPONSE_HEADERS }]),
   redirects: () => Promise.resolve(toNextRedirects(redirects)),
-  images: { ...FIGATELLULTIMATE_IMAGES, imageSizes: [48, 96], deviceSizes: [256, 384, 828, 1200, 1920] },
+  images: { ...FIGATELLULTIMATE_IMAGES, imageSizes: [48, 128], deviceSizes: [256, 384, 828, 1200, 1920] },
   experimental: {
     agentUpgrade: 'security',
   },

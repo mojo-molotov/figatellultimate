@@ -1840,7 +1840,7 @@ suite.group('Images', 'Optimized images and responsive preloads');
   // A crawler that follows every `srcset` converts all of these, in one format at least, and the host's free plan
   // converts 5,000 a month: one crawl may take half of them.
   const conversions = new Set(
-    mountedUrls.flatMap((item) => (htmlOf(item.url) ?? '').match(/\/_next\/image\?url=[^"\s,\\]+/g) ?? []),
+    mountedUrls.flatMap((item) => (htmlOf(item.url) ?? '').match(/\/_next\/image\?url=[^"\s,\\&]+&amp;w=\d+/g) ?? []),
   );
 
   check(
