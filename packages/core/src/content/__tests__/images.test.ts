@@ -55,7 +55,9 @@ describe('localImageReferences', () => {
   });
 
   it('flags only bare spaces even when the same path also appears in a valid image', () => {
-    const body = '![Map](</a b.png>) ![Map](/a b.png) ![Map](/a.png "a b") ![Other](/gone photo.png)';
+    const body =
+      '![Map](</a b.png>) ![Map](/a b.png) ![Map](/a.png "a b") ![Other](/gone photo.png) ![City](/World Map_(1).png) ![Map](/Map copy.png "Atlas")';
+
     const found = localImageReferences({ pages }, [entry('pages', 'about.mdx', {}, body)]);
 
     expect(found.map(({ image, bareSpace }) => [image, bareSpace])).toEqual([
@@ -63,6 +65,8 @@ describe('localImageReferences', () => {
       ['/a b.png', true],
       ['/a.png', undefined],
       ['/gone photo.png', true],
+      ['/World Map_(1).png', true],
+      ['/Map copy.png', true],
     ]);
   });
 

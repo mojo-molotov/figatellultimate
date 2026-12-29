@@ -20,7 +20,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import { withoutCode } from './code.js';
-import { ADDRESS, addressOf, IMAGE } from './labels.js';
+import { addressOf, CHECKED_IMAGE, unescapeAddress } from './labels.js';
 
 /** Where a local image is referenced, and the image: a path from the site's root. */
 export interface ImageReference {
@@ -50,13 +50,6 @@ function localPathOf(value: unknown): string | undefined {
   return path === '' ? undefined : path;
 }
 
-// Try the complete Markdown grammar first, including titles and angle brackets.
-// Recover a single-line local path for diagnostics only, stopping at any other image opening.
-const BODY_IMAGE = new RegExp(
-  IMAGE + String.raw`(?:${ADDRESS}|\s*(?<spaced>\/(?!\/)[^\s()[\]<>]* [^()[\]<>\r\n]+)\))`,
-  'g',
-);
-
 /**
  * The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. Neither pattern reads past
  * the next opening of its own kind: a long text of openings never closed is read once, not from each of them.
@@ -65,9 +58,9 @@ function bodyImages(body: string): { src: string; bareSpace: boolean }[] {
   const prose = withoutCode(body);
 
   const found = [
-    ...[...prose.matchAll(BODY_IMAGE)].map((match) => ({
+    ...[...prose.matchAll(CHECKED_IMAGE)].map((match) => ({
       at: match.index,
-      src: match.groups?.['spaced'] ?? addressOf(match.groups),
+      src: match.groups?.['spaced'] === undefined ? addressOf(match.groups) : unescapeAddress(match.groups['spaced']),
       bareSpace: match.groups?.['spaced'] !== undefined,
     })),
     ...[...prose.matchAll(/<img\b(?:(?!<img\b)[^>])*\bsrc=["']([^"']+)["']/g)].map((match) => ({
