@@ -243,7 +243,13 @@ export function releaseTrailers(cwd = process.cwd()): string {
       parent,
     );
 
-  return git('log', '--format=%(trailers:only,unfold)', previous?.includes('@') ? `${previous}..HEAD` : 'HEAD');
+  return git(
+    '-c',
+    'trailer.separators=:#',
+    'log',
+    '--format=%(trailers:only,unfold)',
+    previous?.includes('@') ? `${previous}..HEAD` : 'HEAD',
+  );
 }
 
 if (import.meta.main) {

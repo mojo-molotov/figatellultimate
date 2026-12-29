@@ -118,7 +118,12 @@ export function creditReminder({ issue, pr }: Pick<Review, 'issue' | 'pr'>, gh: 
     const trailers = rows(`pulls/${String(pr)}/commits`, '.[] | .commit.message | @json')
       .map((row) => v.parse(v.string(), JSON.parse(row)))
       .filter((message) => /(?:Reviewed|Suggested|Reported)-by:/i.test(message))
-      .map((input) => execFileSync('git', ['interpret-trailers', '--parse'], { input, encoding: 'utf8' }))
+      .map((input) =>
+        execFileSync('git', ['-c', 'trailer.separators=:#', 'interpret-trailers', '--parse'], {
+          input,
+          encoding: 'utf8',
+        }),
+      )
       .join('\n');
 
     const credited = new Set(creditedHandles(trailers).map((handle) => handle.toLowerCase()));

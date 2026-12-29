@@ -124,15 +124,18 @@ it('collects trailers after the previous package tag, including the current rele
   git('commit', '--allow-empty', '-qm', 'First\n\nReported-by: @Past');
   expect(releaseTrailers(project.basePath)).toBe('Reported-by: @Past');
   git('tag', '@figatellultimate/core@1.0.0');
-  git('commit', '--allow-empty', '-qm', 'Fix\n\nReviewed-by: @Ada');
+  git('commit', '--allow-empty', '-qm', 'Fix\n\nRefs #123\nReviewed-by: @Ada');
   git('tag', 'unrelated');
-  git('commit', '--allow-empty', '-qm', 'Release\n\nSuggested-by: @Ben');
+  git('commit', '--allow-empty', '-qm', 'Release\n\nSuggested-by: @Ben\nCloses #124');
   git('tag', 'create-figatellultimate@2.0.0');
 
-  expect(releaseTrailers(project.basePath).split(/\r?\n/).filter(Boolean)).toEqual([
-    'Suggested-by: @Ben',
-    'Reviewed-by: @Ada',
-  ]);
+  expect(releaseTrailers(project.basePath).split(/\r?\n/).filter(Boolean)).toEqual(
+    expect.arrayContaining(['Suggested-by: @Ben', 'Reviewed-by: @Ada']),
+  );
+  expect(announcementOf([released('core', '2.0.0')], true, releaseTrailers(project.basePath)).body).toContain(
+    'Thanks to @Ben, @Ada.',
+  );
+  expect(releaseTrailers(project.basePath)).not.toContain('@Past');
 });
 
 it.each([' ', '\n\n  '])('thanks a reviewer once across a changeset and trailer with separator %j', (separator) => {

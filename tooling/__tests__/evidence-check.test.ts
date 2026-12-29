@@ -181,7 +181,8 @@ describe('reviewing the current issue against a PR head', () => {
 describe('issue feedback credit', () => {
   it.each([
     ['Reviewed-by: @Ada', 'Consider credit for @Ben.'],
-    ['Suggested-by: @ada\nReported-by: @Ben', ''],
+    ['Refs #12\nReviewed-by: @Ada', 'Consider credit for @Ben.'],
+    ['Suggested-by: @ada\nReported-by: @Ben\nCloses #12', ''],
     ['Reviewed-by: @Ada\n\nA paragraph follows.', 'Consider credit for @Ada, @Ben.'],
   ])('checks actual trailers in %j', (message, expected) => {
     const reminder = creditReminder({ issue: 12, pr: 34 }, (args) => {
