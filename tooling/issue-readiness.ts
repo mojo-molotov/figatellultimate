@@ -3,6 +3,7 @@
  * Reviewers still decide whether the outcomes are measurable and the premise holds on dev.
  */
 import { readFileSync } from 'node:fs';
+import { isatty } from 'node:tty';
 
 import * as v from 'valibot';
 
@@ -131,7 +132,7 @@ export function inspectGitHubIssue(input: unknown): IssueReadinessReport {
 }
 
 if (import.meta.main) {
-  if (process.argv.slice(2).length > 0 || process.stdin.isTTY) {
+  if (process.argv.slice(2).length > 0 || isatty(0)) {
     process.stderr.write('Usage: gh api repos/{owner}/{repo}/issues/<n> | node tooling/issue-readiness.ts\n');
     process.exitCode = 2;
   } else {
@@ -141,7 +142,9 @@ if (import.meta.main) {
       process.stdout.write(JSON.stringify({ ...result, route: result.ready ? 'review' : 'triage' }, null, 2) + '\n');
 
       if (!result.ready) process.exitCode = 1;
-    } catch {
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && !v.isValiError(error)) throw error;
+
       process.stderr.write(
         'Cannot verify an open issue. Supply a GitHub REST issue with labels, milestone and dependency summary. Return to triage.\n',
       );
