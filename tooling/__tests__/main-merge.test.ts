@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { evaluateBatchPreflight, renderBatchPrBody } from '../batch-preflight.ts';
 import { formatNotGreenLine, type MacosProofReceipt } from '../macos-local-proof.ts';
 import { BATCH_WORKFLOWS, mergeToMain, READY, type MacosLocalSeam } from '../main-merge.ts';
 import { COLUMNS } from '../train-merge.ts';
@@ -177,6 +178,45 @@ function github({
 }
 
 describe('mergeToMain', () => {
+  it('refuses the unedited preflight draft until every test and workflow has a reason', () => {
+    const file = 'packages/core/src/__tests__/a.test.ts';
+
+    const draft = renderBatchPrBody(
+      evaluateBatchPreflight({
+        headSha: HEAD,
+        mainIsAncestor: true,
+        workflows: [{ workflow: 'security.yml', state: 'failure' }],
+        pendingLessons: [],
+        changedTestFiles: [file],
+        subjects: ['fix: one'],
+        openPrs: [],
+      }),
+    );
+
+    const reviewed = draft.replace('(review pending)', 'checked the new assertion');
+    const explained = draft.replace('(replace with reason or local-proof)', 'unavailable runner');
+
+    for (const [body, missing] of [
+      [draft, [file, 'security.yml']],
+      [reviewed, ['security.yml']],
+      [explained, [file]],
+    ] as const) {
+      const { gh, writes } = github({ body, runs: { 'security.yml': [['completed', 'failure']] } });
+      const errors = mergeToMain('7', HEAD, SKILLS, gh).join('\n');
+
+      for (const name of missing) expect(errors).toContain(name);
+
+      expect(writes).toEqual([]);
+    }
+
+    const { gh } = github({
+      body: reviewed.replace('(replace with reason or local-proof)', 'unavailable runner'),
+      runs: { 'security.yml': [['completed', 'failure']] },
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh)).toEqual([]);
+  });
+
   it.each<[string, Situation]>([
     ['a batch whose workflows are green, without reading its code again', {}],
     [
