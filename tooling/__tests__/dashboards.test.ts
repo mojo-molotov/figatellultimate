@@ -1337,4 +1337,110 @@ describe('custom report dashboards', () => {
     expect(pushChecks).toBeGreaterThanOrEqual(30);
     expect(backChecks).toBeGreaterThanOrEqual(30);
   });
+
+  it('restores arch-graphs explorer state on browser Back after entering via a KPI card without spurious tab scroll', async () => {
+    const html = execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { renderGraphsDashboard } from './tooling/dashboards/graphs.ts';
+        const graph = {
+          generatedAt: '2026-12-29T12:00:00Z',
+          workspace: {
+            nodes: [
+              { id: 'packages/core', label: 'core', layer: 'foundation', kind: 'workspace', fanIn: 1, fanOut: 0 },
+              { id: 'packages/cli', label: 'cli', layer: 'tooling', kind: 'workspace', fanIn: 0, fanOut: 1 },
+            ],
+            edges: [{ from: 'packages/cli', to: 'packages/core', kind: 'runtime' }],
+            cycles: [],
+            violations: [],
+          },
+          packages: [
+            {
+              name: 'core',
+              layer: 'foundation',
+              nodes: [
+                { id: 'src/a.ts', label: 'a.ts', kind: 'module', fanIn: 0, fanOut: 1 },
+                { id: 'src/b.ts', label: 'b.ts', kind: 'module', fanIn: 1, fanOut: 0 },
+              ],
+              edges: [{ from: 'src/a.ts', to: 'src/b.ts', kind: 'runtime' }],
+              cycles: [],
+              violations: [],
+            },
+            {
+              name: 'cli',
+              layer: 'tooling',
+              nodes: [{ id: 'src/index.ts', label: 'index.ts', kind: 'module', fanIn: 0, fanOut: 0 }],
+              edges: [],
+              cycles: [],
+              violations: [],
+            },
+          ],
+          mermaid: {},
+        };
+        process.stdout.write(renderGraphsDashboard(graph));`,
+      ],
+      { cwd: new URL('../..', import.meta.url), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
+    );
+
+    const win = new Window({
+      url: 'https://example.com/arch-graphs/',
+      settings: {
+        enableJavaScriptEvaluation: true,
+        suppressInsecureJavaScriptEnvironmentWarning: true,
+        disableJavaScriptFileLoading: true,
+        handleDisabledFileLoadingAsSuccess: true,
+      },
+    });
+
+    const scrollCalls: ScrollToOptions[] = [];
+    let tabEvents = 0;
+
+    win.scrollTo = (arg: ScrollToOptions | number) => {
+      if (typeof arg === 'object') scrollCalls.push(arg);
+    };
+
+    win.addEventListener('dash:tab', () => {
+      tabEvents += 1;
+    });
+
+    try {
+      win.document.write(html);
+      await win.happyDOM.waitUntilComplete();
+
+      const kpi = win.document.querySelector('a.kpi[data-target="graphs-explorer"]');
+
+      expect(kpi instanceof win.HTMLAnchorElement).toBe(true);
+
+      if (!(kpi instanceof win.HTMLAnchorElement)) return;
+
+      kpi.click();
+      expect(win.location.hash).toBe('#graphs-explorer');
+
+      const select = win.document.querySelector('#panel-explorer select');
+
+      expect(select instanceof win.HTMLSelectElement).toBe(true);
+
+      if (!(select instanceof win.HTMLSelectElement)) return;
+
+      expect(select.value).toBe('cli');
+      select.value = 'core';
+      select.dispatchEvent(new win.Event('change', { bubbles: true }));
+      expect(win.location.search).toContain('graph=core');
+      expect(win.location.hash).toBe('#graphs-explorer');
+
+      const scrollsBeforeBack = scrollCalls.length;
+      const tabsBeforeBack = tabEvents;
+
+      // Simulate browser Back to the KPI entry (#graphs-explorer with no query parameters).
+      win.history.replaceState(null, '', '/arch-graphs/#graphs-explorer');
+      win.dispatchEvent(new win.PopStateEvent('popstate'));
+      expect(select.value).toBe('cli');
+      expect(scrollCalls.length).toBe(scrollsBeforeBack);
+      expect(tabEvents).toBe(tabsBeforeBack);
+    } finally {
+      await win.happyDOM.close();
+    }
+  });
 });
