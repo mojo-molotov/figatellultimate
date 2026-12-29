@@ -253,6 +253,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       const grid = rt.el('div', 'grid-2');
       const aCard = rt.el('section', 'card');
 
+      aCard.id = 'example-assertions';
       aCard.append(rt.el('h2', undefined, `Assertions by area (${run.label})`));
       const aList = rt.el('div', 'bar-list');
       const sortedA = [...areas.entries()].sort((a, b) => b[1].checks - a[1].checks);
@@ -274,6 +275,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
 
       const lCard = rt.el('section', 'card');
 
+      lCard.id = 'example-locales';
       lCard.append(rt.el('h2', undefined, 'Mounted URLs by locale'));
       const lList = rt.el('div', 'bar-list');
       const maxU = Math.max(1, ...run.locales.map((l) => l.urls));
@@ -301,6 +303,7 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
       art.textContent = '';
       const card = rt.el('section', 'card');
 
+      card.id = 'example-artifacts';
       card.append(
         rt.el('h2', undefined, 'Size of the generated files'),
         rt.el(
@@ -393,6 +396,8 @@ function mountExampleApp(rt: DashRuntime, raw: unknown): void {
     if (crit !== null) {
       crit.textContent = '';
       const card = rt.el('section', 'card');
+
+      card.id = 'example-criteria';
       const head = rt.el('div', 'card-head');
       const ctls = rt.el('div', 'controls');
       const search = rt.search('Search criteria');
@@ -633,13 +638,23 @@ export function renderExampleDashboard(markdown: string, options: DashboardRun =
     {
       label: 'Criteria passing',
       tab: 'criteria',
+      target: 'example-criteria',
+      targetLabel: 'Acceptance criteria',
       value: `${String(passed)} / ${String(first.criteria.length)}`,
       tone: passed === first.criteria.length ? 'ok' : 'bad',
     },
-    { label: 'Assertions', tab: 'diff', value: totalChecks.toLocaleString() },
+    {
+      label: 'Assertions',
+      tab: 'overview',
+      target: 'example-assertions',
+      targetLabel: 'Assertions by area',
+      value: totalChecks.toLocaleString(),
+    },
     {
       label: 'Mounted URLs',
       tab: 'overview',
+      target: 'example-locales',
+      targetLabel: 'Mounted URLs by locale',
       value: first.mountedUrls.toLocaleString(),
       sub: `${first.staticRoutes.toLocaleString()} static routes`,
     },
@@ -649,6 +664,8 @@ export function renderExampleDashboard(markdown: string, options: DashboardRun =
           {
             label: 'Client JS (Gzip)',
             tab: 'artifacts',
+            target: 'example-artifacts',
+            targetLabel: 'Size of the generated files',
             value: `${jsArtifact.gzipKib.toFixed(1)} KiB`,
             sub: `${jsArtifact.brotliKib.toFixed(1)} KiB in ${BROTLI_LABEL}, ${String(jsArtifact.files)} chunks`,
           },

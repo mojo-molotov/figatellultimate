@@ -1281,11 +1281,14 @@ function drawPackageFileSvg(
 
 function graphUrlParams(): { readonly graph: string; readonly node: string; readonly tab: string } {
   const params = new URLSearchParams(window.location.search);
+  const raw = window.location.hash.slice(1);
+  const panel = raw.length > 0 ? document.getElementById(raw)?.closest<HTMLElement>('[role="tabpanel"]') : null;
+  const tab = panel?.id.startsWith('panel-') ? panel.id.slice(6) : raw;
 
   return {
     graph: params.get('graph') ?? '',
     node: params.get('node') ?? '',
-    tab: window.location.hash.slice(1),
+    tab,
   };
 }
 
@@ -1298,7 +1301,15 @@ function setGraphUrlParams(tab: string, graph: string, node: string, replace: bo
   if (node.length > 0) url.searchParams.set('node', node);
   else url.searchParams.delete('node');
 
-  url.hash = tab;
+  const currentHash = window.location.hash.slice(1);
+
+  const currentPanel =
+    currentHash.length > 0 ? document.getElementById(currentHash)?.closest<HTMLElement>('[role="tabpanel"]') : null;
+
+  const currentTab = currentPanel?.id.startsWith('panel-') ? currentPanel.id.slice(6) : currentHash;
+
+  url.hash = currentTab === tab && currentHash.length > 0 ? currentHash : tab;
+
   const next = `${url.pathname}${url.search}${url.hash}`;
   const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
@@ -1486,6 +1497,8 @@ function mountWorkspaceMap(rt: DashRuntime, raw: unknown): void {
   const labelById = new Map(nodes.map((n) => [n.id, n.label]));
 
   const card = rt.el('section', 'card');
+
+  card.id = 'graphs-map';
   const head = rt.el('div', 'card-head');
   const left = rt.el('div');
 
@@ -1922,6 +1935,8 @@ function mountPackageExplorer(rt: DashRuntime, raw: unknown): void {
   }
 
   const card = rt.el('section', 'card');
+
+  card.id = 'graphs-explorer';
   const head = rt.el('div', 'card-head');
   const headCtls = rt.el('div', 'controls');
   const fileSearch = rt.search('Filter files by full path');
@@ -2379,6 +2394,7 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
   if (matrixPanel !== null) {
     const card = rt.el('section', 'card');
 
+    card.id = 'graphs-matrix';
     card.append(
       rt.el('h2', undefined, 'Imports between packages'),
       rt.el('p', 'card-note', 'The package of the row imports the package of the column.'),
@@ -2494,6 +2510,7 @@ function mountCouplingAndHealth(rt: DashRuntime, raw: unknown): void {
   if (healthPanel !== null) {
     const card = rt.el('section', 'card');
 
+    card.id = 'graphs-health';
     card.append(
       rt.el('h2', undefined, 'Cycles and boundary violations'),
       rt.el('pre', 'doc-pre', JSON.stringify({ cycles, violations }, null, 2)),
@@ -2845,19 +2862,32 @@ export function renderGraphsDashboard(
     {
       label: 'Workspace packages',
       tab: 'map',
+      target: 'graphs-map',
+      targetLabel: 'Dependencies between packages',
       value: String(nodesCount),
       sub: counted(layersCount, 'architecture layer'),
     },
-    { label: 'Direct dependencies', tab: 'matrix', value: String(edgesCount), sub: 'Across workspace packages' },
+    {
+      label: 'Direct dependencies',
+      tab: 'matrix',
+      target: 'graphs-matrix',
+      targetLabel: 'Imports between packages',
+      value: String(edgesCount),
+      sub: 'Across workspace packages',
+    },
     {
       label: 'Internal modules',
       tab: 'explorer',
+      target: 'graphs-explorer',
+      targetLabel: 'Files of a package',
       value: String(totalFiles),
       sub: counted(pkgsCount, 'package graph'),
     },
     {
       label: 'Architecture check',
       tab: 'health',
+      target: 'graphs-health',
+      targetLabel: 'Cycles and boundary violations',
       value: hasProblems ? 'Failed' : complete ? 'Passed' : 'Unknown',
       sub: complete
         ? `${counted(violationsCount, 'violation')}, ${counted(cyclesCount, 'cycle')}`

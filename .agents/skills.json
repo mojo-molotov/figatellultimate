@@ -137,7 +137,7 @@
       "name": "test-families",
       "path": ".claude/skills/test-families/SKILL.md",
       "userInvoked": false,
-      "description": "Use this skill whenever choosing a test layer, widening existing tests (`break-code.ts`), or writing regression tests."
+      "description": "Use this skill whenever choosing a test layer, widening existing tests (`break-code.mts`), or writing regression tests."
     },
     {
       "name": "verify",

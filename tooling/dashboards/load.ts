@@ -87,6 +87,7 @@ function mountLoadOverview(rt: DashRuntime, raw: unknown): void {
 
   const tCard = rt.el('section', 'card');
 
+  tCard.id = 'load-times';
   tCard.append(rt.el('h2', undefined, 'Build and command times'));
   const maxT = Math.max(1, ...times.map((t) => t.seconds));
   const tList = rt.el('div', 'bar-list');
@@ -215,6 +216,8 @@ function mountLoadBudgets(rt: DashRuntime, raw: unknown): void {
   };
 
   const card = rt.el('section', 'card');
+
+  card.id = 'load-budgets';
   const head = rt.el('div', 'card-head');
   const controls = rt.el('div', 'controls');
   const search = rt.search('Filter budgets');
@@ -736,6 +739,8 @@ export function renderLoadDashboard(rawJson: unknown, options: DashboardRun = {}
     {
       label: 'Budgets passing',
       tab: 'budgets',
+      target: 'load-budgets',
+      targetLabel: 'Budgets used',
       value: budgets.length === 0 ? 'n/a' : `${String(passed)} / ${String(budgets.length)}`,
       tone: budgets.length === 0 ? 'neutral' : passed === budgets.length ? 'ok' : 'bad',
       sub: budgets.length === 0 ? 'No data' : passed === budgets.length ? 'All within limits' : 'See the Budgets tab',
@@ -744,6 +749,8 @@ export function renderLoadDashboard(rawJson: unknown, options: DashboardRun = {}
     {
       label: 'Combined step time',
       tab: 'overview',
+      target: 'load-times',
+      targetLabel: 'Build and command times',
       value: times.length > 0 ? `${totalBuildSec.toFixed(1)} s` : 'n/a',
       sub: envChip,
     },

@@ -130,6 +130,7 @@
       "env": ["ALLURE"],
       "inputs": [
         "tooling/**",
+        ".claude/skills/*/scripts/*.mts",
         ".claude/skills/skill-review/SKILL.md",
         "package.json",
         "pnpm-workspace.yaml",
