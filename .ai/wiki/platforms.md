@@ -1,5 +1,12 @@
 # Platform facts
 
+## A GitHub Actions retry can repeat an old success with a new job ID
+- date: 2026-12-29
+- evidence: in macOS run 51435742295, the Node 24 success had job IDs 158939959350 and 158952461886 on attempts 1 and 2. Both completed at 2026-12-23T21:11:59Z. Node 26 failed on attempt 6 after five zero-step cancellations.
+- redo: gh api --paginate 'repos/{owner}/{repo}/actions/runs/51435742295/jobs?filter=all&per_page=10' --jq '.jobs[] | [.id,.name,.run_attempt,.conclusion,.completed_at]'
+- consequence: a higher job ID alone cannot establish that the job passed after a failure.
+- stale when: GitHub changes how the jobs endpoint reports retries.
+
 ## GitHub: a pull request in conflict gets no CI run
 - date: 2026-12
 - evidence: met on this repository's own pull requests, checks back once the conflict was resolved.

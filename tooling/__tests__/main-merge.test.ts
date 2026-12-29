@@ -71,6 +71,8 @@ interface Situation {
       string,
       readonly {
         readonly id: number;
+        readonly completed_at?: string;
+        readonly run_attempt?: number;
         readonly name: string;
         readonly status: string;
         readonly conclusion: string | null;
@@ -198,10 +200,16 @@ function github({
 
       const [, workflow = ''] = /workflows\/([^/]+)\/runs\?head_sha=b{40}/.exec(call) ?? [];
 
+      // Split paginated output into one page per record to exercise both page boundaries.
+      const pages = (rows: readonly unknown[]) =>
+        args.includes('--paginate')
+          ? { status: 0, stdout: rows.map((row) => JSON.stringify([row])).join('\n'), stderr: '' }
+          : ok(rows);
+
       if (workflow !== '')
-        return ok(
+        return pages(
           (runs[workflow] ?? [['completed', 'success']]).map(([status, conclusion, id]) => ({
-            ...(id === undefined ? {} : { id }),
+            id: id ?? 9000,
             status,
             conclusion,
           })),
@@ -209,7 +217,16 @@ function github({
 
       const [, runId = ''] = /actions\/runs\/(\d+)\/jobs/.exec(call) ?? [];
 
-      if (runId !== '') return ok(jobs[runId] ?? []);
+      if (runId !== '') {
+        const rows = jobs[runId] ?? [];
+        const latest = Math.max(1, ...rows.map((job) => job.run_attempt ?? 1));
+
+        return pages(
+          rows
+            .filter((job) => call.includes('filter=all') || (job.run_attempt ?? 1) === latest)
+            .map((job) => ({ completed_at: '2026-12-25T17:00:00Z', ...job })),
+        );
+      }
 
       const [, checkRunId = ''] = /check-runs\/(\d+)\/annotations/.exec(call) ?? [];
 
@@ -522,6 +539,104 @@ describe('mergeToMain verified local macOS fallback (Policy A2)', () => {
   const PROOF_LINE = formatNotGreenLine(RECEIPT);
   const INFRA_NOTE = [{ message: 'The job was not acquired by Runner of type hosted due to capacity constraints.' }];
   const seam = (receipt: unknown = RECEIPT): MacosLocalSeam => ({ readReceipt: () => receipt });
+
+  const failed = {
+    id: 1,
+    name: 'Test (macOS, Node 24)',
+    status: 'completed',
+    conclusion: 'failure',
+    completed_at: '2026-12-25T16:00:00Z',
+    steps: [{ name: 'Run all package tests', status: 'completed', conclusion: 'failure' }],
+  };
+
+  const stalledJob = { id: 2, name: failed.name, status: 'completed', conclusion: 'cancelled', steps: [] };
+  const aside = `${BATCH_BODY}\n\n## Not green\n\n- \`macos.yml\`: waiting for a runner`;
+
+  it.each(['queued', 'in_progress', 'completed'])('retains a real failure when the rerun is %s', (status) => {
+    const { gh, writes } = github({
+      runs: {
+        'macos.yml': [
+          [status, status === 'completed' ? 'cancelled' : null, 9001],
+          ['completed', 'failure', 9000],
+        ],
+      },
+      jobs: { '9000': [failed], '9001': [stalledJob] },
+      annotations: { '2': INFRA_NOTE },
+      body:
+        status === 'completed'
+          ? `${BATCH_BODY}\n\n## Not green\n\n${PROOF_LINE}\n- \`macos-node-24\`: no runner`
+          : aside,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh, seam()).join('\n')).toContain(failed.name);
+    expect(writes).toEqual([]);
+  });
+
+  it('reads earlier attempts even when the last attempt only stalled', () => {
+    const { gh, writes } = github({
+      runs: { 'macos.yml': [['completed', 'cancelled', 9001]] },
+      jobs: { '9001': [failed, { ...stalledJob, run_attempt: 2 }] },
+      body: aside,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh).join('\n')).toContain(failed.name);
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    ['Test (macOS, Node 26)', '2026-12-25T17:00:00Z', false],
+    [failed.name, '2026-12-25T15:00:00Z', false],
+    [failed.name, '2026-12-25T17:00:00Z', true],
+  ] as const)('checks a green run against the same job and time (%s at %s)', (name, completed_at, cleared) => {
+    const { gh, writes } = github({
+      runs: {
+        'macos.yml': [
+          ['completed', 'success', 9001],
+          ['completed', 'failure', 9000],
+        ],
+      },
+      jobs: { '9000': [failed], '9001': [{ id: 3, name, status: 'completed', conclusion: 'success', completed_at }] },
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh)).toHaveLength(cleared ? 0 : 1);
+    expect(writes).toHaveLength(cleared ? 2 : 0);
+  });
+
+  it('accepts a later successful attempt on the same job even when another leg stalls', () => {
+    const { gh, writes } = github({
+      runs: { 'macos.yml': [['completed', 'cancelled', 9001]] },
+      jobs: {
+        '9001': [
+          { id: 3, name: failed.name, status: 'completed', conclusion: 'success', run_attempt: 2 },
+          { ...stalledJob, name: 'Test (macOS, Node 26)', run_attempt: 2 },
+          failed,
+        ],
+      },
+      body: aside,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh)).toEqual([]);
+    expect(writes).toHaveLength(2);
+  });
+
+  it('allows repeated zero-step stalls to be set aside', () => {
+    const { gh, writes } = github({
+      runs: {
+        'macos.yml': [
+          ['completed', 'cancelled', 9001],
+          ['completed', 'cancelled', 9000],
+        ],
+      },
+      jobs: {
+        '9000': [stalledJob],
+        '9001': [{ ...stalledJob, id: 3, steps: [{ status: 'queued', conclusion: null }] }],
+      },
+      body: aside,
+    });
+
+    expect(mergeToMain('7', HEAD, SKILLS, gh)).toEqual([]);
+    expect(writes).toHaveLength(2);
+  });
 
   it('accepts local Node 26 proof when only macOS Node 26 stalled on runner acquisition and Node 24 passed', () => {
     const { gh, writes } = github({
