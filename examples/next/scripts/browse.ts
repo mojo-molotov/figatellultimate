@@ -15,7 +15,6 @@ import { chromium, type Page } from 'playwright';
 import { blogIndex, findBlogFolderByUrl } from '#figatellultimate/blog';
 
 import { AUTHOR_PER_PAGE } from '../demo-data.ts';
-import { REPOSITORY_URL } from '../site.ts';
 import { createAcceptanceSuite } from './acceptance.ts';
 import { checkAnchorPosition } from './browse-anchor.ts';
 import { contrastsOf } from './browse-contrast.ts';
@@ -23,7 +22,7 @@ import { checkDiscovery } from './browse-discovery.ts';
 import { checkFooter } from './browse-footer.ts';
 import { checkReaders } from './browse-readers.ts';
 import { createBrowseScenarios } from './browse-scenarios.ts';
-import { frames, settled, until } from './browse-waits.ts';
+import { frames, searchEverything, settled, until } from './browse-waits.ts';
 
 declare global {
   interface Window {
@@ -1656,6 +1655,7 @@ scenario('Search', 'Date and separator wrapping', async (browser) => {
       );
       await page.goto(`${base}/docs`, { waitUntil: 'networkidle' });
       await page.locator('header [data-slot="search-dialog-trigger"]').click();
+      await searchEverything(page);
       await page.locator('[data-slot="search-box-input"]').fill('décret');
       await page.locator('[data-slot="search-box-result-date"]').first().waitFor();
 
@@ -2174,7 +2174,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
     await home.setViewportSize({ width: 1024, height: 768 });
 
-    // One bar at a time: the navbar leaves with the page, attached, then the step bar takes its place, over all else.
+    // The step bar under the navbar at the page's top. The navbar slides away with the page, attached, and the step
+    // bar stays in its place, over all else.
     const bars = () =>
       home.evaluate(() => {
         const navbar = document.querySelector('header > [data-slot="navbar"]');
@@ -2183,7 +2184,9 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         return {
           navbar: (navbar?.getBoundingClientRect().bottom ?? 0) > 0,
           detached: navbar?.hasAttribute('data-scrolled'),
-          step: step !== null && getComputedStyle(step).visibility === 'visible',
+          under:
+            Math.abs((navbar?.getBoundingClientRect().bottom ?? 0) - (step?.getBoundingClientRect().top ?? 0)) <= 1,
+          atTop: step?.getBoundingClientRect().top === 0,
           onTop: step?.contains(document.elementFromPoint(window.innerWidth / 2, 10)),
         };
       });
@@ -2191,23 +2194,23 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     const top = await bars();
 
     await home.evaluate(() => window.scrollTo(0, 400));
-    await trigger.waitFor();
     await settled(home, () => bar.boundingBox());
     const scrolled = await bars();
 
     check(
       top.navbar &&
-        !top.step &&
+        top.under &&
         !scrolled.navbar &&
         scrolled.detached === false &&
-        scrolled.step &&
+        scrolled.atTop &&
         scrolled.onTop === true,
-      `${layout}: the step bar does not replace the navbar (${JSON.stringify({ top, scrolled })})`,
+      `${layout}: the step bar does not sit under the navbar, then replace it (${JSON.stringify({ top, scrolled })})`,
     );
     await home.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await home.waitForSelector('[href="#launch"][aria-current="step"]', { state: 'attached' });
     await home.evaluate(() => window.scrollTo(0, 0));
-    await trigger.waitFor({ state: 'hidden' });
+
+    await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
     await home.evaluate(() => window.scrollTo(0, 400));
     await trigger.waitFor();
     await trigger.press('ArrowDown');
@@ -2225,6 +2228,27 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     await home.mouse.click(5, 600);
     check(!(await bar.locator('ol').isVisible()), layout + ': a click outside leaves the step menu open');
     await trigger.press('Enter');
+
+    // The step bar reads from top to bottom with the navbar: names under the first link, controls under the controls.
+    const columns = await home.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+      const link = document.querySelector('[data-slot="navbar-item"] > :not([data-home])');
+
+      const words =
+        link === null ? 0 : link.getBoundingClientRect().left + parseFloat(getComputedStyle(link).paddingLeft);
+
+      return {
+        name: (box('[data-slot="journey-bar"] summary > span:last-child')?.left ?? -99) - words,
+        sound:
+          (box('[data-slot="home-bgm-toggle"]')?.left ?? -99) - (box('[data-slot="appearance-trigger"]')?.left ?? 0),
+      };
+    });
+
+    check(
+      Math.abs(columns.name) <= 1 && Math.abs(columns.sound) <= 1,
+      `${layout}: the step bar is off the navbar’s columns (${JSON.stringify(columns)})`,
+    );
+
     const jump = bar.locator('a[href="#write"]');
 
     await jump.press('Enter');
@@ -2242,7 +2266,42 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
     );
     await home.evaluate(() => window.scrollTo(0, 0));
     await home.waitForSelector('[href="#intro"][aria-current="step"]', { state: 'attached' });
-    check(!(await bar.locator('a[href="/docs/installation"]').isVisible()), layout + ': action visible over intro');
+    // It fades out: gone within a second, not at once.
+    await bar.locator('a[href="/docs/installation"]').waitFor({ state: 'hidden', timeout: 1000 });
+
+    const barSearch = bar.locator('[data-slot="journey-search"]');
+
+    check(!(await barSearch.isVisible()), layout + ': the step bar repeats the search under the navbar');
+    await home.evaluate(() => window.scrollTo(0, 400));
+    await barSearch.click();
+    await home.locator('[data-slot="search-box-input"]').waitFor();
+
+    const opened = {
+      filter: await home.locator('[data-slot="search-box-filter-value"]').innerText(),
+      typed: await home.locator('[data-slot="search-box-input"]').inputValue(),
+      sort: await home.locator('[data-slot="search-box-sort"]').innerText(),
+    };
+
+    await home.keyboard.press('Escape');
+    await home.locator('[data-slot="search-dialog-content"]').waitFor({ state: 'detached' });
+    check(
+      opened.filter === 'Documentation' &&
+        opened.typed === '' &&
+        opened.sort.includes('Pertinence') &&
+        (await barSearch.evaluate((button) => button === document.activeElement)),
+      `${layout}: the step bar’s search opens wrong or loses the focus (${JSON.stringify(opened)})`,
+    );
+
+    // Every way to the installation page shows the same arrow.
+    const bare = await home.evaluate(() =>
+      [...document.querySelectorAll('main a[href$="/docs/installation"]')].flatMap((link) => {
+        const drawn = link.querySelector('[data-slot="call-to-action-label"]') ?? link;
+
+        return getComputedStyle(drawn, '::after').content.includes('↗') ? [] : [link.textContent];
+      }),
+    );
+
+    check(bare.length === 0, `${layout}: links to the installation page without the arrow (${bare.join(' | ')})`);
 
     const bgmToggle = bar.locator('[data-slot="home-bgm-toggle"]');
 
@@ -2288,7 +2347,7 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
       await home.evaluate(() => window.scrollTo(0, 0));
       const bottom = await settled(home, () => home.locator('[data-slot="call-to-action"]').first().boundingBox());
 
-      const license = home.locator('#deploy > [data-slot="home-license"]');
+      const license = home.locator('#explore > [data-slot="home-license"]');
       const card = license.locator('[data-slot="license-card"]');
 
       const columns = await license.evaluate(
@@ -2302,8 +2361,8 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
           (await license.locator('ul').count()) === 2 &&
           (await license.locator('ul').first().locator('li').count()) === 3 &&
           (await card.locator('li').count()) === 4 &&
-          (await card.locator('a').first().getAttribute('href')) === '/docs/installation' &&
-          (await card.locator('a').last().getAttribute('href')) === REPOSITORY_URL,
+          (await card.locator('a').getAttribute('href')) === '/docs/installation' &&
+          (await home.locator('main a[href]:not([href^="#"], [href="/docs/installation"])').count()) === 0,
         layout + ': license layout, lists or destinations at ' + String(width),
       );
 
@@ -2311,12 +2370,13 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
 
       check(
         (await aiReady.locator('[data-slot="ai-ready-eyebrow"]').textContent()) === 'Prêt pour l’IA' &&
-          (await aiReady.locator('li').count()) === 3 &&
+          (await aiReady.locator('[data-slot="home-ai-chat"][role="img"][aria-label]').count()) === 1 &&
+          (await aiReady.locator('input, textarea, [contenteditable]').count()) === 0 &&
           (await aiReady.locator('[data-slot="ai-ready-slot"]').count()) === (width >= 1024 ? 1 : 0) &&
           (width >= 1024
             ? (await aiReady.locator('#ai-ready-title > .sr-only').textContent()) === 'Swarm-moi ça comme xQc'
             : (await aiReady.locator('#ai-ready-title').textContent()) === 'Swarm-moi ça comme xQc'),
-        layout + ': AI-ready headline mode or points at ' + String(width),
+        layout + ': AI-ready headline mode or chat at ' + String(width),
       );
 
       const dialogue = home.locator('#customize > [data-slot="home-dialogue"]');
@@ -2327,19 +2387,30 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
         layout + ': Corsicamon dialogue mode at ' + String(width),
       );
 
-      const playground = home.locator('#customize > [data-slot="home-playground"]');
+      const promptsSection = home.locator('#customize > [data-slot="home-prompts"]');
 
-      const [choices, preview] = await Promise.all([
-        playground.locator('[data-slot="playground-controls"]').boundingBox(),
-        playground.locator('[data-slot="playground-preview"]').boundingBox(),
-      ]);
+      // The line above the text once wrapped for some prompts only: the text jumped from one to the next.
+      const prompts = promptsSection.locator('[data-slot="prompts-option"]');
+      const starts = new Set<number>();
+
+      for (const one of await prompts.all()) {
+        await one.click();
+        starts.add(
+          await promptsSection
+            .locator('[data-slot="code-block"]')
+            .evaluate((block) =>
+              Math.round(
+                (block.querySelector('pre')?.getBoundingClientRect().top ?? NaN) - block.getBoundingClientRect().top,
+              ),
+            ),
+        );
+      }
+
+      await prompts.first().click();
 
       check(
-        choices !== null &&
-          preview !== null &&
-          preview.y >= choices.y + choices.height &&
-          preview.width >= Math.min(900, width - 40),
-        layout + ': the configurator’s preview is misplaced or small at ' + String(width),
+        starts.size === 1 && (await prompts.count()) === 4,
+        `${layout}: the prompts start at ${[...starts].join(', ')} px at ${String(width)}`,
       );
 
       check(
@@ -2361,6 +2432,29 @@ scenario('Content', 'Home branding in both layouts', async (browser, open) => {
           ) === true,
         layout + ': closing finale split, slogan or portrait at ' + String(width),
       );
+
+      // At the page's end, the step bar, the band and the footer fill the window, the whole width of the portrait in it.
+      if (width >= 1024 && height >= 700) {
+        await home.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+        const end = await settled(home, () =>
+          home.evaluate(() => {
+            const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+            const portrait = box('[data-slot="home-finale-portrait"] img');
+
+            return {
+              gap: Math.abs((box('#launch')?.top ?? 0) - (box('[data-slot="journey-bar"]')?.bottom ?? 0)),
+              left: portrait?.left ?? -1,
+              room: (box('[data-slot="home-finale-content"]')?.left ?? 0) - (portrait?.right ?? 0),
+            };
+          }),
+        );
+
+        check(
+          end.gap <= 2 && end.left >= 0 && end.room >= 0,
+          `${layout}: the closing band does not fill the window at ${String(width)} (${JSON.stringify(end)})`,
+        );
+      }
 
       check(
         (await bar.locator('[data-slot="home-bgm-toggle"]').count()) === (width >= 1024 ? 1 : 0) &&
@@ -2451,6 +2545,13 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   const moving = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
   await moving.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await moving.waitForSelector('[data-slot="corsicamon-parade"]', { state: 'attached' });
+  await moving.waitForTimeout(4000);
+  check(
+    (await moving.locator('[data-slot="corsicamon-walk"]').count()) === 0,
+    '/: a Corsicamon walks before the closing band is in view',
+  );
+  await moving.locator('#launch').scrollIntoViewIfNeeded();
   await moving.waitForFunction(
     () => document.querySelector('[data-slot="corsicamon-parade"] [data-slot="corsicamon-walk"]') !== null,
   );
@@ -2495,52 +2596,68 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
   await moving.waitForSelector('[data-slot="sunburst"][data-active]', { state: 'attached' });
   await moving.locator('[data-slot="home-cta-bubble"]').first().waitFor();
 
-  // The first bubble's way, over a little more than one pass: round the button, into it, then out again.
-  const spiral = await moving.evaluate(() => {
-    const bubble = document.querySelector('[data-slot="home-cta-bubble"]');
+  // One logarithmic spiral for all: always the same way round, each quarter of a turn a fixed share of the one before,
+  // down to the button. None starts with another.
+  const flights = await moving.evaluate(() => {
     const button = document.querySelector('#intro [data-slot="call-to-action-button"]');
-    const [animation] = bubble?.getAnimations() ?? [];
 
-    if (bubble === null || button === null || animation === undefined) return undefined;
+    return [...document.querySelectorAll('[data-slot="home-cta-bubble"]')].flatMap((bubble) => {
+      const animations = bubble.getAnimations();
+      const [spiral] = animations;
 
-    const period = Number(animation.effect?.getComputedTiming().duration);
-    const reach: number[] = [];
-    let turned = 0;
-    let last: number | undefined;
+      if (button === null || spiral === undefined) return [];
 
-    animation.pause();
+      const { duration, delay } = spiral.effect?.getComputedTiming() ?? {};
+      const middle = button.getBoundingClientRect();
 
-    for (let step = 1; step <= 110; step += 1) {
-      animation.currentTime = (period * step) / 100;
+      for (const animation of animations) animation.pause();
 
-      const [from, to] = [button.getBoundingClientRect(), bubble.getBoundingClientRect()];
-      const x = to.x + to.width / 2 - from.x - from.width / 2;
-      const y = to.y + to.height / 2 - from.y - from.height / 2;
-      const angle = Math.atan2(y, x);
+      const places = Array.from({ length: 60 }, (_, index) => {
+        for (const animation of animations) animation.currentTime = Number(delay) + (Number(duration) * index) / 60;
 
-      reach.push(Math.hypot(x, y));
+        const box = bubble.getBoundingClientRect();
+        const x = box.x + box.width / 2 - middle.x - middle.width / 2;
+        const y = (box.y + box.height / 2 - middle.y - middle.height / 2) / 0.45;
 
-      // The last steps are too near the center for an angle to mean anything.
-      if (step > 97) continue;
+        return { angle: Math.atan2(y, x), radius: Math.hypot(x, y), opacity: Number(getComputedStyle(bubble).opacity) };
+      });
 
-      if (last !== undefined) turned += Math.atan2(Math.sin(angle - last), Math.cos(angle - last));
+      for (const animation of animations) animation.play();
 
-      last = angle;
-    }
+      let turned = 0;
 
-    animation.play();
+      // How much the radius shrinks for each radian turned: the same number everywhere on such a spiral.
+      const rates = places.slice(1).map(({ angle, radius }, index) => {
+        const before = places[index] ?? { angle, radius };
+        const step = (angle - before.angle + 2 * Math.PI) % (2 * Math.PI);
 
-    return {
-      turns: turned / (2 * Math.PI),
-      start: reach[0] ?? 0,
-      end: Math.min(...reach.slice(95, 100)),
-      again: reach.at(-1) ?? 0,
-    };
+        turned += step;
+
+        return Math.log(before.radius / radius) / step;
+      });
+
+      return [
+        {
+          delay: Number(delay),
+          away: Math.round(places[0]?.radius ?? 0),
+          turns: Math.round((turned / 2 / Math.PI) * 10) / 10,
+          rates: [Math.min(...rates), Math.max(...rates)].map((rate) => Math.round(rate * 100) / 100),
+          landing: places.findIndex(({ opacity }, index) => index > 10 && opacity === 0),
+          seen: Math.max(...places.map(({ opacity }) => opacity)),
+        },
+      ];
+    });
   });
 
   check(
-    spiral !== undefined && spiral.turns > 1.25 && spiral.start > 200 && spiral.end < 25 && spiral.again > 200,
-    `/: a bubble does not spiral into the hero button and start again (${JSON.stringify(spiral)})`,
+    flights.length === 12 &&
+      flights.every(
+        ({ away, turns, rates, seen }) =>
+          away > 300 && turns >= 1.9 && seen === 1 && rates.every((rate) => Math.abs(rate - 0.19) < 0.06),
+      ) &&
+      new Set(flights.map(({ landing }) => landing)).size >= 3 &&
+      new Set(flights.map(({ delay }) => delay)).size === flights.length,
+    `/: the hero’s bubbles do not follow a logarithmic spiral into the button (${JSON.stringify(flights)})`,
   );
 
   // One sunburst, the button's own: a second one behind the page crossed its rays.
@@ -2588,17 +2705,23 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     `/: a character’s lines do not go back to the first after the last (${counts.join(' ')})`,
   );
 
+  // Left alone, it goes on by itself, on the same character, and moves meanwhile.
+  await secondPanel.locator('[data-slot="dialogue-count"]', { hasText: '2/4' }).waitFor({ timeout: 8000 });
+
+  const acting = await dialogueSection.evaluate((section) =>
+    ['[data-active="true"] [data-slot="dialogue-sprite"]', '[data-slot="dialogue-bubble-inner"]'].every(
+      (part) => (section.querySelector(part)?.getAnimations().length ?? 0) > 0,
+    ),
+  );
+
+  check(acting, '/: the character speaking, or its bubble, stands still');
+
   // A character fills its panel, open or not: a short one used to leave the lower half empty.
   const filled = await dialogueSection.locator('[data-slot="dialogue-frame"]').evaluateAll((frames) =>
     frames.every((frame) => {
       const sprite = frame.querySelector('img');
 
-      return (
-        sprite !== null &&
-        sprite.offsetHeight >= frame.clientHeight &&
-        sprite.offsetWidth >= frame.clientWidth &&
-        getComputedStyle(sprite).objectFit === 'cover'
-      );
+      return sprite !== null && sprite.offsetHeight >= frame.clientHeight && sprite.offsetWidth >= frame.clientWidth;
     }),
   );
 
@@ -2607,68 +2730,48 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
     `/: the dialogue strip does not move to its next line, or a panel is not filled (${String(firstLine)} → ${String(nextLine)}, ${String(filled)})`,
   );
 
-  const playgroundSection = moving.locator('#customize > [data-slot="home-playground"]');
+  const promptsSection = moving.locator('#customize > [data-slot="home-prompts"]');
+  const promptText = promptsSection.locator('[data-slot="code-block-pre"]');
 
-  await playgroundSection.scrollIntoViewIfNeeded();
-  await playgroundSection.locator('#playground-site-name').fill('Ajaccio Docs');
-  const prompt = playgroundSection.locator('[data-slot="playground-code"]');
-  const preview = playgroundSection.locator('[data-slot="playground-preview"]');
+  await promptsSection.scrollIntoViewIfNeeded();
+  const unnamedPrompt = await promptText.textContent();
 
-  await playgroundSection.getByRole('button', { name: 'Anglais', exact: true }).click();
-  await preview.getByRole('button', { name: 'Blog', exact: true }).click();
-  await preview.getByRole('button', { name: 'Une nuit dans un igloo' }).click();
-  await preview.getByRole('button', { name: 'Changer la langue de l’aperçu' }).click();
-  const translated = await preview.locator('[data-slot="preview-page"] strong').textContent();
+  await promptsSection.getByLabel('Le nom de ton site').fill('Cœur Été');
+  const namedPrompt = await promptText.textContent();
 
-  await preview.getByRole('searchbox').fill('weather');
-  await preview.getByRole('button', { name: 'Reading the weather' }).click();
-  const found = await preview.locator('[data-slot="preview-page"] strong').textContent();
-
-  await preview.getByRole('button', { name: 'Blog', exact: true }).click();
-
-  // The section goes, and the page of it that was open with it.
-  await playgroundSection
-    .locator('[data-slot="playground-controls"]')
-    .getByRole('button', { name: 'Blog', exact: true })
-    .click();
-  const afterRemoval = await preview.locator('[data-slot="preview-page"]').getAttribute('data-page');
-  const updatedPrompt = await prompt.textContent();
-
-  await playgroundSection.getByRole('button', { name: 'Surprends-moi' }).click();
-  const spinning = await playgroundSection.locator('[data-slot="playground-stage"]').getAttribute('data-spin');
-
-  await playgroundSection.locator('[data-slot="playground-stage"][data-spin="landed"]').waitFor();
-  const drawn = await playgroundSection.locator('#playground-site-name').inputValue();
-
-  check(
-    spinning === 'spinning' && drawn !== 'Ajaccio Docs',
-    `/: “Surprends-moi” does not spin, then stop on another site (${String(spinning)}, ${drawn})`,
-  );
-  await playgroundSection.getByRole('button', { name: 'Sans assistant, juste la commande' }).click();
+  await promptsSection.getByRole('button', { name: 'Sans assistant, juste la commande' }).click();
   await moving.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
-  await playgroundSection.locator('[data-slot="playground-copy"]').click();
-  await moving.waitForFunction(
-    () => document.querySelector('[data-slot="playground-status"]')?.textContent === 'Texte copié.',
-  );
+  await promptsSection.getByRole('button', { name: 'Copier le texte' }).click();
+  await promptsSection.locator('[data-slot="code-block-copy"][data-state="copied"]').waitFor();
   const copied = await moving.evaluate(async () => navigator.clipboard.readText());
 
-  const command =
-    'npm create -y figatellultimate@latest ajaccio-docs -- --sections= --locales fr,en --theme centered --palette maquis --yes';
-
   check(
-    translated === 'A night in an igloo' && found === 'Reading the weather' && afterRemoval === 'home',
-    `/: the configurator’s preview does not follow its menu, language or sections (${String(translated)}, ${String(found)}, ${String(afterRemoval)})`,
-  );
-  check(
-    updatedPrompt?.includes(command) === true &&
-      updatedPrompt.includes('«\u00a0Ajaccio Docs\u00a0»') &&
-      copied.startsWith('npm create -y figatellultimate@latest ') &&
-      copied.endsWith(' --yes') &&
-      !copied.includes('\n'),
-    `/: the configurator’s prompt or copied command is wrong (${String(updatedPrompt)}, ${copied})`,
+    unnamedPrompt?.includes('@latest ton-site -- ') === true &&
+      namedPrompt?.includes('«\u00a0Cœur Été\u00a0»') === true &&
+      copied === 'npm create -y figatellultimate@latest coeur-ete -- --locales fr --yes',
+    `/: the prompts do not take the site’s name, or the copied command is wrong (${String(namedPrompt)}, ${copied})`,
   );
 
   await moving.locator('#explore > [data-slot="home-ai-ready"]').scrollIntoViewIfNeeded();
+
+  // The streamer's face, round in the chat's corner over nothing written, opens into the whole picture and goes back.
+  const camera = moving.locator('[data-slot="ai-ready-camera"]');
+  const picture = moving.locator('[data-slot="ai-ready-picture"]');
+  const widthOf = async () => Math.round((await settled(moving, () => picture.boundingBox()))?.width ?? 0);
+  const small = await widthOf();
+
+  await camera.hover();
+  const whole = await widthOf();
+
+  await moving.mouse.move(0, 0);
+  const back = await widthOf();
+  const words = await moving.locator('[data-slot="ai-chat-box"]').boundingBox();
+  const face = await camera.boundingBox();
+
+  check(
+    whole > small * 1.4 && back === small && (face?.y ?? 0) + (face?.height ?? 0) < (words?.y ?? 0),
+    `/: the face in the chat does not open, close, or hides the box (${JSON.stringify({ small, whole, back })})`,
+  );
 
   const initialVerb = await moving.locator('[data-slot="ai-ready-verb"][data-state="active"]').textContent();
 
@@ -2687,6 +2790,39 @@ scenario('Effects', 'Parade and reduced motion', async (browser) => {
       Math.abs(slotBefore.height - slotAfter.height) <= 0.5,
     `/: AI-ready verb slot shifted size during rotation (${JSON.stringify(slotBefore)} → ${JSON.stringify(slotAfter)})`,
   );
+  // The pretend chat types, sends and answers, always as tall; a hover in its box makes it wait.
+  const chat = moving.locator('[data-slot="home-ai-chat"]');
+
+  await chat.scrollIntoViewIfNeeded();
+  const chatHeight = (await chat.boundingBox())?.height;
+
+  await chat.locator('[data-slot="ai-chat-send"][data-ready="true"]').waitFor();
+  await chat.locator('[data-slot="ai-chat-box"]').hover();
+  const held = await chat.locator('[data-slot="ai-chat-input"]').textContent();
+
+  await moving.waitForTimeout(1200);
+  const stillHeld = await chat.locator('[data-slot="ai-chat-input"]').textContent();
+
+  await moving.mouse.move(0, 0);
+  await chat.locator('[data-slot="ai-chat-line"][data-live="true"]').first().waitFor();
+  check(
+    held === stillHeld && (await chat.boundingBox())?.height === chatHeight,
+    `/: the pretend chat goes on under the pointer (${String(held)} → ${String(stillHeld)}), or changes height`,
+  );
+  await chat.locator('[data-slot="ai-chat-exchange"][data-last="true"] [data-slot="ai-word"]').first().hover();
+  check(
+    await chat.locator('[data-slot="ai-word"]:hover [data-slot="ai-critter"]').first().isVisible(),
+    '/: a loud word of the pretend chat has no effect under the pointer',
+  );
+  await moving.mouse.move(0, 0);
+  await moving.waitForTimeout(100);
+  check(
+    await chat
+      .locator('[data-slot="ai-word-effect"]')
+      .evaluateAll((effects) => effects.some((effect) => getComputedStyle(effect).visibility === 'visible')),
+    '/: a loud word’s effect is cut short when the pointer leaves',
+  );
+
   await moving.locator('#launch [data-slot="home-finale"]').scrollIntoViewIfNeeded();
   await moving.waitForSelector('#launch [data-slot="home-finale"][data-confetti-fired="true"]');
   await moving.waitForSelector('[data-slot="confetti"]', { state: 'attached' });
@@ -2727,9 +2863,16 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
       const walker = page.locator('[data-slot="corsicamon-walk"] > div').first();
 
       await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
-      await page.evaluate((share) => {
-        window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) * share);
-      }, part);
+      // On the home page, they only walk in the closing band.
+      await page.evaluate(
+        (share) => {
+          window.scrollTo({
+            top: (document.documentElement.scrollHeight - window.innerHeight) * share,
+            behavior: 'instant',
+          });
+        },
+        url === '/' ? 1 - part / 50 : part,
+      );
       await walker.waitFor({ state: 'attached' });
       await page.addStyleTag({
         content: `body * { visibility: hidden !important; }
@@ -2809,9 +2952,9 @@ scenario('Effects', 'Walkers stay in view while the window changes size', async 
   }
 });
 
-// What a press folds and unfolds, where nobody can press: the accordion needs scripts, and paper has neither.
+// What a press folds and unfolds, where nobody can press: the questions need scripts, and paper has neither.
 scenario('Content', 'Folded text without scripts and on paper', async (browser) => {
-  const answers = '[data-slot="accordion-fold"]';
+  const answers = '[data-slot="question-back"]';
   const callout = 'details[data-slot="callout"]:not([open]) [data-slot="callout-content"]';
 
   for (const [reader, path, folded, options] of [
@@ -2853,12 +2996,12 @@ scenario('Effects', 'Castagna follows the motion preference', async (browser) =>
 
 // The Corsicamons (`components/content/corsicamon.tsx`, `questions.tsx`): a mini stands above its answer, both starting
 // at the text's edge, its face 72 pixels, never less, before its bubble, at every width; the home page's questions
-// open as an accordion, every answer in the page and hidden until its question is pressed, unfolding and folding back
-// as an animation, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
+// turn over, every answer in the page and hidden until its question is pressed, then alone in sight until the card is
+// turned back, the question with no tap highlight and each face on its own layer (iOS flashes them otherwise);
 // on a phone, every question's bubble is as wide as the others. A documentation page ends on its recap, a big one
 // centered under its bubble, its caption under it, the pager after it. Every sprite loads, resized by next/image, and
 // on a computer each pointer entry replays a face's wobble from its start.
-scenario('Content', 'Corsicamon layout and questions accordion', async (browser) => {
+scenario('Content', 'Corsicamon layout and questions that turn over', async (browser) => {
   const misplaced: string[] = [];
 
   const facesLoaded = async (page: Page): Promise<void> => {
@@ -2869,9 +3012,11 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
     });
+    // Those of the answers load as their card turns.
     await page.waitForFunction(() =>
       [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].every(
-        (sprite) => sprite instanceof HTMLImageElement && sprite.complete,
+        (sprite) =>
+          (sprite instanceof HTMLImageElement && sprite.complete) || getComputedStyle(sprite).visibility === 'hidden',
       ),
     );
   };
@@ -2879,6 +3024,8 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
   const facesOf = async (page: Page): Promise<string[]> =>
     page.evaluate(() =>
       [...document.querySelectorAll('[data-slot="corsicamon-sprite"]')].flatMap((sprite, index) => {
+        if (getComputedStyle(sprite).visibility === 'hidden') return [];
+
         const { width, height } = sprite.getBoundingClientRect();
         const size = `${String(Math.round(width))}x${String(Math.round(height))}`;
 
@@ -2975,12 +3122,12 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
 
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await facesLoaded(page);
-    const question = page.locator('[data-slot="accordion-trigger"]').first();
-    const answer = page.locator('[data-slot="accordion-content"]').first();
+    const question = page.locator('[data-slot="question-front"] > button').first();
+    const answer = page.locator('[data-slot="question-back"]').first();
 
     const before = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-slot="accordion-content"]')].map((element) => ({
-        hidden: element.getBoundingClientRect().height === 0,
+      [...document.querySelectorAll('[data-slot="question-back"]')].map((element) => ({
+        hidden: getComputedStyle(element).visibility === 'hidden',
         words: (element.textContent ?? '').trim().length > 0,
       })),
     );
@@ -2991,32 +3138,27 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
       misplaced.push(`/ ${device}: an answer shown before its question is pressed, or missing from the page`);
 
     const settled = async (): Promise<void> => {
-      await answer.evaluate(async (element) => {
-        await Promise.all(element.getAnimations({ subtree: true }).map(async (animation) => animation.finished));
+      await answer.evaluate(async ({ parentElement: card }) => {
+        const turning = [card, ...(card?.children ?? [])].flatMap((element) => element?.getAnimations() ?? []);
+
+        await Promise.all(turning.map(async (animation) => animation.finished));
       });
     };
 
     const looks = await page.evaluate(() => {
-      const content = document.querySelector('[data-slot="accordion-fold"]');
-      const trigger = document.querySelector('[data-slot="accordion-trigger"]');
+      const trigger = document.querySelector('[data-slot="question-front"] > button');
       const face = trigger?.querySelector('[data-slot="corsicamon-face"]');
 
-      const bubbles = [...document.querySelectorAll('[data-slot="accordion-trigger"] [data-slot="corsicamon-bubble"]')];
+      const bubbles = [...document.querySelectorAll('[data-slot="question-front"] [data-slot="corsicamon-bubble"]')];
 
       const widths = new Set(bubbles.map((bubble) => Math.round(bubble.getBoundingClientRect().width)));
 
       return {
-        animated:
-          content !== null &&
-          getComputedStyle(content).transitionProperty.includes('grid-template-rows') &&
-          Number.parseFloat(getComputedStyle(content).transitionDuration) > 0,
         highlight: trigger === null ? '' : getComputedStyle(trigger).getPropertyValue('-webkit-tap-highlight-color'),
         layer: face === null || face === undefined ? '' : getComputedStyle(face).willChange,
         widths: widths.size,
       };
     });
-
-    if (!looks.animated) misplaced.push(`/ ${device}: an answer does not unfold as an animation`);
 
     if (looks.highlight !== 'rgba(0, 0, 0, 0)')
       misplaced.push(`/ ${device}: a question has a tap highlight (${looks.highlight})`);
@@ -3027,33 +3169,62 @@ scenario('Content', 'Corsicamon layout and questions accordion', async (browser)
       misplaced.push(`/ phone: the questions' bubbles have ${String(looks.widths)} widths, expected one`);
 
     await question.click();
-    await settled();
 
-    if ((await question.getAttribute('aria-expanded')) !== 'true' || !(await answer.isVisible()))
-      misplaced.push(`/ ${device}: pressing a question does not open its answer`);
-
-    const edges = await page.evaluate(() => {
-      const trigger = document.querySelector('[data-slot="accordion-trigger"]')?.getBoundingClientRect();
-      const opened = document.querySelector('[data-slot="accordion-content"] p')?.getBoundingClientRect();
-
-      return Math.abs((trigger?.left ?? Infinity) - (opened?.left ?? -Infinity));
-    });
-
-    if (edges > 1) misplaced.push(`/ ${device}: an opened answer not aligned with its question`);
-
-    // Folding back: still shown while it folds, then hidden, of no height.
-    await question.click();
-    const folding = await answer.isVisible();
-
-    await settled();
-
-    const folded = await answer.evaluate(
-      (element) =>
-        element.getBoundingClientRect().height === 0 &&
-        getComputedStyle(element.querySelector('[data-slot="accordion-fold"]') ?? element).visibility === 'hidden',
+    const turns = await answer.evaluate(({ parentElement: card }) =>
+      (card?.getAnimations() ?? []).some(({ effect }) =>
+        (effect instanceof KeyframeEffect ? effect.getKeyframes() : []).some((frame) =>
+          String(frame['transform']).includes('rotateX'),
+        ),
+      ),
     );
 
-    if (!folding || !folded) misplaced.push(`/ ${device}: a closed answer does not fold back, then hide`);
+    if (!turns) misplaced.push(`/ ${device}: a card does not turn over as an animation`);
+
+    await settled();
+
+    if (!(await answer.isVisible()) || (await question.isVisible()))
+      misplaced.push(`/ ${device}: pressing a question does not leave its answer alone in sight`);
+
+    const given = await page.evaluate(() => {
+      const box = (slot: string) =>
+        document.querySelector(`[data-slot="question-back"] ${slot}`)?.getBoundingClientRect();
+
+      const whole = box('[data-slot="corsicamon-sprite"]');
+      const bubble = box('[data-slot="question-words"] [data-slot="corsicamon-bubble"]');
+
+      if (whole === undefined || bubble === undefined) return 'missing';
+
+      return bubble.left >= whole.right ? 'beside' : bubble.bottom <= whole.top ? 'above' : 'overlapping';
+    });
+
+    if (given !== (device === 'phone' ? 'above' : 'beside'))
+      misplaced.push(`/ ${device}: an opened answer ${given}, not in the bubble of its whole Corsicamon`);
+
+    // Opening another card turns this one back, and the page goes to the one pressed, whole in the window, even when a
+    // trackpad still sends a little scrolling after the press.
+    const second = page.locator('[data-slot="question-front"] > button').nth(1);
+
+    await second.click();
+
+    if (device === 'desktop') await page.mouse.wheel(0, 3);
+
+    await page.waitForTimeout(1000);
+    const opened = page.locator('[data-slot="question"][data-open="true"]');
+    const place = await opened.first().boundingBox();
+    const below = (page.viewportSize()?.height ?? 0) - (place?.y ?? 0) - (place?.height ?? 0);
+
+    if ((await opened.count()) !== 1 || (await answer.isVisible()) || (place?.y ?? -1) < 0 || below < 0)
+      misplaced.push(`/ ${device}: two cards open at once, or the one pressed out of sight (${JSON.stringify(place)})`);
+
+    await question.click();
+    await settled();
+
+    // Turned back with the keyboard: the focus is already on the button that does it, then again on the question's.
+    await page.keyboard.press('Enter');
+    await settled();
+
+    if ((await answer.isVisible()) || !(await question.evaluate((element) => element === document.activeElement)))
+      misplaced.push(`/ ${device}: a card does not turn back on its question`);
 
     await question.click();
     await settled();
@@ -4308,6 +4479,7 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
 
   // On a desktop, the field and every result span the dialog's whole width with equal padding on both sides, while the
   // floating close button stays anchored on the outer top-right corner even while scrolling.
+  await searchEverything(dialog);
   await field.fill('figatellu');
   await dialog.locator('[data-slot="search-box-result"]').first().waitFor();
 
@@ -4574,6 +4746,7 @@ scenario('Search', 'Search accessible label and input', async (browser) => {
   const scandolaInput = dialog.getByRole('combobox', { name: 'Termes de recherche' });
 
   await scandolaInput.waitFor();
+  await searchEverything(dialog);
   await scandolaInput.fill('figatellu');
   await dialog.locator('[data-slot="search-box-result"][aria-selected="true"]').first().waitFor();
 
@@ -5013,6 +5186,7 @@ scenario('Footer', 'Desktop Reveal and responsive controls', async (browser) => 
         .first()
         .tap();
       // Once the dialog's field is there: a keystroke before it would be lost.
+      await searchEverything(phone);
       await phone.locator('[data-slot="search-box-input"]').fill('figatellu');
       await phone.locator('[data-slot="search-box-result"]').first().waitFor();
 

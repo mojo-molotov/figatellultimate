@@ -1782,7 +1782,7 @@ for (const url of ['/', '/en']) {
   const anchors = [...body.matchAll(/<section id="([^"]+)" data-slot="journey-step"/g)].map((match) => match[1]);
 
   check(
-    anchors.join(',') === 'intro,start,write,customize,explore,deploy,faq,launch' && body.match(/<h1\b/g)?.length === 1,
+    anchors.join(',') === 'intro,start,write,customize,explore,faq,launch' && body.match(/<h1\b/g)?.length === 1,
     url + ': missing, duplicated or misplaced home stage or title',
   );
 

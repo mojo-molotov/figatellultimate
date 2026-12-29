@@ -3,8 +3,10 @@
 /**
  * Example-only interactive Corsicamon dialogue strip on the home page:
  * - Desktop (`>= 1024px`): expanding flex accordion strip of 5 Corsicamons, each filling its panel. A comic's speech
- *   bubble hangs under the open panel, its tail in the picture, and follows whoever is clicked. Emotion sprite swaps,
- *   word-by-word reveal, and a lazy bubble-open SFX gated by the shared home sound toggle.
+ *   bubble overlaps the bottom of the open panel, its tail in the picture, and follows whoever is clicked. Emotion
+ *   sprite swaps, word-by-word reveal, and a lazy bubble-open SFX gated by the shared home sound toggle.
+ * - Both play like a game's skit: from the first press, the character goes from line to line by itself, in a loop,
+ *   moving as each mood does; a press goes on at once. It waits out of view, stops with Escape, never starts by itself.
  * - Mobile (`< 1024px`): lightweight mini-avatar chip selector and single bust-cropped card with immediate full text.
  * - Without JS / in print: static readable roster with one sample line per character.
  */
@@ -22,15 +24,22 @@ import {
 } from 'react';
 
 import {
+  ACT_MS,
+  actOf,
   BUBBLE_SFX_SRC,
+  DIALOGUE_ACTS,
   DIALOGUE_IDS,
   DIALOGUE_PANELS,
   initialDialogueState,
+  LINE_MS,
   selectOrAdvanceDialogue,
   splitDialogueWords,
+  swayOf,
   type DialogueBeat,
   type DialogueId,
+  type DialoguePanelSpec,
 } from './home-dialogue-state';
+import { CorsicamonBubble } from './corsicamon';
 import { useHomeSound } from './home-sound-context';
 
 const DESKTOP_WIDTH_MEDIA = '(min-width: 1024px)';
@@ -39,7 +48,19 @@ const WORD_REVEAL_MS = 48;
 interface PanelAccentStyle extends CSSProperties {
   readonly '--character-accent': string;
   readonly '--speaker'?: number;
-  readonly '--face'?: string;
+}
+
+interface SpriteStyle extends CSSProperties {
+  readonly '--ratio': number;
+  readonly '--face-x': number;
+  readonly '--face-y': number;
+}
+
+/** What centers a character's face in its frame, whatever the picture's own margins. */
+function framingOf({ frame: [width, height], faces }: DialoguePanelSpec, mood: string): SpriteStyle {
+  const [across, down] = faces[mood] ?? [50, 50];
+
+  return { '--ratio': width / height, '--face-x': across, '--face-y': down / 100 };
 }
 
 /** Localized cast and UI copy rendered by `<HomeDialogue>`. */
@@ -51,11 +72,66 @@ export interface HomeDialogueCopy {
       DialogueId,
       {
         readonly name: string;
-        readonly role: string;
         readonly lines: readonly [DialogueBeat, ...DialogueBeat[]];
       }
     >
   >;
+}
+
+/**
+ * A character's picture: it plays each line's mood once, then sways as that mood does while its skit goes on. The next mood waits behind,
+ * already loaded, so that the change shows no gap.
+ */
+function DialogueActor({
+  spec,
+  lines,
+  lineIndex,
+  beat,
+  playing,
+  sizes,
+}: {
+  readonly spec: DialoguePanelSpec;
+  readonly lines: readonly [DialogueBeat, ...DialogueBeat[]];
+  readonly lineIndex: number;
+  /** Changes with each line spoken; `0` before the first. */
+  readonly beat: number;
+  readonly playing: boolean;
+  readonly sizes: string;
+}): ReactNode {
+  const actorRef = useRef<HTMLSpanElement>(null);
+  const reducedMotion = useMedia(REDUCED_MOTION_MEDIA, true);
+  const { mood } = lines[lineIndex] ?? lines[0];
+  const nextMood = (lines[(lineIndex + 1) % lines.length] ?? lines[0]).mood;
+  const [width, height] = spec.frame;
+
+  useEffect(() => {
+    if (beat === 0 || reducedMotion) return undefined;
+
+    const act = actOf(mood);
+    const animation = actorRef.current?.animate([...DIALOGUE_ACTS[act]], { duration: ACT_MS[act], easing: 'ease-out' });
+
+    return () => {
+      animation?.cancel();
+    };
+  }, [beat, mood, reducedMotion]);
+
+  return (
+    <span ref={actorRef} data-slot="dialogue-actor" data-sway={playing ? swayOf(mood) : undefined}>
+      {(playing && nextMood !== mood ? [mood, nextMood] : [mood]).map((shown) => (
+        <Image
+          key={shown}
+          data-slot="dialogue-sprite"
+          data-waiting={shown === mood ? undefined : ''}
+          src={`/corsicamojis/${spec.sprite}/big/${shown}.png`}
+          alt=""
+          width={width}
+          height={height}
+          sizes={sizes}
+          style={framingOf(spec, shown)}
+        />
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -70,6 +146,10 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   const { enabled: soundEnabled } = useHomeSound();
   const [state, setState] = useState(initialDialogueState);
   const [bubbleTick, setBubbleTick] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [automatic, setAutomatic] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [revealedCount, setRevealedCount] = useState(Number.POSITIVE_INFINITY);
   const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const sfxRef = useRef<HTMLAudioElement | null>(null);
@@ -101,6 +181,7 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
   );
 
   const progressiveWords = desktop && !reducedMotion;
+  const playing = started && inView && !reducedMotion;
 
   const playBubbleSfx = useCallback((): void => {
     if (!soundEnabled || !desktop) return;
@@ -157,10 +238,61 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     };
   }, [bubbleTick, progressiveWords, words.length]);
 
+  const speak = useCallback(
+    (id: DialogueId): void => {
+      setState((current) => selectOrAdvanceDialogue(current, id, lineCounts));
+      setBubbleTick((tick) => tick + 1);
+      setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
+    },
+    [lineCounts, progressiveWords],
+  );
+
+  useEffect(() => {
+    const stage = stageRef.current;
+
+    if (stage === null) return undefined;
+
+    let onScreen = false;
+
+    const update = (): void => {
+      setInView(onScreen && !document.hidden);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry?.isIntersecting === true;
+        update();
+      },
+      { threshold: 0.3 },
+    );
+
+    observer.observe(stage);
+    document.addEventListener('visibilitychange', update);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+
+  // One timer per line: a press speaks another one, and the five seconds start again.
+  useEffect(() => {
+    if (!playing) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setAutomatic(true);
+      speak(state.activeId);
+    }, LINE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [bubbleTick, playing, speak, state.activeId]);
+
   const handleSelect = (id: DialogueId): void => {
-    setState((current) => selectOrAdvanceDialogue(current, id, lineCounts));
-    setBubbleTick((tick) => tick + 1);
-    setRevealedCount(progressiveWords ? 1 : Number.POSITIVE_INFINITY);
+    setStarted(true);
+    setAutomatic(false);
+    speak(id);
     playBubbleSfx();
   };
 
@@ -174,8 +306,6 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
     triggerRefs.current[next]?.focus({ preventScroll: true });
   };
 
-  const [activeWidth, activeHeight] = activeSpec.frame;
-
   const activeAccentStyle: PanelAccentStyle = {
     '--character-accent': activeSpec.accent,
     '--speaker': DIALOGUE_PANELS.indexOf(activeSpec),
@@ -183,29 +313,31 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
 
   return (
     <section data-slot="home-dialogue" aria-labelledby="home-dialogue-title">
-      <div data-slot="dialogue-header">
-        <div>
-          <h3 data-slot="mdx-h3" id="home-dialogue-title">
-            {copy.title}
-          </h3>
-          <p data-slot="mdx-p" id="home-dialogue-lead">
-            {copy.lead}
-          </p>
-        </div>
+      {/* Heard, not seen: the step's own heading stands right above the characters. */}
+      <div className="sr-only">
+        <h3 data-slot="mdx-h3" id="home-dialogue-title">
+          {copy.title}
+        </h3>
+        <p id="home-dialogue-lead" data-slot="mdx-p">
+          {copy.lead}
+        </p>
       </div>
 
-      <div data-slot="dialogue-interactive">
+      <div
+        ref={stageRef}
+        data-slot="dialogue-interactive"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setStarted(false);
+        }}
+      >
         {desktop ? (
           <div data-slot="dialogue-strip">
             {DIALOGUE_PANELS.map((panel, index) => {
               const info = copy.cast[panel.id];
               const isActive = panel.id === state.activeId;
-              const line = info.lines[state.lineIndex[panel.id]] ?? info.lines[0];
-              const [width, height] = panel.frame;
 
               const style: PanelAccentStyle = {
                 '--character-accent': panel.accent,
-                '--face': `${String(panel.face)}%`,
               };
 
               return (
@@ -223,17 +355,14 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
                   onClick={() => handleSelect(panel.id)}
                   onKeyDown={(event) => handleArrowKeys(event, index)}
                 >
-                  <span data-slot="dialogue-name">
-                    {info.name}
-                    <span data-slot="dialogue-role">{info.role}</span>
-                  </span>
+                  <span data-slot="dialogue-name">{info.name}</span>
                   <span data-slot="dialogue-frame" aria-hidden="true">
-                    <Image
-                      data-slot="dialogue-sprite"
-                      src={`/corsicamojis/${panel.sprite}/big/${line.mood}.png`}
-                      alt=""
-                      width={width}
-                      height={height}
+                    <DialogueActor
+                      spec={panel}
+                      lines={info.lines}
+                      lineIndex={state.lineIndex[panel.id]}
+                      beat={isActive ? bubbleTick : 0}
+                      playing={isActive && playing}
                       sizes="(min-width: 1024px) 22rem, 12rem"
                     />
                     {isActive ? count : null}
@@ -279,45 +408,59 @@ export function HomeDialogue({ copy }: { readonly copy: HomeDialogueCopy }): Rea
             </div>
             <div data-slot="dialogue-card" style={activeAccentStyle}>
               <div data-slot="dialogue-frame" aria-hidden="true">
-                <Image
-                  data-slot="dialogue-sprite"
-                  src={`/corsicamojis/${activeSpec.sprite}/big/${activeBeat.mood}.png`}
-                  alt=""
-                  width={activeWidth}
-                  height={activeHeight}
+                <DialogueActor
+                  key={activeSpec.id}
+                  spec={activeSpec}
+                  lines={activeCast.lines}
+                  lineIndex={activeLineIndex}
+                  beat={bubbleTick}
+                  playing={playing}
                   sizes="12rem"
                 />
                 {count}
               </div>
               <div data-slot="dialogue-card-meta">
                 <strong>{activeCast.name}</strong>
-                <span>{activeCast.role}</span>
               </div>
             </div>
           </div>
         )}
 
-        <div data-slot="dialogue-bubble" style={activeAccentStyle} role="status">
+        <div
+          data-slot="dialogue-bubble"
+          style={activeAccentStyle}
+          role="status"
+          aria-live={automatic ? 'off' : 'polite'}
+        >
           <div
             key={bubbleTick}
             data-slot="dialogue-bubble-inner"
-            data-animated={progressiveWords && bubbleTick > 0 ? 'true' : 'false'}
+            data-animated={!reducedMotion && bubbleTick > 0 ? 'true' : 'false'}
+            data-playing={playing}
           >
-            <span className="sr-only">{activeCast.name}, </span>
-            <p data-slot="mdx-p">
-              {progressiveWords
-                ? words.map((word, index) => (
-                    <span
-                      key={`${String(index)}-${word}`}
-                      data-slot="dialogue-word"
-                      data-revealed={index < revealedCount ? 'true' : 'false'}
-                    >
-                      {index > 0 ? ' ' : ''}
-                      {word}
-                    </span>
-                  ))
-                : activeText}
-            </p>
+            <CorsicamonBubble tail="top">
+              <span className="sr-only">{activeCast.name}, </span>
+              {/* Room for the longest line: the page below does not move from one to the next. */}
+              {activeCast.lines.map(({ text }) => (
+                <span key={text} data-slot="dialogue-room" aria-hidden="true">
+                  {text}
+                </span>
+              ))}
+              <p data-slot="mdx-p">
+                {progressiveWords
+                  ? words.map((word, index) => (
+                      <span
+                        key={`${String(index)}-${word}`}
+                        data-slot="dialogue-word"
+                        data-revealed={index < revealedCount ? 'true' : 'false'}
+                      >
+                        {index > 0 ? ' ' : ''}
+                        {word}
+                      </span>
+                    ))
+                  : activeText}
+              </p>
+            </CorsicamonBubble>
           </div>
         </div>
       </div>

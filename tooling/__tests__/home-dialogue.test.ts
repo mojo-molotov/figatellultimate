@@ -9,12 +9,14 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import {
+  actOf,
   BUBBLE_SFX_SRC,
   DIALOGUE_IDS,
   DIALOGUE_PANELS,
   initialDialogueState,
   selectOrAdvanceDialogue,
   splitDialogueWords,
+  swayOf,
   type DialogueId,
 } from '../../examples/next/components/content/home-dialogue-state.ts';
 
@@ -101,8 +103,19 @@ describe('home Corsicamon dialogue strip helpers', () => {
     }
   });
 
-  it('splits a line into its words', () => {
+  it('plays anger, surprise, doubt and joy each its own way', () => {
+    expect(['furious', 'surprised', 'suspicious', 'grinning'].map(actOf)).toEqual(['shake', 'jump', 'lean', 'bounce']);
+    expect(['angry', 'mocking', 'thinking', 'smiling'].map(swayOf)).toEqual(['tremble', 'rock', 'brood', 'calm']);
+  });
+
+  it('splits a line into its words, a no-break space kept inside one', () => {
     expect(splitDialogueWords('  Salut   le maquis  ')).toEqual(['Salut', 'le', 'maquis']);
+    expect(splitDialogueWords('Un lien cassé\u00a0? Grillé\u202f!')).toEqual([
+      'Un',
+      'lien',
+      'cassé\u00a0?',
+      'Grillé\u202f!',
+    ]);
   });
 
   it('verifies bubble.ogg magic bytes and every referenced Corsicamon big/mini sprite PNG in FR and EN', () => {
@@ -125,6 +138,9 @@ describe('home Corsicamon dialogue strip helpers', () => {
         expect(sprite, `${locale}:${id}`).toBeDefined();
 
         if (sprite === undefined) continue;
+
+        // Each picture was cut its own way: one whose face was not measured would be framed off center.
+        expect(DIALOGUE_PANELS.find((panel) => panel.id === id)?.faces, `${locale}:${id}`).toHaveProperty([mood]);
 
         for (const size of ['big', 'mini'] as const) {
           const png = readFileSync(join(EXAMPLE_DIR, 'public', 'corsicamojis', sprite, size, `${mood}.png`));

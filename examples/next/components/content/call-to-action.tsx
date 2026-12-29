@@ -3,7 +3,7 @@
 /**
  * A page's call to action (`<CallToAction>` in the MDX): one button, centered, toward where a reader starts.
  *
- *     ( Créer mon premier site  💡 )   a filled pill with a luminous outline
+ *     ( Créer mon site  💡 )   a filled pill with a luminous outline
  *
  * Key design decisions:
  *     - One button and nothing beside it: a page gives one way in.
@@ -33,20 +33,22 @@ const Confetti = lazy(async () => ({ default: (await import('@figatellultimate/v
 export interface CallToActionProps {
   /** Where the button leads: a URL of the site, in the page's language. */
   readonly href: string;
-  /** The button's words, in the reader's voice: what happens there (« Créer mon premier site »). */
+  /** The button's words, in the reader's voice: what happens there (« Créer mon site »). */
   readonly children: ReactNode;
+  /** Whether rays turn behind the button on hover, in dark mode. Off where a picture stands beside it. */
+  readonly sunburst?: boolean;
 }
 
 /**
  * A call to action: a centered button whose outline carries a light moving from side to side.
  *
- * @param props - The button's destination and words.
+ * @param props - The button's destination, its words, and whether rays turn behind it.
  * @returns The block, `data-slot="call-to-action"`.
  *
  * @example
- * <CallToAction href="/docs/installation">Créer mon premier site</CallToAction>
+ * <CallToAction href="/docs/installation">Créer mon site</CallToAction>
  */
-export function CallToAction({ href, children }: CallToActionProps): ReactNode {
+export function CallToAction({ href, children, sunburst = true }: CallToActionProps): ReactNode {
   const { resolvedTheme } = useTheme();
   const [loaded, setLoaded] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -92,7 +94,7 @@ export function CallToAction({ href, children }: CallToActionProps): ReactNode {
       </Link>
       {loaded ? (
         <Suspense fallback={null}>
-          <Confetti active={hovered || keyboardFocused} sunburst={resolvedTheme === 'dark'} />
+          <Confetti active={hovered || keyboardFocused} sunburst={sunburst && resolvedTheme === 'dark'} />
         </Suspense>
       ) : null}
     </div>

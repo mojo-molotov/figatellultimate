@@ -1,5 +1,5 @@
 /**
- * Pure choreography, geometry and asset integrity tests for the desktop hero CTA sunburst and comic-bubble spiral
+ * Pure choreography, geometry and asset integrity tests for the desktop hero CTA sunburst and comic-bubble wave
  * (`examples/next/components/content/home-cta-stage-state.ts`).
  */
 import { readFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ function introBubblesOf(file: string): string[] {
   return values;
 }
 
-describe('home CTA sunburst and comic-bubble spiral helpers', () => {
+describe('home CTA sunburst and comic-bubble wave helpers', () => {
   it('enables desktop choreography only with wide viewport, fine pointer and motion allowed', () => {
     const enabled = { desktop: true, finePointer: true, reducedMotion: false } as const;
 

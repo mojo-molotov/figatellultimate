@@ -30,7 +30,7 @@ The test: could a reader who has never opened a terminal understand every senten
 
 The headline stands alone: the why section follows it directly, and its end holds the first button. A lead under the headline only restates it in vaguer words (« Vous écrivez votre documentation ou votre blog en MDX. figatellultimate en fait un site… »), and a button there pushes the reader before the page has said anything.
 
-No table of contents: a home page is not read as an article. No install command, no code block, no screenshot of configuration.
+No table of contents: a home page is not read as an article. No mock-up of a site built with figatellultimate, no configurator: the site the reader is on already shows it, better, and the prompts for an assistant do the rest. No install command, no code block, no screenshot of configuration.
 
 ## One sentence, one idea
 
@@ -86,14 +86,17 @@ The FAQ follows the reader's train of thought: each question is the one the prev
   - Before: "No, except in strict mode."
   - After: "No. A post written only in French is published only in French. […] If you want every post in every language instead, one setting makes it required."
 - **A closed question when the answer is yes or no**, so that the answer can open on it; an open question (« Et si… ? ») only when its answer still opens as an answer does.
-- Five to eight questions, as an accordion: a reader opens the ones they have, and the page stays short. On the example site, `<Questions>` holds one `<Question>` per question, each asked by a Corsicamon in its bubble, the answer unfolding under it (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
+- Five to eight questions, as cards that turn over: a reader opens the ones they have, and the page stays short. On the example site, `<Questions>` holds one `<Question>` per question, each asked by a Corsicamon in its bubble, the answer on the back, in the bubble of the same Corsicamon, whole (docs-writing's `references/mascots.md`: the role table picks the Corsicamon).
 
 ## Calls to action
 
 - **One button, and nothing beside it**: no second link toward the documentation or the repository, which the navigation already offers. It leads to the getting-started page.
-- **In the reader's voice**, first person, named by what happens: « Créer mon premier site », "Create my first site"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
+- **The same arrow on every link to the installation page**, buttons and the step bar included: `globals.css` draws it from the link's destination, and `example:browse` refuses a link without it.
+- **In the reader's voice**, first person, named by what happens: « Créer mon site », "Create my site"; never "Learn more", « En savoir plus », « Découvrir », nor the generic "Get started".
 - **Centered**, set apart from the text: it is the one element of the page that is not read but pressed.
 - At the end of the why section, once the reader knows what the project settles, and once at the bottom. Never under the headline: the project has nothing to sell, and a button before any reason pushes.
+
+- **The page has one goal: the site installed and running on the reader's computer.** Every button leads to the installation page, and no step speaks of hosting, deployment or going online: that comes later, with the documentation or the reader's AI agent.
 
 ## Tone
 
@@ -115,7 +118,7 @@ Present the project; do not push it. A reader who leaves because it is not for t
 - [ ] The reasons' headings, read alone, are punchy and clear: none merely describes a feature.
 - [ ] The audience section says who it is not for.
 - [ ] The questions follow one another as a newcomer's thoughts do; each answer opens on « Oui », « Non », "Yes", "No" or their nuances, speaks to the reader, and reassures in a sentence or two with a concrete case.
-- [ ] One centered button, in the first person (« Créer mon premier site »), toward the getting-started page, with no second link beside it.
+- [ ] One centered button, in the first person (« Créer mon site »), toward the getting-started page, with no second link beside it.
 - [ ] Nothing urgent, invented or superlative.
 - [ ] The built page stays within its HTML budget (`HTML gzip of /` in `examples/next/scripts/load-test.ts`): the load test that checks it runs weekly, so measure it before merging a longer text.
 - [ ] The French and English pages say the same things, each in its own idiom.

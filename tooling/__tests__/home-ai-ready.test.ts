@@ -79,7 +79,7 @@ describe('home AI-ready rotating verb helpers', () => {
     expect(verbSlotState(2, 1, 0)).toBe('idle');
   });
 
-  it('provides matching French and English verbs, suffix and highlights', () => {
+  it('provides matching French and English verbs, and suffix', () => {
     const enFile = join(MESSAGES_DIR, 'en.ts');
     const frFile = join(MESSAGES_DIR, 'fr.ts');
     const enSource = readFileSync(enFile, 'utf8');
@@ -89,11 +89,5 @@ describe('home AI-ready rotating verb helpers', () => {
     expect(enSource).toContain("suffix: 'it as xQc'");
     expect(stringArrayProp(frFile, 'aiReady', 'verbs')).toEqual(['Swarm-moi', 'Megacook-moi', 'Zerg it-moi']);
     expect(frSource).toContain("suffix: 'ça comme xQc'");
-
-    const enPoints = stringArrayProp(enFile, 'aiReady', 'points');
-    const frPoints = stringArrayProp(frFile, 'aiReady', 'points');
-
-    expect(enPoints.length).toBeGreaterThanOrEqual(3);
-    expect(frPoints.length).toBe(enPoints.length);
   });
 });

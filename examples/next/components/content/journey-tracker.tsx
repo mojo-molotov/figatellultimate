@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * The home page's sections and the bar that names the one being read. It takes the site navbar's place at the top of
- * the screen once the navbar has scrolled away with the page: the two never show together.
+ * The home page's sections and the bar that names the one being read. The bar sits under the site navbar at the page's
+ * top; the navbar then slides away with the page, and this bar stays in its place at the top of the screen.
  *
  * Native fragment links work before hydration and without an observer.
  */
@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 
 import { HomeBgmToggle, type HomeBgmCopy } from './home-bgm';
 import { HomeSoundContext } from './home-sound-context';
+import { stepAt } from './home-journey-state';
 
 interface Step {
   readonly id: string;
@@ -35,12 +36,15 @@ export function JourneyTracker({
   steps,
   menu,
   action,
+  search,
   href,
   music,
 }: {
   readonly steps: readonly Step[];
   readonly menu: string;
   readonly action: string;
+  /** The button that opens the navbar's search once the navbar has scrolled away. */
+  readonly search: string;
   readonly href: string;
   readonly music: HomeBgmCopy;
 }): ReactNode {
@@ -48,75 +52,43 @@ export function JourneyTracker({
   const bar = useRef<HTMLElement>(null);
   const disclosure = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const desktop = useMedia(DESKTOP_WIDTH_MEDIA, false);
   const [active, setActive] = useState<number | null>(null);
-  const [docked, setDocked] = useState(false);
+  // Whether the bar has taken the navbar's place at the top of the window.
+  const [alone, setAlone] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
 
   const soundValue = useMemo(() => ({ enabled: desktop && soundEnabled }), [desktop, soundEnabled]);
 
-  // The first section reaching the top of the screen: the navbar above it is gone.
   useEffect(() => {
-    const first = sections.current.get(steps[0]?.id ?? '');
+    if (!desktop) return undefined;
 
-    if (first === undefined || !window.IntersectionObserver) return;
+    let frame = 0;
 
-    const observer = new IntersectionObserver(
-      () => {
-        const gone = first.getBoundingClientRect().top < 1;
+    const follow = (): void => {
+      frame = 0;
+      const tops = steps.map(({ id }) => sections.current.get(id)?.getBoundingClientRect().top ?? 0);
 
-        setDocked(gone);
+      setAlone(window.scrollY > 0 && (bar.current?.getBoundingClientRect().top ?? 1) <= 0);
+      setActive(stepAt(tops, (bar.current?.offsetHeight ?? 0) + 32, window.innerHeight * 0.6));
+    };
 
-        if (!gone && disclosure.current) disclosure.current.open = false;
-      },
-      // All that is above the screen counts, however far: a jump back from the last section must be noticed too.
-      { rootMargin: '100000px 0px -100% 0px' },
-    );
+    const schedule = (): void => {
+      if (frame === 0) frame = window.requestAnimationFrame(follow);
+    };
 
-    observer.observe(first);
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
 
     return () => {
-      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
-  }, [steps]);
-
-  useEffect(() => {
-    if (!window.IntersectionObserver) return;
-
-    const desktop = window.matchMedia('(min-width: 1024px)');
-    let observer: IntersectionObserver | undefined;
-
-    const observe = (): void => {
-      observer?.disconnect();
-
-      if (!desktop.matches || !bar.current) return;
-
-      const line = Math.min(window.innerHeight - 1, bar.current.offsetHeight + 32);
-      const elements = steps.map(({ id }) => sections.current.get(id));
-
-      observer = new IntersectionObserver(
-        () => {
-          const index = elements.findLastIndex((element) => element && element.getBoundingClientRect().top <= line);
-
-          setActive(Math.max(0, index));
-        },
-        { rootMargin: '-' + String(line) + 'px 0px ' + String(line + 1 - window.innerHeight) + 'px 0px' },
-      );
-
-      for (const element of elements) {
-        if (element) observer.observe(element);
-      }
-    };
-
-    observe();
-    window.addEventListener('resize', observe);
-
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', observe);
-    };
-  }, [steps]);
+  }, [desktop, steps]);
 
   // A press outside closes the menu. Watching the focus alone closed it too early: Safari gives none to a clicked link.
   useEffect(() => {
@@ -132,6 +104,20 @@ export function JourneyTracker({
       document.removeEventListener('pointerdown', close);
     };
   }, []);
+
+  /** Opens the navbar's own search, which has scrolled away: the same window, and the focus back here once it closes. */
+  const openSearch = (): void => {
+    const trigger = document.querySelector<HTMLElement>('header [data-slot="search-dialog-trigger"]');
+
+    trigger?.addEventListener(
+      'focus',
+      () => {
+        searchButton.current?.focus({ preventScroll: true });
+      },
+      { once: true },
+    );
+    trigger?.click();
+  };
 
   const handleMenuKeys = (event: KeyboardEvent<HTMLDetailsElement>): void => {
     const details = event.currentTarget;
@@ -161,8 +147,7 @@ export function JourneyTracker({
 
   return (
     <HomeSoundContext value={soundValue}>
-      <nav ref={bar} data-slot="journey-bar" data-docked={docked} aria-label={menu}>
-        <a href="#intro" aria-label="figatellultimate" />
+      <nav ref={bar} data-slot="journey-bar" aria-label={menu}>
         <details
           ref={disclosure}
           onKeyDown={handleMenuKeys}
@@ -201,9 +186,13 @@ export function JourneyTracker({
             ))}
           </ol>
         </details>
-        <a href={href} data-hidden={active === null || active === 0}>
+        <a href={href} data-slot="journey-action" data-hidden={!alone}>
           {action}
         </a>
+        <button ref={searchButton} type="button" data-slot="journey-search" data-hidden={!alone} onClick={openSearch}>
+          <span data-slot="search-dialog-icon" aria-hidden="true" />
+          {search}
+        </button>
         <HomeBgmToggle desktop={desktop} copy={music} ctaTargetsRef={sections} onEnabledChange={setSoundEnabled} />
       </nav>
       {steps.map(({ id, label, title, body }, index) => (

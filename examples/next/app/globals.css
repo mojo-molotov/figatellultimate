@@ -217,7 +217,7 @@ main:has([data-slot='journey-bar']) {
 }
 
 [data-slot='journey-step'] > p {
-  max-width: 44rem;
+  text-wrap: pretty;
   margin-block: 0 1rem;
   text-wrap: pretty;
 }
@@ -231,12 +231,19 @@ main:has([data-slot='journey-bar']) {
   text-underline-offset: 0.25em;
 }
 
-[data-slot='journey-step'] > a::after {
-  content: ' ↗' / '';
+/* Every way to the installation page carries the same arrow, chosen by its destination: none can be left without. */
+:is([data-slot='journey-bar'], [data-slot='journey-step'])
+  a[href$='/docs/installation']:not([data-slot='call-to-action-button'])::after,
+[data-slot='journey-step'] a[href$='/docs/installation'] [data-slot='call-to-action-label']::after {
+  content: '\a0↗' / '';
 }
 
 [data-slot='journey-step'] > section {
   margin-block-start: var(--step-gap);
+}
+/* Right under the step's heading. */
+[data-slot='journey-step'] > h2 + section {
+  margin-block-start: 1.5rem;
 }
 
 [data-slot='journey-step']:is(#intro, #launch) {
@@ -246,11 +253,15 @@ main:has([data-slot='journey-bar']) {
   padding-block: 1.5rem var(--step-pad);
 }
 [data-slot='journey-step']#intro > p {
+  max-width: 44rem;
   margin-inline: auto;
 }
 /* Its two sentences each on a line, as the message breaks them. */
 [data-slot='journey-step']#intro > small {
   display: block;
+  margin-block-start: 1.75rem;
+  font-size: 1rem;
+  line-height: 1.6;
   white-space: pre-line;
 }
 [data-slot='journey-step']#intro > h2 {
@@ -261,30 +272,59 @@ main:has([data-slot='journey-bar']) {
   width: min(100%, 100vw - 2.5rem, clamp(13rem, 108svh - 30rem, 36rem));
   margin-inline: auto;
 }
-/* It bounces all the time. `scale`, not `transform`: the wobble of a hover (`gelatine.tsx`) plays on top of it. */
-@keyframes home-logo-boing {
+/*
+ * It dances while the music plays (`data-dancing`, set by `home-bgm.tsx` with the beat), and stands still without it, when
+ * a hover makes it wobble (`gelatine.tsx`). `TEMPO` in `home-bgm-state.ts` gives 0.35232 s a beat. One hit on every drum:
+ * a strong zoom, then a lighter one, each a short way in and a long way back. The lean lands on the strong ones, left then
+ * right, and a wave leaves with them. A hit on every other drum only was seen as out of time.
+ */
+@keyframes home-logo-zoom {
   0%,
-  62%,
   100% {
-    scale: 1 1;
+    scale: 1.12;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
   }
-  10% {
-    scale: 1.05 0.93;
+  39% {
+    scale: 0.97;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.95, 0.6);
   }
-  22% {
-    scale: 0.96 1.06;
+  50% {
+    scale: 1.07;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
   }
-  34% {
-    scale: 1.035 0.97;
+  89% {
+    scale: 0.95;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.95, 0.6);
   }
-  48% {
-    scale: 0.985 1.02;
+}
+@keyframes home-logo-lean {
+  0%,
+  100% {
+    rotate: -3deg;
+  }
+  50% {
+    rotate: 3deg;
+  }
+}
+@keyframes home-logo-wave {
+  0% {
+    opacity: 0.45;
+    scale: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    scale: 1.3;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-slot='home-logo'] {
-    transform-origin: 50% 85%;
-    animation: home-logo-boing 1.8s ease-in-out infinite;
+  [data-slot='home-logo'][data-dancing] {
+    animation:
+      home-logo-zoom 0.70464s infinite,
+      home-logo-lean 1.40928s cubic-bezier(0.7, 0, 0.8, 0.8) infinite;
+  }
+  [data-slot='home-logo'][data-dancing] [data-slot='home-logo-wave'] {
+    animation: home-logo-wave 0.70464s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
   }
 }
 
@@ -326,43 +366,36 @@ main:has([data-slot='journey-bar']) {
     background: linear-gradient(115deg, transparent 40%, var(--wash));
   }
   [data-slot='journey-step']#intro {
-    min-height: calc(100svh - var(--fig-navbar-height, 3.25rem));
+    min-height: calc(100svh - var(--fig-navbar-height, 3.25rem) - 3.375rem);
     box-sizing: border-box;
     background: radial-gradient(ellipse at 50% 0%, var(--wash), transparent 75%);
   }
   [data-slot='journey-bar'] {
-    /* In the navbar's place once it has left, over the parade (39). Out of the flow: no second row under the navbar. */
-    position: fixed;
+    /*
+     * Under the navbar at the page's top, then in its place once it has scrolled away. Over the parade (39). It stands on
+     * the navbar's own columns, read from top to bottom: a step's number under the logo (--logo-column), its name under
+     * the first link, the call to action and the sound under the controls.
+     */
+    --logo-column: 3.0625rem;
+    --link-start: 1rem;
+
+    position: sticky;
     inset-block-start: 0;
-    inset-inline: 0;
     z-index: 45;
     display: flex;
     min-height: 3.25rem;
     box-sizing: border-box;
     align-items: center;
-    gap: 1rem;
-    padding: 0.4rem max(1rem, (100% - 58rem) / 2);
+    gap: 0.5rem;
+    /* The navbar's own margins, which are wider in the full-width layout. */
+    padding: 0.5rem var(--scandola-gutter, 1rem);
     background: var(--fig-bg);
     border-block-end: 1px solid var(--fig-border);
     font-weight: 600;
-    @media (prefers-reduced-motion: no-preference) {
-      transition:
-        translate 200ms ease-out,
-        visibility 200ms;
-    }
-  }
-  [data-slot='journey-bar'][data-docked='false'] {
-    translate: 0 -100%;
-    visibility: hidden;
   }
   [data-slot='journey-bar'] a {
     color: inherit;
     text-decoration: none;
-  }
-  [data-slot='journey-bar'] > a:first-child {
-    width: 2rem;
-    height: 2rem;
-    background: url('/figatellultimate-logo-without-text.webp') center / contain no-repeat;
   }
   [data-slot='journey-bar'] details {
     position: relative;
@@ -370,12 +403,18 @@ main:has([data-slot='journey-bar']) {
   [data-slot='journey-bar'] summary {
     display: flex;
     align-items: center;
-    min-height: 2.5rem;
+    min-height: 2.25rem;
     box-sizing: border-box;
-    padding-inline: 0.75rem;
-    border-radius: 0.6rem;
+    padding-inline: 0 0.75rem;
+    border-radius: var(--fig-radius);
     cursor: pointer;
     list-style: none;
+  }
+  [data-slot='journey-bar'] details b {
+    flex: none;
+    width: var(--logo-column);
+    margin-inline-end: var(--link-start);
+    text-align: center;
   }
   [data-slot='journey-bar'] summary::-webkit-details-marker {
     display: none;
@@ -403,7 +442,7 @@ main:has([data-slot='journey-bar']) {
     box-sizing: border-box;
     overflow: auto;
     margin: 0;
-    padding: 0.4rem;
+    padding: 0.4rem 0;
     list-style: none;
     border: 1px solid var(--fig-border);
     border-radius: 0.9rem;
@@ -412,10 +451,8 @@ main:has([data-slot='journey-bar']) {
   }
   /* Without scripting the disclosure stays open after a jump. Let it scroll out with the bar. */
   @media (scripting: none) {
-    [data-slot='journey-bar'][data-docked] {
+    [data-slot='journey-bar'] {
       position: static;
-      translate: none;
-      visibility: visible;
     }
     [data-slot='journey-bar'] ol {
       position: static;
@@ -426,8 +463,7 @@ main:has([data-slot='journey-bar']) {
     align-items: center;
     min-height: 2.75rem;
     box-sizing: border-box;
-    padding: 0.4rem 0.75rem;
-    border-radius: 0.6rem;
+    padding: 0.4rem 0.75rem 0.4rem 0;
     line-height: 1.3;
   }
   [data-slot='journey-bar'] ol a:focus-visible {
@@ -442,23 +478,43 @@ main:has([data-slot='journey-bar']) {
       background: var(--fig-surface);
     }
   }
-  [data-slot='journey-bar'] > a[data-hidden] {
+  [data-slot='journey-action'] {
     margin-inline-start: auto;
-    border: 1px solid;
-    padding: 0.3rem 1rem;
-    border-radius: 2rem;
+  }
+  [data-slot='journey-search'] {
+    border-color: var(--fig-border);
+    background: none;
+    color: var(--fig-muted);
+    font: inherit;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  [data-slot='journey-bar'] > [data-hidden] {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 2.25rem;
+    box-sizing: border-box;
+    padding: 0 0.75rem;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: var(--fig-radius);
+    font-size: 0.9375rem;
+    white-space: nowrap;
     @media (prefers-reduced-motion: no-preference) {
-      transition: opacity 180ms ease-out;
+      transition: 220ms ease-out;
+      transition-property: opacity, visibility;
     }
   }
   [data-slot='home-bgm-toggle'] {
+    flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.25rem;
     border: 1px solid var(--fig-border);
-    border-radius: 50%;
+    border-radius: var(--fig-radius);
     padding: 0;
     background: var(--fig-surface);
     color: var(--fig-fg);
@@ -479,9 +535,6 @@ main:has([data-slot='journey-bar']) {
   [data-slot='journey-bar'] ol a[aria-current] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
-  }
-  [data-slot='journey-bar'] > a:first-child::before {
-    content: '↑' / '';
   }
   [data-slot='home-bgm-toggle'] {
     border-color: ButtonText;
@@ -581,7 +634,6 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='license-card'] {
     padding: 2rem;
-    box-shadow: 0.4rem 0.4rem 0 var(--fig-accent);
   }
   [data-slot='license-card'] ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -608,27 +660,6 @@ main:has([data-slot='journey-bar']) {
   font: 800 clamp(2rem, 5vw, 3.5rem)/1.15 var(--fig-heading-font, var(--fig-font));
   letter-spacing: -0.03em;
   text-wrap: balance;
-}
-[data-slot='home-ai-ready'] > p[data-slot='mdx-p'] {
-  margin: 0;
-  max-width: 40rem;
-}
-[data-slot='home-ai-ready'] ul {
-  margin: 0.25rem 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.5rem;
-}
-[data-slot='home-ai-ready'] li {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0;
-}
-[data-slot='home-ai-ready'] li::before {
-  content: '✓' / '';
-  font-weight: 800;
-  color: var(--fig-accent);
 }
 [data-slot='ai-ready-slot'],
 [data-slot='ai-ready-static'],
@@ -665,17 +696,467 @@ main:has([data-slot='journey-bar']) {
       opacity 260ms ease-out;
   }
 }
+/* A stream: the chat is the whole screen, and the streamer's face sits in its top right corner, over nothing written. */
+[data-slot='ai-ready-scene'] {
+  --face: 5.5rem;
+  --face-inset: 1rem;
+
+  container-type: inline-size;
+  position: relative;
+  margin-block-start: 0.75rem;
+  /* The camera's picture, cropped to the face, is wider than what shows of it. */
+  overflow-x: clip;
+}
+[data-slot='ai-ready-camera'] {
+  position: absolute;
+  right: var(--face-inset);
+  top: var(--face-inset);
+  z-index: 1;
+  width: var(--face);
+  height: var(--face);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: 0 0 0 3px var(--fig-accent);
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.3));
+  cursor: zoom-in;
+}
+/*
+ * One picture for both states. In the file, 544 by 428, the face is a circle of 244 around (303, 195): small, the picture is
+ * sized and moved so that this circle fills the button, and cut to it. Whole, nothing is cut. Only lengths change between
+ * the two, so that the opening can be stopped and turned back at any moment. The button stays under the pointer all along.
+ */
+[data-slot='ai-ready-picture'] {
+  display: block;
+  position: absolute;
+  right: calc(var(--face) * -119 / 244);
+  top: calc(var(--face) * -73 / 244);
+  width: calc(var(--face) * 544 / 244);
+  max-width: none;
+  height: auto;
+  clip-path: inset(17.06% 21.88% 25.93% 33.27% round calc(var(--face) / 2));
+}
+[data-slot='ai-ready-camera']:is([aria-expanded='true'], :focus-visible) {
+  box-shadow: 0 0 0 3px transparent;
+}
+:is([aria-expanded='true'], :focus-visible) > [data-slot='ai-ready-picture'] {
+  right: 0;
+  top: 0;
+  width: min(32rem, 100cqw - 2 * var(--face-inset));
+  clip-path: inset(0% 0% 0% 0% round 1.25rem);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='ai-ready-camera']:hover {
+    box-shadow: 0 0 0 3px transparent;
+  }
+  [data-slot='ai-ready-camera']:hover > [data-slot='ai-ready-picture'] {
+    right: 0;
+    top: 0;
+    width: min(32rem, 100cqw - 2 * var(--face-inset));
+    clip-path: inset(0% 0% 0% 0% round 1.25rem);
+  }
+}
+/* A soap bubble: it swells a little past its size, comes back, and settles. The same both ways. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='ai-ready-camera'],
+  [data-slot='ai-ready-picture'] {
+    --bubble: linear(
+      0,
+      0.012 3%,
+      0.1 9%,
+      0.45 21%,
+      0.77 31%,
+      0.98 41%,
+      1.045 48%,
+      1.062 54%,
+      1.05 62%,
+      1.01 74%,
+      0.994 83%,
+      0.996 91%,
+      1
+    );
+  }
+  [data-slot='ai-ready-camera'] {
+    transition: box-shadow 260ms ease-out;
+  }
+  [data-slot='ai-ready-picture'] {
+    transition: 720ms var(--bubble);
+    transition-property: right, top, width, clip-path;
+  }
+}
+/* The pretend chat: a conversation above, the box below. Its height never changes, whatever is typed. */
+[data-slot='home-ai-chat'] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 44rem;
+  padding: calc(var(--face) + 1.5 * var(--face-inset)) 1rem 1rem;
+  overflow: clip;
+  border: 1px solid var(--fig-border);
+  border-radius: 1.25rem;
+  background: var(--fig-bg);
+  color: var(--fig-fg);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  cursor: default;
+  user-select: none;
+}
+[data-slot='home-ai-chat'] p {
+  margin: 0;
+}
+[data-slot='ai-chat-thread'] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 0;
+  overflow: clip;
+  overflow-clip-margin: 1rem;
+  padding: 1rem 0.5rem 1.25rem;
+  mask: linear-gradient(transparent, #000 4rem);
+}
+[data-slot='ai-chat-list'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+[data-slot='ai-chat-message'] {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.65rem 1.1rem;
+  border-radius: 1.35rem 1.35rem 0.35rem;
+  background: var(--fig-surface);
+  box-shadow: inset 0 0 0 1px var(--fig-border);
+}
+[data-slot='ai-chat-exchange'] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+[data-slot='ai-chat-exchange'] > [data-slot='ai-chat-message'] {
+  margin-block-end: 0.35rem;
+}
+[data-slot='ai-chat-exchange'][data-last='false'] {
+  opacity: 0.35;
+}
+[data-slot='ai-chat-line'] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+[data-slot='ai-chat-line']:not([data-kind='say']) {
+  color: var(--fig-muted);
+  font-size: 0.9375rem;
+}
+[data-slot='ai-chat-line'][data-kind='error'] {
+  color: light-dark(#b91c1c, #fca5a5);
+}
+[data-slot='ai-chat-line'] svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-block-start: 0.2rem;
+}
+[data-slot='ai-chat-box'] {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 0.75rem 0.75rem 1.1rem;
+  border: 1px solid var(--fig-border);
+  border-radius: 1.6rem;
+  background: var(--fig-surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.08);
+}
+[data-slot='ai-chat-input'] {
+  /* Two lines on a phone, where a prompt takes both. */
+  min-height: 3rem;
+}
+[data-slot='ai-chat-placeholder'] {
+  color: var(--fig-muted);
+}
+[data-slot='ai-chat-caret'] {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-inline: 1px;
+  vertical-align: -0.2em;
+  background: var(--fig-fg);
+}
+[data-slot='ai-chat-tools'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+[data-slot='ai-chat-tools'] svg {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+[data-slot='ai-chat-send'] {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--fig-fg);
+  color: var(--fig-bg);
+  opacity: 0.3;
+}
+[data-slot='ai-chat-send'][data-ready='true'],
+[data-slot='ai-chat-send'][data-loading='true'] {
+  opacity: 1;
+}
+/* The loud words. */
+[data-slot='ai-word'] {
+  position: relative;
+  display: inline-block;
+  font-weight: 800;
+  white-space: nowrap;
+}
+[data-slot='ai-word-text'] {
+  display: inline-block;
+}
+/* Under the pointer, from 0 to 1 and back: what an effect does follows it, so that it leaves as it came. */
+@property --alive {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+[data-slot='ai-word'] {
+  --alive: 0;
+}
+[data-slot='ai-word']:hover {
+  --alive: 1;
+
+  z-index: 3;
+}
+[data-slot='ai-word-effect'] {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  visibility: hidden;
+  pointer-events: none;
+}
+[data-slot='ai-word']:hover > [data-slot='ai-word-effect'] {
+  visibility: visible;
+}
+[data-effect='cook'] > [data-slot='ai-word-text'] {
+  color: color-mix(in oklab, #ea580c calc(var(--alive) * 100%), var(--fig-fg));
+  text-shadow:
+    0 0 0.35em rgb(251 146 60 / calc(var(--alive) * 0.9)),
+    0 -0.1em 0.8em rgb(239 68 68 / calc(var(--alive) * 0.7));
+}
+[data-slot='ai-critter'] {
+  position: absolute;
+}
+[data-slot='ai-critter'] > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* MEGACOOK: steam, each wisp from its own place on the word. The last ones rise and thin out. */
+[data-effect='cook'] > [data-slot='ai-word-effect'] {
+  opacity: var(--alive);
+}
+[data-effect='cook'] [data-slot='ai-critter'] {
+  inset: auto auto 60% calc(4% + var(--i) * 15.5%);
+  width: 0.7em;
+  height: 1.1em;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fig-fg) 38%, transparent);
+  filter: blur(4px);
+  opacity: 0;
+}
+/*
+ * SWARM IT: cursors all around, each on its own side, its tip on the ellipse and turned to the word's center. The drawing
+ * points 26 degrees left of straight up, which `atan2` counts as -116 degrees. They come from afar and scatter back there.
+ */
+[data-effect='swarm'] [data-slot='ai-critter'] {
+  --turn: calc(var(--i) * 40deg + 10deg);
+  --far: calc(1 + (1 - var(--alive)) * 1.6);
+  --x: calc(cos(var(--turn)) * 4rem);
+  --y: calc(sin(var(--turn)) * 1.6rem);
+
+  inset: calc(50% - 0.1rem) auto auto calc(50% - 0.2rem);
+  width: 1.1rem;
+  opacity: var(--alive);
+  transform: translate(calc(var(--x) * var(--far)), calc(var(--y) * var(--far)))
+    rotate(calc(atan2(var(--y) * -1, var(--x) * -1) + 116deg));
+  transform-origin: 0.2rem 0.1rem;
+}
+/* ZERG IT: they run along the edge of a box a little larger than the word, their head first. They dig out, then in. */
+[data-effect='zerg'] > [data-slot='ai-word-effect'] {
+  inset: -0.35rem -0.6rem;
+}
+[data-effect='zerg'] [data-slot='ai-critter'] {
+  inset: 0 auto auto 0;
+  width: 1.7rem;
+  offset-path: inset(0 round 0.6rem);
+  offset-distance: calc(var(--i) * 16.6%);
+  opacity: var(--alive);
+  scale: calc(0.2 + var(--alive) * 0.8);
+}
+@keyframes ai-chat-fly {
+  0% {
+    opacity: 0;
+    translate: -20% 4rem;
+    scale: 1.04;
+  }
+  55% {
+    opacity: 1;
+    translate: 0 -0.5rem;
+    scale: 1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes ai-chat-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes ai-chat-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes ai-chat-line {
+  from {
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+}
+@keyframes ai-chat-press {
+  40% {
+    scale: 0.75;
+  }
+}
+@keyframes ai-simmer {
+  25% {
+    translate: calc(var(--alive) * 0.5px) calc(var(--alive) * -1px);
+    rotate: calc(var(--alive) * -0.6deg);
+  }
+  75% {
+    translate: calc(var(--alive) * -0.5px) calc(var(--alive) * 0.5px);
+    rotate: calc(var(--alive) * 0.6deg);
+  }
+}
+@keyframes ai-steam {
+  0% {
+    opacity: 0;
+    translate: 0 0.3em;
+    scale: 0.6;
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    translate: calc((mod(var(--i), 2) - 0.5) * 1em) -2.6em;
+    scale: 2;
+  }
+}
+/* Each pecks at the word, straight ahead, and draws back. */
+@keyframes ai-swarm-peck {
+  0%,
+  55%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: calc(cos(var(--turn)) * -1rem) calc(sin(var(--turn)) * -0.5rem);
+  }
+}
+@keyframes ai-crawl {
+  to {
+    offset-distance: calc(var(--i) * 16.6% + 100%);
+  }
+}
+@keyframes ai-legs {
+  50% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='ai-chat-exchange'] {
+    transition: opacity 1.2s ease-in-out;
+  }
+  [data-slot='ai-chat-message'][data-flies='true'] {
+    animation: ai-chat-fly 750ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  [data-slot='ai-chat-line'] {
+    animation: ai-chat-line 520ms ease-out 140ms backwards;
+  }
+  [data-slot='ai-chat-line'][data-live='true']:is([data-kind='think'], [data-kind='work']) svg {
+    animation: ai-chat-turn 0.9s linear infinite;
+  }
+  [data-slot='ai-chat-placeholder'] {
+    animation: ai-chat-line 600ms ease-out 200ms backwards;
+  }
+  [data-slot='ai-chat-caret'][data-busy='false'] {
+    animation: ai-chat-blink 1.06s steps(1) infinite;
+  }
+  [data-slot='ai-chat-send'][data-loading='true'] {
+    animation: ai-chat-press 280ms ease-out;
+  }
+  /* Quick to come, slow to go. Hidden once gone. */
+  [data-slot='ai-word'] {
+    transition: --alive 1.1s ease-out;
+  }
+  [data-slot='ai-word']:hover {
+    transition-duration: 0.5s;
+  }
+  [data-slot='ai-word-effect'] {
+    transition: visibility 0s 1.1s;
+  }
+  [data-slot='ai-word']:hover > [data-slot='ai-word-effect'] {
+    transition-delay: 0s;
+  }
+  [data-effect='cook'] > [data-slot='ai-word-text'] {
+    animation: ai-simmer 0.18s linear infinite;
+  }
+  [data-effect='cook'] [data-slot='ai-critter'] {
+    animation: ai-steam 1.7s ease-out calc(mod(var(--i) * 5, 6) * -0.28s) infinite;
+  }
+  [data-effect='swarm'] [data-slot='ai-critter'] {
+    animation: ai-swarm-peck calc(0.7s + mod(var(--i) * 7, 9) * 0.06s) ease-in-out calc(var(--i) * -0.13s) infinite;
+  }
+  [data-effect='zerg'] [data-slot='ai-critter'] {
+    animation: ai-crawl 3.2s linear infinite;
+  }
+  [data-legs] {
+    animation: ai-legs 0.16s linear infinite;
+  }
+  [data-legs='b'] {
+    animation-delay: -0.08s;
+  }
+}
 @media (min-width: 1024px) {
-  [data-slot='home-ai-ready'] ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
+  [data-slot='ai-ready-scene'] {
+    --face: 9rem;
+    --face-inset: 1.5rem;
+  }
+  [data-slot='home-ai-chat'] {
+    height: 32rem;
+    padding: 1.25rem;
+  }
+  /* What is said stays beside the face; the box under it has the whole width. */
+  [data-slot='ai-chat-thread'] {
+    padding-inline-end: calc(var(--face) + var(--face-inset));
+  }
+}
+@media print {
+  [data-slot='ai-ready-scene'] {
+    display: none;
   }
 }
 @media (forced-colors: active) {
   [data-slot='ai-ready-eyebrow'],
   [data-slot='ai-ready-verb'],
-  [data-slot='ai-ready-static'],
-  [data-slot='home-ai-ready'] li::before {
+  [data-slot='ai-ready-static'] {
     color: CanvasText;
   }
 }
@@ -732,12 +1213,6 @@ main:has([data-slot='journey-bar']) {
   border: none;
   padding: 0;
 }
-[data-slot='home-finale-slogan'] {
-  margin: 0;
-  font: 800 clamp(1.5rem, 3.4vw, 2.5rem)/1.15 var(--fig-heading-font, var(--fig-font));
-  letter-spacing: -0.025em;
-  color: #f5c84c;
-}
 [data-slot='home-finale-action'] {
   position: relative;
   width: fit-content;
@@ -746,45 +1221,48 @@ main:has([data-slot='journey-bar']) {
 [data-slot='home-finale-action'] [data-slot='call-to-action'] {
   margin-block: 0.5rem;
 }
-[data-slot='home-finale-links'] {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.25rem;
-  margin-block-start: 0.5rem;
-}
-[data-slot='home-finale-links'] a {
-  color: #e2e8f0;
-  font-weight: 600;
-  padding: 0.45rem 0.25rem;
-  text-underline-offset: 0.25em;
-}
-[data-slot='home-finale-meta'] {
+[data-slot='home-finale-meta'],
+[data-slot='home-finale-slogan'] {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.5;
   color: #cbd5e1;
+  text-wrap: balance;
+}
+/* The last word, close under the small print. */
+[data-slot='home-finale-slogan'] {
+  margin-block-start: -0.75rem;
 }
 @media (min-width: 1024px) {
   [data-slot='journey-step']#launch {
-    /* The portrait takes the whole height, and 60vw of it keeps its width near half of a tall window. */
-    --finale-height: max(34rem, min(100svh - 3.25rem, 60vw));
     padding: 0 2rem;
   }
   [data-slot='home-finale'] {
+    /* The window less the step bar and the footer: the three fill it exactly at the page's end. */
+    --finale-height: max(30rem, 100svh - 3.375rem - var(--footer-height, 10.625rem));
+
     grid-template-columns: auto minmax(0, 32rem);
     justify-content: center;
     gap: clamp(1.5rem, 4vw, 4rem);
+    min-height: var(--finale-height);
     max-width: none;
     text-align: start;
   }
+  /* Larger than the band, from the hat down: the head fills it. 68vw of height is 58vw of width: the words keep the rest. */
   [data-slot='home-finale-portrait'] {
+    --portrait-height: min(var(--finale-height) * 1.4, 68vw);
+
+    align-self: end;
     width: auto;
+    height: min(var(--finale-height), var(--portrait-height));
     margin: 0;
+    overflow: clip;
+    mask: linear-gradient(#000 80%, transparent);
   }
   [data-slot='home-finale-portrait'] img {
     width: auto;
-    height: var(--finale-height);
+    max-width: none;
+    height: var(--portrait-height);
   }
   [data-slot='home-finale-content'] {
     justify-items: start;
@@ -792,9 +1270,6 @@ main:has([data-slot='journey-bar']) {
   }
   [data-slot='home-finale-action'] [data-slot='call-to-action'] {
     margin-inline: 0;
-  }
-  [data-slot='home-finale-links'] {
-    justify-content: flex-start;
   }
 }
 @media (forced-colors: active) {
@@ -807,49 +1282,49 @@ main:has([data-slot='journey-bar']) {
     background: Canvas;
     color: CanvasText;
   }
-  [data-slot='home-finale-links'] a {
-    color: LinkText;
-  }
 }
-
-/* Hero CTA staging over a big Corsicamon with a desktop comic-bubble spiral.
-   A bubble goes round the mascot and the button once on a wide ellipse, then tightens for half a turn more and dives into
-   the button, where it starts again. Angle and reach are numbers of their own, so that the text stays upright. */
-@property --spiral-turn {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-@property --spiral-reach {
+/* How far a bubble is on the spiral, from 0 to 1. */
+@property --along {
   syntax: '<number>';
   inherits: false;
-  initial-value: 1;
+  initial-value: 0;
 }
 @keyframes home-cta-spiral {
-  0% {
-    --spiral-turn: 180deg;
-    --spiral-reach: 1;
-    opacity: 0;
-    scale: 0.4;
+  to {
+    --along: 1;
   }
-  6% {
-    opacity: 1;
-    scale: 1;
-  }
-  68% {
-    --spiral-turn: 540deg;
-    --spiral-reach: 0.92;
-    opacity: 1;
-    scale: 1;
-  }
-  94% {
-    opacity: 1;
-  }
+}
+/* Three ways to go, so that they do not all vanish at the same place around the button. */
+@keyframes home-cta-fade-1 {
+  0%,
+  80%,
   100% {
-    --spiral-turn: 765deg;
-    --spiral-reach: 0;
     opacity: 0;
-    scale: 0.12;
+  }
+  10%,
+  52% {
+    opacity: 1;
+  }
+}
+@keyframes home-cta-fade-2 {
+  0%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  62% {
+    opacity: 1;
+  }
+}
+@keyframes home-cta-fade-3 {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  72% {
+    opacity: 1;
   }
 }
 [data-slot='home-cta-stage'] {
@@ -940,25 +1415,35 @@ main:has([data-slot='journey-bar']) {
     opacity: 1;
   }
   [data-slot='home-cta-bubble'] {
-    --spiral-period: 9s;
-
     position: absolute;
     width: max-content;
     max-width: 15rem;
     padding: 0.45rem 0.8rem;
-    border: 2px solid var(--fig-fg);
-    border-radius: 1rem;
-    background: var(--fig-surface);
-    color: var(--fig-fg);
     font-size: 0.875rem;
     font-weight: 700;
     line-height: 1.25;
     text-align: center;
-    box-shadow: 0.2rem 0.2rem 0 var(--fig-accent);
-    translate: calc(-50% + cos(var(--spiral-turn)) * var(--spiral-reach) * min(19rem, 36vw))
-      calc(-50% + sin(var(--spiral-turn)) * var(--spiral-reach) * 7.5rem);
-    animation: home-cta-spiral var(--spiral-period) linear infinite backwards;
-    animation-delay: calc(var(--bubble-index) * var(--spiral-period) / var(--bubble-count));
+    /*
+     * r = a·e^(-bθ). Two turns, each 0.3 times the one before (e^(-2πb) = 0.3): 27rem away, then 8, then 2.4. Seen
+     * tilted, as a whirlpool is: 0.45 as high as wide. It starts on the left and goes over the button first, since the
+     * window often ends just under it. A bubble shrinks with the turns.
+     */
+    --theta: calc(var(--along) * 720deg + 165deg);
+    --shrink: pow(0.3, var(--along) * 2);
+    --radius: calc(27rem * var(--shrink));
+
+    translate: calc(cos(var(--theta)) * var(--radius) - 50%) calc(sin(var(--theta)) * var(--radius) * 0.45 - 50%);
+    scale: pow(var(--shrink), 0.45);
+    animation:
+      home-cta-spiral 6s cubic-bezier(0.4, 0.26, 0.75, 0.65) infinite backwards,
+      home-cta-fade-1 6s linear infinite backwards;
+    animation-delay: calc(var(--bubble-index) * 0.5s);
+  }
+  [data-slot='home-cta-bubble']:nth-child(3n + 2) {
+    animation-name: home-cta-spiral, home-cta-fade-2;
+  }
+  [data-slot='home-cta-bubble']:nth-child(3n) {
+    animation-name: home-cta-spiral, home-cta-fade-3;
   }
   [data-slot='home-cta-stage'][data-active='false'] [data-slot='home-cta-bubble'] {
     animation-play-state: paused;
@@ -1015,22 +1500,6 @@ main:has([data-slot='journey-bar']) {
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   min-width: 0;
-}
-[data-slot='dialogue-header'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  min-width: 0;
-}
-[data-slot='dialogue-header'] h3 {
-  margin: 0 0 0.35rem;
-  font: 800 clamp(1.45rem, 3vw, 2.1rem)/1.15 var(--fig-heading-font, var(--fig-font));
-  letter-spacing: -0.025em;
-}
-[data-slot='dialogue-header'] p {
-  margin: 0;
 }
 [data-slot='dialogue-interactive'] {
   display: grid;
@@ -1100,6 +1569,7 @@ main:has([data-slot='journey-bar']) {
   justify-content: center;
   width: 100%;
   overflow: hidden;
+  container-type: size;
   background: color-mix(in srgb, var(--character-accent) 12%, var(--fig-bg));
 }
 /* Which line this is, as a comic's caption box in the corner of the picture. */
@@ -1111,7 +1581,6 @@ main:has([data-slot='journey-bar']) {
   padding: 0.2rem 0.6rem;
   border: 2px solid #1c1917;
   background: #fef3c7;
-  box-shadow: 3px 3px 0 #1c1917;
   color: #1c1917;
   font-size: 0.95rem;
   font-weight: 800;
@@ -1119,67 +1588,185 @@ main:has([data-slot='journey-bar']) {
   line-height: 1.3;
   rotate: -3deg;
 }
-[data-slot='dialogue-sprite'] {
-  display: block;
+[data-slot='dialogue-card'] [data-slot='dialogue-count'] {
+  inset-block-start: 0.2rem;
+  inset-inline-start: 0.2rem;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+}
+[data-slot='dialogue-actor'] {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--face, 50%) 12%;
+}
+[data-slot='dialogue-sprite'][data-waiting] {
+  opacity: 0;
+}
+/*
+ * As large as `cover` would make it, but placed by its face: in the middle across, and as near it as the picture's top and
+ * bottom allow. Its width stays its own, since the moods of one character are not all as wide.
+ */
+[data-slot='dialogue-sprite'] {
+  --height: max(100cqh, 100cqw / var(--ratio));
+
+  display: block;
+  position: absolute;
+  inset-block-start: clamp(100cqh - var(--height), 48cqh - var(--height) * var(--face-y), 0px);
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: var(--height);
+  transform: translateX(calc(var(--face-x) * -1%));
+  /* Under its face, low down: it rocks on its feet. */
+  transform-origin: 0 90%;
   pointer-events: none;
 }
-/* A comic's bubble: it hangs under whoever speaks, its tail reaching up into their picture. */
+/* The Corsicamons' bubble: it sits over the bottom of the speaker's picture, as in a comic, its tail toward their face. A
+   press goes through it, to the picture. */
 [data-slot='dialogue-bubble'] {
-  --bubble-line: var(--fig-fg);
+  --tail: 3.5rem;
 
   position: relative;
   z-index: 1;
   min-width: 0;
+  /* Narrower than the picture's frame and across its lower edge: as wide, or inside, it would read as a caption. */
+  margin: -2.5rem 0.75rem 0;
+  pointer-events: none;
 }
 [data-slot='dialogue-bubble-inner'] {
-  position: relative;
-  box-sizing: border-box;
-  min-height: 5.5rem;
+  transform-origin: var(--tail) -1rem;
+}
+[data-slot='dialogue-bubble-inner'] > [data-slot='corsicamon-bubble'] {
   display: grid;
   place-items: center;
-  padding: 1rem 1.25rem;
-  border: 3px solid var(--bubble-line);
-  border-radius: 1.75rem;
-  background: var(--fig-bg);
-  color: var(--fig-fg);
-  transform-origin: var(--tail, 4.25rem) -1.5rem;
+  min-height: 5rem;
+  box-sizing: border-box;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
 }
-[data-slot='dialogue-bubble-inner']::before,
-[data-slot='dialogue-bubble-inner']::after {
-  content: '';
-  position: absolute;
-  inset-block-end: calc(100% - 1px);
-  inset-inline-start: var(--tail, 4.25rem);
-  width: 2.25rem;
-  height: 2.1rem;
-  translate: -50%;
-  background: var(--bubble-line);
-  clip-path: polygon(0 100%, 62% 0, 100% 100%);
+[data-slot='dialogue-room'] {
+  visibility: hidden;
 }
-[data-slot='dialogue-bubble-inner']::after {
-  inset-block-end: calc(100% - 4px);
-  width: 1.75rem;
-  height: 1.7rem;
-  background: var(--fig-bg);
-}
-[data-slot='dialogue-bubble-inner'] > p {
+[data-slot='dialogue-bubble-inner'] :is(p, [data-slot='dialogue-room']) {
+  grid-area: 1 / 1;
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.45;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.35;
   text-align: center;
   text-wrap: balance;
 }
-[data-slot='dialogue-role'] {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 500;
+/* A skit: the bubble pops at each line then floats, the picture sways and breathes. Zoomed in all along, so that its cut
+   edges stay out of the frame. */
+@keyframes dialogue-float {
+  0%,
+  50%,
+  100% {
+    translate: 0 -0.35rem;
+  }
+  25%,
+  75% {
+    translate: 0 0;
+  }
+}
+/*
+ * `rotate`, `scale` and `translate`: `transform` holds the picture on its face. A paper puppet: it leans, holds the pose,
+ * hops over to the other side, holds it. The bubble goes up with each hop: both on one clock of 2.4 seconds. Two clocks
+ * of their own, and no pose, looked like chance.
+ */
+@keyframes dialogue-calm {
+  0%,
+  50%,
+  100% {
+    scale: 1.1;
+    rotate: 0deg;
+    translate: 0 -2.5%;
+  }
+  14%,
+  36% {
+    scale: 1.1;
+    rotate: -3deg;
+    translate: 0 0;
+  }
+  64%,
+  86% {
+    scale: 1.1;
+    rotate: 3deg;
+    translate: 0 0;
+  }
+}
+@keyframes dialogue-brood {
+  0%,
+  50%,
+  100% {
+    scale: 1.12;
+    rotate: 0deg;
+  }
+  14%,
+  36% {
+    scale: 1.18;
+    rotate: -5deg;
+  }
+  64%,
+  86% {
+    scale: 1.18;
+    rotate: 5deg;
+  }
+}
+@keyframes dialogue-rock {
+  0%,
+  100% {
+    scale: 1.1;
+    rotate: -11deg;
+    translate: 0 0;
+  }
+  25%,
+  75% {
+    translate: 0 -4%;
+  }
+  50% {
+    scale: 1.1;
+    rotate: 11deg;
+    translate: 0 0;
+  }
+}
+@keyframes dialogue-tremble {
+  0%,
+  100% {
+    scale: 1.14;
+    translate: -1.2% 0.5%;
+    rotate: -0.8deg;
+  }
+  30% {
+    translate: 1.3% -0.6%;
+  }
+  60% {
+    translate: -0.9% -0.5%;
+    rotate: 0.9deg;
+  }
+  80% {
+    translate: 1.1% 0.6%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='dialogue-bubble-inner'][data-animated='true'] {
+    animation: dialogue-bubble-pop 0.34s cubic-bezier(0.2, 1.8, 0.4, 1);
+  }
+  [data-slot='dialogue-bubble-inner'][data-animated='true'][data-playing='true'] {
+    animation:
+      dialogue-bubble-pop 0.34s cubic-bezier(0.2, 1.8, 0.4, 1),
+      dialogue-float 2.4s ease-in-out 0.34s infinite;
+  }
+  [data-sway='calm'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
+    animation: dialogue-calm 2.4s ease-in-out 0.34s infinite;
+  }
+  [data-sway='brood'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
+    animation: dialogue-brood 4.8s ease-in-out 0.34s infinite;
+  }
+  [data-sway='rock'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
+    animation: dialogue-rock 1.2s ease-in-out 0.34s infinite;
+  }
+  [data-sway='tremble'] > [data-slot='dialogue-sprite']:not([data-waiting]) {
+    animation: dialogue-tremble 0.16s linear infinite;
+  }
 }
 [data-slot='dialogue-word'] {
   opacity: 0.16;
@@ -1204,7 +1791,7 @@ main:has([data-slot='journey-bar']) {
   [data-slot='dialogue-strip'] {
     display: flex;
     gap: 0.75rem;
-    height: 19rem;
+    height: 22rem;
   }
   [data-slot='dialogue-panel'] {
     position: relative;
@@ -1235,7 +1822,7 @@ main:has([data-slot='journey-bar']) {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 0 0 3.25rem;
+    flex: 0 0 2.75rem;
     box-sizing: border-box;
     width: 100%;
     padding: 0.25rem;
@@ -1246,15 +1833,13 @@ main:has([data-slot='journey-bar']) {
     line-height: 1.2;
     text-align: center;
   }
-  [data-slot='dialogue-panel'][data-active='false'] [data-slot='dialogue-role'] {
-    display: none;
-  }
   /* Exactly under the open panel: the closed ones before it take 7.5rem and a gap each. */
   [data-slot='dialogue-bubble'] {
     --tail: 50%;
 
-    width: calc(100% - 4 * 8.25rem);
-    margin-inline-start: calc(var(--speaker) * 8.25rem);
+    width: calc(100% - 4 * 8.25rem - 2.5rem);
+    margin-block-start: -5rem;
+    margin-inline: calc(var(--speaker) * 8.25rem + 1.25rem) 0;
   }
   [data-slot='dialogue-panel'][data-active='true'] [data-slot='dialogue-name'] {
     background: var(--character-accent);
@@ -1267,9 +1852,6 @@ main:has([data-slot='journey-bar']) {
     }
     [data-slot='dialogue-bubble'] {
       transition: margin-inline-start 0.42s ease-out;
-    }
-    [data-slot='dialogue-bubble-inner'][data-animated='true'] {
-      animation: dialogue-bubble-pop 0.34s cubic-bezier(0.2, 1.8, 0.4, 1);
     }
     [data-slot='dialogue-word'] {
       transition: opacity 140ms ease-out;
@@ -1307,469 +1889,99 @@ main:has([data-slot='journey-bar']) {
   }
 }
 
-/* Site configurator: choices beside a working preview, then the texts that create the site. */
-[data-slot='home-playground'] {
+/* Prompts for an AI assistant: the situations beside the text to copy. */
+[data-slot='home-prompts'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: 1.5rem 2rem;
 }
-[data-slot='playground-header'] h3 {
-  margin: 0 0 0.35rem;
-  font: 800 clamp(1.45rem, 3vw, 2.1rem)/1.15 var(--fig-heading-font, var(--fig-font));
-  letter-spacing: -0.025em;
-}
-[data-slot='playground-header'] p {
-  margin: 0;
-}
-[data-slot='playground-stage'],
-[data-slot='playground-output'] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-[data-slot='playground-controls'] {
-  display: grid;
-  gap: 1.25rem 2rem;
-}
-[data-slot='playground-field'] {
+[data-slot='prompts-choice'] {
   display: grid;
   align-content: start;
+  gap: 1rem;
+}
+[data-slot='prompts-choice'] > h3 {
+  margin: 0;
+  font: 800 clamp(1.45rem, 3vw, 2.1rem)/1.15 var(--fig-heading-font, var(--fig-font));
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+[data-slot='prompts-name'],
+[data-slot='prompts-options'] {
+  display: grid;
   gap: 0.45rem;
 }
-[data-slot='playground-field'] > :is(label, span) {
+[data-slot='prompts-name'] label {
   font-size: 0.9rem;
   font-weight: 700;
 }
-[data-slot='playground-field'] > small {
-  color: var(--fig-muted);
-}
-[data-slot='playground-field'] input {
+[data-slot='prompts-name'] input,
+[data-slot='prompts-option'] {
+  box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
-  box-sizing: border-box;
-  padding: 0.5rem 0.8rem;
+  padding: 0.4rem 0.8rem;
   border: 2px solid var(--fig-border);
   border-radius: 0.7rem;
   background: var(--fig-bg);
   color: var(--fig-fg);
   font: inherit;
 }
-[data-slot='playground-options'] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-:is([data-slot='playground-option'], [data-slot='playground-prompt'], [data-slot='playground-randomize']) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.4rem;
-  padding: 0.3rem 0.8rem;
-  border: 2px solid var(--fig-border);
-  border-radius: 0.7rem;
-  background: var(--fig-bg);
-  color: var(--fig-fg);
-  font: inherit;
+[data-slot='prompts-option'] {
   font-size: 0.9rem;
   font-weight: 600;
   text-align: start;
   cursor: pointer;
 }
-:is([data-slot='playground-option'], [data-slot='playground-prompt'])[aria-pressed='true'] {
+[data-slot='prompts-option'][aria-pressed='true'] {
   border-color: var(--fig-accent);
   background: color-mix(in srgb, var(--fig-accent) 14%, var(--fig-bg));
 }
-[data-slot='playground-randomize'] {
-  justify-content: center;
-  align-self: end;
-  min-height: 3rem;
-  border-color: var(--fig-accent);
-  background: var(--fig-accent);
-  color: var(--fig-accent-fg);
-  font-size: 1rem;
-  font-weight: 800;
-}
-[data-slot='playground-randomize'][aria-disabled='true'] {
-  cursor: progress;
-}
-[data-slot='playground-swatch'] {
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 50%;
-}
-[data-slot='playground-result'] {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 1rem;
+/* The site's code block, its text wrapped and its button always in view: copying is what the block is for. */
+[data-slot='home-prompts'] [data-slot='code-block'] {
   min-width: 0;
+  margin: 0;
 }
-
-/* The previewed site has its own colors: the page's never reach it. */
-[data-slot='playground-preview'] {
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  min-height: 38rem;
-  overflow: hidden;
-  border: 2px solid var(--fig-fg);
-  border-radius: 1rem;
-  background: var(--preview-bg);
-  color: var(--preview-fg);
-}
-[data-slot='playground-preview'] button {
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-[data-slot='playground-preview'] button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 1px;
-}
-[data-slot='preview-window'] {
+[data-slot='home-prompts'] [data-slot='code-block-header'] {
+  /* The copy button, 2rem high, has the same space above and under it. */
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.9rem;
-  border-block-end: 1px solid var(--fig-border);
-  background: var(--fig-surface);
+  box-sizing: border-box;
+  min-height: calc(2rem + 2 * var(--fig-space) + 1px);
+  padding-block: 0;
+  padding-inline-end: 3.5rem;
   color: var(--fig-fg);
-  font-size: 0.8rem;
+  font: 600 0.95rem/1.4 var(--fig-font);
 }
-[data-slot='preview-window'] i {
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 50%;
-  background: var(--fig-border);
-}
-[data-slot='preview-window'] span {
-  flex: 1;
-  margin-inline: 0.6rem 2.6rem;
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-[data-slot='preview-bar'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  padding: 0.6rem 1.1rem;
-  border-block-end: 1px solid color-mix(in srgb, var(--preview-fg) 18%, transparent);
-  background: var(--preview-bar);
-  color: var(--preview-bar-fg);
-  font-size: 0.95rem;
-}
-[data-slot='preview-bar'] button {
-  min-height: 2rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 0.4rem;
-}
-[data-slot='preview-bar'] [data-slot='preview-name'] {
-  max-width: 100%;
-  padding-inline-start: 0;
-  overflow-wrap: anywhere;
-  font-weight: 800;
-  text-align: start;
-}
-[data-slot='preview-menu'],
-[data-slot='preview-tools'] {
-  display: flex;
-  flex-wrap: wrap;
-}
-[data-slot='preview-tools'] {
-  margin-inline-start: auto;
-  font-weight: 700;
-}
-[data-slot='preview-menu'] [aria-current] {
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  font-weight: 700;
-}
-[data-slot='preview-tools'] input {
-  width: 9.5rem;
-  min-height: 2rem;
-  box-sizing: border-box;
-  padding: 0.2rem 0.7rem;
-  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-}
-[data-slot='preview-tools'] input::placeholder {
-  color: inherit;
-  opacity: 0.8;
-}
-[data-slot='preview-page'] {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 44rem;
-  margin-inline: auto;
-  padding: 2rem 1.25rem;
-  line-height: 1.6;
-}
-[data-slot='playground-preview'][data-layout='full'] [data-slot='preview-page'] {
-  max-width: none;
-  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
-}
-[data-slot='preview-page'] strong {
-  display: block;
-  font: 800 clamp(1.6rem, 4vw, 2.3rem)/1.15 var(--fig-heading-font, var(--fig-font));
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-[data-slot='preview-page'] p {
-  max-width: 34rem;
-  margin: 0.75rem 0 1.25rem;
-}
-[data-slot='preview-page'] img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: 0;
-  object-fit: cover;
-}
-[data-slot='preview-hero'] {
-  margin-block-end: 1.75rem;
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--preview-accent) 13%, var(--preview-bg));
-}
-[data-slot='preview-heading'] {
-  font-size: 1.15rem;
-}
-[data-slot='preview-page'] [data-slot='preview-action'] {
-  min-height: 2.75rem;
-  padding: 0.4rem 1.25rem;
-  border-radius: 0.65rem;
-  background: var(--preview-accent);
-  color: var(--preview-accent-fg);
-  font-weight: 700;
-}
-[data-slot='preview-page'] [data-slot='preview-back'] {
-  min-height: 2rem;
-  margin-block-end: 0.75rem;
-  padding: 0;
-  color: var(--preview-accent);
-  font-weight: 700;
-}
-[data-slot='preview-page'][data-page='post'] img {
-  aspect-ratio: 21 / 9;
-  margin-block-end: 1.25rem;
-  border-radius: 0.9rem;
-}
-[data-slot='preview-posts'] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
-  gap: 1rem;
-  margin-block-start: 0.9rem;
-}
-[data-slot='preview-posts'] button {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 0.5rem;
-  padding: 0 0 0.9rem;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--preview-fg) 22%, transparent);
-  border-radius: 0.8rem;
-  line-height: 1.35;
-  text-align: start;
-}
-[data-slot='preview-posts'] img {
-  aspect-ratio: 16 / 9;
-}
-[data-slot='preview-posts'] :is(b, small) {
-  padding-inline: 0.9rem;
-}
-[data-slot='preview-chapters'] {
-  display: grid;
-  align-content: start;
-  gap: 0.2rem;
-  margin-block-end: 1.5rem;
-}
-[data-slot='preview-chapters'] button {
-  min-height: 2.4rem;
-  padding: 0.3rem 0.8rem;
-  border-radius: 0.5rem;
-  text-align: start;
-}
-[data-slot='preview-chapters'] [aria-current] {
-  background: color-mix(in srgb, var(--preview-accent) 16%, transparent);
-  font-weight: 700;
-}
-[data-slot='preview-landing'] {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  min-height: 26rem;
-  padding: 1.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--preview-accent) 13%, var(--preview-bg));
-  text-align: center;
-}
-@media (hover: hover) and (pointer: fine) {
-  [data-slot='preview-posts'] button:hover {
-    border-color: var(--preview-accent);
-  }
-  [data-slot='preview-posts'] button:hover b,
-  [data-slot='preview-chapters'] button:hover {
-    color: var(--preview-accent);
-  }
-}
-
-/* The spin: everything turns, then the drawn site lands with a bounce. */
-@keyframes playground-land {
-  from {
-    scale: 0.96;
-  }
-  45% {
-    scale: 1.02;
-  }
-}
-@keyframes playground-ring {
-  from {
-    box-shadow: 0 0 0 0 var(--fig-accent);
-  }
-  to {
-    box-shadow: 0 0 0 1.5rem transparent;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-slot='playground-stage'][data-spin='spinning'] [data-slot='preview-page'] {
-    filter: blur(2px);
-  }
-  [data-slot='playground-stage'][data-spin='landed'] [data-slot='playground-preview'] {
-    animation:
-      playground-land 420ms ease-out,
-      playground-ring 700ms ease-out;
-  }
-  [data-slot='playground-stage'][data-spin='landed'] [data-slot='playground-option'][aria-pressed='true'] {
-    animation: playground-land 420ms ease-out;
-  }
-}
-[data-slot='playground-meters'] {
-  display: grid;
-  gap: 0.75rem 1.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-[data-slot='playground-meters'] li {
-  display: flex;
-  justify-content: space-between;
-  margin: 0;
-  padding-block-end: 0.4rem;
-  border-block-end: 0.45rem solid var(--fig-accent);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-[data-slot='playground-prompts'] h4 {
-  margin: 0 0 0.35rem;
-  font: 800 1.35rem/1.2 var(--fig-heading-font, var(--fig-font));
-  letter-spacing: -0.02em;
-}
-[data-slot='playground-prompts'] > p {
-  margin: 0 0 1rem;
-}
-[data-slot='playground-prompts'] > div {
-  display: grid;
-  gap: 0.45rem;
-}
-[data-slot='playground-text'] {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 0.85rem;
-  min-width: 0;
-  padding: 1.1rem 1.25rem;
-  border: 2px solid var(--fig-border);
-  border-radius: 1rem;
-  background: var(--fig-surface);
-}
-[data-slot='playground-text'] > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-[data-slot='playground-text'] p {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-[data-slot='playground-code'] {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font:
-    0.875rem/1.65 ui-monospace,
-    monospace;
+[data-slot='home-prompts'] [data-slot='code-block-pre'] {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-[data-slot='playground-copy'] {
-  flex: none;
-  min-height: 2.75rem;
-  padding: 0.4rem 1.4rem;
-  border: 1px solid transparent;
-  border-radius: 0.7rem;
-  background: var(--fig-accent);
-  color: var(--fig-accent-fg);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-[data-slot='playground-status'] {
-  min-height: 1.6em;
-}
-[data-slot='playground-guide'] {
-  justify-self: start;
-  padding-block: 0.25rem;
-  color: inherit;
-  font-weight: 700;
-  text-underline-offset: 0.25em;
-}
-@media (min-width: 48rem) {
-  [data-slot='playground-meters'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  [data-slot='preview-page'][data-page='docs'] {
-    display: grid;
-    grid-template-columns: 12rem minmax(0, 1fr);
-    align-content: start;
-    gap: 2rem;
-  }
+[data-slot='home-prompts'] [data-slot='code-block-copy'] {
+  opacity: 1;
 }
 @media (min-width: 1024px) {
-  [data-slot='playground-controls'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  [data-slot='playground-output'] {
-    grid-template-columns: 17.5rem minmax(0, 1fr);
-    gap: 2rem;
-  }
-  [data-slot='playground-output'] {
-    margin-block-start: 1.5rem;
+  [data-slot='home-prompts'] {
+    grid-template-columns: 20rem minmax(0, 1fr);
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  :is([data-slot='playground-option'], [data-slot='playground-prompt'], [data-slot='playground-randomize']):hover {
+  [data-slot='prompts-option']:hover {
     border-color: var(--fig-accent);
   }
 }
-/* Without scripts no choice does anything: the first text, complete, stays. */
+/* Without scripts nothing here changes: the first text, complete, stays. */
 @media print, (scripting: none) {
-  :is([data-slot='playground-stage'], [data-slot='playground-copy'], [data-slot='playground-prompt']) {
+  :is(
+    [data-slot='prompts-name'],
+    [data-slot='prompts-options'],
+    [data-slot='home-prompts'] [data-slot='code-block-copy']
+  ) {
     display: none;
   }
 }
 @media (forced-colors: active) {
-  :is([data-slot='playground-option'], [data-slot='playground-prompt'])[aria-pressed='true'],
-  [data-slot='preview-menu'] [aria-current] {
+  [data-slot='prompts-option'][aria-pressed='true'] {
     outline: 2px solid Highlight;
   }
 }
@@ -1816,77 +2028,201 @@ main:has([data-slot='journey-bar']) {
   line-height: 1.55;
 }
 
-/* The home page's questions: a card each, beside a title that stays in view on a desktop. */
-[data-slot='journey-step']#faq > [data-slot='accordion'] {
+/* The home page's questions: cards that turn over (`questions.tsx`). The side in sight gives the card its height. */
+[data-slot='questions'] {
   display: grid;
-  gap: 0.85rem;
-  margin-block: 1.5rem 0;
+  gap: 1rem;
+  margin-block: 2rem 0;
 }
-#faq [data-slot='accordion-item'] {
+[data-slot='question'] {
+  position: relative;
+  box-sizing: border-box;
   min-width: 0;
-  padding-inline: 1rem;
+  overflow: clip;
   border: 2px solid var(--fig-border);
-  border-radius: 1rem;
+  border-radius: 1.5rem;
   background: var(--fig-bg);
 }
-#faq [data-slot='accordion-item']:has([data-slot='accordion-trigger'][data-state='open']) {
+[data-slot='question'][data-open='true'] {
   border-color: var(--fig-accent);
-  box-shadow: 0.35rem 0.35rem 0 var(--fig-accent);
+  background: color-mix(in srgb, var(--fig-accent) 9%, var(--fig-bg));
 }
-#faq [data-slot='accordion-trigger'] {
-  padding-block: 0.75rem;
+[data-slot='question-front'] {
+  margin: 0;
+  font-size: 1.125rem;
+}
+[data-slot='question'][data-open='false'] > [data-slot='question-back'],
+[data-slot='question'][data-open='true'] > [data-slot='question-front'] {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+}
+[data-slot='question'] button {
+  border: 0;
+  background: none;
+  color: var(--fig-fg);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-slot='question'] button:focus-visible {
+  outline: 2px solid var(--fig-accent);
+  outline-offset: -6px;
+  border-radius: 1.4rem;
+}
+[data-slot='question-front'] > button {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  text-align: start;
   font-weight: 700;
 }
-#faq [data-slot='accordion-trigger'] > :first-child {
+[data-slot='question-front'] > button > :first-child {
   min-width: 0;
 }
-#faq [data-slot='accordion-chevron'] {
+[data-slot='question-chevron'] {
   box-sizing: border-box;
-  width: 2rem;
-  height: 2rem;
-  padding: 0.45rem;
+  display: block;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.6rem;
   border-radius: 50%;
   background: var(--fig-surface);
 }
-#faq [data-slot='accordion-trigger'][data-state='open'] [data-slot='accordion-chevron'] {
+[data-slot='question-back'] {
+  /* As high as it takes for every Corsicamon to have the same area. */
+  --height: calc(var(--size) / sqrt(var(--ratio)));
+  --size: 12.5rem;
+  --pad: 2rem;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: 4.5rem 1.25rem var(--pad);
+}
+[data-slot='question-back'] > button {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  padding: 0.25rem;
+}
+[data-slot='question-back'] > button:focus-visible {
+  outline-offset: 0;
+  border-radius: 50%;
+}
+[data-slot='question-back'] [data-slot='question-chevron'] {
+  transform: rotate(180deg);
   background: var(--fig-accent);
   color: var(--fig-accent-fg);
 }
-#faq [data-slot='accordion-body'] {
-  padding-block: 0.25rem 1.1rem;
-  font-size: 1.0625rem;
-  line-height: 1.65;
+[data-slot='question-back'] > [data-corsicamon] {
+  order: 1;
+  flex: none;
+  transform-origin: 50% 100%;
 }
-#faq [data-slot='accordion-body'] > p {
-  margin-block: 0;
+/* Its cut edge stays out of the card, even as it sways. */
+[data-slot='question-back'] > [data-bust='true'] {
+  margin-block-end: calc(-1 * var(--pad) - 1rem);
 }
-@media (prefers-reduced-motion: no-preference) {
-  #faq [data-slot='accordion-item'] {
-    transition:
-      border-color 200ms ease-out,
-      box-shadow 200ms ease-out;
-  }
+[data-slot='question-words'] {
+  min-width: 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+}
+[data-slot='question-words'] > [data-slot='corsicamon-bubble'] {
+  padding: 1.25rem 1.5rem;
 }
 @media (hover: hover) and (pointer: fine) {
-  #faq [data-slot='accordion-item']:hover {
+  [data-slot='question']:hover {
     border-color: var(--fig-accent);
   }
 }
+@media (min-width: 40rem) {
+  [data-slot='question-back'] {
+    --size: min(18rem, 32vw);
+    --pad: 3rem;
+
+    /* The same on both sides, though only one has the button: the pair stands in the middle. */
+    padding-block-start: var(--pad);
+    padding-inline: 4rem;
+  }
+  [data-slot='question-back'][data-layout='beside'] {
+    flex-direction: row;
+    gap: 2.25rem;
+  }
+  [data-slot='question-back'][data-layout='beside'] > [data-corsicamon] {
+    order: 0;
+  }
+  [data-slot='question-back'][data-layout='beside'] > [data-bust='true'] {
+    align-self: flex-end;
+  }
+}
 @media (min-width: 1024px) {
-  [data-slot='journey-step']#faq {
-    display: grid;
-    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: 3rem;
+  [data-slot='question-words'] {
+    max-width: 27rem;
+    font-size: 1.375rem;
   }
-  [data-slot='journey-step']#faq > h2 {
-    position: sticky;
-    top: 6rem;
-    align-self: start;
-    font-size: 2.5rem;
+  [data-layout='under'] > [data-slot='question-words'] {
+    max-width: 40rem;
   }
-  [data-slot='journey-step']#faq > [data-slot='accordion'] {
-    grid-area: 1 / 2 / span 2;
-    margin-block: 0;
+  [data-slot='question-words'] > [data-slot='corsicamon-bubble'] {
+    padding: 1.75rem 2rem;
+  }
+}
+/* A little life while the answer is read: the bubble floats, and its Corsicamon sways now and then. */
+@keyframes question-float {
+  50% {
+    translate: 0 -5px;
+    rotate: 0.4deg;
+  }
+}
+@keyframes question-sway {
+  0%,
+  62%,
+  100% {
+    rotate: 0deg;
+  }
+  69%,
+  83% {
+    rotate: -4deg;
+  }
+  76%,
+  90% {
+    rotate: 4deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='question'] {
+    transition: border-color 200ms ease-out;
+  }
+  [data-slot='question'][data-open='true'] [data-slot='question-words'] {
+    animation: question-float 5s ease-in-out infinite;
+  }
+  [data-slot='question'][data-open='true'] [data-corsicamon] {
+    animation: question-sway 7s ease-in-out infinite;
+  }
+}
+/* Nothing turns a card without scripts, nor on paper: both sides show, one above the other. */
+@media print, (scripting: none) {
+  [data-slot='question'][data-open] > [data-slot='question-front'],
+  [data-slot='question'][data-open] > [data-slot='question-back'] {
+    position: static;
+    visibility: visible;
+  }
+  [data-slot='question-back'] {
+    padding-block-start: 1rem;
+  }
+  [data-slot='question-chevron'] {
+    display: none;
   }
 }
