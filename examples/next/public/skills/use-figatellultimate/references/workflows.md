@@ -14,6 +14,10 @@ Once the site exists, run its local CLI from the site root, for example `npm exe
 
 ## Collection
 
+For a split or consolidation, use AskUserQuestion if available, or ask directly. Which readers and tasks belong in each collection? Ask the user to place an entry that could fit either way. For example, should a release tutorial live with dated announcements or with guides that readers follow later?
+
+Show a plan with one row per proposed collection. Include its purpose, what it excludes, representative entries, source folder and URL base. Map every existing entry and translation to a destination and call out collisions or unplaced entries. Resolve those with the user and obtain approval of the complete plan before changing the configuration or moving files.
+
 | Task | Inputs and action | Check |
 | --- | --- | --- |
 | Create | Choose the source folder, URL base, path grammar and required fields. Define the schema in `content-collections.ts` and the [collection](content.md) in `figatellultimate.config.ts`. Add one entry and connect the [route](nextjs.md) if the collection serves pages. | Compare the inspected path and URL patterns with the intended ones. Build and open the entry from its listing, or check its [generated getter](generated.md) for an unmounted collection. |
