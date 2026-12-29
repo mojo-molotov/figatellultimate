@@ -20,7 +20,7 @@
  */
 import type { Collection } from '../declarations/collection.js';
 import { withoutCode } from './code.js';
-import { addressOf, MARKDOWN_IMAGE } from './labels.js';
+import { ADDRESS, addressOf, IMAGE } from './labels.js';
 
 /** Where a local image is referenced, and the image: a path from the site's root. */
 export interface ImageReference {
@@ -30,6 +30,8 @@ export interface ImageReference {
   /** The frontmatter field, or the declaration (`folderPages.images["news"]`); `null` for the entry's body. */
   readonly field: string | null;
   readonly image: string;
+  /** A bare Markdown destination containing a space leaves the image as plain text. */
+  readonly bareSpace?: true;
 }
 
 /** What `localImageReferences` reads of an entry: where it is, its frontmatter and its MDX body. */
@@ -48,25 +50,34 @@ function localPathOf(value: unknown): string | undefined {
   return path === '' ? undefined : path;
 }
 
+// Try the complete Markdown grammar first, including titles and angle brackets.
+// Recover a single-line local path for diagnostics only, stopping at any other image opening.
+const BODY_IMAGE = new RegExp(
+  IMAGE + String.raw`(?:${ADDRESS}|\s*(?<spaced>\/(?!\/)[^\s()[\]<>]* [^()[\]<>\r\n]+)\))`,
+  'g',
+);
+
 /**
  * The images of an MDX body, in order: Markdown's `![alt](src "title")` and `<img src="…">`. Neither pattern reads past
  * the next opening of its own kind: a long text of openings never closed is read once, not from each of them.
  */
-function bodyImages(body: string): string[] {
+function bodyImages(body: string): { src: string; bareSpace: boolean }[] {
   const prose = withoutCode(body);
 
   const found = [
-    ...[...prose.matchAll(MARKDOWN_IMAGE)].map((match) => ({
+    ...[...prose.matchAll(BODY_IMAGE)].map((match) => ({
       at: match.index,
-      src: addressOf(match.groups),
+      src: match.groups?.['spaced'] ?? addressOf(match.groups),
+      bareSpace: match.groups?.['spaced'] !== undefined,
     })),
     ...[...prose.matchAll(/<img\b(?:(?!<img\b)[^>])*\bsrc=["']([^"']+)["']/g)].map((match) => ({
       at: match.index,
       src: match[1] ?? '',
+      bareSpace: false,
     })),
   ];
 
-  return found.sort((a, b) => a.at - b.at).map(({ src }) => src);
+  return found.sort((a, b) => a.at - b.at);
 }
 
 /**
@@ -104,13 +115,23 @@ export function localImageReferences(
 
     if (field !== undefined && cover !== undefined) references.push({ collection, sourcePath, field, image: cover });
 
-    for (const src of bodyImages(body)) {
+    for (const { src, bareSpace } of bodyImages(body)) {
       const local = localPathOf(src);
 
-      if (local === undefined || seen.has(local)) continue;
+      if (local === undefined) continue;
 
-      seen.add(local);
-      references.push({ collection, sourcePath, field: null, image: local });
+      const key = bareSpace ? 'invalid:' + local : local;
+
+      if (seen.has(key)) continue;
+
+      seen.add(key);
+      references.push({
+        collection,
+        sourcePath,
+        field: null,
+        image: local,
+        ...(bareSpace ? { bareSpace: true as const } : {}),
+      });
     }
   }
 
