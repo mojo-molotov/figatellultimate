@@ -1,7 +1,7 @@
 /**
  * Pure state helpers and asset metadata for the home page's closing finale band (`home-finale.tsx`).
  *
- *     current date ──> finaleYear ──> year displayed in the closing line and copyright
+ *     NEXT_PUBLIC_BUILD_YEAR ──> resolveFinaleYear ──> year displayed in the closing line and copyright
  *     viewport, motion, intersection, fired ──> shouldTriggerFinaleBurst ──> one-shot confetti gate
  *
  * Key design decision: keeping the year calculation and one-shot burst gate pure makes them deterministic in unit
@@ -23,17 +23,24 @@ export interface FinaleBurstGate {
   readonly hasFired: boolean;
 }
 
+/** Fallback calendar year when no build-time year environment value is provided. */
+export const DEFAULT_FINALE_YEAR = 2026;
+
 /**
- * Computes the year displayed in the closing finale headline and footer notice.
+ * Resolves the prerender-safe build year without calling `new Date()` during server rendering
+ * (required under Next.js Cache Components).
  *
- * @param now - Reference date (defaults to the current date).
+ * @param raw - Build-time year string (for example `process.env.NEXT_PUBLIC_BUILD_YEAR`).
+ * @param fallback - Static fallback year when `raw` is absent or not a four-digit year.
  * @returns The four-digit calendar year.
  *
  * @example
- * finaleYear(new Date('2026-12-28T00:00:00Z')); // 2026
+ * resolveFinaleYear('2027'); // 2027
  */
-export function finaleYear(now: Date = new Date()): number {
-  return now.getUTCFullYear();
+export function resolveFinaleYear(raw: string | undefined, fallback = DEFAULT_FINALE_YEAR): number {
+  if (raw === undefined || !/^\d{4}$/.test(raw.trim())) return fallback;
+
+  return Number.parseInt(raw.trim(), 10);
 }
 
 /**

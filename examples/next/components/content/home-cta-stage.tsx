@@ -146,7 +146,7 @@ function InteractiveHeroCta({
   return (
     <div data-slot="home-cta-stage" data-active={active ? 'true' : 'false'}>
       <div data-slot="home-cta-presenter">
-        <div data-slot="home-cta-mascot" aria-hidden="true">
+        <div data-slot="home-cta-mascot" data-corsicamon="big" aria-hidden="true">
           <Image
             src={`/corsicamojis/${HERO_MASCOT.who}/big/${HERO_MASCOT.mood}.png`}
             alt=""
@@ -259,7 +259,7 @@ export function HomeCtaStage({
   return (
     <div data-slot="home-cta-stage" data-active="false">
       <div data-slot="home-cta-presenter">
-        <div data-slot="home-cta-mascot" aria-hidden="true">
+        <div data-slot="home-cta-mascot" data-corsicamon="big" aria-hidden="true">
           <Image
             src={`/corsicamojis/${HERO_MASCOT.who}/big/${HERO_MASCOT.mood}.png`}
             alt=""

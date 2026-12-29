@@ -4,7 +4,7 @@
  * Example-only desktop home background music toggle and Web Audio engine:
  * - Renders strictly on desktop (`>= 1024px`) inside `[data-slot="journey-bar"]`; renders nothing and downloads zero
  *   audio bytes on mobile or subpages.
- * - Randomly picks one of the three bundled Ogg Vorbis tracks on initial home page load and keeps it until reload.
+ * - Randomly picks one of the three bundled Ogg Vorbis tracks on first playback start and keeps it until reload.
  * - Lazily creates the `AudioContext` and fetches audio only after explicit user interaction (default muted, persisted
  *   in `localStorage` with quiet fallback).
  * - Applies a scroll-reactive low-pass blur + 3-stage LFO allpass phaser that clears near CTA sections and deepens
@@ -141,7 +141,8 @@ export function HomeBgmToggle({
   readonly onEnabledChange: (next: boolean) => void;
 }): ReactNode {
   const { enabled } = useHomeSound();
-  const [selectedTrack] = useState<string>(() => pickInitialTrack(HOME_BGM_TRACKS, Math.random));
+  const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
+  const selectedTrackRef = useRef<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const desktopRef = useRef(desktop);
@@ -358,7 +359,10 @@ export function HomeBgmToggle({
       let buffer = bufferRef.current;
 
       if (buffer === null) {
-        loadingRef.current ??= fetch(selectedTrack)
+        const track = (selectedTrackRef.current ??= pickInitialTrack(HOME_BGM_TRACKS, Math.random));
+
+        setSelectedTrack(track);
+        loadingRef.current ??= fetch(track)
           .then((response) => (response.ok ? response.arrayBuffer() : null))
           .then((data) => (data === null ? null : graph.ctx.decodeAudioData(data)))
           .catch(() => null);
@@ -399,7 +403,7 @@ export function HomeBgmToggle({
     } catch {
       // Quiet fallback when Web Audio or codec playback is blocked or unsupported.
     }
-  }, [scheduleDeck, selectedTrack, stopSourcesImmediately]);
+  }, [scheduleDeck, stopSourcesImmediately]);
 
   // Hydrate persisted preference on desktop without triggering autoplay before a user gesture.
   useEffect(() => {
@@ -551,7 +555,7 @@ export function HomeBgmToggle({
       ref={buttonRef}
       type="button"
       data-slot="home-bgm-toggle"
-      data-track={selectedTrack}
+      data-track={selectedTrack ?? undefined}
       data-audio-loaded={loaded ? 'true' : 'false'}
       aria-pressed={enabled}
       title={actionTitle}
